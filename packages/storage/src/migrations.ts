@@ -1,26 +1,47 @@
-import {createHash} from "node:crypto";
-import {readFile} from "node:fs/promises";
-import type {Pool} from "pg";
-import {transaction} from "./database.ts";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import type { Pool } from "pg";
+import { transaction } from "./database.ts";
 
-const migrations=[{version:1,file:new URL("../migrations/001_initial.sql",import.meta.url)}];
-export async function migrate(pool:Pool):Promise<number[]>{
-  const files=await Promise.all(migrations.map(async entry=>{
-    const sql=await readFile(entry.file,"utf8");
-    return {...entry,sql,hash:createHash("sha256").update(sql).digest("hex")};
-  }));
-  return transaction(pool,async client=>{
+const migrations = [
+  {
+    version: 1,
+    file: new URL("../migrations/001_initial.sql", import.meta.url),
+  },
+];
+export async function migrate(pool: Pool): Promise<number[]> {
+  const files = await Promise.all(
+    migrations.map(async (entry) => {
+      const sql = await readFile(entry.file, "utf8");
+      return {
+        ...entry,
+        sql,
+        hash: createHash("sha256").update(sql).digest("hex"),
+      };
+    }),
+  );
+  return transaction(pool, async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(741056016)");
-    await client.query("CREATE TABLE IF NOT EXISTS framepilot_migrations (version integer PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())");
-    const existing=await client.query<{version:number;sha256:string}>("SELECT version,sha256 FROM framepilot_migrations ORDER BY version");
-    for(const row of existing.rows){
-      if(files.find(file=>file.version===row.version)?.hash!==row.sha256) throw new Error("Unknown or changed database migration.");
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS framepilot_migrations (version integer PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())",
+    );
+    const existing = await client.query<{ version: number; sha256: string }>(
+      "SELECT version,sha256 FROM framepilot_migrations ORDER BY version",
+    );
+    for (const row of existing.rows) {
+      if (
+        files.find((file) => file.version === row.version)?.hash !== row.sha256
+      )
+        throw new Error("Unknown or changed database migration.");
     }
-    const applied:number[]=[];
-    for(const file of files){
-      if(existing.rows.some(row=>row.version===file.version)) continue;
+    const applied: number[] = [];
+    for (const file of files) {
+      if (existing.rows.some((row) => row.version === file.version)) continue;
       await client.query(file.sql);
-      await client.query("INSERT INTO framepilot_migrations(version,sha256) VALUES ($1,$2)",[file.version,file.hash]);
+      await client.query(
+        "INSERT INTO framepilot_migrations(version,sha256) VALUES ($1,$2)",
+        [file.version, file.hash],
+      );
       applied.push(file.version);
     }
     return applied;

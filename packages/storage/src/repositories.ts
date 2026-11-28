@@ -1,105 +1,271 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
-import { AssetSchema, IdSchema, JobInputSchema, ProjectSchema, ProjectRevisionSchema, VideoManifestSchema, type Project, type ProjectRevision, type Asset, type JobInput, type VideoManifest } from "@framepilot/schemas";
+import {
+  AssetSchema,
+  IdSchema,
+  JobInputSchema,
+  ProjectSchema,
+  ProjectRevisionSchema,
+  VideoManifestSchema,
+  type Project,
+  type ProjectRevision,
+  type Asset,
+  type JobInput,
+  type VideoManifest,
+} from "@framepilot/schemas";
 
-type DB=Pool|PoolClient;
-type ProjectRow={id:string;title:string;created_at:Date;updated_at:Date;current_draft_revision_id:string|null};
-type RevisionRow={id:string;project_id:string;revision_number:number;status:string;brief:unknown;storyboard:unknown;created_at:Date;approved_at:Date|null};
-type JobStatus="queued"|"running"|"completed"|"failed"|"cancelled";
-type JobRow={id:string;input:unknown;status:JobStatus;created_at:Date;updated_at:Date};
-type ExportRow={id:string;job_id:string;manifest:unknown;manifest_sha256:string;relative_path:string;created_at:Date};
-const project=(row:ProjectRow):Project=>ProjectSchema.parse({schemaVersion:1,id:row.id,title:row.title,createdAt:row.created_at.toISOString(),updatedAt:row.updated_at.toISOString(),currentDraftRevisionId:row.current_draft_revision_id??undefined});
-const revision=(row:RevisionRow):ProjectRevision=>ProjectRevisionSchema.parse({schemaVersion:1,id:row.id,projectId:row.project_id,revisionNumber:row.revision_number,status:row.status,brief:row.brief,storyboard:row.storyboard??undefined,createdAt:row.created_at.toISOString(),approvedAt:row.approved_at?.toISOString()});
-const job=(row:JobRow)=>({id:IdSchema.parse(row.id),input:JobInputSchema.parse(row.input),status:row.status,createdAt:row.created_at.toISOString(),updatedAt:row.updated_at.toISOString()});
-const hash=(content:string)=>createHash("sha256").update(content).digest("hex");
-const manifestHash=(value:VideoManifest)=>hash(JSON.stringify(VideoManifestSchema.parse(value)));
-const exported=(row:ExportRow)=>{
-  const manifest=VideoManifestSchema.parse(row.manifest);
-  if(manifestHash(manifest)!==row.manifest_sha256) throw new Error("Stored export manifest integrity failure.");
-  return {id:IdSchema.parse(row.id),jobId:IdSchema.parse(row.job_id),manifest,manifestSha256:row.manifest_sha256,relativePath:row.relative_path,createdAt:row.created_at.toISOString()};
+type DB = Pool | PoolClient;
+type ProjectRow = {
+  id: string;
+  title: string;
+  created_at: Date;
+  updated_at: Date;
+  current_draft_revision_id: string | null;
 };
-function title(value:string){
-  if(typeof value!=="string"||!value.trim()||value.length>160) throw new Error("Invalid project title.");
+type RevisionRow = {
+  id: string;
+  project_id: string;
+  revision_number: number;
+  status: string;
+  brief: unknown;
+  storyboard: unknown;
+  created_at: Date;
+  approved_at: Date | null;
+};
+type JobStatus = "queued" | "running" | "completed" | "failed" | "cancelled";
+type JobRow = {
+  id: string;
+  input: unknown;
+  status: JobStatus;
+  created_at: Date;
+  updated_at: Date;
+};
+type ExportRow = {
+  id: string;
+  job_id: string;
+  manifest: unknown;
+  manifest_sha256: string;
+  relative_path: string;
+  created_at: Date;
+};
+const project = (row: ProjectRow): Project =>
+  ProjectSchema.parse({
+    schemaVersion: 1,
+    id: row.id,
+    title: row.title,
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+    currentDraftRevisionId: row.current_draft_revision_id ?? undefined,
+  });
+const revision = (row: RevisionRow): ProjectRevision =>
+  ProjectRevisionSchema.parse({
+    schemaVersion: 1,
+    id: row.id,
+    projectId: row.project_id,
+    revisionNumber: row.revision_number,
+    status: row.status,
+    brief: row.brief,
+    storyboard: row.storyboard ?? undefined,
+    createdAt: row.created_at.toISOString(),
+    approvedAt: row.approved_at?.toISOString(),
+  });
+const job = (row: JobRow) => ({
+  id: IdSchema.parse(row.id),
+  input: JobInputSchema.parse(row.input),
+  status: row.status,
+  createdAt: row.created_at.toISOString(),
+  updatedAt: row.updated_at.toISOString(),
+});
+const hash = (content: string) =>
+  createHash("sha256").update(content).digest("hex");
+const manifestHash = (value: VideoManifest) =>
+  hash(JSON.stringify(VideoManifestSchema.parse(value)));
+const exported = (row: ExportRow) => {
+  const manifest = VideoManifestSchema.parse(row.manifest);
+  if (manifestHash(manifest) !== row.manifest_sha256)
+    throw new Error("Stored export manifest integrity failure.");
+  return {
+    id: IdSchema.parse(row.id),
+    jobId: IdSchema.parse(row.job_id),
+    manifest,
+    manifestSha256: row.manifest_sha256,
+    relativePath: row.relative_path,
+    createdAt: row.created_at.toISOString(),
+  };
+};
+function title(value: string) {
+  if (typeof value !== "string" || !value.trim() || value.length > 160)
+    throw new Error("Invalid project title.");
   return value.trim();
 }
-function required<T>(value:T|undefined):T{if(value===undefined)throw new Error("Record missing or update conflict.");return value;}
+function required<T>(value: T | undefined): T {
+  if (value === undefined)
+    throw new Error("Record missing or update conflict.");
+  return value;
+}
 
-export class ProjectRepository{
-  constructor(private readonly db:DB){}
-  async create(name:string,id=randomUUID() as string){
-    const result=await this.db.query<ProjectRow>("INSERT INTO projects(id,title) VALUES ($1,$2) RETURNING *",[IdSchema.parse(id),title(name)]);
+export class ProjectRepository {
+  constructor(private readonly db: DB) {}
+  async create(name: string, id = randomUUID() as string) {
+    const result = await this.db.query<ProjectRow>(
+      "INSERT INTO projects(id,title) VALUES ($1,$2) RETURNING *",
+      [IdSchema.parse(id), title(name)],
+    );
     return project(required(result.rows[0]));
   }
-  async get(id:string){
-    const r=await this.db.query<ProjectRow>("SELECT * FROM projects WHERE id=$1",[IdSchema.parse(id)]);
-    return r.rows[0]?project(r.rows[0]):undefined;
+  async get(id: string) {
+    const r = await this.db.query<ProjectRow>(
+      "SELECT * FROM projects WHERE id=$1",
+      [IdSchema.parse(id)],
+    );
+    return r.rows[0] ? project(r.rows[0]) : undefined;
   }
-  async updateTitle(id:string,name:string){
-    const r=await this.db.query<ProjectRow>("UPDATE projects SET title=$2,updated_at=now() WHERE id=$1 RETURNING *",[IdSchema.parse(id),title(name)]);
+  async updateTitle(id: string, name: string) {
+    const r = await this.db.query<ProjectRow>(
+      "UPDATE projects SET title=$2,updated_at=now() WHERE id=$1 RETURNING *",
+      [IdSchema.parse(id), title(name)],
+    );
     return project(required(r.rows[0]));
   }
 }
-export class RevisionRepository{
-  constructor(private readonly db:DB){}
-  async create(input:ProjectRevision){
-    const v=ProjectRevisionSchema.parse(input);
-    const r=await this.db.query<RevisionRow>("INSERT INTO revisions(id,project_id,revision_number,status,brief,storyboard,created_at,approved_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",[v.id,v.projectId,v.revisionNumber,v.status,JSON.stringify(v.brief),v.storyboard?JSON.stringify(v.storyboard):null,v.createdAt,v.approvedAt??null]);
+export class RevisionRepository {
+  constructor(private readonly db: DB) {}
+  async create(input: ProjectRevision) {
+    const v = ProjectRevisionSchema.parse(input);
+    const r = await this.db.query<RevisionRow>(
+      "INSERT INTO revisions(id,project_id,revision_number,status,brief,storyboard,created_at,approved_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *",
+      [
+        v.id,
+        v.projectId,
+        v.revisionNumber,
+        v.status,
+        JSON.stringify(v.brief),
+        v.storyboard ? JSON.stringify(v.storyboard) : null,
+        v.createdAt,
+        v.approvedAt ?? null,
+      ],
+    );
     return revision(required(r.rows[0]));
   }
-  async get(id:string){
-    const r=await this.db.query<RevisionRow>("SELECT * FROM revisions WHERE id=$1",[IdSchema.parse(id)]);
-    return r.rows[0]?revision(r.rows[0]):undefined;
+  async get(id: string) {
+    const r = await this.db.query<RevisionRow>(
+      "SELECT * FROM revisions WHERE id=$1",
+      [IdSchema.parse(id)],
+    );
+    return r.rows[0] ? revision(r.rows[0]) : undefined;
   }
-  async updateDraft(input:ProjectRevision){
-    const v=ProjectRevisionSchema.parse(input);
-    if(v.status!=="draft")throw new Error("Only draft content can be updated.");
-    const r=await this.db.query<RevisionRow>("UPDATE revisions SET brief=$4,storyboard=$5,updated_at=now() WHERE id=$1 AND project_id=$2 AND revision_number=$3 AND status='draft' RETURNING *",[v.id,v.projectId,v.revisionNumber,JSON.stringify(v.brief),v.storyboard?JSON.stringify(v.storyboard):null]);
+  async updateDraft(input: ProjectRevision) {
+    const v = ProjectRevisionSchema.parse(input);
+    if (v.status !== "draft")
+      throw new Error("Only draft content can be updated.");
+    const r = await this.db.query<RevisionRow>(
+      "UPDATE revisions SET brief=$4,storyboard=$5,updated_at=now() WHERE id=$1 AND project_id=$2 AND revision_number=$3 AND status='draft' RETURNING *",
+      [
+        v.id,
+        v.projectId,
+        v.revisionNumber,
+        JSON.stringify(v.brief),
+        v.storyboard ? JSON.stringify(v.storyboard) : null,
+      ],
+    );
     return revision(required(r.rows[0]));
   }
 }
-export class AssetRepository{
-  constructor(private readonly db:DB){}
-  async create(input:Asset){
-    const v=AssetSchema.parse(input);
-    const r=await this.db.query<{metadata:unknown}>("INSERT INTO assets(id,sha256,kind,metadata,created_at) VALUES ($1,$2,$3,$4,$5) RETURNING metadata",[v.id,v.sha256,v.kind,JSON.stringify(v),v.createdAt]);
+export class AssetRepository {
+  constructor(private readonly db: DB) {}
+  async create(input: Asset) {
+    const v = AssetSchema.parse(input);
+    const r = await this.db.query<{ metadata: unknown }>(
+      "INSERT INTO assets(id,sha256,kind,metadata,created_at) VALUES ($1,$2,$3,$4,$5) RETURNING metadata",
+      [v.id, v.sha256, v.kind, JSON.stringify(v), v.createdAt],
+    );
     return AssetSchema.parse(required(r.rows[0]).metadata);
   }
-  async get(id:string){
-    const r=await this.db.query<{metadata:unknown}>("SELECT metadata FROM assets WHERE id=$1",[IdSchema.parse(id)]);
-    return r.rows[0]?AssetSchema.parse(r.rows[0].metadata):undefined;
+  async get(id: string) {
+    const r = await this.db.query<{ metadata: unknown }>(
+      "SELECT metadata FROM assets WHERE id=$1",
+      [IdSchema.parse(id)],
+    );
+    return r.rows[0] ? AssetSchema.parse(r.rows[0].metadata) : undefined;
   }
 }
-export class JobRepository{
-  constructor(private readonly db:DB){}
-  async create(input:JobInput,id=randomUUID() as string){
-    const v=JobInputSchema.parse(input);
-    const r=await this.db.query<JobRow>("INSERT INTO jobs(id,project_id,revision_id,kind,input) VALUES ($1,$2,$3,$4,$5) RETURNING *",[IdSchema.parse(id),v.projectId,v.revisionId,v.kind,JSON.stringify(v)]);
+export class JobRepository {
+  constructor(private readonly db: DB) {}
+  async create(input: JobInput, id = randomUUID() as string) {
+    const v = JobInputSchema.parse(input);
+    const r = await this.db.query<JobRow>(
+      "INSERT INTO jobs(id,project_id,revision_id,kind,input) VALUES ($1,$2,$3,$4,$5) RETURNING *",
+      [
+        IdSchema.parse(id),
+        v.projectId,
+        v.revisionId,
+        v.kind,
+        JSON.stringify(v),
+      ],
+    );
     return job(required(r.rows[0]));
   }
-  async get(id:string){
-    const r=await this.db.query<JobRow>("SELECT * FROM jobs WHERE id=$1",[IdSchema.parse(id)]);
-    return r.rows[0]?job(r.rows[0]):undefined;
+  async get(id: string) {
+    const r = await this.db.query<JobRow>("SELECT * FROM jobs WHERE id=$1", [
+      IdSchema.parse(id),
+    ]);
+    return r.rows[0] ? job(r.rows[0]) : undefined;
   }
-  async updateStatus(id:string,expected:JobStatus,next:JobStatus){
-    const allowed:Record<JobStatus,JobStatus[]>={queued:["running","cancelled"],running:["completed","failed","cancelled"],completed:[],failed:[],cancelled:[]};
-    if(!allowed[expected]?.includes(next))throw new Error("Invalid job status transition.");
-    const r=await this.db.query<JobRow>("UPDATE jobs SET status=$3,updated_at=now() WHERE id=$1 AND status=$2 RETURNING *",[IdSchema.parse(id),expected,next]);
+  async updateStatus(id: string, expected: JobStatus, next: JobStatus) {
+    const allowed: Record<JobStatus, JobStatus[]> = {
+      queued: ["running", "cancelled"],
+      running: ["completed", "failed", "cancelled"],
+      completed: [],
+      failed: [],
+      cancelled: [],
+    };
+    if (!allowed[expected]?.includes(next))
+      throw new Error("Invalid job status transition.");
+    const r = await this.db.query<JobRow>(
+      "UPDATE jobs SET status=$3,updated_at=now() WHERE id=$1 AND status=$2 RETURNING *",
+      [IdSchema.parse(id), expected, next],
+    );
     return job(required(r.rows[0]));
   }
 }
-export class ExportRepository{
-  constructor(private readonly db:DB){}
-  async create(jobId:string,input:VideoManifest,id=randomUUID() as string){
-    const manifest=VideoManifestSchema.parse(input);
-    const exportId=IdSchema.parse(id);
-    const r=await this.db.query<ExportRow>("INSERT INTO exports(id,project_id,revision_id,job_id,manifest,manifest_sha256,relative_path) SELECT $1,$2,$3,j.id,$5,$6,$7 FROM jobs j WHERE j.id=$4 AND j.project_id=$2 AND j.revision_id=$3 AND j.kind='render' AND j.status='completed' AND j.input->>'manifestId'=$8 RETURNING *",[exportId,manifest.projectId,manifest.revisionId,IdSchema.parse(jobId),JSON.stringify(manifest),manifestHash(manifest),"exports/"+exportId+"/video.mp4",manifest.id]);
+export class ExportRepository {
+  constructor(private readonly db: DB) {}
+  async create(
+    jobId: string,
+    input: VideoManifest,
+    id = randomUUID() as string,
+  ) {
+    const manifest = VideoManifestSchema.parse(input);
+    const exportId = IdSchema.parse(id);
+    const r = await this.db.query<ExportRow>(
+      "INSERT INTO exports(id,project_id,revision_id,job_id,manifest,manifest_sha256,relative_path) SELECT $1,$2,$3,j.id,$5,$6,$7 FROM jobs j WHERE j.id=$4 AND j.project_id=$2 AND j.revision_id=$3 AND j.kind='render' AND j.status='completed' AND j.input->>'manifestId'=$8 RETURNING *",
+      [
+        exportId,
+        manifest.projectId,
+        manifest.revisionId,
+        IdSchema.parse(jobId),
+        JSON.stringify(manifest),
+        manifestHash(manifest),
+        "exports/" + exportId + "/video.mp4",
+        manifest.id,
+      ],
+    );
     return exported(required(r.rows[0]));
   }
-  async get(id:string){
-    const r=await this.db.query<ExportRow>("SELECT * FROM exports WHERE id=$1",[IdSchema.parse(id)]);
-    return r.rows[0]?exported(r.rows[0]):undefined;
+  async get(id: string) {
+    const r = await this.db.query<ExportRow>(
+      "SELECT * FROM exports WHERE id=$1",
+      [IdSchema.parse(id)],
+    );
+    return r.rows[0] ? exported(r.rows[0]) : undefined;
   }
 }
-export function repositories(db:DB){
-  return {projects:new ProjectRepository(db),revisions:new RevisionRepository(db),assets:new AssetRepository(db),jobs:new JobRepository(db),exports:new ExportRepository(db)};
+export function repositories(db: DB) {
+  return {
+    projects: new ProjectRepository(db),
+    revisions: new RevisionRepository(db),
+    assets: new AssetRepository(db),
+    jobs: new JobRepository(db),
+    exports: new ExportRepository(db),
+  };
 }
