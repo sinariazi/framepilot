@@ -1,6 +1,6 @@
 import { randomUUID, createHash } from "node:crypto";
-import { execFile } from "node:child_process";
-import { promisify, isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual } from "node:util";
+import { runSupervised } from "./process-supervisor.ts";
 import {
   mkdir,
   writeFile,
@@ -52,7 +52,6 @@ import {
   checkedCaption,
 } from "./artifact-cache.ts";
 
-const exec = promisify(execFile);
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 function classify(error: unknown): never {
   if (
@@ -262,6 +261,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
       }
     },
     render: async ({ job, signal, progress }) => {
+      let directory: string | undefined;
       try {
         await service.context(job);
         const snapshot = await service.lifecycle.manifestForJob(job.id);
@@ -273,7 +273,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           config = loadRuntimeConfig(),
           attempt = randomUUID(),
           exportId = randomUUID();
-        const directory = resolve(root, "data", "cli", attempt);
+        directory = resolve(root, "data", "cli", attempt);
         const input = JSON.stringify(manifest, null, 2) + "\n",
           fileHash = hash(input);
         await mkdir(resolve(directory, "audio-manifests"), {
@@ -287,7 +287,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         );
         await progress(5);
         // Separate process keeps queue heartbeats responsive during synchronous renderer work.
-        await exec(
+        await runSupervised(
           process.execPath,
           [
             "--import",
@@ -302,8 +302,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           {
             cwd: resolve(root, "apps", "worker"),
             signal,
-            timeout: 1100000,
-            maxBuffer: 8 * 1024 * 1024,
+            timeoutMs: 1100000,
           },
         );
         signal.throwIfAborted();
@@ -336,10 +335,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
           await rm(pending, { recursive: true, force: true });
         }
         await progress(95);
-        await rm(directory, { recursive: true, force: true });
         return service.renderCompletion(job, manifest, exportId);
       } catch (error) {
         classify(error);
+      } finally {
+        if (directory) await rm(directory, { recursive: true, force: true });
       }
     },
   };

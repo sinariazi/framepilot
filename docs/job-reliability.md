@@ -14,7 +14,11 @@ pnpm --filter @framepilot/worker workflow --test summary <revision-id>
 
 Cancel takes a **job ID**, not a revision ID. Omit --test only for intended application jobs. A running request is not yet terminal; inspect summary until status is cancelled. A cancelled stage can be submitted again as a new job against the same immutable input. Never edit terminal job rows.
 
-## Verification (pending)
+## Slice 2: renderer process supervision
+
+The worker spawns an independent Node watchdog which launches the render subprocess in a dedicated POSIX process group. The watchdog remains responsive while the renderer uses synchronous subprocesses. Parent stdin EOF (including worker SIGKILL), timeout and abort cause process-group SIGTERM followed by SIGKILL after 500 ms. Output is discarded rather than persisting untrusted raw logs; terminal errors remain sanitized. macOS and Linux only. Descendants that deliberately establish another session or process group are outside this guarantee; real Chromium behavior must be verified. Ordinary render attempts clean their staging directories in finally after the watchdog exits. A hard worker kill may leave directories and unpublished export files; crash reconciliation remains a subsequent slice.
+
+## Verification (slice 1 passed; slice 2 pending)
 
 Stop any previous test worker. From the workspace root:
 
@@ -35,4 +39,4 @@ The queue smoke applies 006 to framepilot_test, verifies repeat migration, cance
 - Persist verified output metadata and meaningful execution timings; bound resource use and verify model release where applicable.
 - Demonstrate real cancellation/retry, worker restart and a verified completed export, then run all regressions and apply the final migration to the application DB.
 
-Status: implementation in progress; local execution and acceptance not yet verified.
+Slice 1 verified 2026-11-28 at 8aeccfc: 218 tests, workspace checks, migration 006 [6] repeat [], active cancellation, fencing, expiry, worker cancellation, durable events, queue crash recovery and workflow regression all passed. Slice 2 adds five watchdog tests including real descendant and parent-kill cases. Full FP-021 acceptance remains pending.
