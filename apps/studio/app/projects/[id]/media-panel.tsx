@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { DEFAULT_NARRATION_SETTINGS, NarrationSettingsSchema, type NarrationSettings, type RevisionDetailResponse, type VideoManifest } from "@framepilot/schemas";
+import {
+  DEFAULT_NARRATION_SETTINGS,
+  NarrationSettingsSchema,
+  type NarrationSettings,
+  type RevisionDetailResponse,
+  type VideoManifest,
+} from "@framepilot/schemas";
 import {
   getRevision,
   submitMediaPreparation,
@@ -125,9 +131,10 @@ export function MediaPanel({
 }) {
   const id = state.revision.id;
   const active = mediaActive(state);
-  const [selection,setSelection]=useState<NarrationSettings|null>(null);
-  const settings=selection??state.narrationSettings??DEFAULT_NARRATION_SETTINGS;
-  const validSettings=NarrationSettingsSchema.safeParse(settings).success;
+  const [selection, setSelection] = useState<NarrationSettings | null>(null);
+  const settings =
+    selection ?? state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS;
+  const validSettings = NarrationSettingsSchema.safeParse(settings).success;
   const [busy, setBusy] = useState<"submit" | "cancel" | "refresh" | null>(
     null,
   );
@@ -202,7 +209,10 @@ export function MediaPanel({
       if (signal.aborted) return;
       onUpdate(current);
       if (action === "submit" && canPrepareMedia(current)) {
-        const result = await submitMediaPreparation(id,NarrationSettingsSchema.parse(settings));
+        const result = await submitMediaPreparation(
+          id,
+          NarrationSettingsSchema.parse(settings),
+        );
         if (signal.aborted) return;
         if (result.revisionId !== id || result.kind !== "prepare-media")
           throw Error("Unexpected media submission.");
@@ -269,20 +279,62 @@ export function MediaPanel({
             </span>
           )}
         </div>
-        <p className="muted small">Local Kokoro narration and Whisper English caption alignment.</p>
-        {job&&<p className="muted small">Submitted voice: {(state.narrationSettings??DEFAULT_NARRATION_SETTINGS).voiceId} · {(state.narrationSettings??DEFAULT_NARRATION_SETTINGS).speed.toFixed(2)}× speed.</p>}
-        {canPrepareMedia(state)&&<fieldset className="editor-fieldset" disabled={busy!==null||reconcile||!!pollError}>
-          <legend>Narration settings</legend>
-          <div className="form-grid">
-            <label className="field">Voice<select value={settings.voiceId} onChange={e=>setSelection({...settings,voiceId:e.target.value as NarrationSettings["voiceId"]})}>
-              <option value="af_sarah">Sarah (American English)</option><option value="af_heart">Heart (American English)</option>
-            </select></label>
-            <label className="field">Speech speed · {settings.speed.toFixed(2)}×
-              <input type="range" min={0.75} max={1.25} step={0.05} value={settings.speed} onChange={e=>setSelection({...settings,speed:e.target.valueAsNumber})}/>
-            </label>
-          </div>
-          <p className="muted small">Settings are saved with the submitted job. A completed snapshot is immutable; use a new approved revision for another voice. Speech speed does not guarantee a precise final video length.</p>
-        </fieldset>}
+        <p className="muted small">
+          Local Kokoro narration and Whisper English caption alignment.
+        </p>
+        {job && (
+          <p className="muted small">
+            Submitted voice:{" "}
+            {(state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS).voiceId} ·{" "}
+            {(
+              state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS
+            ).speed.toFixed(2)}
+            × speed.
+          </p>
+        )}
+        {canPrepareMedia(state) && (
+          <fieldset
+            className="editor-fieldset"
+            disabled={busy !== null || reconcile || !!pollError}
+          >
+            <legend>Narration settings</legend>
+            <div className="form-grid">
+              <label className="field">
+                Voice
+                <select
+                  value={settings.voiceId}
+                  onChange={(e) =>
+                    setSelection({
+                      ...settings,
+                      voiceId: e.target.value as NarrationSettings["voiceId"],
+                    })
+                  }
+                >
+                  <option value="af_sarah">Sarah (American English)</option>
+                  <option value="af_heart">Heart (American English)</option>
+                </select>
+              </label>
+              <label className="field">
+                Speech speed · {settings.speed.toFixed(2)}×
+                <input
+                  type="range"
+                  min={0.75}
+                  max={1.25}
+                  step={0.05}
+                  value={settings.speed}
+                  onChange={(e) =>
+                    setSelection({ ...settings, speed: e.target.valueAsNumber })
+                  }
+                />
+              </label>
+            </div>
+            <p className="muted small">
+              Settings are saved with the submitted job. A completed snapshot is
+              immutable; use a new approved revision for another voice. Speech
+              speed does not guarantee a precise final video length.
+            </p>
+          </fieldset>
+        )}
         {job && (
           <>
             <div className="generation-progress">
@@ -296,7 +348,8 @@ export function MediaPanel({
             <p className="muted small">
               {state.preparedScenes}/
               {state.revision.storyboard?.scenes.length ?? 0} scenes with stored
-              caption checkpoints. {!completed&&"Playback becomes available after completion."}
+              caption checkpoints.{" "}
+              {!completed && "Playback becomes available after completion."}
             </p>
           </>
         )}
@@ -343,7 +396,9 @@ export function MediaPanel({
             <button
               type="button"
               className="button primary"
-              disabled={busy !== null || reconcile || !!pollError || !validSettings}
+              disabled={
+                busy !== null || reconcile || !!pollError || !validSettings
+              }
               onClick={() => void act("submit")}
             >
               {busy === "submit"

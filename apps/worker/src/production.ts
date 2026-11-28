@@ -128,8 +128,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
     },
     "prepare-media": async ({ job, signal, progress }) => {
       try {
-        if(job.input.kind!=="prepare-media")throw new WorkflowError("Wrong media job.");
-        const settings=job.input.narrationSettings??{voiceId:"af_sarah",speed:1};
+        if (job.input.kind !== "prepare-media")
+          throw new WorkflowError("Wrong media job.");
+        const settings = job.input.narrationSettings ?? {
+          voiceId: "af_sarah",
+          speed: 1,
+        };
         const { state, theme } = await service.context(job);
         const board = state.revision.storyboard,
           brief = state.revision.brief;
