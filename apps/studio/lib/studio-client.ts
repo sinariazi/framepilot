@@ -1,5 +1,7 @@
 import {
   ApiErrorSchema,
+  SubmitJobResponseSchema,
+  JobDetailResponseSchema,
   CreateProjectRequestSchema,
   CreateProjectResponseSchema,
   IdSchema,
@@ -88,3 +90,12 @@ export function errorMessage(error: unknown) {
     ? error.message
     : "Unable to reach the local service or read its response. Check diagnostics and try again.";
 }
+
+export const submitGeneration = (revisionId: string) =>
+  apiRequest("revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/jobs", SubmitJobResponseSchema, {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({kind:"generate-storyboard"}),
+  });
+export const cancelGeneration = (jobId: string) =>
+  apiRequest("jobs/" + encodeURIComponent(IdSchema.parse(jobId)) + "/cancel", JobDetailResponseSchema, {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:"{}",
+  });

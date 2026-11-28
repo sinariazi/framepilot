@@ -7,6 +7,7 @@ import {
   buildProjectRequest,
   initialProjectForm,
   defaultTheme,
+  themes,
   type ProjectFormValues,
 } from "../../../lib/project-form";
 import {
@@ -22,6 +23,7 @@ export function NewProjectForm() {
   const [uncertain, setUncertain] = useState(false);
   const locked = useRef(false);
   const router = useRouter();
+  const theme=themes.find(item=>item.id===values.themeId)??defaultTheme;
   function update<K extends keyof ProjectFormValues>(
     key: K,
     value: ProjectFormValues[K],
@@ -34,7 +36,7 @@ export function NewProjectForm() {
     const result = buildProjectRequest(values);
     if (!result.success) {
       setError(
-        "Enter a title, topic and audience, and choose a whole-number duration from 5 to 120 seconds.",
+        "Enter a valid title, topic, audience, theme and whole-number duration from 5 to 120 seconds.",
       );
       return;
     }
@@ -148,6 +150,10 @@ export function NewProjectForm() {
               <option value="portrait">Portrait · 9:16</option>
             </select>
           </label>
+          <div className="form-grid">
+            <label className="field">Language<select value={values.language} onChange={e=>update("language",e.target.value as ProjectFormValues["language"])}><option value="en">English</option><option value="en-US">English (US)</option></select></label>
+            <label className="field">Visual theme<select value={values.themeId} onChange={e=>update("themeId",e.target.value)}>{themes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          </div>
           <label className="field">
             Additional instructions <span className="optional">(optional)</span>
             <textarea
@@ -191,21 +197,21 @@ export function NewProjectForm() {
       </section>
       <aside className="panel form-preview" aria-label="Production settings">
         <p className="eyebrow">Production settings</p>
-        <h2>Minimal Ink</h2>
-        <div className={"theme-preview " + values.orientation}>
-          <span className="theme-kicker">FRAMEPILOT</span>
+        <h2>{theme.name}</h2>
+        <div className={"theme-preview " + values.orientation} style={{backgroundColor:theme.background,color:theme.foreground,fontFamily:theme.font==="serif"?"Georgia, serif":undefined}}>
+          <span className="theme-kicker" style={{color:theme.accent}}>FRAMEPILOT</span>
           <strong>
             Story in
             <br />
             motion.
           </strong>
-          <span className="theme-rule" />
+          <span className="theme-rule" style={{backgroundColor:theme.accent}} />
         </div>
         <div className="theme-swatches">
           {[
-            defaultTheme.background,
-            defaultTheme.foreground,
-            defaultTheme.accent,
+            theme.background,
+            theme.foreground,
+            theme.accent,
           ].map((color) => (
             <span
               key={color}
@@ -217,7 +223,7 @@ export function NewProjectForm() {
         <dl className="detail-list">
           <div>
             <dt>Language</dt>
-            <dd>English</dd>
+            <dd>{values.language==="en-US"?"English (US)":"English"}</dd>
           </div>
           <div>
             <dt>Resolution</dt>
@@ -237,8 +243,7 @@ export function NewProjectForm() {
           </div>
         </dl>
         <p className="muted small">
-          This is a theme sample, not a rendered preview. The first release uses
-          English and the tested Minimal Ink theme.
+          This is a theme sample, not a rendered preview. The local workflow currently supports English. Additional themes are visual presets; rendering quality is reviewed later.
         </p>
       </aside>
     </form>

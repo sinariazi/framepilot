@@ -1,0 +1,117 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import type { RevisionDetailResponse, Scene } from "@framepilot/schemas";
+import { getRevision, submitGeneration, cancelGeneration, errorMessage } from "../../../lib/studio-client";
+import { generationActive, canGenerate, canCancel, generationStatus, generationFailure } from "../../../lib/generation-state";
+
+function SceneDescription({scene}:{scene:Scene}) {
+  switch(scene.type){
+    case "typography":return <><strong>{scene.props.headline}</strong>{scene.props.subheadline&&<p>{scene.props.subheadline}</p>}</>;
+    case "stick-figure":return <><strong>{scene.props.label??"Character scene"}</strong><p>{scene.props.character} · {scene.props.pose} · {scene.props.emotion}</p></>;
+    case "diagram":return <><strong>{scene.props.title}</strong><p>{scene.props.nodes.map(node=>node.label).join(" · ")}</p></>;
+    case "line-chart":
+    case "bar-chart":return <><strong>{scene.props.title}</strong><p>{scene.props.xLabel} / {scene.props.yLabel} · {scene.props.values.length} values</p><p className="small">Review chart values before approval; generated numbers are not verified facts.</p></>;
+  }
+}
+export function GenerationPanel({state,onUpdate}:{state:RevisionDetailResponse;onUpdate:(value:RevisionDetailResponse)=>void}){
+  const revisionId=state.revision.id;
+  const [pending,setPending]=useState<"generate"|"cancel"|"refresh"|null>(null);
+  const [reconcile,setReconcile]=useState(false);
+  const [error,setError]=useState("");
+  const [pollError,setPollError]=useState("");
+  const [statusNote,setStatusNote]=useState("");
+  const locked=useRef(false);
+  const lifetime=useRef<AbortController|null>(null);
+  const active=generationActive(state);
+  useEffect(()=>{
+    const controller=new AbortController();
+    lifetime.current=controller;
+    return()=>controller.abort();
+  },[]);
+  useEffect(()=>{
+    if(pending||(!active&&!reconcile))return;
+    const controller=new AbortController();
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    async function poll(){
+      try{
+        const next=await getRevision(revisionId,controller.signal);
+        if(controller.signal.aborted||locked.current)return;
+        onUpdate(next);setPollError("");setReconcile(false);
+        if(generationActive(next))timer=setTimeout(()=>void poll(),1500);
+      }catch(e){
+        if(controller.signal.aborted||locked.current)return;
+        setPollError(errorMessage(e));
+        timer=setTimeout(()=>void poll(),4000);
+      }
+    }
+    timer=setTimeout(()=>void poll(),reconcile?0:1500);
+    return()=>{controller.abort();if(timer!==undefined)clearTimeout(timer);};
+  },[revisionId,active,reconcile,pending,onUpdate]);
+  async function act(action:"generate"|"cancel"|"refresh"){
+    if(locked.current)return;
+    locked.current=true;setPending(action);setError("");setStatusNote("");
+    const signal=lifetime.current?.signal;
+    if(!signal||signal.aborted){locked.current=false;setPending(null);return;}
+    try{
+      // Re-read the durable stage before mutating. Do not trust a stale UI.
+      const current=await getRevision(revisionId,signal);
+      if(signal.aborted)return;
+      onUpdate(current);
+      if(action==="generate"&&canGenerate(current)){
+        const job=await submitGeneration(revisionId);
+        if(signal.aborted)return;
+        if(job.revisionId!==revisionId||job.kind!=="generate-storyboard")throw new Error("Unexpected submission response.");
+        setStatusNote("Generation submitted. The local worker will process the queued job.");
+      }else if(action==="cancel"&&canCancel(current)&&current.generation){
+        const job=await cancelGeneration(current.generation.id);
+        if(signal.aborted)return;
+        if(job.id!==current.generation.id||job.revisionId!==revisionId)throw new Error("Unexpected cancellation response.");
+        setStatusNote(job.status==="cancelled"?"Generation cancelled.":"Cancellation requested; the worker must acknowledge it.");
+      }else if(action!=="refresh"){
+        setStatusNote("The saved state changed. Review the current job before taking another action.");
+      }
+      const saved=await getRevision(revisionId,signal);
+      if(!signal.aborted){onUpdate(saved);setReconcile(false);setPollError("");}
+    }catch(e){
+      if(!signal.aborted){
+        setError(errorMessage(e));
+        // A POST may have committed even when its response was lost.
+        // Block mutations until a fresh persisted state is obtained.
+        setReconcile(true);
+      }
+    }finally{
+      locked.current=false;
+      if(!signal.aborted)setPending(null);
+    }
+  }
+  const job=state.generation, board=state.revision.storyboard;
+  const status=generationStatus(state), failure=generationFailure(state);
+  const duration=board?.scenes.reduce((sum,scene)=>sum+scene.estimatedDurationSec,0);
+  return <section className="panel generation-panel" aria-labelledby="generation-title">
+    <div className="section-heading"><div><p className="eyebrow">Step 1 · Storyboard</p><h2 id="generation-title">Creative generation</h2><p className="muted">Generate a structured draft using the configured local Ollama model.</p></div><button type="button" className="button secondary" disabled={pending!==null} onClick={()=>void act("refresh")}>Refresh status</button></div>
+    <div className="generation-status"><div className="flex flex-wrap items-center justify-between gap-3"><strong role="status">{status}</strong>{job&&<span className="chip">Attempt {job.attempt}/{job.maxAttempts}</span>}</div>
+      {job&&<><div className="generation-progress"><progress aria-label="Generation progress" max={100} value={job.progress}/><span>{job.progress}%</span></div><p className="muted small">Progress is reported by the worker at processing checkpoints, not token by token.</p></>}
+      {job?.status==="queued"&&!job.cancelRequestedAt&&<p className="muted">Waiting for the local worker or an available execution slot. Start the worker if it is not running.</p>}
+      {job?.cancelRequestedAt&&active&&<p className="muted">Cancellation is pending. The job remains active until acknowledged.</p>}
+      {failure&&<div className="notice error" role="alert">{failure}{job?.errorCode&&<p>Error: {job.errorCode}</p>}</div>}
+      {job?.status==="completed"&&!board&&<div className="notice error" role="alert">The completed job has no visible storyboard. Refresh and inspect local diagnostics.</div>}
+      {error&&<div className="notice error" role="alert">{error}{reconcile&&<p>Reconciling saved state before allowing another action.</p>}</div>}
+      {pollError&&<div className="notice error" role="alert">{pollError}<p>Status checks will retry automatically. The last displayed state may be stale.</p></div>}
+      {statusNote&&<p role="status" className="muted small">{statusNote}</p>}
+      <div className="generation-actions">
+        {canGenerate(state)&&<button type="button" className="button primary" disabled={pending!==null||reconcile||!!pollError} onClick={()=>void act("generate")}>{pending==="generate"?"Submitting…":job?"Retry generation":"Generate storyboard"}</button>}
+        {canCancel(state)&&<button type="button" className="button secondary" disabled={pending!==null||reconcile||!!pollError} onClick={()=>void act("cancel")}>{pending==="cancel"?"Cancelling…":"Cancel generation"}</button>}
+        <Link className="button secondary" href="/diagnostics">Diagnostics</Link>
+      </div>
+      {!board&&<p className="muted small">Start the worker in another terminal: <code>pnpm --filter @framepilot/worker start</code>. Leaving this page does not cancel a submitted job.</p>}
+    </div>
+    {board&&<div className="storyboard-review">
+      <div className="section-heading"><div><h2>{board.title}</h2><p className="muted">{board.scenes.length} scenes · {duration?.toFixed(1)} s estimated · {state.revision.status==="approved"?"Approved":"Draft"}</p></div><span className="chip">Version {state.editVersion}</span></div>
+      <dl className="detail-list small"><div><dt>Model</dt><dd>{state.provenance.model??"Not recorded"}</dd></div><div><dt>Prompt version</dt><dd>{state.provenance.promptVersion??"Not recorded"}</dd></div><div><dt>Target duration</dt><dd>{state.revision.brief.targetDurationSec} s</dd></div></dl>
+      <p className="muted small">Estimated duration is not measured narration length. Review the generated content; editing and approval controls are the next task.</p>
+      <ol className="scene-list">{board.scenes.map((scene,index)=><li key={scene.id} className="scene-card"><div className="scene-heading"><span className="scene-number">{String(index+1).padStart(2,"0")}</span><div><h3>Scene {index+1}</h3><p className="muted small">{scene.type.replaceAll("-"," ")} · {scene.estimatedDurationSec}s estimated</p></div></div><div className="scene-visual"><p className="eyebrow">Visual plan</p><SceneDescription scene={scene}/></div><div className="scene-narration"><p className="eyebrow">Narration</p><p className="wrap-text">{scene.narration||"No narration."}</p></div></li>)}</ol>
+    </div>}
+  </section>;
+}

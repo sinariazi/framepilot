@@ -10,6 +10,7 @@ import {
   getRevision,
   errorMessage,
 } from "../../../lib/studio-client";
+import { GenerationPanel } from "./generation-panel";
 type Summary = ProjectDetailResponse["revisions"][number];
 export function ProjectDetail({ projectId }: { projectId: string }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
@@ -206,14 +207,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                     <p className="wrap-text">{brief.instructions}</p>
                   </>
                 )}
-                <div className="notice">
-                  <strong>Next step: storyboard generation</strong>
-                  <p className="muted">
-                    The creative generation and editing workspace will be added
-                    in FP-024 and FP-025. This screen displays actual persisted
-                    data.
-                  </p>
-                </div>
+
               </>
             )}
           </section>
@@ -265,6 +259,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           </section>
         </div>
       )}
+      {selected && <GenerationPanel key={selected.revision.id} state={selected} onUpdate={setRevision}/>}
     </>
   );
 }
