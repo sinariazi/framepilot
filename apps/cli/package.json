@@ -8,7 +8,8 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "timeline:audio": "tsx src/audio-timeline.ts"
+    "timeline:audio": "tsx src/audio-timeline.ts",
+    "render:audio": "tsx src/render-audio-cli.ts"
   },
   "dependencies": {
     "@framepilot/ai": "workspace:*",

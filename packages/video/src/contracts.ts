@@ -8,7 +8,8 @@ import {
 
 export const COMPOSITION_ID = "FramePilot";
 export const COMPONENT_VERSION = "0.1.0";
-export type MasterProps = { manifest: VideoManifest };
+export type CaptionMode = "burned-in" | "sidecar";
+export type MasterProps = { manifest: VideoManifest; captionMode?: CaptionMode };
 
 export type SceneViewProps<T extends Scene = Scene> = {
   scene: T;
@@ -49,13 +50,38 @@ export function validateRenderManifest(value: unknown): VideoManifest {
   return manifest;
 }
 
-export function compositionMetadata(value: unknown) {
-  const manifest = validateRenderManifest(value);
+export function validateNarratedManifest(value: unknown, mode: CaptionMode): VideoManifest {
+  if (mode !== "burned-in" && mode !== "sidecar") throw new Error("Invalid caption mode.");
+  const manifest = VideoManifestSchema.parse(value);
+  if (manifest.componentVersion !== COMPONENT_VERSION) throw new Error("Unsupported component version.");
+  const assets = new Map(manifest.assets.map(asset => [asset.id,asset]));
+  const used = new Set<string>();
+  for (const entry of manifest.scenes) {
+    const id = entry.audioAssetId;
+    const asset = id ? assets.get(id) : undefined;
+    if (!id || !asset || asset.kind !== "audio" || asset.mimeType !== "audio/wav" || entry.assetIds.length || !entry.captions.length || !entry.scene.narration.trim()) throw new Error("Narrated rendering requires WAV narration and captions for every scene, without other assets.");
+    used.add(id);
+    for (const cue of entry.captions) {
+      if (!cue.text.trim() || /[\x00-\x1f\x7f<>]/.test(cue.text) || cue.text.includes("-->") || (mode === "burned-in" && cue.text.length > 120)) throw new Error("Invalid caption text or burned-in caption exceeds 120 characters.");
+      if (Math.ceil(cue.endMs * manifest.format.fps / 1000) <= Math.ceil(cue.startMs * manifest.format.fps / 1000)) throw new Error("Caption has no visible frame.");
+    }
+  }
+  if (used.size !== assets.size) throw new Error("Unexpected unused asset.");
+  return manifest;
+}
+
+export function narrationFileName(assetId: string): string {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(assetId)) throw new Error("Invalid audio asset ID.");
+  return "narration/" + assetId + ".wav";
+}
+
+export function compositionMetadata(value: unknown, captionMode?: CaptionMode) {
+  const manifest = captionMode === undefined ? validateRenderManifest(value) : validateNarratedManifest(value,captionMode);
   return {
     width: manifest.format.width,
     height: manifest.format.height,
     fps: manifest.format.fps,
     durationInFrames: manifest.durationInFrames,
-    props: { manifest },
+    props: captionMode === undefined ? { manifest } : { manifest, captionMode },
   };
 }

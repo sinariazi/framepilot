@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M2 — Local narration and media
-- **Next task:** FP-014 — Audio-first timeline (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler added; real manifest verification pending (FP-014).
+- **Next task:** FP-015 — Narrated video rendering (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated render implementation added; real playback and 60–90 s M2 acceptance pending (FP-015).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -74,12 +74,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-015 — Render a narrated video
-- Depends on: FP-014.
-- Integrate audio sequences and caption layers into the master composition, then render with Remotion and validate the final media.
-- Provide optional captions as sidecar files and an explicit burned-in caption option.
-- Acceptance: real local pipeline renders a 60–90 second educational video with audible narration, synchronized visuals and readable captions; inspect playback and ffprobe metadata.
-- **M2 gate:** A complete locally generated narrated video without a paid cloud AI API.
 
 ### M3 — Persistence and reliable orchestration
 
@@ -271,15 +265,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-014 — Compile the audio-first timeline
-- Depends on: FP-008, FP-011, FP-012, FP-013.
-- Replace estimated scene lengths with measured narration lengths and explicit pauses. Define transitions so speech is not unintentionally clipped or overlapped.
-- Convert timing consistently into frame offsets and caption boundaries. Validate the resulting immutable render manifest.
-- Acceptance: multiple scenes have correct start/end frames; captions and narration align; rounding does not accumulate across a long fixture.
+#### [ ] FP-015 — Render a narrated video
+- Depends on: FP-014.
+- Integrate audio sequences and caption layers into the master composition, then render with Remotion and validate the final media.
+- Provide optional captions as sidecar files and an explicit burned-in caption option.
+- Acceptance: real local pipeline renders a 60–90 second educational video with audible narration, synchronized visuals and readable captions; inspect playback and ffprobe metadata.
+- **M2 gate:** A complete locally generated narrated video without a paid cloud AI API.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: pure measured audio timeline, cumulative integer frame allocation with audio fit floor, explicit trailing pause targets, caption frame conversion, verified CLI snapshots, 12 automated test cases added.
-- Remaining verification: frozen install and all workspace checks; complete habit3 narration/captions, real three-scene timeline, deterministic repeat and stale record rejection; commit verified source.
+- Current progress: verified snapshot approval, staged audio, Remotion scene narration and caption overlays, global sidecars, H.264/AAC verification and decoded audio peak check, 10 new automated tests.
+- Remaining verification: workspace checks; actual 26.533 s smoke; optional sidecar-only render; real 60–90 s educational local pipeline, playback and FFprobe, clean commit. M2 gate remains open.
 
 
 When starting a task, move its full entry here and add:
@@ -444,6 +439,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source in [9b378b1](https://github.com/sinariazi/framepilot/commit/9b378b162aaf191fe7dbafd12e865ad1c2ce80df).
 - Evidence: frozen install, format/lint/typecheck/build, 177 tests passed. whisper.cpp 1.9.6 with base.en 141 MiB model, actual habit1 3 cues (0–2560–6360–8940 ms, 9024 ms audio) in 6488 ms and habit2 3 cues (0–4280–7440–9000 ms, 9002 ms audio) in 461 ms. Scene1 text matched narration; corrected scene2 “Patients” to “Patience” manually, exported SRT/VTT with unchanged timings. Real invalid 10000 ms end rejected and valid record restored. Clean commit/push, models/assets ignored. Precise audiovisual review remains FP-015.
 - Limits: approximate segment timings, English only, transcription errors require review; Homebrew version not pinned.
+
+#### [x] FP-014 — Compile the audio-first timeline
+- Depends on: FP-008, FP-011, FP-012, FP-013.
+- Replace estimated scene lengths with measured narration lengths and explicit pauses. Define transitions so speech is not unintentionally clipped or overlapped.
+- Convert timing consistently into frame offsets and caption boundaries. Validate the resulting immutable render manifest.
+- Acceptance: multiple scenes have correct start/end frames; captions and narration align; rounding does not accumulate across a long fixture.
+- Completed: 2026-11-28. Verified source in [1a37187](https://github.com/sinariazi/framepilot/commit/1a371878e44a32e884903d7c3ea0d956c616de54).
+- Evidence: frozen install, all workspace checks and 189 tests passed (including 120-scene rounding at 24/30/60 fps). Real habit3 narration 7967 ms, 2563 ms synthesis and 539 ms caption generation; corrected “choice is” to “choices” against transcript. Real timeline 30 fps: frames 0–279, 279–556, 556–796 with pauses, 26.533333 s; deterministic repeat hash matched. Zero requested pause 782 frames, 26.066667 s, all narration fits. Corrected caption changed hash to 6a02d54961b14381176f6f9c3958beaf28f9de18f792754a49cf164848d48292, preserved 796 frames. Deliberately stale audio SHA rejected, valid caption restored, clean push.
+- Limits: frame quantization adds bounded padding; actual rendered AV sync remains FP-015.
 
 ### Completion record template
 

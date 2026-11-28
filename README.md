@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline awaits local verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline verified; narrated rendering awaits verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -529,9 +529,13 @@ See [FFmpeg media utilities](docs/ffmpeg-media.md) for bounded local media probi
 
 See [caption alignment](docs/caption-alignment.md) for local Whisper setup, editable scene cues and SRT/VTT export.
 
-### Audio-first timeline (FP-014 in progress)
+### Audio-first timeline (FP-014 verified)
 
 See [audio timeline](docs/audio-timeline.md) for measured scene durations, pause policy, verified narration/caption snapshots and frame conversion.
+
+### Narrated rendering (FP-015 in progress)
+
+See [narrated rendering](docs/narrated-render.md) for reviewed snapshot rendering, local narration, burned-in captions and sidecar exports. The M2 gate remains open until real playback and 60–90 s acceptance pass.
 
 ## Contributing
 

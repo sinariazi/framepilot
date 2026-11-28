@@ -12,7 +12,7 @@ import {
 } from "./timeline-fixture.ts";
 
 const calculateMetadata: CalculateMetadataFunction<MasterProps> = ({ props }) =>
-  compositionMetadata(props.manifest);
+  compositionMetadata(props.manifest, props.captionMode);
 
 export function RemotionRoot() {
   return (
