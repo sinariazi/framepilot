@@ -1,0 +1,60 @@
+"use client";
+
+import { useState, useRef, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { buildProjectRequest, initialProjectForm, defaultTheme, type ProjectFormValues } from "../../../lib/project-form";
+import { createProject, errorMessage, StudioApiError } from "../../../lib/studio-client";
+
+export function NewProjectForm(){
+  const [values,setValues]=useState(initialProjectForm);
+  const [pending,setPending]=useState(false);
+  const [error,setError]=useState("");
+  const [uncertain,setUncertain]=useState(false);
+  const locked=useRef(false);
+  const router=useRouter();
+  function update<K extends keyof ProjectFormValues>(key:K,value:ProjectFormValues[K]){setValues(previous=>({...previous,[key]:value}));}
+  async function submit(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(locked.current)return;
+    const result=buildProjectRequest(values);
+    if(!result.success){setError("Enter a title, topic and audience, and choose a whole-number duration from 5 to 120 seconds.");return;}
+    locked.current=true;setPending(true);setError("");setUncertain(false);
+    try{
+      const created=await createProject(result.data);
+      router.push("/projects/"+encodeURIComponent(created.projectId));
+    }catch(e){
+      setError(errorMessage(e));
+      const unknown=!(e instanceof StudioApiError) || e.status>=500;
+      setUncertain(unknown);
+      // An interrupted POST may have committed. Never automatically repeat it.
+      locked.current=unknown;setPending(false);
+    }
+  }
+  return <form className="creation-layout" onSubmit={submit}>
+    <section className="panel form-panel" aria-labelledby="brief-title">
+      <h2 id="brief-title">Project details</h2>
+      <p className="muted">The initial brief is stored with this draft. Review it before creating the project.</p>
+      <fieldset disabled={pending||uncertain}>
+        <label className="field">Project name<input name="title" required maxLength={160} value={values.title} onChange={e=>update("title",e.target.value)} placeholder="e.g. How small habits compound"/></label>
+        <label className="field">Video topic<textarea name="topic" required maxLength={500} rows={3} value={values.topic} onChange={e=>update("topic",e.target.value)} placeholder="What should your video explain?"/></label>
+        <label className="field">Target audience<input name="audience" required maxLength={200} value={values.audience} onChange={e=>update("audience",e.target.value)} placeholder="e.g. Beginners learning personal finance"/></label>
+        <div className="form-grid"><label className="field">Tone<select value={values.tone} onChange={e=>update("tone",e.target.value as ProjectFormValues["tone"])}>
+          {["educational","conversational","professional","reflective","motivational"].map(tone=><option key={tone} value={tone}>{tone[0]?.toUpperCase()+tone.slice(1)}</option>)}
+        </select></label><label className="field">Target duration (seconds)<input type="number" name="duration" min={5} max={120} step={1} required value={values.duration} onChange={e=>update("duration",e.target.value)}/></label></div>
+        <label className="field">Aspect ratio<select value={values.orientation} onChange={e=>update("orientation",e.target.value as ProjectFormValues["orientation"])}><option value="landscape">Landscape · 16:9</option><option value="portrait">Portrait · 9:16</option></select></label>
+        <label className="field">Additional instructions <span className="optional">(optional)</span><textarea rows={3} maxLength={2000} value={values.instructions} onChange={e=>update("instructions",e.target.value)} placeholder="Examples, constraints or things to avoid"/></label>
+      </fieldset>
+      {error&&<div className="notice error" role="alert">{error}{uncertain&&<p>Creation may have succeeded. Check the <Link href="/projects">project library</Link> before attempting another project.</p>}</div>}
+      <div className="form-actions"><Link className="button secondary" href="/projects">Back to projects</Link><button className="button primary" type="submit" disabled={pending||uncertain}>{pending?"Creating…":"Create project"}</button></div>
+      {pending&&<p role="status" className="muted">Saving the project and initial revision…</p>}
+    </section>
+    <aside className="panel form-preview" aria-label="Production settings">
+      <p className="eyebrow">Production settings</p><h2>Minimal Ink</h2>
+      <div className={"theme-preview "+values.orientation}><span className="theme-kicker">FRAMEPILOT</span><strong>Story in<br/>motion.</strong><span className="theme-rule"/></div>
+      <div className="theme-swatches">{[defaultTheme.background,defaultTheme.foreground,defaultTheme.accent].map(color=><span key={color} style={{backgroundColor:color}} title={color}/>)}</div>
+      <dl className="detail-list"><div><dt>Language</dt><dd>English</dd></div><div><dt>Resolution</dt><dd>{values.orientation==="portrait"?"1080 × 1920":"1920 × 1080"}</dd></div><div><dt>Frame rate</dt><dd>30 fps</dd></div><div><dt>Storage</dt><dd>Local</dd></div></dl>
+      <p className="muted small">This is a theme sample, not a rendered preview. The first release uses English and the tested Minimal Ink theme.</p>
+    </aside>
+  </form>;
+}

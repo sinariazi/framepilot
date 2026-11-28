@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-023 — Build the Next.js studio shell
+- **Next task:** FP-023 — Build the Next.js studio shell (in progress)
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -85,12 +85,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 ### M4 — Creator studio and MVP
-
-#### [ ] FP-023 — Build the Next.js studio shell
-- Depends on: FP-001, FP-022.
-- Create accessible responsive navigation, dashboard, project list, configuration and diagnostics screens using React, Tailwind CSS and shadcn/ui where useful.
-- Include empty, loading and failure states. Keep editing logic separate from presentational components.
-- Acceptance: user can open the studio, create a project and see local runtime readiness.
 
 #### [ ] FP-024 — Build the creative brief and generation UI
 - Depends on: FP-023, FP-005.
@@ -229,7 +223,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No active task. Next unblocked task: FP-023.
+#### [ ] FP-023 — Build the Next.js studio shell
+- Depends on: FP-001, FP-022.
+- Create accessible responsive navigation, dashboard, project list, configuration and diagnostics screens using React, Tailwind CSS and shadcn/ui where useful.
+- Include empty, loading and failure states. Keep editing logic separate from presentational components.
+- Acceptance: user can open the studio, create a project and see local runtime readiness.
+- Started: 2026-11-28.
+- Branch: main.
+- Current progress: functional React/Next.js route shell, responsive native CSS design tokens, project list with cursor pagination, typed browser API client, project creation with real immutable brief, read-only project/revision inspection, diagnostics and configuration views, unit tests for request construction and response parsing. Tailwind/shadcn dependency integration deliberately deferred to a separate reviewable step (not present in existing lockfile).
+- Remaining verification: workspace checks, browser creation and reload, keyboard/mobile layout, runtime diagnostics/error states; evaluate Tailwind integration before closing task. See docs/studio-shell.md.
 
 
 When starting a task, move its full entry here and add:

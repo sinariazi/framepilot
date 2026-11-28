@@ -1,0 +1,30 @@
+import { ApiErrorSchema, CreateProjectRequestSchema, CreateProjectResponseSchema, IdSchema, ProjectDetailResponseSchema, ProjectListResponseSchema, RevisionDetailResponseSchema, type CreateProjectRequest, type Project } from "@framepilot/schemas";
+
+export class StudioApiError extends Error {
+  constructor(readonly status: number, message: string) { super(message); }
+}
+type Parser<T> = { parse(value: unknown): T };
+export async function apiRequest<T>(route: string, schema: Parser<T>, options: RequestInit = {}, fetcher: typeof fetch = fetch): Promise<T> {
+  const signal = options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000);
+  const response = await fetcher("/api/v1/" + route, { ...options, cache: "no-store", credentials: "same-origin", redirect:"error", signal });
+  const data: unknown = await response.json();
+  if (!response.ok) {
+    const error = ApiErrorSchema.safeParse(data);
+    throw new StudioApiError(response.status, error.success ? error.data.error.message : "Local API request failed.");
+  }
+  return schema.parse(data);
+}
+export const listProjects = (after?: string, signal?: AbortSignal) =>
+  apiRequest("projects?limit=50" + (after ? "&after=" + encodeURIComponent(IdSchema.parse(after)) : ""), ProjectListResponseSchema, {signal});
+export const getProject = (id: string, after?: string, signal?: AbortSignal) =>
+  apiRequest("projects/" + encodeURIComponent(IdSchema.parse(id)) + "?limit=50" + (after ? "&after=" + encodeURIComponent(IdSchema.parse(after)) : ""), ProjectDetailResponseSchema, {signal});
+export const getRevision = (id: string, signal?: AbortSignal) =>
+  apiRequest("revisions/" + encodeURIComponent(IdSchema.parse(id)), RevisionDetailResponseSchema, {signal});
+export const createProject = (input: CreateProjectRequest) =>
+  apiRequest("projects", CreateProjectResponseSchema, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(CreateProjectRequestSchema.parse(input))});
+export function mergeProjects(previous: Project[], incoming: Project[]) {
+  return [...new Map([...previous, ...incoming].map(project => [project.id, project])).values()].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+}
+export function errorMessage(error: unknown) {
+  return error instanceof StudioApiError ? error.message : "Unable to reach the local service or read its response. Check diagnostics and try again.";
+}

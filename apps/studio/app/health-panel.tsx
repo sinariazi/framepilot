@@ -17,7 +17,9 @@ export function HealthPanel() {
           cache: "no-store",
           signal: controller.signal,
         });
+        if (!response.ok && response.status !== 503) throw new Error("Diagnostics request failed.");
         const result = (await response.json()) as HealthReport;
+        if (!Array.isArray(result.checks) || !["ready","degraded","invalid"].includes(result.status)) throw new Error("Invalid diagnostics response.");
         if (!controller.signal.aborted) setReport(result);
       } catch {
         if (!controller.signal.aborted)
@@ -39,7 +41,7 @@ export function HealthPanel() {
   }
 
   return (
-    <section className="health-panel" aria-labelledby="health-title">
+    <section className="panel health-panel" aria-labelledby="health-title">
       <div className="health-heading">
         <div>
           <p className="eyebrow">Local infrastructure</p>
@@ -55,7 +57,7 @@ export function HealthPanel() {
         <>
           <p className={`health-summary ${report.status}`} role="status">
             {report.status === "ready"
-              ? "All configured checks passed"
+              ? "All available runtime checks passed"
               : report.status === "invalid"
                 ? "Configuration requires attention"
                 : "Some local services are unavailable"}
@@ -81,10 +83,10 @@ export function HealthPanel() {
             <p className="health-footnote">
               Inference jobs: {report.limits.inferenceConcurrency} · Render
               jobs: {report.limits.renderConcurrency} · Diagnostic timeout:{" "}
-              {report.limits.diagnosticTimeoutMs} ms. Limits are configuration
-              only; scheduling is implemented later.
+              {report.limits.diagnosticTimeoutMs} ms. The durable queue currently uses one global execution slot.
             </p>
           )}
+          <p className="health-footnote">Worker and speech/caption model readiness are not included in this report.</p>
           <p className="health-footnote">
             Last checked: {new Date(report.checkedAt).toLocaleString()}
           </p>
