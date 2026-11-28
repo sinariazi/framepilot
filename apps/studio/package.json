@@ -8,7 +8,8 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "api:verify": "tsx scripts/api-smoke.ts"
+    "api:verify": "tsx scripts/api-smoke.ts",
+    "api:acceptance": "tsx scripts/api-acceptance.ts"
   },
   "dependencies": {
     "next": "^16.0.0",
