@@ -1,6 +1,16 @@
 import type { z } from "zod";
 
-export type AiErrorCode = "INVALID_REQUEST" | "UNAVAILABLE" | "MODEL_NOT_FOUND" | "HTTP_ERROR" | "TIMEOUT" | "ABORTED" | "INVALID_RESPONSE" | "INVALID_JSON" | "SCHEMA_INVALID" | "GENERATION_FAILED";
+export type AiErrorCode =
+  | "INVALID_REQUEST"
+  | "UNAVAILABLE"
+  | "MODEL_NOT_FOUND"
+  | "HTTP_ERROR"
+  | "TIMEOUT"
+  | "ABORTED"
+  | "INVALID_RESPONSE"
+  | "INVALID_JSON"
+  | "SCHEMA_INVALID"
+  | "GENERATION_FAILED";
 
 export class AiError extends Error {
   readonly code: AiErrorCode;
