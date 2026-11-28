@@ -10,6 +10,7 @@ import {
   AssetSchema,
   IdSchema,
   JobInputSchema,
+  NarrationSettingsSchema, DEFAULT_NARRATION_SETTINGS, type NarrationSettings,
   SceneProposalListResponseSchema,
   SceneProposalRequestSchema,
   SceneProposalResultSchema,
@@ -294,6 +295,7 @@ export class WorkflowService {
       sourceRevisionId: run.source_revision_id,
       generation: safe[0],
       media: safe[1],
+      narrationSettings:jobs[1]?.input.kind==="prepare-media"?(jobs[1].input.narrationSettings??DEFAULT_NARRATION_SETTINGS):undefined,
       render: safe[2],
       generationResult: run.generation_result,
       manifestId: run.manifest_id,
@@ -310,10 +312,12 @@ export class WorkflowService {
     );
     return linked.rowCount ? this.queue.get(checked) : undefined;
   }
-  async submit(revisionId: string, kind: JobKind, maxAttempts = 3) {
+  async submit(revisionId: string, kind: JobKind, maxAttempts = 3, narrationSettings?:NarrationSettings) {
     if (kind === "regenerate-scene" || !Object.hasOwn(columns, kind))
       throw new WorkflowError("Unknown workflow stage.");
     boundedInt(maxAttempts, 1, 5, "max attempts");
+    if(narrationSettings!==undefined&&kind!=="prepare-media")throw new WorkflowError("Narration settings require media preparation.");
+    const settings=narrationSettings===undefined?undefined:NarrationSettingsSchema.parse(narrationSettings);
     return transaction(this.pool, async (client) => {
       const run = await locked(client, revisionId),
         repo = repositories(client);
@@ -351,8 +355,16 @@ export class WorkflowService {
           throw new WorkflowError(
             "Stage requires generated and approved storyboard.",
           );
-        if (kind === "prepare-media") input = { ...base, kind };
-        else {
+        if (kind === "prepare-media") {
+          // Old callers omit settings; retries keep the previous job configuration.
+          const previousRow=previous?(await client.query<{input:unknown}>("SELECT input FROM jobs WHERE id=$1",[previous])).rows[0]:undefined;
+          const previousInput=previousRow?JobInputSchema.parse(previousRow.input):undefined;
+          const saved=previousInput?.kind==="prepare-media"?previousInput.narrationSettings:undefined;
+          input={...base,kind,narrationSettings:settings??saved??DEFAULT_NARRATION_SETTINGS};
+          // Checkpoints describe this submission, not a cancelled job with another voice.
+          // The project-scoped validated artifact cache remains available for reuse.
+          await client.query("DELETE FROM workflow_scene_media WHERE revision_id=$1",[revisionId]);
+        } else {
           const media = run.media_job_id
             ? await repo.jobs.get(run.media_job_id)
             : undefined;

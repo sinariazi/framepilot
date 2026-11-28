@@ -520,7 +520,7 @@ export function createLocalApi(
           return json(
             SubmitJobResponseSchema.parse(
               await revisionAction(() =>
-                service.submit(resourceId, parsed.data.kind),
+                service.submit(resourceId, parsed.data.kind, 3, parsed.data.kind==="prepare-media"?parsed.data.narrationSettings:undefined),
               ),
             ),
             202,
@@ -546,6 +546,7 @@ export function createLocalApi(
             sourceRevisionId: state.sourceRevisionId,
             generation: state.generation,
             media: state.media,
+            narrationSettings:state.narrationSettings,
             render: state.render,
             manifestId: state.manifestId,
             exportId: state.exportId,

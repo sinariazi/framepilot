@@ -128,6 +128,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
     },
     "prepare-media": async ({ job, signal, progress }) => {
       try {
+        if(job.input.kind!=="prepare-media")throw new WorkflowError("Wrong media job.");
+        const settings=job.input.narrationSettings??{voiceId:"af_sarah",speed:1};
         const { state, theme } = await service.context(job);
         const board = state.revision.storyboard,
           brief = state.revision.brief;
@@ -167,8 +169,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const sources: VerifiedSceneAudio[] = [];
         for (const [i, scene] of board.scenes.entries()) {
           signal.throwIfAborted();
-          const voiceId = "af_sarah",
-            speed = 1,
+          const voiceId = settings.voiceId,
+            speed = settings.speed,
             language = brief.language;
           const speechKey = speechCacheKey({
             sceneId: scene.id,

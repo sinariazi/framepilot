@@ -662,11 +662,29 @@ async function main() {
     );
     // Approved media can be queued, but render is forbidden until preparation completes.
     await call(submitPath, 409, submit("render"));
+    const settings={voiceId:"af_heart",speed:1.15};
+    const mediaRequest=(narrationSettings:unknown)=>post(JSON.stringify({kind:"prepare-media",narrationSettings}));
+    await call(submitPath,400,mediaRequest({voiceId:"unknown",speed:1}));
+    await call(submitPath,400,mediaRequest({voiceId:"af_sarah",speed:1.5}));
+    await call(submitPath,400,mediaRequest({voiceId:"af_sarah",speed:1,extra:true}));
+    await call(submitPath,400,post(JSON.stringify({kind:"render",narrationSettings:settings})));
     const media = SubmitJobResponseSchema.parse(
-      await call(submitPath, 202, submit("prepare-media")),
+      await call(submitPath, 202, mediaRequest(settings)),
     );
+    assert.deepEqual(RevisionDetailResponseSchema.parse(await call(revisionPath,200)).narrationSettings,settings);
+    const persisted=await service.queue.get(media.jobId);
+    assert.ok(persisted?.input.kind==="prepare-media");
+    assert.deepEqual(persisted.input.narrationSettings,settings);
     await call(submitPath, 409, submit("prepare-media"));
     await call("jobs/" + media.jobId + "/cancel", 200, post("{}"));
+    const retryMedia=SubmitJobResponseSchema.parse(await call(submitPath,202,submit("prepare-media")));
+    const retryInput=(await service.queue.get(retryMedia.jobId))?.input;
+    assert.ok(retryInput?.kind==="prepare-media");
+    assert.deepEqual(retryInput.narrationSettings,settings);
+    await call("jobs/"+retryMedia.jobId+"/cancel",200,post("{}"));
+    const explicitDefault=SubmitJobResponseSchema.parse(await call(submitPath,202,mediaRequest({voiceId:"af_sarah",speed:1})));
+    assert.deepEqual(RevisionDetailResponseSchema.parse(await call(revisionPath,200)).narrationSettings,{voiceId:"af_sarah",speed:1});
+    await call("jobs/"+explicitDefault.jobId+"/cancel",200,post("{}"));
     // Non-workflow queue records are not visible or mutable via the public API.
     const internal = await service.queue.enqueue({
       schemaVersion: 1,
@@ -739,6 +757,7 @@ async function main() {
           approvalAllowsStaleProposal: true,
           approvedProposalRejected: true,
           approvedForkIsolation: true,
+          narrationSettingsValidation:true,narrationSettingsPersistence:true,narrationSettingsRetry:true,
           ...mediaChecks,
         },
         null,

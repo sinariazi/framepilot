@@ -8,7 +8,7 @@ import {
 import { ProjectSchema, ProjectRevisionSchema } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
-import { AssetSchema } from "./media.ts";
+import { AssetSchema, NarrationSettingsSchema } from "./media.ts";
 import {
   SceneProposalRequestSchema,
   SceneProposalRecordSchema,
@@ -60,9 +60,11 @@ export const JobKindSchema = z.enum([
   ...WorkflowStageKindSchema.options,
   "regenerate-scene",
 ]);
-export const SubmitJobRequestSchema = z.strictObject({
-  kind: WorkflowStageKindSchema,
-});
+export const SubmitJobRequestSchema = z.discriminatedUnion("kind",[
+  z.strictObject({kind:z.literal("generate-storyboard")}),
+  z.strictObject({kind:z.literal("prepare-media"),narrationSettings:NarrationSettingsSchema.optional()}),
+  z.strictObject({kind:z.literal("render")}),
+]);
 export const SubmitJobResponseSchema = z.strictObject({
   jobId: IdSchema,
   revisionId: IdSchema,
@@ -133,6 +135,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   sourceRevisionId: IdSchema.nullable(),
   generation: JobStageSchema.nullable(),
   media: JobStageSchema.nullable(),
+  narrationSettings:NarrationSettingsSchema.optional(),
   render: JobStageSchema.nullable(),
   manifestId: IdSchema.nullable(),
   exportId: IdSchema.nullable(),

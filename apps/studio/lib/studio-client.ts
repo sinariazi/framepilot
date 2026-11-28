@@ -1,5 +1,6 @@
 import {
   ApiErrorSchema,
+  SubmitJobRequestSchema, type NarrationSettings,
   FrozenManifestResponseSchema,
   ApproveRevisionRequestSchema,
   ForkRevisionRequestSchema,
@@ -201,14 +202,14 @@ export const forkRevision = (revisionId: string) =>
     },
   );
 
-export const submitMediaPreparation = (revisionId: string) =>
+export const submitMediaPreparation = (revisionId: string,narrationSettings:NarrationSettings) =>
   apiRequest(
     "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/jobs",
     SubmitJobResponseSchema,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "prepare-media" }),
+      body: JSON.stringify(SubmitJobRequestSchema.parse({ kind: "prepare-media",narrationSettings })),
     },
   );
 export const getFrozenManifest = (revisionId: string, signal?: AbortSignal) =>
