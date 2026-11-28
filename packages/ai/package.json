@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "smoke": "tsx src/smoke.ts",
-    "draft:smoke": "tsx src/draft-smoke.ts"
+    "draft:smoke": "tsx src/draft-smoke.ts",
+    "scene:smoke": "tsx src/scene-proposal-smoke.ts"
   },
   "dependencies": {
     "@framepilot/runtime": "workspace:*",

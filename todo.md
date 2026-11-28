@@ -218,8 +218,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: edited scene order and properties survive reload; regeneration affects only the chosen scene unless the user explicitly requests broader changes.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: slice 1 manual editing with stable IDs, scene operations and typed visual forms for all five types, schema validation, version-checked PATCH save, explicit reload and unsaved-change warnings, eight unit tests. Slice 2 selective AI regeneration and slice 3 approval/final acceptance pending.
-- Remaining verification: workspace checks, browser editing/save/reload and conflict tests, then implement selective regeneration and approval. See docs/storyboard-editor.md.
+- Current progress: slice 1 workspace checks (255 tests in 28 files) and API regression passed; committed formatting at 7496ded. Browser reorder, duplicate/delete, narration save/reload and stable IDs verified against revision 7a302ec0-137a-4bc9-9552-d0bdccb2edd5 (order seg001, seg003, seg002). Slice 2a adds single-scene AI proposal generator, bounded repair, protected scene ID and duration, pure replacement validation, eight tests and real fixture smoke; local verification pending. Durable proposal job, review UI and approval remain pending.
+- Remaining verification: browser visual conversion/properties and stale write rejection; slice 2a workspace checks and real fixture proposal smoke; then durable queue integration, proposal review UI and approval. See docs/storyboard-editor.md.
 
 
 When starting a task, move its full entry here and add:
