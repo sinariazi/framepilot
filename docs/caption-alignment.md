@@ -25,4 +25,4 @@ The generated JSON at data/cli/habits-demo/captions/habit1.json binds scene ID, 
 
 Review the transcription against actual playback and original narration. Correct text/timing as needed, re-export, and verify cues fit the measured audio. Use real audio habit1 from FP-011. For integration verification generate captions on habit2 too if desired. Final visual synchronization in rendered video is FP-015, not claimed here. No global scheduler or multi-user security boundary; stale locks after forced process termination require operator cleanup.
 
-Status: pending local compilation, tests, Whisper installation and real caption generation/quality review.
+Status: FP-013 verified. 177 tests and workspace checks passed. whisper.cpp 1.9.6 generated three cues each for habit1 (6488 ms) and habit2 (461 ms). All cues fit measured audio. Corrected “Patients” to “Patience” manually, retained timing, exported SRT/VTT and rejected a deliberately invalid 10000 ms end. Precise audiovisual synchronization remains FP-015.

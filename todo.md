@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M2 — Local narration and media
-- **Next task:** FP-013 — Caption timing and alignment (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption adapter added; real caption review pending (FP-013).
+- **Next task:** FP-014 — Audio-first timeline (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler added; real manifest verification pending (FP-014).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -73,11 +73,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-014 — Compile the audio-first timeline
-- Depends on: FP-008, FP-011, FP-012, FP-013.
-- Replace estimated scene lengths with measured narration lengths and explicit pauses. Define transitions so speech is not unintentionally clipped or overlapped.
-- Convert timing consistently into frame offsets and caption boundaries. Validate the resulting immutable render manifest.
-- Acceptance: multiple scenes have correct start/end frames; captions and narration align; rounding does not accumulate across a long fixture.
 
 #### [ ] FP-015 — Render a narrated video
 - Depends on: FP-014.
@@ -276,15 +271,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-013 — Add caption timing and alignment
-- Depends on: FP-011, FP-012.
-- Prefer reliable TTS timing metadata when available; otherwise integrate local transcription/alignment (e.g., Whisper) behind an adapter.
-- Define caption cues with scene-relative timings, validate ordering and bounds, and support editable text and SRT/VTT serialization.
-- Acceptance: a real narration sample yields usable synchronized captions; cues remain within audio duration and can be corrected manually.
+#### [ ] FP-014 — Compile the audio-first timeline
+- Depends on: FP-008, FP-011, FP-012, FP-013.
+- Replace estimated scene lengths with measured narration lengths and explicit pauses. Define transitions so speech is not unintentionally clipped or overlapped.
+- Convert timing consistently into frame offsets and caption boundaries. Validate the resulting immutable render manifest.
+- Acceptance: multiple scenes have correct start/end frames; captions and narration align; rounding does not accumulate across a long fixture.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: local whisper.cpp base.en adapter, verified PCM conversion, scene-relative cue validation, editable caption record bound to narration and audio asset, SRT/VTT export and 10 tests added.
-- Remaining verification: format/lint/typecheck/test/build, install Whisper/model, generate real narration captions, check synchronization and edit/export, commit verified source.
+- Current progress: pure measured audio timeline, cumulative integer frame allocation with audio fit floor, explicit trailing pause targets, caption frame conversion, verified CLI snapshots, 12 automated test cases added.
+- Remaining verification: frozen install and all workspace checks; complete habit3 narration/captions, real three-scene timeline, deterministic repeat and stale record rejection; commit verified source.
 
 
 When starting a task, move its full entry here and add:
@@ -440,6 +435,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source in [468c7ab](https://github.com/sinariazi/framepilot/commit/468c7abffe0c1bc1c8df5c011a7684aafc3b1de9).
 - Evidence: frozen install, format/lint/typecheck/build, 167 tests passed. Real fixture probe 16 kHz mono 250 ms, resampled 24 kHz/6000 samples; H.264 silent 1920x1080 30 fps 30 s probe. Normalized real narration at 24 kHz mono PCM with peaks 23198 (~-3 dBFS), 216559 and 216047 samples; combined exactly 432606 samples. Independent ffprobe 18.025250 s. Malformed media and missing executable rejected. Playback invoked but interrupted by Ctrl+C; complete auditory review unconfirmed. Technical acceptance met; clean push verified and local data ignored.
 - Limits: peak normalization, not LUFS matching; 64 MiB bound, no full video decode or durable scheduler.
+
+#### [x] FP-013 — Add caption timing and alignment
+- Depends on: FP-011, FP-012.
+- Prefer reliable TTS timing metadata when available; otherwise integrate local transcription/alignment (e.g., Whisper) behind an adapter.
+- Define caption cues with scene-relative timings, validate ordering and bounds, and support editable text and SRT/VTT serialization.
+- Acceptance: a real narration sample yields usable synchronized captions; cues remain within audio duration and can be corrected manually.
+- Completed: 2026-11-28. Verified source in [9b378b1](https://github.com/sinariazi/framepilot/commit/9b378b162aaf191fe7dbafd12e865ad1c2ce80df).
+- Evidence: frozen install, format/lint/typecheck/build, 177 tests passed. whisper.cpp 1.9.6 with base.en 141 MiB model, actual habit1 3 cues (0–2560–6360–8940 ms, 9024 ms audio) in 6488 ms and habit2 3 cues (0–4280–7440–9000 ms, 9002 ms audio) in 461 ms. Scene1 text matched narration; corrected scene2 “Patients” to “Patience” manually, exported SRT/VTT with unchanged timings. Real invalid 10000 ms end rejected and valid record restored. Clean commit/push, models/assets ignored. Precise audiovisual review remains FP-015.
+- Limits: approximate segment timings, English only, transcription errors require review; Homebrew version not pinned.
 
 ### Completion record template
 
