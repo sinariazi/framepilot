@@ -24,6 +24,7 @@ import {
   StudioApiError,
 } from "../../../lib/studio-client";
 import { SceneProperties } from "./scene-properties";
+import { SceneProposalPanel } from "./scene-proposal-panel";
 
 export function StoryboardEditor({
   state,
@@ -41,6 +42,7 @@ export function StoryboardEditor({
   const [version, setVersion] = useState(state.editVersion);
   const [selectedId, setSelectedId] = useState(initial.scenes[0]?.id);
   const [pending, setPending] = useState(false);
+  const [proposalBusy,setProposalBusy]=useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -49,7 +51,7 @@ export function StoryboardEditor({
   const dirty = JSON.stringify(board) !== JSON.stringify(baseline);
   const externalChange =
     state.editVersion !== version || state.revision.status !== "draft";
-  const blocked = pending || uncertain || externalChange;
+  const blocked = pending || proposalBusy || uncertain || externalChange;
   const issues = validateStoryboard(board);
   const index = board.scenes.findIndex((scene) => scene.id === selectedId);
   const selected = board.scenes[index];
@@ -61,10 +63,10 @@ export function StoryboardEditor({
     };
   }, [onDirty]);
   useEffect(() => {
-    onDirty(dirty || pending);
-  }, [dirty, pending, onDirty]);
+    onDirty(dirty || pending || proposalBusy);
+  }, [dirty, pending, proposalBusy, onDirty]);
   useEffect(() => {
-    if (!dirty && !pending) return;
+    if (!dirty && !pending && !proposalBusy) return;
     const warn = (e: BeforeUnloadEvent) => {
       e.preventDefault();
       e.returnValue = "";
@@ -86,7 +88,7 @@ export function StoryboardEditor({
       window.removeEventListener("beforeunload", warn);
       document.removeEventListener("click", navigate, true);
     };
-  }, [dirty, pending]);
+  }, [dirty, pending, proposalBusy]);
   function update(next: Storyboard) {
     setBoard(next);
     setMessage("");
@@ -144,7 +146,7 @@ export function StoryboardEditor({
     }
   }
   async function reload() {
-    if (locked.current) return;
+    if (locked.current || proposalBusy) return;
     if (
       dirty &&
       !window.confirm("Discard unsaved edits and load the saved storyboard?")
@@ -389,7 +391,7 @@ export function StoryboardEditor({
         <button
           type="button"
           className="button secondary"
-          disabled={pending}
+          disabled={pending||proposalBusy}
           onClick={() => void reload()}
         >
           Reload saved storyboard
@@ -403,10 +405,16 @@ export function StoryboardEditor({
           {pending ? "Working…" : "Save changes"}
         </button>
       </div>
-      <p className="muted small">
-        Save before leaving. Approval and selective AI regeneration are not
-        enabled in this slice.
-      </p>
+      <p className="muted small">Save before leaving. Approval is not enabled in this slice.</p>
+      <SceneProposalPanel revisionId={state.revision.id} version={version} scene={selected}
+        disabled={dirty||blocked||issues.length>0} onBusy={setProposalBusy}
+        onAccepted={saved=>{
+          if(!saved.revision.storyboard){setUncertain(true);return;}
+          setBoard(saved.revision.storyboard);setBaseline(saved.revision.storyboard);setVersion(saved.editVersion);
+          setUncertain(false);setError("");setMessage("Saved version "+saved.editVersion+".");onUpdate(saved);
+        }}
+        onUncertain={()=>{setUncertain(true);setError("The acceptance result may have changed the saved storyboard. Reload before making further edits.");}}
+      />
     </section>
   );
 }

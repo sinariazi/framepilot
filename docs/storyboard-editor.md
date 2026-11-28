@@ -36,3 +36,13 @@ pnpm --filter @framepilot/studio api:verify
 ```
 
 Local verification pending. Apply migration 008 to application DB only after smoke/regression passes; do not run old binaries concurrently with new job kind. No new dependencies.
+
+## Slice 2b verification
+
+At 8b4991a, all workspace checks passed (263 tests/29 files). Migration 008 applied to framepilot_test then framepilot, repeated migrations empty. Test project 267c5fef-433a-4c1b-b739-90422f711502, revision 770e1a52-6ecf-40b7-ae9f-2f27b09903f5, real job 55b5d5c1-7e8e-4ce1-957a-153760ad87e6 generated with qwen3:4b, scene-1.0.0. Original character six-second walking stick figure became six-second typography with typewriter animation, accepted version 5. All thirteen smoke flags true, including synthetic cancellation, stale publication/acceptance and real worker proposal isolation; prior API, workflow and lifecycle regressions passed. Build output partially collapsed.
+
+## Slice 2c — proposal API and browser review
+
+GET/POST /api/v1/revisions/ID/scene-proposals lists safe job summaries and proposals or submits a version-bound request. GET /api/v1/jobs/ID/proposal reads a published record; POST /api/v1/jobs/ID/proposal-decision accepts or rejects. Existing job cancel/events remain available. Dedicated request schemas, existing loopback guard and no-store, 400 invalid, 404 missing, 409 conflict. List uses one SQL snapshot and returns up to 50 entries, active then pending then history, with hasMore; older records remain persisted. No new migration. Browser panel recovers requests on mount, polls active jobs, displays original/proposed narration and visual properties, requires a saved clean draft for submit/accept, confirms acceptance, refreshes persisted storyboard and version. Reject/cancel do not modify draft. Uncertain mutations reconcile job history; uncertain acceptance requires explicit storyboard reload. Other tabs may require a manual refresh. No rendered visual preview yet.
+
+Run workspace checks and expanded api:verify. In application Studio use existing draft 7a302ec0-137a-4bc9-9552-d0bdccb2edd5. Start worker. Select a scene, save/discard local edits, request a diagram with concise narration, refresh while active or pending, compare both, reject and confirm version unchanged. Submit another proposal, accept, verify only chosen scene changed and version incremented once. Test cancellation and stale acceptance (edit/save after proposal then attempt accept; UI blocks, API returns conflict). Test manual diagram property persistence and two-tab stale save if not already done. No approval yet. Browser/HTTP verification pending.

@@ -1,5 +1,6 @@
 import {
   ApiErrorSchema,
+  SceneProposalRequestSchema, SceneProposalRecordSchema, SceneProposalListResponseSchema, SceneProposalDecisionRequestSchema,
   AssetDetailResponseSchema,
   ExportArtifactMetadataSchema,
   ExportDetailResponseSchema,
@@ -77,6 +78,10 @@ const lifecycleConflicts = new Set([
   "Stage requires generated and approved storyboard.",
   "Render requires completed media and frozen manifest.",
   "Only active jobs can be cancelled.",
+  "Scene proposal is already active.",
+  "Scene proposal already decided.",
+  "Scene proposal source changed.",
+  "Selected scene is not in the saved storyboard.",
 ]);
 async function revisionAction<T>(run: () => Promise<T>): Promise<T> {
   try {
@@ -224,12 +229,12 @@ export function createLocalApi(
         (action === "approve" ||
           action === "fork" ||
           action === "manifest" ||
-          action === "jobs");
+          action === "jobs" || action === "scene-proposals");
       const jobRoute = resource === "jobs" && segments.length === 2;
       const jobActionRoute =
         resource === "jobs" &&
         segments.length === 3 &&
-        (action === "cancel" || action === "events");
+        (action === "cancel" || action === "events" || action === "proposal" || action === "proposal-decision");
       const assetRoute =
         resource === "assets" &&
         (segments.length === 2 ||
@@ -249,12 +254,12 @@ export function createLocalApi(
         !jobActionRoute
       )
         throw missing();
-      const allowed = list
+      const allowed = list || (revisionActionRoute && action === "scene-proposals")
         ? ["GET", "POST"]
         : revision
           ? ["GET", "PATCH"]
           : (revisionActionRoute && action !== "manifest") ||
-              (jobActionRoute && action === "cancel")
+              (jobActionRoute && (action === "cancel" || action === "proposal-decision"))
             ? ["POST"]
             : ["GET"];
       if (!allowed.includes(request.method)) throw method();
@@ -357,6 +362,15 @@ export function createLocalApi(
       if (jobRoute || jobActionRoute) {
         const job = await service.getWorkflowJob(resourceId);
         if (!job) throw missing();
+        if(action==="proposal"||action==="proposal-decision"){
+          if(job.input.kind!=="regenerate-scene")throw missing();
+          const proposal=await service.getSceneProposal(resourceId);
+          if(!proposal)throw missing();
+          if(action==="proposal")return json(SceneProposalRecordSchema.parse(proposal));
+          const parsed=SceneProposalDecisionRequestSchema.safeParse(await readJson(request));
+          if(!parsed.success)throw invalid();
+          return json(SceneProposalRecordSchema.parse(await revisionAction(()=>service.decideSceneProposal(resourceId,parsed.data.decision))));
+        }
         if (action === "cancel") {
           if (
             !CancelJobRequestSchema.safeParse(await readJson(request)).success
@@ -458,6 +472,12 @@ export function createLocalApi(
             ),
             201,
           );
+        }
+        if(action==="scene-proposals"){
+          if(request.method==="GET")return json(SceneProposalListResponseSchema.parse(await service.listSceneProposals(resourceId)));
+          const parsed=SceneProposalRequestSchema.safeParse(await readJson(request));
+          if(!parsed.success)throw invalid();
+          return json(SubmitJobResponseSchema.parse(await revisionAction(()=>service.submitSceneProposal(resourceId,parsed.data))),202);
         }
         if (action === "jobs") {
           const parsed = SubmitJobRequestSchema.safeParse(

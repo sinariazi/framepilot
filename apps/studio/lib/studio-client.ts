@@ -1,5 +1,7 @@
 import {
   ApiErrorSchema,
+  SceneProposalRequestSchema, SceneProposalRecordSchema, SceneProposalListResponseSchema, SceneProposalDecisionRequestSchema,
+  type SceneProposalRequest, type SceneProposalDecision,
   EditStoryboardRequestSchema,
   RevisionStateResponseSchema,
   type EditStoryboardRequest,
@@ -128,3 +130,12 @@ export const saveStoryboard = (
       body: JSON.stringify(EditStoryboardRequestSchema.parse(input)),
     },
   );
+
+export const listSceneProposals=(revisionId:string,signal?:AbortSignal)=>apiRequest(
+  "revisions/"+encodeURIComponent(IdSchema.parse(revisionId))+"/scene-proposals",SceneProposalListResponseSchema,{signal});
+export const submitSceneProposal=(revisionId:string,input:SceneProposalRequest)=>apiRequest(
+  "revisions/"+encodeURIComponent(IdSchema.parse(revisionId))+"/scene-proposals",SubmitJobResponseSchema,
+  {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(SceneProposalRequestSchema.parse(input))});
+export const decideSceneProposal=(jobId:string,decision:SceneProposalDecision)=>apiRequest(
+  "jobs/"+encodeURIComponent(IdSchema.parse(jobId))+"/proposal-decision",SceneProposalRecordSchema,
+  {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(SceneProposalDecisionRequestSchema.parse({decision}))});
