@@ -1,59 +1,117 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { DurableJobQueue, leaseFor, validateClaim, type JobKind, type QueueJob } from "@framepilot/storage";
+import {
+  DurableJobQueue,
+  leaseFor,
+  validateClaim,
+  type JobKind,
+  type QueueJob,
+} from "@framepilot/storage";
 
-export interface HandlerContext {job:QueueJob;signal:AbortSignal;progress:(value:number)=>Promise<void>}
-export type JobHandler=(context:HandlerContext)=>Promise<void>;
-export type Handlers=Partial<Record<JobKind,JobHandler>>;
+export interface HandlerContext {
+  job: QueueJob;
+  signal: AbortSignal;
+  progress: (value: number) => Promise<void>;
+}
+export type JobHandler = (context: HandlerContext) => Promise<void>;
+export type Handlers = Partial<Record<JobKind, JobHandler>>;
 export class PermanentJobError extends Error {}
-export interface WorkerOptions {workerId:string;leaseMs?:number;pollMs?:number;projectId?:string;once?:boolean;signal:AbortSignal}
+export interface WorkerOptions {
+  workerId: string;
+  leaseMs?: number;
+  pollMs?: number;
+  projectId?: string;
+  once?: boolean;
+  signal: AbortSignal;
+}
 
-export async function runWorker(queue:DurableJobQueue,handlers:Handlers,options:WorkerOptions){
-  const kinds=Object.keys(handlers).filter(key=>typeof handlers[key as JobKind]==="function") as JobKind[];
-  const claim=validateClaim({workerId:options.workerId,kinds,leaseMs:options.leaseMs,projectId:options.projectId});
-  const pollMs=options.pollMs??500;
-  if(!Number.isSafeInteger(pollMs)||pollMs<50||pollMs>60000)throw new Error("Invalid polling interval.");
-  while(!options.signal.aborted){
-    const job=await queue.claim({...claim,projectId:claim.projectId??undefined});
-    if(!job){
-      if(options.once)return;
-      await sleep(pollMs,undefined,{signal:options.signal}).catch(error=>{if(!options.signal.aborted)throw error;});
+export async function runWorker(
+  queue: DurableJobQueue,
+  handlers: Handlers,
+  options: WorkerOptions,
+) {
+  const kinds = Object.keys(handlers).filter(
+    (key) => typeof handlers[key as JobKind] === "function",
+  ) as JobKind[];
+  const claim = validateClaim({
+    workerId: options.workerId,
+    kinds,
+    leaseMs: options.leaseMs,
+    projectId: options.projectId,
+  });
+  const pollMs = options.pollMs ?? 500;
+  if (!Number.isSafeInteger(pollMs) || pollMs < 50 || pollMs > 60000)
+    throw new Error("Invalid polling interval.");
+  while (!options.signal.aborted) {
+    const job = await queue.claim({
+      ...claim,
+      projectId: claim.projectId ?? undefined,
+    });
+    if (!job) {
+      if (options.once) return;
+      await sleep(pollMs, undefined, { signal: options.signal }).catch(
+        (error) => {
+          if (!options.signal.aborted) throw error;
+        },
+      );
       continue;
     }
-    const lease=leaseFor(job), controller=new AbortController(), heartbeatStop=new AbortController();
-    let lost=false;
-    const stop=()=>controller.abort();
-    options.signal.addEventListener("abort",stop,{once:true});
-    if(options.signal.aborted)stop();
-    const heartbeat=(async()=>{
-      while(!heartbeatStop.signal.aborted){
-        try{
-          await sleep(Math.floor(claim.leaseMs/3),undefined,{signal:heartbeatStop.signal});
-          if(heartbeatStop.signal.aborted)return;
-          await queue.heartbeat(lease,claim.leaseMs);
-        }catch{
-          if(!heartbeatStop.signal.aborted){lost=true;controller.abort();}
+    const lease = leaseFor(job),
+      controller = new AbortController(),
+      heartbeatStop = new AbortController();
+    let lost = false;
+    const stop = () => controller.abort();
+    options.signal.addEventListener("abort", stop, { once: true });
+    if (options.signal.aborted) stop();
+    const heartbeat = (async () => {
+      while (!heartbeatStop.signal.aborted) {
+        try {
+          await sleep(Math.floor(claim.leaseMs / 3), undefined, {
+            signal: heartbeatStop.signal,
+          });
+          if (heartbeatStop.signal.aborted) return;
+          await queue.heartbeat(lease, claim.leaseMs);
+        } catch {
+          if (!heartbeatStop.signal.aborted) {
+            lost = true;
+            controller.abort();
+          }
           return;
         }
       }
     })();
-    let failure:unknown;
-    let failed=false;
-    try{
-      if(controller.signal.aborted)throw new Error("Interrupted");
-      const handler=handlers[job.input.kind];
-      if(!handler)throw new PermanentJobError("No handler");
-      await handler({job,signal:controller.signal,progress:async value=>{await queue.progress(lease,value);}});
-    }catch(error){failed=true;failure=error;}
-    finally{
+    let failure: unknown;
+    let failed = false;
+    try {
+      if (controller.signal.aborted) throw new Error("Interrupted");
+      const handler = handlers[job.input.kind];
+      if (!handler) throw new PermanentJobError("No handler");
+      await handler({
+        job,
+        signal: controller.signal,
+        progress: async (value) => {
+          await queue.progress(lease, value);
+        },
+      });
+    } catch (error) {
+      failed = true;
+      failure = error;
+    } finally {
       heartbeatStop.abort();
       await heartbeat;
-      options.signal.removeEventListener("abort",stop);
+      options.signal.removeEventListener("abort", stop);
     }
-    if(!lost){
-      if(options.signal.aborted)await queue.fail(lease,"INTERRUPTED",true);
-      else if(failed)await queue.fail(lease,failure instanceof PermanentJobError?"PERMANENT_FAILURE":"HANDLER_FAILED",!(failure instanceof PermanentJobError));
+    if (!lost) {
+      if (options.signal.aborted) await queue.fail(lease, "INTERRUPTED", true);
+      else if (failed)
+        await queue.fail(
+          lease,
+          failure instanceof PermanentJobError
+            ? "PERMANENT_FAILURE"
+            : "HANDLER_FAILED",
+          !(failure instanceof PermanentJobError),
+        );
       else await queue.complete(lease);
     }
-    if(options.once)return;
+    if (options.once) return;
   }
 }

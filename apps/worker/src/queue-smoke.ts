@@ -1,113 +1,227 @@
 import assert from "node:assert/strict";
-import {spawn,type ChildProcess} from "node:child_process";
-import {randomUUID} from "node:crypto";
-import {readFile} from "node:fs/promises";
-import {resolve} from "node:path";
-import {fileURLToPath} from "node:url";
-import {setTimeout as sleep} from "node:timers/promises";
-import {findWorkspaceRoot,loadRuntimeConfig} from "@framepilot/runtime";
-import {CreativeBriefSchema,type JobInput} from "@framepilot/schemas";
-import {createPool,testDatabaseUrl,migrate,ProjectLifecycle,DurableJobQueue,leaseFor,repositories,LeaseLostError} from "@framepilot/storage";
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { setTimeout as sleep } from "node:timers/promises";
+import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+import { CreativeBriefSchema, type JobInput } from "@framepilot/schemas";
+import {
+  createPool,
+  testDatabaseUrl,
+  migrate,
+  ProjectLifecycle,
+  DurableJobQueue,
+  leaseFor,
+  repositories,
+  LeaseLostError,
+} from "@framepilot/storage";
 
-function launch(projectId:string){
-  const child=spawn(process.execPath,["--import","tsx",fileURLToPath(new URL("./index.ts",import.meta.url)),"--test-smoke",projectId],{stdio:"inherit"});
-  const exited=new Promise<{code:number|null;signal:NodeJS.Signals|null}>((resolve,reject)=>{
-    child.once("error",reject);
-    child.once("exit",(code,signal)=>resolve({code,signal}));
+function launch(projectId: string) {
+  const child = spawn(
+    process.execPath,
+    [
+      "--import",
+      "tsx",
+      fileURLToPath(new URL("./index.ts", import.meta.url)),
+      "--test-smoke",
+      projectId,
+    ],
+    { stdio: "inherit" },
+  );
+  const exited = new Promise<{
+    code: number | null;
+    signal: NodeJS.Signals | null;
+  }>((resolve, reject) => {
+    child.once("error", reject);
+    child.once("exit", (code, signal) => resolve({ code, signal }));
   });
-  return {child,exited};
+  return { child, exited };
 }
-async function waitFor<T>(read:()=>Promise<T>,check:(value:T)=>boolean,timeoutMs=15000):Promise<T>{
-  const until=Date.now()+timeoutMs;
-  while(Date.now()<until){const value=await read();if(check(value))return value;await sleep(50);}
+async function waitFor<T>(
+  read: () => Promise<T>,
+  check: (value: T) => boolean,
+  timeoutMs = 15000,
+): Promise<T> {
+  const until = Date.now() + timeoutMs;
+  while (Date.now() < until) {
+    const value = await read();
+    if (check(value)) return value;
+    await sleep(50);
+  }
   throw new Error("Verification wait expired.");
 }
-async function main(){
-  const url=loadRuntimeConfig().databaseUrl;
-  if(!url)throw new Error("DATABASE_URL missing.");
-  const pool=createPool(testDatabaseUrl(url)),otherPool=createPool(testDatabaseUrl(url));
-  let child:ChildProcess|undefined;
-  try{
-    const db=await pool.query<{name:string}>("SELECT current_database() AS name");
-    assert.equal(db.rows[0]?.name,"framepilot_test");
-    const applied=await migrate(pool);
-    assert.deepEqual(await migrate(pool),[]);
-    const brief=CreativeBriefSchema.parse(JSON.parse(await readFile(resolve(findWorkspaceRoot(),"examples/creative-brief.json"),"utf8")));
-    const service=new ProjectLifecycle(pool);
-    const {project,draft}=await service.createProject("Queue smoke",brief);
-    const input:JobInput={schemaVersion:1,kind:"prepare-media",projectId:project.id,revisionId:draft.revision.id};
-    const q=new DurableJobQueue(pool),other=new DurableJobQueue(otherPool);
-    const options={workerId:randomUUID(),projectId:project.id,kinds:["prepare-media"] as const,leaseMs:1000};
-    const first=await q.enqueue(input,2);
-    const second=await q.enqueue(input,1);
-    const results=await Promise.all([q.claim(options),other.claim({...options,workerId:randomUUID()})]);
-    const claimed=results.filter(job=>job!==undefined);
-    assert.equal(claimed.length,1);
-    const active=claimed[0]!;
+async function main() {
+  const url = loadRuntimeConfig().databaseUrl;
+  if (!url) throw new Error("DATABASE_URL missing.");
+  const pool = createPool(testDatabaseUrl(url)),
+    otherPool = createPool(testDatabaseUrl(url));
+  let child: ChildProcess | undefined;
+  try {
+    const db = await pool.query<{ name: string }>(
+      "SELECT current_database() AS name",
+    );
+    assert.equal(db.rows[0]?.name, "framepilot_test");
+    const applied = await migrate(pool);
+    assert.deepEqual(await migrate(pool), []);
+    const brief = CreativeBriefSchema.parse(
+      JSON.parse(
+        await readFile(
+          resolve(findWorkspaceRoot(), "examples/creative-brief.json"),
+          "utf8",
+        ),
+      ),
+    );
+    const service = new ProjectLifecycle(pool);
+    const { project, draft } = await service.createProject(
+      "Queue smoke",
+      brief,
+    );
+    const input: JobInput = {
+      schemaVersion: 1,
+      kind: "prepare-media",
+      projectId: project.id,
+      revisionId: draft.revision.id,
+    };
+    const q = new DurableJobQueue(pool),
+      other = new DurableJobQueue(otherPool);
+    const options = {
+      workerId: randomUUID(),
+      projectId: project.id,
+      kinds: ["prepare-media"] as const,
+      leaseMs: 1000,
+    };
+    const first = await q.enqueue(input, 2);
+    const second = await q.enqueue(input, 1);
+    const results = await Promise.all([
+      q.claim(options),
+      other.claim({ ...options, workerId: randomUUID() }),
+    ]);
+    const claimed = results.filter((job) => job !== undefined);
+    assert.equal(claimed.length, 1);
+    const active = claimed[0]!;
     // Ordering is by available_at, created_at, then id; the inserts are sequential.
-    const remaining=active.id===first.id?second:first;
-    assert.equal(await other.claim(options),undefined);
-    const token=leaseFor(active);
-    await q.progress(token,40);
-    assert.equal((await other.get(active.id))?.progress,40);
-    await assert.rejects(q.complete({id:active.id,token:randomUUID()}),LeaseLostError);
-    await assert.rejects(repositories(pool).jobs.updateStatus(active.id,"running","completed"));
-    await q.heartbeat(token,1000);
+    const remaining = active.id === first.id ? second : first;
+    assert.equal(await other.claim(options), undefined);
+    const token = leaseFor(active);
+    await q.progress(token, 40);
+    assert.equal((await other.get(active.id))?.progress, 40);
+    await assert.rejects(
+      q.complete({ id: active.id, token: randomUUID() }),
+      LeaseLostError,
+    );
+    await assert.rejects(
+      repositories(pool).jobs.updateStatus(active.id, "running", "completed"),
+    );
+    await q.heartbeat(token, 1000);
     await q.complete(token);
-    await assert.rejects(q.complete(token),LeaseLostError);
-    assert.equal((await other.get(active.id))?.progress,100);
-    assert.equal((await q.cancelQueued(remaining.id)).status,"cancelled");
+    await assert.rejects(q.complete(token), LeaseLostError);
+    assert.equal((await other.get(active.id))?.progress, 100);
+    assert.equal((await q.cancelQueued(remaining.id)).status, "cancelled");
 
-    const retry=await q.enqueue(input,2);
-    const attempt1=await q.claim(options);
-    assert.equal(attempt1?.id,retry.id);
-    assert.equal((await q.fail(leaseFor(attempt1!),"HANDLER_FAILED",true)).status,"queued");
-    assert.equal(await q.claim(options),undefined);
+    const retry = await q.enqueue(input, 2);
+    const attempt1 = await q.claim(options);
+    assert.equal(attempt1?.id, retry.id);
+    assert.equal(
+      (await q.fail(leaseFor(attempt1!), "HANDLER_FAILED", true)).status,
+      "queued",
+    );
+    assert.equal(await q.claim(options), undefined);
     await sleep(1100);
-    const attempt2=await other.claim(options);
-    assert.equal(attempt2?.attempt,2);
-    assert.equal((await other.fail(leaseFor(attempt2!),"HANDLER_FAILED",true)).status,"failed");
+    const attempt2 = await other.claim(options);
+    assert.equal(attempt2?.attempt, 2);
+    assert.equal(
+      (await other.fail(leaseFor(attempt2!), "HANDLER_FAILED", true)).status,
+      "failed",
+    );
 
-    const expired=await q.enqueue(input,1);
-    const finalLease=await q.claim(options);
-    assert.equal(finalLease?.id,expired.id);
+    const expired = await q.enqueue(input, 1);
+    const finalLease = await q.claim(options);
+    assert.equal(finalLease?.id, expired.id);
     await sleep(1100);
-    await assert.rejects(q.heartbeat(leaseFor(finalLease!),1000),LeaseLostError);
-    assert.equal(await other.claim(options),undefined);
-    assert.equal((await q.get(expired.id))?.status,"failed");
-    assert.equal((await q.get(expired.id))?.errorCode,"LEASE_EXPIRED");
+    await assert.rejects(
+      q.heartbeat(leaseFor(finalLease!), 1000),
+      LeaseLostError,
+    );
+    assert.equal(await other.claim(options), undefined);
+    assert.equal((await q.get(expired.id))?.status, "failed");
+    assert.equal((await q.get(expired.id))?.errorCode, "LEASE_EXPIRED");
 
     // Real worker subprocess: kill it after it has persisted progress and renewed its lease.
-    const crash=await q.enqueue(input,2);
-    const running=launch(project.id);child=running.child;
-    const held=await waitFor(()=>other.get(crash.id),job=>job?.status==="running"&&job.progress===10);
-    const oldLease=leaseFor(held!);
-    await waitFor(()=>other.get(crash.id),job=>!!job?.heartbeatAt&&job.heartbeatAt!==held?.heartbeatAt);
+    const crash = await q.enqueue(input, 2);
+    const running = launch(project.id);
+    child = running.child;
+    const held = await waitFor(
+      () => other.get(crash.id),
+      (job) => job?.status === "running" && job.progress === 10,
+    );
+    const oldLease = leaseFor(held!);
+    await waitFor(
+      () => other.get(crash.id),
+      (job) => !!job?.heartbeatAt && job.heartbeatAt !== held?.heartbeatAt,
+    );
     child.kill("SIGKILL");
-    const killed=await running.exited;child=undefined;
-    assert.equal(killed.signal,"SIGKILL");
-    const abandoned=await q.get(crash.id);
-    assert.equal(abandoned?.status,"running");
-    assert.equal(abandoned?.progress,10);
-    assert.equal(abandoned?.attempt,1);
+    const killed = await running.exited;
+    child = undefined;
+    assert.equal(killed.signal, "SIGKILL");
+    const abandoned = await q.get(crash.id);
+    assert.equal(abandoned?.status, "running");
+    assert.equal(abandoned?.progress, 10);
+    assert.equal(abandoned?.attempt, 1);
     // No manual row edits: wait for the real lease to expire.
     await sleep(1700);
-    await assert.rejects(q.complete(oldLease),LeaseLostError);
-    const resumed=launch(project.id);child=resumed.child;
-    const finished=await waitFor(()=>q.get(crash.id),job=>job?.status==="completed");
-    const exit=await resumed.exited;child=undefined;
-    assert.equal(exit.code,0);
-    assert.equal(finished?.attempt,2);
-    assert.equal(finished?.progress,100);
-    await assert.rejects(other.progress(oldLease,50),LeaseLostError);
-    console.log(JSON.stringify({status:"verified",database:"framepilot_test",applied,repeatMigration:[],projectId:project.id,jobId:crash.id,attempt:finished?.attempt,progress:finished?.progress,exclusiveClaim:true,globalSlot:true,heartbeat:true,staleTokenRejected:true,retryExhaustion:true,expiredFinalAttempt:true,queuedCancellation:true,workerKilled:true,workerRestartRecovery:true},null,2));
-  }finally{
-    if(child)child.kill("SIGKILL");
-    await Promise.all([pool.end(),otherPool.end()]);
+    await assert.rejects(q.complete(oldLease), LeaseLostError);
+    const resumed = launch(project.id);
+    child = resumed.child;
+    const finished = await waitFor(
+      () => q.get(crash.id),
+      (job) => job?.status === "completed",
+    );
+    const exit = await resumed.exited;
+    child = undefined;
+    assert.equal(exit.code, 0);
+    assert.equal(finished?.attempt, 2);
+    assert.equal(finished?.progress, 100);
+    await assert.rejects(other.progress(oldLease, 50), LeaseLostError);
+    console.log(
+      JSON.stringify(
+        {
+          status: "verified",
+          database: "framepilot_test",
+          applied,
+          repeatMigration: [],
+          projectId: project.id,
+          jobId: crash.id,
+          attempt: finished?.attempt,
+          progress: finished?.progress,
+          exclusiveClaim: true,
+          globalSlot: true,
+          heartbeat: true,
+          staleTokenRejected: true,
+          retryExhaustion: true,
+          expiredFinalAttempt: true,
+          queuedCancellation: true,
+          workerKilled: true,
+          workerRestartRecovery: true,
+        },
+        null,
+        2,
+      ),
+    );
+  } finally {
+    if (child) child.kill("SIGKILL");
+    await Promise.all([pool.end(), otherPool.end()]);
   }
 }
-main().catch((error:unknown)=>{
-  const code=typeof error==="object"&&error!==null&&"code" in error?String(error.code):"";
-  console.error("Queue verification failed."+(/^[A-Z0-9_]{1,20}$/.test(code)?" Code: "+code:""));
-  process.exitCode=1;
+main().catch((error: unknown) => {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? String(error.code)
+      : "";
+  console.error(
+    "Queue verification failed." +
+      (/^[A-Z0-9_]{1,20}$/.test(code) ? " Code: " + code : ""),
+  );
+  process.exitCode = 1;
 });

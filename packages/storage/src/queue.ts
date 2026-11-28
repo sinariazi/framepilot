@@ -3,82 +3,240 @@ import type { Pool } from "pg";
 import { IdSchema, JobInputSchema, type JobInput } from "@framepilot/schemas";
 import { transaction } from "./database.ts";
 
-export const JOB_KINDS=["generate-storyboard","prepare-media","render"] as const;
-export type JobKind=JobInput["kind"];
-export type QueueStatus="queued"|"running"|"completed"|"failed"|"cancelled";
-export type FailureCode="HANDLER_FAILED"|"INTERRUPTED"|"PERMANENT_FAILURE";
-type ErrorCode=FailureCode|"LEASE_EXPIRED";
-type Row={id:string;input:unknown;status:QueueStatus;attempt:number;max_attempts:number;progress:number;available_at:Date;lease_token:string|null;worker_id:string|null;lease_expires_at:Date|null;heartbeat_at:Date|null;error_code:ErrorCode|null;finished_at:Date|null;created_at:Date;updated_at:Date};
-export type QueueJob={id:string;input:JobInput;status:QueueStatus;attempt:number;maxAttempts:number;progress:number;availableAt:string;leaseToken?:string;workerId?:string;leaseExpiresAt?:string;heartbeatAt?:string;errorCode?:ErrorCode;finishedAt?:string;createdAt:string;updatedAt:string};
-export type Lease={id:string;token:string};
-export interface ClaimOptions {workerId:string;kinds:readonly JobKind[];leaseMs?:number;projectId?:string}
-export class LeaseLostError extends Error{constructor(){super("Job lease expired or ownership changed.");this.name="LeaseLostError";}}
-export function boundedInt(value:number,min:number,max:number,label:string):number{
-  if(!Number.isSafeInteger(value)||value<min||value>max)throw new Error("Invalid "+label+".");
+export const JOB_KINDS = [
+  "generate-storyboard",
+  "prepare-media",
+  "render",
+] as const;
+export type JobKind = JobInput["kind"];
+export type QueueStatus =
+  "queued" | "running" | "completed" | "failed" | "cancelled";
+export type FailureCode =
+  "HANDLER_FAILED" | "INTERRUPTED" | "PERMANENT_FAILURE";
+type ErrorCode = FailureCode | "LEASE_EXPIRED";
+type Row = {
+  id: string;
+  input: unknown;
+  status: QueueStatus;
+  attempt: number;
+  max_attempts: number;
+  progress: number;
+  available_at: Date;
+  lease_token: string | null;
+  worker_id: string | null;
+  lease_expires_at: Date | null;
+  heartbeat_at: Date | null;
+  error_code: ErrorCode | null;
+  finished_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
+export type QueueJob = {
+  id: string;
+  input: JobInput;
+  status: QueueStatus;
+  attempt: number;
+  maxAttempts: number;
+  progress: number;
+  availableAt: string;
+  leaseToken?: string;
+  workerId?: string;
+  leaseExpiresAt?: string;
+  heartbeatAt?: string;
+  errorCode?: ErrorCode;
+  finishedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+export type Lease = { id: string; token: string };
+export interface ClaimOptions {
+  workerId: string;
+  kinds: readonly JobKind[];
+  leaseMs?: number;
+  projectId?: string;
+}
+export class LeaseLostError extends Error {
+  constructor() {
+    super("Job lease expired or ownership changed.");
+    this.name = "LeaseLostError";
+  }
+}
+export function boundedInt(
+  value: number,
+  min: number,
+  max: number,
+  label: string,
+): number {
+  if (!Number.isSafeInteger(value) || value < min || value > max)
+    throw new Error("Invalid " + label + ".");
   return value;
 }
-export function retryDelayMs(attempt:number):number{
-  return Math.min(60000,1000*2**(boundedInt(attempt,1,5,"attempt")-1));
+export function retryDelayMs(attempt: number): number {
+  return Math.min(
+    60000,
+    1000 * 2 ** (boundedInt(attempt, 1, 5, "attempt") - 1),
+  );
 }
-export function validateClaim(options:ClaimOptions){
-  const workerId=IdSchema.parse(options.workerId);
-  if(!options.kinds.length||new Set(options.kinds).size!==options.kinds.length||options.kinds.some(kind=>!JOB_KINDS.includes(kind)))throw new Error("Invalid supported job kinds.");
-  return {workerId,kinds:[...options.kinds],leaseMs:boundedInt(options.leaseMs??30000,1000,300000,"lease duration"),projectId:options.projectId===undefined?null:IdSchema.parse(options.projectId)};
+export function validateClaim(options: ClaimOptions) {
+  const workerId = IdSchema.parse(options.workerId);
+  if (
+    !options.kinds.length ||
+    new Set(options.kinds).size !== options.kinds.length ||
+    options.kinds.some((kind) => !JOB_KINDS.includes(kind))
+  )
+    throw new Error("Invalid supported job kinds.");
+  return {
+    workerId,
+    kinds: [...options.kinds],
+    leaseMs: boundedInt(
+      options.leaseMs ?? 30000,
+      1000,
+      300000,
+      "lease duration",
+    ),
+    projectId:
+      options.projectId === undefined
+        ? null
+        : IdSchema.parse(options.projectId),
+  };
 }
-function decode(row:Row):QueueJob{
-  return {id:IdSchema.parse(row.id),input:JobInputSchema.parse(row.input),status:row.status,attempt:row.attempt,maxAttempts:row.max_attempts,progress:row.progress,availableAt:row.available_at.toISOString(),leaseToken:row.lease_token??undefined,workerId:row.worker_id??undefined,leaseExpiresAt:row.lease_expires_at?.toISOString(),heartbeatAt:row.heartbeat_at?.toISOString(),errorCode:row.error_code??undefined,finishedAt:row.finished_at?.toISOString(),createdAt:row.created_at.toISOString(),updatedAt:row.updated_at.toISOString()};
+function decode(row: Row): QueueJob {
+  return {
+    id: IdSchema.parse(row.id),
+    input: JobInputSchema.parse(row.input),
+    status: row.status,
+    attempt: row.attempt,
+    maxAttempts: row.max_attempts,
+    progress: row.progress,
+    availableAt: row.available_at.toISOString(),
+    leaseToken: row.lease_token ?? undefined,
+    workerId: row.worker_id ?? undefined,
+    leaseExpiresAt: row.lease_expires_at?.toISOString(),
+    heartbeatAt: row.heartbeat_at?.toISOString(),
+    errorCode: row.error_code ?? undefined,
+    finishedAt: row.finished_at?.toISOString(),
+    createdAt: row.created_at.toISOString(),
+    updatedAt: row.updated_at.toISOString(),
+  };
 }
-function owned(row:Row|undefined):QueueJob{if(!row)throw new LeaseLostError();return decode(row);}
-function leaseValues(lease:Lease){return [IdSchema.parse(lease.id),IdSchema.parse(lease.token)] as const;}
-export function leaseFor(job:QueueJob):Lease{
-  if(job.status!=="running"||!job.leaseToken)throw new Error("Job has no active lease.");
-  return {id:job.id,token:job.leaseToken};
+function owned(row: Row | undefined): QueueJob {
+  if (!row) throw new LeaseLostError();
+  return decode(row);
 }
-const validLease="id=$1 AND lease_token=$2 AND queue_managed AND status='running' AND lease_expires_at>clock_timestamp()";
-const clearLease="lease_token=NULL,worker_id=NULL,lease_expires_at=NULL,heartbeat_at=NULL";
-export class DurableJobQueue{
-  constructor(private readonly pool:Pool){}
-  async enqueue(input:JobInput,maxAttempts=3,id=randomUUID() as string){
-    const value=JobInputSchema.parse(input);
-    const r=await this.pool.query<Row>("INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed,max_attempts) VALUES ($1,$2,$3,$4,$5,true,$6) RETURNING *",[IdSchema.parse(id),value.projectId,value.revisionId,value.kind,JSON.stringify(value),boundedInt(maxAttempts,1,5,"max attempts")]);
+function leaseValues(lease: Lease) {
+  return [IdSchema.parse(lease.id), IdSchema.parse(lease.token)] as const;
+}
+export function leaseFor(job: QueueJob): Lease {
+  if (job.status !== "running" || !job.leaseToken)
+    throw new Error("Job has no active lease.");
+  return { id: job.id, token: job.leaseToken };
+}
+const validLease =
+  "id=$1 AND lease_token=$2 AND queue_managed AND status='running' AND lease_expires_at>clock_timestamp()";
+const clearLease =
+  "lease_token=NULL,worker_id=NULL,lease_expires_at=NULL,heartbeat_at=NULL";
+export class DurableJobQueue {
+  constructor(private readonly pool: Pool) {}
+  async enqueue(input: JobInput, maxAttempts = 3, id = randomUUID() as string) {
+    const value = JobInputSchema.parse(input);
+    const r = await this.pool.query<Row>(
+      "INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed,max_attempts) VALUES ($1,$2,$3,$4,$5,true,$6) RETURNING *",
+      [
+        IdSchema.parse(id),
+        value.projectId,
+        value.revisionId,
+        value.kind,
+        JSON.stringify(value),
+        boundedInt(maxAttempts, 1, 5, "max attempts"),
+      ],
+    );
     return decode(r.rows[0]!);
   }
-  async get(id:string){
-    const r=await this.pool.query<Row>("SELECT * FROM jobs WHERE id=$1 AND queue_managed",[IdSchema.parse(id)]);
-    return r.rows[0]?decode(r.rows[0]):undefined;
+  async get(id: string) {
+    const r = await this.pool.query<Row>(
+      "SELECT * FROM jobs WHERE id=$1 AND queue_managed",
+      [IdSchema.parse(id)],
+    );
+    return r.rows[0] ? decode(r.rows[0]) : undefined;
   }
-  async claim(options:ClaimOptions):Promise<QueueJob|undefined>{
-    const config=validateClaim(options);
-    return transaction(this.pool,async client=>{
+  async claim(options: ClaimOptions): Promise<QueueJob | undefined> {
+    const config = validateClaim(options);
+    return transaction(this.pool, async (client) => {
       // Serialize the global slot check with claims across every worker/process.
       await client.query("SELECT pg_advisory_xact_lock(741056018)");
-      await client.query("UPDATE jobs SET status=CASE WHEN attempt>=max_attempts THEN 'failed' ELSE 'queued' END,progress=CASE WHEN attempt>=max_attempts THEN progress ELSE 0 END,available_at=clock_timestamp(),finished_at=CASE WHEN attempt>=max_attempts THEN clock_timestamp() ELSE NULL END,error_code='LEASE_EXPIRED',"+clearLease+",updated_at=clock_timestamp() WHERE queue_managed AND status='running' AND lease_expires_at<=clock_timestamp()");
-      const running=await client.query("SELECT 1 FROM jobs WHERE queue_managed AND status='running' LIMIT 1");
-      if(running.rowCount)return undefined;
-      const r=await client.query<Row>("WITH candidate AS (SELECT id FROM jobs WHERE queue_managed AND status='queued' AND attempt<max_attempts AND available_at<=clock_timestamp() AND kind=ANY($1::text[]) AND ($2::text IS NULL OR project_id=$2) ORDER BY available_at,created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE jobs j SET status='running',attempt=j.attempt+1,progress=0,worker_id=$3,lease_token=$4,lease_expires_at=clock_timestamp()+$5::int*interval '1 millisecond',heartbeat_at=clock_timestamp(),error_code=NULL,updated_at=clock_timestamp() FROM candidate WHERE j.id=candidate.id RETURNING j.*",[config.kinds,config.projectId,config.workerId,randomUUID(),config.leaseMs]);
-      return r.rows[0]?decode(r.rows[0]):undefined;
+      await client.query(
+        "UPDATE jobs SET status=CASE WHEN attempt>=max_attempts THEN 'failed' ELSE 'queued' END,progress=CASE WHEN attempt>=max_attempts THEN progress ELSE 0 END,available_at=clock_timestamp(),finished_at=CASE WHEN attempt>=max_attempts THEN clock_timestamp() ELSE NULL END,error_code='LEASE_EXPIRED'," +
+          clearLease +
+          ",updated_at=clock_timestamp() WHERE queue_managed AND status='running' AND lease_expires_at<=clock_timestamp()",
+      );
+      const running = await client.query(
+        "SELECT 1 FROM jobs WHERE queue_managed AND status='running' LIMIT 1",
+      );
+      if (running.rowCount) return undefined;
+      const r = await client.query<Row>(
+        "WITH candidate AS (SELECT id FROM jobs WHERE queue_managed AND status='queued' AND attempt<max_attempts AND available_at<=clock_timestamp() AND kind=ANY($1::text[]) AND ($2::text IS NULL OR project_id=$2) ORDER BY available_at,created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE jobs j SET status='running',attempt=j.attempt+1,progress=0,worker_id=$3,lease_token=$4,lease_expires_at=clock_timestamp()+$5::int*interval '1 millisecond',heartbeat_at=clock_timestamp(),error_code=NULL,updated_at=clock_timestamp() FROM candidate WHERE j.id=candidate.id RETURNING j.*",
+        [
+          config.kinds,
+          config.projectId,
+          config.workerId,
+          randomUUID(),
+          config.leaseMs,
+        ],
+      );
+      return r.rows[0] ? decode(r.rows[0]) : undefined;
     });
   }
-  async heartbeat(lease:Lease,leaseMs=30000){
-    const r=await this.pool.query<Row>("UPDATE jobs SET heartbeat_at=clock_timestamp(),lease_expires_at=clock_timestamp()+$3::int*interval '1 millisecond',updated_at=clock_timestamp() WHERE "+validLease+" RETURNING *",[...leaseValues(lease),boundedInt(leaseMs,1000,300000,"lease duration")]);
+  async heartbeat(lease: Lease, leaseMs = 30000) {
+    const r = await this.pool.query<Row>(
+      "UPDATE jobs SET heartbeat_at=clock_timestamp(),lease_expires_at=clock_timestamp()+$3::int*interval '1 millisecond',updated_at=clock_timestamp() WHERE " +
+        validLease +
+        " RETURNING *",
+      [
+        ...leaseValues(lease),
+        boundedInt(leaseMs, 1000, 300000, "lease duration"),
+      ],
+    );
     return owned(r.rows[0]);
   }
-  async progress(lease:Lease,value:number){
-    const r=await this.pool.query<Row>("UPDATE jobs SET progress=$3,updated_at=clock_timestamp() WHERE "+validLease+" AND progress<=$3 RETURNING *",[...leaseValues(lease),boundedInt(value,0,99,"progress")]);
+  async progress(lease: Lease, value: number) {
+    const r = await this.pool.query<Row>(
+      "UPDATE jobs SET progress=$3,updated_at=clock_timestamp() WHERE " +
+        validLease +
+        " AND progress<=$3 RETURNING *",
+      [...leaseValues(lease), boundedInt(value, 0, 99, "progress")],
+    );
     return owned(r.rows[0]);
   }
-  async complete(lease:Lease){
-    const r=await this.pool.query<Row>("UPDATE jobs SET status='completed',progress=100,finished_at=clock_timestamp(),error_code=NULL,"+clearLease+",updated_at=clock_timestamp() WHERE "+validLease+" RETURNING *",leaseValues(lease).slice());
+  async complete(lease: Lease) {
+    const r = await this.pool.query<Row>(
+      "UPDATE jobs SET status='completed',progress=100,finished_at=clock_timestamp(),error_code=NULL," +
+        clearLease +
+        ",updated_at=clock_timestamp() WHERE " +
+        validLease +
+        " RETURNING *",
+      leaseValues(lease).slice(),
+    );
     return owned(r.rows[0]);
   }
-  async fail(lease:Lease,code:FailureCode,retryable:boolean){
-    if(!["HANDLER_FAILED","INTERRUPTED","PERMANENT_FAILURE"].includes(code))throw new Error("Invalid failure code.");
-    const r=await this.pool.query<Row>("UPDATE jobs SET status=CASE WHEN $3::boolean AND attempt<max_attempts THEN 'queued' ELSE 'failed' END,progress=CASE WHEN $3 AND attempt<max_attempts THEN 0 ELSE progress END,available_at=clock_timestamp()+LEAST(60000,1000*power(2,attempt-1)) * interval '1 millisecond',finished_at=CASE WHEN $3 AND attempt<max_attempts THEN NULL ELSE clock_timestamp() END,error_code=$4,"+clearLease+",updated_at=clock_timestamp() WHERE "+validLease+" RETURNING *",[...leaseValues(lease),retryable,code]);
+  async fail(lease: Lease, code: FailureCode, retryable: boolean) {
+    if (!["HANDLER_FAILED", "INTERRUPTED", "PERMANENT_FAILURE"].includes(code))
+      throw new Error("Invalid failure code.");
+    const r = await this.pool.query<Row>(
+      "UPDATE jobs SET status=CASE WHEN $3::boolean AND attempt<max_attempts THEN 'queued' ELSE 'failed' END,progress=CASE WHEN $3 AND attempt<max_attempts THEN 0 ELSE progress END,available_at=clock_timestamp()+LEAST(60000,1000*power(2,attempt-1)) * interval '1 millisecond',finished_at=CASE WHEN $3 AND attempt<max_attempts THEN NULL ELSE clock_timestamp() END,error_code=$4," +
+        clearLease +
+        ",updated_at=clock_timestamp() WHERE " +
+        validLease +
+        " RETURNING *",
+      [...leaseValues(lease), retryable, code],
+    );
     return owned(r.rows[0]);
   }
-  async cancelQueued(id:string){
-    const r=await this.pool.query<Row>("UPDATE jobs SET status='cancelled',finished_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND queue_managed AND status='queued' RETURNING *",[IdSchema.parse(id)]);
-    if(!r.rows[0])throw new Error("Only queued jobs can be cancelled here.");
+  async cancelQueued(id: string) {
+    const r = await this.pool.query<Row>(
+      "UPDATE jobs SET status='cancelled',finished_at=clock_timestamp(),updated_at=clock_timestamp() WHERE id=$1 AND queue_managed AND status='queued' RETURNING *",
+      [IdSchema.parse(id)],
+    );
+    if (!r.rows[0]) throw new Error("Only queued jobs can be cancelled here.");
     return decode(r.rows[0]);
   }
 }
