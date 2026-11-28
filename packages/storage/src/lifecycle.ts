@@ -260,6 +260,7 @@ export class ProjectLifecycle {
     projectId: string,
     revisionId: string,
     expectedVersion: number,
+    beforeApprove?: (client: PoolClient) => Promise<void>,
   ) {
     version(expectedVersion);
     return transaction(this.pool, async (client) => {
@@ -274,6 +275,7 @@ export class ProjectLifecycle {
         throw new Error(
           "Approval requires current reviewed storyboard and version.",
         );
+      await beforeApprove?.(client);
       await setPointer(client, projectId, null);
       const r = await client.query(
         "UPDATE revisions SET status='approved',approved_at=now() WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' RETURNING id",

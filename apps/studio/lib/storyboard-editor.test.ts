@@ -9,6 +9,7 @@ import {
   moveScene,
   replaceScene,
   validateStoryboard,
+  approvalIssues,
   validScene,
   sceneTypes,
 } from "./storyboard-editor.ts";
@@ -68,5 +69,18 @@ describe("storyboard editing", () => {
         replaceScene(board, { ...board.scenes[0]!, estimatedDurationSec: NaN }),
       ).length,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe("approval validation",()=>{
+  it("allows a valid narrated storyboard",()=>expect(approvalIssues(board)).toEqual([]));
+  it("allows saving blank narration but blocks approval",()=>{
+    const blank=replaceScene(board,{...board.scenes[0]!,narration:"   "});
+    expect(validateStoryboard(blank)).toEqual([]);
+    expect(approvalIssues(blank)).toContain("Scene 1 requires narration before approval.");
+  });
+  it("blocks invalid visual properties before approval",()=>{
+    const invalid=replaceScene(board,{...newScene("a"),narration:"A",props:{headline:"",animation:"fade-up"}} as Storyboard["scenes"][number]);
+    expect(approvalIssues(invalid).length).toBeGreaterThan(0);
   });
 });

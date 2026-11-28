@@ -15,7 +15,7 @@ export default async function ProjectPage({
         ← Projects
       </Link>
       {id.success ? (
-        <ProjectDetail projectId={id.data} />
+        <ProjectDetail key={id.data} projectId={id.data} />
       ) : (
         <div className="notice error" role="alert">
           Invalid project identifier.

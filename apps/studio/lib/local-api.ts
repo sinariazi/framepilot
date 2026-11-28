@@ -82,6 +82,7 @@ const lifecycleConflicts = new Set([
   "Render requires completed media and frozen manifest.",
   "Only active jobs can be cancelled.",
   "Scene proposal is already active.",
+  "Resolve active scene regeneration and current-version proposals before approval.",
   "Scene proposal already decided.",
   "Scene proposal source changed.",
   "Selected scene is not in the saved storyboard.",

@@ -151,7 +151,7 @@ export function SceneProposalPanel({
         )
           throw Error("Unexpected proposal submission.");
         setReviewId(submitted.jobId);
-        setMessage("Regeneration queued. Saved storyboard is unchanged.");
+        setMessage("Regeneration request submitted. The saved storyboard is unchanged.");
       } else if (action === "cancel" && item) {
         const cancelled = await cancelGeneration(item.job.id);
         if (!alive.current) return;
@@ -160,7 +160,7 @@ export function SceneProposalPanel({
         setMessage(
           cancelled.status === "cancelled"
             ? "Regeneration cancelled."
-            : "Cancellation requested.",
+            : "Cancellation request submitted.",
         );
       } else if (item && (action === "accept" || action === "reject")) {
         const decided = await decideSceneProposal(item.job.id, action);

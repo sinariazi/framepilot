@@ -16,9 +16,11 @@ import {
   replaceScene,
   sceneTypes,
   validateStoryboard,
+  approvalIssues, proposalApprovalBlock,
 } from "../../../lib/storyboard-editor";
 import {
   saveStoryboard,
+  approveRevision, listSceneProposals,
   getRevision,
   errorMessage,
   StudioApiError,
@@ -31,11 +33,13 @@ export function StoryboardEditor({
   initial,
   onUpdate,
   onDirty,
+  onApproved,
 }: {
   state: RevisionDetailResponse;
   initial: Storyboard;
   onUpdate: (value: RevisionDetailResponse) => void;
   onDirty: (dirty: boolean) => void;
+  onApproved:(value:RevisionDetailResponse)=>void;
 }) {
   const [board, setBoard] = useState(initial);
   const [baseline, setBaseline] = useState(initial);
@@ -53,6 +57,8 @@ export function StoryboardEditor({
     state.editVersion !== version || state.revision.status !== "draft";
   const blocked = pending || proposalBusy || uncertain || externalChange;
   const issues = validateStoryboard(board);
+  const approvalErrors=approvalIssues(board);
+  const [reviewConfirmed,setReviewConfirmed]=useState(false);
   const index = board.scenes.findIndex((scene) => scene.id === selectedId);
   const selected = board.scenes[index];
   useEffect(() => {
@@ -91,6 +97,7 @@ export function StoryboardEditor({
   }, [dirty, pending, proposalBusy]);
   function update(next: Storyboard) {
     setBoard(next);
+    setReviewConfirmed(false);
     setMessage("");
     setError("");
   }
@@ -145,6 +152,29 @@ export function StoryboardEditor({
       if (alive.current) setPending(false);
     }
   }
+  async function approve(){
+    if(locked.current||blocked||dirty||approvalErrors.length||!reviewConfirmed)return;
+    locked.current=true;setPending(true);setError("");setMessage("");
+    let attempted=false;
+    try{
+      const proposals=await listSceneProposals(state.revision.id);
+      if(!alive.current)return;
+      const reason=proposalApprovalBlock(proposals,version);
+      if(reason){setError(reason);return;}
+      if(!window.confirm("Approve saved version "+version+"? This revision becomes immutable. Further changes require a new draft."))return;
+      attempted=true;
+      const result=await approveRevision(state.revision.id,version);
+      if(!alive.current)return;
+      if(result.revision.id!==state.revision.id||result.revision.status!=="approved"||result.editVersion!==version+1||!result.revision.storyboard)
+        throw Error("Unexpected approval response.");
+      onApproved({...state,...result});
+    }catch(e){
+      if(alive.current){
+        setError(attempted?"Approval could not be confirmed. Reload the saved storyboard before retrying. "+errorMessage(e):errorMessage(e));
+        if(attempted)setUncertain(true);
+      }
+    }finally{locked.current=false;if(alive.current)setPending(false);}
+  }
   async function reload() {
     if (locked.current || proposalBusy) return;
     if (
@@ -161,6 +191,7 @@ export function StoryboardEditor({
       if (!alive.current) return;
       if (!saved.revision.storyboard) throw Error("Missing storyboard");
       setBoard(saved.revision.storyboard);
+      setReviewConfirmed(false);
       setBaseline(saved.revision.storyboard);
       setVersion(saved.editVersion);
       setSelectedId(saved.revision.storyboard.scenes[0]?.id);
@@ -406,7 +437,7 @@ export function StoryboardEditor({
         </button>
       </div>
       <p className="muted small">
-        Save before leaving. Approval is not enabled in this slice.
+        Save before leaving. Only the saved version can be approved.
       </p>
       <SceneProposalPanel
         revisionId={state.revision.id}
@@ -420,6 +451,7 @@ export function StoryboardEditor({
             return;
           }
           setBoard(saved.revision.storyboard);
+          setReviewConfirmed(false);
           setBaseline(saved.revision.storyboard);
           setVersion(saved.editVersion);
           setUncertain(false);
@@ -434,6 +466,15 @@ export function StoryboardEditor({
           );
         }}
       />
+      <section className="proposal-panel" aria-labelledby="approval-title">
+        <div><p className="eyebrow">Step 3 · Final review</p><h3 id="approval-title">Approve storyboard</h3>
+        <p className="muted">Approval locks the saved storyboard for production. Review all narration, visuals and numerical claims. Estimated durations may change during audio preparation.</p></div>
+        {dirty&&<p className="notice">Save your changes before approval.</p>}
+        {approvalErrors.length>0&&<div className="notice error" role="alert"><strong>Resolve before approval</strong><ul>{approvalErrors.slice(0,10).map((issue,i)=><li key={i}>{issue}</li>)}</ul></div>}
+        <label className="flex items-start gap-2"><input type="checkbox" checked={reviewConfirmed} disabled={blocked||dirty||!!approvalErrors.length} onChange={e=>setReviewConfirmed(e.target.checked)}/> I have reviewed this saved storyboard, including all narration and visual properties.</label>
+        <div className="generation-actions"><button type="button" className="button primary" disabled={blocked||dirty||!!approvalErrors.length||!reviewConfirmed} onClick={()=>void approve()}>Approve saved version {version}</button></div>
+        <p className="muted small">Active regeneration and pending proposals for this version must be resolved first. Approved revisions cannot be edited; fork a new draft for changes.</p>
+      </section>
     </section>
   );
 }

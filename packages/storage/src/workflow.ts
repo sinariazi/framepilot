@@ -641,7 +641,18 @@ export class WorkflowService {
       throw new WorkflowError(
         "Review a completed narrated storyboard before approval.",
       );
-    return this.lifecycle.approve(run.projectId, revisionId, expectedVersion);
+    return this.lifecycle.approve(run.projectId, revisionId, expectedVersion, async client=>{
+      // The lifecycle holds the project lock: proposal submission, acceptance and
+      // publication serialize on it. A concurrent completion still appears active
+      // until its transaction commits, so approval cannot bypass pending review.
+      const blocked=await client.query(
+        `SELECT 1 FROM jobs j JOIN workflow_jobs w ON w.job_id=j.id
+          LEFT JOIN scene_proposals p ON p.job_id=j.id
+          WHERE j.revision_id=$1 AND j.kind='regenerate-scene'
+          AND (j.status IN ('queued','running') OR (p.decision='pending' AND p.expected_version=$2))
+          LIMIT 1`,[revisionId,expectedVersion]);
+      if(blocked.rowCount)throw new WorkflowError("Resolve active scene regeneration and current-version proposals before approval.");
+    });
   }
   async context(job: QueueJob) {
     if (job.input.kind === "regenerate-scene")

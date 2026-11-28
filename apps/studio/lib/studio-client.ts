@@ -1,5 +1,6 @@
 import {
   ApiErrorSchema,
+  ApproveRevisionRequestSchema, ForkRevisionRequestSchema, ForkRevisionResponseSchema,
   SceneProposalRequestSchema,
   SceneProposalRecordSchema,
   SceneProposalListResponseSchema,
@@ -173,3 +174,10 @@ export const decideSceneProposal = (
       ),
     },
   );
+
+export const approveRevision=(revisionId:string,expectedVersion:number)=>apiRequest(
+  "revisions/"+encodeURIComponent(IdSchema.parse(revisionId))+"/approve",RevisionStateResponseSchema,
+  {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ApproveRevisionRequestSchema.parse({expectedVersion}))});
+export const forkRevision=(revisionId:string)=>apiRequest(
+  "revisions/"+encodeURIComponent(IdSchema.parse(revisionId))+"/fork",ForkRevisionResponseSchema,
+  {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ForkRevisionRequestSchema.parse({}))});

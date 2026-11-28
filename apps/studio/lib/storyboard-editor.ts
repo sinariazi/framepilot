@@ -5,6 +5,7 @@ import {
   type Scene,
   type SceneType,
   type Storyboard,
+  type SceneProposalListResponse,
 } from "@framepilot/schemas";
 
 export const sceneTypes: readonly SceneType[] = [
@@ -152,4 +153,16 @@ export function validateStoryboard(board: Storyboard): string[] {
 }
 export function validScene(scene: Scene) {
   return SceneSchema.safeParse(scene).success;
+}
+
+export function approvalIssues(board:Storyboard):string[]{
+  return [...validateStoryboard(board),...board.scenes.flatMap((scene,i)=>scene.narration.trim()?[]:["Scene "+(i+1)+" requires narration before approval."])];
+}
+export function proposalApprovalBlock(list:SceneProposalListResponse,version:number):string|undefined{
+  if(list.jobs.some(item=>item.job.status==="queued"||item.job.status==="running"))
+    return "Cancel or finish active scene regeneration before approval.";
+  if(list.jobs.some(item=>item.proposal?.decision==="pending"&&item.request.expectedVersion===version))
+    return "Accept or reject current-version proposals before approval.";
+  // The server independently checks all records, including beyond the list limit.
+  return undefined;
 }
