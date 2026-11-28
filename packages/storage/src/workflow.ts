@@ -323,7 +323,11 @@ export class WorkflowService {
     maxAttempts = 3,
     narrationSettings?: NarrationSettings,
   ) {
-    if (kind === "regenerate-scene" || kind === "voice-preview" || !Object.hasOwn(columns, kind))
+    if (
+      kind === "regenerate-scene" ||
+      kind === "voice-preview" ||
+      !Object.hasOwn(columns, kind)
+    )
       throw new WorkflowError("Unknown workflow stage.");
     boundedInt(maxAttempts, 1, 5, "max attempts");
     if (narrationSettings !== undefined && kind !== "prepare-media")
@@ -437,7 +441,9 @@ export class WorkflowService {
     const settings = NarrationSettingsSchema.parse(input);
     return transaction(this.pool, async (client) => {
       const run = await locked(client, revisionId);
-      const revision = required(await repositories(client).revisions.get(revisionId));
+      const revision = required(
+        await repositories(client).revisions.get(revisionId),
+      );
       if (revision.status !== "approved")
         throw new WorkflowError("Voice preview requires approved revision.");
       const active = await client.query<{ id: string; input: unknown }>(
@@ -447,8 +453,15 @@ export class WorkflowService {
       const current = active.rows[0];
       if (current) {
         const previous = JobInputSchema.parse(current.input);
-        if (previous.kind === "voice-preview" && isDeepStrictEqual(previous.narrationSettings, settings))
-          return { jobId: current.id, revisionId, kind: "voice-preview" as const };
+        if (
+          previous.kind === "voice-preview" &&
+          isDeepStrictEqual(previous.narrationSettings, settings)
+        )
+          return {
+            jobId: current.id,
+            revisionId,
+            kind: "voice-preview" as const,
+          };
         throw new WorkflowError("Voice preview is already active.");
       }
       const jobId = randomUUID();
@@ -463,7 +476,10 @@ export class WorkflowService {
         "INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed,max_attempts) VALUES ($1,$2,$3,'voice-preview',$4,true,1)",
         [jobId, run.project_id, revisionId, JSON.stringify(jobInput)],
       );
-      await client.query("INSERT INTO workflow_jobs(job_id,revision_id) VALUES ($1,$2)", [jobId, revisionId]);
+      await client.query(
+        "INSERT INTO workflow_jobs(job_id,revision_id) VALUES ($1,$2)",
+        [jobId, revisionId],
+      );
       return { jobId, revisionId, kind: "voice-preview" as const };
     });
   }
@@ -476,13 +492,23 @@ export class WorkflowService {
   }
   voicePreviewCompletion(job: QueueJob, input: Asset): QueueCompletion {
     const asset = AssetSchema.parse(input);
-    if (job.input.kind !== "voice-preview" || asset.kind !== "audio" || asset.mimeType !== "audio/wav")
+    if (
+      job.input.kind !== "voice-preview" ||
+      asset.kind !== "audio" ||
+      asset.mimeType !== "audio/wav"
+    )
       throw new WorkflowError("Invalid voice preview publication.");
     return async (client, completed) => {
-      if (completed.id !== job.id || !isDeepStrictEqual(completed.input, job.input))
+      if (
+        completed.id !== job.id ||
+        !isDeepStrictEqual(completed.input, job.input)
+      )
         throw new WorkflowError("Publication job mismatch.");
       await repositories(client).assets.create(asset);
-      await client.query("INSERT INTO voice_previews(job_id,asset_id) VALUES ($1,$2)", [job.id, asset.id]);
+      await client.query(
+        "INSERT INTO voice_previews(job_id,asset_id) VALUES ($1,$2)",
+        [job.id, asset.id],
+      );
     };
   }
   async submitSceneProposal(
@@ -762,7 +788,10 @@ export class WorkflowService {
     );
   }
   async context(job: QueueJob) {
-    if (job.input.kind === "regenerate-scene" || job.input.kind === "voice-preview")
+    if (
+      job.input.kind === "regenerate-scene" ||
+      job.input.kind === "voice-preview"
+    )
       throw new WorkflowError("Auxiliary jobs require separate context.");
     const r = await this.pool.query<Run>(
       "SELECT w.* FROM workflow_runs w JOIN workflow_jobs j ON j.revision_id=w.revision_id WHERE j.job_id=$1",

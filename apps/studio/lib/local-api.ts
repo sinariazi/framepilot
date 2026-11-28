@@ -380,11 +380,16 @@ export function createLocalApi(
         if (!job) throw missing();
         if (action === "voice-preview") {
           if (job.input.kind !== "voice-preview") throw missing();
-          return json(VoicePreviewResponseSchema.parse({
-            job: jobDetail(job),
-            narrationSettings: job.input.narrationSettings,
-            assetId: job.status === "completed" ? await service.voicePreviewAsset(job.id) : null,
-          }));
+          return json(
+            VoicePreviewResponseSchema.parse({
+              job: jobDetail(job),
+              narrationSettings: job.input.narrationSettings,
+              assetId:
+                job.status === "completed"
+                  ? await service.voicePreviewAsset(job.id)
+                  : null,
+            }),
+          );
         }
         if (action === "proposal" || action === "proposal-decision") {
           if (job.input.kind !== "regenerate-scene") throw missing();
@@ -527,11 +532,18 @@ export function createLocalApi(
           );
         }
         if (action === "voice-preview") {
-          const parsed = NarrationSettingsSchema.safeParse(await readJson(request));
+          const parsed = NarrationSettingsSchema.safeParse(
+            await readJson(request),
+          );
           if (!parsed.success) throw invalid();
-          return json(SubmitJobResponseSchema.parse(
-            await revisionAction(() => service.submitVoicePreview(resourceId, parsed.data)),
-          ), 202);
+          return json(
+            SubmitJobResponseSchema.parse(
+              await revisionAction(() =>
+                service.submitVoicePreview(resourceId, parsed.data),
+              ),
+            ),
+            202,
+          );
         }
         if (action === "jobs") {
           const parsed = SubmitJobRequestSchema.safeParse(

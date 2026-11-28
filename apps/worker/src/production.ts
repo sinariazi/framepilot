@@ -71,7 +71,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
       const modelDir = resolve(root, "models", "kokoro");
       const provider = new KokoroSpeechProvider({
         pythonPath: resolve(modelDir, ".venv", "bin", "python"),
-        scriptPath: resolve(root, "packages", "media", "python", "kokoro_synthesize.py"),
+        scriptPath: resolve(
+          root,
+          "packages",
+          "media",
+          "python",
+          "kokoro_synthesize.py",
+        ),
         modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
         voicesPath: resolve(modelDir, "voices-v1.0.bin"),
         timeoutMs: 30000,

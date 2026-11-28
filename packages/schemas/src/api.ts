@@ -83,14 +83,17 @@ export const JobDetailResponseSchema = JobStageSchema.extend({
   updatedAt: TimestampSchema,
   availableAt: TimestampSchema,
 });
-export const VoicePreviewResponseSchema = z.strictObject({
-  job: JobDetailResponseSchema,
-  narrationSettings: NarrationSettingsSchema,
-  assetId: IdSchema.nullable(),
-}).refine((value) =>
-  value.job.kind === "voice-preview" &&
-  (value.job.status === "completed") === (value.assetId !== null),
-);
+export const VoicePreviewResponseSchema = z
+  .strictObject({
+    job: JobDetailResponseSchema,
+    narrationSettings: NarrationSettingsSchema,
+    assetId: IdSchema.nullable(),
+  })
+  .refine(
+    (value) =>
+      value.job.kind === "voice-preview" &&
+      (value.job.status === "completed") === (value.assetId !== null),
+  );
 export type VoicePreviewResponse = z.infer<typeof VoicePreviewResponseSchema>;
 export const SceneProposalJobSchema = z
   .strictObject({
