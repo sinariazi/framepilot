@@ -189,6 +189,8 @@ export class WorkflowService {
             maxAttempts: job.maxAttempts,
             progress: job.progress,
             errorCode: job.errorCode,
+            cancelRequestedAt: job.cancelRequestedAt,
+            finishedAt: job.finishedAt,
           }
         : null,
     );

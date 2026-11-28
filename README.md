@@ -557,6 +557,10 @@ See [workflow orchestration](docs/workflow-orchestration.md) for the staged prod
 
 See [artifact caching](docs/artifact-caching.md) for cache keys, revision forks and selective invalidation.
 
+### Job reliability (FP-021 in progress)
+
+See [job reliability](docs/job-reliability.md) for the cancellation and event-log implementation and verification plan.
+
 ## Contributing
 
 Architecture feedback, animation ideas, and implementation discussions are welcome through [GitHub Issues](https://github.com/sinariazi/framepilot/issues). Keep new scene proposals focused on reusable typed components, local-first operation and accessible visual storytelling.

@@ -73,7 +73,7 @@ export async function runWorker(
     const heartbeat = (async () => {
       while (!heartbeatStop.signal.aborted) {
         try {
-          await sleep(Math.floor(claim.leaseMs / 3), undefined, {
+          await sleep(Math.min(1000, Math.floor(claim.leaseMs / 3)), undefined, {
             signal: heartbeatStop.signal,
           });
           if (heartbeatStop.signal.aborted) return;
