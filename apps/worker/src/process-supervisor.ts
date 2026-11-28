@@ -39,7 +39,10 @@ export async function runSupervised(
     child.once("close", (code) => {
       cleanup();
       if (code === 0 && !options.signal.aborted) resolve();
-      else reject(new Error("Supervised render failed, timed out or was interrupted."));
+      else
+        reject(
+          new Error("Supervised render failed, timed out or was interrupted."),
+        );
     });
     options.signal.addEventListener("abort", abort, { once: true });
     if (options.signal.aborted) abort();

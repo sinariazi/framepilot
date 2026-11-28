@@ -41,17 +41,25 @@ describe.skipIf(!supported)("render watchdog", () => {
     const controller = new AbortController();
     controller.abort();
     await expect(
-      runSupervised(process.execPath, ["-e", script], config(controller.signal)),
+      runSupervised(
+        process.execPath,
+        ["-e", script],
+        config(controller.signal),
+      ),
     ).rejects.toThrow();
   });
   it("stops a descendant on cancellation", async () => {
     const dir = await mkdtemp(join(tmpdir(), "framepilot-watchdog-"));
     const marker = join(dir, "child");
     const controller = new AbortController();
-    const descendant = 'const fs=require("node:fs"); fs.writeFileSync(process.argv[1], "ready"); setInterval(()=>fs.appendFileSync(process.argv[1], "."),50)';
-    const parent = 'require("node:child_process").spawn(process.execPath,["-e",process.argv[1],process.argv[2]],{stdio:"ignore"});setInterval(()=>{},1000)';
+    const descendant =
+      'const fs=require("node:fs"); fs.writeFileSync(process.argv[1], "ready"); setInterval(()=>fs.appendFileSync(process.argv[1], "."),50)';
+    const parent =
+      'require("node:child_process").spawn(process.execPath,["-e",process.argv[1],process.argv[2]],{stdio:"ignore"});setInterval(()=>{},1000)';
     const running = runSupervised(
-      process.execPath, ["-e", parent, descendant, marker], config(controller.signal, 6000),
+      process.execPath,
+      ["-e", parent, descendant, marker],
+      config(controller.signal, 6000),
     );
     const rejected = expect(running).rejects.toThrow();
     try {
@@ -70,10 +78,18 @@ describe.skipIf(!supported)("render watchdog", () => {
   it("stops rendering when the worker is killed", async () => {
     const dir = await mkdtemp(join(tmpdir(), "framepilot-watchdog-"));
     const marker = join(dir, "child");
-    const descendant = 'const fs=require("node:fs"); fs.writeFileSync(process.argv[1], "ready");setInterval(()=>fs.appendFileSync(process.argv[1],"."),50)';
-    const launcher = 'const c=require("node:child_process").spawn(process.execPath,[process.argv[1],"6000",process.execPath,"-e",process.argv[2],process.argv[3]],{stdio:["pipe","ignore","ignore"]});c.stdin.on("error",()=>{});setInterval(()=>{},1000)';
-    const worker = spawn(process.execPath, ["-e", launcher, supervisorPath, descendant, marker], { stdio: "ignore" });
-    const exited = new Promise<void>((resolve) => worker.once("exit", () => resolve()));
+    const descendant =
+      'const fs=require("node:fs"); fs.writeFileSync(process.argv[1], "ready");setInterval(()=>fs.appendFileSync(process.argv[1],"."),50)';
+    const launcher =
+      'const c=require("node:child_process").spawn(process.execPath,[process.argv[1],"6000",process.execPath,"-e",process.argv[2],process.argv[3]],{stdio:["pipe","ignore","ignore"]});c.stdin.on("error",()=>{});setInterval(()=>{},1000)';
+    const worker = spawn(
+      process.execPath,
+      ["-e", launcher, supervisorPath, descendant, marker],
+      { stdio: "ignore" },
+    );
+    const exited = new Promise<void>((resolve) =>
+      worker.once("exit", () => resolve()),
+    );
     try {
       await waitForFile(marker);
       worker.kill("SIGKILL");
