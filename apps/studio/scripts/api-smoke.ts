@@ -410,6 +410,7 @@ async function main() {
     );
     assert.equal((await proposals()).jobs[0]?.job.id, cancelledProposal.jobId);
     assert.equal((await proposals()).jobs[0]?.job.status, "queued");
+    await call(forkPath+"/approve",409,post(JSON.stringify({expectedVersion:changed.editVersion})));
     await call(proposalPath, 409, post(JSON.stringify(request)));
     await call("jobs/" + cancelledProposal.jobId + "/proposal", 404);
     await call("jobs/" + cancelledProposal.jobId + "/cancel", 200, post("{}"));
@@ -448,6 +449,7 @@ async function main() {
       return submitted.jobId;
     }
     const rejected = await completeProposal(changed.editVersion);
+    await call(forkPath+"/approve",409,post(JSON.stringify({expectedVersion:changed.editVersion})));
     await call(
       "jobs/" + rejected + "/proposal-decision",
       400,
@@ -533,6 +535,30 @@ async function main() {
         .revision,
       approved.revision,
     );
+    // Approval rejects blank narration even if the draft can be saved.
+    const acceptedBoard=proposalAfter.revision.storyboard!;
+    const blank=RevisionStateResponseSchema.parse(await call(forkPath,200,patch({expectedVersion:proposalAfter.editVersion,storyboard:{...acceptedBoard,scenes:acceptedBoard.scenes.map((scene,i)=>i===0?{...scene,narration:"   "}:scene)}})));
+    await call(forkPath+"/approve",409,post(JSON.stringify({expectedVersion:blank.editVersion})));
+    const restored=RevisionStateResponseSchema.parse(await call(forkPath,200,patch({expectedVersion:blank.editVersion,storyboard:acceptedBoard})));
+    // Pending proposals from earlier versions remain visible but do not block approval.
+    const oldJob=SubmitJobResponseSchema.parse(await call(proposalPath,202,post(JSON.stringify({...request,expectedVersion:restored.editVersion}))));
+    const oldClaim=await service.queue.claim({workerId:"api-proposal-smoke",projectId:created.projectId,kinds:["regenerate-scene"],workflowOnly:true});
+    assert.equal(oldClaim?.id,oldJob.jobId);
+    const currentOriginal=acceptedBoard.scenes[0]!;
+    await service.queue.complete(leaseFor(oldClaim!),service.sceneProposalCompletion(oldClaim!,{...result,original:currentOriginal,proposed:{...currentOriginal,narration:"Another concise sentence."}}));
+    const reviewed=RevisionStateResponseSchema.parse(await call(forkPath,200,patch({expectedVersion:restored.editVersion,storyboard:{...acceptedBoard,title:"Final reviewed storyboard"}})));
+    const finalApproval=RevisionStateResponseSchema.parse(await call(forkPath+"/approve",200,post(JSON.stringify({expectedVersion:reviewed.editVersion}))));
+    assert.equal(finalApproval.revision.status,"approved");
+    assert.deepEqual(finalApproval.revision.storyboard,reviewed.revision.storyboard);
+    await call("jobs/"+oldJob.jobId+"/proposal-decision",409,post(JSON.stringify({decision:"accept"})));
+    await call(forkPath,409,patch({expectedVersion:finalApproval.editVersion,storyboard:board}));
+    const nextFork=ForkRevisionResponseSchema.parse(await call(forkPath+"/fork",201,post("{}")));
+    const nextDraft=RevisionDetailResponseSchema.parse(await call("revisions/"+nextFork.revisionId,200));
+    assert.deepEqual(nextDraft.revision.storyboard,finalApproval.revision.storyboard);
+    assert.equal(nextDraft.sourceRevisionId,fork.revisionId);
+    await call(forkPath+"/fork",409,post("{}"));
+    await call("revisions/"+nextFork.revisionId,200,patch({expectedVersion:nextDraft.editVersion,storyboard:{...acceptedBoard,title:"Next draft only"}}));
+    assert.deepEqual(RevisionDetailResponseSchema.parse(await call(forkPath,200)).revision,finalApproval.revision);
     // Approved media can be queued, but render is forbidden until preparation completes.
     await call(submitPath, 409, submit("render"));
     const media = SubmitJobResponseSchema.parse(
@@ -606,6 +632,12 @@ async function main() {
           proposalStaleConflict: true,
           proposalAcceptance: true,
           proposalIsolation: true,
+          approvalBlocksActiveProposal:true,
+          approvalBlocksPendingProposal:true,
+          approvalRequiresNarration:true,
+          approvalAllowsStaleProposal:true,
+          approvedProposalRejected:true,
+          approvedForkIsolation:true,
           ...mediaChecks,
         },
         null,
