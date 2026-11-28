@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-005 — Script and storyboard generation (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline added; verification pending (FP-005).
+- **Next task:** FP-006 — Remotion compositions (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation added; real preview/render verification pending (FP-006).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -63,11 +63,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-006 — Initialize Remotion compositions
-- Depends on: FP-001, FP-003.
-- Register a master composition with configurable dimensions, FPS, duration and manifest input props.
-- Implement theme tokens, deterministic frame-based animation utilities, safe layout bounds and shared scene props.
-- Acceptance: Remotion preview opens and a fixture composition renders locally to a playable short MP4; dimensions and FPS are verified.
 
 #### [ ] FP-007 — Build the initial animation registry
 - Depends on: FP-006.
@@ -218,8 +213,18 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 - Include compatible Chromium and FFmpeg in the worker; define graceful shutdown, resource limits and an explicit migration step. Bind studio port to loopback. Document native Ollama connectivity.
 - Acceptance: Compose builds and starts actual services, migrations succeed, studio and worker share assets, a real video renders in the worker, and data survives restart.
 
+#### [ ] FP-047 — Tighten narration duration targeting
+- Depends on: FP-005, FP-014.
+- Replace broad word-count tolerance with language-aware pacing targets, explicit measured TTS duration tolerance and bounded rework or editorial adjustment. Do not truncate narration to meet a time budget.
+- Acceptance: representative short-form briefs are within a documented measured duration tolerance or produce an explicit actionable review warning; tests cover overlong narration. Observed FP-005 estimate was 42 seconds for a 30-second brief.
+
+#### [ ] FP-048 — Improve semantic visual planning and chart provenance
+- Depends on: FP-005, FP-007, FP-025.
+- Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
+- Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
+
 #### [ ] FP-030 — Validate MVP end to end
-- Depends on: FP-024 through FP-029, FP-046.
+- Depends on: FP-024 through FP-029, FP-046, FP-047, FP-048.
 - Run a real single-user workflow from topic to approved storyboard to local narration, preview and export. Exercise at least one edit, one scene regeneration and one failed-stage recovery.
 - Add Playwright smoke tests and integration fixtures; record manual verification for real media/model checks.
 - Acceptance: both output formats play, narration and captions synchronize, no mandatory paid cloud AI API is used, and unrelated assets survive scene edits.
@@ -306,16 +311,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-005 — Generate scripts and storyboards
-- Depends on: FP-003, FP-004.
-- Build versioned prompts for brief-to-script and script-to-scene planning, including audience, tone, target duration and allowed scene types.
-- Validate semantic constraints, bound repair attempts and provide useful validation errors; allow editorial review before media preparation.
-- Treat prompts and model responses as untrusted data. No arbitrary generated code execution.
-- Acceptance: generate a coherent multi-scene storyboard from a sample topic using real Ollama; unsupported or invalid results are rejected or repaired within defined limits.
+#### [ ] FP-006 — Initialize Remotion compositions
+- Depends on: FP-001, FP-003.
+- Register a master composition with configurable dimensions, FPS, duration and manifest input props.
+- Implement theme tokens, deterministic frame-based animation utilities, safe layout bounds and shared scene props.
+- Acceptance: Remotion preview opens and a fixture composition renders locally to a playable short MP4; dimensions and FPS are verified.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: versioned brief-to-script and visual-plan prompts, separate generation functions, bounded repairs, deterministic narration/format/duration assembly, review draft and CLI smoke plus 12 tests added. Initial draft scope 5–120 seconds (longer section-based production deferred).
-- Remaining verification: frozen install, formatting/lint/typecheck/test/build; real 30-second multi-scene draft from Qwen3 4B; review actual content and confirm valid scene ordering, duration and memory release. Commit verified changes before completion.
+- Current progress: pinned Remotion and CLI, manifest-driven master composition, typography fixture, frame utilities, theme/safe bounds, landscape and portrait fixtures, preview/render commands and 12 tests added.
+- Remaining verification: dependency install and lockfile; format/lint/typecheck/test/build; open real Remotion Studio and render/play short H.264 fixture; verify dimensions, duration, FPS via ffprobe; alternate portrait render recommended. Commit verified code and lockfile before completion.
 
 
 When starting a task, move its full entry here and add:
@@ -398,6 +402,16 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified code and lockfile in [d9cb8cf](https://github.com/sinariazi/framepilot/commit/d9cb8cf0f1b50ee156e8b2994056f1949cb5a3ec).
 - Evidence: dependency/frozen install, format/lint/typecheck/build and 56 tests (20 provider tests) passed. Real Qwen3 4B smoke passed ScriptSchema, two English segments, one attempt, 6529 ms elapsed, 2315 ms model load, 302 prompt tokens, 113 output tokens, 35.54 tokens/s, no reasoning removal required. ollama ps empty after test. Apple Silicon 16 GiB Mac, native Ollama 0.40.18, model 2.5 GB. Post-test memory free percentage 52%, swap used 3006.88 MiB. This is one short test, not a sustained workload benchmark.
 - Limitations: complex multi-scene generation and semantic repair are FP-005; scheduler resource enforcement remains future work.
+
+#### [x] FP-005 — Generate scripts and storyboards
+- Depends on: FP-003, FP-004.
+- Build versioned prompts for brief-to-script and script-to-scene planning, including audience, tone, target duration and allowed scene types.
+- Validate semantic constraints, bound repair attempts and provide useful validation errors; allow editorial review before media preparation.
+- Treat prompts and model responses as untrusted data. No arbitrary generated code execution.
+- Acceptance: generate a coherent multi-scene storyboard from a sample topic using real Ollama; unsupported or invalid results are rejected or repaired within defined limits.
+- Completed: 2026-11-28. Verified source in [20135fc](https://github.com/sinariazi/framepilot/commit/20135fc899ab40289a834270fdea1659d8878b51).
+- Evidence: frozen install, format, lint, typecheck, build and all 68 tests (12 creative tests) passed after exporting findWorkspaceRoot. Actual Qwen3 4B 30-second brief produced a review draft with three unique ordered scenes (typography, stick figure, line chart), preserved narration, durations 10.3/11.3/8.4 s, one attempt each. Script 10.519 s, visuals 12.703 s, no reasoning removal; ollama ps empty. Real creative output meets initial structural acceptance.
+- Quality limitations: estimated narration 42 s for 30 s request; chart linear despite compounding narrative and not explicitly illustrative; plant watering exceeds current character props. Track duration and visual quality in FP-047/048; not claimed production-ready. Long-form generation and graphical review remain future work.
 
 ### Completion record template
 

@@ -1,0 +1,33 @@
+{
+  "name": "@framepilot/video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "preview": "remotion studio src/entry.ts --port=3001 --disable-ask-ai",
+    "render:fixture": "remotion render src/entry.ts FramePilot ../../data/fp006-fixture.mp4 --codec=h264 --pixel-format=yuv420p --concurrency=1 --disallow-parallel-encoding --muted",
+    "render:portrait": "remotion render src/entry.ts FramePilot ../../data/fp006-portrait.mp4 --props=../../examples/video-portrait-props.json --codec=h264 --pixel-format=yuv420p --concurrency=1 --disallow-parallel-encoding --muted"
+  },
+  "dependencies": {
+    "@framepilot/schemas": "workspace:*",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@remotion/cli": "4.0.547",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.0.0"
+  }
+}

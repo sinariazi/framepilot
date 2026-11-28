@@ -26,4 +26,4 @@ pnpm --filter @framepilot/ai draft:smoke > data/generated-draft.json
 
 pnpm may print its command banner to stdout; to capture clean JSON use `pnpm --filter @framepilot/ai exec tsx src/draft-smoke.ts > data/generated-draft.json`. Review the generated narrative, exact scene IDs, scene variety, durations, and generation metrics. Do not commit generated private drafts.
 
-Status: implementation pending mocked and real-model verification.
+Status: verified (FP-005). The real 30-second brief on Qwen3 4B produced three valid scenes in 23.222 seconds total. The narration estimate was 42 seconds and the chart did not faithfully depict compounding or label illustrative numbers. These quality limitations are tracked in FP-047 and FP-048; schema validity is not editorial approval.

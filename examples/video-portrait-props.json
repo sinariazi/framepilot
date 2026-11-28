@@ -1,0 +1,49 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "fp006-portrait",
+    "projectId": "fixture-project",
+    "revisionId": "fixture-revision",
+    "title": "FramePilot — From idea to motion",
+    "format": {
+      "width": 1080,
+      "height": 1920,
+      "fps": 24
+    },
+    "theme": {
+      "schemaVersion": 1,
+      "id": "minimal-ink",
+      "name": "Minimal Ink",
+      "background": "#F5F2EA",
+      "foreground": "#202020",
+      "accent": "#285C75",
+      "font": "sans"
+    },
+    "durationInFrames": 48,
+    "componentVersion": "0.1.0",
+    "seed": 42,
+    "assets": [],
+    "scenes": [
+      {
+        "scene": {
+          "id": "intro",
+          "type": "typography",
+          "estimatedDurationSec": 2,
+          "narration": "",
+          "props": {
+            "headline": "From idea to motion.",
+            "subheadline": "FramePilot · Local-first video creation",
+            "animation": "scale-in"
+          }
+        },
+        "startFrame": 0,
+        "durationInFrames": 48,
+        "assetIds": [],
+        "captions": [],
+        "transition": {
+          "type": "cut"
+        }
+      }
+    ]
+  }
+}

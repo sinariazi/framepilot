@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts and real Ollama provider integration are verified; creative draft generation awaits local verification. Video rendering is not implemented. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation is awaiting real preview and rendering verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -397,7 +397,7 @@ curl http://localhost:11434/api/tags
 
 ### Workspace setup (FP-001 verified)
 
-Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 runtime dependencies and diagnostics are verified. FP-003 Zod contracts are verified. FP-004 local provider tests and real model integration passed. FP-005 creative draft generation awaits verification.
+Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 runtime dependencies and diagnostics are verified. FP-003 Zod contracts are verified. FP-004 local provider tests and real model integration passed. FP-005 creative draft generation passed local verification. FP-006 introduces Remotion preview and fixture rendering.
 
 ```bash
 npm install -g pnpm@11.29.0
@@ -493,9 +493,13 @@ The report is ready when all checks pass, degraded when an optional or required 
 
 See [provider documentation](docs/ollama-provider.md). Run `pnpm --filter @framepilot/ai smoke` with native Ollama and the configured model installed. The command validates a real script response and prints inference metrics. No cloud fallback is used.
 
-### Creative generation (FP-005 in progress)
+### Creative generation (FP-005 verified)
 
 Run `pnpm --filter @framepilot/ai draft:smoke` to generate a script and validated multi-scene storyboard for editorial review. See [creative generation](docs/creative-generation.md) for initial duration limits, repair policy and CLI details.
+
+### Remotion foundation (FP-006 in progress)
+
+Run `pnpm --filter @framepilot/video preview` to open the fixture composition, or `pnpm --filter @framepilot/video render:fixture` after creating the root data directory. See [Remotion foundation](docs/remotion-foundation.md) for metadata verification, memory settings and the current typography-only capability boundary.
 
 ## Contributing
 

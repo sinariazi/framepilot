@@ -1,0 +1,49 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "fp006-landscape",
+    "projectId": "fixture-project",
+    "revisionId": "fixture-revision",
+    "title": "FramePilot — From idea to motion",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "theme": {
+      "schemaVersion": 1,
+      "id": "minimal-ink",
+      "name": "Minimal Ink",
+      "background": "#F5F2EA",
+      "foreground": "#202020",
+      "accent": "#285C75",
+      "font": "sans"
+    },
+    "durationInFrames": 90,
+    "componentVersion": "0.1.0",
+    "seed": 42,
+    "assets": [],
+    "scenes": [
+      {
+        "scene": {
+          "id": "intro",
+          "type": "typography",
+          "estimatedDurationSec": 3,
+          "narration": "",
+          "props": {
+            "headline": "From idea to motion.",
+            "subheadline": "FramePilot · Local-first video creation",
+            "animation": "fade-up"
+          }
+        },
+        "startFrame": 0,
+        "durationInFrames": 90,
+        "assetIds": [],
+        "captions": [],
+        "transition": {
+          "type": "cut"
+        }
+      }
+    ]
+  }
+}
