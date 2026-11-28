@@ -1,6 +1,6 @@
 # Local speech synthesis (FP-011)
 
-Kokoro ONNX is the initial provider: Kokoro v1.0 82M model (Apache-2.0), kokoro-onnx wrapper (MIT), pinned wrapper version 0.4.9. Sources: https://github.com/thewh1teagle/kokoro-onnx and https://huggingface.co/hexgrad/Kokoro-82M (including VOICES.md). Review dependency and voice licensing before distribution; no voice cloning. Initial adapter supports en/en-US, af_sarah and af_heart, speed 0.75–1.25. Other languages/voices and Piper are deferred. CPU inference is deliberately selected for predictable local operation; Apple Silicon performance must be measured. Python is a separate environment, not a Node dependency.
+Kokoro ONNX is the initial provider: Kokoro v1.0 82M model (Apache-2.0), kokoro-onnx wrapper (MIT), pinned wrapper version 0.6.1. Sources: https://github.com/thewh1teagle/kokoro-onnx and https://huggingface.co/hexgrad/Kokoro-82M (including VOICES.md). Review dependency and voice licensing before distribution; no voice cloning. Initial adapter supports en/en-US, af_sarah and af_heart, speed 0.75–1.25. Other languages/voices and Piper are deferred. CPU inference is deliberately selected for predictable local operation; Apple Silicon performance must be measured. Python is a separate environment, not a Node dependency.
 
 ## Setup on macOS
 
