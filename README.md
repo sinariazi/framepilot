@@ -377,7 +377,7 @@ A creator can enter a topic, generate and edit a valid storyboard, synthesize na
 
 ## Getting started
 
-The PostgreSQL Compose configuration is available; application code, migrations, studio and worker images are not implemented yet. Docker runtime verification is pending; see [todo.md](todo.md).
+The PostgreSQL Compose configuration is available; application code, migrations, studio and worker images are not implemented yet. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
 
 For early experimentation with the underlying tools:
 

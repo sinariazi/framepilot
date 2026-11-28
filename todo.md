@@ -35,7 +35,7 @@ For documentation-only tasks, the verification is review of the committed docume
 
 - **Milestone:** M1 — Foundation and proof of concept
 - **Next task:** FP-001 — Initialize the workspace
-- **Application state:** No application code verified as implemented. PostgreSQL Compose scaffold added; runtime verification pending.
+- **Application state:** No application code verified as implemented. Local PostgreSQL Compose runtime and volume persistence verified (FP-045).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -57,11 +57,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M1 — Foundation and proof of concept
 
-#### [ ] FP-045 — Verify local PostgreSQL in Docker Compose
-- Depends on: FP-044.
-- Set matching passwords in .env, validate Compose, start db, check health and run an authenticated SELECT 1.
-- Create a temporary persistence-test table, stop and recreate the container without removing the volume, verify the table remains, then clean it up.
-- Acceptance: actual Compose validation, healthy database, authenticated SQL and persistence checks pass. Record commands and results; static review does not count.
 
 #### [ ] FP-001 — Initialize the workspace
 - Depends on: FP-000, FP-044.
@@ -370,9 +365,19 @@ This section contains only verified work. Completed implementation tasks must be
 #### [x] FP-044 — Add initial Docker Compose infrastructure configuration
 - Scope: add local PostgreSQL service, persistent named volume, loopback port binding, healthcheck, environment template and Docker build exclusions; align README and tracker.
 - Acceptance: configuration files exist, contain no real credentials, and document database connection and persistence.
-- Verification: static configuration review; runtime verification remains FP-045 because Docker is unavailable in the editing environment.
+- Verification: static configuration review; runtime verification was tracked separately in FP-045 and has since passed on the maintainer's Mac.
 - Completion: 2026-11-28.
 - Limitations: only database service configured; application containers and migrations are future work.
+
+#### [x] FP-045 — Verify local PostgreSQL in Docker Compose
+- Depends on: FP-044.
+- Set matching passwords in .env, validate Compose, start db, check health and run an authenticated SELECT 1.
+- Create a temporary persistence-test table, stop and recreate the container without removing the volume, verify the table remains, then clean it up.
+- Acceptance: actual Compose validation, healthy database, authenticated SQL and persistence checks pass. Record commands and results; static review does not count.
+- Completed: 2026-11-28 (local verification reported by maintainer).
+- Evidence: Docker 29.7.2, Compose v5.5.0, PostgreSQL 16.16 (aarch64) on macOS. Compose configuration validated; database container reported healthy with loopback port 5433 mapped to 5432.
+- Verification: authenticated TCP query returned PostgreSQL version, database framepilot and user framepilot in the earlier output. Persistence test returned CREATE TABLE and INSERT 0 1; docker compose down removed container/network, docker compose up -d --wait db recreated a healthy container; SELECT returned the original test record; DROP TABLE succeeded; final docker compose ps reported healthy.
+- Limitations: a later interactive authenticated query displayed a generic Compose diagnostic without the SQL result; earlier authenticated query output verified connectivity. Host-side application connection via DATABASE_URL, migrations and studio/worker containers remain future tasks. No credentials recorded.
 
 ### Completion record template
 
