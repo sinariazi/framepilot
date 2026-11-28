@@ -34,15 +34,7 @@
             "title": "Illustrative progress over time",
             "xLabel": "Time",
             "yLabel": "Progress",
-            "values": [
-              1,
-              2,
-              2,
-              4,
-              5,
-              8,
-              13
-            ],
+            "values": [1, 2, 2, 4, 5, 8, 13],
             "animation": "draw-line"
           }
         },

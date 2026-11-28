@@ -3,11 +3,62 @@ import { AbsoluteFill } from "remotion";
 import type { Theme, VideoFormat } from "@framepilot/schemas";
 import { safeBounds, themeTokens } from "./layout.ts";
 
-export function SceneCanvas({ theme, format, title, children }: { theme: Theme; format: VideoFormat; title?: string; children: ReactNode }) {
+export function SceneCanvas({
+  theme,
+  format,
+  title,
+  children,
+}: {
+  theme: Theme;
+  format: VideoFormat;
+  title?: string;
+  children: ReactNode;
+}) {
   const bounds = safeBounds(format);
   const tokens = themeTokens(theme);
-  return <AbsoluteFill style={{ backgroundColor: tokens.background, color: tokens.foreground, fontFamily: tokens.fontFamily, padding: bounds.padding, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", overflow: "hidden", gap: 18 }}>
-    {title ? <div style={{ flex: "0 0 auto", textAlign: "center", fontSize: Math.min(58, bounds.width / 20), fontWeight: 700, lineHeight: 1.15, maxHeight: bounds.height * 0.22, overflow: "hidden", overflowWrap: "anywhere" }}>{title}</div> : null}
-    <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>{children}</div>
-  </AbsoluteFill>;
+  return (
+    <AbsoluteFill
+      style={{
+        backgroundColor: tokens.background,
+        color: tokens.foreground,
+        fontFamily: tokens.fontFamily,
+        padding: bounds.padding,
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "stretch",
+        overflow: "hidden",
+        gap: 18,
+      }}
+    >
+      {title ? (
+        <div
+          style={{
+            flex: "0 0 auto",
+            textAlign: "center",
+            fontSize: Math.min(58, bounds.width / 20),
+            fontWeight: 700,
+            lineHeight: 1.15,
+            maxHeight: bounds.height * 0.22,
+            overflow: "hidden",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {title}
+        </div>
+      ) : null}
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        {children}
+      </div>
+    </AbsoluteFill>
+  );
 }

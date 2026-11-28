@@ -56,7 +56,9 @@ describe("render foundation", () => {
         animation: "idle",
       },
     };
-    expect(validateRenderManifest(value).scenes[0]?.scene.type).toBe("stick-figure");
+    expect(validateRenderManifest(value).scenes[0]?.scene.type).toBe(
+      "stick-figure",
+    );
   });
   it("rejects captions rather than silently omitting them", () => {
     const value = fixture();

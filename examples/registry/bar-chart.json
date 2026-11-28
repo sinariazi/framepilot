@@ -34,16 +34,8 @@
             "title": "Illustrative comparison",
             "xLabel": "Group",
             "yLabel": "Value",
-            "values": [
-              2,
-              5,
-              8
-            ],
-            "labels": [
-              "A",
-              "B",
-              "C"
-            ],
+            "values": [2, 5, 8],
+            "labels": ["A", "B", "C"],
             "animation": "grow-bars"
           }
         },
