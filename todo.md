@@ -33,9 +33,9 @@ For documentation-only tasks, the verification is review of the committed docume
 
 ## Current focus
 
-- **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-009 — End-to-end CLI (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). End-to-end CLI implemented; real reviewed AI-to-MP4 export pending (FP-009).
+- **Milestone:** M2 — Local narration and media
+- **Next task:** FP-010 — Media providers and asset storage (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage added; local verification pending (FP-010).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -69,11 +69,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M2 — Local narration and media
 
-#### [ ] FP-010 — Define media provider interfaces and asset storage
-- Depends on: FP-003, FP-009.
-- Define replaceable TTS, caption/alignment and optional image-provider contracts. Implement safe asset IDs, local file resolution and metadata for hashes, format, dimensions, duration and provenance.
-- Reject path traversal, unsafe media paths and unapproved remote URLs. Use temporary files and atomic writes.
-- Acceptance: media fixtures resolve by ID; invalid paths and missing assets fail safely.
 
 #### [ ] FP-011 — Integrate local text-to-speech
 - Depends on: FP-010.
@@ -295,16 +290,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-009 — Build the first end-to-end CLI
-- Depends on: FP-005, FP-008.
-- Add documented commands to generate a storyboard, validate/edit JSON and render an MP4 using local Remotion.
-- Store intermediate artifacts under ignored local directories. Record errors and basic timing.
-- Acceptance: a real topic produces a reviewed, 30–60 second silent video using Ollama and Remotion; verify playback and media metadata with ffprobe.
-- **M1 gate:** Real Ollama-to-MP4 demonstration; retain a small reproducible fixture and verification notes.
+#### [ ] FP-010 — Define media provider interfaces and asset storage
+- Depends on: FP-003, FP-009.
+- Define replaceable TTS, caption/alignment and optional image-provider contracts. Implement safe asset IDs, local file resolution and metadata for hashes, format, dimensions, duration and provenance.
+- Reject path traversal, unsafe media paths and unapproved remote URLs. Use temporary files and atomic writes.
+- Acceptance: media fixtures resolve by ID; invalid paths and missing assets fail safely.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: local CLI commands for generation, editable storyboard validation, explicit approval, manifest and render snapshot, sequential Remotion export and FFprobe verification, timing/error logs, 10 workflow tests, reproducible brief and documentation added.
-- Remaining verification: install updated workspace/lockfile, format/lint/typecheck/test/build, generate real Ollama draft, review/edit JSON, validate, render approved 30–60 second video, verify playback and metadata, commit verified code and lockfile before closing M1.
+- Current progress: provider contracts, immutable ID-based local asset repository, bounded media bytes, signatures, atomic directory publication, hash validation, path/symlink rejection, WAV smoke fixture and tests added.
+- Remaining verification: install updated workspace/lockfile, format/lint/typecheck/test/build, real filesystem smoke, ffprobe fixture metadata, commit verified source and lockfile.
 
 
 When starting a task, move its full entry here and add:
@@ -424,6 +418,16 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source and lockfile in [649aeb0](https://github.com/sinariazi/framepilot/commit/649aeb05f3ce9374e6a88930be43c84439e166ec).
 - Evidence: frozen install, format/lint/typecheck/build, 114 tests passed (16 timeline, 2 composition tests) after JSON import attributes correction. Remotion Studio launched and built. Real FramePilotTimeline fixture exported H.264 1920x1080, 30 fps, 930 frames, 31.000000 s; 1823 ms bundle, 46694 ms frame render, 1768 ms encode, 934.8 kB. User confirmed clean playback. All frames assigned exactly once in tests; fixture uses the same master composition as preview/export.
 - Limits: hand-authored fixture, estimated timing and silent output; audio-first timeline later. Crossfades not implemented.
+
+#### [x] FP-009 — Build the first end-to-end CLI
+- Depends on: FP-005, FP-008.
+- Add documented commands to generate a storyboard, validate/edit JSON and render an MP4 using local Remotion.
+- Store intermediate artifacts under ignored local directories. Record errors and basic timing.
+- Acceptance: a real topic produces a reviewed, 30–60 second silent video using Ollama and Remotion; verify playback and media metadata with ffprobe.
+- **M1 gate:** Real Ollama-to-MP4 demonstration; retain a small reproducible fixture and verification notes.
+- Completed: 2026-11-28. Verified source and lockfile in [0d0745b](https://github.com/sinariazi/framepilot/commit/0d0745b0585a485d395d0cf381bbef72a134243f).
+- Evidence: frozen install, format/lint/typecheck/build, all 124 tests passed. Real qwen3:4b generation 30150 ms (script 2 attempts, visual plan 1), three scenes, narration estimate 35.5 s vs 30 s target. Generated all-typography draft manually reviewed and edited into typography/diagram/stick figure; validation 4 ms, 900 frames. Explicit CLI approval, real Remotion render 50107 ms, full render/verify 50179 ms, 480.5 kB. FFprobe confirmed one H.264 video stream, 1920x1080, 30 fps, 900 frames, 30.000000 s. Final video opened; user proceeded with commit per playback instruction (implicit playback confirmation, no separate visual-quality report). Ollama ps empty. Example brief and documented edit reproduce workflow, not exact AI output.
+- Limits: visual diversity required human editing and narration estimate +18.3%; FP-047/048 track improvements. No narration/captions yet. M1 technical gate passed.
 
 ### Completion record template
 

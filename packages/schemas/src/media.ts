@@ -45,7 +45,7 @@ export const AssetSchema = z.discriminatedUnion("kind", [
     durationMs: duration,
   }),
 ]);
-// Storage paths are resolved by the future asset repository, never supplied by AI.
+// Storage paths are resolved by the asset repository, never supplied by AI.
 
 export const CaptionSchema = z
   .strictObject({

@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation, all five standalone scene types and the continuous silent timeline are verified; the end-to-end AI-to-video CLI awaits local verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage is now in development. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -509,9 +509,13 @@ Run `pnpm --filter @framepilot/video render:registry` for five independent short
 
 The pure timeline package compiles storyboard estimates into contiguous integer frame ranges. Select `FramePilotTimeline` in Remotion Studio, or run `pnpm --filter @framepilot/video render:timeline` after creating the root data directory. See [silent timeline](docs/silent-timeline.md) for the rounding policy and verification.
 
-### End-to-end CLI (FP-009 in progress)
+### End-to-end CLI (FP-009 verified)
 
 Run `pnpm framepilot generate habits-demo`, review `data/cli/habits-demo/storyboard.json`, run `pnpm framepilot validate habits-demo`, and then `pnpm framepilot render habits-demo --approve`. See [end-to-end CLI](docs/end-to-end-cli.md) for custom briefs, approval, artifact storage and verification. Output is silent until the media milestone.
+
+### Media storage (FP-010 in progress)
+
+Run `pnpm --filter @framepilot/media smoke` to persist and verify a local WAV fixture. See [media storage](docs/media-storage.md) for provider interfaces, asset integrity and storage boundaries.
 
 ## Contributing
 
