@@ -15,7 +15,10 @@ async function usableFile(path: string, executable = false): Promise<boolean> {
   }
 }
 
-async function executableExists(command: string, path: string): Promise<boolean> {
+async function executableExists(
+  command: string,
+  path: string,
+): Promise<boolean> {
   if (!command.trim()) return false;
   if (command.includes("/") || command.includes("\\"))
     return usableFile(resolve(command), true);
@@ -34,7 +37,9 @@ export async function mediaReadiness(
   const [python, script, model, voices, whisper, whisperModel] =
     await Promise.all([
       usableFile(resolve(kokoro, ".venv", "bin", "python"), true),
-      usableFile(resolve(root, "packages", "media", "python", "kokoro_synthesize.py")),
+      usableFile(
+        resolve(root, "packages", "media", "python", "kokoro_synthesize.py"),
+      ),
       usableFile(resolve(kokoro, "kokoro-v1.0.onnx")),
       usableFile(resolve(kokoro, "voices-v1.0.bin")),
       executableExists(env.WHISPER_PATH ?? "whisper-cli", env.PATH ?? ""),

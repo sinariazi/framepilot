@@ -25,17 +25,18 @@ describe("media prerequisite checks", () => {
         await mkdir(dirname(file), { recursive: true });
         await writeFile(file, "fixture", { mode: 0o700 });
       }
-      expect((await mediaReadiness(root, env)).map((check) => check.status)).toEqual([
-        "ok",
-        "unavailable",
-      ]);
+      expect(
+        (await mediaReadiness(root, env)).map((check) => check.status),
+      ).toEqual(["ok", "unavailable"]);
       await mkdir(join(root, "models", "whisper"), { recursive: true });
-      await writeFile(join(root, "models", "whisper", "ggml-base.en.bin"), "fixture");
+      await writeFile(
+        join(root, "models", "whisper", "ggml-base.en.bin"),
+        "fixture",
+      );
       await writeFile(env.WHISPER_PATH, "fixture", { mode: 0o700 });
-      expect((await mediaReadiness(root, env)).map((check) => check.status)).toEqual([
-        "ok",
-        "ok",
-      ]);
+      expect(
+        (await mediaReadiness(root, env)).map((check) => check.status),
+      ).toEqual(["ok", "ok"]);
       await writeFile(join(root, "models/kokoro/voices-v1.0.bin"), "");
       expect((await mediaReadiness(root, env))[0]?.status).toBe("unavailable");
     } finally {

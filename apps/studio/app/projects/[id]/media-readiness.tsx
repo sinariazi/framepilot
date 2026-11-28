@@ -47,15 +47,27 @@ export function MediaReadiness() {
           setRequest((value) => value + 1);
         }}
       >
-        {loading ? "Checking media prerequisites…" : "Check media prerequisites"}
+        {loading
+          ? "Checking media prerequisites…"
+          : "Check media prerequisites"}
       </button>
-      {error && <p role="alert">Unable to check media prerequisites. See diagnostics.</p>}
-      {!loading && !error && checks.map((check) => (
-        <p key={check.id}>
-          <strong>{check.label}: {check.status === "ok" ? "Available" : "Unavailable"}</strong>
-          {" — "}{check.detail}
+      {error && (
+        <p role="alert">
+          Unable to check media prerequisites. See diagnostics.
         </p>
-      ))}
+      )}
+      {!loading &&
+        !error &&
+        checks.map((check) => (
+          <p key={check.id}>
+            <strong>
+              {check.label}:{" "}
+              {check.status === "ok" ? "Available" : "Unavailable"}
+            </strong>
+            {" — "}
+            {check.detail}
+          </p>
+        ))}
     </div>
   );
 }
