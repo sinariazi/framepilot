@@ -13,11 +13,17 @@ export function HealthPanel() {
     const controller = new AbortController();
     async function run() {
       try {
-        const response = await fetch("/api/health", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/health", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const result = (await response.json()) as HealthReport;
         if (!controller.signal.aborted) setReport(result);
       } catch {
-        if (!controller.signal.aborted) setError("Unable to load runtime diagnostics. Check the studio server.");
+        if (!controller.signal.aborted)
+          setError(
+            "Unable to load runtime diagnostics. Check the studio server.",
+          );
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -39,23 +45,49 @@ export function HealthPanel() {
           <p className="eyebrow">Local infrastructure</p>
           <h2 id="health-title">System health</h2>
         </div>
-        <button type="button" onClick={refresh} disabled={loading}>{loading ? "Checking…" : "Refresh"}</button>
+        <button type="button" onClick={refresh} disabled={loading}>
+          {loading ? "Checking…" : "Refresh"}
+        </button>
       </div>
       {loading && <p role="status">Checking local services…</p>}
       {error && <p role="alert">{error}</p>}
       {report && (
         <>
-          <p className={`health-summary ${report.status}`} role="status">{report.status === "ready" ? "All configured checks passed" : report.status === "invalid" ? "Configuration requires attention" : "Some local services are unavailable"}</p>
+          <p className={`health-summary ${report.status}`} role="status">
+            {report.status === "ready"
+              ? "All configured checks passed"
+              : report.status === "invalid"
+                ? "Configuration requires attention"
+                : "Some local services are unavailable"}
+          </p>
           <ul className="health-list">
             {report.checks.map((check) => (
               <li key={check.id}>
-                <div><strong>{check.label}</strong><p>{check.detail}</p></div>
-                <span className={`health-status ${check.status}`}>{check.status === "ok" ? "Ready" : check.status === "warning" ? "Warning" : "Unavailable"}</span>
+                <div>
+                  <strong>{check.label}</strong>
+                  <p>{check.detail}</p>
+                </div>
+                <span className={`health-status ${check.status}`}>
+                  {check.status === "ok"
+                    ? "Ready"
+                    : check.status === "warning"
+                      ? "Warning"
+                      : "Unavailable"}
+                </span>
               </li>
             ))}
           </ul>
-          {report.limits && <p className="health-footnote">Inference jobs: {report.limits.inferenceConcurrency} · Render jobs: {report.limits.renderConcurrency} · Diagnostic timeout: {report.limits.diagnosticTimeoutMs} ms. Limits are configuration only; scheduling is implemented later.</p>}
-          <p className="health-footnote">Last checked: {new Date(report.checkedAt).toLocaleString()}</p>
+          {report.limits && (
+            <p className="health-footnote">
+              Inference jobs: {report.limits.inferenceConcurrency} · Render
+              jobs: {report.limits.renderConcurrency} · Diagnostic timeout:{" "}
+              {report.limits.diagnosticTimeoutMs} ms. Limits are configuration
+              only; scheduling is implemented later.
+            </p>
+          )}
+          <p className="health-footnote">
+            Last checked: {new Date(report.checkedAt).toLocaleString()}
+          </p>
         </>
       )}
     </section>
