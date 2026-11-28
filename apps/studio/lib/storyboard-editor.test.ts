@@ -72,15 +72,25 @@ describe("storyboard editing", () => {
   });
 });
 
-describe("approval validation",()=>{
-  it("allows a valid narrated storyboard",()=>expect(approvalIssues(board)).toEqual([]));
-  it("allows saving blank narration but blocks approval",()=>{
-    const blank=replaceScene(board,{...board.scenes[0]!,narration:"   "});
+describe("approval validation", () => {
+  it("allows a valid narrated storyboard", () =>
+    expect(approvalIssues(board)).toEqual([]));
+  it("allows saving blank narration but blocks approval", () => {
+    const blank = replaceScene(board, {
+      ...board.scenes[0]!,
+      narration: "   ",
+    });
     expect(validateStoryboard(blank)).toEqual([]);
-    expect(approvalIssues(blank)).toContain("Scene 1 requires narration before approval.");
+    expect(approvalIssues(blank)).toContain(
+      "Scene 1 requires narration before approval.",
+    );
   });
-  it("blocks invalid visual properties before approval",()=>{
-    const invalid=replaceScene(board,{...newScene("a"),narration:"A",props:{headline:"",animation:"fade-up"}} as Storyboard["scenes"][number]);
+  it("blocks invalid visual properties before approval", () => {
+    const invalid = replaceScene(board, {
+      ...newScene("a"),
+      narration: "A",
+      props: { headline: "", animation: "fade-up" },
+    } as Storyboard["scenes"][number]);
     expect(approvalIssues(invalid).length).toBeGreaterThan(0);
   });
 });

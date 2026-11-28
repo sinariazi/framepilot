@@ -24,12 +24,16 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [revisionError, setRevisionError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
-  const [forkBusy,setForkBusy]=useState(false);
-  const [forkUncertain,setForkUncertain]=useState(false);
-  const [forkMessage,setForkMessage]=useState("");
-  const forkLock=useRef(false);
-  const lifetime=useRef<AbortController|null>(null);
-  useEffect(()=>{const controller=new AbortController();lifetime.current=controller;return()=>controller.abort();},[]);
+  const [forkBusy, setForkBusy] = useState(false);
+  const [forkUncertain, setForkUncertain] = useState(false);
+  const [forkMessage, setForkMessage] = useState("");
+  const forkLock = useRef(false);
+  const lifetime = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    lifetime.current = controller;
+    return () => controller.abort();
+  }, []);
   const pageRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -74,7 +78,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
   function reload() {
-    if(forkLock.current)return;
+    if (forkLock.current) return;
     setForkMessage("");
     if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
       return;
@@ -86,7 +90,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     setRefresh((n) => n + 1);
   }
   function choose(id: string) {
-    if (forkLock.current||id === revisionId) return;
+    if (forkLock.current || id === revisionId) return;
     setForkMessage("");
     if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
       return;
@@ -128,25 +132,79 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       if (!controller.signal.aborted) setLoading(false);
     }
   }
-  function approved(saved:RevisionDetailResponse){
+  function approved(saved: RevisionDetailResponse) {
     setRevision(saved);
-    setData(previous=>previous?{...previous,project:{...previous.project,currentDraftRevisionId:undefined},revisions:previous.revisions.map(r=>r.id===saved.revision.id?{...r,status:"approved"}:r)}:previous);
-    setEditorDirty(false);setForkMessage("Storyboard approved. Saved version "+saved.editVersion+" is immutable.");
+    setData((previous) =>
+      previous
+        ? {
+            ...previous,
+            project: { ...previous.project, currentDraftRevisionId: undefined },
+            revisions: previous.revisions.map((r) =>
+              r.id === saved.revision.id ? { ...r, status: "approved" } : r,
+            ),
+          }
+        : previous,
+    );
+    setEditorDirty(false);
+    setForkMessage(
+      "Storyboard approved. Saved version " +
+        saved.editVersion +
+        " is immutable.",
+    );
   }
-  async function fork(){
-    if(!selected||selected.revision.status!=="approved"||!data||data.project.currentDraftRevisionId||forkUncertain||forkLock.current||loading||revisionLoading)return;
-    if(!window.confirm("Create a new editable draft from this approved revision? The approved revision will remain unchanged."))return;
-    const signal=lifetime.current?.signal;if(!signal||signal.aborted)return;
-    forkLock.current=true;setForkBusy(true);setForkMessage("");setError("");
-    try{
-      const result=await forkRevision(selected.revision.id);
-      if(signal.aborted)return;
-      if(result.projectId!==projectId||result.sourceRevisionId!==selected.revision.id||result.revisionId===selected.revision.id)throw Error("Unexpected fork response.");
-      setForkMessage("New draft created from revision "+selected.revision.revisionNumber+".");
-      setLoading(true);setRevision(null);setRefresh(n=>n+1);
-    }catch(e){
-      if(!signal.aborted){setForkUncertain(true);setForkMessage("Fork could not be confirmed. Refresh the project before retrying. "+errorMessage(e));}
-    }finally{forkLock.current=false;if(!signal.aborted)setForkBusy(false);}
+  async function fork() {
+    if (
+      !selected ||
+      selected.revision.status !== "approved" ||
+      !data ||
+      data.project.currentDraftRevisionId ||
+      forkUncertain ||
+      forkLock.current ||
+      loading ||
+      revisionLoading
+    )
+      return;
+    if (
+      !window.confirm(
+        "Create a new editable draft from this approved revision? The approved revision will remain unchanged.",
+      )
+    )
+      return;
+    const signal = lifetime.current?.signal;
+    if (!signal || signal.aborted) return;
+    forkLock.current = true;
+    setForkBusy(true);
+    setForkMessage("");
+    setError("");
+    try {
+      const result = await forkRevision(selected.revision.id);
+      if (signal.aborted) return;
+      if (
+        result.projectId !== projectId ||
+        result.sourceRevisionId !== selected.revision.id ||
+        result.revisionId === selected.revision.id
+      )
+        throw Error("Unexpected fork response.");
+      setForkMessage(
+        "New draft created from revision " +
+          selected.revision.revisionNumber +
+          ".",
+      );
+      setLoading(true);
+      setRevision(null);
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      if (!signal.aborted) {
+        setForkUncertain(true);
+        setForkMessage(
+          "Fork could not be confirmed. Refresh the project before retrying. " +
+            errorMessage(e),
+        );
+      }
+    } finally {
+      forkLock.current = false;
+      if (!signal.aborted) setForkBusy(false);
+    }
   }
   const summaries: Summary[] = data
     ? [...data.revisions].sort((a, b) => b.revisionNumber - a.revisionNumber)
@@ -162,7 +220,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </div>
         <button
           className="button secondary"
-          disabled={loading||forkBusy}
+          disabled={loading || forkBusy}
           onClick={reload}
         >
           Refresh
@@ -277,7 +335,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               <button
                 type="button"
                 className="button secondary"
-                disabled={loading||forkBusy}
+                disabled={loading || forkBusy}
                 onClick={() => void more()}
               >
                 {loading ? "Loading…" : "Load more revisions"}
@@ -296,14 +354,65 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           </section>
         </div>
       )}
-      {forkMessage&&<div className="notice" role="status">{forkMessage}</div>}
-      {selected?.revision.status==="approved"&&<section className="panel" aria-labelledby="approved-title">
-        <div className="section-heading"><div><p className="eyebrow">Approved storyboard</p><h2 id="approved-title">Ready for media production</h2><p className="muted">Revision {selected.revision.revisionNumber} · Version {selected.editVersion} · Read-only</p></div><span className="chip">Approved</span></div>
-        <p className="muted small">Approved {selected.revision.approvedAt?new Date(selected.revision.approvedAt).toLocaleString():""}. Media production controls follow in the next task.</p>
-        <div className="generation-actions"><button type="button" className="button primary" disabled={forkBusy||forkUncertain||loading||revisionLoading||!data||!!data.project.currentDraftRevisionId} onClick={()=>void fork()}>{forkBusy?"Creating draft…":"Fork editable draft"}</button>
-        {data?.project.currentDraftRevisionId&&<button type="button" className="button secondary" disabled={forkBusy} onClick={()=>choose(data.project.currentDraftRevisionId!)}>Open existing draft</button>}</div>
-        {data?.project.currentDraftRevisionId&&<p className="muted small">Only one editable draft is allowed per project.</p>}
-      </section>}
+      {forkMessage && (
+        <div className="notice" role="status">
+          {forkMessage}
+        </div>
+      )}
+      {selected?.revision.status === "approved" && (
+        <section className="panel" aria-labelledby="approved-title">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Approved storyboard</p>
+              <h2 id="approved-title">Ready for media production</h2>
+              <p className="muted">
+                Revision {selected.revision.revisionNumber} · Version{" "}
+                {selected.editVersion} · Read-only
+              </p>
+            </div>
+            <span className="chip">Approved</span>
+          </div>
+          <p className="muted small">
+            Approved{" "}
+            {selected.revision.approvedAt
+              ? new Date(selected.revision.approvedAt).toLocaleString()
+              : ""}
+            . Media production controls follow in the next task.
+          </p>
+          <div className="generation-actions">
+            <button
+              type="button"
+              className="button primary"
+              disabled={
+                forkBusy ||
+                forkUncertain ||
+                loading ||
+                revisionLoading ||
+                !data ||
+                !!data.project.currentDraftRevisionId
+              }
+              onClick={() => void fork()}
+            >
+              {forkBusy ? "Creating draft…" : "Fork editable draft"}
+            </button>
+            {data?.project.currentDraftRevisionId && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={forkBusy}
+                onClick={() => choose(data.project.currentDraftRevisionId!)}
+              >
+                Open existing draft
+              </button>
+            )}
+          </div>
+          {data?.project.currentDraftRevisionId && (
+            <p className="muted small">
+              Only one editable draft is allowed per project.
+            </p>
+          )}
+        </section>
+      )}
       {selected && (
         <GenerationPanel
           key={selected.revision.id}

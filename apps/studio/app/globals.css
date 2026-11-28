@@ -1073,6 +1073,16 @@ code {
   }
 }
 
-.saved-visual-properties { margin-top:8px; }
-.saved-visual-properties summary { cursor:pointer; color:var(--muted); font-size:.86rem; }
-.saved-visual-properties pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:.8rem; }
+.saved-visual-properties {
+  margin-top: 8px;
+}
+.saved-visual-properties summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.saved-visual-properties pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
+}

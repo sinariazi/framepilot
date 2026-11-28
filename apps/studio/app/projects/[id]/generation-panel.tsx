@@ -189,14 +189,16 @@ export function GenerationPanel({
             Generate a structured draft using the configured local Ollama model.
           </p>
         </div>
-        {!board&&<button
-          type="button"
-          className="button secondary"
-          disabled={pending !== null}
-          onClick={() => void act("refresh")}
-        >
-          Refresh status
-        </button>}
+        {!board && (
+          <button
+            type="button"
+            className="button secondary"
+            disabled={pending !== null}
+            onClick={() => void act("refresh")}
+          >
+            Refresh status
+          </button>
+        )}
       </div>
       <div className="generation-status">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -333,7 +335,10 @@ export function GenerationPanel({
             </div>
           </dl>
           <p className="muted small">
-            Estimated duration is not measured narration length. {state.revision.status==="approved"?"This approved revision is read-only. Fork a new draft to make changes.":"Review the saved content; use the storyboard editor to make changes."}
+            Estimated duration is not measured narration length.{" "}
+            {state.revision.status === "approved"
+              ? "This approved revision is read-only. Fork a new draft to make changes."
+              : "Review the saved content; use the storyboard editor to make changes."}
           </p>
           <ol className="scene-list">
             {board.scenes.map((scene, index) => (
@@ -353,7 +358,10 @@ export function GenerationPanel({
                 <div className="scene-visual">
                   <p className="eyebrow">Visual plan</p>
                   <SceneDescription scene={scene} />
-                  <details className="saved-visual-properties"><summary>All visual properties</summary><pre>{JSON.stringify(scene.props,null,2)}</pre></details>
+                  <details className="saved-visual-properties">
+                    <summary>All visual properties</summary>
+                    <pre>{JSON.stringify(scene.props, null, 2)}</pre>
+                  </details>
                 </div>
                 <div className="scene-narration">
                   <p className="eyebrow">Narration</p>
