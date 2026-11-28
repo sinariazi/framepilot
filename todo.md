@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-024 — Build the creative brief and generation UI (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023).
+- **Next task:** FP-025 — Build the storyboard editor
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -217,15 +217,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-024 — Build the creative brief and generation UI
-- Depends on: FP-023, FP-005.
-- Capture topic, target audience, tone, language, visual theme, approximate duration and aspect ratio.
-- Display actual job progress and validation errors. Allow retry/cancel and load the persisted storyboard when ready.
-- Acceptance: generate a storyboard through the UI using real Ollama without manual JSON editing.
-- Started: 2026-11-28.
-- Branch: main.
-- Current progress: typed generation submit/cancel, persisted revision polling with abort cleanup and uncertain-mutation reconciliation, actual status/progress/attempts, retry, read-only storyboard review and provenance, English variants and visual theme selection, six additional state/form tests. No API changes.
-- Remaining verification: full workspace checks, real browser generation using the existing application project with local worker, reload while queued/running, cancellation and retry via UI, verify saved storyboard and provenance; see docs/studio-generation.md.
+No active task. Next unblocked task: FP-025.
 
 
 When starting a task, move its full entry here and add:
@@ -482,6 +474,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source [64a5ae9](https://github.com/sinariazi/framepilot/commit/64a5ae937f33e7cd728a03fa3846217e12f76f95), Tailwind integration [c57ffe9](https://github.com/sinariazi/framepilot/commit/c57ffe959205d5ceca44e04390da051edd24a43f).
 - Evidence: format/lint/typecheck/test/build passed, 241 tests in 26 files; handler API regression passed with test project e913b58c-9fe4-4532-9c17-ad4f44ab88d2. Actual browser-created application project 50bedb9e-194b-4821-a850-5fd43e762d31 (Studio shell smoke) redirected to detail and displayed persisted draft revision 1 and entered brief. Maintainer confirmed all seven browser checks: dashboard/library, refresh persistence, diagnostics, configuration, 390px responsive layout, keyboard focus/navigation, preserved desktop appearance after Tailwind integration. Tailwind 4.3.5 and PostCSS 8.5.33 installed and lockfile committed. Shared Tailwind tokens and utilities integrated without Preflight. Final workspace checks passed.
 - Limits: final lint reported one anonymous default export warning in PostCSS configuration, corrected in closure (retest alongside FP-024); collapsed Next build output prevents claiming warning-free. Browser confirmations are manual; no automated browser suite yet. Configuration read-only, readiness scope limited, shadcn/ui deferred until needed, no generation/editor yet. See docs/studio-shell.md.
+
+#### [x] FP-024 — Build the creative brief and generation UI
+- Depends on: FP-023, FP-005.
+- Capture topic, target audience, tone, language, visual theme, approximate duration and aspect ratio.
+- Display actual job progress and validation errors. Allow retry/cancel and load the persisted storyboard when ready.
+- Acceptance: generate a storyboard through the UI using real Ollama without manual JSON editing.
+- Completed: 2026-11-28. Verified source [a479fd6](https://github.com/sinariazi/framepilot/commit/a479fd6d722e41a15230d72c0bd5a70683d7603e).
+- Evidence: format/lint/typecheck/test/build passed (247 tests, 27 files); real API handler regression all assertions passed with test project 663be374-fa95-4f57-b2c4-02abf6ec8975. Actual application Studio project 50bedb9e-194b-4821-a850-5fd43e762d31, draft 7a302ec0-137a-4bc9-9552-d0bdccb2edd5 version 2, job 4fd1abd6-f55f-4997-9151-be3ab278ec4d completed attempt 1 at 100%; browser displayed real qwen3:4b storyboard AI Boosts Daily Productivity (3 typography scenes, estimated 30s), independently retrieved via workflow CLI. Browser cancellation on test_1 project 27884c57-2984-47fb-b3cc-cf4a35642d7a stopped active job 09ba9e89-d33b-41ae-8eb9-617273281ed4 at attempt 1/progress 5, and separate retry dcaf4e7b-3d23-4781-b9e9-60ec635acd95 completed attempt 1/progress 100; screenshot plus DB readback verified. Dashboard health showed all eight available checks ready.
+- Limits: cancellation was active rather than queued; browser queued-refresh not independently confirmed; queued cancellation and persistence previously verified at API layer. English only; additional themes not render verified. Generated typography-only storyboard exposes visual diversity limitation tracked FP-048. Build output partially collapsed. See docs/studio-generation.md.
 
 ### Completion record template
 
