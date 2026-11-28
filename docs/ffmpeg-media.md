@@ -16,4 +16,4 @@ Use the printed combined WAV path with ffprobe and afplay. Expected 24 kHz mono 
 
 No new external runtime dependencies beyond existing FFmpeg and ffprobe. Unit tests verify metadata parsing, bounds, gain calculation, missing process and pre-cancellation; real decoding and resampling require smoke verification. Caption alignment and audio-first frame allocation remain FP-013 and FP-014.
 
-Status: pending local compilation, tests and real media smoke.
+Status: FP-012 technical acceptance verified. All 167 tests and workspace checks passed. Real fixture resampled to 6000 samples at 24 kHz; video probe matched H.264 1080p 30 fps 30 s. Two normalized scenes 216559 and 216047 samples with peak 23198 each; combined 432606 samples. Independent ffprobe mono pcm_s16le 24000 Hz, 18.025250 s. Malformed media and missing executable rejected. Playback was invoked then interrupted; complete listening review unconfirmed.

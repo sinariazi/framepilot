@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "smoke": "tsx src/smoke.ts",
     "speech:scene": "tsx src/speech-cli.ts",
-    "media:smoke": "tsx src/ffmpeg-smoke.ts"
+    "media:smoke": "tsx src/ffmpeg-smoke.ts",
+    "captions:scene": "tsx src/caption-cli.ts"
   },
   "dependencies": {
     "@framepilot/schemas": "workspace:*",

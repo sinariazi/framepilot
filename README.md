@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage and Kokoro speech synthesis are verified; FFmpeg utilities await local verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis and FFmpeg utilities are verified; local captions await verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -521,9 +521,13 @@ Run `pnpm --filter @framepilot/media smoke` to persist and verify a local WAV fi
 
 See [local speech](docs/local-speech.md) for isolated Kokoro Python setup and per-scene narration commands. This initial English provider uses local model files; audio is stored separately until narrated rendering is implemented.
 
-### FFmpeg utilities (FP-012 in progress)
+### FFmpeg utilities (FP-012 verified)
 
 See [FFmpeg media utilities](docs/ffmpeg-media.md) for bounded local media probing, 24 kHz mono PCM normalization, concatenation and verification.
+
+### Caption timing (FP-013 in progress)
+
+See [caption alignment](docs/caption-alignment.md) for local Whisper setup, editable scene cues and SRT/VTT export.
 
 ## Contributing
 

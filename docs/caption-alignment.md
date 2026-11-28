@@ -1,0 +1,28 @@
+# Scene captions (FP-013)
+
+Initial provider: whisper.cpp CLI with the base.en GGML model (English). See https://github.com/ggml-org/whisper.cpp and https://formulae.brew.sh/formula/whisper.cpp. Whisper supplies approximate timed transcription segments, not guaranteed word-level forced alignment. The source narration is retained for manual comparison; transcription is not silently replaced with script text. No cloud fallback.
+
+From repository root on macOS:
+
+```bash
+brew install whisper.cpp
+command -v whisper-cli
+mkdir -p models/whisper
+curl --fail --location --output models/whisper/ggml-base.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+shasum -a 256 models/whisper/ggml-base.en.bin
+```
+
+Model files stay in ignored models/. The printed hash records the local file, not an independently authenticated checksum. Homebrew version is not pinned yet. The default executable is whisper-cli; an operator may override WHISPER_PATH in the shell. Default upstream acceleration is allowed (Metal on supported systems). Keep Ollama unloaded. The adapter uses FFmpeg to convert verified non-silent PCM audio to 16 kHz mono PCM, verifies duration and invokes Whisper using argument arrays, four threads, maximum segment length 64 and split-on-word. No text/paths from AI become CLI arguments. Processes have a 120 s timeout and support AbortSignal; temp files are cleaned on normal completion/handled failures. Audio size remains bounded by the asset store.
+
+## Generate and export
+
+```bash
+pnpm --filter @framepilot/media captions:scene generate habits-demo habit1
+pnpm --filter @framepilot/media captions:scene export habits-demo habit1
+```
+
+The generated JSON at data/cli/habits-demo/captions/habit1.json binds scene ID, narration SHA-256, language, audio asset ID, hash and duration. The editable cues are scene-relative integer milliseconds. IDs must be unique, cues ordered and nonoverlapping within audio duration, text nonblank and plain single-line (no control characters, markup or timestamp delimiters). A small final timestamp overshoot up to 250 ms may be clipped to audio duration; larger errors fail. The adapter rejects empty transcription. The record is the source of truth; manually edit cues, then run export again to validate and write SRT/VTT. Existing caption JSON is not overwritten by generate unless --replace is explicit. Export checks current speech and storyboard; stale records fail. Existing SRT/VTT derivatives may be outdated after edits or regeneration until explicitly exported again. Each write is atomic, but the two export files are not a transaction.
+
+Review the transcription against actual playback and original narration. Correct text/timing as needed, re-export, and verify cues fit the measured audio. Use real audio habit1 from FP-011. For integration verification generate captions on habit2 too if desired. Final visual synchronization in rendered video is FP-015, not claimed here. No global scheduler or multi-user security boundary; stale locks after forced process termination require operator cleanup.
+
+Status: pending local compilation, tests, Whisper installation and real caption generation/quality review.

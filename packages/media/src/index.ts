@@ -4,3 +4,6 @@ export * from "./wav.ts";
 export * from "./kokoro.ts";
 export * from "./scene-speech.ts";
 export * from "./ffmpeg.ts";
+export * from "./captions.ts";
+export * from "./whisper.ts";
+export * from "./caption-record.ts";
