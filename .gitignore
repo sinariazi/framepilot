@@ -55,3 +55,9 @@ next-env.d.ts
 **/coverage/
 .env.*
 !.env.example
+
+# Workspace build outputs and local media
+**/dist/
+**/*.tsbuildinfo
+/tmp/
+/models/

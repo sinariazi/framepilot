@@ -377,7 +377,7 @@ A creator can enter a topic, generate and edit a valid storyboard, synthesize na
 
 ## Getting started
 
-The PostgreSQL Compose configuration is available; application code, migrations, studio and worker images are not implemented yet. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
+The PostgreSQL Compose configuration and initial TypeScript workspace scaffold are available. Application features, migrations, studio and worker container images are not implemented yet. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
 
 For early experimentation with the underlying tools:
 
@@ -394,7 +394,24 @@ To verify that a local Ollama installation is reachable, with its service runnin
 curl http://localhost:11434/api/tags
 ```
 
-Future application-specific setup instructions will be added once the initial workspace and executable pipeline are implemented.
+### Workspace scaffold (FP-001, verification pending)
+
+Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The first dependency installation creates the lockfile; do not consider the workspace verified until a frozen install and all checks succeed.
+
+```bash
+npm install -g pnpm@11.29.0
+pnpm install
+pnpm install --frozen-lockfile
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm dev:worker
+pnpm dev
+```
+
+Open http://127.0.0.1:3000 to see the starter studio. The worker command prints a smoke message and exits; it is not a persistent job processor yet. Stop the studio with Ctrl+C. Commit the generated pnpm-lock.yaml after successful checks. See [todo.md](todo.md) for completion criteria.
 
 ### Local database in Docker
 

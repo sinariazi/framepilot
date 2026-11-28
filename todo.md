@@ -35,7 +35,7 @@ For documentation-only tasks, the verification is review of the committed docume
 
 - **Milestone:** M1 — Foundation and proof of concept
 - **Next task:** FP-001 — Initialize the workspace
-- **Application state:** No application code verified as implemented. Local PostgreSQL Compose runtime and volume persistence verified (FP-045).
+- **Application state:** Local PostgreSQL verified (FP-045). Workspace scaffold added; FP-001 remains in progress pending dependency installation and checks.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -58,12 +58,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 ### M1 — Foundation and proof of concept
 
 
-#### [ ] FP-001 — Initialize the workspace
-- Depends on: FP-000, FP-044.
-- Create a TypeScript workspace with `apps/studio`, `apps/worker` and only the packages needed for the first vertical slice. Use a pinned package manager and supported Node.js LTS version; record choices and commit the lockfile.
-- Configure shared TypeScript settings, formatting, linting, test runner and workspace scripts for development, build, typecheck and tests.
-- Configure gitignore for environment files, local databases, temporary assets, output videos and model files.
-- Acceptance: a clean clone installs from the lockfile, starter checks pass, and README documents exact commands.
 
 #### [ ] FP-002 — Local configuration and runtime diagnostics
 - Depends on: FP-001.
@@ -333,7 +327,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-001 — Initialize the workspace
+- Depends on: FP-000, FP-044.
+- Create a TypeScript workspace with `apps/studio`, `apps/worker` and only the packages needed for the first vertical slice. Use a pinned package manager and supported Node.js LTS version; record choices and commit the lockfile.
+- Configure shared TypeScript settings, formatting, linting, test runner and workspace scripts for development, build, typecheck and tests.
+- Configure gitignore for environment files, local databases, temporary assets, output videos and model files.
+- Acceptance: a clean clone installs from the lockfile, starter checks pass, and README documents exact commands.
+- Started: 2026-11-28.
+- Branch: main.
+- Current progress: pnpm workspace, Node 22 configuration, starter Next.js studio and worker, TypeScript, ESLint, Prettier and Vitest scaffold added. Database service remains verified.
+- Remaining verification: npm registry inaccessible in editing environment. Maintainer must install pinned pnpm, run pnpm install (generate lockfile), pnpm install --frozen-lockfile, lint, typecheck, tests and build, verify studio/worker smoke run, then commit the lockfile. Fix any failures before moving this task to Implemented.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

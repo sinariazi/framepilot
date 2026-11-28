@@ -1,0 +1,12 @@
+.next
+**/.next
+**/dist
+node_modules
+**/node_modules
+coverage
+**/coverage
+pnpm-lock.yaml
+README.md
+todo.md
+.env
+.env.*

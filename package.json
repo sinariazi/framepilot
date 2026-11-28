@@ -1,0 +1,23 @@
+{
+  "name": "framepilot",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.29.0",
+  "engines": {
+    "node": ">=22.13.0 <23"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @framepilot/studio dev",
+    "dev:worker": "pnpm --filter @framepilot/worker dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.6.0",
+    "vitest": "^4.0.0"
+  }
+}
