@@ -12,6 +12,7 @@ export interface RuntimeConfig {
   inferenceConcurrency: number;
   renderConcurrency: number;
   diagnosticTimeoutMs: number;
+  inferenceTimeoutMs: number;
 }
 
 export class ConfigError extends Error {
@@ -117,6 +118,7 @@ export function parseRuntimeConfig(
       8,
     ),
     renderConcurrency: integer(env, "FRAMEPILOT_RENDER_CONCURRENCY", 1, 1, 8),
+    inferenceTimeoutMs: integer(env, "FRAMEPILOT_INFERENCE_TIMEOUT_MS", 120000, 1000, 900000),
     diagnosticTimeoutMs: integer(
       env,
       "FRAMEPILOT_DIAGNOSTIC_TIMEOUT_MS",

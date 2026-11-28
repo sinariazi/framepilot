@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { OllamaProvider, parseStructuredContent } from "./index.ts";
+
+const validator = z.strictObject({ answer: z.string().min(1) });
+const input = { messages: [{ role: "user" as const, content: "Answer in JSON." }], jsonSchema: z.toJSONSchema(validator), validator };
+const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+const envelope = (content = '{"answer":"yes"}') => ({ model: "qwen3:4b", done: true, done_reason: "stop", message: { role: "assistant", content }, total_duration: 2e9, eval_count: 20, eval_duration: 1e9 });
+const setup = (fetchImpl: typeof fetch) => new OllamaProvider({ baseUrl: "http://127.0.0.1:11434", model: "qwen3:4b", fetchImpl });
+
+describe("Ollama adapter", () => {
+  it("discovers installed models", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response({ models: [{ name: "qwen3:4b", size: 2500 }] }));
+    expect(await setup(mock).listModels()).toEqual([{ name: "qwen3:4b", sizeBytes: 2500, digest: undefined }]);
+    expect(mock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:11434/api/tags");
+  });
+  it("sends schema-constrained non-streaming chat and returns typed data and metrics", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
+    const result = await setup(mock).generate(input);
+    expect(result.data).toEqual({ answer: "yes" });
+    expect(result.metrics.tokensPerSecond).toBe(20);
+    expect(result.metrics.serverTotalMs).toBe(2000);
+    expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body))).toMatchObject({ model: "qwen3:4b", format: input.jsonSchema, stream: false, think: false, keep_alive: 0 });
+  });
+  it("honors an explicit model", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response({ ...envelope(), model: "other:latest" }));
+    await setup(mock).generate({ ...input, model: "other:latest" });
+    expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body)).model).toBe("other:latest");
+  });
+  it("handles unavailable servers without exposing raw errors", async () => {
+    const mock = vi.fn<typeof fetch>().mockRejectedValue(new Error("private connection data"));
+    await expect(setup(mock).generate(input)).rejects.toMatchObject({ code: "UNAVAILABLE", message: "Cannot reach Ollama. Check the local service and configured URL." });
+  });
+  it("reports a missing model", async () => {
+    await expect(setup(vi.fn<typeof fetch>().mockResolvedValue(response({ error: "private" }, 404))).generate(input)).rejects.toMatchObject({ code: "MODEL_NOT_FOUND" });
+  });
+  it("rejects malformed model lists", async () => {
+    await expect(setup(vi.fn<typeof fetch>().mockResolvedValue(response({ models: [{}] }))).listModels()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+  it("rejects malformed HTTP JSON", async () => {
+    await expect(setup(vi.fn<typeof fetch>().mockResolvedValue(new Response("not-json"))).generate(input)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+  it("rejects malformed generated JSON", async () => {
+    await expect(setup(vi.fn<typeof fetch>().mockResolvedValue(response(envelope('{"answer":')))).generate(input)).rejects.toMatchObject({ code: "INVALID_JSON" });
+  });
+  it("rejects structurally invalid JSON", async () => {
+    await expect(setup(vi.fn<typeof fetch>().mockResolvedValue(response(envelope('{"answer":3}')))).generate(input)).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+  });
+  it("rejects truncated generations even if JSON looks valid", async () => {
+    await expect(setup(vi.fn<typeof fetch>().mockResolvedValue(response({ ...envelope(), done_reason: "length" }))).generate(input)).rejects.toMatchObject({ code: "GENERATION_FAILED" });
+  });
+  it("handles legacy reasoning without returning it", async () => {
+    const result = await setup(vi.fn<typeof fetch>().mockResolvedValue(response(envelope('<think>private reasoning</think>{"answer":"yes"}')))).generate(input);
+    expect(result.data).toEqual({ answer: "yes" });
+    expect(result.metrics.reasoningRemoved).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("private reasoning");
+  });
+  it("supports a closing-only reasoning marker and fenced JSON", () => {
+    expect(parseStructuredContent('reasoning</think>\n' + "\x60\x60\x60json\n" + '{"answer":"yes"}' + "\n\x60\x60\x60")).toEqual({ value: { answer: "yes" }, reasoningRemoved: true });
+    expect(parseStructuredContent('{"answer":"literal </think>"}').value).toEqual({ answer: "literal </think>" });
+    expect(() => parseStructuredContent('extra text {"answer":"yes"}')).toThrow();
+  });
+  it("handles cancellation before a request", async () => {
+    const mock = vi.fn<typeof fetch>();
+    const controller = new AbortController();
+    controller.abort();
+    await expect(setup(mock).generate({ ...input, signal: controller.signal })).rejects.toMatchObject({ code: "ABORTED" });
+    expect(mock).not.toHaveBeenCalled();
+  });
+  const waitingFetch: typeof fetch = (_url, init) => new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+  });
+  it("handles cancellation during a request", async () => {
+    const controller = new AbortController();
+    const promise = setup(waitingFetch).generate({ ...input, signal: controller.signal });
+    controller.abort();
+    await expect(promise).rejects.toMatchObject({ code: "ABORTED" });
+  });
+  it("enforces the inference timeout", async () => {
+    // AbortSignal.timeout uses an unref'ed timer; keep the test process alive until it fires.
+    const keepAlive = setInterval(() => undefined, 100);
+    try {
+      await expect(setup(waitingFetch).generate({ ...input, timeoutMs: 10 })).rejects.toMatchObject({ code: "TIMEOUT" });
+    } finally { clearInterval(keepAlive); }
+  });
+  it("bounds explicit transient HTTP retries", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValueOnce(response({}, 503)).mockResolvedValueOnce(response(envelope()));
+    expect((await setup(mock).generate({ ...input, maxAttempts: 2 })).metrics.attempts).toBe(2);
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
+  it("does not retry malformed model output", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response(envelope("broken")));
+    await expect(setup(mock).generate({ ...input, maxAttempts: 2 })).rejects.toMatchObject({ code: "INVALID_JSON" });
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
+  it("rejects oversized responses", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(new Response("x".repeat(2 * 1024 * 1024 + 1)));
+    await expect(setup(mock).generate(input)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+  it("requests explicit model unloading", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response({ done: true, done_reason: "unload" }));
+    await setup(mock).unload();
+    expect(mock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:11434/api/generate");
+    expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body))).toMatchObject({ model: "qwen3:4b", keep_alive: 0 });
+  });
+  it("rejects credentialed or path-bearing base URLs", () => {
+    expect(() => new OllamaProvider({ baseUrl: "http://user:password@localhost:11434", model: "qwen3:4b" })).toThrow();
+  });
+});

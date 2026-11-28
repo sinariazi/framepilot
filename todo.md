@@ -1,6 +1,6 @@
 # FramePilot — Implementation Tracker
 
-> **Status:** Planning / not yet implemented  
+> **Status:** Early implementation — see Current focus  
 > **Architecture:** [README.md](README.md)  
 > **Purpose:** Single source of truth for implementation progress, task dependencies, acceptance criteria and verified completed work.
 
@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-003 — Storyboard and domain contracts (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain schemas added; verification pending (FP-003).
+- **Next task:** FP-004 — Ollama provider (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider added; real integration verification pending (FP-004).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -61,11 +61,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-004 — Implement the Ollama provider
-- Depends on: FP-002, FP-003.
-- Implement typed chat and model discovery adapters using the local Ollama HTTP API, schema-constrained output, abort signals, timeouts and explicit model selection.
-- Handle unavailable server, missing model, malformed JSON and failed generation. Do not silently switch to a paid cloud service.
-- Acceptance: mocked failure tests pass and a real installed Ollama model returns a schema-valid sample result. Document the tested model and hardware constraints.
 
 #### [ ] FP-005 — Generate scripts and storyboards
 - Depends on: FP-003, FP-004.
@@ -317,15 +312,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-003 — Define storyboard and domain contracts
-- Depends on: FP-001.
-- Create versioned Zod schemas for creative briefs, themes, scene variants, storyboards, assets, captions, video manifests, project revisions and job inputs as needed.
-- Use discriminated unions for supported scene types and JSON Schema for LLM output. Specify duration limits, format limits, stable IDs and schema evolution rules.
-- Acceptance: example storyboard validates; malformed, duplicate-ID, unsupported scene and excessive-size inputs fail; schema fixtures are tested.
+#### [ ] FP-004 — Implement the Ollama provider
+- Depends on: FP-002, FP-003.
+- Implement typed chat and model discovery adapters using the local Ollama HTTP API, schema-constrained output, abort signals, timeouts and explicit model selection.
+- Handle unavailable server, missing model, malformed JSON and failed generation. Do not silently switch to a paid cloud service.
+- Acceptance: mocked failure tests pass and a real installed Ollama model returns a schema-valid sample result. Document the tested model and hardware constraints.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: shared Zod v4 contracts, structural JSON Schema export, semantic validation, example fixtures, documentation and unit tests added.
-- Remaining verification: install new workspace dependencies and regenerate lockfile locally, run formatting/lint/typecheck/test/build, verify JSON Schema and semantic checks pass, then commit verified changes and lockfile. Actual Ollama structured output is FP-004; renderer integration is FP-006/007.
+- Current progress: provider interface, Ollama adapter, typed errors, bounded HTTP retry, cancellation, schema validation, reasoning handling, model discovery and unloading, mocked tests and real smoke command added.
+- Remaining verification: update lockfile, format/lint/typecheck/test/build; run real script schema smoke on installed Qwen3 4B; record metrics and confirm unload. Verify source and lockfile committed before completion.
 
 
 When starting a task, move its full entry here and add:
@@ -390,6 +385,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source and updated lockfile pushed in [6c519cc](https://github.com/sinariazi/framepilot/commit/6c519cc22c118a51b2d3e704cf79a43b33cda7a5).
 - Evidence: formatting, lint, all three typechecks, 13 unit tests and production build passed after fixing environment typing and TypeScript extension imports. Browser dashboard and health API reported eight successful checks. Actual database outage/recovery and missing FFmpeg returned degraded status with other services healthy; invalid render concurrency returned HTTP 503 and actionable validation error; normal restart restored ready state. No credentials exposed in shared outputs; .env ignored.
 - Limitations: Turbopack dynamic filesystem tracing warnings remain; resolve before containerizing. Concurrency values are configuration only, not scheduler enforcement. Resource checks are OS snapshots, not guarantees of available memory. Hardware: 16 GiB ARM64 Mac, FFmpeg/ffprobe 9.1, Qwen3 4B installed and real Ollama HTTP inference successful; reasoning text appeared despite think=false, to investigate in FP-004.
+
+#### [x] FP-003 — Define storyboard and domain contracts
+- Depends on: FP-001.
+- Create versioned Zod schemas for creative briefs, themes, scene variants, storyboards, assets, captions, video manifests, project revisions and job inputs as needed.
+- Use discriminated unions for supported scene types and JSON Schema for LLM output. Specify duration limits, format limits, stable IDs and schema evolution rules.
+- Acceptance: example storyboard validates; malformed, duplicate-ID, unsupported scene and excessive-size inputs fail; schema fixtures are tested.
+- Completed: 2026-11-28. Verified source and lockfile in [dbeebbb](https://github.com/sinariazi/framepilot/commit/dbeebbbf5fecaf057a4f80618a05af2f3b07a3b9).
+- Evidence: installation and frozen lockfile passed; format, lint, all four package typechecks, 36 tests including 23 domain contract tests, and production build passed on ARM64 macOS. Corrected manifest fixture typing. Example storyboard validates; malformed, duplicate IDs, unsupported types, excessive inputs, invalid manifest/caption references rejected. Structural JSON Schema export tested.
+- Limits: Ollama compatibility is FP-004; rendering components, persistence and immutable revision enforcement remain future tasks.
 
 ### Completion record template
 

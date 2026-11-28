@@ -21,4 +21,4 @@ CreativeBrief → Script → Storyboard → ResolvedScene[] → VideoManifest.
 
 `examples/storyboard.json` and `examples/theme.json` are reference fixtures. Run `pnpm test` or `pnpm exec vitest run packages/schemas/src/contracts.test.ts` from the root after installing dependencies. The tests cover valid examples, structural JSON Schema export, duplicate identifiers, unsupported fields, limits, scene properties, references, frame ranges and caption timing.
 
-Status: implementation pending local dependency installation and verification (FP-003).
+Status: verified (FP-003); actual provider compatibility is FP-004.

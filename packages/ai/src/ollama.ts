@@ -1,0 +1,203 @@
+import { z } from "zod";
+import { AiError, type AiProvider, type GenerationRequest, type GenerationResult, type ModelInfo } from "./types.ts";
+
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const positive = z.number().finite().nonnegative();
+const chatEnvelope = z.object({
+  model: z.string().min(1),
+  done: z.boolean(),
+  done_reason: z.string().optional(),
+  message: z.object({ role: z.literal("assistant"), content: z.string(), thinking: z.string().optional() }),
+  total_duration: positive.optional(),
+  load_duration: positive.optional(),
+  prompt_eval_count: positive.int().optional(),
+  eval_count: positive.int().optional(),
+  eval_duration: positive.optional(),
+});
+const tagsEnvelope = z.object({
+  models: z.array(z.object({ name: z.string().min(1), size: positive.int().optional(), digest: z.string().optional() })).max(1000),
+});
+
+export interface OllamaOptions {
+  baseUrl: string;
+  model: string;
+  timeoutMs?: number;
+  discoveryTimeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+function integer(value: number, min: number, max: number, label: string): number {
+  if (!Number.isInteger(value) || value < min || value > max) throw new AiError("INVALID_REQUEST", label + " is outside the supported range.");
+  return value;
+}
+function modelName(value: string): string {
+  if (!value.trim() || value.length > 200 || /\s/.test(value)) throw new AiError("INVALID_REQUEST", "Select a valid local model name.");
+  return value;
+}
+
+export function parseStructuredContent(content: string): { value: unknown; reasoningRemoved: boolean } {
+  const text = content.trim();
+  try {
+    return { value: JSON.parse(text), reasoningRemoved: false };
+  } catch {
+    // Some models place legacy reasoning in the content rather than message.thinking.
+  }
+  let candidate = text;
+  let reasoningRemoved = false;
+  const closing = candidate.indexOf("</think>");
+  if (closing !== -1 && (candidate.startsWith("<think>") || !candidate.startsWith("{") && !candidate.startsWith("["))) {
+    candidate = candidate.slice(closing + "</think>".length).trim();
+    reasoningRemoved = true;
+  }
+  const fenced = /^\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60$/i.exec(candidate);
+  if (fenced) candidate = fenced[1]!;
+  try {
+    return { value: JSON.parse(candidate), reasoningRemoved };
+  } catch {
+    throw new AiError("INVALID_JSON", "The local model did not return a complete JSON value.");
+  }
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (declared > MAX_RESPONSE_BYTES || !response.body) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new AiError("INVALID_RESPONSE", "Ollama returned an empty or oversized response.");
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.byteLength;
+      if (bytes > MAX_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new AiError("INVALID_RESPONSE", "Ollama response exceeded the size limit.");
+      }
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    text += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new AiError("INVALID_RESPONSE", "Ollama returned an invalid HTTP JSON response.");
+  }
+}
+
+export class OllamaProvider implements AiProvider {
+  private readonly baseUrl: string;
+  private readonly model: string;
+  private readonly timeoutMs: number;
+  private readonly discoveryTimeoutMs: number;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: OllamaOptions) {
+    try {
+      const url = new URL(options.baseUrl);
+      if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.pathname !== "/" || url.search || url.hash) throw Error();
+      this.baseUrl = url.origin;
+    } catch {
+      throw new AiError("INVALID_REQUEST", "Ollama URL must be an HTTP(S) origin without credentials or a path.");
+    }
+    this.model = modelName(options.model);
+    this.timeoutMs = integer(options.timeoutMs ?? 120000, 1, 900000, "Inference timeout");
+    this.discoveryTimeoutMs = integer(options.discoveryTimeoutMs ?? 5000, 1, 30000, "Discovery timeout");
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  private async request(path: "/api/tags" | "/api/chat" | "/api/generate", body: object | undefined, timeoutMs: number, caller?: AbortSignal): Promise<unknown> {
+    if (caller?.aborted) throw new AiError("ABORTED", "Ollama request cancelled.");
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = caller ? AbortSignal.any([caller, timeout]) : timeout;
+    try {
+      const response = await this.fetchImpl(this.baseUrl + path, {
+        method: body ? "POST" : "GET",
+        headers: body ? { "content-type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+        redirect: "error",
+        signal,
+      });
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        if (response.status === 404 && path !== "/api/tags") throw new AiError("MODEL_NOT_FOUND", "Selected model not found or endpoint unsupported. Check ollama list and the installed server version.", 404);
+        throw new AiError("HTTP_ERROR", "Ollama returned HTTP " + response.status + ".", response.status);
+      }
+      const result = await readJson(response);
+      if (signal.aborted) throw new Error("Cancelled");
+      return result;
+    } catch (error) {
+      if (caller?.aborted) throw new AiError("ABORTED", "Ollama request cancelled.");
+      if (timeout.aborted) throw new AiError("TIMEOUT", "Ollama request timed out. Reduce the prompt or increase the inference timeout.");
+      if (error instanceof AiError) throw error;
+      throw new AiError("UNAVAILABLE", "Cannot reach Ollama. Check the local service and configured URL.");
+    }
+  }
+
+  async listModels(signal?: AbortSignal): Promise<ModelInfo[]> {
+    const result = tagsEnvelope.safeParse(await this.request("/api/tags", undefined, this.discoveryTimeoutMs, signal));
+    if (!result.success) throw new AiError("INVALID_RESPONSE", "Ollama returned an invalid model list.");
+    return result.data.models.map((model) => ({ name: model.name, sizeBytes: model.size, digest: model.digest }));
+  }
+
+  async generate<T>(request: GenerationRequest<T>): Promise<GenerationResult<T>> {
+    const model = modelName(request.model ?? this.model);
+    const timeout = integer(request.timeoutMs ?? this.timeoutMs, 1, 900000, "Inference timeout");
+    const maxTokens = integer(request.maxTokens ?? 2048, 1, 16384, "Token limit");
+    const attempts = integer(request.maxAttempts ?? 1, 1, 2, "Attempt limit");
+    const temperature = request.temperature ?? 0;
+    if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2 || !request.messages.length || request.messages.length > 32 || request.messages.some((message) => !["system", "user", "assistant"].includes(message.role) || typeof message.content !== "string") || request.messages.reduce((sum, message) => sum + message.content.length, 0) > 100000) throw new AiError("INVALID_REQUEST", "Invalid chat messages or temperature.");
+    const body = {
+      model,
+      messages: request.messages,
+      format: request.jsonSchema,
+      stream: false,
+      think: false,
+      keep_alive: request.keepAlive ?? 0,
+      options: { temperature, num_predict: maxTokens },
+    };
+    const started = performance.now();
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      let raw: unknown;
+      try {
+        // Retry only explicit 429/503 responses; never retry unknown completed inference or cancellation.
+        raw = await this.request("/api/chat", body, timeout, request.signal);
+      } catch (error) {
+        if (attempt < attempts && error instanceof AiError && (error.status === 429 || error.status === 503)) continue;
+        throw error;
+      }
+      const envelope = chatEnvelope.safeParse(raw);
+      if (!envelope.success) throw new AiError("INVALID_RESPONSE", "Ollama returned an invalid chat response.");
+      const output = envelope.data;
+      if (!output.done || (output.done_reason !== undefined && output.done_reason !== "stop")) throw new AiError("GENERATION_FAILED", "Ollama did not complete generation normally. Check the token budget and model.");
+      const { value, reasoningRemoved } = parseStructuredContent(output.message.content);
+      const validated = request.validator.safeParse(value);
+      if (!validated.success) throw new AiError("SCHEMA_INVALID", "Model JSON failed domain validation (" + validated.error.issues.length + " issue(s)).");
+      return {
+        data: validated.data,
+        model: output.model,
+        metrics: {
+          elapsedMs: Math.round(performance.now() - started),
+          serverTotalMs: output.total_duration === undefined ? undefined : output.total_duration / 1e6,
+          loadMs: output.load_duration === undefined ? undefined : output.load_duration / 1e6,
+          promptTokens: output.prompt_eval_count,
+          outputTokens: output.eval_count,
+          tokensPerSecond: output.eval_duration && output.eval_count !== undefined ? output.eval_count * 1e9 / output.eval_duration : undefined,
+          attempts: attempt,
+          reasoningRemoved: reasoningRemoved || Boolean(output.message.thinking),
+        },
+      };
+    }
+    throw new AiError("GENERATION_FAILED", "Ollama attempt limit reached.");
+  }
+
+  async unload(model = this.model, signal?: AbortSignal): Promise<void> {
+    const result = await this.request("/api/generate", { model: modelName(model), prompt: "", stream: false, keep_alive: 0 }, this.timeoutMs, signal);
+    if (!z.object({ done: z.literal(true), done_reason: z.literal("unload") }).safeParse(result).success) throw new AiError("INVALID_RESPONSE", "Ollama did not confirm model unloading.");
+  }
+}

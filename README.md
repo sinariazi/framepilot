@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts are awaiting local verification; video generation and rendering are not implemented. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts are verified; the Ollama provider awaits real integration verification. Video rendering is not implemented. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -200,7 +200,7 @@ Retries resume the appropriate failed stage using its persisted inputs. Cancella
 
 ## Scene specification
 
-The central contract is a typed, versioned storyboard. The shared package `@framepilot/schemas` defines version 1 contracts, structural JSON Schema export and semantic validation. See [domain contracts](docs/schema-contracts.md) and [example storyboard](examples/storyboard.json). These additions are pending local verification (FP-003). Ollama can propose structured output using a JSON Schema; the application validates it with Zod and rejects unsupported scene types or malformed properties.
+The central contract is a typed, versioned storyboard. The shared package `@framepilot/schemas` defines version 1 contracts, structural JSON Schema export and semantic validation. See [domain contracts](docs/schema-contracts.md) and [example storyboard](examples/storyboard.json). These contracts passed local verification (FP-003). Ollama can propose structured output using a JSON Schema; the application validates it with Zod and rejects unsupported scene types or malformed properties.
 
 Example **proposed** storyboard (durations are estimates, not final frame counts):
 
@@ -397,7 +397,7 @@ curl http://localhost:11434/api/tags
 
 ### Workspace setup (FP-001 verified)
 
-Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 runtime dependencies and diagnostics are verified. FP-003 introduces Zod contracts; the new lockfile and checks are pending.
+Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 runtime dependencies and diagnostics are verified. FP-003 Zod contracts are verified. FP-004 adds the Ollama provider; local checks and real model verification are pending.
 
 ```bash
 npm install -g pnpm@11.29.0
@@ -488,6 +488,10 @@ curl -sS http://127.0.0.1:3000/api/health | python3 -m json.tool
 ```
 
 The report is ready when all checks pass, degraded when an optional or required service is unavailable, and invalid (HTTP 503) when settings fail validation. Individual failures do not stop unrelated checks. The configured concurrency limits will be enforced by the future worker; memory figures are OS readings, not a forecast of model or rendering capacity.
+
+### Ollama provider (FP-004 in progress)
+
+See [provider documentation](docs/ollama-provider.md). Run `pnpm --filter @framepilot/ai smoke` with native Ollama and the configured model installed. The command validates a real script response and prints inference metrics. No cloud fallback is used.
 
 ## Contributing
 
