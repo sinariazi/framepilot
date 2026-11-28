@@ -141,27 +141,46 @@ async function main() {
     const submitPath = revisionPath + "/jobs";
     const submit = (kind: string) => post(JSON.stringify({ kind }));
     await call(submitPath, 400, submit("unknown"));
-    await call(submitPath, 400, post(JSON.stringify({ kind: "generate-storyboard", maxAttempts: 10 })));
+    await call(
+      submitPath,
+      400,
+      post(JSON.stringify({ kind: "generate-storyboard", maxAttempts: 10 })),
+    );
     await call(submitPath, 409, submit("prepare-media"));
     await call(submitPath, 409, submit("render"));
     await call("jobs/missing-job", 404);
     await call("jobs/missing-job/events", 404);
     await call("jobs/missing-job/cancel", 404, post("{}"));
-    const first = SubmitJobResponseSchema.parse(await call(submitPath, 202, submit("generate-storyboard")));
+    const first = SubmitJobResponseSchema.parse(
+      await call(submitPath, 202, submit("generate-storyboard")),
+    );
     const firstPath = "jobs/" + first.jobId;
     const queued = JobDetailResponseSchema.parse(await call(firstPath, 200));
     assert.equal(queued.status, "queued");
     assert.equal(queued.attempt, 0);
     assert.equal(queued.projectId, created.projectId);
     await call(submitPath, 409, submit("generate-storyboard"));
-    const queuedCancelled = JobDetailResponseSchema.parse(await call(firstPath + "/cancel", 200, post("{}")));
+    const queuedCancelled = JobDetailResponseSchema.parse(
+      await call(firstPath + "/cancel", 200, post("{}")),
+    );
     assert.equal(queuedCancelled.status, "cancelled");
     await call(firstPath + "/cancel", 409, post("{}"));
-    const queuedEvents = JobEventsResponseSchema.parse(await call(firstPath + "/events", 200));
-    assert.deepEqual(queuedEvents.events.map((event) => event.event), ["queued", "cancelled"]);
-    const second = SubmitJobResponseSchema.parse(await call(submitPath, 202, submit("generate-storyboard")));
+    const queuedEvents = JobEventsResponseSchema.parse(
+      await call(firstPath + "/events", 200),
+    );
+    assert.deepEqual(
+      queuedEvents.events.map((event) => event.event),
+      ["queued", "cancelled"],
+    );
+    const second = SubmitJobResponseSchema.parse(
+      await call(submitPath, 202, submit("generate-storyboard")),
+    );
     assert.notEqual(second.jobId, first.jobId);
-    const claim = { workerId: "api-smoke", projectId: created.projectId, kinds: ["generate-storyboard"] as const };
+    const claim = {
+      workerId: "api-smoke",
+      projectId: created.projectId,
+      kinds: ["generate-storyboard"] as const,
+    };
     const running = await service.queue.claim(claim);
     assert.equal(running?.id, second.jobId);
     await service.queue.progress(leaseFor(running!), 25);
@@ -170,25 +189,56 @@ async function main() {
     const runningDetail = JobDetailResponseSchema.parse(visible);
     assert.equal(runningDetail.status, "running");
     assert.equal(runningDetail.progress, 25);
-    for (const field of ["leaseToken", "workerId", "leaseExpiresAt", "heartbeatAt", "input"]) assert.ok(!(field in visible));
-    await call(secondPath + "/cancel", 400, post(JSON.stringify({ force: true })));
-    const requested = JobDetailResponseSchema.parse(await call(secondPath + "/cancel", 202, post("{}")));
+    for (const field of [
+      "leaseToken",
+      "workerId",
+      "leaseExpiresAt",
+      "heartbeatAt",
+      "input",
+    ])
+      assert.ok(!(field in visible));
+    await call(
+      secondPath + "/cancel",
+      400,
+      post(JSON.stringify({ force: true })),
+    );
+    const requested = JobDetailResponseSchema.parse(
+      await call(secondPath + "/cancel", 202, post("{}")),
+    );
     assert.equal(requested.status, "running");
     assert.ok(requested.cancelRequestedAt);
     await assert.rejects(service.queue.complete(leaseFor(running!)));
     await call(submitPath, 409, submit("generate-storyboard"));
     await service.queue.acknowledgeCancellation(leaseFor(running!));
-    assert.equal(JobDetailResponseSchema.parse(await call(secondPath, 200)).status, "cancelled");
-    const runningEvents = JobEventsResponseSchema.parse(await call(secondPath + "/events", 200));
-    assert.deepEqual(runningEvents.events.map((event) => event.event), ["queued", "claimed", "progress", "cancel-requested", "cancelled"]);
-    const failed = SubmitJobResponseSchema.parse(await call(submitPath, 202, submit("generate-storyboard")));
+    assert.equal(
+      JobDetailResponseSchema.parse(await call(secondPath, 200)).status,
+      "cancelled",
+    );
+    const runningEvents = JobEventsResponseSchema.parse(
+      await call(secondPath + "/events", 200),
+    );
+    assert.deepEqual(
+      runningEvents.events.map((event) => event.event),
+      ["queued", "claimed", "progress", "cancel-requested", "cancelled"],
+    );
+    const failed = SubmitJobResponseSchema.parse(
+      await call(submitPath, 202, submit("generate-storyboard")),
+    );
     const failedClaim = await service.queue.claim(claim);
     assert.equal(failedClaim?.id, failed.jobId);
-    await service.queue.fail(leaseFor(failedClaim!), "PERMANENT_FAILURE", false);
-    const failure = JobDetailResponseSchema.parse(await call("jobs/" + failed.jobId, 200));
+    await service.queue.fail(
+      leaseFor(failedClaim!),
+      "PERMANENT_FAILURE",
+      false,
+    );
+    const failure = JobDetailResponseSchema.parse(
+      await call("jobs/" + failed.jobId, 200),
+    );
     assert.equal(failure.status, "failed");
     assert.equal(failure.errorCode, "PERMANENT_FAILURE");
-    const generation = SubmitJobResponseSchema.parse(await call(submitPath, 202, submit("generate-storyboard")));
+    const generation = SubmitJobResponseSchema.parse(
+      await call(submitPath, 202, submit("generate-storyboard")),
+    );
     const claimed = await service.queue.claim(claim);
     assert.equal(claimed?.id, generation.jobId);
     await service.queue.complete(
@@ -200,7 +250,9 @@ async function main() {
         { fixture: true },
       ),
     );
-    const completed = JobDetailResponseSchema.parse(await call("jobs/" + generation.jobId, 200));
+    const completed = JobDetailResponseSchema.parse(
+      await call("jobs/" + generation.jobId, 200),
+    );
     assert.equal(completed.status, "completed");
     assert.equal(completed.progress, 100);
     await call("jobs/" + generation.jobId + "/cancel", 409, post("{}"));
@@ -302,11 +354,18 @@ async function main() {
     );
     // Approved media can be queued, but render is forbidden until preparation completes.
     await call(submitPath, 409, submit("render"));
-    const media = SubmitJobResponseSchema.parse(await call(submitPath, 202, submit("prepare-media")));
+    const media = SubmitJobResponseSchema.parse(
+      await call(submitPath, 202, submit("prepare-media")),
+    );
     await call(submitPath, 409, submit("prepare-media"));
     await call("jobs/" + media.jobId + "/cancel", 200, post("{}"));
     // Non-workflow queue records are not visible or mutable via the public API.
-    const internal = await service.queue.enqueue({ schemaVersion: 1, kind: "prepare-media", projectId: created.projectId, revisionId: created.revisionId });
+    const internal = await service.queue.enqueue({
+      schemaVersion: 1,
+      kind: "prepare-media",
+      projectId: created.projectId,
+      revisionId: created.revisionId,
+    });
     try {
       await call("jobs/" + internal.id, 404);
       await call("jobs/" + internal.id + "/events", 404);

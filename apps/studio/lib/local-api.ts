@@ -205,16 +205,30 @@ export function createLocalApi(getDatabase: () => Database) {
       const revisionActionRoute =
         resource === "revisions" &&
         segments.length === 3 &&
-        (action === "approve" || action === "fork" || action === "manifest" || action === "jobs");
+        (action === "approve" ||
+          action === "fork" ||
+          action === "manifest" ||
+          action === "jobs");
       const jobRoute = resource === "jobs" && segments.length === 2;
-      const jobActionRoute = resource === "jobs" && segments.length === 3 && (action === "cancel" || action === "events");
-      if (!list && !detail && !revision && !revisionActionRoute && !jobRoute && !jobActionRoute)
+      const jobActionRoute =
+        resource === "jobs" &&
+        segments.length === 3 &&
+        (action === "cancel" || action === "events");
+      if (
+        !list &&
+        !detail &&
+        !revision &&
+        !revisionActionRoute &&
+        !jobRoute &&
+        !jobActionRoute
+      )
         throw missing();
       const allowed = list
         ? ["GET", "POST"]
         : revision
           ? ["GET", "PATCH"]
-          : (revisionActionRoute && action !== "manifest") || (jobActionRoute && action === "cancel")
+          : (revisionActionRoute && action !== "manifest") ||
+              (jobActionRoute && action === "cancel")
             ? ["POST"]
             : ["GET"];
       if (!allowed.includes(request.method)) throw method();
@@ -261,16 +275,29 @@ export function createLocalApi(getDatabase: () => Database) {
         const job = await service.getWorkflowJob(resourceId);
         if (!job) throw missing();
         if (action === "cancel") {
-          if (!CancelJobRequestSchema.safeParse(await readJson(request)).success) throw invalid();
-          const cancelled = await revisionAction(() => service.queue.requestCancel(resourceId));
-          return json(jobDetail(cancelled), cancelled.status === "running" ? 202 : 200);
+          if (
+            !CancelJobRequestSchema.safeParse(await readJson(request)).success
+          )
+            throw invalid();
+          const cancelled = await revisionAction(() =>
+            service.queue.requestCancel(resourceId),
+          );
+          return json(
+            jobDetail(cancelled),
+            cancelled.status === "running" ? 202 : 200,
+          );
         }
         if (action === "events") {
           const events = await service.queue.events(resourceId);
-          return json(JobEventsResponseSchema.parse({
-            jobId: resourceId,
-            events: events.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() })),
-          }));
+          return json(
+            JobEventsResponseSchema.parse({
+              jobId: resourceId,
+              events: events.map((event) => ({
+                ...event,
+                createdAt: event.createdAt.toISOString(),
+              })),
+            }),
+          );
         }
         return json(jobDetail(job));
       }
@@ -350,10 +377,18 @@ export function createLocalApi(getDatabase: () => Database) {
           );
         }
         if (action === "jobs") {
-          const parsed = SubmitJobRequestSchema.safeParse(await readJson(request));
+          const parsed = SubmitJobRequestSchema.safeParse(
+            await readJson(request),
+          );
           if (!parsed.success) throw invalid();
-          return json(SubmitJobResponseSchema.parse(await revisionAction(() =>
-            service.submit(resourceId, parsed.data.kind))), 202);
+          return json(
+            SubmitJobResponseSchema.parse(
+              await revisionAction(() =>
+                service.submit(resourceId, parsed.data.kind),
+              ),
+            ),
+            202,
+          );
         }
         if (action === "manifest") {
           if (!state.manifestId) throw missing();
