@@ -61,7 +61,7 @@ Slice 3 verified at 2b0f47d: format/lint/typecheck/build and 232 tests in 25 fil
 
 The existing asset store checks regular files, paths, signatures and hashes against its local metadata; the API also matches DB metadata. Assets are bounded to 64 MiB and buffered. Export reads require registered verification metadata (legacy records remain readable but file delivery returns 409). Each export request hashes the requested file using a bounded 64 KiB buffer before streaming from the same open file descriptor, checks inode/size/timestamps and rejects symlink/hardlink paths. Only eight known filenames are accepted, with fixed MIME types and content disposition for downloads. The configured data directory is trusted operator configuration. This does not defend against an adversarial local filesystem owner racing path changes or arbitrary writes. Hashing the entire export per range request trades latency for integrity; optimize only after measurement. Single bytes ranges, suffix/open-ended ranges, 206 and 416 supported; multipart ranges rejected. If-Range only matches the strong SHA-256 ETag. No cache, no arbitrary path reads.
 
-Slice 4 verified at 8b4f883 (type correction 18973bc): frozen install, format/lint/typecheck/build and 232 tests in 25 files passed; real handler smoke project db1bdaba-4a36-4372-a790-a67d5dbb6bdb, approved revision 87017664-ba3b-4c27-999e-3de405f2ab0f. All asset/export/range/corruption/path and prior checks passed. Expanded smoke uses a temporary data directory and dedicated synthetic test DB records, WAV and MP4-signature fixture bytes, not a playable movie. Tests full/ranged bytes, missing/invalid paths, corruption, symlink and legacy metadata rejection. The temporary directory is removed, dedicated test DB records retained. Actual rendered output and HTTP byte delivery still require final real lifecycle acceptance.
+Slice 4 verified at 8b4f883 (type correction 18973bc): frozen install, format/lint/typecheck/build and 232 tests in 25 files passed; real handler smoke project db1bdaba-4a36-4372-a790-a67d5dbb6bdb, approved revision 87017664-ba3b-4c27-999e-3de405f2ab0f. All asset/export/range/corruption/path and prior checks passed. Expanded smoke uses a temporary data directory and dedicated synthetic test DB records, WAV and MP4-signature fixture bytes, not a playable movie. Tests full/ranged bytes, missing/invalid paths, corruption, symlink and legacy metadata rejection. The temporary directory is removed, dedicated test DB records retained. Real rendered output and HTTP byte delivery were subsequently verified in slice 5.
 
 ## Slice 5 — Production HTTP acceptance runner
 
@@ -75,11 +75,11 @@ The runner uses the actual built Next.js server on an automatically selected loo
 
 The runner exercises invalid input and cross-origin rejection, creates a project over HTTP, cancels a queued generation and resubmits, waits for real Ollama generation, edits and approves an exact test revision, restarts the worker before media preparation, downloads and verifies registered real assets and the frozen manifest, renders, checks every published artifact hash over HTTP, checks 206 and 416, restarts Next.js and verifies persistence and MP4 hash again. The explicit approval is test automation, not a subjective editorial review. Polling is bounded to 30 minutes per stage; failures retain test records and output for diagnosis. SIGINT/SIGTERM aborts and stops only children started by the runner. Successful output includes project/revision/job/export identifiers, metadata, SHA-256 and a local video path for manual playback. Test records and the rendered export are retained. Existing application database is not modified. Worker crash recovery was tested separately in FP-021.
 
-Slice 5 local execution pending. M3 gate remains open until actual acceptance output and final verification.
+Slice 5 verified across initial and resumed executions; see final evidence below.
 
 ### First real run and resume
 
-At 3643e64 (local formatting), the workspace and handler smoke passed. Real HTTP project 8c207793-7b59-4374-940a-8974fe306770, revision 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2: generation 2493b727-a50d-48de-a807-1bff5301ad86 completed attempt 1 (qwen3:4b, three scenes); edit/approval and worker restart succeeded; media a7112f07-a1cd-4797-8f29-89a7b87d129b completed attempt 1, all three cache misses generated new audio. Post-preparation assertion failed before render. Exact assertion was not logged. Resume mode validates persisted completed stages and queued cancellation on a dedicated acceptance project, does not repeat generation/approval/media, and checks HTTP bytes using identity encoding and explicit diagnostics. No claims of a completed acceptance until resume succeeds. Run only after no other test worker is active:
+At 3643e64 (local formatting), the workspace and handler smoke passed. Real HTTP project 8c207793-7b59-4374-940a-8974fe306770, revision 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2: generation 2493b727-a50d-48de-a807-1bff5301ad86 completed attempt 1 (qwen3:4b, three scenes); edit/approval and worker restart succeeded; media a7112f07-a1cd-4797-8f29-89a7b87d129b completed attempt 1, all three cache misses generated new audio. Post-preparation assertion failed before render. Exact assertion was not logged. Resume mode validates persisted completed stages and queued cancellation on a dedicated acceptance project, does not repeat generation/approval/media, and checks HTTP bytes using identity encoding and explicit diagnostics. Resume subsequently succeeded; see final evidence below. Run only after no other test worker is active:
 
 ```bash
 pnpm --filter @framepilot/studio api:acceptance --resume-prepared 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2
@@ -87,4 +87,26 @@ pnpm --filter @framepilot/studio api:acceptance --resume-prepared 88dc8ce8-3ebb-
 
 Resume is allowed only before rendering has been submitted. Prior-run flags refer to evidence from the first run, not actions repeated in resume. If an assertion fails, retain the exact stage and reason; do not regenerate automatically.
 
-The first resume at 0c57e2b confirmed approved revision version 4, three prepared scenes and frozen manifest 8b240757-dcdf-4dc3-8aad-1f5df9e689b5. The first WAV response had the expected SHA-256 ETag but no Content-Length or Content-Encoding header (registered size 482252 bytes). The runner stopped on its overly strict header assertion before consuming the response. Content-Length is now optional, but if supplied must match; received byte count and SHA-256 remain mandatory. Range response Content-Range and actual bytes remain mandatory. No production API changes or media regeneration are required for this correction. Resume and real render remain pending.
+The first resume at 0c57e2b confirmed approved revision version 4, three prepared scenes and frozen manifest 8b240757-dcdf-4dc3-8aad-1f5df9e689b5. The first WAV response had the expected SHA-256 ETag but no Content-Length or Content-Encoding header (registered size 482252 bytes). The runner stopped on its overly strict header assertion before consuming the response. Content-Length is now optional, but if supplied must match; received byte count and SHA-256 remain mandatory. Range response Content-Range and actual bytes remain mandatory. No production API changes or media regeneration are required for this correction. The next resume completed successfully.
+
+## Final acceptance — 2026-11-28
+
+Verified at [16fb17e](https://github.com/sinariazi/framepilot/commit/16fb17e23bb56898aeb6a5330be913f7b7cb840b). Resume at 2c1d764 passed all three audio byte counts and SHA-256 hashes, real Remotion rendering, all eight export file hashes through actual HTTP, single byte ranges (206 and 416), Next.js restart and persisted revision/manifest/export readback including repeated full MP4 hash. The initial run had already verified HTTP creation, cancellation, generation, exact-version editing/approval and worker restart. The successful final event reported status verified and resumedPrepared true. All three jobs completed on attempt one.
+
+| Evidence | Value |
+| --- | --- |
+| Database | framepilot_test |
+| Project | 8c207793-7b59-4374-940a-8974fe306770 |
+| Approved revision | 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2 (v4) |
+| Frozen manifest | 8b240757-dcdf-4dc3-8aad-1f5df9e689b5 |
+| Canonical manifest SHA-256 | 3bd5ce4c205b1ccfbee9c701bd391e4117432e89dd922b625d6d41e66557a7f8 |
+| Render job | 1464c10a-e0e7-44d5-bbe1-3ac0b3312a2f |
+| Export | b457b66e-322a-4ea1-85eb-a4bda0205ada |
+| MP4 SHA-256 | 89ed235e16dec3fac28e6223f1f6b510d08e2e32923565326309bb4546c95c08 |
+| MP4 bytes | 1561255 |
+| Video | H.264 1920x1080 30 fps, 814 frames, 27.133333 s |
+| Audio | AAC 48 kHz stereo, 27.136 s, peak -6.8 dBFS |
+| Render elapsed | 46842 ms |
+| Model release | not-loaded |
+
+Independent verification: workflow --test export-info rechecked eight files; historical FP-020 checksum list eight OK; manual playback confirmed audible narration, synchronized captions, correct animations and complete playback. Final format:check, lint, typecheck, test and build all passed, 232 tests in 25 files. Build output was partially collapsed; no warning-free claim. No new migrations. M3 gate passed with FP-021 crash-recovery evidence. The application API is verified, not a network authentication boundary; full-file checksum cost and local filesystem trust limitations remain as described above. Acceptance passed across resumed runs, not one uninterrupted run.
