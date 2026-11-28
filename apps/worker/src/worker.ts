@@ -27,6 +27,7 @@ export interface WorkerOptions {
   projectId?: string;
   once?: boolean;
   workflowOnly?: boolean;
+  maintenance?: () => Promise<void>;
   signal: AbortSignal;
 }
 
@@ -48,7 +49,12 @@ export async function runWorker(
   const pollMs = options.pollMs ?? 500;
   if (!Number.isSafeInteger(pollMs) || pollMs < 50 || pollMs > 60000)
     throw new Error("Invalid polling interval.");
+  let nextMaintenance = 0;
   while (!options.signal.aborted) {
+    if (options.maintenance && Date.now() >= nextMaintenance) {
+      await options.maintenance();
+      nextMaintenance = Date.now() + 10000;
+    }
     const job = await queue.claim({
       ...claim,
       projectId: claim.projectId ?? undefined,

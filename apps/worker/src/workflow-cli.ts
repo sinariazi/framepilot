@@ -1,4 +1,5 @@
 import { readFile, lstat } from "node:fs/promises";
+import { attemptPaths, cleanAttempt, fingerprintExport } from "./export-artifacts.ts";
 import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
@@ -62,6 +63,18 @@ async function main() {
         status: job.status,
         cancelRequestedAt: job.cancelRequestedAt,
       };
+    } else if (command === "attempts" && values.length === 1) {
+      result = await service.renderAttempts.list(IdSchema.parse(values[0]));
+    } else if (command === "reconcile" && values.length === 0) {
+      result = await service.renderAttempts.reconcile((id,published) => cleanAttempt(attemptPaths(findWorkspaceRoot(),loadRuntimeConfig().dataDir,id),published));
+    } else if (command === "export-info" && values.length === 1) {
+      const id = IdSchema.parse(values[0]);
+      const metadata = await service.renderAttempts.metadata(id);
+      if (!metadata) throw new WorkflowError("Verified artifact metadata unavailable.");
+      const files = await fingerprintExport(attemptPaths(findWorkspaceRoot(),loadRuntimeConfig().dataDir,id).target);
+      if (Object.keys(metadata.files).length !== Object.keys(files).length || Object.entries(files).some(([name, value]) => value.sha256 !== metadata.files[name]?.sha256 || value.sizeBytes !== metadata.files[name]?.sizeBytes))
+        throw new WorkflowError("Published export checksum mismatch.");
+      result = {status:"verified",exportId:id,...metadata};
     } else if (command === "events" && values.length === 1) {
       result = await service.queue.events(IdSchema.parse(values[0]));
     } else if (command === "status" && values.length === 1) {
@@ -121,7 +134,7 @@ async function main() {
       );
     } else
       throw new WorkflowError(
-        "Usage: workflow [--test] create <title> <brief> <theme> | fork <approved-revision> [theme-json] | status|summary|storyboard|manifest <revision> | cancel|events <job-id> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve",
+        "Usage: workflow [--test] create <title> <brief> <theme> | fork <approved-revision> [theme-json] | status|summary|storyboard|manifest <revision> | cancel|events|attempts <job-id> | reconcile | export-info <export-id> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve",
       );
     console.log(JSON.stringify(result, null, 2));
   } finally {

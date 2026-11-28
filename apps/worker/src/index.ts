@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { loadRuntimeConfig } from "@framepilot/runtime";
+import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+import { attemptPaths, cleanAttempt } from "./export-artifacts.ts";
 import {
   createPool,
   testDatabaseUrl,
@@ -42,6 +43,11 @@ async function main() {
         workerId: randomUUID(),
         projectId: test ? projectId : undefined,
         workflowOnly: true,
+        maintenance: async () => {
+          const config = loadRuntimeConfig();
+          const result = await service.renderAttempts.reconcile((id,published) => cleanAttempt(attemptPaths(findWorkspaceRoot(),config.dataDir,id),published));
+          if (result.cleaned) console.log(JSON.stringify({event:"render.cleanup",...result}));
+        },
         signal: shutdown.signal,
       });
       return;

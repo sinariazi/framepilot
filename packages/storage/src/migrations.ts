@@ -28,6 +28,10 @@ const migrations = [
     version: 6,
     file: new URL("../migrations/006_job_cancellation.sql", import.meta.url),
   },
+  {
+    version: 7,
+    file: new URL("../migrations/007_render_attempts.sql", import.meta.url),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(

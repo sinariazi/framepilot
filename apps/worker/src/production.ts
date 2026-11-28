@@ -1,15 +1,8 @@
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { runSupervised } from "./process-supervisor.ts";
-import {
-  mkdir,
-  writeFile,
-  readFile,
-  lstat,
-  cp,
-  rm,
-  rename,
-} from "node:fs/promises";
+import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
+import { attemptPaths, prepareAttempt, verifyExport } from "./export-artifacts.ts";
 import { resolve } from "node:path";
 import {
   AiError,
@@ -37,11 +30,9 @@ import {
   validateNarratedManifest,
 } from "@framepilot/video/contracts";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { VideoManifestSchema } from "@framepilot/schemas";
 import {
   WorkflowService,
   WorkflowError,
-  manifestHash,
 } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import {
@@ -271,9 +262,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
         );
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
-          attempt = randomUUID(),
-          exportId = randomUUID();
-        directory = resolve(root, "data", "cli", attempt);
+          attempt = randomUUID();
+        const paths = attemptPaths(root,config.dataDir,attempt);
+        await service.renderAttempts.register(job,attempt);
+        await prepareAttempt(paths);
+        directory = paths.directory;
         const input = JSON.stringify(manifest, null, 2) + "\n",
           fileHash = hash(input);
         await mkdir(resolve(directory, "audio-manifests"), {
@@ -311,31 +304,22 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "narrated-exports",
           fileHash + "-burned-in",
         );
-        const stored = VideoManifestSchema.parse(
-          JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")),
-        );
-        if (manifestHash(stored) !== snapshot.sha256)
-          throw new WorkflowError("Rendered snapshot differs.");
-        const video = await lstat(resolve(output, "video.mp4"));
-        if (!video.isFile() || video.isSymbolicLink() || video.size === 0)
-          throw new WorkflowError("Invalid output file.");
-        const exportsDir = resolve(config.dataDir, "exports"),
-          target = resolve(exportsDir, exportId),
-          pending = resolve(exportsDir, ".pending-" + exportId);
-        await mkdir(exportsDir, { recursive: true, mode: 0o700 });
-        try {
-          await cp(output, pending, {
-            recursive: true,
-            errorOnExist: true,
-            force: false,
-          });
-          signal.throwIfAborted();
-          await rename(pending, target);
-        } finally {
-          await rm(pending, { recursive: true, force: true });
-        }
+        await cp(output, paths.pending, {
+          recursive: true,
+          errorOnExist: true,
+          force: false,
+        });
+        const metadata = await verifyExport(paths.pending,manifest,snapshot.sha256,config,signal);
         await progress(95);
-        return service.renderCompletion(job, manifest, exportId);
+        const publish = service.renderCompletion(job,manifest,attempt);
+        // Queue.complete holds the job row lock and checks the cancellation fence
+        // before calling this callback. A failed/ambiguous DB commit is reconciled
+        // using the attempt registry, not by blindly deleting a target directory.
+        return async (client,completed) => {
+          await rename(paths.pending,paths.target);
+          await publish(client,completed);
+          await service.renderAttempts.recordExport(client,job,attempt,metadata);
+        };
       } catch (error) {
         classify(error);
       } finally {

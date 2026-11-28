@@ -35,6 +35,7 @@ import {
 } from "./queue.ts";
 
 import { artifactHash, checkedCacheKey, type CacheKind } from "./cache.ts";
+import { RenderAttemptRegistry } from "./render-attempts.ts";
 
 export class WorkflowError extends Error {
   constructor(message: string) {
@@ -79,9 +80,11 @@ export function canRetry(status: string | null) {
 export class WorkflowService {
   readonly lifecycle: ProjectLifecycle;
   readonly queue: DurableJobQueue;
+  readonly renderAttempts: RenderAttemptRegistry;
   constructor(private readonly pool: Pool) {
     this.lifecycle = new ProjectLifecycle(pool);
     this.queue = new DurableJobQueue(pool);
+    this.renderAttempts = new RenderAttemptRegistry(pool,this.queue);
   }
   async create(title: string, briefInput: CreativeBrief, themeInput: Theme) {
     const brief = CreativeBriefSchema.parse(briefInput),
