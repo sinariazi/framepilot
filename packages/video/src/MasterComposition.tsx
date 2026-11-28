@@ -1,32 +1,100 @@
 import { useMemo } from "react";
-import { AbsoluteFill, Sequence, useCurrentFrame, Html5Audio, staticFile } from "remotion";
+import {
+  AbsoluteFill,
+  Sequence,
+  useCurrentFrame,
+  Html5Audio,
+  staticFile,
+} from "remotion";
 import type { ResolvedScene, VideoManifest } from "@framepilot/schemas";
 import { fadeOpacity } from "./animation.ts";
-import { validateRenderManifest, validateNarratedManifest, narrationFileName, type MasterProps, type CaptionMode } from "./contracts.ts";
+import {
+  validateRenderManifest,
+  validateNarratedManifest,
+  narrationFileName,
+  type MasterProps,
+  type CaptionMode,
+} from "./contracts.ts";
 import { SceneView } from "./registry.tsx";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
 
-function SceneLayer({entry,manifest,captionMode}:{entry:ResolvedScene;manifest:VideoManifest;captionMode?:CaptionMode}) {
-  const frame=useCurrentFrame();
-  const opacity=entry.transition.type==="fade"?fadeOpacity(frame,entry.transition.durationFrames):1;
-  const burn=captionMode==="burned-in";
-  const cue=burn?activeCaption(entry.captions,frame,manifest.format.fps):undefined;
+function SceneLayer({
+  entry,
+  manifest,
+  captionMode,
+}: {
+  entry: ResolvedScene;
+  manifest: VideoManifest;
+  captionMode?: CaptionMode;
+}) {
+  const frame = useCurrentFrame();
+  const opacity =
+    entry.transition.type === "fade"
+      ? fadeOpacity(frame, entry.transition.durationFrames)
+      : 1;
+  const burn = captionMode === "burned-in";
+  const cue = burn
+    ? activeCaption(entry.captions, frame, manifest.format.fps)
+    : undefined;
   return (
-    <AbsoluteFill style={{overflow:"hidden",backgroundColor:manifest.theme.background}}>
-      <AbsoluteFill style={{opacity,overflow:"hidden",transform:burn?"scale(0.84)":undefined,transformOrigin:"top center"}}>
-        <SceneView scene={entry.scene} theme={manifest.theme} format={manifest.format} durationInFrames={entry.durationInFrames} seed={manifest.seed}/>
+    <AbsoluteFill
+      style={{ overflow: "hidden", backgroundColor: manifest.theme.background }}
+    >
+      <AbsoluteFill
+        style={{
+          opacity,
+          overflow: "hidden",
+          transform: burn ? "scale(0.84)" : undefined,
+          transformOrigin: "top center",
+        }}
+      >
+        <SceneView
+          scene={entry.scene}
+          theme={manifest.theme}
+          format={manifest.format}
+          durationInFrames={entry.durationInFrames}
+          seed={manifest.seed}
+        />
       </AbsoluteFill>
-      {captionMode!==undefined && entry.audioAssetId ? <Html5Audio src={staticFile(narrationFileName(entry.audioAssetId))}/> : null}
-      {burn && cue ? <CaptionLayer text={cue.text} format={manifest.format}/> : null}
+      {captionMode !== undefined && entry.audioAssetId ? (
+        <Html5Audio src={staticFile(narrationFileName(entry.audioAssetId))} />
+      ) : null}
+      {burn && cue ? (
+        <CaptionLayer text={cue.text} format={manifest.format} />
+      ) : null}
     </AbsoluteFill>
   );
 }
 
-export function MasterComposition({manifest:input,captionMode}:MasterProps) {
-  const manifest=useMemo(()=>captionMode===undefined?validateRenderManifest(input):validateNarratedManifest(input,captionMode),[input,captionMode]);
-  return <AbsoluteFill style={{backgroundColor:manifest.theme.background,overflow:"hidden"}}>
-    {manifest.scenes.map(entry=><Sequence key={entry.scene.id} name={entry.scene.id} from={entry.startFrame} durationInFrames={entry.durationInFrames}>
-      <SceneLayer entry={entry} manifest={manifest} captionMode={captionMode}/>
-    </Sequence>)}
-  </AbsoluteFill>;
+export function MasterComposition({
+  manifest: input,
+  captionMode,
+}: MasterProps) {
+  const manifest = useMemo(
+    () =>
+      captionMode === undefined
+        ? validateRenderManifest(input)
+        : validateNarratedManifest(input, captionMode),
+    [input, captionMode],
+  );
+  return (
+    <AbsoluteFill
+      style={{ backgroundColor: manifest.theme.background, overflow: "hidden" }}
+    >
+      {manifest.scenes.map((entry) => (
+        <Sequence
+          key={entry.scene.id}
+          name={entry.scene.id}
+          from={entry.startFrame}
+          durationInFrames={entry.durationInFrames}
+        >
+          <SceneLayer
+            entry={entry}
+            manifest={manifest}
+            captionMode={captionMode}
+          />
+        </Sequence>
+      ))}
+    </AbsoluteFill>
+  );
 }
