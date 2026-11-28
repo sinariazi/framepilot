@@ -1,5 +1,6 @@
 export {
   ConfigError,
+  findWorkspaceRoot,
   loadRuntimeConfig,
   parseRuntimeConfig,
 } from "./config.ts";
