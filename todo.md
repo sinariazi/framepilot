@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M2 — Local narration and media
-- **Next task:** FP-011 — Local text-to-speech (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech adapter added; real synthesis pending (FP-011).
+- **Next task:** FP-012 — FFmpeg media utilities (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg utilities added; real media verification pending (FP-012).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -71,10 +71,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-012 — Implement FFmpeg / ffprobe media utilities
-- Depends on: FP-002, FP-010.
-- Use argument-array subprocess calls, not interpolated shell commands. Inspect media, normalize audio format/sample rate as needed, measure durations, and handle process failure and cancellation.
-- Acceptance: fixture audio and video metadata is measured correctly; malformed media and failed subprocesses are handled without reporting false success.
 
 #### [ ] FP-013 — Add caption timing and alignment
 - Depends on: FP-011, FP-012.
@@ -285,15 +281,14 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-011 — Integrate local text-to-speech
-- Depends on: FP-010.
-- Select and document an initial Kokoro or Piper runtime and a suitable licensed voice. Implement synthesis per scene, voice/speed settings, cancellation and clear errors.
-- Do not require paid TTS or voice cloning.
-- Acceptance: real local synthesis produces valid audio files for multiple scenes; a user can change narration and regenerate the affected scene.
+#### [ ] FP-012 — Implement FFmpeg / ffprobe media utilities
+- Depends on: FP-002, FP-010.
+- Use argument-array subprocess calls, not interpolated shell commands. Inspect media, normalize audio format/sample rate as needed, measure durations, and handle process failure and cancellation.
+- Acceptance: fixture audio and video metadata is measured correctly; malformed media and failed subprocesses are handled without reporting false success.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: Kokoro ONNX v1.0 Python adapter (0.4.9), English voice/speed settings, local process cancellation/timeout, PCM sample measurement, per-scene immutable audio assets and atomic speech records, CLI command, 10 tests and installation docs.
-- Remaining verification: format/lint/typecheck/test/build, install Python/runtime and local model/voices, synthesize two real scenes, listen and ffprobe, edit one narration and regenerate affected scene while preserving other scene, commit verified source.
+- Current progress: bounded local FFmpeg/ffprobe processor, metadata validation, PCM resampling and bounded peak normalization, sample-exact concatenation, cancellation/timeout, smoke and 10 new tests added.
+- Remaining verification: format/lint/typecheck/test/build, real audio/video probe, resampling, normalization and concatenation, malformed input and subprocess failure checks, listen to combined WAV, commit verified source.
 
 
 When starting a task, move its full entry here and add:
@@ -432,6 +427,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source and lockfile in [7779e99](https://github.com/sinariazi/framepilot/commit/7779e99fcf01bcec768d1aad486936e84c50f3a9).
 - Evidence: frozen install, format/lint/typecheck/build, 147 tests (23 media repository tests) passed after DOM lib configuration correction. Real asset smoke stored/reopened 8044-byte WAV, verified SHA-256, rejected traversal, remote URL and missing ID. Independent ffprobe confirmed pcm_s16le, 16000 Hz, mono, 0.250000 s. Local assets and .env ignored.
 - Limits: signature and metadata checks are not full decoding; bounded 64 MiB in-memory assets, no deduplication or crash recovery yet.
+
+#### [x] FP-011 — Integrate local text-to-speech
+- Depends on: FP-010.
+- Select and document an initial Kokoro or Piper runtime and a suitable licensed voice. Implement synthesis per scene, voice/speed settings, cancellation and clear errors.
+- Do not require paid TTS or voice cloning.
+- Acceptance: real local synthesis produces valid audio files for multiple scenes; a user can change narration and regenerate the affected scene.
+- Completed: 2026-11-28. Verified source in [98d6cb0](https://github.com/sinariazi/framepilot/commit/98d6cb0a770233bd4736e00f5c3ea37cd150f415).
+- Evidence: frozen install, format/lint/typecheck/build, 157 tests passed. Python 3.12.16, eSpeak NG 1.52.0, ONNX Runtime 1.32.0. Kokoro wrapper 0.4.9 failed with int32/float model input mismatch; 0.6.1 resolved it, pinned in requirements/docs, pip check passed. Actual CPU synthesis habit1 Sarah 1x 11635 ms audio / 3027 ms processing, habit2 Sarah 1x 9002 ms / 2807 ms. Independent ffprobe pcm_s16le 24000 Hz mono, 11.634625 s and 9.001958 s. Edited habit1 narration and regenerated Heart 1.1x, new hash and asset, 9024 ms / 2726 ms; habit2 record SHA-256 unchanged. User confirmed playback successful. Models, environment and audio ignored; working tree clean.
+- Limits: English only, transitive Python deps not locked; offline operation and integration into video not yet verified.
 
 ### Completion record template
 

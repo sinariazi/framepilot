@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "smoke": "tsx src/smoke.ts",
-    "speech:scene": "tsx src/speech-cli.ts"
+    "speech:scene": "tsx src/speech-cli.ts",
+    "media:smoke": "tsx src/ffmpeg-smoke.ts"
   },
   "dependencies": {
     "@framepilot/schemas": "workspace:*",
