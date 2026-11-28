@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "topic": "How small daily habits compound over time",
+  "audience": "Adults learning practical self-improvement",
+  "tone": "educational",
+  "language": "en",
+  "targetDurationSec": 30,
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "themeId": "minimal-ink",
+  "instructions": "Explain with a simple everyday example. Do not use invented statistics."
+}

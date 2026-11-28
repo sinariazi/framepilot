@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-004 — Ollama provider (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider added; real integration verification pending (FP-004).
+- **Next task:** FP-005 — Script and storyboard generation (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline added; verification pending (FP-005).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -62,12 +62,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-005 — Generate scripts and storyboards
-- Depends on: FP-003, FP-004.
-- Build versioned prompts for brief-to-script and script-to-scene planning, including audience, tone, target duration and allowed scene types.
-- Validate semantic constraints, bound repair attempts and provide useful validation errors; allow editorial review before media preparation.
-- Treat prompts and model responses as untrusted data. No arbitrary generated code execution.
-- Acceptance: generate a coherent multi-scene storyboard from a sample topic using real Ollama; unsupported or invalid results are rejected or repaired within defined limits.
 
 #### [ ] FP-006 — Initialize Remotion compositions
 - Depends on: FP-001, FP-003.
@@ -312,15 +306,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-004 — Implement the Ollama provider
-- Depends on: FP-002, FP-003.
-- Implement typed chat and model discovery adapters using the local Ollama HTTP API, schema-constrained output, abort signals, timeouts and explicit model selection.
-- Handle unavailable server, missing model, malformed JSON and failed generation. Do not silently switch to a paid cloud service.
-- Acceptance: mocked failure tests pass and a real installed Ollama model returns a schema-valid sample result. Document the tested model and hardware constraints.
+#### [ ] FP-005 — Generate scripts and storyboards
+- Depends on: FP-003, FP-004.
+- Build versioned prompts for brief-to-script and script-to-scene planning, including audience, tone, target duration and allowed scene types.
+- Validate semantic constraints, bound repair attempts and provide useful validation errors; allow editorial review before media preparation.
+- Treat prompts and model responses as untrusted data. No arbitrary generated code execution.
+- Acceptance: generate a coherent multi-scene storyboard from a sample topic using real Ollama; unsupported or invalid results are rejected or repaired within defined limits.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: provider interface, Ollama adapter, typed errors, bounded HTTP retry, cancellation, schema validation, reasoning handling, model discovery and unloading, mocked tests and real smoke command added.
-- Remaining verification: update lockfile, format/lint/typecheck/test/build; run real script schema smoke on installed Qwen3 4B; record metrics and confirm unload. Verify source and lockfile committed before completion.
+- Current progress: versioned brief-to-script and visual-plan prompts, separate generation functions, bounded repairs, deterministic narration/format/duration assembly, review draft and CLI smoke plus 12 tests added. Initial draft scope 5–120 seconds (longer section-based production deferred).
+- Remaining verification: frozen install, formatting/lint/typecheck/test/build; real 30-second multi-scene draft from Qwen3 4B; review actual content and confirm valid scene ordering, duration and memory release. Commit verified changes before completion.
 
 
 When starting a task, move its full entry here and add:
@@ -394,6 +389,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source and lockfile in [dbeebbb](https://github.com/sinariazi/framepilot/commit/dbeebbbf5fecaf057a4f80618a05af2f3b07a3b9).
 - Evidence: installation and frozen lockfile passed; format, lint, all four package typechecks, 36 tests including 23 domain contract tests, and production build passed on ARM64 macOS. Corrected manifest fixture typing. Example storyboard validates; malformed, duplicate IDs, unsupported types, excessive inputs, invalid manifest/caption references rejected. Structural JSON Schema export tested.
 - Limits: Ollama compatibility is FP-004; rendering components, persistence and immutable revision enforcement remain future tasks.
+
+#### [x] FP-004 — Implement the Ollama provider
+- Depends on: FP-002, FP-003.
+- Implement typed chat and model discovery adapters using the local Ollama HTTP API, schema-constrained output, abort signals, timeouts and explicit model selection.
+- Handle unavailable server, missing model, malformed JSON and failed generation. Do not silently switch to a paid cloud service.
+- Acceptance: mocked failure tests pass and a real installed Ollama model returns a schema-valid sample result. Document the tested model and hardware constraints.
+- Completed: 2026-11-28. Verified code and lockfile in [d9cb8cf](https://github.com/sinariazi/framepilot/commit/d9cb8cf0f1b50ee156e8b2994056f1949cb5a3ec).
+- Evidence: dependency/frozen install, format/lint/typecheck/build and 56 tests (20 provider tests) passed. Real Qwen3 4B smoke passed ScriptSchema, two English segments, one attempt, 6529 ms elapsed, 2315 ms model load, 302 prompt tokens, 113 output tokens, 35.54 tokens/s, no reasoning removal required. ollama ps empty after test. Apple Silicon 16 GiB Mac, native Ollama 0.40.18, model 2.5 GB. Post-test memory free percentage 52%, swap used 3006.88 MiB. This is one short test, not a sustained workload benchmark.
+- Limitations: complex multi-scene generation and semantic repair are FP-005; scheduler resource enforcement remains future work.
 
 ### Completion record template
 

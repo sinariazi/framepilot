@@ -10,7 +10,8 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "smoke": "tsx src/smoke.ts"
+    "smoke": "tsx src/smoke.ts",
+    "draft:smoke": "tsx src/draft-smoke.ts"
   },
   "dependencies": {
     "@framepilot/runtime": "workspace:*",

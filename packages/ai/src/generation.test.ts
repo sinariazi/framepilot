@@ -1,0 +1,115 @@
+import { describe, expect, it, vi } from "vitest";
+import { CreativeBriefSchema, ScriptSchema, StoryboardSchema } from "@framepilot/schemas";
+import { OllamaProvider, generateDraft, generateScript, generateStoryboard, allocateDurations, segmentCount } from "./index.ts";
+
+const brief = CreativeBriefSchema.parse({
+  schemaVersion: 1, topic: "Small daily habits", audience: "Adults", tone: "educational", language: "en",
+  targetDurationSec: 30, format: { width: 1920, height: 1080, fps: 30 }, themeId: "minimal-ink",
+});
+const script = ScriptSchema.parse({
+  schemaVersion: 1, title: "Small Habits", language: "en", segments: [
+    { id: "intro", heading: "Start small", narration: "Small actions are easy to repeat, and repetition helps a new habit become a familiar part of your day." },
+    { id: "example", heading: "Try reading", narration: "Read a few pages each evening instead of waiting for a free afternoon to finish an entire book." },
+    { id: "ending", heading: "Keep going", narration: "Choose an achievable action, connect it to a routine, and let consistent practice gradually build your confidence." },
+  ],
+});
+const plan = { scenes: [
+  { id: "intro", type: "typography", props: { headline: "Start small", animation: "fade-up" } },
+  { id: "example", type: "stick-figure", props: { character: "person", pose: "sitting", emotion: "neutral", animation: "idle" } },
+  { id: "ending", type: "diagram", props: { title: "Build a habit", layout: "horizontal", nodes: [{ id: "a", label: "Action" }, { id: "b", label: "Routine" }], edges: [{ from: "a", to: "b" }], animation: "flow" } },
+]};
+const reply = (data: unknown) => new Response(JSON.stringify({ model: "qwen3:4b", done: true, done_reason: "stop", message: { role: "assistant", content: JSON.stringify(data) } }));
+function setup(...responses: Response[]) {
+  const fetchMock = vi.fn<typeof fetch>();
+  responses.forEach((response) => fetchMock.mockResolvedValueOnce(response));
+  return { provider: new OllamaProvider({ baseUrl: "http://localhost:11434", model: "qwen3:4b", fetchImpl: fetchMock }), fetchMock };
+}
+const bodyAt = (mock: ReturnType<typeof setup>["fetchMock"], index: number) => JSON.parse(String(mock.mock.calls[index]?.[1]?.body));
+
+describe("creative generation", () => {
+  it("creates an editorial draft with validated narration and visuals", async () => {
+    const { provider, fetchMock } = setup(reply(script), reply(plan));
+    const onStage = vi.fn();
+    const draft = await generateDraft(provider, brief, { onStage });
+    expect(draft.status).toBe("review");
+    expect(StoryboardSchema.safeParse(draft.storyboard).success).toBe(true);
+    expect(draft.storyboard.scenes.map((scene) => scene.narration)).toEqual(script.segments.map((segment) => segment.narration));
+    expect(draft.storyboard.scenes.map((scene) => scene.id)).toEqual(script.segments.map((segment) => segment.id));
+    expect(draft.storyboard.format).toEqual(brief.format);
+    expect(draft.storyboard.themeId).toBe(brief.themeId);
+    expect(draft.storyboard.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0)).toBeCloseTo(30);
+    expect(onStage.mock.calls).toEqual([["script"], ["storyboard"]]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(bodyAt(fetchMock, 0).keep_alive).toBe(0);
+    expect(bodyAt(fetchMock, 1).format).toBeDefined();
+  });
+  it("uses versioned prompts containing the brief and script", async () => {
+    const { provider, fetchMock } = setup(reply(script), reply(plan));
+    await generateDraft(provider, brief);
+    expect(bodyAt(fetchMock, 0).messages[1].content).toContain(brief.topic);
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain(script.segments[1]!.narration);
+    expect(bodyAt(fetchMock, 0).messages[1].content).toContain("Prompt version: 1.0.0");
+  });
+  it("repairs an invalid script once with semantic feedback", async () => {
+    const { provider, fetchMock } = setup(reply({ ...script, language: "de" }), reply(script));
+    expect((await generateScript(provider, brief)).attempts).toBe(2);
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Script language must match");
+  });
+  it("rejects a persistently too-short script after two attempts", async () => {
+    const invalid = { ...script, segments: script.segments.map((segment) => ({ ...segment, narration: "Short." })) };
+    const { provider, fetchMock } = setup(reply(invalid), reply(invalid));
+    await expect(generateScript(provider, brief)).rejects.toMatchObject({ stage: "script", attempts: 2, code: "SCHEMA_INVALID" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("repairs reordered scene IDs without regenerating narration", async () => {
+    const { provider, fetchMock } = setup(reply(script), reply({ scenes: [...plan.scenes].reverse() }), reply(plan));
+    const draft = await generateDraft(provider, brief);
+    expect(draft.generation.script.attempts).toBe(1);
+    expect(draft.generation.storyboard.attempts).toBe(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+  it("rejects unsupported scene types after the repair limit", async () => {
+    const invalid = { scenes: plan.scenes.map((scene) => ({ ...scene, type: "custom-jsx" })) };
+    const { provider, fetchMock } = setup(reply(invalid), reply(invalid));
+    await expect(generateStoryboard(provider, brief, script)).rejects.toMatchObject({ stage: "storyboard", attempts: 2, code: "SCHEMA_INVALID" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("rejects a semantic diagram error and repairs it", async () => {
+    const broken = { scenes: plan.scenes.map((scene) => scene.type === "diagram" ? { ...scene, props: { ...scene.props, edges: [{ from: "a", to: "missing" }] } } : scene) };
+    const { provider, fetchMock } = setup(reply(broken), reply(plan));
+    expect((await generateStoryboard(provider, brief, script)).attempts).toBe(2);
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("invalid scene properties");
+  });
+  it("rejects invalid brief and unsupported long generation before inference", async () => {
+    const { provider, fetchMock } = setup();
+    await expect(generateDraft(provider, { ...brief, topic: " " })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(generateDraft(provider, { ...brief, targetDurationSec: 121 })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("does not retry service errors", async () => {
+    const { provider, fetchMock } = setup(new Response("error", { status: 503 }));
+    await expect(generateDraft(provider, brief)).rejects.toMatchObject({ stage: "script", attempts: 1, code: "HTTP_ERROR" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("honors cancellation before starting inference", async () => {
+    const { provider, fetchMock } = setup();
+    const controller = new AbortController();
+    controller.abort();
+    await expect(generateDraft(provider, brief, { signal: controller.signal })).rejects.toMatchObject({ code: "ABORTED", attempts: 0 });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it("allocates the target duration with a positive minimum per scene", () => {
+    const durations = allocateDurations(script, brief);
+    expect(durations.every((duration) => duration >= 1)).toBe(true);
+    expect(durations.reduce((sum, duration) => sum + duration, 0)).toBeCloseTo(30);
+    expect(segmentCount(5)).toBe(2);
+    expect(segmentCount(120)).toBe(8);
+  });
+  it("allows visual regeneration from an independently reviewed script", async () => {
+    const edited = { ...script, segments: script.segments.map((segment, index) => index === 0 ? { ...segment, narration: segment.narration + " Start today." } : segment) };
+    const { provider, fetchMock } = setup(reply(plan));
+    const result = await generateStoryboard(provider, brief, edited);
+    expect(result.data.scenes[0]?.narration).toBe(edited.segments[0]?.narration);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
