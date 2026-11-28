@@ -7,13 +7,16 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "api:verify": "tsx scripts/api-smoke.ts"
   },
   "dependencies": {
     "next": "^16.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "@framepilot/runtime": "workspace:*"
+    "@framepilot/runtime": "workspace:*",
+    "@framepilot/schemas": "workspace:*",
+    "@framepilot/storage": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -21,6 +24,7 @@
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.0.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "tsx": "^4.19.0"
   }
 }

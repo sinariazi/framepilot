@@ -237,7 +237,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - **M3 gate:** Durable local project and export workflow demonstrated, including restart and recovery.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: repository inspection; existing Next.js Studio has only the health route. Plan versioned loopback-local HTTP endpoints backed by existing workflow, revision, queue and storage services, with shared typed contracts and safe response/error mapping. No application API implementation yet.
+- Current progress: slice 1 implements versioned local project creation/list/detail and workflow revision detail, strict shared schemas, bounded cursor pagination, JSON body cap, host/origin checks, sanitized errors and lazy pool. Dedicated real test-database smoke added; local execution and HTTP wiring verification pending. See docs/local-api.md.
 - Remaining verification: implement endpoints and workspace-safe asset reads; exercise real test-database lifecycle, invalid requests, missing resources and illegal transitions; run workspace checks and M3 gate.
 
 
