@@ -15,7 +15,9 @@ export interface HandlerContext {
   signal: AbortSignal;
   progress: (value: number) => Promise<void>;
 }
-export type JobHandler = (context: HandlerContext) => Promise<void | QueueCompletion>;
+export type JobHandler = (
+  context: HandlerContext,
+) => Promise<void | QueueCompletion>;
 export type Handlers = Partial<Record<JobKind, JobHandler>>;
 export class PermanentJobError extends Error {}
 export interface WorkerOptions {
@@ -108,20 +110,37 @@ export async function runWorker(
     }
     if (!lost) {
       try {
-        if (options.signal.aborted) await queue.fail(lease,"INTERRUPTED",true);
+        if (options.signal.aborted)
+          await queue.fail(lease, "INTERRUPTED", true);
         else if (failed) {
-          const permanent=failure instanceof PermanentJobError || failure instanceof WorkflowError;
-          if(!(failure instanceof LeaseLostError)) await queue.fail(lease,permanent?"PERMANENT_FAILURE":"HANDLER_FAILED",!permanent);
+          const permanent =
+            failure instanceof PermanentJobError ||
+            failure instanceof WorkflowError;
+          if (!(failure instanceof LeaseLostError))
+            await queue.fail(
+              lease,
+              permanent ? "PERMANENT_FAILURE" : "HANDLER_FAILED",
+              !permanent,
+            );
         } else {
-          try { await queue.complete(lease,publication || undefined); }
-          catch(error) {
-            if(!(error instanceof LeaseLostError)) {
-              const permanent=error instanceof WorkflowError || error instanceof PermanentJobError;
-              await queue.fail(lease,permanent?"PERMANENT_FAILURE":"HANDLER_FAILED",!permanent);
+          try {
+            await queue.complete(lease, publication || undefined);
+          } catch (error) {
+            if (!(error instanceof LeaseLostError)) {
+              const permanent =
+                error instanceof WorkflowError ||
+                error instanceof PermanentJobError;
+              await queue.fail(
+                lease,
+                permanent ? "PERMANENT_FAILURE" : "HANDLER_FAILED",
+                !permanent,
+              );
             }
           }
         }
-      } catch(error) { if(!(error instanceof LeaseLostError)) throw error; }
+      } catch (error) {
+        if (!(error instanceof LeaseLostError)) throw error;
+      }
     }
     if (options.once) return;
   }

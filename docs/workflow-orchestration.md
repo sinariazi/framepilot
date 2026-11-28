@@ -23,6 +23,7 @@ pnpm --filter @framepilot/worker dev --test-workflow-fail-render <project-id>
 ```
 
 In the original terminal:
+
 ```bash
 pnpm --filter @framepilot/worker workflow --test submit <revision-id> generate-storyboard
 pnpm --filter @framepilot/worker workflow --test summary <revision-id>

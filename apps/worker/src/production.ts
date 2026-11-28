@@ -1,102 +1,294 @@
-import {randomUUID,createHash} from "node:crypto";
-import {execFile} from "node:child_process";
-import {promisify,isDeepStrictEqual} from "node:util";
-import {mkdir,writeFile,readFile,lstat,cp,rm,rename} from "node:fs/promises";
-import {resolve} from "node:path";
-import {AiError,DraftGenerationError,OllamaProvider,generateDraft} from "@framepilot/ai";
-import {KokoroSpeechProvider,WhisperCaptionProvider,LocalAssetStore,synthesizeScene,loadCaptionSource,generateCaptionRecord,validateCaptionRecord,inspectPcmWav,SpeechError,CaptionError} from "@framepilot/media";
-import {compileAudioTimeline,TimelineError,type VerifiedSceneAudio} from "@framepilot/timeline";
-import {COMPONENT_VERSION,validateNarratedManifest} from "@framepilot/video/contracts";
-import {findWorkspaceRoot,loadRuntimeConfig} from "@framepilot/runtime";
-import {VideoManifestSchema} from "@framepilot/schemas";
-import {WorkflowService,WorkflowError,manifestHash} from "@framepilot/storage";
-import {PermanentJobError,type Handlers} from "./worker.ts";
+import { randomUUID, createHash } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify, isDeepStrictEqual } from "node:util";
+import {
+  mkdir,
+  writeFile,
+  readFile,
+  lstat,
+  cp,
+  rm,
+  rename,
+} from "node:fs/promises";
+import { resolve } from "node:path";
+import {
+  AiError,
+  DraftGenerationError,
+  OllamaProvider,
+  generateDraft,
+} from "@framepilot/ai";
+import {
+  KokoroSpeechProvider,
+  WhisperCaptionProvider,
+  LocalAssetStore,
+  synthesizeScene,
+  loadCaptionSource,
+  generateCaptionRecord,
+  validateCaptionRecord,
+  inspectPcmWav,
+  SpeechError,
+  CaptionError,
+} from "@framepilot/media";
+import {
+  compileAudioTimeline,
+  TimelineError,
+  type VerifiedSceneAudio,
+} from "@framepilot/timeline";
+import {
+  COMPONENT_VERSION,
+  validateNarratedManifest,
+} from "@framepilot/video/contracts";
+import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+import { VideoManifestSchema } from "@framepilot/schemas";
+import {
+  WorkflowService,
+  WorkflowError,
+  manifestHash,
+} from "@framepilot/storage";
+import { PermanentJobError, type Handlers } from "./worker.ts";
 
-const exec=promisify(execFile);
-const hash=(text:string)=>createHash("sha256").update(text).digest("hex");
-function classify(error:unknown):never{
-  if(error instanceof WorkflowError||error instanceof TimelineError||((error instanceof AiError||error instanceof DraftGenerationError)&&error.code==="INVALID_REQUEST")||(error instanceof SpeechError&&error.code==="INVALID_REQUEST")||(error instanceof CaptionError&&["INVALID_INPUT","STALE"].includes(error.code)))throw new PermanentJobError("Invalid workflow input or checkpoint.");
+const exec = promisify(execFile);
+const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+function classify(error: unknown): never {
+  if (
+    error instanceof WorkflowError ||
+    error instanceof TimelineError ||
+    ((error instanceof AiError || error instanceof DraftGenerationError) &&
+      error.code === "INVALID_REQUEST") ||
+    (error instanceof SpeechError && error.code === "INVALID_REQUEST") ||
+    (error instanceof CaptionError &&
+      ["INVALID_INPUT", "STALE"].includes(error.code))
+  )
+    throw new PermanentJobError("Invalid workflow input or checkpoint.");
   throw error;
 }
-export function productionHandlers(service:WorkflowService):Handlers{
+export function productionHandlers(service: WorkflowService): Handlers {
   return {
-    "generate-storyboard":async({job,signal,progress})=>{
-      try{
-        const {state}=await service.context(job);
-        if(job.input.kind!=="generate-storyboard"||state.revision.status!=="draft"||state.revision.storyboard||!isDeepStrictEqual(job.input.brief,state.revision.brief))throw new WorkflowError("Draft differs from generation input.");
-        const config=loadRuntimeConfig();
+    "generate-storyboard": async ({ job, signal, progress }) => {
+      try {
+        const { state } = await service.context(job);
+        if (
+          job.input.kind !== "generate-storyboard" ||
+          state.revision.status !== "draft" ||
+          state.revision.storyboard ||
+          !isDeepStrictEqual(job.input.brief, state.revision.brief)
+        )
+          throw new WorkflowError("Draft differs from generation input.");
+        const config = loadRuntimeConfig();
         await progress(5);
-        const provider=new OllamaProvider({baseUrl:config.ollamaBaseUrl,model:config.ollamaModel,timeoutMs:config.inferenceTimeoutMs,discoveryTimeoutMs:config.diagnosticTimeoutMs});
-        const draft=await generateDraft(provider,job.input.brief,{model:config.ollamaModel,signal});
+        const provider = new OllamaProvider({
+          baseUrl: config.ollamaBaseUrl,
+          model: config.ollamaModel,
+          timeoutMs: config.inferenceTimeoutMs,
+          discoveryTimeoutMs: config.diagnosticTimeoutMs,
+        });
+        const draft = await generateDraft(provider, job.input.brief, {
+          model: config.ollamaModel,
+          signal,
+        });
         await progress(90);
-        return service.generationCompletion(job,draft.storyboard,{model:draft.generation.storyboard.model,promptVersion:draft.promptVersion},draft);
-      }catch(error){classify(error);}
+        return service.generationCompletion(
+          job,
+          draft.storyboard,
+          {
+            model: draft.generation.storyboard.model,
+            promptVersion: draft.promptVersion,
+          },
+          draft,
+        );
+      } catch (error) {
+        classify(error);
+      }
     },
-    "prepare-media":async({job,signal,progress})=>{
-      try{
-        const {state,theme}=await service.context(job);
-        const board=state.revision.storyboard,brief=state.revision.brief;
-        if(state.revision.status!=="approved"||!board||board.scenes.some(scene=>!scene.narration.trim()))throw new WorkflowError("Approved narrated storyboard required.");
-        const root=findWorkspaceRoot(),config=loadRuntimeConfig(),modelDir=resolve(root,"models","kokoro");
-        const store=await LocalAssetStore.create(config.dataDir);
-        const speechProvider=new KokoroSpeechProvider({pythonPath:resolve(modelDir,".venv","bin","python"),scriptPath:resolve(root,"packages","media","python","kokoro_synthesize.py"),modelPath:resolve(modelDir,"kokoro-v1.0.onnx"),voicesPath:resolve(modelDir,"voices-v1.0.bin")});
-        const captionProvider=new WhisperCaptionProvider({whisperPath:process.env.WHISPER_PATH??"whisper-cli",ffmpegPath:config.ffmpegPath,modelPath:resolve(root,"models","whisper","ggml-base.en.bin")});
-        const sources:VerifiedSceneAudio[]=[];
-        for(const [i,scene] of board.scenes.entries()){
+    "prepare-media": async ({ job, signal, progress }) => {
+      try {
+        const { state, theme } = await service.context(job);
+        const board = state.revision.storyboard,
+          brief = state.revision.brief;
+        if (
+          state.revision.status !== "approved" ||
+          !board ||
+          board.scenes.some((scene) => !scene.narration.trim())
+        )
+          throw new WorkflowError("Approved narrated storyboard required.");
+        const root = findWorkspaceRoot(),
+          config = loadRuntimeConfig(),
+          modelDir = resolve(root, "models", "kokoro");
+        const store = await LocalAssetStore.create(config.dataDir);
+        const speechProvider = new KokoroSpeechProvider({
+          pythonPath: resolve(modelDir, ".venv", "bin", "python"),
+          scriptPath: resolve(
+            root,
+            "packages",
+            "media",
+            "python",
+            "kokoro_synthesize.py",
+          ),
+          modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
+          voicesPath: resolve(modelDir, "voices-v1.0.bin"),
+        });
+        const captionProvider = new WhisperCaptionProvider({
+          whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
+          ffmpegPath: config.ffmpegPath,
+          modelPath: resolve(root, "models", "whisper", "ggml-base.en.bin"),
+        });
+        const sources: VerifiedSceneAudio[] = [];
+        for (const [i, scene] of board.scenes.entries()) {
           signal.throwIfAborted();
-          const previous=await service.mediaRecord(state.revision.id,scene.id);
-          let speech=previous?.speech;
-          if(!speech){
-            speech=await synthesizeScene(speechProvider,store,scene,{language:brief.language,voiceId:"af_sarah",speed:1,signal});
-            const source=await loadCaptionSource(scene,speech,brief.language,store);
-            await service.checkpoint(job,scene.id,speech,null,source.asset);
+          const previous = await service.mediaRecord(
+            state.revision.id,
+            scene.id,
+          );
+          let speech = previous?.speech;
+          if (!speech) {
+            speech = await synthesizeScene(speechProvider, store, scene, {
+              language: brief.language,
+              voiceId: "af_sarah",
+              speed: 1,
+              signal,
+            });
+            const source = await loadCaptionSource(
+              scene,
+              speech,
+              brief.language,
+              store,
+            );
+            await service.checkpoint(job, scene.id, speech, null, source.asset);
           }
-          const source=await loadCaptionSource(scene,speech,brief.language,store);
-          const loaded=await store.read(source.asset.id),pcm=inspectPcmWav(loaded.bytes);
-          if(pcm.sampleRate!==24000||pcm.peak===0||pcm.durationMs!==source.asset.durationMs)throw new WorkflowError("Invalid saved narration.");
-          let captions=previous?.captions;
-          if(!captions){
-            captions=await generateCaptionRecord(captionProvider,store,source,signal);
-            await service.checkpoint(job,scene.id,speech,captions,source.asset);
+          const source = await loadCaptionSource(
+            scene,
+            speech,
+            brief.language,
+            store,
+          );
+          const loaded = await store.read(source.asset.id),
+            pcm = inspectPcmWav(loaded.bytes);
+          if (
+            pcm.sampleRate !== 24000 ||
+            pcm.peak === 0 ||
+            pcm.durationMs !== source.asset.durationMs
+          )
+            throw new WorkflowError("Invalid saved narration.");
+          let captions = previous?.captions;
+          if (!captions) {
+            captions = await generateCaptionRecord(
+              captionProvider,
+              store,
+              source,
+              signal,
+            );
+            await service.checkpoint(
+              job,
+              scene.id,
+              speech,
+              captions,
+              source.asset,
+            );
           }
-          const validated=validateCaptionRecord(captions,source);
-          sources.push({sceneId:scene.id,asset:source.asset,captions:validated.cues,pauseAfterMs:i===board.scenes.length-1?0:250});
-          await progress(Math.floor((i+1)*90/board.scenes.length));
+          const validated = validateCaptionRecord(captions, source);
+          sources.push({
+            sceneId: scene.id,
+            asset: source.asset,
+            captions: validated.cues,
+            pauseAfterMs: i === board.scenes.length - 1 ? 0 : 250,
+          });
+          await progress(Math.floor(((i + 1) * 90) / board.scenes.length));
         }
-        const manifest=validateNarratedManifest(compileAudioTimeline(board,theme,sources,{manifestId:randomUUID(),projectId:job.input.projectId,revisionId:job.input.revisionId,componentVersion:COMPONENT_VERSION,seed:42}),"burned-in");
-        return service.mediaCompletion(job,manifest);
-      }catch(error){classify(error);}
+        const manifest = validateNarratedManifest(
+          compileAudioTimeline(board, theme, sources, {
+            manifestId: randomUUID(),
+            projectId: job.input.projectId,
+            revisionId: job.input.revisionId,
+            componentVersion: COMPONENT_VERSION,
+            seed: 42,
+          }),
+          "burned-in",
+        );
+        return service.mediaCompletion(job, manifest);
+      } catch (error) {
+        classify(error);
+      }
     },
-    render:async({job,signal,progress})=>{
-      try{
+    render: async ({ job, signal, progress }) => {
+      try {
         await service.context(job);
-        const snapshot=await service.lifecycle.manifestForJob(job.id);
-        const manifest=validateNarratedManifest(snapshot.manifest,"burned-in");
-        const root=findWorkspaceRoot(),config=loadRuntimeConfig(),attempt=randomUUID(),exportId=randomUUID();
-        const directory=resolve(root,"data","cli",attempt);
-        const input=JSON.stringify(manifest,null,2)+"\n",fileHash=hash(input);
-        await mkdir(resolve(directory,"audio-manifests"),{recursive:true,mode:0o700});
-        await writeFile(resolve(directory,"audio-manifests",fileHash+".json"),input,{flag:"wx",mode:0o600});
+        const snapshot = await service.lifecycle.manifestForJob(job.id);
+        const manifest = validateNarratedManifest(
+          snapshot.manifest,
+          "burned-in",
+        );
+        const root = findWorkspaceRoot(),
+          config = loadRuntimeConfig(),
+          attempt = randomUUID(),
+          exportId = randomUUID();
+        const directory = resolve(root, "data", "cli", attempt);
+        const input = JSON.stringify(manifest, null, 2) + "\n",
+          fileHash = hash(input);
+        await mkdir(resolve(directory, "audio-manifests"), {
+          recursive: true,
+          mode: 0o700,
+        });
+        await writeFile(
+          resolve(directory, "audio-manifests", fileHash + ".json"),
+          input,
+          { flag: "wx", mode: 0o600 },
+        );
         await progress(5);
         // Separate process keeps queue heartbeats responsive during synchronous renderer work.
-        await exec(process.execPath,["--import","tsx",resolve(root,"apps","cli","src","render-worker.ts"),attempt,fileHash,manifest.id,manifest.projectId,manifest.revisionId],{cwd:resolve(root,"apps","worker"),signal,timeout:1100000,maxBuffer:8*1024*1024});
+        await exec(
+          process.execPath,
+          [
+            "--import",
+            "tsx",
+            resolve(root, "apps", "cli", "src", "render-worker.ts"),
+            attempt,
+            fileHash,
+            manifest.id,
+            manifest.projectId,
+            manifest.revisionId,
+          ],
+          {
+            cwd: resolve(root, "apps", "worker"),
+            signal,
+            timeout: 1100000,
+            maxBuffer: 8 * 1024 * 1024,
+          },
+        );
         signal.throwIfAborted();
-        const output=resolve(directory,"narrated-exports",fileHash+"-burned-in");
-        const stored=VideoManifestSchema.parse(JSON.parse(await readFile(resolve(output,"manifest.json"),"utf8")));
-        if(manifestHash(stored)!==snapshot.sha256)throw new WorkflowError("Rendered snapshot differs.");
-        const video=await lstat(resolve(output,"video.mp4"));
-        if(!video.isFile()||video.isSymbolicLink()||video.size===0)throw new WorkflowError("Invalid output file.");
-        const exportsDir=resolve(config.dataDir,"exports"),target=resolve(exportsDir,exportId),pending=resolve(exportsDir,".pending-"+exportId);
-        await mkdir(exportsDir,{recursive:true,mode:0o700});
-        try{
-          await cp(output,pending,{recursive:true,errorOnExist:true,force:false});
+        const output = resolve(
+          directory,
+          "narrated-exports",
+          fileHash + "-burned-in",
+        );
+        const stored = VideoManifestSchema.parse(
+          JSON.parse(await readFile(resolve(output, "manifest.json"), "utf8")),
+        );
+        if (manifestHash(stored) !== snapshot.sha256)
+          throw new WorkflowError("Rendered snapshot differs.");
+        const video = await lstat(resolve(output, "video.mp4"));
+        if (!video.isFile() || video.isSymbolicLink() || video.size === 0)
+          throw new WorkflowError("Invalid output file.");
+        const exportsDir = resolve(config.dataDir, "exports"),
+          target = resolve(exportsDir, exportId),
+          pending = resolve(exportsDir, ".pending-" + exportId);
+        await mkdir(exportsDir, { recursive: true, mode: 0o700 });
+        try {
+          await cp(output, pending, {
+            recursive: true,
+            errorOnExist: true,
+            force: false,
+          });
           signal.throwIfAborted();
-          await rename(pending,target);
-        }finally{await rm(pending,{recursive:true,force:true});}
+          await rename(pending, target);
+        } finally {
+          await rm(pending, { recursive: true, force: true });
+        }
         await progress(95);
-        await rm(directory,{recursive:true,force:true});
-        return service.renderCompletion(job,manifest,exportId);
-      }catch(error){classify(error);}
+        await rm(directory, { recursive: true, force: true });
+        return service.renderCompletion(job, manifest, exportId);
+      } catch (error) {
+        classify(error);
+      }
     },
   };
 }

@@ -8,17 +8,18 @@ import {
   WorkflowService,
 } from "@framepilot/storage";
 import { runWorker, PermanentJobError, type JobHandler } from "./worker.ts";
-import {productionHandlers} from "./production.ts";
+import { productionHandlers } from "./production.ts";
 
 async function main() {
   const [mode, projectId, ...extra] = process.argv.slice(2);
-  const smoke=mode==="--test-smoke";
-  const failRender=mode==="--test-workflow-fail-render";
-  const test=mode==="--test-workflow"||failRender;
-  if(extra.length||((smoke||test)?!projectId:mode!==undefined))throw new Error("Invalid worker arguments.");
+  const smoke = mode === "--test-smoke";
+  const failRender = mode === "--test-workflow-fail-render";
+  const test = mode === "--test-workflow" || failRender;
+  if (extra.length || (smoke || test ? !projectId : mode !== undefined))
+    throw new Error("Invalid worker arguments.");
   const url = loadRuntimeConfig().databaseUrl;
   if (!url) throw new Error("DATABASE_URL missing.");
-  const pool = createPool(smoke||test?testDatabaseUrl(url):url);
+  const pool = createPool(smoke || test ? testDatabaseUrl(url) : url);
   const shutdown = new AbortController();
   const stop = () => shutdown.abort();
   process.once("SIGINT", stop);
@@ -27,14 +28,22 @@ async function main() {
     const db = await pool.query<{ name: string }>(
       "SELECT current_database() AS name",
     );
-    if ((smoke||test)&&db.rows[0]?.name !== "framepilot_test")
+    if ((smoke || test) && db.rows[0]?.name !== "framepilot_test")
       throw new Error("Test worker requires framepilot_test.");
-    if(!smoke){
-      const service=new WorkflowService(pool);
-      const handlers=productionHandlers(service);
-      if(failRender)handlers.render=async()=>{throw new PermanentJobError("Intentional test render failure.");};
+    if (!smoke) {
+      const service = new WorkflowService(pool);
+      const handlers = productionHandlers(service);
+      if (failRender)
+        handlers.render = async () => {
+          throw new PermanentJobError("Intentional test render failure.");
+        };
       console.log("Workflow worker ready.");
-      await runWorker(service.queue,handlers,{workerId:randomUUID(),projectId:test?projectId:undefined,workflowOnly:true,signal:shutdown.signal});
+      await runWorker(service.queue, handlers, {
+        workerId: randomUUID(),
+        projectId: test ? projectId : undefined,
+        workflowOnly: true,
+        signal: shutdown.signal,
+      });
       return;
     }
     const handler: JobHandler = async ({ job, signal, progress }) => {

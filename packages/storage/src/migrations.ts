@@ -16,7 +16,10 @@ const migrations = [
     version: 3,
     file: new URL("../migrations/003_durable_queue.sql", import.meta.url),
   },
-  { version: 4, file: new URL("../migrations/004_workflow.sql", import.meta.url) },
+  {
+    version: 4,
+    file: new URL("../migrations/004_workflow.sql", import.meta.url),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(

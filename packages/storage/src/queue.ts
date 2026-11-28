@@ -48,7 +48,10 @@ export type QueueJob = {
   createdAt: string;
   updatedAt: string;
 };
-export type QueueCompletion = (client: PoolClient, job: QueueJob) => Promise<void>;
+export type QueueCompletion = (
+  client: PoolClient,
+  job: QueueJob,
+) => Promise<void>;
 export type Lease = { id: string; token: string };
 export interface ClaimOptions {
   workflowOnly?: boolean;
@@ -212,21 +215,30 @@ export class DurableJobQueue {
     return owned(r.rows[0]);
   }
   async complete(lease: Lease, publish?: QueueCompletion) {
-    return transaction(this.pool, async client => {
+    return transaction(this.pool, async (client) => {
       const r = await client.query<Row>(
         "UPDATE jobs SET status='completed',progress=100,finished_at=clock_timestamp(),error_code=NULL," +
-          clearLease + ",updated_at=clock_timestamp() WHERE " + validLease + " RETURNING *",
+          clearLease +
+          ",updated_at=clock_timestamp() WHERE " +
+          validLease +
+          " RETURNING *",
         leaseValues(lease).slice(),
       );
-      const job=owned(r.rows[0]);
-      if(publish) await publish(client,job);
+      const job = owned(r.rows[0]);
+      if (publish) await publish(client, job);
       return job;
     });
   }
-  async withLease<T>(lease:Lease, write:(client:PoolClient)=>Promise<T>):Promise<T>{
-    return transaction(this.pool,async client=>{
-      const row=await client.query("SELECT id FROM jobs WHERE "+validLease+" FOR UPDATE",leaseValues(lease).slice());
-      if(row.rowCount!==1)throw new LeaseLostError();
+  async withLease<T>(
+    lease: Lease,
+    write: (client: PoolClient) => Promise<T>,
+  ): Promise<T> {
+    return transaction(this.pool, async (client) => {
+      const row = await client.query(
+        "SELECT id FROM jobs WHERE " + validLease + " FOR UPDATE",
+        leaseValues(lease).slice(),
+      );
+      if (row.rowCount !== 1) throw new LeaseLostError();
       return write(client);
     });
   }
