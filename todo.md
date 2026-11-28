@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M3 — Persistence and reliable orchestration
-- **Next task:** FP-020 — Artifact caching and invalidation (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching in progress (FP-020).
+- **Next task:** FP-021 — Harden rendering jobs and cancellation (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -82,11 +82,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-021 — Harden rendering jobs and cancellation
-- Depends on: FP-018, FP-019.
-- Render an exact frozen revision; coordinate model release before heavy rendering when appropriate; enforce resource limits, bounded retries, process timeouts and cancellation. Clean up partial artifacts and verify successful output before completion.
-- Persist structured logs, job timings, output metadata and errors. Redact sensitive configuration.
-- Acceptance: simulated failures, worker restart and cancellation leave consistent state; real export produces a valid file and cancelled jobs never become completed.
 
 #### [ ] FP-022 — Implement the local application API
 - Depends on: FP-017, FP-019, FP-021.
@@ -240,15 +235,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-020 — Add artifact caching and invalidation
-- Depends on: FP-010, FP-017, FP-019.
-- Hash normalized inputs, relevant provider/model versions, configuration and component versions. Verify cache files and rebuild missing or corrupt artifacts.
-- Implement dependency-aware invalidation: narration edits invalidate that scene's audio/captions and affected timeline/export; unrelated media remain reusable.
-- Acceptance: edit one scene and prove that unaffected assets are reused; changed input never produces a stale export.
+#### [ ] FP-021 — Harden rendering jobs and cancellation
+- Depends on: FP-018, FP-019.
+- Render an exact frozen revision; coordinate model release before heavy rendering when appropriate; enforce resource limits, bounded retries, process timeouts and cancellation. Clean up partial artifacts and verify successful output before completion.
+- Persist structured logs, job timings, output metadata and errors. Redact sensitive configuration.
+- Acceptance: simulated failures, worker restart and cancellation leave consistent state; real export produces a valid file and cancelled jobs never become completed.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: additive migration 005, revision forks, project-scoped speech/caption cache keys with provider/model fingerprints and checksum validation, worker cache lookup/rebuild and tests.
-- Remaining verification: workspace checks, test migration, real cache warm-up and single-scene edit/reuse, corrupt/missing cache recovery, fresh render and immutable historical export, regression checks, application migration and clean push.
+- Current progress: scope selected; existing lease fencing, queued cancellation, bounded retries and isolated verified renders form the baseline. Implementation not yet started.
+- Remaining verification: inspect worker/queue/render paths, implement running cancellation and safe process/artifact cleanup, durable sanitized job diagnostics, and prove simulated failures, restart, cancellation and real export on the local machine.
 
 
 When starting a task, move its full entry here and add:
@@ -469,6 +464,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Evidence: frozen install, format/lint/typecheck/build, 213 tests in 22 files. Test migration [4] repeat []; illegal transitions, duplicate submission, atomic publication rollback, stage retry verified. Real workflow project b8bb72c0-de83-4d74-a8d3-3b4b459f265c revision 4530d5a1-6702-4573-a3d6-f98743dda56c: Ollama qwen3:4b generation attempt 1, edited version 3, approved version 4, real Kokoro/Whisper media attempt 1, three scenes/nine cues, frozen manifest e1dd53dc-f1cc-4856-9cca-0d8e2f7180bd SHA-256 6c13a8705a5d5cf75ca29e59d7d073eff432f33aadb2e7c2c051f10acd984548. Deliberate permanent render failure ab9ca0a6-8bf1-4bb5-ba58-5f8b84d5f9f5; retry 1a1420a1-c5ca-4cff-b9cb-1d57ec5c463a completed attempt 1 with unchanged generation/media job IDs, same manifest and 3 prepared scenes. Export ac465b7d-dcf7-431b-9535-72f9e991ec82: 8 files, 1.6 MiB MP4, H.264 1920x1080 30 fps 773 frames 25.766667 s, AAC 48 kHz stereo 25.771 s, peak -6.3 dBFS, render 44439 ms. Maintainer confirmed all six playback criteria. All five regression/readback commands passed (db:check with project ID); main migration [4], repeat [], ten tables total; clean push.
 - Limits: human editorial corrections, duration targeting FP-047 and semantic quality FP-048; caption editing UI, active cancellation and orphan cleanup remain separate work.
 
+#### [x] FP-020 — Add artifact caching and invalidation
+- Depends on: FP-010, FP-017, FP-019.
+- Hash normalized inputs, relevant provider/model versions, configuration and component versions. Verify cache files and rebuild missing or corrupt artifacts.
+- Implement dependency-aware invalidation: narration edits invalidate that scene's audio/captions and affected timeline/export; unrelated media remain reusable.
+- Acceptance: edit one scene and prove that unaffected assets are reused; changed input never produces a stale export.
+- Completed: 2026-11-28. Verified source [6776e39](https://github.com/sinariazi/framepilot/commit/6776e39cf4118386767fbe33e249ac52e1588687).
+- Evidence: frozen install, formatting/lint/typecheck/build, 218 tests in 23 files. Test migration [5], repeat []; project b8bb72c0-de83-4d74-a8d3-3b4b459f265c, revisions 2–6: initial 6 misses; each subsequent prepare had 4 hits and 2 misses, including one narration edit, corrupt cache record checksum, temporarily missing WAV and temporarily modified WAV. Unaffected speech IDs and captions reused; new speech IDs for affected scene; invalid DB record repaired. Historical WAVs restored to exact original SHA-256. Edited revision d6603f71-6543-46f7-970d-2a6e034992ff, manifest 5cc4e225-63b0-45a1-92c1-70da703a2c5c SHA-256 d14f11641b739742d81b39ce64b22c0cf7e5b14fb33a6cacd0a153e139455ae5; fresh export 34db5470-22a2-4a71-9a38-a09b5a5bf972, 837 frames/27.9 s, H.264 1080p30 AAC 48 kHz stereo, decoded peak -6.3 dBFS, render 47537 ms, ten caption cues and all four playback criteria confirmed. All eight historical export file hashes unchanged. Workflow, queue, lifecycle and database regressions passed; persistence readback project 22155e9a-5434-4ab4-a2e3-53bfe932c2c4; application migration [5], repeat [], eleven tables, clean push.
+- Limits: cache scoped to project; fixed worker voice/speed; fingerprints do not cover every dynamically linked library; no cached final MP4 or LLM output. Retain referenced historical assets and exports; no automatic garbage collection yet. Missing historical bytes cannot be restored by allocating a new asset ID. Orphan cleanup and active cancellation remain FP-021.
+
 ### Completion record template
 
 Append to each moved task:
@@ -492,7 +496,7 @@ Resolve these during the associated implementation tasks; record the actual choi
 | Caption alignment backend | FP-013 |
 | PostgreSQL driver/ORM and migration mechanism | FP-016 |
 | Container base image and Chromium dependencies | FP-046 |
-| Asset retention and cache cleanup policy | FP-020 |
+| Asset retention and cache cleanup policy | FP-020: retain historical references; orphan cleanup FP-021 |
 | Supported OS and hardware baseline | FP-033 / FP-035 |
 
 ## Scope guardrails

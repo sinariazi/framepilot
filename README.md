@@ -553,7 +553,7 @@ See [durable queue](docs/durable-queue.md) for lease ownership, retries, worker 
 
 See [workflow orchestration](docs/workflow-orchestration.md) for the staged production workflow and local verification.
 
-### Artifact caching (FP-020 in progress)
+### Artifact caching (FP-020 verified)
 
 See [artifact caching](docs/artifact-caching.md) for cache keys, revision forks and selective invalidation.
 
