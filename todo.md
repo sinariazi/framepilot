@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M3 — Persistence and reliable orchestration
-- **Next task:** FP-016 — PostgreSQL persistence (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence foundation added; real database verification pending (FP-016).
+- **Next task:** FP-017 — Project revision lifecycle (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle implementation added; real verification pending (FP-017).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -78,11 +78,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 ### M3 — Persistence and reliable orchestration
 
 
-#### [ ] FP-017 — Implement project revision lifecycle
-- Depends on: FP-016, FP-014.
-- Support project creation, mutable drafts, immutable approved revisions and frozen manifests for rendering. Track model, prompt and component versions where available.
-- Edits create or update drafts without changing an in-flight approved revision.
-- Acceptance: editing a draft cannot alter the manifest used by a running or historical export.
 
 #### [ ] FP-018 — Build durable job queue and worker
 - Depends on: FP-016.
@@ -260,15 +255,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-016 — Implement PostgreSQL persistence
-- Depends on: FP-001, FP-003, FP-010, FP-045.
-- Choose a PostgreSQL driver/ORM and migration strategy (Prisma is a candidate). Use DATABASE_URL, connection pooling and a separate test database. Create repositories for projects, revisions, assets, jobs and exports.
-- Define foreign keys, transactional updates, timestamps and indexes. Keep media blobs on disk rather than in PostgreSQL.
-- Acceptance: migrations initialize a clean database; create/read/update and transactional failure tests pass; data persists across restarts.
+#### [ ] FP-017 — Implement project revision lifecycle
+- Depends on: FP-016, FP-014.
+- Support project creation, mutable drafts, immutable approved revisions and frozen manifests for rendering. Track model, prompt and component versions where available.
+- Edits create or update drafts without changing an in-flight approved revision.
+- Acceptance: editing a draft cannot alter the manifest used by a running or historical export.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: @framepilot/storage package, existing pg driver, versioned transactional SQL migrations with checksums and advisory lock, pooled connection, typed repositories for projects/revisions/assets/jobs/exports and isolated real database verification script.
-- Remaining verification: frozen install, full workspace checks, initialize separate framepilot_test database, execute real CRUD/rollback/constraint tests and repeat migration, restart database and verify persisted records; migrate local application DB; clean push.
+- Current progress: additive migration 002, one current draft, version-checked edits, immutable approved rows and frozen manifest snapshots, model/prompt provenance, render job and export binding, lifecycle service and isolated integration checks.
+- Remaining verification: all workspace checks, real migration 002 on framepilot_test, edit/approval/concurrency/immutability and historical-export checks, repeat persistence smoke, migrate application database, clean push.
 
 
 When starting a task, move its full entry here and add:
@@ -452,6 +447,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source [4c26df9](https://github.com/sinariazi/framepilot/commit/4c26df9764f311ac051c1a083dcdcbf9780b1187).
 - Evidence: all workspace checks, 199 tests/18 files passed; 26.533 s habits-demo smoke (796 frames, AAC, 45.637 s render) and six playback checks passed. Real Ollama generated m2-acceptance after one failed script attempt; original estimate 107 s and all typography required editorial revision to 148 whitespace-separated words, 3 typography/3 diagrams/2 stick figures. Real Kokoro af_sarah at speed 1, 8 WAVs, Whisper 22 cues, corrected 321 spelling. Audio-first manifest SHA-256 85aab550f483fc20cdd40421ba9f7809a70896fcb33a3086517fcaaf98c776ba, 1848 frames, 61.600 s at 30 fps with 250 ms pause targets. Remotion concurrency 1, 100729 ms elapsed, 3.6 MB; ffprobe one H.264 1920x1080 stream, one AAC 48000 Hz stereo stream, both start 0, audio/container 61.611 s; decoded peak -6.4 dBFS. User confirmed all six playback criteria, clean push. M2 gate passed without paid cloud AI API.
 - Limits: editorial intervention required (FP-047/048); global SRT/VTT emitted in burned-in mode, sidecar-only mode unit-tested but not separately rendered; original speech levels retained, no automatic normalization, simple caption layout. Runtime output not committed.
+
+#### [x] FP-016 — Implement PostgreSQL persistence
+- Depends on: FP-001, FP-003, FP-010, FP-045.
+- Choose a PostgreSQL driver/ORM and migration strategy (Prisma is a candidate). Use DATABASE_URL, connection pooling and a separate test database. Create repositories for projects, revisions, assets, jobs and exports.
+- Define foreign keys, transactional updates, timestamps and indexes. Keep media blobs on disk rather than in PostgreSQL.
+- Acceptance: migrations initialize a clean database; create/read/update and transactional failure tests pass; data persists across restarts.
+- Completed: 2026-11-28. Verified source [e7310e6](https://github.com/sinariazi/framepilot/commit/e7310e64677d8b8819f460536094c2449dfa6949).
+- Evidence: frozen install, formatting/lint/typecheck/build, 201 tests in 19 files passed. Real framepilot_test migration [1], repeat []; transactional create/read all five entities, draft and title updates, failed FK rollback, cross-project FK, duplicate revision and status conflict verified. Restarted PostgreSQL, db:check returned persisted for project fa4410f8-d38c-4a89-94c0-a377cc67cc68 and revision edf14756-f719-45a7-b755-c3ad0a88a26d (project, revision, job and export re-read). Main database migrated [1], repeat [], six expected tables listed. Clean push.
+- Limits: test asset/export metadata synthetic; not a rendered file or worker integration. Separate post-restart asset read not performed. CLI projects not imported. Lifecycle/queue/orchestration remain FP-017/018/019.
 
 ### Completion record template
 

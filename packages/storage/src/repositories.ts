@@ -78,7 +78,7 @@ const job = (row: JobRow) => ({
 });
 const hash = (content: string) =>
   createHash("sha256").update(content).digest("hex");
-const manifestHash = (value: VideoManifest) =>
+export const manifestHash = (value: VideoManifest) =>
   hash(JSON.stringify(VideoManifestSchema.parse(value)));
 const exported = (row: ExportRow) => {
   const manifest = VideoManifestSchema.parse(row.manifest);
@@ -154,18 +154,20 @@ export class RevisionRepository {
     );
     return r.rows[0] ? revision(r.rows[0]) : undefined;
   }
-  async updateDraft(input: ProjectRevision) {
+  async updateDraft(input: ProjectRevision, expectedVersion: number) {
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new Error("Invalid draft version.");
     const v = ProjectRevisionSchema.parse(input);
     if (v.status !== "draft")
       throw new Error("Only draft content can be updated.");
     const r = await this.db.query<RevisionRow>(
-      "UPDATE revisions SET brief=$4,storyboard=$5,updated_at=now() WHERE id=$1 AND project_id=$2 AND revision_number=$3 AND status='draft' RETURNING *",
+      "UPDATE revisions SET brief=$4,storyboard=$5,updated_at=now() WHERE id=$1 AND project_id=$2 AND revision_number=$3 AND status='draft' AND edit_version=$6 RETURNING *",
       [
         v.id,
         v.projectId,
         v.revisionNumber,
         JSON.stringify(v.brief),
         v.storyboard ? JSON.stringify(v.storyboard) : null,
+        expectedVersion,
       ],
     );
     return revision(required(r.rows[0]));

@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "db:migrate": "tsx src/cli.ts migrate",
     "db:verify": "tsx src/cli.ts verify",
-    "db:check": "tsx src/cli.ts check"
+    "db:check": "tsx src/cli.ts check",
+    "db:verify-lifecycle": "tsx src/lifecycle-smoke.ts"
   },
   "dependencies": {
     "@framepilot/runtime": "workspace:*",

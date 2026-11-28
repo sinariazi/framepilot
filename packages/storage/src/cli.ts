@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
   CreativeBriefSchema,
+  StoryboardSchema,
   VideoManifestSchema,
   type ProjectRevision,
 } from "@framepilot/schemas";
@@ -14,6 +15,7 @@ import {
   transaction,
   migrate,
   repositories,
+  manifestHash,
 } from "./index.ts";
 
 async function main() {
@@ -48,7 +50,7 @@ async function main() {
       );
       assert.equal(row.rowCount, 1);
       const revisionId = row.rows[0]!.id;
-      assert.equal((await repo.revisions.get(revisionId))?.status, "draft");
+      assert.ok(["draft", "approved"].includes((await repo.revisions.get(revisionId))?.status ?? ""));
       const job = await pool.query<{ id: string }>(
         "SELECT id FROM jobs WHERE project_id=$1 AND status='completed'",
         [idArg],
@@ -106,7 +108,7 @@ async function main() {
           await r.revisions.updateDraft({
             ...initial,
             brief: { ...brief, topic: "Updated topic" },
-          })
+          }, 1)
         ).brief.topic,
         "Updated topic",
       );
@@ -127,6 +129,10 @@ async function main() {
         projectId: id,
         revisionId: rev,
       });
+      const storyboard = StoryboardSchema.parse({schemaVersion:1,title:manifest.title,format:manifest.format,themeId:manifest.theme.id,scenes:manifest.scenes.map(entry=>entry.scene)});
+      await r.revisions.updateDraft({...initial,brief:{...brief,topic:"Updated topic"},storyboard},2);
+      await client.query("UPDATE revisions SET status='approved',approved_at=now() WHERE id=$1",[rev]);
+      await client.query("INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5)",[manifest.id,id,rev,JSON.stringify(manifest),manifestHash(manifest)]);
       await r.jobs.create(
         {
           schemaVersion: 1,
