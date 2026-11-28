@@ -714,6 +714,19 @@ async function main() {
       { voiceId: "af_sarah", speed: 1 },
     );
     await call("jobs/" + explicitDefault.jobId + "/cancel", 200, post("{}"));
+    const previewRoute = "revisions/" + created.revisionId + "/voice-preview";
+    const previewSettings = { voiceId: "af_heart", speed: 1.15 };
+    await call(previewRoute, 400, post(JSON.stringify({ ...previewSettings, speed: 2 })));
+    const previewBefore = await call("revisions/" + created.revisionId, 200);
+    const preview = SubmitJobResponseSchema.parse(await call(previewRoute, 202, post(JSON.stringify(previewSettings))));
+    const same = SubmitJobResponseSchema.parse(await call(previewRoute, 202, post(JSON.stringify(previewSettings))));
+    assert.equal(same.jobId, preview.jobId);
+    await call(previewRoute, 409, post(JSON.stringify({ ...previewSettings, speed: 1 })));
+    const previewState = await call("jobs/" + preview.jobId + "/voice-preview", 200);
+    assert.deepEqual(previewState.narrationSettings, previewSettings);
+    assert.equal(previewState.assetId, null);
+    await call("jobs/" + preview.jobId + "/cancel", 200, post("{}"));
+    assert.deepEqual(await call("revisions/" + created.revisionId, 200), previewBefore);
     // Non-workflow queue records are not visible or mutable via the public API.
     const internal = await service.queue.enqueue({
       schemaVersion: 1,
@@ -789,6 +802,9 @@ async function main() {
           narrationSettingsValidation: true,
           narrationSettingsPersistence: true,
           narrationSettingsRetry: true,
+          voicePreviewSubmission: true,
+          voicePreviewDeduplication: true,
+          voicePreviewIsolation: true,
           ...mediaChecks,
         },
         null,

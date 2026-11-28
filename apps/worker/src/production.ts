@@ -61,6 +61,34 @@ function classify(error: unknown): never {
 }
 export function productionHandlers(service: WorkflowService): Handlers {
   return {
+    "voice-preview": async ({ job, signal, progress }) => {
+      if (job.input.kind !== "voice-preview")
+        throw new PermanentJobError("Invalid voice preview job.");
+      const linked = await service.getWorkflowJob(job.id);
+      if (!linked || !isDeepStrictEqual(linked.input, job.input))
+        throw new PermanentJobError("Unlinked voice preview.");
+      const root = findWorkspaceRoot();
+      const modelDir = resolve(root, "models", "kokoro");
+      const provider = new KokoroSpeechProvider({
+        pythonPath: resolve(modelDir, ".venv", "bin", "python"),
+        scriptPath: resolve(root, "packages", "media", "python", "kokoro_synthesize.py"),
+        modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
+        voicesPath: resolve(modelDir, "voices-v1.0.bin"),
+        timeoutMs: 30000,
+      });
+      await progress(10);
+      const sample = await provider.synthesize({
+        text: "Welcome to FramePilot. This is a short sample of your selected narration voice and speech speed.",
+        language: "en-us",
+        ...job.input.narrationSettings,
+        signal,
+      });
+      signal.throwIfAborted();
+      const store = await LocalAssetStore.create(loadRuntimeConfig().dataDir);
+      const asset = await store.put(sample.bytes, sample.description);
+      await progress(90);
+      return service.voicePreviewCompletion(job, asset);
+    },
     "generate-storyboard": async ({ job, signal, progress }) => {
       try {
         const { state } = await service.context(job);

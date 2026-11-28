@@ -1,5 +1,7 @@
 import {
   ApiErrorSchema,
+  NarrationSettingsSchema,
+  VoicePreviewResponseSchema,
   SceneProposalRequestSchema,
   SceneProposalRecordSchema,
   SceneProposalListResponseSchema,
@@ -82,6 +84,8 @@ const lifecycleConflicts = new Set([
   "Render requires completed media and frozen manifest.",
   "Only active jobs can be cancelled.",
   "Scene proposal is already active.",
+  "Voice preview is already active.",
+  "Voice preview requires approved revision.",
   "Resolve active scene regeneration and current-version proposals before approval.",
   "Scene proposal already decided.",
   "Scene proposal source changed.",
@@ -234,7 +238,8 @@ export function createLocalApi(
           action === "fork" ||
           action === "manifest" ||
           action === "jobs" ||
-          action === "scene-proposals");
+          action === "scene-proposals" ||
+          action === "voice-preview");
       const jobRoute = resource === "jobs" && segments.length === 2;
       const jobActionRoute =
         resource === "jobs" &&
@@ -242,7 +247,8 @@ export function createLocalApi(
         (action === "cancel" ||
           action === "events" ||
           action === "proposal" ||
-          action === "proposal-decision");
+          action === "proposal-decision" ||
+          action === "voice-preview");
       const assetRoute =
         resource === "assets" &&
         (segments.length === 2 ||
@@ -372,6 +378,14 @@ export function createLocalApi(
       if (jobRoute || jobActionRoute) {
         const job = await service.getWorkflowJob(resourceId);
         if (!job) throw missing();
+        if (action === "voice-preview") {
+          if (job.input.kind !== "voice-preview") throw missing();
+          return json(VoicePreviewResponseSchema.parse({
+            job: jobDetail(job),
+            narrationSettings: job.input.narrationSettings,
+            assetId: job.status === "completed" ? await service.voicePreviewAsset(job.id) : null,
+          }));
+        }
         if (action === "proposal" || action === "proposal-decision") {
           if (job.input.kind !== "regenerate-scene") throw missing();
           const proposal = await service.getSceneProposal(resourceId);
@@ -511,6 +525,13 @@ export function createLocalApi(
             ),
             202,
           );
+        }
+        if (action === "voice-preview") {
+          const parsed = NarrationSettingsSchema.safeParse(await readJson(request));
+          if (!parsed.success) throw invalid();
+          return json(SubmitJobResponseSchema.parse(
+            await revisionAction(() => service.submitVoicePreview(resourceId, parsed.data)),
+          ), 202);
         }
         if (action === "jobs") {
           const parsed = SubmitJobRequestSchema.safeParse(

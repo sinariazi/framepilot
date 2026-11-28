@@ -59,6 +59,7 @@ export const WorkflowStageKindSchema = z.enum([
 export const JobKindSchema = z.enum([
   ...WorkflowStageKindSchema.options,
   "regenerate-scene",
+  "voice-preview",
 ]);
 export const SubmitJobRequestSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("generate-storyboard") }),
@@ -82,6 +83,15 @@ export const JobDetailResponseSchema = JobStageSchema.extend({
   updatedAt: TimestampSchema,
   availableAt: TimestampSchema,
 });
+export const VoicePreviewResponseSchema = z.strictObject({
+  job: JobDetailResponseSchema,
+  narrationSettings: NarrationSettingsSchema,
+  assetId: IdSchema.nullable(),
+}).refine((value) =>
+  value.job.kind === "voice-preview" &&
+  (value.job.status === "completed") === (value.assetId !== null),
+);
+export type VoicePreviewResponse = z.infer<typeof VoicePreviewResponseSchema>;
 export const SceneProposalJobSchema = z
   .strictObject({
     job: JobDetailResponseSchema,

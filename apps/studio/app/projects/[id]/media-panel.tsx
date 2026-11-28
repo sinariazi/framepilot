@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { MediaReadiness } from "./media-readiness";
+import { VoicePreview } from "./voice-preview";
 import {
   DEFAULT_NARRATION_SETTINGS,
   NarrationSettingsSchema,
@@ -330,6 +331,7 @@ export function MediaPanel({
                 />
               </label>
             </div>
+            <VoicePreview revisionId={id} settings={settings} />
             <p className="muted small">
               Settings are saved with the submitted job. A completed snapshot is
               immutable; use a new approved revision for another voice. Speech

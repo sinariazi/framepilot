@@ -76,6 +76,7 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
     kind: z.literal("prepare-media"),
     narrationSettings: NarrationSettingsSchema.optional(),
   }),
+  z.strictObject({ ...job, kind: z.literal("voice-preview"), narrationSettings: NarrationSettingsSchema }),
   z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
 ]);
 export type Project = z.infer<typeof ProjectSchema>;
