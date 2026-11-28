@@ -57,7 +57,11 @@ async function main() {
       );
     } else if (command === "cancel" && values.length === 1) {
       const job = await service.queue.requestCancel(IdSchema.parse(values[0]));
-      result = { jobId: job.id, status: job.status, cancelRequestedAt: job.cancelRequestedAt };
+      result = {
+        jobId: job.id,
+        status: job.status,
+        cancelRequestedAt: job.cancelRequestedAt,
+      };
     } else if (command === "events" && values.length === 1) {
       result = await service.queue.events(IdSchema.parse(values[0]));
     } else if (command === "status" && values.length === 1) {

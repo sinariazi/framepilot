@@ -73,9 +73,13 @@ export async function runWorker(
     const heartbeat = (async () => {
       while (!heartbeatStop.signal.aborted) {
         try {
-          await sleep(Math.min(1000, Math.floor(claim.leaseMs / 3)), undefined, {
-            signal: heartbeatStop.signal,
-          });
+          await sleep(
+            Math.min(1000, Math.floor(claim.leaseMs / 3)),
+            undefined,
+            {
+              signal: heartbeatStop.signal,
+            },
+          );
           if (heartbeatStop.signal.aborted) return;
           const current = await queue.heartbeat(lease, claim.leaseMs);
           if (current.cancelRequestedAt) {

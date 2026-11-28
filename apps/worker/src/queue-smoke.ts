@@ -132,11 +132,19 @@ async function main() {
     assert.ok((await q.heartbeat(cancelLease, 1000)).cancelRequestedAt);
     await assert.rejects(q.complete(cancelLease), LeaseLostError);
     await assert.rejects(q.progress(cancelLease, 90), LeaseLostError);
-    await assert.rejects(q.withLease(cancelLease, async () => undefined), LeaseLostError);
-    assert.equal((await q.acknowledgeCancellation(cancelLease))?.status, "cancelled");
+    await assert.rejects(
+      q.withLease(cancelLease, async () => undefined),
+      LeaseLostError,
+    );
+    assert.equal(
+      (await q.acknowledgeCancellation(cancelLease))?.status,
+      "cancelled",
+    );
     assert.equal(await q.acknowledgeCancellation(cancelLease), undefined);
-    assert.deepEqual((await q.events(cancel.id)).map((e) => e.event),
-      ["queued", "claimed", "cancel-requested", "cancelled"]);
+    assert.deepEqual(
+      (await q.events(cancel.id)).map((e) => e.event),
+      ["queued", "claimed", "cancel-requested", "cancelled"],
+    );
     const cancelExpired = await q.enqueue(input, 2);
     const heldCancel = await q.claim(options);
     assert.equal(heldCancel?.id, cancelExpired.id);
@@ -149,9 +157,15 @@ async function main() {
     const cancelWorker = await q.enqueue(input, 2);
     const cancelling = launch(project.id);
     child = cancelling.child;
-    await waitFor(() => other.get(cancelWorker.id), (job) => job?.status === "running" && job.progress === 10);
+    await waitFor(
+      () => other.get(cancelWorker.id),
+      (job) => job?.status === "running" && job.progress === 10,
+    );
     await other.requestCancel(cancelWorker.id);
-    const cancelled = await waitFor(() => q.get(cancelWorker.id), (job) => job?.status === "cancelled");
+    const cancelled = await waitFor(
+      () => q.get(cancelWorker.id),
+      (job) => job?.status === "cancelled",
+    );
     const cancelledExit = await cancelling.exited;
     child = undefined;
     assert.equal(cancelledExit.code, 0);

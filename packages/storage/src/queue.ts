@@ -175,7 +175,7 @@ export class DurableJobQueue {
       // Serialize the global slot check with claims across every worker/process.
       await client.query("SELECT pg_advisory_xact_lock(741056018)");
       await client.query(
-        "UPDATE jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN attempt>=max_attempts THEN 'failed' ELSE 'queued' END,progress=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN progress ELSE 0 END,available_at=clock_timestamp(),finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN clock_timestamp() ELSE NULL END,error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN NULL ELSE 'LEASE_EXPIRED' END,", +
+        "UPDATE jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN attempt>=max_attempts THEN 'failed' ELSE 'queued' END,progress=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN progress ELSE 0 END,available_at=clock_timestamp(),finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN clock_timestamp() ELSE NULL END,error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN NULL ELSE 'LEASE_EXPIRED' END," +
           clearLease +
           ",updated_at=clock_timestamp() WHERE queue_managed AND status='running' AND lease_expires_at<=clock_timestamp()",
       );
@@ -273,7 +273,8 @@ export class DurableJobQueue {
     const r = await this.pool.query<Row>(
       "UPDATE jobs SET status='cancelled',finished_at=clock_timestamp(),error_code=NULL," +
         clearLease +
-        ",updated_at=clock_timestamp() WHERE " + ownedLease +
+        ",updated_at=clock_timestamp() WHERE " +
+        ownedLease +
         " AND cancel_requested_at IS NOT NULL RETURNING *",
       leaseValues(lease).slice(),
     );
@@ -281,7 +282,7 @@ export class DurableJobQueue {
   }
   async events(id: string) {
     const r = await this.pool.query(
-      "SELECT attempt,event,status,progress,error_code AS \"errorCode\",created_at AS \"createdAt\" FROM job_events WHERE job_id=$1 ORDER BY id",
+      'SELECT attempt,event,status,progress,error_code AS "errorCode",created_at AS "createdAt" FROM job_events WHERE job_id=$1 ORDER BY id',
       [IdSchema.parse(id)],
     );
     return r.rows;
