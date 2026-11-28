@@ -265,16 +265,29 @@ export function productionHandlers(service: WorkflowService): Handlers {
           config = loadRuntimeConfig(),
           attempt = randomUUID();
         const paths = attemptPaths(root, config.dataDir, attempt);
-        let modelRelease: "not-loaded" | "released" | "unconfirmed" | "unavailable" = "unavailable";
+        let modelRelease:
+          "not-loaded" | "released" | "unconfirmed" | "unavailable" =
+          "unavailable";
         try {
-          const provider = new OllamaProvider({baseUrl:config.ollamaBaseUrl,model:config.ollamaModel,timeoutMs:config.diagnosticTimeoutMs,discoveryTimeoutMs:config.diagnosticTimeoutMs});
+          const provider = new OllamaProvider({
+            baseUrl: config.ollamaBaseUrl,
+            model: config.ollamaModel,
+            timeoutMs: config.diagnosticTimeoutMs,
+            discoveryTimeoutMs: config.diagnosticTimeoutMs,
+          });
           modelRelease = await provider.releaseIfRunning(signal);
         } catch {
           signal.throwIfAborted();
           // Rendering an already-approved snapshot must work without Ollama.
         }
         signal.throwIfAborted();
-        console.log(JSON.stringify({event:"render.model-release",jobId:job.id,status:modelRelease}));
+        console.log(
+          JSON.stringify({
+            event: "render.model-release",
+            jobId: job.id,
+            status: modelRelease,
+          }),
+        );
         await service.renderAttempts.register(job, attempt);
         await prepareAttempt(paths);
         directory = paths.directory;
@@ -335,12 +348,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
         return async (client, completed) => {
           await rename(paths.pending, paths.target);
           await publish(client, completed);
-          await service.renderAttempts.recordExport(
-            client,
-            job,
-            attempt,
-            { ...metadata, modelRelease },
-          );
+          await service.renderAttempts.recordExport(client, job, attempt, {
+            ...metadata,
+            modelRelease,
+          });
         };
       } catch (error) {
         classify(error);

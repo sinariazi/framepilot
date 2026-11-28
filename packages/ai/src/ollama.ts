@@ -201,7 +201,10 @@ export class OllamaProvider implements AiProvider {
       });
       if (!response.ok) {
         await response.body?.cancel().catch(() => undefined);
-        if (response.status === 404 && (path === "/api/chat" || path === "/api/generate"))
+        if (
+          response.status === 404 &&
+          (path === "/api/chat" || path === "/api/generate")
+        )
           throw new AiError(
             "MODEL_NOT_FOUND",
             "Selected model not found or endpoint unsupported. Check ollama list and the installed server version.",
@@ -258,7 +261,10 @@ export class OllamaProvider implements AiProvider {
       await this.request("/api/ps", undefined, this.discoveryTimeoutMs, signal),
     );
     if (!result.success)
-      throw new AiError("INVALID_RESPONSE", "Ollama returned an invalid running model list.");
+      throw new AiError(
+        "INVALID_RESPONSE",
+        "Ollama returned an invalid running model list.",
+      );
     return result.data.models.map((model) => ({
       name: model.name,
       sizeBytes: model.size,
@@ -267,16 +273,21 @@ export class OllamaProvider implements AiProvider {
   }
 
   // Never unload unrelated models. Ollama may append the default :latest tag.
-  async releaseIfRunning(signal?: AbortSignal): Promise<"not-loaded" | "released" | "unconfirmed"> {
+  async releaseIfRunning(
+    signal?: AbortSignal,
+  ): Promise<"not-loaded" | "released" | "unconfirmed"> {
     const canonical = (name: string) => {
       const last = name.slice(name.lastIndexOf("/") + 1);
       return last.includes(":") ? name : name + ":latest";
     };
-    const matches = (model: ModelInfo) => canonical(model.name) === canonical(this.model);
+    const matches = (model: ModelInfo) =>
+      canonical(model.name) === canonical(this.model);
     const running = (await this.listRunningModels(signal)).find(matches);
     if (!running) return "not-loaded";
     await this.unload(running.name, signal);
-    return (await this.listRunningModels(signal)).some(matches) ? "unconfirmed" : "released";
+    return (await this.listRunningModels(signal)).some(matches)
+      ? "unconfirmed"
+      : "released";
   }
 
   async generate<T>(
