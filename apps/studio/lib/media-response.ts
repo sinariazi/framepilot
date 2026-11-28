@@ -42,23 +42,27 @@ function responseHeaders(mime: string, hash: string) {
     "Content-Security-Policy": "default-src 'none'; sandbox",
   });
 }
-function responseRange(request: Request, size: number, headers: Headers) {
+type RangeSelection =
+  | { kind: "unsatisfiable"; response: Response }
+  | { kind: "selected"; range: ByteRange; status: 200 | 206 };
+
+function responseRange(request: Request, size: number, headers: Headers): RangeSelection {
   const ifRange = request.headers.get("if-range");
   const raw = ifRange && ifRange !== headers.get("etag") ? null : request.headers.get("range");
   const range = selectRange(raw, size);
   if (!range) {
     headers.set("Content-Range", "bytes */" + size);
     headers.delete("Content-Type");
-    return { response: new Response(null, { status: 416, headers }) } as const;
+    return { kind: "unsatisfiable", response: new Response(null, { status: 416, headers }) };
   }
   headers.set("Content-Length", String(range.end - range.start + 1));
   if (raw !== null) headers.set("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
-  return { range, status: raw === null ? 200 : 206 } as const;
+  return { kind: "selected", range, status: raw === null ? 200 : 206 };
 }
-export function assetResponse(request: Request, bytes: Uint8Array, mime: string, hash: string) {
+export function assetResponse(request: Request, bytes: Uint8Array, mime: string, hash: string): Response {
   const headers = responseHeaders(mime, hash);
   const selection = responseRange(request, bytes.byteLength, headers);
-  if ("response" in selection) return selection.response;
+  if (selection.kind === "unsatisfiable") return selection.response;
   const { range, status } = selection;
   // The asset store already verified this bounded in-memory snapshot.
   return new Response(Uint8Array.from(bytes.subarray(range.start, range.end + 1)), { status, headers });
@@ -108,12 +112,12 @@ async function openVerified(dataDir: string, id: string, name: ExportFileName, e
     if (handle) await handle.close().catch(() => {});
   }
 }
-export async function exportResponse(request: Request, dataDir: string, id: string, name: ExportFileName, expected: FileFingerprint) {
+export async function exportResponse(request: Request, dataDir: string, id: string, name: ExportFileName, expected: FileFingerprint): Promise<Response> {
   const { handle, before } = await openVerified(dataDir, id, name, expected, request.signal);
   const headers = responseHeaders(exportMime[name], expected.sha256);
   if (name !== "video.mp4" && name !== "captions.vtt") headers.set("Content-Disposition", `attachment; filename="${name}"`);
   const selection = responseRange(request, before.size, headers);
-  if ("response" in selection) {
+  if (selection.kind === "unsatisfiable") {
     await handle.close();
     return selection.response;
   }
