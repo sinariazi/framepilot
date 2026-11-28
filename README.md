@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline verified; narrated rendering awaits verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence implementation is pending real database verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -533,9 +533,13 @@ See [caption alignment](docs/caption-alignment.md) for local Whisper setup, edit
 
 See [audio timeline](docs/audio-timeline.md) for measured scene durations, pause policy, verified narration/caption snapshots and frame conversion.
 
-### Narrated rendering (FP-015 in progress)
+### Narrated rendering (FP-015 verified)
 
-See [narrated rendering](docs/narrated-render.md) for reviewed snapshot rendering, local narration, burned-in captions and sidecar exports. The M2 gate remains open until real playback and 60–90 s acceptance pass.
+See [narrated rendering](docs/narrated-render.md) for reviewed snapshot rendering, local narration, burned-in captions and sidecar exports. The M2 gate passed on 2026-11-28.
+
+### PostgreSQL persistence (FP-016 in progress)
+
+See [database persistence](docs/database-persistence.md) for migrations, repositories and separate test database verification.
 
 ## Contributing
 
