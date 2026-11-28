@@ -13,7 +13,8 @@
     "db:migrate": "tsx src/cli.ts migrate",
     "db:verify": "tsx src/cli.ts verify",
     "db:check": "tsx src/cli.ts check",
-    "db:verify-lifecycle": "tsx src/lifecycle-smoke.ts"
+    "db:verify-lifecycle": "tsx src/lifecycle-smoke.ts",
+    "db:verify-workflow": "tsx src/workflow-smoke.ts"
   },
   "dependencies": {
     "@framepilot/runtime": "workspace:*",

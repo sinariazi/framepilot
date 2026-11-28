@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M3 — Persistence and reliable orchestration
-- **Next task:** FP-018 — Durable job queue and worker (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue and worker foundation added; real verification pending (FP-018).
+- **Next task:** FP-019 — Workflow orchestration (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Workflow orchestration in progress (FP-019).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -80,11 +80,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-019 — Implement workflow orchestration
-- Depends on: FP-015, FP-017, FP-018.
-- Coordinate generation, validation, review, approval, media preparation, timeline compilation and export using explicit state transitions.
-- Store intermediate artifacts and enforce prerequisites. Separate retryable failures from invalid input.
-- Acceptance: a project follows the complete valid lifecycle; illegal transitions fail and a failed stage can be retried without discarding unrelated work.
 
 #### [ ] FP-020 — Add artifact caching and invalidation
 - Depends on: FP-010, FP-017, FP-019.
@@ -250,15 +245,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-018 — Build durable job queue and worker
-- Depends on: FP-016.
-- Implement persisted generation, media-preparation and render jobs with PostgreSQL transactional claims (e.g. FOR UPDATE SKIP LOCKED), leases, heartbeats, progress, attempts and terminal states.
-- Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart. Default to one shared heavy-workload slot on 16 GiB machines so inference, synthesis and rendering do not compete for memory; validate actual resource needs in FP-033.
-- Acceptance: a job survives restart; duplicate workers do not claim the same valid lease; stale jobs recover; status changes are persisted.
+#### [ ] FP-019 — Implement workflow orchestration
+- Depends on: FP-015, FP-017, FP-018.
+- Coordinate generation, validation, review, approval, media preparation, timeline compilation and export using explicit state transitions.
+- Store intermediate artifacts and enforce prerequisites. Separate retryable failures from invalid input.
+- Acceptance: a project follows the complete valid lifecycle; illegal transitions fail and a failed stage can be retried without discarding unrelated work.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: migration 003, managed queue with one database-wide slot, atomic claims, bounded leases and attempts, heartbeat/progress fencing, stale recovery, retry scheduling and terminal states; separate worker loop with injected handlers and real test-process crash/recovery smoke.
-- Remaining verification: frozen install and full workspace checks, real framepilot_test queue/worker verification including killed worker and resumed job, regression smokes, main migration 003 and clean push. Production stage handlers follow FP-019.
+- Current progress: workflow persistence and transactional stage submission, lease-fenced publication and media checkpoints (first implementation slice).
+- Remaining: local database verification, wire actual providers and render subprocess, complete real production workflow and retry acceptance, regression checks, application migration and clean push.
 
 
 When starting a task, move its full entry here and add:
@@ -460,6 +455,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source [6e83542](https://github.com/sinariazi/framepilot/commit/6e83542b457bdefc8c08094f514b94974a01d9e8).
 - Evidence: frozen install, formatting/lint/typecheck/build, 206 tests in 20 files. Real framepilot_test migration [2], repeat []; lifecycle smoke project 48956d69-a7d1-4df6-a45b-87d2acde9c8f, approved revision 8062c2e6-dbcf-48ed-80e8-61746423638b, draft 96d3cb4f-18a6-4011-bc84-96d17b0b3b57; manifest 6ccc0efd-ac06-4ec9-820d-fa155ccfe711 SHA-256 7dc1df20345ac14c3541eaec17b658aa74abf3c1a896a7538ca0103fc4f2a51c. Concurrent edit/stale approval, immutable approved/snapshot, running job and historical export isolation, provenance all true. FP-016 regression smoke and legacy db:check passed. Main migration [2], repeat [], seven expected tables. Clean push.
 - Limits: real database, synthetic manifest/job/export metadata, no actual concurrent renderer. Media bytes and stage orchestration deferred to FP-019/021. Legacy FP-016 jobs without snapshots remain readable only.
+
+#### [x] FP-018 — Build durable job queue and worker
+- Depends on: FP-016.
+- Implement persisted generation, media-preparation and render jobs with PostgreSQL transactional claims (e.g. FOR UPDATE SKIP LOCKED), leases, heartbeats, progress, attempts and terminal states.
+- Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart. Default to one shared heavy-workload slot on 16 GiB machines so inference, synthesis and rendering do not compete for memory; validate actual resource needs in FP-033.
+- Acceptance: a job survives restart; duplicate workers do not claim the same valid lease; stale jobs recover; status changes are persisted.
+- Completed: 2026-11-28. Verified source [4b55943](https://github.com/sinariazi/framepilot/commit/4b559430d159feab4af9634e0fcf783ece614cce).
+- Evidence: frozen install, formatting/lint/typecheck/build, 211 tests in 21 files. Real test DB migration [3], repeat []; exclusive claims, global slot, heartbeat, stale token rejection, retry exhaustion, final expiry, queued cancellation passed. Worker subprocess SIGKILL after persisted progress and heartbeat; same job 582c3a38-88fd-466d-aad3-280376c76b29 recovered at attempt 2, progress 100. FP-016/017 regression and legacy db:check passed. Main migration [3], repeat [], jobs constraints/indexes inspected; clean push.
+- Limits: synthetic processing handlers; lease fencing protects database ownership, not arbitrary external effects. Actual processing and cancellation in FP-019/021.
 
 ### Completion record template
 
