@@ -16,7 +16,8 @@
     "react-dom": "^19.2.0",
     "@framepilot/runtime": "workspace:*",
     "@framepilot/schemas": "workspace:*",
-    "@framepilot/storage": "workspace:*"
+    "@framepilot/storage": "workspace:*",
+    "@framepilot/media": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -48,4 +48,17 @@ Slice 2 verified on macOS at 41f83a5: full format/lint/typecheck/build and 232 t
 
 Kinds: generate-storyboard, prepare-media, render. The API uses the existing default of three attempts. Submitting the same stage after failure or cancellation creates a new job; completed or active stages conflict. Running cancellation retains the slot until acknowledgement; repeated requests on an already terminal job return 409. Only managed jobs linked to a workflow are exposed. No lease token, worker ID, raw input or exception text is returned. Events use stored transition order; their size is bounded by monotonic integer progress and bounded attempts. No migrations or new worker implementation.
 
-Slice 3 verification pending: handler smoke submits and cancels queued/running jobs, checks fencing, retries failed and cancelled stages, completes synthetic generation, checks event order and safe fields, rejects duplicate/illegal stages and hides non-workflow queue records. Actual worker execution through HTTP and asset/export reads remain later acceptance steps.
+Slice 3 verified at 2b0f47d: format/lint/typecheck/build and 232 tests in 25 files passed; real handler smoke project b4d15b4c-5d27-40f9-b2e5-6d7846b201c4, revision 9bb44cb9-0516-4522-8fbb-bbd594c6a7f8, completed generation job 4494c0ca-105d-4e4f-8e3b-03661e869801. All job and previous revision assertions passed. Build warnings not fully visible. Verification coverage: handler smoke submits and cancels queued/running jobs, checks fencing, retries failed and cancelled stages, completes synthetic generation, checks event order and safe fields, rejects duplicate/illegal stages and hides non-workflow queue records. Actual worker execution through HTTP and asset/export reads remain later acceptance steps.
+
+## Slice 4 — Asset and export retrieval
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | /api/v1/assets/ID | Registered asset metadata |
+| GET | /api/v1/assets/ID/content | Verified asset bytes |
+| GET | /api/v1/exports/ID | Export record, manifest and nullable verified artifacts |
+| GET | /api/v1/exports/ID/files/NAME | Allowlisted published file |
+
+The existing asset store checks regular files, paths, signatures and hashes against its local metadata; the API also matches DB metadata. Assets are bounded to 64 MiB and buffered. Export reads require registered verification metadata (legacy records remain readable but file delivery returns 409). Each export request hashes the requested file using a bounded 64 KiB buffer before streaming from the same open file descriptor, checks inode/size/timestamps and rejects symlink/hardlink paths. Only eight known filenames are accepted, with fixed MIME types and content disposition for downloads. The configured data directory is trusted operator configuration. This does not defend against an adversarial local filesystem owner racing path changes or arbitrary writes. Hashing the entire export per range request trades latency for integrity; optimize only after measurement. Single bytes ranges, suffix/open-ended ranges, 206 and 416 supported; multipart ranges rejected. If-Range only matches the strong SHA-256 ETag. No cache, no arbitrary path reads.
+
+Slice 4 verification pending. Expanded smoke uses a temporary data directory and dedicated synthetic test DB records, WAV and MP4-signature fixture bytes, not a playable movie. Tests full/ranged bytes, missing/invalid paths, corruption, symlink and legacy metadata rejection. The temporary directory is removed, dedicated test DB records retained. Actual rendered output and HTTP byte delivery still require final real lifecycle acceptance.

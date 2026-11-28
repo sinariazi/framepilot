@@ -57,6 +57,9 @@ importers:
 
   apps/studio:
     dependencies:
+      '@framepilot/media':
+        specifier: workspace:*
+        version: link:../../packages/media
       '@framepilot/runtime':
         specifier: workspace:*
         version: link:../../packages/runtime

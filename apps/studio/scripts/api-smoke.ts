@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { verifyMediaApi } from "./media-api-smoke.ts";
 import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
@@ -373,6 +375,13 @@ async function main() {
     } finally {
       await service.queue.cancelQueued(internal.id);
     }
+    const temporaryData = await mkdtemp(resolve(tmpdir(), "framepilot-api-media-"));
+    let mediaChecks: Awaited<ReturnType<typeof verifyMediaApi>>;
+    try {
+      mediaChecks = await verifyMediaApi(pool, temporaryData, approved, input.theme);
+    } finally {
+      await rm(temporaryData, { recursive:true, force:true });
+    }
     console.log(
       JSON.stringify(
         {
@@ -404,6 +413,7 @@ async function main() {
           workflowJobIsolation: true,
           illegalStageTransitions: true,
           completedGenerationJobId: generation.jobId,
+          ...mediaChecks,
         },
         null,
         2,
