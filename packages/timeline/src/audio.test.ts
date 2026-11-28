@@ -1,85 +1,231 @@
 import { describe, expect, it } from "vitest";
-import { StoryboardSchema, VideoManifestSchema, type Asset, type VideoFormat } from "@framepilot/schemas";
+import {
+  StoryboardSchema,
+  VideoManifestSchema,
+  type Asset,
+  type VideoFormat,
+} from "@framepilot/schemas";
 import storyboardJson from "../../../examples/storyboard.json" with { type: "json" };
 import theme from "../../../examples/theme.json" with { type: "json" };
-import { allocateAudioFrameRanges, captionFrameRange, compileAudioTimeline, type VerifiedSceneAudio } from "./index.ts";
+import {
+  allocateAudioFrameRanges,
+  captionFrameRange,
+  compileAudioTimeline,
+  type VerifiedSceneAudio,
+} from "./index.ts";
 
-const options={manifestId:"manifest",projectId:"project",revisionId:"revision",componentVersion:"0.1.0",seed:42};
-const story=()=>{const value=StoryboardSchema.parse(storyboardJson);value.scenes=value.scenes.slice(0,2);return value;};
-const source=(sceneId:string,durationMs:number,pauseAfterMs:number):VerifiedSceneAudio=>({
-  sceneId, pauseAfterMs,
-  asset:{schemaVersion:1,id:"audio-"+sceneId,kind:"audio",mimeType:"audio/wav",durationMs,sha256:"a".repeat(64),sizeBytes:1000,createdAt:"2026-11-28T11:00:00Z",provenance:{source:"generated"}} satisfies Asset,
-  captions:[{id:"cue-1",startMs:0,endMs:durationMs,text:"Caption."}],
+const options = {
+  manifestId: "manifest",
+  projectId: "project",
+  revisionId: "revision",
+  componentVersion: "0.1.0",
+  seed: 42,
+};
+const story = () => {
+  const value = StoryboardSchema.parse(storyboardJson);
+  value.scenes = value.scenes.slice(0, 2);
+  return value;
+};
+const source = (
+  sceneId: string,
+  durationMs: number,
+  pauseAfterMs: number,
+): VerifiedSceneAudio => ({
+  sceneId,
+  pauseAfterMs,
+  asset: {
+    schemaVersion: 1,
+    id: "audio-" + sceneId,
+    kind: "audio",
+    mimeType: "audio/wav",
+    durationMs,
+    sha256: "a".repeat(64),
+    sizeBytes: 1000,
+    createdAt: "2026-11-28T11:00:00Z",
+    provenance: { source: "generated" },
+  } satisfies Asset,
+  captions: [{ id: "cue-1", startMs: 0, endMs: durationMs, text: "Caption." }],
 });
-const sources=()=>story().scenes.map((scene,i)=>source(scene.id,i===0?9024:9002,i===0?250:0));
-const total=(ranges:ReturnType<typeof allocateAudioFrameRanges>)=>ranges.reduce((n,r)=>n+r.durationInFrames,0);
+const sources = () =>
+  story().scenes.map((scene, i) =>
+    source(scene.id, i === 0 ? 9024 : 9002, i === 0 ? 250 : 0),
+  );
+const total = (ranges: ReturnType<typeof allocateAudioFrameRanges>) =>
+  ranges.reduce((n, r) => n + r.durationInFrames, 0);
 
-describe("audio-first timeline",()=>{
-  it("uses measured audio instead of estimates and retains explicit pause",()=>{
-    const m=compileAudioTimeline(story(),theme,sources(),options);
+describe("audio-first timeline", () => {
+  it("uses measured audio instead of estimates and retains explicit pause", () => {
+    const m = compileAudioTimeline(story(), theme, sources(), options);
     expect(VideoManifestSchema.safeParse(m).success).toBe(true);
-    expect(m.scenes.map(s=>[s.startFrame,s.durationInFrames])).toEqual([[0,279],[279,271]]);
+    expect(m.scenes.map((s) => [s.startFrame, s.durationInFrames])).toEqual([
+      [0, 279],
+      [279, 271],
+    ]);
     expect(m.durationInFrames).toBe(550);
     expect(m.scenes[0]?.audioDurationMs).toBe(9024);
-    expect(m.scenes[0]?.scene.estimatedDurationSec).toBe(story().scenes[0]?.estimatedDurationSec);
+    expect(m.scenes[0]?.scene.estimatedDurationSec).toBe(
+      story().scenes[0]?.estimatedDurationSec,
+    );
   });
-  it.each([24,30,60] as const)("avoids cumulative rounding drift with pause slack at %i fps",fps=>{
-    const timings=Array.from({length:120},()=>({audioDurationMs:1001,pauseAfterMs:250}));
-    const ranges=allocateAudioFrameRanges(timings,fps);
-    expect(total(ranges)).toBe(Math.ceil(120*1251*fps/1000));
-    for(const [index,range] of ranges.entries()){
-      expect(range.startFrame).toBe(index===0?0:ranges[index-1]!.startFrame+ranges[index-1]!.durationInFrames);
-      expect(range.durationInFrames*1000).toBeGreaterThanOrEqual(1001*fps);
-      expect(range.durationInFrames*1000/fps-1251).toBeGreaterThan(-1000/fps);
-    }
-  });
-  it("never clips speech when no pause slack exists",()=>{
-    const ranges=allocateAudioFrameRanges(Array.from({length:120},()=>({audioDurationMs:1001,pauseAfterMs:0})),30);
-    expect(ranges.every(r=>r.durationInFrames===31)).toBe(true);
+  it.each([24, 30, 60] as const)(
+    "avoids cumulative rounding drift with pause slack at %i fps",
+    (fps) => {
+      const timings = Array.from({ length: 120 }, () => ({
+        audioDurationMs: 1001,
+        pauseAfterMs: 250,
+      }));
+      const ranges = allocateAudioFrameRanges(timings, fps);
+      expect(total(ranges)).toBe(Math.ceil((120 * 1251 * fps) / 1000));
+      for (const [index, range] of ranges.entries()) {
+        expect(range.startFrame).toBe(
+          index === 0
+            ? 0
+            : ranges[index - 1]!.startFrame +
+                ranges[index - 1]!.durationInFrames,
+        );
+        expect(range.durationInFrames * 1000).toBeGreaterThanOrEqual(
+          1001 * fps,
+        );
+        expect((range.durationInFrames * 1000) / fps - 1251).toBeGreaterThan(
+          -1000 / fps,
+        );
+      }
+    },
+  );
+  it("never clips speech when no pause slack exists", () => {
+    const ranges = allocateAudioFrameRanges(
+      Array.from({ length: 120 }, () => ({
+        audioDurationMs: 1001,
+        pauseAfterMs: 0,
+      })),
+      30,
+    );
+    expect(ranges.every((r) => r.durationInFrames === 31)).toBe(true);
     expect(total(ranges)).toBe(3720);
   });
-  it("keeps later pauses within one frame of their target even after earlier padding",()=>{
-    const timings=[...Array.from({length:20},()=>({audioDurationMs:1001,pauseAfterMs:0})),{audioDurationMs:1001,pauseAfterMs:250}];
-    const r=allocateAudioFrameRanges(timings,30).at(-1)!;
-    expect(r.durationInFrames*1000/30-1251).toBeGreaterThan(-1000/30);
+  it("keeps later pauses within one frame of their target even after earlier padding", () => {
+    const timings = [
+      ...Array.from({ length: 20 }, () => ({
+        audioDurationMs: 1001,
+        pauseAfterMs: 0,
+      })),
+      { audioDurationMs: 1001, pauseAfterMs: 250 },
+    ];
+    const r = allocateAudioFrameRanges(timings, 30).at(-1)!;
+    expect((r.durationInFrames * 1000) / 30 - 1251).toBeGreaterThan(-1000 / 30);
   });
-  it("rejects invalid timing, FPS and timeline bounds",()=>{
-    for(const t of [{audioDurationMs:0,pauseAfterMs:0},{audioDurationMs:1000,pauseAfterMs:-1},{audioDurationMs:1000.1,pauseAfterMs:0},{audioDurationMs:120000,pauseAfterMs:1}]) expect(()=>allocateAudioFrameRanges([t],30)).toThrow();
-    expect(()=>allocateAudioFrameRanges([],30)).toThrow();
-    expect(()=>allocateAudioFrameRanges([{audioDurationMs:1000,pauseAfterMs:0}],25 as VideoFormat["fps"])).toThrow();
-    expect(()=>allocateAudioFrameRanges(Array.from({length:16},()=>({audioDurationMs:120000,pauseAfterMs:0})),30)).toThrow();
+  it("rejects invalid timing, FPS and timeline bounds", () => {
+    for (const t of [
+      { audioDurationMs: 0, pauseAfterMs: 0 },
+      { audioDurationMs: 1000, pauseAfterMs: -1 },
+      { audioDurationMs: 1000.1, pauseAfterMs: 0 },
+      { audioDurationMs: 120000, pauseAfterMs: 1 },
+    ])
+      expect(() => allocateAudioFrameRanges([t], 30)).toThrow();
+    expect(() => allocateAudioFrameRanges([], 30)).toThrow();
+    expect(() =>
+      allocateAudioFrameRanges(
+        [{ audioDurationMs: 1000, pauseAfterMs: 0 }],
+        25 as VideoFormat["fps"],
+      ),
+    ).toThrow();
+    expect(() =>
+      allocateAudioFrameRanges(
+        Array.from({ length: 16 }, () => ({
+          audioDurationMs: 120000,
+          pauseAfterMs: 0,
+        })),
+        30,
+      ),
+    ).toThrow();
   });
-  it("uses shared, exclusive cue frame boundaries",()=>{
-    const a=captionFrameRange({id:"a",startMs:0,endMs:2560,text:"First"},30);
-    const b=captionFrameRange({id:"b",startMs:2560,endMs:6360,text:"Second"},30);
-    expect(a).toEqual({startFrame:0,durationInFrames:77});
-    expect(b.startFrame).toBe(a.startFrame+a.durationInFrames);
-    expect(()=>captionFrameRange({id:"c",startMs:1,endMs:2,text:"Tiny"},30)).toThrow("too short");
+  it("uses shared, exclusive cue frame boundaries", () => {
+    const a = captionFrameRange(
+      { id: "a", startMs: 0, endMs: 2560, text: "First" },
+      30,
+    );
+    const b = captionFrameRange(
+      { id: "b", startMs: 2560, endMs: 6360, text: "Second" },
+      30,
+    );
+    expect(a).toEqual({ startFrame: 0, durationInFrames: 77 });
+    expect(b.startFrame).toBe(a.startFrame + a.durationInFrames);
+    expect(() =>
+      captionFrameRange({ id: "c", startMs: 1, endMs: 2, text: "Tiny" }, 30),
+    ).toThrow("too short");
   });
-  it("rejects missing, duplicate and unknown scene records",()=>{
-    const input=sources();
-    expect(()=>compileAudioTimeline(story(),theme,input.slice(0,1),options)).toThrow();
-    expect(()=>compileAudioTimeline(story(),theme,[input[0]!,input[0]!],options)).toThrow();
-    expect(()=>compileAudioTimeline(story(),theme,[...input,source("unknown",1000,0)],options)).toThrow();
+  it("rejects missing, duplicate and unknown scene records", () => {
+    const input = sources();
+    expect(() =>
+      compileAudioTimeline(story(), theme, input.slice(0, 1), options),
+    ).toThrow();
+    expect(() =>
+      compileAudioTimeline(story(), theme, [input[0]!, input[0]!], options),
+    ).toThrow();
+    expect(() =>
+      compileAudioTimeline(
+        story(),
+        theme,
+        [...input, source("unknown", 1000, 0)],
+        options,
+      ),
+    ).toThrow();
   });
-  it("rejects cues outside audio, overlaps and duplicate IDs",()=>{
-    for(const cues of [[{id:"bad",startMs:0,endMs:9025,text:"Bad"}],[{id:"one",startMs:0,endMs:1000,text:"A"},{id:"two",startMs:500,endMs:1200,text:"B"}],[{id:"one",startMs:0,endMs:1000,text:"A"},{id:"one",startMs:1000,endMs:1200,text:"B"}],[]]){
-      const input=sources();input[0]!.captions=cues;
-      expect(()=>compileAudioTimeline(story(),theme,input,options)).toThrow();
+  it("rejects cues outside audio, overlaps and duplicate IDs", () => {
+    for (const cues of [
+      [{ id: "bad", startMs: 0, endMs: 9025, text: "Bad" }],
+      [
+        { id: "one", startMs: 0, endMs: 1000, text: "A" },
+        { id: "two", startMs: 500, endMs: 1200, text: "B" },
+      ],
+      [
+        { id: "one", startMs: 0, endMs: 1000, text: "A" },
+        { id: "one", startMs: 1000, endMs: 1200, text: "B" },
+      ],
+      [],
+    ]) {
+      const input = sources();
+      input[0]!.captions = cues;
+      expect(() =>
+        compileAudioTimeline(story(), theme, input, options),
+      ).toThrow();
     }
   });
-  it("preserves source order, supports non-overlapping fades and is deterministic",()=>{
-    const input=sources(); const before=structuredClone(input);
-    const m=compileAudioTimeline(story(),theme,[...input].reverse(),{...options,transitions:{[input[0]!.sceneId]:{type:"fade",durationFrames:12}}});
-    expect(m.scenes.map(s=>s.scene.id)).toEqual(story().scenes.map(s=>s.id));
-    expect(m.scenes[0]?.transition).toEqual({type:"fade",durationFrames:12});
-    expect(m.scenes.map(s=>s.startFrame)).toEqual([0,279]);
-    expect(compileAudioTimeline(story(),theme,input,options)).toEqual(compileAudioTimeline(story(),theme,input,options));
+  it("preserves source order, supports non-overlapping fades and is deterministic", () => {
+    const input = sources();
+    const before = structuredClone(input);
+    const m = compileAudioTimeline(story(), theme, [...input].reverse(), {
+      ...options,
+      transitions: {
+        [input[0]!.sceneId]: { type: "fade", durationFrames: 12 },
+      },
+    });
+    expect(m.scenes.map((s) => s.scene.id)).toEqual(
+      story().scenes.map((s) => s.id),
+    );
+    expect(m.scenes[0]?.transition).toEqual({
+      type: "fade",
+      durationFrames: 12,
+    });
+    expect(m.scenes.map((s) => s.startFrame)).toEqual([0, 279]);
+    expect(compileAudioTimeline(story(), theme, input, options)).toEqual(
+      compileAudioTimeline(story(), theme, input, options),
+    );
     expect(input).toEqual(before);
   });
-  it("rejects conflicting asset identity and mismatched theme",()=>{
-    const input=sources();input[1]!.asset={...input[1]!.asset,id:input[0]!.asset.id};
-    expect(()=>compileAudioTimeline(story(),theme,input,options)).toThrow("Conflicting");
-    expect(()=>compileAudioTimeline(story(),{...theme,id:"wrong"},sources(),options)).toThrow("theme");
+  it("rejects conflicting asset identity and mismatched theme", () => {
+    const input = sources();
+    input[1]!.asset = { ...input[1]!.asset, id: input[0]!.asset.id };
+    expect(() => compileAudioTimeline(story(), theme, input, options)).toThrow(
+      "Conflicting",
+    );
+    expect(() =>
+      compileAudioTimeline(
+        story(),
+        { ...theme, id: "wrong" },
+        sources(),
+        options,
+      ),
+    ).toThrow("theme");
   });
 });
