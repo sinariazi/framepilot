@@ -1,10 +1,15 @@
 import type { Asset, Caption } from "@framepilot/schemas";
 
-type StripStorage<T> = T extends Asset ? Omit<T, "schemaVersion" | "id" | "sha256" | "sizeBytes" | "createdAt"> : never;
+type StripStorage<T> = T extends Asset
+  ? Omit<T, "schemaVersion" | "id" | "sha256" | "sizeBytes" | "createdAt">
+  : never;
 export type AssetDescription = StripStorage<Asset>;
 export type AudioDescription = Extract<AssetDescription, { kind: "audio" }>;
 export type ImageDescription = Extract<AssetDescription, { kind: "image" }>;
-export type ProducedMedia<T extends AssetDescription = AssetDescription> = { bytes: Uint8Array; description: T };
+export type ProducedMedia<T extends AssetDescription = AssetDescription> = {
+  bytes: Uint8Array;
+  description: T;
+};
 
 export interface SpeechRequest {
   text: string;
