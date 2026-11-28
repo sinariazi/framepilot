@@ -190,29 +190,64 @@ export type SubmitJobResponse = z.infer<typeof SubmitJobResponseSchema>;
 export type JobDetailResponse = z.infer<typeof JobDetailResponseSchema>;
 export type JobEventsResponse = z.infer<typeof JobEventsResponseSchema>;
 
-export const ExportFileNameSchema = z.enum(["approval.json", "captions.srt", "captions.vtt", "ffprobe.json", "manifest.json", "render-props.json", "verification.json", "video.mp4"]);
+export const ExportFileNameSchema = z.enum([
+  "approval.json",
+  "captions.srt",
+  "captions.vtt",
+  "ffprobe.json",
+  "manifest.json",
+  "render-props.json",
+  "verification.json",
+  "video.mp4",
+]);
 const sha256 = z.string().regex(/^[a-f0-9]{64}$/);
-export const FileFingerprintSchema = z.strictObject({ sizeBytes: z.number().int().positive().max(512 * 1024 * 1024), sha256 });
-export const ExportArtifactMetadataSchema = z.strictObject({
-  schemaVersion: z.literal(1),
-  manifestSha256: sha256,
-  files: z.record(ExportFileNameSchema, FileFingerprintSchema),
-  video: z.strictObject({
-    codec: z.string(), width: z.number().int().positive(), height: z.number().int().positive(),
-    fps: z.number().positive(), frames: z.number().int().positive(), durationSec: z.number().positive(),
-    audioCodec: z.string(), audioSampleRate: z.number().int().positive(), audioChannels: z.number().int().positive(),
-    audioDurationSec: z.number().positive(), containerDurationSec: z.number().positive(),
-  }),
-  renderElapsedMs: z.number().int().min(0).max(1100000),
-  decodedPeakDbfs: z.number().min(-60).max(0),
-  modelRelease: z.enum(["not-loaded", "released", "unconfirmed", "unavailable"]).optional(),
-}).superRefine((metadata, ctx) => {
-  for (const name of ExportFileNameSchema.options) {
-    const file = metadata.files[name];
-    if (!file || file.sizeBytes > (name === "video.mp4" ? 512 * 1024 * 1024 : 2 * 1024 * 1024))
-      ctx.addIssue({ code: "custom", path: ["files", name], message: "Invalid artifact size." });
-  }
+export const FileFingerprintSchema = z.strictObject({
+  sizeBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(512 * 1024 * 1024),
+  sha256,
 });
+export const ExportArtifactMetadataSchema = z
+  .strictObject({
+    schemaVersion: z.literal(1),
+    manifestSha256: sha256,
+    files: z.record(ExportFileNameSchema, FileFingerprintSchema),
+    video: z.strictObject({
+      codec: z.string(),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+      fps: z.number().positive(),
+      frames: z.number().int().positive(),
+      durationSec: z.number().positive(),
+      audioCodec: z.string(),
+      audioSampleRate: z.number().int().positive(),
+      audioChannels: z.number().int().positive(),
+      audioDurationSec: z.number().positive(),
+      containerDurationSec: z.number().positive(),
+    }),
+    renderElapsedMs: z.number().int().min(0).max(1100000),
+    decodedPeakDbfs: z.number().min(-60).max(0),
+    modelRelease: z
+      .enum(["not-loaded", "released", "unconfirmed", "unavailable"])
+      .optional(),
+  })
+  .superRefine((metadata, ctx) => {
+    for (const name of ExportFileNameSchema.options) {
+      const file = metadata.files[name];
+      if (
+        !file ||
+        file.sizeBytes >
+          (name === "video.mp4" ? 512 * 1024 * 1024 : 2 * 1024 * 1024)
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["files", name],
+          message: "Invalid artifact size.",
+        });
+    }
+  });
 export const ExportDetailResponseSchema = z.strictObject({
   id: IdSchema,
   jobId: IdSchema,

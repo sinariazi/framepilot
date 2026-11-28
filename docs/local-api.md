@@ -52,12 +52,12 @@ Slice 3 verified at 2b0f47d: format/lint/typecheck/build and 232 tests in 25 fil
 
 ## Slice 4 — Asset and export retrieval
 
-| Method | Path | Result |
-| --- | --- | --- |
-| GET | /api/v1/assets/ID | Registered asset metadata |
-| GET | /api/v1/assets/ID/content | Verified asset bytes |
-| GET | /api/v1/exports/ID | Export record, manifest and nullable verified artifacts |
-| GET | /api/v1/exports/ID/files/NAME | Allowlisted published file |
+| Method | Path                          | Result                                                  |
+| ------ | ----------------------------- | ------------------------------------------------------- |
+| GET    | /api/v1/assets/ID             | Registered asset metadata                               |
+| GET    | /api/v1/assets/ID/content     | Verified asset bytes                                    |
+| GET    | /api/v1/exports/ID            | Export record, manifest and nullable verified artifacts |
+| GET    | /api/v1/exports/ID/files/NAME | Allowlisted published file                              |
 
 The existing asset store checks regular files, paths, signatures and hashes against its local metadata; the API also matches DB metadata. Assets are bounded to 64 MiB and buffered. Export reads require registered verification metadata (legacy records remain readable but file delivery returns 409). Each export request hashes the requested file using a bounded 64 KiB buffer before streaming from the same open file descriptor, checks inode/size/timestamps and rejects symlink/hardlink paths. Only eight known filenames are accepted, with fixed MIME types and content disposition for downloads. The configured data directory is trusted operator configuration. This does not defend against an adversarial local filesystem owner racing path changes or arbitrary writes. Hashing the entire export per range request trades latency for integrity; optimize only after measurement. Single bytes ranges, suffix/open-ended ranges, 206 and 416 supported; multipart ranges rejected. If-Range only matches the strong SHA-256 ETag. No cache, no arbitrary path reads.
 

@@ -1,122 +1,279 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile, rename, symlink, rm, readFile } from "node:fs/promises";
+import {
+  mkdir,
+  writeFile,
+  rename,
+  symlink,
+  rm,
+  readFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { LocalAssetStore } from "@framepilot/media";
 import { repositories, WorkflowService } from "@framepilot/storage";
-import { ExportFileNameSchema, ExportArtifactMetadataSchema, ExportDetailResponseSchema, AssetDetailResponseSchema, VideoManifestSchema, type RevisionStateResponse, type Theme } from "@framepilot/schemas";
+import {
+  ExportFileNameSchema,
+  ExportArtifactMetadataSchema,
+  ExportDetailResponseSchema,
+  AssetDetailResponseSchema,
+  VideoManifestSchema,
+  type RevisionStateResponse,
+  type Theme,
+} from "@framepilot/schemas";
 import { createLocalApi } from "../lib/local-api.ts";
 
 type Database = ConstructorParameters<typeof WorkflowService>[0];
-const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-export async function verifyMediaApi(pool: Database, dataDir: string, approved: RevisionStateResponse, theme: Theme) {
-  const handle = createLocalApi(() => pool, () => dataDir);
+const sha = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex");
+export async function verifyMediaApi(
+  pool: Database,
+  dataDir: string,
+  approved: RevisionStateResponse,
+  theme: Theme,
+) {
+  const handle = createLocalApi(
+    () => pool,
+    () => dataDir,
+  );
   const repo = repositories(pool);
-  async function call(segments: string[], status: number, headers?: Record<string,string>) {
-    const response = await handle(new Request("http://127.0.0.1:3000/api/v1/" + segments.join("/"), { headers }), segments);
+  async function call(
+    segments: string[],
+    status: number,
+    headers?: Record<string, string>,
+  ) {
+    const response = await handle(
+      new Request("http://127.0.0.1:3000/api/v1/" + segments.join("/"), {
+        headers,
+      }),
+      segments,
+    );
     assert.equal(response.status, status, segments.join("/"));
     assert.equal(response.headers.get("cache-control"), "no-store");
     return response;
   }
   const wav = Buffer.alloc(844);
-  wav.write("RIFF", 0); wav.writeUInt32LE(836, 4); wav.write("WAVEfmt ", 8);
-  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1,20); wav.writeUInt16LE(1,22);
-  wav.writeUInt32LE(8000,24); wav.writeUInt32LE(16000,28); wav.writeUInt16LE(2,32);
-  wav.writeUInt16LE(16,34); wav.write("data",36); wav.writeUInt32LE(800,40);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(836, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20);
+  wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(16000, 28);
+  wav.writeUInt16LE(2, 32);
+  wav.writeUInt16LE(16, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(800, 40);
   const store = await LocalAssetStore.create(dataDir);
-  const asset = await store.put(wav, { kind:"audio", mimeType:"audio/wav", durationMs:50, provenance:{source:"generated",provider:"smoke-fixture"} });
+  const asset = await store.put(wav, {
+    kind: "audio",
+    mimeType: "audio/wav",
+    durationMs: 50,
+    provenance: { source: "generated", provider: "smoke-fixture" },
+  });
   await repo.assets.create(asset);
-  const assetPath = ["assets", asset.id], contentPath = [...assetPath, "content"];
-  assert.deepEqual(AssetDetailResponseSchema.parse(await (await call(assetPath,200)).json()),asset);
-  const full = await call(contentPath,200);
-  assert.equal(full.headers.get("content-type"),"audio/wav");
-  assert.deepEqual(Buffer.from(await full.arrayBuffer()),wav);
-  const partial = await call(contentPath,206,{range:"bytes=0-43"});
-  assert.equal(partial.headers.get("content-range"),"bytes 0-43/844");
-  assert.deepEqual(Buffer.from(await partial.arrayBuffer()),wav.subarray(0,44));
-  assert.equal((await call(contentPath,416,{range:"bytes=999-"})).headers.get("content-range"),"bytes */844");
-  await call(["assets","missing-asset"],404);
-  await call(["assets","..","content"],400);
-  const content = join(store.root,asset.id,"content.wav");
-  const modified = Buffer.from(wav); modified[44]=1;
-  await writeFile(content,modified);
-  await call(contentPath,409);
-  await writeFile(content,wav);
-  await rename(content,content+".original");
-  await symlink(content+".original",content);
-  await call(contentPath,409);
+  const assetPath = ["assets", asset.id],
+    contentPath = [...assetPath, "content"];
+  assert.deepEqual(
+    AssetDetailResponseSchema.parse(await (await call(assetPath, 200)).json()),
+    asset,
+  );
+  const full = await call(contentPath, 200);
+  assert.equal(full.headers.get("content-type"), "audio/wav");
+  assert.deepEqual(Buffer.from(await full.arrayBuffer()), wav);
+  const partial = await call(contentPath, 206, { range: "bytes=0-43" });
+  assert.equal(partial.headers.get("content-range"), "bytes 0-43/844");
+  assert.deepEqual(
+    Buffer.from(await partial.arrayBuffer()),
+    wav.subarray(0, 44),
+  );
+  assert.equal(
+    (await call(contentPath, 416, { range: "bytes=999-" })).headers.get(
+      "content-range",
+    ),
+    "bytes */844",
+  );
+  await call(["assets", "missing-asset"], 404);
+  await call(["assets", "..", "content"], 400);
+  const content = join(store.root, asset.id, "content.wav");
+  const modified = Buffer.from(wav);
+  modified[44] = 1;
+  await writeFile(content, modified);
+  await call(contentPath, 409);
+  await writeFile(content, wav);
+  await rename(content, content + ".original");
+  await symlink(content + ".original", content);
+  await call(contentPath, 409);
   await rm(content);
-  await rename(content+".original",content);
+  await rename(content + ".original", content);
 
   // Synthetic publication metadata for testing the read boundary only, not a rendered movie.
   const board = approved.revision.storyboard!;
   let frames = 0;
-  const scenes = board.scenes.map(scene => {
-    const durationInFrames = Math.round(scene.estimatedDurationSec * board.format.fps);
-    const result = { scene, startFrame:frames, durationInFrames, assetIds:[], captions:[], transition:{type:"cut" as const} };
+  const scenes = board.scenes.map((scene) => {
+    const durationInFrames = Math.round(
+      scene.estimatedDurationSec * board.format.fps,
+    );
+    const result = {
+      scene,
+      startFrame: frames,
+      durationInFrames,
+      assetIds: [],
+      captions: [],
+      transition: { type: "cut" as const },
+    };
     frames += durationInFrames;
     return result;
   });
   const manifest = VideoManifestSchema.parse({
-    schemaVersion:1,id:randomUUID(),projectId:approved.revision.projectId,revisionId:approved.revision.id,
-    title:board.title,format:board.format,theme,durationInFrames:frames,componentVersion:"api-smoke",seed:1,assets:[],scenes,
+    schemaVersion: 1,
+    id: randomUUID(),
+    projectId: approved.revision.projectId,
+    revisionId: approved.revision.id,
+    title: board.title,
+    format: board.format,
+    theme,
+    durationInFrames: frames,
+    componentVersion: "api-smoke",
+    seed: 1,
+    assets: [],
+    scenes,
   });
   const service = new WorkflowService(pool);
   const frozen = await service.lifecycle.freeze(manifest);
-  const job = await repo.jobs.create({schemaVersion:1,kind:"render",projectId:manifest.projectId,revisionId:manifest.revisionId,manifestId:manifest.id});
-  await repo.jobs.updateStatus(job.id,"queued","running");
-  await repo.jobs.updateStatus(job.id,"running","completed");
-  const exported = await repo.exports.create(job.id,manifest);
-  const exp = ["exports",exported.id], videoPath = [...exp,"files","video.mp4"];
-  const legacy = ExportDetailResponseSchema.parse(await (await call(exp,200)).json());
-  assert.equal(legacy.artifacts,null);
-  await call(videoPath,409);
-  const dir = join(dataDir,"exports",exported.id);
-  await mkdir(dir,{recursive:true});
+  const job = await repo.jobs.create({
+    schemaVersion: 1,
+    kind: "render",
+    projectId: manifest.projectId,
+    revisionId: manifest.revisionId,
+    manifestId: manifest.id,
+  });
+  await repo.jobs.updateStatus(job.id, "queued", "running");
+  await repo.jobs.updateStatus(job.id, "running", "completed");
+  const exported = await repo.exports.create(job.id, manifest);
+  const exp = ["exports", exported.id],
+    videoPath = [...exp, "files", "video.mp4"];
+  const legacy = ExportDetailResponseSchema.parse(
+    await (await call(exp, 200)).json(),
+  );
+  assert.equal(legacy.artifacts, null);
+  await call(videoPath, 409);
+  const dir = join(dataDir, "exports", exported.id);
+  await mkdir(dir, { recursive: true });
   const video = Buffer.alloc(100000);
-  video.writeUInt32BE(24,0); video.write("ftyp",4); video.write("isom",8);
+  video.writeUInt32BE(24, 0);
+  video.write("ftyp", 4);
+  video.write("isom", 8);
   for (const name of ExportFileNameSchema.options)
-    await writeFile(join(dir,name),name === "video.mp4" ? video : Buffer.from(name === "manifest.json" ? JSON.stringify(manifest) : "fixture"));
-  const files = Object.fromEntries(await Promise.all(ExportFileNameSchema.options.map(async name => {
-    const bytes = await readFile(join(dir,name));
-    return [name,{sizeBytes:bytes.length,sha256:sha(bytes)}];
-  })));
+    await writeFile(
+      join(dir, name),
+      name === "video.mp4"
+        ? video
+        : Buffer.from(
+            name === "manifest.json" ? JSON.stringify(manifest) : "fixture",
+          ),
+    );
+  const files = Object.fromEntries(
+    await Promise.all(
+      ExportFileNameSchema.options.map(async (name) => {
+        const bytes = await readFile(join(dir, name));
+        return [name, { sizeBytes: bytes.length, sha256: sha(bytes) }];
+      }),
+    ),
+  );
   const metadata = ExportArtifactMetadataSchema.parse({
-    schemaVersion:1,manifestSha256:frozen.sha256,files,
-    video:{codec:"h264",width:board.format.width,height:board.format.height,fps:board.format.fps,frames,durationSec:frames/board.format.fps,audioCodec:"aac",audioSampleRate:48000,audioChannels:2,audioDurationSec:frames/board.format.fps,containerDurationSec:frames/board.format.fps},
-    renderElapsedMs:1,decodedPeakDbfs:-6.3,
+    schemaVersion: 1,
+    manifestSha256: frozen.sha256,
+    files,
+    video: {
+      codec: "h264",
+      width: board.format.width,
+      height: board.format.height,
+      fps: board.format.fps,
+      frames,
+      durationSec: frames / board.format.fps,
+      audioCodec: "aac",
+      audioSampleRate: 48000,
+      audioChannels: 2,
+      audioDurationSec: frames / board.format.fps,
+      containerDurationSec: frames / board.format.fps,
+    },
+    renderElapsedMs: 1,
+    decodedPeakDbfs: -6.3,
   });
   // Dedicated test record, never registered as a real renderer output.
-  await pool.query("INSERT INTO export_artifacts(export_id,metadata) VALUES ($1,$2)",[exported.id,JSON.stringify(metadata)]);
-  const details = ExportDetailResponseSchema.parse(await (await call(exp,200)).json());
-  assert.deepEqual(details.artifacts,metadata);
-  const whole = await call(videoPath,200);
-  assert.equal(whole.headers.get("content-type"),"video/mp4");
-  assert.deepEqual(Buffer.from(await whole.arrayBuffer()),video);
-  for (const [header,start,end] of [["bytes=65530-65550",65530,65550],["bytes=-32",99968,99999],["bytes=99990-",99990,99999]] as const) {
-    const part = await call(videoPath,206,{range:header});
-    assert.equal(part.headers.get("content-range"),`bytes ${start}-${end}/100000`);
-    assert.deepEqual(Buffer.from(await part.arrayBuffer()),video.subarray(start,end+1));
+  await pool.query(
+    "INSERT INTO export_artifacts(export_id,metadata) VALUES ($1,$2)",
+    [exported.id, JSON.stringify(metadata)],
+  );
+  const details = ExportDetailResponseSchema.parse(
+    await (await call(exp, 200)).json(),
+  );
+  assert.deepEqual(details.artifacts, metadata);
+  const whole = await call(videoPath, 200);
+  assert.equal(whole.headers.get("content-type"), "video/mp4");
+  assert.deepEqual(Buffer.from(await whole.arrayBuffer()), video);
+  for (const [header, start, end] of [
+    ["bytes=65530-65550", 65530, 65550],
+    ["bytes=-32", 99968, 99999],
+    ["bytes=99990-", 99990, 99999],
+  ] as const) {
+    const part = await call(videoPath, 206, { range: header });
+    assert.equal(
+      part.headers.get("content-range"),
+      `bytes ${start}-${end}/100000`,
+    );
+    assert.deepEqual(
+      Buffer.from(await part.arrayBuffer()),
+      video.subarray(start, end + 1),
+    );
   }
-  for (const range of ["bytes=100000-","bytes=10-1","bytes=0-1,4-5","bytes=-0"]) await call(videoPath,416,{range});
-  const ignored = await call(videoPath,200,{range:"bytes=0-9","if-range":'"wrong"'});
-  assert.deepEqual(Buffer.from(await ignored.arrayBuffer()),video);
-  const sidecar = await call([...exp,"files","manifest.json"],200);
-  assert.equal(sidecar.headers.get("content-disposition"),'attachment; filename="manifest.json"');
-  assert.deepEqual(JSON.parse(await sidecar.text()),manifest);
-  await call([...exp,"files","../video.mp4"],404);
-  await call([...exp,"files","not-allowed.txt"],404);
-  await call(["exports","missing-export"],404);
-  const videoFile = join(dir,"video.mp4");
-  video[100]=1; await writeFile(videoFile,video);
-  await call(videoPath,409);
-  video[100]=0; await writeFile(videoFile,video);
-  await rename(videoFile,videoFile+".original");
-  await symlink(videoFile+".original",videoFile);
-  await call(videoPath,409);
-  await rm(videoFile); await rename(videoFile+".original",videoFile);
-  await rename(dir,dir+".original"); await symlink(dir+".original",dir);
-  await call(videoPath,409);
-  await rm(dir); await rename(dir+".original",dir);
-  return { assetMetadata:true, assetContent:true, exportMetadata:true, exportContent:true, rangeRequests:true, corruptMediaRejected:true, symlinkRejected:true, pathTraversalRejected:true, unverifiedExportRejected:true };
+  for (const range of [
+    "bytes=100000-",
+    "bytes=10-1",
+    "bytes=0-1,4-5",
+    "bytes=-0",
+  ])
+    await call(videoPath, 416, { range });
+  const ignored = await call(videoPath, 200, {
+    range: "bytes=0-9",
+    "if-range": '"wrong"',
+  });
+  assert.deepEqual(Buffer.from(await ignored.arrayBuffer()), video);
+  const sidecar = await call([...exp, "files", "manifest.json"], 200);
+  assert.equal(
+    sidecar.headers.get("content-disposition"),
+    'attachment; filename="manifest.json"',
+  );
+  assert.deepEqual(JSON.parse(await sidecar.text()), manifest);
+  await call([...exp, "files", "../video.mp4"], 404);
+  await call([...exp, "files", "not-allowed.txt"], 404);
+  await call(["exports", "missing-export"], 404);
+  const videoFile = join(dir, "video.mp4");
+  video[100] = 1;
+  await writeFile(videoFile, video);
+  await call(videoPath, 409);
+  video[100] = 0;
+  await writeFile(videoFile, video);
+  await rename(videoFile, videoFile + ".original");
+  await symlink(videoFile + ".original", videoFile);
+  await call(videoPath, 409);
+  await rm(videoFile);
+  await rename(videoFile + ".original", videoFile);
+  await rename(dir, dir + ".original");
+  await symlink(dir + ".original", dir);
+  await call(videoPath, 409);
+  await rm(dir);
+  await rename(dir + ".original", dir);
+  return {
+    assetMetadata: true,
+    assetContent: true,
+    exportMetadata: true,
+    exportContent: true,
+    rangeRequests: true,
+    corruptMediaRejected: true,
+    symlinkRejected: true,
+    pathTraversalRejected: true,
+    unverifiedExportRejected: true,
+  };
 }

@@ -35,7 +35,11 @@ import {
 import { loadRuntimeConfig } from "@framepilot/runtime";
 import { AssetError, LocalAssetStore } from "@framepilot/media";
 import { isDeepStrictEqual } from "node:util";
-import { assetResponse, exportResponse, MediaIntegrityError } from "./media-response.ts";
+import {
+  assetResponse,
+  exportResponse,
+  MediaIntegrityError,
+} from "./media-response.ts";
 
 type Database = ConstructorParameters<typeof WorkflowService>[0];
 const maxJsonBytes = 64 * 1024;
@@ -200,7 +204,10 @@ async function readJson(
   }
 }
 
-export function createLocalApi(getDatabase: () => Database, getDataDir = () => loadRuntimeConfig().dataDir) {
+export function createLocalApi(
+  getDatabase: () => Database,
+  getDataDir = () => loadRuntimeConfig().dataDir,
+) {
   return async (
     request: Request,
     segments: readonly string[],
@@ -223,10 +230,17 @@ export function createLocalApi(getDatabase: () => Database, getDataDir = () => l
         resource === "jobs" &&
         segments.length === 3 &&
         (action === "cancel" || action === "events");
-      const assetRoute = resource === "assets" && (segments.length === 2 || (segments.length === 3 && action === "content"));
-      const exportRoute = resource === "exports" && (segments.length === 2 || (segments.length === 4 && action === "files"));
+      const assetRoute =
+        resource === "assets" &&
+        (segments.length === 2 ||
+          (segments.length === 3 && action === "content"));
+      const exportRoute =
+        resource === "exports" &&
+        (segments.length === 2 ||
+          (segments.length === 4 && action === "files"));
       if (
-        !assetRoute && !exportRoute &&
+        !assetRoute &&
+        !exportRoute &&
         !list &&
         !detail &&
         !revision &&
@@ -286,27 +300,59 @@ export function createLocalApi(getDatabase: () => Database, getDataDir = () => l
       if (assetRoute) {
         const asset = await repositories(db).assets.get(resourceId);
         if (!asset || asset.id !== resourceId) throw missing();
-        if (action !== "content") return json(AssetDetailResponseSchema.parse(asset));
+        if (action !== "content")
+          return json(AssetDetailResponseSchema.parse(asset));
         const store = await LocalAssetStore.create(getDataDir());
         const stored = await store.read(resourceId);
-        if (!isDeepStrictEqual(asset, stored.asset)) throw new MediaIntegrityError();
-        return assetResponse(request, stored.bytes, asset.mimeType, asset.sha256);
+        if (!isDeepStrictEqual(asset, stored.asset))
+          throw new MediaIntegrityError();
+        return assetResponse(
+          request,
+          stored.bytes,
+          asset.mimeType,
+          asset.sha256,
+        );
       }
       if (exportRoute) {
-        const file = action === "files" ? ExportFileNameSchema.safeParse(filename) : undefined;
+        const file =
+          action === "files"
+            ? ExportFileNameSchema.safeParse(filename)
+            : undefined;
         if (file && !file.success) throw missing();
         const record = await repositories(db).exports.get(resourceId);
         if (!record) throw missing();
         const metadata = await service.renderAttempts.metadata(resourceId);
-        const artifacts = metadata ? ExportArtifactMetadataSchema.parse(metadata) : null;
-        if (artifacts && artifacts.manifestSha256 !== record.manifestSha256) throw new MediaIntegrityError();
-        if (!file) return json(ExportDetailResponseSchema.parse({
-          id: record.id, jobId: record.jobId, manifest: record.manifest,
-          manifestSha256: record.manifestSha256, createdAt: record.createdAt, artifacts,
-        }));
-        if (!artifacts) throw new HttpError(409, "CONFLICT", "Verified export metadata is unavailable.");
-        if (record.relativePath !== "exports/" + resourceId + "/video.mp4") throw new MediaIntegrityError();
-        return await exportResponse(request, getDataDir(), resourceId, file.data, artifacts.files[file.data]);
+        const artifacts = metadata
+          ? ExportArtifactMetadataSchema.parse(metadata)
+          : null;
+        if (artifacts && artifacts.manifestSha256 !== record.manifestSha256)
+          throw new MediaIntegrityError();
+        if (!file)
+          return json(
+            ExportDetailResponseSchema.parse({
+              id: record.id,
+              jobId: record.jobId,
+              manifest: record.manifest,
+              manifestSha256: record.manifestSha256,
+              createdAt: record.createdAt,
+              artifacts,
+            }),
+          );
+        if (!artifacts)
+          throw new HttpError(
+            409,
+            "CONFLICT",
+            "Verified export metadata is unavailable.",
+          );
+        if (record.relativePath !== "exports/" + resourceId + "/video.mp4")
+          throw new MediaIntegrityError();
+        return await exportResponse(
+          request,
+          getDataDir(),
+          resourceId,
+          file.data,
+          artifacts.files[file.data],
+        );
       }
       if (jobRoute || jobActionRoute) {
         const job = await service.getWorkflowJob(resourceId);
@@ -463,7 +509,15 @@ export function createLocalApi(getDatabase: () => Database, getDataDir = () => l
       }
     } catch (error) {
       if (error instanceof MediaIntegrityError || error instanceof AssetError)
-        return json(ApiErrorSchema.parse({ error: { code: "CONFLICT", message: "Media bytes are missing, unsafe or inconsistent." } }), 409);
+        return json(
+          ApiErrorSchema.parse({
+            error: {
+              code: "CONFLICT",
+              message: "Media bytes are missing, unsafe or inconsistent.",
+            },
+          }),
+          409,
+        );
       if (error instanceof HttpError)
         return json(
           ApiErrorSchema.parse({

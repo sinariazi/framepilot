@@ -375,12 +375,19 @@ async function main() {
     } finally {
       await service.queue.cancelQueued(internal.id);
     }
-    const temporaryData = await mkdtemp(resolve(tmpdir(), "framepilot-api-media-"));
+    const temporaryData = await mkdtemp(
+      resolve(tmpdir(), "framepilot-api-media-"),
+    );
     let mediaChecks: Awaited<ReturnType<typeof verifyMediaApi>>;
     try {
-      mediaChecks = await verifyMediaApi(pool, temporaryData, approved, input.theme);
+      mediaChecks = await verifyMediaApi(
+        pool,
+        temporaryData,
+        approved,
+        input.theme,
+      );
     } finally {
-      await rm(temporaryData, { recursive:true, force:true });
+      await rm(temporaryData, { recursive: true, force: true });
     }
     console.log(
       JSON.stringify(
