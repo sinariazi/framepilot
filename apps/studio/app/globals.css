@@ -1,3 +1,19 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  --color-studio-background: var(--bg);
+  --color-studio-surface: var(--surface);
+  --color-studio-raised: var(--surface-raised);
+  --color-studio-border: var(--line);
+  --color-studio-muted: var(--muted);
+  --color-studio-foreground: var(--text);
+  --color-studio-accent: var(--accent);
+  --color-studio-success: var(--success);
+  --color-studio-warning: var(--warning);
+}
+
 :root {
   color-scheme: dark;
   font-family:
@@ -78,7 +94,7 @@ p {
   line-height: 1.65;
 }
 .muted {
-  color: var(--muted);
+  @apply text-studio-muted;
 }
 .small {
   font-size: 0.84rem;
@@ -150,9 +166,7 @@ p {
   margin-top: 3px;
 }
 .button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  @apply inline-flex items-center justify-center;
   gap: 8px;
   border-radius: 9px;
   min-height: 42px;
@@ -181,8 +195,7 @@ p {
   background: #2a3040;
 }
 .navigation {
-  display: flex;
-  flex-direction: column;
+  @apply flex flex-col;
   gap: 5px;
 }
 .nav-link {
@@ -225,9 +238,7 @@ p {
   flex-shrink: 0;
 }
 .workspace {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
+  @apply flex min-w-0 flex-col;
 }
 .topbar {
   height: 66px;
@@ -277,8 +288,8 @@ p {
   max-width: 720px;
 }
 .panel {
+  @apply bg-studio-surface;
   border: 1px solid var(--line);
-  background: var(--surface);
   border-radius: 14px;
   padding: 24px;
   min-width: 0;
