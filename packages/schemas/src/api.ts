@@ -9,7 +9,11 @@ import { ProjectSchema, ProjectRevisionSchema } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
 import { AssetSchema } from "./media.ts";
-import { SceneProposalRequestSchema, SceneProposalRecordSchema, SceneProposalDecisionSchema } from "./scene-proposals.ts";
+import {
+  SceneProposalRequestSchema,
+  SceneProposalRecordSchema,
+  SceneProposalDecisionSchema,
+} from "./scene-proposals.ts";
 
 export const EditVersionSchema = z.number().int().min(1).max(2147483647);
 export const EditStoryboardRequestSchema = z.strictObject({
@@ -73,24 +77,36 @@ export const JobDetailResponseSchema = JobStageSchema.extend({
   updatedAt: TimestampSchema,
   availableAt: TimestampSchema,
 });
-export const SceneProposalJobSchema = z.strictObject({
-  job: JobDetailResponseSchema,
-  request: SceneProposalRequestSchema,
-  proposal: SceneProposalRecordSchema.nullable(),
-}).refine(value=>value.job.kind==="regenerate-scene" &&
-  (value.job.status==="completed") === (value.proposal!==null) &&
-  (!value.proposal || (
-    value.proposal.jobId===value.job.id && value.proposal.projectId===value.job.projectId &&
-    value.proposal.revisionId===value.job.revisionId && value.proposal.sceneId===value.request.sceneId &&
-    value.proposal.expectedVersion===value.request.expectedVersion && value.proposal.instructions===value.request.instructions
-  )),{message:"Inconsistent scene proposal job."});
+export const SceneProposalJobSchema = z
+  .strictObject({
+    job: JobDetailResponseSchema,
+    request: SceneProposalRequestSchema,
+    proposal: SceneProposalRecordSchema.nullable(),
+  })
+  .refine(
+    (value) =>
+      value.job.kind === "regenerate-scene" &&
+      (value.job.status === "completed") === (value.proposal !== null) &&
+      (!value.proposal ||
+        (value.proposal.jobId === value.job.id &&
+          value.proposal.projectId === value.job.projectId &&
+          value.proposal.revisionId === value.job.revisionId &&
+          value.proposal.sceneId === value.request.sceneId &&
+          value.proposal.expectedVersion === value.request.expectedVersion &&
+          value.proposal.instructions === value.request.instructions)),
+    { message: "Inconsistent scene proposal job." },
+  );
 export const SceneProposalListResponseSchema = z.strictObject({
-  jobs:z.array(SceneProposalJobSchema).max(50),
-  hasMore:z.boolean(),
+  jobs: z.array(SceneProposalJobSchema).max(50),
+  hasMore: z.boolean(),
 });
-export const SceneProposalDecisionRequestSchema=z.strictObject({decision:SceneProposalDecisionSchema});
-export type SceneProposalJob=z.infer<typeof SceneProposalJobSchema>;
-export type SceneProposalListResponse=z.infer<typeof SceneProposalListResponseSchema>;
+export const SceneProposalDecisionRequestSchema = z.strictObject({
+  decision: SceneProposalDecisionSchema,
+});
+export type SceneProposalJob = z.infer<typeof SceneProposalJobSchema>;
+export type SceneProposalListResponse = z.infer<
+  typeof SceneProposalListResponseSchema
+>;
 export const JobEventSchema = z.strictObject({
   attempt: z.number().int().min(0).max(5),
   event: z.enum([

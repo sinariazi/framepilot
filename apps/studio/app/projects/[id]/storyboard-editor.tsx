@@ -42,7 +42,7 @@ export function StoryboardEditor({
   const [version, setVersion] = useState(state.editVersion);
   const [selectedId, setSelectedId] = useState(initial.scenes[0]?.id);
   const [pending, setPending] = useState(false);
-  const [proposalBusy,setProposalBusy]=useState(false);
+  const [proposalBusy, setProposalBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -391,7 +391,7 @@ export function StoryboardEditor({
         <button
           type="button"
           className="button secondary"
-          disabled={pending||proposalBusy}
+          disabled={pending || proposalBusy}
           onClick={() => void reload()}
         >
           Reload saved storyboard
@@ -405,15 +405,34 @@ export function StoryboardEditor({
           {pending ? "Working…" : "Save changes"}
         </button>
       </div>
-      <p className="muted small">Save before leaving. Approval is not enabled in this slice.</p>
-      <SceneProposalPanel revisionId={state.revision.id} version={version} scene={selected}
-        disabled={dirty||blocked||issues.length>0} onBusy={setProposalBusy}
-        onAccepted={saved=>{
-          if(!saved.revision.storyboard){setUncertain(true);return;}
-          setBoard(saved.revision.storyboard);setBaseline(saved.revision.storyboard);setVersion(saved.editVersion);
-          setUncertain(false);setError("");setMessage("Saved version "+saved.editVersion+".");onUpdate(saved);
+      <p className="muted small">
+        Save before leaving. Approval is not enabled in this slice.
+      </p>
+      <SceneProposalPanel
+        revisionId={state.revision.id}
+        version={version}
+        scene={selected}
+        disabled={dirty || blocked || issues.length > 0}
+        onBusy={setProposalBusy}
+        onAccepted={(saved) => {
+          if (!saved.revision.storyboard) {
+            setUncertain(true);
+            return;
+          }
+          setBoard(saved.revision.storyboard);
+          setBaseline(saved.revision.storyboard);
+          setVersion(saved.editVersion);
+          setUncertain(false);
+          setError("");
+          setMessage("Saved version " + saved.editVersion + ".");
+          onUpdate(saved);
         }}
-        onUncertain={()=>{setUncertain(true);setError("The acceptance result may have changed the saved storyboard. Reload before making further edits.");}}
+        onUncertain={() => {
+          setUncertain(true);
+          setError(
+            "The acceptance result may have changed the saved storyboard. Reload before making further edits.",
+          );
+        }}
       />
     </section>
   );

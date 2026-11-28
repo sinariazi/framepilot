@@ -13,7 +13,8 @@ import {
 } from "@framepilot/storage";
 import {
   CreateProjectRequestSchema,
-  SceneProposalListResponseSchema, SceneProposalRecordSchema,
+  SceneProposalListResponseSchema,
+  SceneProposalRecordSchema,
   SubmitJobResponseSchema,
   JobDetailResponseSchema,
   JobEventsResponseSchema,
@@ -351,62 +352,182 @@ async function main() {
     );
     assert.equal(changed.revision.storyboard?.title, "Fork only");
     // Dedicated proposal routes: fixture completions use the same transaction as the real worker.
-    const forkPath="revisions/"+fork.revisionId;
-    const proposalPath=forkPath+"/scene-proposals";
-    const request={expectedVersion:changed.editVersion,sceneId:board.scenes[0]!.id,instructions:"Make the narration concise."};
-    const original=changed.revision.storyboard!.scenes[0]!;
-    const result={original,proposed:{...original,narration:"Small steps create lasting habits."},model:"fixture",promptVersion:"scene-smoke",attempts:1};
-    const proposals=async()=>SceneProposalListResponseSchema.parse(await call(proposalPath,200));
-    assert.deepEqual(await proposals(),{jobs:[],hasMore:false});
-    await call("revisions/missing-revision/scene-proposals",404);
-    await call(proposalPath,405,{method:"DELETE"});
-    await call(proposalPath+"?limit=1",400);
-    await call(proposalPath,400,post(JSON.stringify({...request,extra:true})));
-    await call(proposalPath,400,post(JSON.stringify({...request,instructions:" "})));
-    await call(proposalPath,409,post(JSON.stringify({...request,expectedVersion:1})));
-    await call(proposalPath,409,post(JSON.stringify({...request,sceneId:"missing"})));
-    await call(revisionPath+"/scene-proposals",409,post(JSON.stringify({...request,expectedVersion:approved.editVersion})));
-    await call(forkPath+"/jobs",400,submit("regenerate-scene"));
-    await call("jobs/"+generation.jobId+"/proposal",404);
-    const cancelledProposal=SubmitJobResponseSchema.parse(await call(proposalPath,202,post(JSON.stringify(request))));
-    assert.equal((await proposals()).jobs[0]?.job.id,cancelledProposal.jobId);
-    assert.equal((await proposals()).jobs[0]?.job.status,"queued");
-    await call(proposalPath,409,post(JSON.stringify(request)));
-    await call("jobs/"+cancelledProposal.jobId+"/proposal",404);
-    await call("jobs/"+cancelledProposal.jobId+"/cancel",200,post("{}"));
-    assert.equal((await proposals()).jobs[0]?.job.status,"cancelled");
-    async function completeProposal(expectedVersion:number){
-      const submitted=SubmitJobResponseSchema.parse(await call(proposalPath,202,post(JSON.stringify({...request,expectedVersion}))));
-      const job=await service.queue.claim({workerId:"api-proposal-smoke",projectId:created.projectId,kinds:["regenerate-scene"],workflowOnly:true});
-      assert.equal(job?.id,submitted.jobId);
-      await service.queue.complete(leaseFor(job!),service.sceneProposalCompletion(job!,result));
-      const list=await proposals();
-      const entry=list.jobs.find(item=>item.job.id===submitted.jobId);
-      assert.equal(entry?.proposal?.decision,"pending");
-      assert.ok(entry&&!Object.hasOwn(entry.job,"leaseToken")&&!Object.hasOwn(entry.job,"input"));
-      const record=SceneProposalRecordSchema.parse(await call("jobs/"+submitted.jobId+"/proposal",200));
-      assert.deepEqual(entry?.proposal,record);
+    const forkPath = "revisions/" + fork.revisionId;
+    const proposalPath = forkPath + "/scene-proposals";
+    const request = {
+      expectedVersion: changed.editVersion,
+      sceneId: board.scenes[0]!.id,
+      instructions: "Make the narration concise.",
+    };
+    const original = changed.revision.storyboard!.scenes[0]!;
+    const result = {
+      original,
+      proposed: {
+        ...original,
+        narration: "Small steps create lasting habits.",
+      },
+      model: "fixture",
+      promptVersion: "scene-smoke",
+      attempts: 1,
+    };
+    const proposals = async () =>
+      SceneProposalListResponseSchema.parse(await call(proposalPath, 200));
+    assert.deepEqual(await proposals(), { jobs: [], hasMore: false });
+    await call("revisions/missing-revision/scene-proposals", 404);
+    await call(proposalPath, 405, { method: "DELETE" });
+    await call(proposalPath + "?limit=1", 400);
+    await call(
+      proposalPath,
+      400,
+      post(JSON.stringify({ ...request, extra: true })),
+    );
+    await call(
+      proposalPath,
+      400,
+      post(JSON.stringify({ ...request, instructions: " " })),
+    );
+    await call(
+      proposalPath,
+      409,
+      post(JSON.stringify({ ...request, expectedVersion: 1 })),
+    );
+    await call(
+      proposalPath,
+      409,
+      post(JSON.stringify({ ...request, sceneId: "missing" })),
+    );
+    await call(
+      revisionPath + "/scene-proposals",
+      409,
+      post(
+        JSON.stringify({ ...request, expectedVersion: approved.editVersion }),
+      ),
+    );
+    await call(forkPath + "/jobs", 400, submit("regenerate-scene"));
+    await call("jobs/" + generation.jobId + "/proposal", 404);
+    const cancelledProposal = SubmitJobResponseSchema.parse(
+      await call(proposalPath, 202, post(JSON.stringify(request))),
+    );
+    assert.equal((await proposals()).jobs[0]?.job.id, cancelledProposal.jobId);
+    assert.equal((await proposals()).jobs[0]?.job.status, "queued");
+    await call(proposalPath, 409, post(JSON.stringify(request)));
+    await call("jobs/" + cancelledProposal.jobId + "/proposal", 404);
+    await call("jobs/" + cancelledProposal.jobId + "/cancel", 200, post("{}"));
+    assert.equal((await proposals()).jobs[0]?.job.status, "cancelled");
+    async function completeProposal(expectedVersion: number) {
+      const submitted = SubmitJobResponseSchema.parse(
+        await call(
+          proposalPath,
+          202,
+          post(JSON.stringify({ ...request, expectedVersion })),
+        ),
+      );
+      const job = await service.queue.claim({
+        workerId: "api-proposal-smoke",
+        projectId: created.projectId,
+        kinds: ["regenerate-scene"],
+        workflowOnly: true,
+      });
+      assert.equal(job?.id, submitted.jobId);
+      await service.queue.complete(
+        leaseFor(job!),
+        service.sceneProposalCompletion(job!, result),
+      );
+      const list = await proposals();
+      const entry = list.jobs.find((item) => item.job.id === submitted.jobId);
+      assert.equal(entry?.proposal?.decision, "pending");
+      assert.ok(
+        entry &&
+          !Object.hasOwn(entry.job, "leaseToken") &&
+          !Object.hasOwn(entry.job, "input"),
+      );
+      const record = SceneProposalRecordSchema.parse(
+        await call("jobs/" + submitted.jobId + "/proposal", 200),
+      );
+      assert.deepEqual(entry?.proposal, record);
       return submitted.jobId;
     }
-    const rejected=await completeProposal(changed.editVersion);
-    await call("jobs/"+rejected+"/proposal-decision",400,post(JSON.stringify({decision:"accept",extra:true})));
-    assert.equal(SceneProposalRecordSchema.parse(await call("jobs/"+rejected+"/proposal-decision",200,post(JSON.stringify({decision:"reject"})))).decision,"rejected");
-    await call("jobs/"+rejected+"/proposal-decision",409,post(JSON.stringify({decision:"accept"})));
-    const staleProposal=await completeProposal(changed.editVersion);
-    const updated=RevisionStateResponseSchema.parse(await call(forkPath,200,patch({expectedVersion:changed.editVersion,storyboard:{...changed.revision.storyboard!,title:"Fork reviewed"}})));
-    await call("jobs/"+staleProposal+"/proposal-decision",409,post(JSON.stringify({decision:"accept"})));
-    await call("jobs/"+staleProposal+"/proposal-decision",200,post(JSON.stringify({decision:"reject"})));
-    const acceptedProposal=await completeProposal(updated.editVersion);
-    assert.deepEqual(RevisionDetailResponseSchema.parse(await call(forkPath,200)).revision.storyboard,updated.revision.storyboard);
-    const acceptedRecord=SceneProposalRecordSchema.parse(await call("jobs/"+acceptedProposal+"/proposal-decision",200,post(JSON.stringify({decision:"accept"}))));
-    assert.equal(acceptedRecord.acceptedVersion,updated.editVersion+1);
-    const proposalAfter=RevisionDetailResponseSchema.parse(await call(forkPath,200));
-    assert.equal(proposalAfter.editVersion,updated.editVersion+1);
-    assert.deepEqual(proposalAfter.revision.storyboard,{...updated.revision.storyboard!,scenes:updated.revision.storyboard!.scenes.map(s=>s.id===original.id?result.proposed:s)});
-    await call("jobs/"+acceptedProposal+"/proposal-decision",409,post(JSON.stringify({decision:"reject"})));
-    const finalProposals=await proposals();
-    assert.equal(finalProposals.jobs.length,4);
-    assert.equal(finalProposals.jobs.find(item=>item.job.id===acceptedProposal)?.proposal?.decision,"accepted");
+    const rejected = await completeProposal(changed.editVersion);
+    await call(
+      "jobs/" + rejected + "/proposal-decision",
+      400,
+      post(JSON.stringify({ decision: "accept", extra: true })),
+    );
+    assert.equal(
+      SceneProposalRecordSchema.parse(
+        await call(
+          "jobs/" + rejected + "/proposal-decision",
+          200,
+          post(JSON.stringify({ decision: "reject" })),
+        ),
+      ).decision,
+      "rejected",
+    );
+    await call(
+      "jobs/" + rejected + "/proposal-decision",
+      409,
+      post(JSON.stringify({ decision: "accept" })),
+    );
+    const staleProposal = await completeProposal(changed.editVersion);
+    const updated = RevisionStateResponseSchema.parse(
+      await call(
+        forkPath,
+        200,
+        patch({
+          expectedVersion: changed.editVersion,
+          storyboard: {
+            ...changed.revision.storyboard!,
+            title: "Fork reviewed",
+          },
+        }),
+      ),
+    );
+    await call(
+      "jobs/" + staleProposal + "/proposal-decision",
+      409,
+      post(JSON.stringify({ decision: "accept" })),
+    );
+    await call(
+      "jobs/" + staleProposal + "/proposal-decision",
+      200,
+      post(JSON.stringify({ decision: "reject" })),
+    );
+    const acceptedProposal = await completeProposal(updated.editVersion);
+    assert.deepEqual(
+      RevisionDetailResponseSchema.parse(await call(forkPath, 200)).revision
+        .storyboard,
+      updated.revision.storyboard,
+    );
+    const acceptedRecord = SceneProposalRecordSchema.parse(
+      await call(
+        "jobs/" + acceptedProposal + "/proposal-decision",
+        200,
+        post(JSON.stringify({ decision: "accept" })),
+      ),
+    );
+    assert.equal(acceptedRecord.acceptedVersion, updated.editVersion + 1);
+    const proposalAfter = RevisionDetailResponseSchema.parse(
+      await call(forkPath, 200),
+    );
+    assert.equal(proposalAfter.editVersion, updated.editVersion + 1);
+    assert.deepEqual(proposalAfter.revision.storyboard, {
+      ...updated.revision.storyboard!,
+      scenes: updated.revision.storyboard!.scenes.map((s) =>
+        s.id === original.id ? result.proposed : s,
+      ),
+    });
+    await call(
+      "jobs/" + acceptedProposal + "/proposal-decision",
+      409,
+      post(JSON.stringify({ decision: "reject" })),
+    );
+    const finalProposals = await proposals();
+    assert.equal(finalProposals.jobs.length, 4);
+    assert.equal(
+      finalProposals.jobs.find((item) => item.job.id === acceptedProposal)
+        ?.proposal?.decision,
+      "accepted",
+    );
     assert.deepEqual(
       RevisionDetailResponseSchema.parse(await call(revisionPath, 200))
         .revision,
@@ -478,7 +599,13 @@ async function main() {
           workflowJobIsolation: true,
           illegalStageTransitions: true,
           completedGenerationJobId: generation.jobId,
-          proposalRoutes:true,proposalListRecovery:true,proposalCancellation:true,proposalRejection:true,proposalStaleConflict:true,proposalAcceptance:true,proposalIsolation:true,
+          proposalRoutes: true,
+          proposalListRecovery: true,
+          proposalCancellation: true,
+          proposalRejection: true,
+          proposalStaleConflict: true,
+          proposalAcceptance: true,
+          proposalIsolation: true,
           ...mediaChecks,
         },
         null,

@@ -483,39 +483,86 @@ export class WorkflowService {
   }
   // One SQL snapshot prevents a completed job from being observed without its
   // transactionally published proposal. Return only safe public fields.
-  async listSceneProposals(revisionId:string){
-    const id=IdSchema.parse(revisionId);
-    const result=await this.pool.query<{
-      id:string;project_id:string;revision_id:string;input:unknown;
-      status:string;attempt:number;max_attempts:number;progress:number;error_code:string|null;
-      cancel_requested_at:Date|null;finished_at:Date|null;created_at:Date;updated_at:Date;available_at:Date;
-      proposal_job_id:string|null;expected_version:number;scene_id:string;instructions:string;
-      result:unknown;decision:string;accepted_version:number|null;proposal_created_at:Date|null;decided_at:Date|null;
-    }>(`SELECT j.id,j.project_id,j.revision_id,j.input,j.status,j.attempt,j.max_attempts,j.progress,j.error_code,
+  async listSceneProposals(revisionId: string) {
+    const id = IdSchema.parse(revisionId);
+    const result = await this.pool.query<{
+      id: string;
+      project_id: string;
+      revision_id: string;
+      input: unknown;
+      status: string;
+      attempt: number;
+      max_attempts: number;
+      progress: number;
+      error_code: string | null;
+      cancel_requested_at: Date | null;
+      finished_at: Date | null;
+      created_at: Date;
+      updated_at: Date;
+      available_at: Date;
+      proposal_job_id: string | null;
+      expected_version: number;
+      scene_id: string;
+      instructions: string;
+      result: unknown;
+      decision: string;
+      accepted_version: number | null;
+      proposal_created_at: Date | null;
+      decided_at: Date | null;
+    }>(
+      `SELECT j.id,j.project_id,j.revision_id,j.input,j.status,j.attempt,j.max_attempts,j.progress,j.error_code,
       j.cancel_requested_at,j.finished_at,j.created_at,j.updated_at,j.available_at,
       p.job_id AS proposal_job_id,p.expected_version,p.scene_id,p.instructions,p.result,p.decision,p.accepted_version,p.created_at AS proposal_created_at,p.decided_at
       FROM jobs j JOIN workflow_jobs w ON w.job_id=j.id AND w.revision_id=j.revision_id
       LEFT JOIN scene_proposals p ON p.job_id=j.id
       WHERE j.revision_id=$1 AND j.kind='regenerate-scene' AND j.queue_managed
       ORDER BY CASE WHEN j.status IN ('queued','running') THEN 0 WHEN p.decision='pending' THEN 1 ELSE 2 END,
-      j.created_at DESC,j.id DESC LIMIT 51`,[id]);
-    const jobs=result.rows.slice(0,50).map(row=>{
-      const input=JobInputSchema.parse(row.input);
-      if(input.kind!=="regenerate-scene"||input.projectId!==row.project_id||input.revisionId!==id)
+      j.created_at DESC,j.id DESC LIMIT 51`,
+      [id],
+    );
+    const jobs = result.rows.slice(0, 50).map((row) => {
+      const input = JobInputSchema.parse(row.input);
+      if (
+        input.kind !== "regenerate-scene" ||
+        input.projectId !== row.project_id ||
+        input.revisionId !== id
+      )
         throw new WorkflowError("Scene job identity mismatch.");
       return {
-        job:{id:row.id,projectId:row.project_id,revisionId:row.revision_id,kind:input.kind,
-          status:row.status,attempt:row.attempt,maxAttempts:row.max_attempts,progress:row.progress,
-          errorCode:row.error_code??undefined,cancelRequestedAt:row.cancel_requested_at?.toISOString(),
-          finishedAt:row.finished_at?.toISOString(),createdAt:row.created_at.toISOString(),
-          updatedAt:row.updated_at.toISOString(),availableAt:row.available_at.toISOString()},
-        request:{sceneId:input.sceneId,expectedVersion:input.expectedVersion,instructions:input.instructions},
-        proposal:row.proposal_job_id?decodeProposal({
-          ...row,job_id:row.proposal_job_id,created_at:required(row.proposal_created_at),
-        }):null,
+        job: {
+          id: row.id,
+          projectId: row.project_id,
+          revisionId: row.revision_id,
+          kind: input.kind,
+          status: row.status,
+          attempt: row.attempt,
+          maxAttempts: row.max_attempts,
+          progress: row.progress,
+          errorCode: row.error_code ?? undefined,
+          cancelRequestedAt: row.cancel_requested_at?.toISOString(),
+          finishedAt: row.finished_at?.toISOString(),
+          createdAt: row.created_at.toISOString(),
+          updatedAt: row.updated_at.toISOString(),
+          availableAt: row.available_at.toISOString(),
+        },
+        request: {
+          sceneId: input.sceneId,
+          expectedVersion: input.expectedVersion,
+          instructions: input.instructions,
+        },
+        proposal: row.proposal_job_id
+          ? decodeProposal({
+              ...row,
+              job_id: row.proposal_job_id,
+              created_at: required(row.proposal_created_at),
+            })
+          : null,
       };
     });
-    return SceneProposalListResponseSchema.parse({jobs,hasMore:result.rows.length>50});
+    return SceneProposalListResponseSchema.parse({
+      jobs,
+      hasMore: result.rows.length > 50,
+    });
   }
   async getSceneProposal(jobId: string) {
     const row = (
