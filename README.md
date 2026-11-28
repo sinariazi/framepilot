@@ -394,9 +394,9 @@ To verify that a local Ollama installation is reachable, with its service runnin
 curl http://localhost:11434/api/tags
 ```
 
-### Workspace scaffold (FP-001, verification pending)
+### Workspace setup (FP-001 verified)
 
-Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The first dependency installation creates the lockfile; do not consider the workspace verified until a frozen install and all checks succeed.
+Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 adds dependencies; its updated lockfile and runtime verification remain pending.
 
 ```bash
 npm install -g pnpm@11.29.0
@@ -411,7 +411,7 @@ pnpm dev:worker
 pnpm dev
 ```
 
-Open http://127.0.0.1:3000 to see the starter studio. The worker command prints a smoke message and exits; it is not a persistent job processor yet. Stop the studio with Ctrl+C. Commit the generated pnpm-lock.yaml after successful checks. See [todo.md](todo.md) for completion criteria.
+Open http://127.0.0.1:3000 to see the studio and runtime diagnostics. The worker command prints a smoke message and exits; it is not a persistent job processor yet. Stop the studio with Ctrl+C. Commit the generated pnpm-lock.yaml after successful checks. See [todo.md](todo.md) for completion criteria.
 
 ### Local database in Docker
 
@@ -467,6 +467,26 @@ docker compose exec -T db pg_dump -U framepilot -d framepilot > backups/framepil
 ```
 
 Back up media separately. Do not commit backups or private media.
+
+### Runtime diagnostics (FP-002, verification pending)
+
+The shared runtime package loads the repository root .env file (process environment variables take precedence). Existing database credentials remain unchanged; optional runtime settings default to the values in .env.example. The health dashboard and GET /api/health run actual PostgreSQL authentication, Ollama model discovery, FFmpeg/FFprobe executable checks, a local storage write probe and system memory reporting. Diagnostic results do not contain connection strings or raw driver exceptions.
+
+Run the database with Docker Compose, start native Ollama, install FFmpeg and the selected model, then start the studio:
+
+```bash
+docker compose up -d --wait db
+ollama list
+pnpm dev
+```
+
+From a separate terminal:
+
+```bash
+curl -sS http://127.0.0.1:3000/api/health | python3 -m json.tool
+```
+
+The report is ready when all checks pass, degraded when an optional or required service is unavailable, and invalid (HTTP 503) when settings fail validation. Individual failures do not stop unrelated checks. The configured concurrency limits will be enforced by the future worker; memory figures are OS readings, not a forecast of model or rendering capacity.
 
 ## Contributing
 

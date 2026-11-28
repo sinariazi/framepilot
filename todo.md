@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-001 — Initialize the workspace
-- **Application state:** Local PostgreSQL verified (FP-045). Workspace scaffold added; FP-001 remains in progress pending dependency installation and checks.
+- **Next task:** FP-002 — Local configuration and runtime diagnostics (in progress)
+- **Application state:** Local PostgreSQL verified (FP-045), workspace verified (FP-001). Runtime diagnostics implementation awaiting local verification (FP-002).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -59,11 +59,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-002 — Local configuration and runtime diagnostics
-- Depends on: FP-001.
-- Define typed configuration for DATABASE_URL, Ollama URL/model, data directory, media tools, render concurrency and timeouts.
-- Provide safe defaults, an example environment file, startup validation and diagnostics for PostgreSQL, Ollama, FFmpeg/ffprobe and later optional providers.
-- Acceptance: invalid settings fail with actionable messages; missing optional dependencies are reported without preventing unrelated features.
 
 #### [ ] FP-003 — Define storyboard and domain contracts
 - Depends on: FP-001.
@@ -327,16 +322,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-001 — Initialize the workspace
-- Depends on: FP-000, FP-044.
-- Create a TypeScript workspace with `apps/studio`, `apps/worker` and only the packages needed for the first vertical slice. Use a pinned package manager and supported Node.js LTS version; record choices and commit the lockfile.
-- Configure shared TypeScript settings, formatting, linting, test runner and workspace scripts for development, build, typecheck and tests.
-- Configure gitignore for environment files, local databases, temporary assets, output videos and model files.
-- Acceptance: a clean clone installs from the lockfile, starter checks pass, and README documents exact commands.
+#### [ ] FP-002 — Local configuration and runtime diagnostics
+- Depends on: FP-001.
+- Define typed configuration for DATABASE_URL, Ollama URL/model, data directory, media tools, render concurrency and timeouts.
+- Provide safe defaults, an example environment file, startup validation and diagnostics for PostgreSQL, Ollama, FFmpeg/ffprobe and later optional providers.
+- Acceptance: invalid settings fail with actionable messages; missing optional dependencies are reported without preventing unrelated features.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: pnpm workspace, Node 22 configuration, starter Next.js studio and worker, TypeScript, ESLint, Prettier and Vitest scaffold added. Database service remains verified.
-- Remaining verification: npm registry inaccessible in editing environment. Maintainer must install pinned pnpm, run pnpm install (generate lockfile), pnpm install --frozen-lockfile, lint, typecheck, tests and build, verify studio/worker smoke run, then commit the lockfile. Fix any failures before moving this task to Implemented.
+- Current progress: shared runtime package, typed config, server-only probes, health endpoint/dashboard and unit tests added. Defaults match the maintainer's 16 GiB Mac; local model qwen3:4b; one inference/render job each. These limits are configuration only until orchestration is implemented.
+- Remaining verification: update lockfile locally for the runtime package and pg dependencies; format, lint, typecheck, test, build; run actual health checks and negative checks (optional media executable unavailable, invalid configuration, database offline). Verify no secrets in output. Commit the lockfile and verified changes before closing this task.
+
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
@@ -381,6 +376,16 @@ This section contains only verified work. Completed implementation tasks must be
 - Evidence: Docker 29.7.2, Compose v5.5.0, PostgreSQL 16.16 (aarch64) on macOS. Compose configuration validated; database container reported healthy with loopback port 5433 mapped to 5432.
 - Verification: authenticated TCP query returned PostgreSQL version, database framepilot and user framepilot in the earlier output. Persistence test returned CREATE TABLE and INSERT 0 1; docker compose down removed container/network, docker compose up -d --wait db recreated a healthy container; SELECT returned the original test record; DROP TABLE succeeded; final docker compose ps reported healthy.
 - Limitations: a later interactive authenticated query displayed a generic Compose diagnostic without the SQL result; earlier authenticated query output verified connectivity. Host-side application connection via DATABASE_URL, migrations and studio/worker containers remain future tasks. No credentials recorded.
+
+#### [x] FP-001 — Initialize the workspace
+- Depends on: FP-000, FP-044.
+- Create a TypeScript workspace with `apps/studio`, `apps/worker` and only the packages needed for the first vertical slice. Use a pinned package manager and supported Node.js LTS version; record choices and commit the lockfile.
+- Configure shared TypeScript settings, formatting, linting, test runner and workspace scripts for development, build, typecheck and tests.
+- Configure gitignore for environment files, local databases, temporary assets, output videos and model files.
+- Acceptance: a clean clone installs from the lockfile, starter checks pass, and README documents exact commands.
+- Completed: 2026-11-28; maintainer verified locally and pushed [b357a3f](https://github.com/sinariazi/framepilot/commit/b357a3f35c487295e23b4e8aeb3ce0ae3770d3f6).
+- Evidence: Node 22.15.1, pnpm 11.29.0, lockfile generated and frozen install passed. Formatting, lint, typecheck, Vitest (1 test), studio/worker builds passed; worker smoke output and browser screenshot confirmed startup. Vitest config renamed to .mts and test rerun without the ESM warning. Lockfile and config changes pushed; working tree clean.
+- Limitations: verified on the maintainer's existing checkout, not an independently cloned checkout; the frozen install and versioned lockfile support reproducibility. Node type stripping emits an experimental warning. ESLint 9 deprecation noted. No production features implemented by this task.
 
 ### Completion record template
 
