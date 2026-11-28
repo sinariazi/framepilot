@@ -29,4 +29,4 @@ open data/fp007-*.mp4
 
 Verify each scene visually, especially text, character poses and chart/diagram motion. These standalone fixtures do not test multi-scene timeline compilation (FP-008). No new dependencies are required.
 
-Status: source and automated checks pending local verification.
+Status: FP-007 verified. All 96 tests and workspace checks passed. Five independent two-second H.264 videos rendered successfully; ffprobe confirmed 1920x1080, 30 fps, 60 frames for each. User confirmed character motion, diagram reveal and chart animation. Frame rendering took 3.130–3.148 s per fixture at concurrency 1, excluding bundling and encoding. Complex layout and sustained workload benchmarks remain pending.

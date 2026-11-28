@@ -13,13 +13,15 @@
     "preview": "remotion studio src/entry.ts --port=3001 --disable-ask-ai",
     "render:fixture": "remotion render src/entry.ts FramePilot ../../data/fp006-fixture.mp4 --codec=h264 --pixel-format=yuv420p --concurrency=1 --disallow-parallel-encoding --muted",
     "render:portrait": "remotion render src/entry.ts FramePilot ../../data/fp006-portrait.mp4 --props=../../examples/video-portrait-props.json --codec=h264 --pixel-format=yuv420p --concurrency=1 --disallow-parallel-encoding --muted",
-    "render:registry": "node scripts/render-registry.mjs"
+    "render:registry": "node scripts/render-registry.mjs",
+    "render:timeline": "remotion render src/entry.ts FramePilotTimeline ../../data/fp008-timeline.mp4 --codec=h264 --pixel-format=yuv420p --concurrency=1 --disallow-parallel-encoding --muted"
   },
   "dependencies": {
     "@framepilot/schemas": "workspace:*",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "remotion": "4.0.547"
+    "remotion": "4.0.547",
+    "@framepilot/timeline": "workspace:*"
   },
   "devDependencies": {
     "@remotion/cli": "4.0.547",

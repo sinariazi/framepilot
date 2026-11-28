@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-007 — Animation registry (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry implemented; standalone real renders pending (FP-007).
+- **Next task:** FP-008 — Silent timeline (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline compiler added; continuous preview/export pending (FP-008).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -65,11 +65,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-008 — Compile a silent timeline
-- Depends on: FP-003, FP-007.
-- Convert estimated scene durations into integer frame boundaries, resolve transition overlap policy, and build a validated manifest.
-- Test cumulative rounding, scene order, invalid durations and total duration.
-- Acceptance: a multi-scene fixture renders in the correct order with no gaps or unintended overlaps; preview and export share one composition contract.
 
 #### [ ] FP-009 — Build the first end-to-end CLI
 - Depends on: FP-005, FP-008.
@@ -306,15 +301,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-007 — Build the initial animation registry
-- Depends on: FP-006.
-- Implement trusted React/SVG components for kinetic typography, stick-figure characters, animated diagrams and line/bar charts.
-- Add reusable poses, expressions, movement primitives, labels and simple transitions. Keep all animation driven by the current frame, validated props and explicit seeds where needed.
-- Acceptance: every scene type renders independently, respects frame boundaries and accepts only its typed props; representative render fixtures exist.
+#### [ ] FP-008 — Compile a silent timeline
+- Depends on: FP-003, FP-007.
+- Convert estimated scene durations into integer frame boundaries, resolve transition overlap policy, and build a validated manifest.
+- Test cumulative rounding, scene order, invalid durations and total duration.
+- Acceptance: a multi-scene fixture renders in the correct order with no gaps or unintended overlaps; preview and export share one composition contract.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: typed scene registry, SVG character/diagram/chart visuals, geometry helpers, standalone fixture manifests and sequential render command added; no new dependencies.
-- Remaining verification: format/lint/typecheck/test/build, real five independent MP4 exports, metadata and visual playback of every scene, commit verified changes. Optional FP-006 portrait verification still outstanding.
+- Current progress: pure timeline compiler with cumulative frame rounding, scene-local transition overrides and validated output, five-scene fixture registered in the existing master composition, 18 new tests and render command added.
+- Remaining verification: install updated workspace/lockfile, format/lint/typecheck/test/build; preview and render the compiled 31-second fixture, verify metadata, scene order and cuts, commit verified source/lockfile.
 
 
 When starting a task, move its full entry here and add:
@@ -416,6 +411,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source and lockfile in [39eab06](https://github.com/sinariazi/framepilot/commit/39eab06edd5584c4a29f7b1076cab94f97c77ee8).
 - Evidence: frozen install, format/lint/typecheck/build, 80 tests passed after headline sizing correction. Remotion Studio opened and displayed the correct 1920x1080, 30 fps, three-second composition. Actual H.264 landscape export played and ffprobe confirmed 90 frames, 3.000000 s, 1920x1080, 30 fps; rendering 4648 ms, encoding 861 ms, file 127.2 kB. Native ARM64 Chromium download and bundle succeeded. Portrait export succeeded (2547 ms render, 193 ms encode, 119.3 kB); actual portrait ffprobe and playback not supplied.
 - Limits: optional portrait metadata/playback pending; Studio cannot save imported defaultProps, preview/CLI export worked. Asset-free silent fixture only. Full registry and timeline are FP-007/008.
+
+#### [x] FP-007 — Build the initial animation registry
+- Depends on: FP-006.
+- Implement trusted React/SVG components for kinetic typography, stick-figure characters, animated diagrams and line/bar charts.
+- Add reusable poses, expressions, movement primitives, labels and simple transitions. Keep all animation driven by the current frame, validated props and explicit seeds where needed.
+- Acceptance: every scene type renders independently, respects frame boundaries and accepts only its typed props; representative render fixtures exist.
+- Completed: 2026-11-28. Verified source in [178db71](https://github.com/sinariazi/framepilot/commit/178db7185d67d96b242b62020f58abcefa7f9832).
+- Evidence: frozen install, format/lint/typecheck/build, all 96 tests (16 registry tests) passed. All five standalone renders succeeded, each verified by ffprobe as H.264, 1920x1080, 30 fps, 60 frames, 2 seconds. User confirmed motion, diagram connections and chart animation. Frame render/encode ms: typography 3133/208, figure 3148/236, diagram 3130/173, line 3132/169, bar 3132/188. FP-006 portrait metadata also verified as H.264 1080x1920, 24 fps, 48 frames, 2 seconds; file opened.
+- Limits: dense layouts, advanced character object interactions, comprehensive visual regression and sustained workload benchmarks remain future work.
 
 ### Completion record template
 

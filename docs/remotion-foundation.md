@@ -37,4 +37,4 @@ open data/fp006-portrait.mp4
 
 Expected: 1080x1920, 24 fps, 48 frames, 2 seconds. Both CLI commands use one render tab and disable parallel encoding to reduce memory use. These are intentionally conservative initial values for a 16 GiB Mac, not measured optimal settings. No global resource scheduler exists yet.
 
-Status: FP-006 verified. 80 tests and workspace checks passed; actual landscape export played and ffprobe confirmed 1920x1080, 30 fps, 90 frames, 3 seconds. Frame render 4.648 s, encoding 0.861 s, file 127.2 kB. Portrait export succeeded, but metadata and visual playback not yet reported. Studio defaultProps save warning persists because fixtures are imported; the preview opened and export worked.
+Status: FP-006 verified. 80 tests and workspace checks passed; actual landscape export played and ffprobe confirmed 1920x1080, 30 fps, 90 frames, 3 seconds. Frame render 4.648 s, encoding 0.861 s, file 127.2 kB. Portrait export succeeded; subsequent FP-007 checks confirmed 1080x1920, 24 fps, 48 frames, 2 seconds, H.264, and the file was opened. Studio defaultProps save warning persists because fixtures are imported; the preview opened and export worked.

@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation has rendered a playable landscape MP4; the five-scene registry awaits local verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation and all five standalone scene types have rendered successfully; silent timeline compilation awaits real multi-scene preview/export verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -501,9 +501,13 @@ Run `pnpm --filter @framepilot/ai draft:smoke` to generate a script and validate
 
 Run `pnpm --filter @framepilot/video preview` to open the fixture composition, or `pnpm --filter @framepilot/video render:fixture` after creating the root data directory. See [Remotion foundation](docs/remotion-foundation.md) for metadata verification, memory settings and the initial fixture capability boundary.
 
-### Animation registry (FP-007 in progress)
+### Animation registry (FP-007 verified)
 
 Run `pnpm --filter @framepilot/video render:registry` for five independent short MP4 fixtures. See [animation registry](docs/animation-registry.md) for supported visuals, limitations and verification.
+
+### Silent timeline (FP-008 in progress)
+
+The pure timeline package compiles storyboard estimates into contiguous integer frame ranges. Select `FramePilotTimeline` in Remotion Studio, or run `pnpm --filter @framepilot/video render:timeline` after creating the root data directory. See [silent timeline](docs/silent-timeline.md) for the rounding policy and verification.
 
 ## Contributing
 
