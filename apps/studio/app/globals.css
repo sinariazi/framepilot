@@ -900,16 +900,72 @@ code {
   }
 }
 
-.generation-status { @apply flex flex-col gap-3; padding:18px; background:var(--bg); border:1px solid var(--line); border-radius:10px; }
-.generation-progress { @apply flex items-center gap-3; font-variant-numeric:tabular-nums; }
-.generation-progress progress { flex:1; width:100%; height:10px; accent-color:var(--accent); border-radius:8px; }
-.generation-actions { @apply flex flex-wrap gap-2; }
-.storyboard-review { margin-top:24px; padding-top:20px; border-top:1px solid var(--line); }
-.scene-list { @apply grid gap-3; list-style:none; margin:20px 0 0; padding:0; }
-.scene-card { border:1px solid var(--line); border-radius:10px; background:var(--bg); overflow:hidden; }
-.scene-heading { @apply flex items-center gap-3; padding:14px; border-bottom:1px solid var(--line); }
-.scene-number { display:grid; place-items:center; width:36px;height:36px;flex-shrink:0; background:#30294d;color:var(--accent);border-radius:8px;font-weight:700; }
-.scene-visual,.scene-narration { padding:14px; overflow-wrap:anywhere; }
-.scene-visual { background:var(--surface-raised); }
-.scene-visual p:not(.eyebrow) { color:var(--muted); font-size:.86rem; }
-.scene-narration p:not(.eyebrow) { font-size:.92rem; }
+.generation-status {
+  @apply flex flex-col gap-3;
+  padding: 18px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.generation-progress {
+  @apply flex items-center gap-3;
+  font-variant-numeric: tabular-nums;
+}
+.generation-progress progress {
+  flex: 1;
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+  border-radius: 8px;
+}
+.generation-actions {
+  @apply flex flex-wrap gap-2;
+}
+.storyboard-review {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.scene-list {
+  @apply grid gap-3;
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+}
+.scene-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.scene-heading {
+  @apply flex items-center gap-3;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.scene-number {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  background: #30294d;
+  color: var(--accent);
+  border-radius: 8px;
+  font-weight: 700;
+}
+.scene-visual,
+.scene-narration {
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+.scene-visual {
+  background: var(--surface-raised);
+}
+.scene-visual p:not(.eyebrow) {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.scene-narration p:not(.eyebrow) {
+  font-size: 0.92rem;
+}

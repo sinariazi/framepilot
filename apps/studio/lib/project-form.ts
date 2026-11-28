@@ -15,8 +15,24 @@ export const defaultTheme: Theme = {
 };
 export const themes: readonly Theme[] = [
   defaultTheme,
-  {schemaVersion:1,id:"midnight",name:"Midnight",background:"#172033",foreground:"#F4F6FA",accent:"#A99BF8",font:"sans"},
-  {schemaVersion:1,id:"paper",name:"Warm Paper",background:"#FFF4DD",foreground:"#3D3027",accent:"#9A4B24",font:"serif"},
+  {
+    schemaVersion: 1,
+    id: "midnight",
+    name: "Midnight",
+    background: "#172033",
+    foreground: "#F4F6FA",
+    accent: "#A99BF8",
+    font: "sans",
+  },
+  {
+    schemaVersion: 1,
+    id: "paper",
+    name: "Warm Paper",
+    background: "#FFF4DD",
+    foreground: "#3D3027",
+    accent: "#9A4B24",
+    font: "serif",
+  },
 ];
 export type ProjectFormValues = {
   title: string;
@@ -41,7 +57,7 @@ export const initialProjectForm: ProjectFormValues = {
   language: "en",
 };
 export function buildProjectRequest(values: ProjectFormValues) {
-  const theme = themes.find(item=>item.id===values.themeId);
+  const theme = themes.find((item) => item.id === values.themeId);
   return CreateProjectRequestSchema.safeParse({
     title: values.title.trim(),
     brief: {

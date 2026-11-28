@@ -207,7 +207,6 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                     <p className="wrap-text">{brief.instructions}</p>
                   </>
                 )}
-
               </>
             )}
           </section>
@@ -259,7 +258,13 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           </section>
         </div>
       )}
-      {selected && <GenerationPanel key={selected.revision.id} state={selected} onUpdate={setRevision}/>}
+      {selected && (
+        <GenerationPanel
+          key={selected.revision.id}
+          state={selected}
+          onUpdate={setRevision}
+        />
+      )}
     </>
   );
 }
