@@ -237,7 +237,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - **M3 gate:** Durable local project and export workflow demonstrated, including restart and recovery.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: slice 1 implements versioned local project creation/list/detail and workflow revision detail, strict shared schemas, bounded cursor pagination, JSON body cap, host/origin checks, sanitized errors and lazy pool. Dedicated real test-database smoke added; local execution and HTTP wiring verification pending. See docs/local-api.md.
+- Current progress: slice 1 implements versioned local project creation/list/detail and workflow revision detail, strict shared schemas, bounded cursor pagination, JSON body cap, host/origin checks, sanitized errors and lazy pool. Slice 1 verified at 4b61946: frozen install, 232 tests/25 files, full workspace checks, real test DB smoke and production HTTP 200/400/404/403. Slice 2 adds typed storyboard edit, approval, fork and frozen-manifest reads, exact version checks, sanitized 409 conflicts, 2 MiB storyboard limit and expanded real test DB smoke; local verification pending. See docs/local-api.md.
 - Remaining verification: implement endpoints and workspace-safe asset reads; exercise real test-database lifecycle, invalid requests, missing resources and illegal transitions; run workspace checks and M3 gate.
 
 

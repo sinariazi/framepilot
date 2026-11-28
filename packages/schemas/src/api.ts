@@ -1,7 +1,60 @@
 import { z } from "zod";
-import { IdSchema } from "./primitives.ts";
-import { CreativeBriefSchema, ThemeSchema } from "./storyboard.ts";
-import { ProjectSchema } from "./projects.ts";
+import { IdSchema, TimestampSchema } from "./primitives.ts";
+import { CreativeBriefSchema, ThemeSchema, StoryboardSchema } from "./storyboard.ts";
+import { ProjectSchema, ProjectRevisionSchema } from "./projects.ts";
+
+import { VideoManifestSchema } from "./manifest.ts";
+
+export const EditVersionSchema = z.number().int().min(1).max(2147483647);
+export const EditStoryboardRequestSchema = z.strictObject({
+  expectedVersion: EditVersionSchema,
+  storyboard: StoryboardSchema,
+});
+export const ApproveRevisionRequestSchema = z.strictObject({
+  expectedVersion: EditVersionSchema,
+});
+export const ForkRevisionRequestSchema = z.strictObject({
+  theme: ThemeSchema.optional(),
+});
+export const RevisionStateResponseSchema = z.strictObject({
+  revision: ProjectRevisionSchema,
+  editVersion: EditVersionSchema,
+  provenance: z.strictObject({
+    model: z.string().max(200).optional(),
+    promptVersion: z.string().max(80).optional(),
+  }),
+});
+export const JobStageSchema = z.strictObject({
+  id: IdSchema,
+  status: z.enum(["queued", "running", "completed", "failed", "cancelled"]),
+  attempt: z.number().int().min(0).max(5),
+  maxAttempts: z.number().int().min(1).max(5),
+  progress: z.number().int().min(0).max(100),
+  errorCode: z.enum(["HANDLER_FAILED", "INTERRUPTED", "PERMANENT_FAILURE", "LEASE_EXPIRED"]).optional(),
+  cancelRequestedAt: TimestampSchema.optional(),
+  finishedAt: TimestampSchema.optional(),
+});
+export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
+  theme: ThemeSchema,
+  sourceRevisionId: IdSchema.nullable(),
+  generation: JobStageSchema.nullable(),
+  media: JobStageSchema.nullable(),
+  render: JobStageSchema.nullable(),
+  manifestId: IdSchema.nullable(),
+  exportId: IdSchema.nullable(),
+  preparedScenes: z.number().int().min(0).max(120),
+});
+export const ForkRevisionResponseSchema = z.strictObject({
+  projectId: IdSchema,
+  revisionId: IdSchema,
+  sourceRevisionId: IdSchema,
+  editVersion: EditVersionSchema,
+});
+export const FrozenManifestResponseSchema = z.strictObject({
+  manifest: VideoManifestSchema,
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  createdAt: TimestampSchema,
+});
 
 export const CreateProjectRequestSchema = z
   .strictObject({
@@ -64,3 +117,11 @@ export type CreateProjectResponse = z.infer<typeof CreateProjectResponseSchema>;
 export type ProjectListResponse = z.infer<typeof ProjectListResponseSchema>;
 export type ProjectDetailResponse = z.infer<typeof ProjectDetailResponseSchema>;
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;
+
+export type EditStoryboardRequest = z.infer<typeof EditStoryboardRequestSchema>;
+export type ApproveRevisionRequest = z.infer<typeof ApproveRevisionRequestSchema>;
+export type ForkRevisionRequest = z.infer<typeof ForkRevisionRequestSchema>;
+export type RevisionStateResponse = z.infer<typeof RevisionStateResponseSchema>;
+export type RevisionDetailResponse = z.infer<typeof RevisionDetailResponseSchema>;
+export type ForkRevisionResponse = z.infer<typeof ForkRevisionResponseSchema>;
+export type FrozenManifestResponse = z.infer<typeof FrozenManifestResponseSchema>;

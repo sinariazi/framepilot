@@ -296,6 +296,8 @@ export class WorkflowService {
   }
   async approve(revisionId: string, expectedVersion: number) {
     const run = await this.get(revisionId);
+    if (run.editVersion !== expectedVersion)
+      throw new WorkflowError("Draft version conflict.");
     if (
       (run.generation?.status !== "completed" && !run.sourceRevisionId) ||
       !run.revision.storyboard ||
