@@ -63,7 +63,11 @@ async function freePort(): Promise<number> {
   }
 }
 async function checkedBytes(response: Response, expected: FileFingerprint) {
-  assert.equal(response.headers.get("content-length"), String(expected.sizeBytes), "HTTP file Content-Length mismatch");
+  // Next.js may stream a response without a Content-Length header. If it
+  // supplies a length, it must match; always check received bytes and SHA-256.
+  const length = response.headers.get("content-length");
+  if (length !== null)
+    assert.equal(length, String(expected.sizeBytes), "HTTP file Content-Length mismatch");
   assert.equal(response.headers.get("etag"), '"' + expected.sha256 + '"', "HTTP file ETag mismatch");
   assert.ok(response.body, "HTTP file response body missing");
   const reader = response.body.getReader();
@@ -315,7 +319,10 @@ async function main() {
     const videoPath=ep+"/files/video.mp4";
     const ranged=await request(videoPath,206,{headers:{Range:"bytes=0-63"}});
     assert.equal(ranged.headers.get("content-range"),"bytes 0-63/"+artifacts.files["video.mp4"].sizeBytes);
-    assert.deepEqual(Buffer.from(await ranged.arrayBuffer()),videoPrefix);
+    const rangeLength = ranged.headers.get("content-length");
+    if (rangeLength !== null)
+      assert.equal(rangeLength, "64", "HTTP range Content-Length mismatch");
+    assert.deepEqual(Buffer.from(await ranged.arrayBuffer()),videoPrefix,"HTTP range bytes mismatch");
     const impossible=await request(videoPath,416,{headers:{Range:"bytes="+artifacts.files["video.mp4"].sizeBytes+"-"}});
     await impossible.body?.cancel();
     await json(ep+"/files/unknown.txt",404);

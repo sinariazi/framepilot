@@ -86,3 +86,5 @@ pnpm --filter @framepilot/studio api:acceptance --resume-prepared 88dc8ce8-3ebb-
 ```
 
 Resume is allowed only before rendering has been submitted. Prior-run flags refer to evidence from the first run, not actions repeated in resume. If an assertion fails, retain the exact stage and reason; do not regenerate automatically.
+
+The first resume at 0c57e2b confirmed approved revision version 4, three prepared scenes and frozen manifest 8b240757-dcdf-4dc3-8aad-1f5df9e689b5. The first WAV response had the expected SHA-256 ETag but no Content-Length or Content-Encoding header (registered size 482252 bytes). The runner stopped on its overly strict header assertion before consuming the response. Content-Length is now optional, but if supplied must match; received byte count and SHA-256 remain mandatory. Range response Content-Range and actual bytes remain mandatory. No production API changes or media regeneration are required for this correction. Resume and real render remain pending.
