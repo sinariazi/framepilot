@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "title": "The Power of Consistency",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "themeId": "minimal-ink",
+  "scenes": [
+    {
+      "id": "intro",
+      "type": "typography",
+      "estimatedDurationSec": 5,
+      "narration": "Small actions repeated over time can create remarkable results.",
+      "props": {
+        "headline": "The Power of Consistency",
+        "animation": "fade-up"
+      }
+    },
+    {
+      "id": "character",
+      "type": "stick-figure",
+      "estimatedDurationSec": 6,
+      "narration": "Every small step matters.",
+      "props": {
+        "character": "person",
+        "pose": "walking",
+        "emotion": "determined",
+        "animation": "walk"
+      }
+    },
+    {
+      "id": "process",
+      "type": "diagram",
+      "estimatedDurationSec": 7,
+      "narration": "Actions build habits, and habits build progress.",
+      "props": {
+        "title": "From action to progress",
+        "layout": "horizontal",
+        "nodes": [
+          {
+            "id": "action",
+            "label": "Action"
+          },
+          {
+            "id": "habit",
+            "label": "Habit"
+          },
+          {
+            "id": "progress",
+            "label": "Progress"
+          }
+        ],
+        "edges": [
+          {
+            "from": "action",
+            "to": "habit"
+          },
+          {
+            "from": "habit",
+            "to": "progress"
+          }
+        ],
+        "animation": "flow"
+      }
+    },
+    {
+      "id": "growth",
+      "type": "line-chart",
+      "estimatedDurationSec": 8,
+      "narration": "Progress is rarely linear. Consistent effort makes improvement possible.",
+      "props": {
+        "title": "Illustrative progress over time",
+        "xLabel": "Time",
+        "yLabel": "Progress",
+        "values": [
+          1,
+          2,
+          2,
+          4,
+          5,
+          8,
+          13
+        ],
+        "animation": "draw-line"
+      }
+    },
+    {
+      "id": "comparison",
+      "type": "bar-chart",
+      "estimatedDurationSec": 5,
+      "narration": "Compare these illustrative values.",
+      "props": {
+        "title": "Illustrative comparison",
+        "xLabel": "Group",
+        "yLabel": "Value",
+        "values": [
+          2,
+          5,
+          8
+        ],
+        "labels": [
+          "A",
+          "B",
+          "C"
+        ],
+        "animation": "grow-bars"
+      }
+    }
+  ]
+}

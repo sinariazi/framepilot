@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "minimal-ink",
+  "name": "Minimal Ink",
+  "background": "#F5F2EA",
+  "foreground": "#202020",
+  "accent": "#285C75",
+  "font": "sans"
+}

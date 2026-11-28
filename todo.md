@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-002 — Local configuration and runtime diagnostics (in progress)
-- **Application state:** Local PostgreSQL verified (FP-045), workspace verified (FP-001). Runtime diagnostics implementation awaiting local verification (FP-002).
+- **Next task:** FP-003 — Storyboard and domain contracts (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain schemas added; verification pending (FP-003).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -60,11 +60,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-003 — Define storyboard and domain contracts
-- Depends on: FP-001.
-- Create versioned Zod schemas for creative briefs, themes, scene variants, storyboards, assets, captions, video manifests, project revisions and job inputs as needed.
-- Use discriminated unions for supported scene types and JSON Schema for LLM output. Specify duration limits, format limits, stable IDs and schema evolution rules.
-- Acceptance: example storyboard validates; malformed, duplicate-ID, unsupported scene and excessive-size inputs fail; schema fixtures are tested.
 
 #### [ ] FP-004 — Implement the Ollama provider
 - Depends on: FP-002, FP-003.
@@ -159,7 +154,7 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 #### [ ] FP-018 — Build durable job queue and worker
 - Depends on: FP-016.
 - Implement persisted generation, media-preparation and render jobs with PostgreSQL transactional claims (e.g. FOR UPDATE SKIP LOCKED), leases, heartbeats, progress, attempts and terminal states.
-- Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart.
+- Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart. Default to one shared heavy-workload slot on 16 GiB machines so inference, synthesis and rendering do not compete for memory; validate actual resource needs in FP-033.
 - Acceptance: a job survives restart; duplicate workers do not claim the same valid lease; stale jobs recover; status changes are persisted.
 
 #### [ ] FP-019 — Implement workflow orchestration
@@ -176,7 +171,7 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 #### [ ] FP-021 — Harden rendering jobs and cancellation
 - Depends on: FP-018, FP-019.
-- Render an exact frozen revision; enforce resource limits, bounded retries, process timeouts and cancellation. Clean up partial artifacts and verify successful output before completion.
+- Render an exact frozen revision; coordinate model release before heavy rendering when appropriate; enforce resource limits, bounded retries, process timeouts and cancellation. Clean up partial artifacts and verify successful output before completion.
 - Persist structured logs, job timings, output metadata and errors. Redact sensitive configuration.
 - Acceptance: simulated failures, worker restart and cancellation leave consistent state; real export produces a valid file and cancelled jobs never become completed.
 
@@ -322,15 +317,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-002 — Local configuration and runtime diagnostics
+#### [ ] FP-003 — Define storyboard and domain contracts
 - Depends on: FP-001.
-- Define typed configuration for DATABASE_URL, Ollama URL/model, data directory, media tools, render concurrency and timeouts.
-- Provide safe defaults, an example environment file, startup validation and diagnostics for PostgreSQL, Ollama, FFmpeg/ffprobe and later optional providers.
-- Acceptance: invalid settings fail with actionable messages; missing optional dependencies are reported without preventing unrelated features.
+- Create versioned Zod schemas for creative briefs, themes, scene variants, storyboards, assets, captions, video manifests, project revisions and job inputs as needed.
+- Use discriminated unions for supported scene types and JSON Schema for LLM output. Specify duration limits, format limits, stable IDs and schema evolution rules.
+- Acceptance: example storyboard validates; malformed, duplicate-ID, unsupported scene and excessive-size inputs fail; schema fixtures are tested.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: shared runtime package, typed config, server-only probes, health endpoint/dashboard and unit tests added. Defaults match the maintainer's 16 GiB Mac; local model qwen3:4b; one inference/render job each. These limits are configuration only until orchestration is implemented.
-- Remaining verification: update lockfile locally for the runtime package and pg dependencies; format, lint, typecheck, test, build; run actual health checks and negative checks (optional media executable unavailable, invalid configuration, database offline). Verify no secrets in output. Commit the lockfile and verified changes before closing this task.
+- Current progress: shared Zod v4 contracts, structural JSON Schema export, semantic validation, example fixtures, documentation and unit tests added.
+- Remaining verification: install new workspace dependencies and regenerate lockfile locally, run formatting/lint/typecheck/test/build, verify JSON Schema and semantic checks pass, then commit verified changes and lockfile. Actual Ollama structured output is FP-004; renderer integration is FP-006/007.
 
 
 When starting a task, move its full entry here and add:
@@ -386,6 +381,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28; maintainer verified locally and pushed [b357a3f](https://github.com/sinariazi/framepilot/commit/b357a3f35c487295e23b4e8aeb3ce0ae3770d3f6).
 - Evidence: Node 22.15.1, pnpm 11.29.0, lockfile generated and frozen install passed. Formatting, lint, typecheck, Vitest (1 test), studio/worker builds passed; worker smoke output and browser screenshot confirmed startup. Vitest config renamed to .mts and test rerun without the ESM warning. Lockfile and config changes pushed; working tree clean.
 - Limitations: verified on the maintainer's existing checkout, not an independently cloned checkout; the frozen install and versioned lockfile support reproducibility. Node type stripping emits an experimental warning. ESLint 9 deprecation noted. No production features implemented by this task.
+
+#### [x] FP-002 — Local configuration and runtime diagnostics
+- Depends on: FP-001.
+- Define typed configuration for DATABASE_URL, Ollama URL/model, data directory, media tools, render concurrency and timeouts.
+- Provide safe defaults, an example environment file, startup validation and diagnostics for PostgreSQL, Ollama, FFmpeg/ffprobe and later optional providers.
+- Acceptance: invalid settings fail with actionable messages; missing optional dependencies are reported without preventing unrelated features.
+- Completed: 2026-11-28. Verified source and updated lockfile pushed in [6c519cc](https://github.com/sinariazi/framepilot/commit/6c519cc22c118a51b2d3e704cf79a43b33cda7a5).
+- Evidence: formatting, lint, all three typechecks, 13 unit tests and production build passed after fixing environment typing and TypeScript extension imports. Browser dashboard and health API reported eight successful checks. Actual database outage/recovery and missing FFmpeg returned degraded status with other services healthy; invalid render concurrency returned HTTP 503 and actionable validation error; normal restart restored ready state. No credentials exposed in shared outputs; .env ignored.
+- Limitations: Turbopack dynamic filesystem tracing warnings remain; resolve before containerizing. Concurrency values are configuration only, not scheduler enforcement. Resource checks are OS snapshots, not guarantees of available memory. Hardware: 16 GiB ARM64 Mac, FFmpeg/ffprobe 9.1, Qwen3 4B installed and real Ollama HTTP inference successful; reasoning text appeared despite think=false, to investigate in FP-004.
 
 ### Completion record template
 

@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Architecture and planning stage. The capabilities, interfaces, folder structure, and workflows below describe the intended implementation, not an existing runnable application.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts are awaiting local verification; video generation and rendering are not implemented. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -200,7 +200,7 @@ Retries resume the appropriate failed stage using its persisted inputs. Cancella
 
 ## Scene specification
 
-The central contract is a typed, versioned storyboard. Ollama can propose structured output using a JSON Schema; the application validates it with Zod and rejects unsupported scene types or malformed properties.
+The central contract is a typed, versioned storyboard. The shared package `@framepilot/schemas` defines version 1 contracts, structural JSON Schema export and semantic validation. See [domain contracts](docs/schema-contracts.md) and [example storyboard](examples/storyboard.json). These additions are pending local verification (FP-003). Ollama can propose structured output using a JSON Schema; the application validates it with Zod and rejects unsupported scene types or malformed properties.
 
 Example **proposed** storyboard (durations are estimates, not final frame counts):
 
@@ -291,6 +291,7 @@ framepilot/
 ├── packages/
 │   ├── core/                   # Domain types and workflow orchestration
 │   ├── schemas/                # Zod schemas and JSON Schema contracts
+│   ├── runtime/                # Local configuration and diagnostics
 │   ├── ai/                     # Ollama adapter and versioned prompts
 │   ├── media/                  # TTS, captions, assets, FFmpeg adapters
 │   ├── timeline/               # Frame calculation and manifest compiler
@@ -337,7 +338,7 @@ A lightweight workspace monorepo is the proposed organization; package boundarie
 
 ## Development roadmap
 
-All items below are planned.
+This section is a high-level roadmap; [todo.md](todo.md) is the authoritative task tracker.
 
 ### Phase 1 — Proof of concept
 
@@ -377,7 +378,7 @@ A creator can enter a topic, generate and edit a valid storyboard, synthesize na
 
 ## Getting started
 
-The PostgreSQL Compose configuration and initial TypeScript workspace scaffold are available. Application features, migrations, studio and worker container images are not implemented yet. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
+The PostgreSQL Compose configuration, TypeScript workspace and runtime health dashboard are available and verified. Video generation, migrations and studio/worker container images are not implemented yet. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
 
 For early experimentation with the underlying tools:
 
@@ -396,7 +397,7 @@ curl http://localhost:11434/api/tags
 
 ### Workspace setup (FP-001 verified)
 
-Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 adds dependencies; its updated lockfile and runtime verification remain pending.
+Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 runtime dependencies and diagnostics are verified. FP-003 introduces Zod contracts; the new lockfile and checks are pending.
 
 ```bash
 npm install -g pnpm@11.29.0
@@ -468,7 +469,7 @@ docker compose exec -T db pg_dump -U framepilot -d framepilot > backups/framepil
 
 Back up media separately. Do not commit backups or private media.
 
-### Runtime diagnostics (FP-002, verification pending)
+### Runtime diagnostics (FP-002 verified)
 
 The shared runtime package loads the repository root .env file (process environment variables take precedence). Existing database credentials remain unchanged; optional runtime settings default to the values in .env.example. The health dashboard and GET /api/health run actual PostgreSQL authentication, Ollama model discovery, FFmpeg/FFprobe executable checks, a local storage write probe and system memory reporting. Diagnostic results do not contain connection strings or raw driver exceptions.
 

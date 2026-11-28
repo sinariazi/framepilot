@@ -1,0 +1,68 @@
+import { z } from "zod";
+import { CaptionSchema, AssetSchema } from "./media.ts";
+import { FormatSchema, FrameDurationSchema, FrameIndexSchema, IdSchema, LIMITS, MillisecondsSchema, VersionSchema, hasDuplicateIds } from "./primitives.ts";
+import { SceneSchema } from "./scenes.ts";
+import { ThemeSchema } from "./storyboard.ts";
+
+export const TransitionSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("cut") }),
+  z.strictObject({ type: z.literal("fade"), durationFrames: FrameDurationSchema.max(120) }),
+]);
+
+export const ResolvedSceneSchema = z.strictObject({
+  scene: SceneSchema,
+  startFrame: FrameIndexSchema,
+  durationInFrames: FrameDurationSchema,
+  audioAssetId: IdSchema.optional(),
+  audioDurationMs: MillisecondsSchema.min(1).optional(),
+  assetIds: z.array(IdSchema).max(30),
+  captions: z.array(CaptionSchema).max(LIMITS.maxCaptionsPerScene),
+  transition: TransitionSchema,
+});
+
+export const VideoManifestSchema = z.strictObject({
+  schemaVersion: VersionSchema,
+  id: IdSchema,
+  projectId: IdSchema,
+  revisionId: IdSchema,
+  title: z.string().min(1).max(160),
+  format: FormatSchema,
+  theme: ThemeSchema,
+  durationInFrames: FrameDurationSchema,
+  componentVersion: z.string().min(1).max(80),
+  seed: z.number().int().min(0).max(4294967295),
+  assets: z.array(AssetSchema).max(500),
+  scenes: z.array(ResolvedSceneSchema).min(1).max(LIMITS.maxScenes),
+}).superRefine((manifest, ctx) => {
+  const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+  const fps = manifest.format.fps;
+  const assets = new Map(manifest.assets.map((asset) => [asset.id, asset]));
+  if (hasDuplicateIds(manifest.assets)) issue(["assets"], "Asset IDs must be unique.");
+  if (hasDuplicateIds(manifest.scenes.map((entry) => entry.scene))) issue(["scenes"], "Scene IDs must be unique.");
+  let expectedStart = 0;
+  manifest.scenes.forEach((entry, index) => {
+    const path = ["scenes", index];
+    const durationMs = entry.durationInFrames * 1000 / fps;
+    if (entry.startFrame !== expectedStart) issue([...path, "startFrame"], "Scene frames must be contiguous and ordered.");
+    expectedStart += entry.durationInFrames;
+    if (entry.durationInFrames > LIMITS.maxSceneSeconds * fps) issue([...path, "durationInFrames"], "Scene exceeds duration limit.");
+    if (entry.transition.type === "fade" && entry.transition.durationFrames > entry.durationInFrames) issue([...path, "transition"], "Fade exceeds scene duration.");
+    if (new Set(entry.assetIds).size !== entry.assetIds.length || entry.assetIds.some((id) => !assets.has(id))) issue([...path, "assetIds"], "Asset references must be unique and resolve to known assets.");
+    if ((entry.audioAssetId === undefined) !== (entry.audioDurationMs === undefined)) issue([...path, "audioAssetId"], "Audio ID and measured duration must be supplied together.");
+    if (entry.audioAssetId !== undefined) {
+      const audio = assets.get(entry.audioAssetId);
+      if (!audio || audio.kind !== "audio" || audio.durationMs !== entry.audioDurationMs) issue([...path, "audioAssetId"], "Audio reference must resolve to an audio asset with matching duration.");
+      if (entry.audioDurationMs !== undefined && entry.audioDurationMs * fps > entry.durationInFrames * 1000) issue([...path, "audioDurationMs"], "Audio must fit within the scene.");
+    }
+    if (hasDuplicateIds(entry.captions)) issue([...path, "captions"], "Caption IDs must be unique within a scene.");
+    let previousEnd = 0;
+    entry.captions.forEach((caption, cueIndex) => {
+      if (caption.startMs < previousEnd || caption.endMs > Math.min(durationMs, entry.audioDurationMs ?? durationMs)) issue([...path, "captions", cueIndex], "Captions must be ordered, non-overlapping and within the scene or audio duration.");
+      previousEnd = caption.endMs;
+    });
+  });
+  if (expectedStart !== manifest.durationInFrames || expectedStart > LIMITS.maxVideoSeconds * fps) issue(["durationInFrames"], "Manifest duration must equal the scene sum and stay within the video limit.");
+});
+
+export type ResolvedScene = z.infer<typeof ResolvedSceneSchema>;
+export type VideoManifest = z.infer<typeof VideoManifestSchema>;
