@@ -13,7 +13,7 @@ First functional slice. Actual Next.js routes share a responsive navigation shel
 
 All project data comes from the existing versioned API; no fake project cards or counts. The project list sorts only the fetched page set by update timestamp, not the entire DB. Initial creation uses English, Minimal Ink, 30 fps, landscape/portrait, 5–120 seconds and a validated topic/audience/tone. The brief is immutable after creation, so fields must be meaningful. On an uncertain create failure the form prevents immediate resubmission and links to the project library. Generation, editing, preview and export controls are intentionally not implemented yet. Configuration does not expose environment values or credentials. Health checks do not establish worker or Kokoro/Whisper readiness.
 
-The first slice keeps existing native CSS (no Tailwind/shadcn dependencies are currently installed), uses shared tokens, semantic HTML, explicit focus states, native controls and responsive navigation. Tailwind integration is a separate reviewable step before task closure; shadcn components may be adopted where useful. No new migrations, external API or dependencies. No browser or local checks have been executed by the implementation agent.
+The first slice used native CSS and semantic HTML. Tailwind CSS 4.3.5 and its PostCSS plugin are now integrated with shared design tokens and layout utilities. Preflight is deliberately excluded to preserve existing controls and appearance. shadcn/ui is deferred until a component is needed. No new migrations or external API.
 
 ## Verification
 
@@ -25,3 +25,7 @@ pnpm --filter @framepilot/studio start
 ```
 
 Open http://127.0.0.1:3000. Navigate Overview, Projects, Diagnostics and Configuration. Create a deliberately named real local project (e.g. Studio shell smoke), with a meaningful topic and audience. Confirm redirect to project detail, draft revision 1 and matching brief; reload the detail and project library. No worker is needed for creation. Check empty and loading states if visible, keyboard navigation, a narrow viewport, actual readiness and refresh. Do not stop the database while production jobs are active. Project creation creates a persistent application DB draft; no automatic deletion. Report actual browser observations and command output.
+
+## Final verification — 2026-11-28
+
+At 64a5ae9 and c57ffe9, all workspace checks passed (241 tests, 26 files). API regression passed before the styling integration; real application project 50bedb9e-194b-4821-a850-5fd43e762d31 was created in the browser, redirected to its persisted detail, and displayed draft revision 1. The maintainer confirmed all seven browser checks after Tailwind integration: existing project in dashboard, detail reload persistence, diagnostics, configuration, 390px layout, keyboard navigation/focus and unchanged desktop appearance. PostCSS anonymous export lint warning was corrected in the closure change; retest pending. Build logs partially collapsed, so no warning-free claim. Browser acceptance was manual. FP-023 complete.
