@@ -34,7 +34,7 @@ import {
   type JobKind,
 } from "./queue.ts";
 
-import {artifactHash,checkedCacheKey,type CacheKind} from "./cache.ts";
+import { artifactHash, checkedCacheKey, type CacheKind } from "./cache.ts";
 
 export class WorkflowError extends Error {
   constructor(message: string) {
@@ -120,23 +120,53 @@ export class WorkflowService {
       return { projectId: project.id, revisionId: revision.id };
     });
   }
-  async fork(approvedRevisionId:string,themeInput?:Theme){
-    return transaction(this.pool,async client=>{
-      const source=await locked(client,approvedRevisionId);
-      const theme=ThemeSchema.parse(themeInput??source.theme);
-      const draft=await forkDraftInTransaction(client,source.project_id,source.revision_id);
-      if(theme.id!==draft.revision.brief.themeId)throw new WorkflowError("Fork theme ID must match original brief.");
-      await client.query("INSERT INTO workflow_runs(revision_id,project_id,theme,source_revision_id) VALUES ($1,$2,$3,$4)",[draft.revision.id,source.project_id,JSON.stringify(theme),source.revision_id]);
-      return {projectId:source.project_id,revisionId:draft.revision.id,sourceRevisionId:source.revision_id,editVersion:draft.editVersion};
+  async fork(approvedRevisionId: string, themeInput?: Theme) {
+    return transaction(this.pool, async (client) => {
+      const source = await locked(client, approvedRevisionId);
+      const theme = ThemeSchema.parse(themeInput ?? source.theme);
+      const draft = await forkDraftInTransaction(
+        client,
+        source.project_id,
+        source.revision_id,
+      );
+      if (theme.id !== draft.revision.brief.themeId)
+        throw new WorkflowError("Fork theme ID must match original brief.");
+      await client.query(
+        "INSERT INTO workflow_runs(revision_id,project_id,theme,source_revision_id) VALUES ($1,$2,$3,$4)",
+        [
+          draft.revision.id,
+          source.project_id,
+          JSON.stringify(theme),
+          source.revision_id,
+        ],
+      );
+      return {
+        projectId: source.project_id,
+        revisionId: draft.revision.id,
+        sourceRevisionId: source.revision_id,
+        editVersion: draft.editVersion,
+      };
     });
   }
-  async cached(projectId:string,kind:CacheKind,key:string):Promise<unknown>{
-    const r=await this.pool.query<{record:unknown;record_sha256:string}>("SELECT record,record_sha256 FROM artifact_cache WHERE project_id=$1 AND kind=$2 AND cache_key=$3",[IdSchema.parse(projectId),kind,checkedCacheKey(key)]);
-    const entry=r.rows[0];
-    return entry&&artifactHash(entry.record)===entry.record_sha256?entry.record:undefined;
+  async cached(
+    projectId: string,
+    kind: CacheKind,
+    key: string,
+  ): Promise<unknown> {
+    const r = await this.pool.query<{ record: unknown; record_sha256: string }>(
+      "SELECT record,record_sha256 FROM artifact_cache WHERE project_id=$1 AND kind=$2 AND cache_key=$3",
+      [IdSchema.parse(projectId), kind, checkedCacheKey(key)],
+    );
+    const entry = r.rows[0];
+    return entry && artifactHash(entry.record) === entry.record_sha256
+      ? entry.record
+      : undefined;
   }
-  async matchesRegisteredAsset(asset:Asset){
-    return isDeepStrictEqual(await repositories(this.pool).assets.get(asset.id),asset);
+  async matchesRegisteredAsset(asset: Asset) {
+    return isDeepStrictEqual(
+      await repositories(this.pool).assets.get(asset.id),
+      asset,
+    );
   }
   async get(revisionId: string) {
     const r = await this.pool.query<Run>(
@@ -171,7 +201,7 @@ export class WorkflowService {
       revisionId,
       theme: ThemeSchema.parse(run.theme),
       ...state,
-      sourceRevisionId:run.source_revision_id,
+      sourceRevisionId: run.source_revision_id,
       generation: safe[0],
       media: safe[1],
       render: safe[2],
@@ -351,7 +381,7 @@ export class WorkflowService {
     speech: unknown,
     captions: unknown,
     assetInput: Asset,
-    keys?:{speech:string;caption?:string},
+    keys?: { speech: string; caption?: string },
   ) {
     const asset = AssetSchema.parse(assetInput);
     await this.queue.withLease(leaseFor(job), async (client) => {
@@ -379,11 +409,23 @@ export class WorkflowService {
           captions === null ? null : JSON.stringify(captions),
         ],
       );
-      if(keys){
-        const entries:[CacheKind,string,unknown][]=[["speech",keys.speech,speech]];
-        if(keys.caption&&captions!==null)entries.push(["caption",keys.caption,captions]);
-        for(const [kind,key,record] of entries){
-          await client.query("INSERT INTO artifact_cache(project_id,kind,cache_key,record,record_sha256) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(project_id,kind,cache_key) DO UPDATE SET record=excluded.record,record_sha256=excluded.record_sha256,updated_at=now()",[run.project_id,kind,checkedCacheKey(key),JSON.stringify(record),artifactHash(record)]);
+      if (keys) {
+        const entries: [CacheKind, string, unknown][] = [
+          ["speech", keys.speech, speech],
+        ];
+        if (keys.caption && captions !== null)
+          entries.push(["caption", keys.caption, captions]);
+        for (const [kind, key, record] of entries) {
+          await client.query(
+            "INSERT INTO artifact_cache(project_id,kind,cache_key,record,record_sha256) VALUES ($1,$2,$3,$4,$5) ON CONFLICT(project_id,kind,cache_key) DO UPDATE SET record=excluded.record,record_sha256=excluded.record_sha256,updated_at=now()",
+            [
+              run.project_id,
+              kind,
+              checkedCacheKey(key),
+              JSON.stringify(record),
+              artifactHash(record),
+            ],
+          );
         }
       }
     });
