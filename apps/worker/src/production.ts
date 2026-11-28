@@ -22,10 +22,8 @@ import {
   WhisperCaptionProvider,
   LocalAssetStore,
   synthesizeScene,
-  loadCaptionSource,
   generateCaptionRecord,
   validateCaptionRecord,
-  inspectPcmWav,
   SpeechError,
   CaptionError,
 } from "@framepilot/media";
@@ -46,6 +44,7 @@ import {
   manifestHash,
 } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
+import {providerFingerprints,speechCacheKey,captionCacheKey,checkedSpeech,checkedCaption} from "./artifact-cache.ts";
 
 const exec = promisify(execFile);
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -132,67 +131,30 @@ export function productionHandlers(service: WorkflowService): Handlers {
           ffmpegPath: config.ffmpegPath,
           modelPath: resolve(root, "models", "whisper", "ggml-base.en.bin"),
         });
-        const sources: VerifiedSceneAudio[] = [];
-        for (const [i, scene] of board.scenes.entries()) {
+        const fingerprints=await providerFingerprints(root,config.ffmpegPath,process.env.WHISPER_PATH??"whisper-cli",signal);
+        const sources:VerifiedSceneAudio[]=[];
+        for(const [i,scene] of board.scenes.entries()){
           signal.throwIfAborted();
-          const previous = await service.mediaRecord(
-            state.revision.id,
-            scene.id,
-          );
-          let speech = previous?.speech;
-          if (!speech) {
-            speech = await synthesizeScene(speechProvider, store, scene, {
-              language: brief.language,
-              voiceId: "af_sarah",
-              speed: 1,
-              signal,
-            });
-            const source = await loadCaptionSource(
-              scene,
-              speech,
-              brief.language,
-              store,
-            );
-            await service.checkpoint(job, scene.id, speech, null, source.asset);
+          const voiceId="af_sarah",speed=1,language=brief.language;
+          const speechKey=speechCacheKey({sceneId:scene.id,narration:scene.narration,language,voiceId,speed,provider:speechProvider.id,fingerprint:fingerprints.speech});
+          let speech=await service.cached(job.input.projectId,"speech",speechKey);
+          let source=await checkedSpeech(speech,scene,language,speechProvider.id,voiceId,speed,store);
+          const speechHit=!!source&&await service.matchesRegisteredAsset(source.asset);
+          if(!speechHit){
+            speech=await synthesizeScene(speechProvider,store,scene,{language,voiceId,speed,signal});
+            source=await checkedSpeech(speech,scene,language,speechProvider.id,voiceId,speed,store);
           }
-          const source = await loadCaptionSource(
-            scene,
-            speech,
-            brief.language,
-            store,
-          );
-          const loaded = await store.read(source.asset.id),
-            pcm = inspectPcmWav(loaded.bytes);
-          if (
-            pcm.sampleRate !== 24000 ||
-            pcm.peak === 0 ||
-            pcm.durationMs !== source.asset.durationMs
-          )
-            throw new WorkflowError("Invalid saved narration.");
-          let captions = previous?.captions;
-          if (!captions) {
-            captions = await generateCaptionRecord(
-              captionProvider,
-              store,
-              source,
-              signal,
-            );
-            await service.checkpoint(
-              job,
-              scene.id,
-              speech,
-              captions,
-              source.asset,
-            );
-          }
-          const validated = validateCaptionRecord(captions, source);
-          sources.push({
-            sceneId: scene.id,
-            asset: source.asset,
-            captions: validated.cues,
-            pauseAfterMs: i === board.scenes.length - 1 ? 0 : 250,
-          });
-          await progress(Math.floor(((i + 1) * 90) / board.scenes.length));
+          if(!source)throw new WorkflowError("Generated narration failed validation.");
+          await service.checkpoint(job,scene.id,speech,null,source.asset,{speech:speechKey});
+          const captionKey=captionCacheKey({sceneId:scene.id,narration:scene.narration,language,audioId:source.asset.id,audioSha256:source.asset.sha256,durationMs:source.asset.durationMs,provider:captionProvider.id,fingerprint:fingerprints.caption});
+          let caption=checkedCaption(await service.cached(job.input.projectId,"caption",captionKey),source,captionProvider.id);
+          const captionHit=!!caption;
+          if(!caption)caption=await generateCaptionRecord(captionProvider,store,source,signal);
+          const validated=validateCaptionRecord(caption,source);
+          await service.checkpoint(job,scene.id,speech,validated,source.asset,{speech:speechKey,caption:captionKey});
+          console.log(JSON.stringify({event:"media.cache",revisionId:job.input.revisionId,sceneId:scene.id,speech:speechHit?"hit":"miss",caption:captionHit?"hit":"miss",audioAssetId:source.asset.id}));
+          sources.push({sceneId:scene.id,asset:source.asset,captions:validated.cues,pauseAfterMs:i===board.scenes.length-1?0:250});
+          await progress(Math.floor((i+1)*90/board.scenes.length));
         }
         const manifest = validateNarratedManifest(
           compileAudioTimeline(board, theme, sources, {

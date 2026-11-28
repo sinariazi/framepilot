@@ -47,6 +47,8 @@ async function main() {
         CreativeBriefSchema.parse(await json(values[1]!)),
         ThemeSchema.parse(await json(values[2]!)),
       );
+    } else if(command==="fork"&&(values.length===1||values.length===2)){
+      result=await service.fork(IdSchema.parse(values[0]),values[1]?ThemeSchema.parse(await json(values[1])):undefined);
     } else if (command === "status" && values.length === 1) {
       result = await service.get(IdSchema.parse(values[0]));
     } else if (command === "summary" && values.length === 1) {
@@ -56,6 +58,7 @@ async function main() {
         revisionId: state.revisionId,
         editVersion: state.editVersion,
         revisionStatus: state.revision.status,
+        sourceRevisionId:state.sourceRevisionId,
         generation: state.generation,
         media: state.media,
         render: state.render,
@@ -83,7 +86,7 @@ async function main() {
       );
     } else if (command === "edit" && values.length === 3) {
       const state = await service.get(IdSchema.parse(values[0]));
-      if (state.generation?.status !== "completed")
+      if (state.generation?.status !== "completed"&&!state.sourceRevisionId)
         throw new WorkflowError("Generation must complete before editing.");
       result = await service.lifecycle.editDraft(
         state.projectId,
@@ -103,7 +106,7 @@ async function main() {
       );
     } else
       throw new WorkflowError(
-        "Usage: workflow [--test] create <title> <brief> <theme> | status|summary|storyboard|manifest <revision> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve",
+        "Usage: workflow [--test] create <title> <brief> <theme> | fork <approved-revision> [theme-json] | status|summary|storyboard|manifest <revision> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve",
       );
     console.log(JSON.stringify(result, null, 2));
   } finally {

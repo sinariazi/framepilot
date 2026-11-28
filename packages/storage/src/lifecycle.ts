@@ -177,6 +177,29 @@ function frozen(row: FrozenRow) {
     createdAt: row.created_at.toISOString(),
   };
 }
+export async function forkDraftInTransaction(client:PoolClient,projectId:string,approvedRevisionId:string){
+      if ((await lockProject(client, projectId)) !== null)
+        throw new Error("Project already has a draft.");
+      const source = await state(client, approvedRevisionId);
+      if (
+        source.revision.projectId !== projectId ||
+        source.revision.status !== "approved"
+      )
+        throw new Error("Source must be an approved project revision.");
+      const r = await client.query<{ next: number }>(
+        "SELECT COALESCE(MAX(revision_number),0)+1 AS next FROM revisions WHERE project_id=$1",
+        [projectId],
+      );
+      return insertDraft(
+        client,
+        projectId,
+        r.rows[0]!.next,
+        source.revision.brief,
+        source.revision.storyboard,
+        source.provenance,
+      );
+
+}
 export class ProjectLifecycle {
   constructor(private readonly pool: Pool) {}
   async createProject(title: string, brief: CreativeBrief) {
@@ -258,28 +281,7 @@ export class ProjectLifecycle {
     });
   }
   async forkDraft(projectId: string, approvedRevisionId: string) {
-    return transaction(this.pool, async (client) => {
-      if ((await lockProject(client, projectId)) !== null)
-        throw new Error("Project already has a draft.");
-      const source = await state(client, approvedRevisionId);
-      if (
-        source.revision.projectId !== projectId ||
-        source.revision.status !== "approved"
-      )
-        throw new Error("Source must be an approved project revision.");
-      const r = await client.query<{ next: number }>(
-        "SELECT COALESCE(MAX(revision_number),0)+1 AS next FROM revisions WHERE project_id=$1",
-        [projectId],
-      );
-      return insertDraft(
-        client,
-        projectId,
-        r.rows[0]!.next,
-        source.revision.brief,
-        source.revision.storyboard,
-        source.provenance,
-      );
-    });
+    return transaction(this.pool, client=>forkDraftInTransaction(client,projectId,approvedRevisionId));
   }
   async freeze(input: VideoManifest) {
     const parsed = VideoManifestSchema.parse(input);

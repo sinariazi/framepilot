@@ -4,3 +4,4 @@ export * from "./repositories.ts";
 export * from "./lifecycle.ts";
 export * from "./queue.ts";
 export * from "./workflow.ts";
+export * from "./cache.ts";

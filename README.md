@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence verified across restart. Project revision lifecycle verified. Durable job queue verified including worker crash recovery. Workflow orchestration in progress. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence verified across restart. Project revision lifecycle verified. Durable job queue verified including worker crash recovery. Real production workflow and isolated render retry verified. Artifact caching in progress. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -549,9 +549,13 @@ See [revision lifecycle](docs/revision-lifecycle.md) for optimistic draft edits,
 
 See [durable queue](docs/durable-queue.md) for lease ownership, retries, worker verification and limitations.
 
-### Workflow orchestration (FP-019 in progress)
+### Workflow orchestration (FP-019 verified)
 
 See [workflow orchestration](docs/workflow-orchestration.md) for the staged production workflow and local verification.
+
+### Artifact caching (FP-020 in progress)
+
+See [artifact caching](docs/artifact-caching.md) for cache keys, revision forks and selective invalidation.
 
 ## Contributing
 
