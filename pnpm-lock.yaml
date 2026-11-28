@@ -145,11 +145,36 @@ importers:
         specifier: ^4.0.0
         version: 4.1.12(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15))
 
+  packages/timeline:
+    dependencies:
+      '@framepilot/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.7
+      eslint:
+        specifier: ^9.39.0
+        version: 9.39.5(supports-color@7.2.0)
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.0.0
+        version: 8.74.0(eslint@9.39.5(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
+      vitest:
+        specifier: ^4.0.0
+        version: 4.1.12(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15))
+
   packages/video:
     dependencies:
       '@framepilot/schemas':
         specifier: workspace:*
         version: link:../schemas
+      '@framepilot/timeline':
+        specifier: workspace:*
+        version: link:../timeline
       react:
         specifier: ^19.2.0
         version: 19.3.1

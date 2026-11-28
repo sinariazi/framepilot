@@ -6,13 +6,13 @@ Frame ranges are half-open [startFrame, startFrame + durationInFrames). Each end
 
 The FramePilotTimeline fixture composition compiles examples/storyboard.json with examples/theme.json and uses exactly the same MasterComposition and calculateMetadata as FramePilot. The original single-scene composition and fixture render commands remain unchanged. The timeline fixture has five scenes, 930 frames, 30 FPS, 31 seconds:
 
-| Scene | Start frame (inclusive) | End frame (exclusive) | Seconds |
-| --- | ---: | ---: | ---: |
-| Typography | 0 | 150 | 5 |
-| Stick figure | 150 | 330 | 6 |
-| Diagram | 330 | 540 | 7 |
-| Line chart | 540 | 780 | 8 |
-| Bar chart | 780 | 930 | 5 |
+| Scene        | Start frame (inclusive) | End frame (exclusive) | Seconds |
+| ------------ | ----------------------: | --------------------: | ------: |
+| Typography   |                       0 |                   150 |       5 |
+| Stick figure |                     150 |                   330 |       6 |
+| Diagram      |                     330 |                   540 |       7 |
+| Line chart   |                     540 |                   780 |       8 |
+| Bar chart    |                     780 |                   930 |       5 |
 
 Diagram uses a 12-frame fade-in from the theme background, inside its existing seven-second range. Entrance animations may intentionally have a blank or partially visible first frame; that is not an unassigned timeline gap.
 
