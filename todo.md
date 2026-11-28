@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-008 — Silent timeline (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline compiler added; continuous preview/export pending (FP-008).
+- **Next task:** FP-009 — End-to-end CLI (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). End-to-end CLI implemented; real reviewed AI-to-MP4 export pending (FP-009).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -66,12 +66,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-009 — Build the first end-to-end CLI
-- Depends on: FP-005, FP-008.
-- Add documented commands to generate a storyboard, validate/edit JSON and render an MP4 using local Remotion.
-- Store intermediate artifacts under ignored local directories. Record errors and basic timing.
-- Acceptance: a real topic produces a reviewed, 30–60 second silent video using Ollama and Remotion; verify playback and media metadata with ffprobe.
-- **M1 gate:** Real Ollama-to-MP4 demonstration; retain a small reproducible fixture and verification notes.
 
 ### M2 — Local narration and media
 
@@ -301,15 +295,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-008 — Compile a silent timeline
-- Depends on: FP-003, FP-007.
-- Convert estimated scene durations into integer frame boundaries, resolve transition overlap policy, and build a validated manifest.
-- Test cumulative rounding, scene order, invalid durations and total duration.
-- Acceptance: a multi-scene fixture renders in the correct order with no gaps or unintended overlaps; preview and export share one composition contract.
+#### [ ] FP-009 — Build the first end-to-end CLI
+- Depends on: FP-005, FP-008.
+- Add documented commands to generate a storyboard, validate/edit JSON and render an MP4 using local Remotion.
+- Store intermediate artifacts under ignored local directories. Record errors and basic timing.
+- Acceptance: a real topic produces a reviewed, 30–60 second silent video using Ollama and Remotion; verify playback and media metadata with ffprobe.
+- **M1 gate:** Real Ollama-to-MP4 demonstration; retain a small reproducible fixture and verification notes.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: pure timeline compiler with cumulative frame rounding, scene-local transition overrides and validated output, five-scene fixture registered in the existing master composition, 18 new tests and render command added.
-- Remaining verification: install updated workspace/lockfile, format/lint/typecheck/test/build; preview and render the compiled 31-second fixture, verify metadata, scene order and cuts, commit verified source/lockfile.
+- Current progress: local CLI commands for generation, editable storyboard validation, explicit approval, manifest and render snapshot, sequential Remotion export and FFprobe verification, timing/error logs, 10 workflow tests, reproducible brief and documentation added.
+- Remaining verification: install updated workspace/lockfile, format/lint/typecheck/test/build, generate real Ollama draft, review/edit JSON, validate, render approved 30–60 second video, verify playback and metadata, commit verified code and lockfile before closing M1.
 
 
 When starting a task, move its full entry here and add:
@@ -420,6 +415,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source in [178db71](https://github.com/sinariazi/framepilot/commit/178db7185d67d96b242b62020f58abcefa7f9832).
 - Evidence: frozen install, format/lint/typecheck/build, all 96 tests (16 registry tests) passed. All five standalone renders succeeded, each verified by ffprobe as H.264, 1920x1080, 30 fps, 60 frames, 2 seconds. User confirmed motion, diagram connections and chart animation. Frame render/encode ms: typography 3133/208, figure 3148/236, diagram 3130/173, line 3132/169, bar 3132/188. FP-006 portrait metadata also verified as H.264 1080x1920, 24 fps, 48 frames, 2 seconds; file opened.
 - Limits: dense layouts, advanced character object interactions, comprehensive visual regression and sustained workload benchmarks remain future work.
+
+#### [x] FP-008 — Compile a silent timeline
+- Depends on: FP-003, FP-007.
+- Convert estimated scene durations into integer frame boundaries, resolve transition overlap policy, and build a validated manifest.
+- Test cumulative rounding, scene order, invalid durations and total duration.
+- Acceptance: a multi-scene fixture renders in the correct order with no gaps or unintended overlaps; preview and export share one composition contract.
+- Completed: 2026-11-28. Verified source and lockfile in [649aeb0](https://github.com/sinariazi/framepilot/commit/649aeb05f3ce9374e6a88930be43c84439e166ec).
+- Evidence: frozen install, format/lint/typecheck/build, 114 tests passed (16 timeline, 2 composition tests) after JSON import attributes correction. Remotion Studio launched and built. Real FramePilotTimeline fixture exported H.264 1920x1080, 30 fps, 930 frames, 31.000000 s; 1823 ms bundle, 46694 ms frame render, 1768 ms encode, 934.8 kB. User confirmed clean playback. All frames assigned exactly once in tests; fixture uses the same master composition as preview/export.
+- Limits: hand-authored fixture, estimated timing and silent output; audio-first timeline later. Crossfades not implemented.
 
 ### Completion record template
 

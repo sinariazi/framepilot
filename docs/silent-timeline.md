@@ -35,4 +35,4 @@ open data/fp008-timeline.mp4
 
 Expected: one H.264 video stream, 1920x1080, 30 fps, 930 frames, 31.000000 seconds. Play the full video and verify scene order and cuts. The fixture is hand-authored; real AI-to-MP4 CLI is FP-009. Audio-first timing is FP-014.
 
-Status: implementation pending local tests and real preview/export.
+Status: FP-008 verified. 114 tests and workspace checks passed. Real 31-second multi-scene H.264 export confirmed 1920x1080, 30 fps, 930 frames; frame render 46.694 s, encoding 1.768 s, file 934.8 kB. User confirmed clean playback. Preview server built successfully.

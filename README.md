@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation and all five standalone scene types have rendered successfully; silent timeline compilation awaits real multi-scene preview/export verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation, all five standalone scene types and the continuous silent timeline are verified; the end-to-end AI-to-video CLI awaits local verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -505,9 +505,13 @@ Run `pnpm --filter @framepilot/video preview` to open the fixture composition, o
 
 Run `pnpm --filter @framepilot/video render:registry` for five independent short MP4 fixtures. See [animation registry](docs/animation-registry.md) for supported visuals, limitations and verification.
 
-### Silent timeline (FP-008 in progress)
+### Silent timeline (FP-008 verified)
 
 The pure timeline package compiles storyboard estimates into contiguous integer frame ranges. Select `FramePilotTimeline` in Remotion Studio, or run `pnpm --filter @framepilot/video render:timeline` after creating the root data directory. See [silent timeline](docs/silent-timeline.md) for the rounding policy and verification.
+
+### End-to-end CLI (FP-009 in progress)
+
+Run `pnpm framepilot generate habits-demo`, review `data/cli/habits-demo/storyboard.json`, run `pnpm framepilot validate habits-demo`, and then `pnpm framepilot render habits-demo --approve`. See [end-to-end CLI](docs/end-to-end-cli.md) for custom briefs, approval, artifact storage and verification. Output is silent until the media milestone.
 
 ## Contributing
 

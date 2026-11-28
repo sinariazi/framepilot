@@ -1,0 +1,27 @@
+{
+  "name": "@framepilot/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cli": "tsx src/main.ts",
+    "build": "tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@framepilot/ai": "workspace:*",
+    "@framepilot/runtime": "workspace:*",
+    "@framepilot/schemas": "workspace:*",
+    "@framepilot/timeline": "workspace:*",
+    "@framepilot/video": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "eslint": "^9.39.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.0.0",
+    "tsx": "^4.19.0"
+  }
+}

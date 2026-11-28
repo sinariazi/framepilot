@@ -14,7 +14,8 @@
     "lint": "pnpm -r lint",
     "test": "vitest run",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "framepilot": "pnpm --filter @framepilot/cli cli"
   },
   "devDependencies": {
     "prettier": "^3.6.0",
