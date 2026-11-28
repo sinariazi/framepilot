@@ -93,20 +93,20 @@ The first resume at 0c57e2b confirmed approved revision version 4, three prepare
 
 Verified at [16fb17e](https://github.com/sinariazi/framepilot/commit/16fb17e23bb56898aeb6a5330be913f7b7cb840b). Resume at 2c1d764 passed all three audio byte counts and SHA-256 hashes, real Remotion rendering, all eight export file hashes through actual HTTP, single byte ranges (206 and 416), Next.js restart and persisted revision/manifest/export readback including repeated full MP4 hash. The initial run had already verified HTTP creation, cancellation, generation, exact-version editing/approval and worker restart. The successful final event reported status verified and resumedPrepared true. All three jobs completed on attempt one.
 
-| Evidence | Value |
-| --- | --- |
-| Database | framepilot_test |
-| Project | 8c207793-7b59-4374-940a-8974fe306770 |
-| Approved revision | 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2 (v4) |
-| Frozen manifest | 8b240757-dcdf-4dc3-8aad-1f5df9e689b5 |
+| Evidence                   | Value                                                            |
+| -------------------------- | ---------------------------------------------------------------- |
+| Database                   | framepilot_test                                                  |
+| Project                    | 8c207793-7b59-4374-940a-8974fe306770                             |
+| Approved revision          | 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2 (v4)                        |
+| Frozen manifest            | 8b240757-dcdf-4dc3-8aad-1f5df9e689b5                             |
 | Canonical manifest SHA-256 | 3bd5ce4c205b1ccfbee9c701bd391e4117432e89dd922b625d6d41e66557a7f8 |
-| Render job | 1464c10a-e0e7-44d5-bbe1-3ac0b3312a2f |
-| Export | b457b66e-322a-4ea1-85eb-a4bda0205ada |
-| MP4 SHA-256 | 89ed235e16dec3fac28e6223f1f6b510d08e2e32923565326309bb4546c95c08 |
-| MP4 bytes | 1561255 |
-| Video | H.264 1920x1080 30 fps, 814 frames, 27.133333 s |
-| Audio | AAC 48 kHz stereo, 27.136 s, peak -6.8 dBFS |
-| Render elapsed | 46842 ms |
-| Model release | not-loaded |
+| Render job                 | 1464c10a-e0e7-44d5-bbe1-3ac0b3312a2f                             |
+| Export                     | b457b66e-322a-4ea1-85eb-a4bda0205ada                             |
+| MP4 SHA-256                | 89ed235e16dec3fac28e6223f1f6b510d08e2e32923565326309bb4546c95c08 |
+| MP4 bytes                  | 1561255                                                          |
+| Video                      | H.264 1920x1080 30 fps, 814 frames, 27.133333 s                  |
+| Audio                      | AAC 48 kHz stereo, 27.136 s, peak -6.8 dBFS                      |
+| Render elapsed             | 46842 ms                                                         |
+| Model release              | not-loaded                                                       |
 
 Independent verification: workflow --test export-info rechecked eight files; historical FP-020 checksum list eight OK; manual playback confirmed audible narration, synchronized captions, correct animations and complete playback. Final format:check, lint, typecheck, test and build all passed, 232 tests in 25 files. Build output was partially collapsed; no warning-free claim. No new migrations. M3 gate passed with FP-021 crash-recovery evidence. The application API is verified, not a network authentication boundary; full-file checksum cost and local filesystem trust limitations remain as described above. Acceptance passed across resumed runs, not one uninterrupted run.

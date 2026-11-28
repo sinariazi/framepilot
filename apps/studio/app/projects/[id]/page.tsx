@@ -2,8 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IdSchema } from "@framepilot/schemas";
 import { ProjectDetail } from "./project-detail";
-export const metadata:Metadata={title:"Project"};
-export default async function ProjectPage({params}:{params:Promise<{id:string}>}){
-  const id=IdSchema.safeParse((await params).id);
-  return <><Link className="back-link" href="/projects">← Projects</Link>{id.success?<ProjectDetail projectId={id.data}/>:<div className="notice error" role="alert">Invalid project identifier.</div>}</>;
+export const metadata: Metadata = { title: "Project" };
+export default async function ProjectPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const id = IdSchema.safeParse((await params).id);
+  return (
+    <>
+      <Link className="back-link" href="/projects">
+        ← Projects
+      </Link>
+      {id.success ? (
+        <ProjectDetail projectId={id.data} />
+      ) : (
+        <div className="notice error" role="alert">
+          Invalid project identifier.
+        </div>
+      )}
+    </>
+  );
 }

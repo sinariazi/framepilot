@@ -17,9 +17,14 @@ export function HealthPanel() {
           cache: "no-store",
           signal: controller.signal,
         });
-        if (!response.ok && response.status !== 503) throw new Error("Diagnostics request failed.");
+        if (!response.ok && response.status !== 503)
+          throw new Error("Diagnostics request failed.");
         const result = (await response.json()) as HealthReport;
-        if (!Array.isArray(result.checks) || !["ready","degraded","invalid"].includes(result.status)) throw new Error("Invalid diagnostics response.");
+        if (
+          !Array.isArray(result.checks) ||
+          !["ready", "degraded", "invalid"].includes(result.status)
+        )
+          throw new Error("Invalid diagnostics response.");
         if (!controller.signal.aborted) setReport(result);
       } catch {
         if (!controller.signal.aborted)
@@ -83,10 +88,14 @@ export function HealthPanel() {
             <p className="health-footnote">
               Inference jobs: {report.limits.inferenceConcurrency} · Render
               jobs: {report.limits.renderConcurrency} · Diagnostic timeout:{" "}
-              {report.limits.diagnosticTimeoutMs} ms. The durable queue currently uses one global execution slot.
+              {report.limits.diagnosticTimeoutMs} ms. The durable queue
+              currently uses one global execution slot.
             </p>
           )}
-          <p className="health-footnote">Worker and speech/caption model readiness are not included in this report.</p>
+          <p className="health-footnote">
+            Worker and speech/caption model readiness are not included in this
+            report.
+          </p>
           <p className="health-footnote">
             Last checked: {new Date(report.checkedAt).toLocaleString()}
           </p>
