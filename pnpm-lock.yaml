@@ -90,6 +90,16 @@ importers:
         version: 5.9.3
 
   apps/worker:
+    dependencies:
+      '@framepilot/runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      '@framepilot/schemas':
+        specifier: workspace:*
+        version: link:../../packages/schemas
+      '@framepilot/storage':
+        specifier: workspace:*
+        version: link:../../packages/storage
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -97,6 +107,9 @@ importers:
       eslint:
         specifier: ^9.39.0
         version: 9.39.5(supports-color@7.2.0)
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.15
       typescript:
         specifier: ^5.9.0
         version: 5.9.3

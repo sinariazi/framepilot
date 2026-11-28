@@ -4,17 +4,24 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --experimental-strip-types src/index.ts",
-    "build": "tsc -p tsconfig.build.json",
-    "start": "node dist/index.js",
+    "dev": "tsx src/index.ts",
+    "build": "tsc --noEmit",
+    "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "verify:queue": "tsx src/queue-smoke.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "eslint": "^9.39.0",
     "typescript-eslint": "^8.0.0",
     "typescript": "^5.9.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "tsx": "^4.19.0"
+  },
+  "dependencies": {
+    "@framepilot/runtime": "workspace:*",
+    "@framepilot/schemas": "workspace:*",
+    "@framepilot/storage": "workspace:*"
   }
 }

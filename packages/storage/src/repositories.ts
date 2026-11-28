@@ -225,7 +225,7 @@ export class JobRepository {
     if (!allowed[expected]?.includes(next))
       throw new Error("Invalid job status transition.");
     const r = await this.db.query<JobRow>(
-      "UPDATE jobs SET status=$3,updated_at=now() WHERE id=$1 AND status=$2 RETURNING *",
+      "UPDATE jobs SET status=$3,updated_at=now() WHERE id=$1 AND status=$2 AND NOT queue_managed RETURNING *",
       [IdSchema.parse(id), expected, next],
     );
     return job(required(r.rows[0]));

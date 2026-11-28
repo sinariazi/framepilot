@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence verified across restart. Project revision lifecycle is pending real database verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence verified across restart. Project revision lifecycle verified. Durable job queue and worker foundation pending real verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -541,9 +541,13 @@ See [narrated rendering](docs/narrated-render.md) for reviewed snapshot renderin
 
 See [database persistence](docs/database-persistence.md) for migrations, repositories and separate test database verification.
 
-### Project revision lifecycle (FP-017 in progress)
+### Project revision lifecycle (FP-017 verified)
 
 See [revision lifecycle](docs/revision-lifecycle.md) for optimistic draft edits, approval and frozen render snapshots.
+
+### Durable queue and worker (FP-018 in progress)
+
+See [durable queue](docs/durable-queue.md) for lease ownership, retries, worker verification and limitations.
 
 ## Contributing
 

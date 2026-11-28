@@ -20,4 +20,4 @@ pnpm --filter @framepilot/storage db:migrate
 pnpm --filter @framepilot/storage db:migrate
 ```
 
-Expected [2] then [] for an existing v1 application database. Fresh DB applies [1,2]. Status: pending local verification.
+Expected [2] then [] for an existing v1 application database. Fresh DB applies [1,2]. Status: verified 2026-11-28 (206 tests, real PostgreSQL lifecycle and FP-016 regression verification, migration 002 and repeat, clean push). Subsequent migrations may apply additional versions.

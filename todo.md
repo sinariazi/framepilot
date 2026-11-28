@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M3 — Persistence and reliable orchestration
-- **Next task:** FP-017 — Project revision lifecycle (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle implementation added; real verification pending (FP-017).
+- **Next task:** FP-018 — Durable job queue and worker (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue and worker foundation added; real verification pending (FP-018).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -79,11 +79,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-018 — Build durable job queue and worker
-- Depends on: FP-016.
-- Implement persisted generation, media-preparation and render jobs with PostgreSQL transactional claims (e.g. FOR UPDATE SKIP LOCKED), leases, heartbeats, progress, attempts and terminal states.
-- Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart. Default to one shared heavy-workload slot on 16 GiB machines so inference, synthesis and rendering do not compete for memory; validate actual resource needs in FP-033.
-- Acceptance: a job survives restart; duplicate workers do not claim the same valid lease; stale jobs recover; status changes are persisted.
 
 #### [ ] FP-019 — Implement workflow orchestration
 - Depends on: FP-015, FP-017, FP-018.
@@ -255,15 +250,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-017 — Implement project revision lifecycle
-- Depends on: FP-016, FP-014.
-- Support project creation, mutable drafts, immutable approved revisions and frozen manifests for rendering. Track model, prompt and component versions where available.
-- Edits create or update drafts without changing an in-flight approved revision.
-- Acceptance: editing a draft cannot alter the manifest used by a running or historical export.
+#### [ ] FP-018 — Build durable job queue and worker
+- Depends on: FP-016.
+- Implement persisted generation, media-preparation and render jobs with PostgreSQL transactional claims (e.g. FOR UPDATE SKIP LOCKED), leases, heartbeats, progress, attempts and terminal states.
+- Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart. Default to one shared heavy-workload slot on 16 GiB machines so inference, synthesis and rendering do not compete for memory; validate actual resource needs in FP-033.
+- Acceptance: a job survives restart; duplicate workers do not claim the same valid lease; stale jobs recover; status changes are persisted.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: additive migration 002, one current draft, version-checked edits, immutable approved rows and frozen manifest snapshots, model/prompt provenance, render job and export binding, lifecycle service and isolated integration checks.
-- Remaining verification: all workspace checks, real migration 002 on framepilot_test, edit/approval/concurrency/immutability and historical-export checks, repeat persistence smoke, migrate application database, clean push.
+- Current progress: migration 003, managed queue with one database-wide slot, atomic claims, bounded leases and attempts, heartbeat/progress fencing, stale recovery, retry scheduling and terminal states; separate worker loop with injected handlers and real test-process crash/recovery smoke.
+- Remaining verification: frozen install and full workspace checks, real framepilot_test queue/worker verification including killed worker and resumed job, regression smokes, main migration 003 and clean push. Production stage handlers follow FP-019.
 
 
 When starting a task, move its full entry here and add:
@@ -456,6 +451,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source [e7310e6](https://github.com/sinariazi/framepilot/commit/e7310e64677d8b8819f460536094c2449dfa6949).
 - Evidence: frozen install, formatting/lint/typecheck/build, 201 tests in 19 files passed. Real framepilot_test migration [1], repeat []; transactional create/read all five entities, draft and title updates, failed FK rollback, cross-project FK, duplicate revision and status conflict verified. Restarted PostgreSQL, db:check returned persisted for project fa4410f8-d38c-4a89-94c0-a377cc67cc68 and revision edf14756-f719-45a7-b755-c3ad0a88a26d (project, revision, job and export re-read). Main database migrated [1], repeat [], six expected tables listed. Clean push.
 - Limits: test asset/export metadata synthetic; not a rendered file or worker integration. Separate post-restart asset read not performed. CLI projects not imported. Lifecycle/queue/orchestration remain FP-017/018/019.
+
+#### [x] FP-017 — Implement project revision lifecycle
+- Depends on: FP-016, FP-014.
+- Support project creation, mutable drafts, immutable approved revisions and frozen manifests for rendering. Track model, prompt and component versions where available.
+- Edits create or update drafts without changing an in-flight approved revision.
+- Acceptance: editing a draft cannot alter the manifest used by a running or historical export.
+- Completed: 2026-11-28. Verified source [6e83542](https://github.com/sinariazi/framepilot/commit/6e83542b457bdefc8c08094f514b94974a01d9e8).
+- Evidence: frozen install, formatting/lint/typecheck/build, 206 tests in 20 files. Real framepilot_test migration [2], repeat []; lifecycle smoke project 48956d69-a7d1-4df6-a45b-87d2acde9c8f, approved revision 8062c2e6-dbcf-48ed-80e8-61746423638b, draft 96d3cb4f-18a6-4011-bc84-96d17b0b3b57; manifest 6ccc0efd-ac06-4ec9-820d-fa155ccfe711 SHA-256 7dc1df20345ac14c3541eaec17b658aa74abf3c1a896a7538ca0103fc4f2a51c. Concurrent edit/stale approval, immutable approved/snapshot, running job and historical export isolation, provenance all true. FP-016 regression smoke and legacy db:check passed. Main migration [2], repeat [], seven expected tables. Clean push.
+- Limits: real database, synthetic manifest/job/export metadata, no actual concurrent renderer. Media bytes and stage orchestration deferred to FP-019/021. Legacy FP-016 jobs without snapshots remain readable only.
 
 ### Completion record template
 
