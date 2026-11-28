@@ -1,0 +1,406 @@
+# FramePilot
+
+**From idea to motion.**
+
+[![Status: Planning](https://img.shields.io/badge/status-planning-blue)](#project-status)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Architecture: Local-first](https://img.shields.io/badge/architecture-local--first-0f766e)
+![TypeScript](https://img.shields.io/badge/TypeScript-planned-3178c6)
+
+FramePilot is a local-first, AI-assisted video production engine designed to turn ideas, scripts, and educational content into animated videos using **Ollama, React, and Remotion**.
+
+Rather than generating every frame with an expensive video diffusion model, FramePilot aims to combine language-model reasoning with reusable animation components, structured storyboards, local voice synthesis, and deterministic programmatic rendering.
+
+The creator remains in control of the narrative, visual identity, and final output.
+
+> **Project status:** Architecture and planning stage. The capabilities, interfaces, folder structure, and workflows below describe the intended implementation, not an existing runnable application.
+
+## Contents
+
+- [Vision](#vision)
+- [Planned capabilities](#planned-capabilities)
+- [System architecture](#system-architecture)
+- [Production pipeline](#production-pipeline)
+- [Scene specification](#scene-specification)
+- [Technology stack](#technology-stack)
+- [Proposed repository structure](#proposed-repository-structure)
+- [Reliability, security and privacy](#reliability-security-and-privacy)
+- [Development roadmap](#development-roadmap)
+- [Getting started](#getting-started)
+- [License](#license)
+
+## Vision
+
+Producing engaging educational videos involves research, writing, illustration, animation, narration, editing, and rendering. Many of these steps are repetitive, yet creative judgment cannot be replaced by automation alone.
+
+FramePilot is designed to:
+
+- Reduce repetitive production work without sacrificing editorial control.
+- Make animated storytelling accessible to individual creators and developers.
+- Keep the core workflow local and independent of mandatory cloud AI subscriptions.
+- Produce consistent visual styles through reusable, composable animation templates.
+- Separate creative AI generation from reliable, testable video rendering.
+- Support incremental editing: regenerate a scene rather than rebuilding an entire video.
+
+### Intended use cases
+
+Educational explainers, technical tutorials, philosophical and psychological visual essays, minimalist stick-figure storytelling, animated infographics, whiteboard-style animations, and short-form social content.
+
+## Planned capabilities
+
+| Capability | Target |
+| --- | --- |
+| Script generation | Topic, audience, tone, duration and narrative structure |
+| Storyboard generation | Schema-constrained scene planning with Ollama |
+| Animation library | Typography, SVG characters, charts, diagrams and transitions |
+| Scene editor | Review, reorder, customize and selectively regenerate scenes |
+| Voice narration | Local text-to-speech through a replaceable provider |
+| Audio synchronization | Measured audio duration and timestamped captions |
+| Video preview | Interactive preview with Remotion Player |
+| Video export | Local MP4 rendering through Remotion |
+| Multiple formats | Landscape 16:9 and portrait 9:16 with responsive layouts |
+| Project persistence | Local project versions, assets and render history |
+| Optional visual generation | Local image generation through ComfyUI |
+
+## System architecture
+
+### High-level design
+
+FramePilot starts as a **modular monolith with a separate local background worker**. This keeps deployment simple while isolating long-running inference, synthesis and render tasks from interactive HTTP requests. No Kubernetes, distributed broker, or cloud storage is required for the initial single-user application.
+
+```mermaid
+flowchart TB
+    User["Creator"] --> UI["Next.js Studio<br/>Project editor · Storyboard · Timeline"]
+    UI --> API["Node.js application API"]
+    UI --> Player["Remotion Player"]
+
+    subgraph Core["Application layer"]
+        API --> Projects["Project and revision service"]
+        API --> Orchestrator["Workflow orchestrator"]
+        Orchestrator --> Validator["Scene schema validation<br/>Zod + semantic checks"]
+        Validator --> Compiler["Timeline compiler"]
+        Orchestrator --> Jobs["Durable job queue"]
+    end
+
+    subgraph Persistence["Local persistence"]
+        DB[("SQLite<br/>Projects · Revisions · Jobs")]
+        Assets[("Local filesystem<br/>Assets · Audio · Exports")]
+    end
+
+    Projects --> DB
+    Jobs --> DB
+    Jobs --> Worker["Local background worker"]
+    Worker --> Orchestrator
+    Worker --> LLM["Ollama<br/>Script and storyboard"]
+    Worker --> TTS["TTS adapter<br/>Kokoro / Piper"]
+    Worker -.-> ImageGen["Optional ComfyUI<br/>Image generation"]
+    Worker --> Align["Alignment / transcription<br/>Whisper or TTS timings"]
+    Worker --> Renderer["Remotion Renderer<br/>Headless Chromium"]
+    Worker --> Assets
+
+    Compiler --> Manifest["Versioned video manifest"]
+    Manifest --> Player
+    Manifest --> Renderer
+    Registry["Trusted React / SVG<br/>Animation component registry"] --> Player
+    Registry --> Renderer
+    Assets --> Player
+    Assets --> Renderer
+    Renderer --> Media["FFmpeg / ffprobe<br/>Media inspection and post-processing"]
+    Media --> Assets
+    Assets --> Output["MP4 · Captions · Project assets"]
+```
+
+### Component responsibilities
+
+| Component | Responsibility |
+| --- | --- |
+| Studio | Capture the creative brief, edit the storyboard, preview and approve revisions |
+| Application API | Validate requests, manage projects, enqueue jobs and report progress |
+| Workflow orchestrator | Coordinate stages, dependencies, retries, approvals and artifact reuse |
+| Ollama adapter | Generate narrative and structured scene proposals via the local API |
+| Scene validator | Validate schemas, supported scene types, asset references and practical limits |
+| Timeline compiler | Resolve measured audio lengths, frame ranges, transitions and caption timing |
+| Component registry | Map approved scene types to developer-authored React components |
+| Media adapters | Generate speech, optional images, and aligned caption timestamps |
+| Render worker | Render a frozen video manifest into a media file outside the request lifecycle |
+| Persistence | Store revision metadata and job state in SQLite; store media files on disk |
+
+### Key architectural decisions
+
+**AI generates data, not executable code.** The language model selects scene types and proposes typed properties. A trusted component registry interprets them. Arbitrary generated JSX, JavaScript, shell commands and file paths are not executed.
+
+**One composition model for preview and export.** Remotion Player and the renderer consume the same manifest and component registry, minimizing discrepancies between the editor and final video.
+
+**Audio-first timeline compilation.** The storyboard contains estimated durations, but actual voice audio determines the final scene lengths. Timestamps are converted to frame boundaries consistently to avoid accumulated drift.
+
+**Provider abstraction.** LLM, TTS, image generation and transcription services sit behind typed interfaces. Ollama is the initial LLM provider; replacing a model or provider should not require rewriting the video engine.
+
+**Local-first persistence.** SQLite and filesystem storage are appropriate for the initial single-user scope. Render jobs run in a separate worker with bounded concurrency. PostgreSQL, object storage and distributed queues are future options only if a multi-user workload justifies them.
+
+## Production pipeline
+
+```mermaid
+sequenceDiagram
+    actor C as Creator
+    participant S as Studio / API
+    participant W as Workflow worker
+    participant O as Ollama
+    participant M as Media providers
+    participant T as Timeline compiler
+    participant R as Remotion
+
+    C->>S: Submit topic, audience, style and target duration
+    S->>W: Enqueue generation job
+    W->>O: Generate script and structured storyboard
+    O-->>W: Candidate scene specification
+    W->>W: Validate schema and semantic constraints
+    W-->>S: Save draft revision
+    S-->>C: Review and edit script and scenes
+    C->>S: Approve revision
+    S->>W: Enqueue media preparation
+    W->>M: Synthesize narration and resolve assets
+    M-->>W: Audio, assets, caption timings
+    W->>T: Compile validated scenes and measured durations
+    T-->>W: Frozen video manifest
+    W-->>S: Manifest and preview readiness
+    S-->>C: Interactive preview
+    C->>S: Request export
+    S->>W: Enqueue render job for exact revision
+    W->>R: Render manifest using trusted components
+    R-->>W: Rendered video
+    W->>W: Verify media and record output metadata
+    W-->>S: Export path and completion status
+    S-->>C: Download video
+```
+
+Each stage produces a versioned artifact. Edits invalidate dependent artifacts only: changing one scene's narration, for example, invalidates that scene's audio, affected timeline offsets and the final export, but not unrelated illustrations.
+
+### Workflow states
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Generating
+    Generating --> Review
+    Review --> Draft: Edit or regenerate
+    Review --> Preparing: Approve revision
+    Preparing --> Ready
+    Ready --> Rendering
+    Rendering --> Completed
+    Generating --> Failed
+    Preparing --> Failed
+    Rendering --> Failed
+    Failed --> Generating: Retry generation
+    Failed --> Preparing: Retry media preparation
+    Failed --> Rendering: Retry render
+    Completed --> [*]
+```
+
+Retries resume the appropriate failed stage using its persisted inputs. Cancellation is supported at stage boundaries and for interruptible subprocesses; a cancelled job must not be marked completed.
+
+## Scene specification
+
+The central contract is a typed, versioned storyboard. Ollama can propose structured output using a JSON Schema; the application validates it with Zod and rejects unsupported scene types or malformed properties.
+
+Example **proposed** storyboard (durations are estimates, not final frame counts):
+
+```json
+{
+  "schemaVersion": 1,
+  "title": "The Power of Consistency",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
+  },
+  "themeId": "minimal-ink",
+  "scenes": [
+    {
+      "id": "intro",
+      "type": "typography",
+      "estimatedDurationSec": 5,
+      "narration": "Small actions repeated over time can create remarkable results.",
+      "props": {
+        "headline": "The Power of Consistency",
+        "animation": "fade-up"
+      }
+    },
+    {
+      "id": "growth",
+      "type": "line-chart",
+      "estimatedDurationSec": 8,
+      "narration": "Progress is rarely linear. Consistent effort makes improvement possible.",
+      "props": {
+        "title": "Illustrative progress over time",
+        "xLabel": "Time",
+        "yLabel": "Progress",
+        "values": [1, 2, 2, 4, 5, 8, 13],
+        "animation": "draw-line"
+      }
+    }
+  ]
+}
+```
+
+The timeline compiler adds resolved asset IDs, audio durations, start frames, duration in frames, caption cues and transition parameters to generate the render manifest. The renderer receives only validated, resolved data.
+
+### Animation registry
+
+| Scene type | Visual treatment |
+| --- | --- |
+| Typography | Kinetic text, word highlights and animated titles |
+| Stick figure | Reusable SVG characters, poses, expressions and simple motion |
+| Diagram | Animated nodes, connections and process flows |
+| Line / bar chart | Data-driven chart drawing and comparisons |
+| Whiteboard | SVG stroke reveal and progressive annotations |
+| Illustration | Framed images, camera pans, zoom and parallax |
+| Quote | Editorial text layout and emphasis |
+| Comparison | Split-screen contrast and before/after storytelling |
+
+For the MVP, implement typography, stick figures, diagrams and a simple chart before expanding the library.
+
+## Technology stack
+
+| Layer | Proposed technology |
+| --- | --- |
+| Frontend | [Next.js](https://nextjs.org/), React, TypeScript |
+| UI | Tailwind CSS, shadcn/ui |
+| Application runtime | Node.js |
+| Local language models | [Ollama](https://ollama.com/) |
+| Structured output validation | [Zod](https://zod.dev/) |
+| Video preview | [Remotion Player](https://www.remotion.dev/docs/player/) |
+| Video rendering | [Remotion](https://www.remotion.dev/), Chromium |
+| Animation | React, SVG, CSS, Remotion interpolation and springs |
+| Speech synthesis | Kokoro or Piper, behind a provider interface |
+| Caption alignment | TTS timing metadata or [Whisper](https://github.com/openai/whisper) |
+| Optional image generation | [ComfyUI](https://github.com/Comfy-Org/ComfyUI) |
+| Media tooling | [FFmpeg](https://ffmpeg.org/) and ffprobe |
+| Persistence | SQLite, local filesystem |
+| Testing | Vitest, Playwright, fixture-based rendering tests |
+
+The exact models, package versions and TTS runtime will be selected during implementation according to hardware performance, output quality and licensing.
+
+## Proposed repository structure
+
+```text
+framepilot/
+├── apps/
+│   ├── studio/                 # Next.js editor and application API
+│   └── worker/                 # Local background jobs and rendering
+├── packages/
+│   ├── core/                   # Domain types and workflow orchestration
+│   ├── schemas/                # Zod schemas and JSON Schema contracts
+│   ├── ai/                     # Ollama adapter and versioned prompts
+│   ├── media/                  # TTS, captions, assets, FFmpeg adapters
+│   ├── timeline/               # Frame calculation and manifest compiler
+│   ├── video/                  # Remotion compositions and registry
+│   │   ├── scenes/
+│   │   ├── themes/
+│   │   └── transitions/
+│   └── storage/                # SQLite repositories and job persistence
+├── tests/                      # Integration and render fixtures
+├── docs/                       # Architecture decisions and guides
+├── examples/                   # Sample storyboard and video manifests
+├── data/                       # Local runtime data (gitignored)
+├── README.md
+└── LICENSE
+```
+
+A lightweight workspace monorepo is the proposed organization; package boundaries are logical modules, not independent network services.
+
+## Reliability, security and privacy
+
+- **Validation:** Check model output with schema and semantic rules; use bounded repair attempts and surface errors for editorial review.
+- **Durable jobs:** Persist job state, stage, attempts, progress and revision ID. Use atomic job claims, leases and recovery after worker restarts. Retry transient failures with bounded backoff.
+- **Artifact caching:** Hash normalized inputs, provider/model versions and relevant settings. Use atomic writes and verify artifacts before reuse.
+- **Reproducibility:** Freeze manifests, asset hashes, component versions, FPS and random seeds. Rendering should be repeatable in a pinned runtime; AI generation itself is not guaranteed deterministic.
+- **Resource management:** Limit concurrent model inference and rendering according to available memory, disk space and GPU/CPU capacity. Apply process timeouts and allow cancellation.
+- **Security:** Bind local services to loopback by default, restrict asset paths to the workspace, validate uploaded media, avoid shell interpolation and disable unapproved remote asset access. Treat all model outputs as untrusted data.
+- **Privacy:** Keep scripts, narration and media on the local machine by default. Optional external providers must be explicitly configured.
+- **Quality:** Test schema failures, timeline rounding, scene boundaries, caption overlap, render dimensions, audio duration and output integrity. Use representative visual regression fixtures.
+- **Editorial and licensing review:** Verify factual claims, respect copyright and voice consent, track asset provenance, and review third-party model, voice, font, media and software licenses before commercial use.
+
+### Trade-offs
+
+| Decision | Benefit | Limitation |
+| --- | --- | --- |
+| Template-driven rendering | Reliable, editable, consistent output | Requires a strong component library for visual variety |
+| Local AI inference | Privacy and no mandatory per-request API fees | Quality, speed and model size depend on hardware |
+| Audio-first timing | More natural narration synchronization | Audio edits may shift downstream scene timing |
+| SQLite and local worker | Low operational complexity | Not intended for concurrent multi-user production |
+| Human approval before export | Better quality and factual control | Not fully hands-off production |
+
+## Development roadmap
+
+All items below are planned.
+
+### Phase 1 — Proof of concept
+
+- [ ] Initialize TypeScript workspace and Remotion composition.
+- [ ] Connect to Ollama and validate structured storyboard output.
+- [ ] Build four reusable scene types.
+- [ ] Render a 30–60 second silent or manually narrated test video.
+- [ ] Add schema and timeline unit tests.
+
+### Phase 2 — Narration and orchestration
+
+- [ ] Implement a local TTS adapter and measure audio durations.
+- [ ] Compile the frame-accurate timeline and caption cues.
+- [ ] Add SQLite project revisions, asset storage and persistent jobs.
+- [ ] Introduce worker progress, cancellation, bounded retries and artifact caching.
+- [ ] Produce a complete narrated educational video locally.
+
+### Phase 3 — Creator studio
+
+- [ ] Create the Next.js project dashboard and storyboard editor.
+- [ ] Implement scene-level editing, regeneration and approval.
+- [ ] Embed Remotion Player for preview.
+- [ ] Export 1080p landscape and portrait videos with responsive templates.
+- [ ] Add end-to-end and representative visual regression tests.
+
+### Phase 4 — Advanced production
+
+- [ ] Expand character animation, infographics and visual themes.
+- [ ] Integrate optional ComfyUI image generation.
+- [ ] Add multilingual narration and caption export.
+- [ ] Support thumbnails, short-form adaptations and reusable brand presets.
+- [ ] Evaluate hardware performance and production quality on real 8–12 minute videos.
+
+### MVP acceptance criteria
+
+A creator can enter a topic, generate and edit a valid storyboard, synthesize narration locally, preview the resulting timeline and export a playable 1080p MP4 with synchronized captions. A failed generation or render is recoverable without regenerating unrelated assets. No mandatory paid cloud AI API is required.
+
+## Getting started
+
+The repository is currently at the design stage; application installation and run scripts are not available yet.
+
+For early experimentation with the underlying tools:
+
+```bash
+git clone https://github.com/sinariazi/framepilot.git
+cd framepilot
+```
+
+Install a supported Node.js LTS release, Git, Ollama and FFmpeg on your development machine. A separate Remotion sandbox can be created using its official [getting started guide](https://www.remotion.dev/docs/).
+
+To verify that a local Ollama installation is reachable, with its service running:
+
+```bash
+curl http://localhost:11434/api/tags
+```
+
+Future application-specific setup instructions will be added once the initial workspace and executable pipeline are implemented.
+
+## Contributing
+
+Architecture feedback, animation ideas, and implementation discussions are welcome through [GitHub Issues](https://github.com/sinariazi/framepilot/issues). Keep new scene proposals focused on reusable typed components, local-first operation and accessible visual storytelling.
+
+## License
+
+FramePilot's repository code and documentation are licensed under the [MIT License](LICENSE).
+
+Third-party dependencies, AI models, voices, and generated or imported assets retain their own licensing conditions. In particular, review [Remotion's licensing terms](https://www.remotion.dev/license) for your intended usage before commercial deployment. An MIT license for FramePilot does not override those conditions.
+
+---
+
+**FramePilot** — From idea to motion.
