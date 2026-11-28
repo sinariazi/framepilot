@@ -212,8 +212,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: approve a storyboard, prepare media, edit captions and regenerate only affected media from the studio.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: Slice 1 verified at 2643ae2: 271 tests/30 files, all workspace and API checks, browser duplicate-panel fix, real revision c3fbfc92-1ccf-4003-9f6d-fe030d6e07dd media job 0f187d8a-9fae-43d2-b475-82a9fa260dba completed attempt 1, manifest cefa2822-fe75-4e80-ba35-87dd95a3bdce, 3 audio scenes audible, 13 cues, 35.17s timeline. Slice 2a adds immutable job-level voice/speed selection, safe readback, retry settings and validation; verification pending.
-- Remaining verification: Slice 2a workspace/API and real alternate voice/speed preparation on a separate approved revision; model readiness and voice preview, caption editing/regeneration and immutable snapshot management remain. Slice 1 in-flight refresh/cancel/retry not independently confirmed. See docs/studio-media.md.
+- Current progress: Slice 1 verified at 2643ae2: 271 tests/30 files, all workspace and API checks, browser duplicate-panel fix, real revision c3fbfc92-1ccf-4003-9f6d-fe030d6e07dd media job 0f187d8a-9fae-43d2-b475-82a9fa260dba completed attempt 1, manifest cefa2822-fe75-4e80-ba35-87dd95a3bdce, 3 audio scenes audible, 13 cues, 35.17s timeline. Slice 2a adds immutable job-level voice/speed selection, safe readback, retry settings and validation; workspace checks and API verified at 18024aa (275 tests/31 files); real revision 5 completed with Sarah/1 and new manifest d59efc6b-8c89-440e-b2a0-cc5a2ed5233c; revision 3 stored manifest hash unchanged. Slice 2b prerequisite diagnostics and Studio display implemented; local checks pending.
+- Remaining verification: real alternate voice and non-default speed; prerequisite diagnostics acceptance, voice preview, caption editing/regeneration and immutable snapshot management remain. Slice 1 in-flight refresh/cancel/retry not independently confirmed. See docs/studio-media.md.
 
 
 When starting a task, move its full entry here and add:

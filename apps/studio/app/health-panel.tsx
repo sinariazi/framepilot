@@ -93,8 +93,8 @@ export function HealthPanel() {
             </p>
           )}
           <p className="health-footnote">
-            Worker and speech/caption model readiness are not included in this
-            report.
+            Speech and caption checks inspect prerequisites only; worker status
+            and actual synthesis are not tested by this report.
           </p>
           <p className="health-footnote">
             Last checked: {new Date(report.checkedAt).toLocaleString()}

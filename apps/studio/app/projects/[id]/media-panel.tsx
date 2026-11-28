@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { MediaReadiness } from "./media-readiness";
 import {
   DEFAULT_NARRATION_SETTINGS,
   NarrationSettingsSchema,
@@ -282,6 +283,7 @@ export function MediaPanel({
         <p className="muted small">
           Local Kokoro narration and Whisper English caption alignment.
         </p>
+        <MediaReadiness />
         {job && (
           <p className="muted small">
             Submitted voice:{" "}

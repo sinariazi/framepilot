@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, statfs } from "node:fs/promises";
+import { mediaReadiness } from "./media-readiness.ts";
 import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -161,7 +162,7 @@ export async function getDiagnostics(): Promise<HealthReport> {
       ],
     };
   }
-  const [db, ai, ffmpeg, ffprobe, disk] = await Promise.all([
+  const [db, ai, ffmpeg, ffprobe, disk, media] = await Promise.all([
     database(config),
     ollama(config),
     mediaTool(
@@ -177,6 +178,7 @@ export async function getDiagnostics(): Promise<HealthReport> {
       config.diagnosticTimeoutMs,
     ),
     storage(config),
+    mediaReadiness(),
   ]);
   const checks: HealthCheck[] = [
     {
@@ -190,6 +192,7 @@ export async function getDiagnostics(): Promise<HealthReport> {
     ffmpeg,
     ffprobe,
     disk,
+    ...media,
     {
       id: "memory",
       label: "System memory",
