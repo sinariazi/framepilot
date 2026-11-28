@@ -483,6 +483,22 @@ export class WorkflowService {
       return { jobId, revisionId, kind: "voice-preview" as const };
     });
   }
+  async latestVoicePreview(revisionId: string) {
+    const id = IdSchema.parse(revisionId);
+    const result = await this.pool.query<{ id: string }>(
+      "SELECT j.id FROM jobs j JOIN workflow_jobs w ON w.job_id=j.id AND w.revision_id=j.revision_id WHERE j.revision_id=$1 AND j.kind='voice-preview' AND j.queue_managed ORDER BY CASE WHEN j.status IN ('queued','running') THEN 0 ELSE 1 END,j.created_at DESC,j.id DESC LIMIT 1",
+      [id],
+    );
+    const jobId = result.rows[0]?.id;
+    return jobId ? this.queue.get(jobId) : undefined;
+  }
+  async cachedVoicePreview(projectId: string, key: string) {
+    const result = await this.pool.query<{ asset_id: string }>(
+      "SELECT asset_id FROM voice_preview_cache WHERE project_id=$1 AND cache_key=$2",
+      [IdSchema.parse(projectId), checkedCacheKey(key)],
+    );
+    return result.rows[0]?.asset_id;
+  }
   async voicePreviewAsset(jobId: string) {
     const result = await this.pool.query<{ asset_id: string }>(
       "SELECT asset_id FROM voice_previews WHERE job_id=$1",
@@ -490,7 +506,8 @@ export class WorkflowService {
     );
     return result.rows[0]?.asset_id ?? null;
   }
-  voicePreviewCompletion(job: QueueJob, input: Asset): QueueCompletion {
+  voicePreviewCompletion(job: QueueJob, input: Asset, cacheKey: string): QueueCompletion {
+    const key = checkedCacheKey(cacheKey);
     const asset = AssetSchema.parse(input);
     if (
       job.input.kind !== "voice-preview" ||
@@ -504,10 +521,18 @@ export class WorkflowService {
         !isDeepStrictEqual(completed.input, job.input)
       )
         throw new WorkflowError("Publication job mismatch.");
-      await repositories(client).assets.create(asset);
+      const repo = repositories(client);
+      const existing = await repo.assets.get(asset.id);
+      if (existing && !isDeepStrictEqual(existing, asset))
+        throw new WorkflowError("Preview asset metadata mismatch.");
+      if (!existing) await repo.assets.create(asset);
       await client.query(
         "INSERT INTO voice_previews(job_id,asset_id) VALUES ($1,$2)",
         [job.id, asset.id],
+      );
+      await client.query(
+        "INSERT INTO voice_preview_cache(project_id,cache_key,asset_id) VALUES ($1,$2,$3) ON CONFLICT(project_id,cache_key) DO UPDATE SET asset_id=excluded.asset_id,updated_at=now()",
+        [job.input.projectId, key, asset.id],
       );
     };
   }

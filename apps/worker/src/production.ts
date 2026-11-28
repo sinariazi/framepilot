@@ -39,6 +39,10 @@ import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import {
   providerFingerprints,
+  speechFingerprint,
+  voicePreviewCacheKey,
+  checkedVoicePreview,
+  VOICE_SAMPLE_TEXT,
   speechCacheKey,
   captionCacheKey,
   checkedSpeech,
@@ -83,17 +87,24 @@ export function productionHandlers(service: WorkflowService): Handlers {
         timeoutMs: 30000,
       });
       await progress(10);
-      const sample = await provider.synthesize({
-        text: "Welcome to FramePilot. This is a short sample of your selected narration voice and speech speed.",
-        language: "en-us",
-        ...job.input.narrationSettings,
-        signal,
-      });
-      signal.throwIfAborted();
+      const key = voicePreviewCacheKey(job.input.narrationSettings, provider.id, await speechFingerprint(root, signal));
       const store = await LocalAssetStore.create(loadRuntimeConfig().dataDir);
-      const asset = await store.put(sample.bytes, sample.description);
+      let asset = await checkedVoicePreview(await service.cachedVoicePreview(job.input.projectId, key), store, provider.id);
+      const hit = !!asset && await service.matchesRegisteredAsset(asset);
+      if (!hit || !asset) {
+        const sample = await provider.synthesize({
+          text: VOICE_SAMPLE_TEXT,
+          language: "en-us",
+          ...job.input.narrationSettings,
+          signal,
+        });
+        signal.throwIfAborted();
+        asset = await store.put(sample.bytes, sample.description);
+      }
+      signal.throwIfAborted();
       await progress(90);
-      return service.voicePreviewCompletion(job, asset);
+      console.log(JSON.stringify({ event: "voice-preview.cache", jobId: job.id, cache: hit ? "hit" : "miss", assetId: asset.id }));
+      return service.voicePreviewCompletion(job, asset, key);
     },
     "generate-storyboard": async ({ job, signal, progress }) => {
       try {

@@ -21,34 +21,35 @@ export function VoicePreview({
   revisionId: string;
   settings: NarrationSettings;
 }) {
-  const [jobId, setJobId] = useState<string | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [recoveryFailed, setRecoveryFailed] = useState(false);
   const [result, setResult] = useState<VoicePreviewResponse | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
-  const active =
-    !!jobId && (!result || ["queued", "running"].includes(result.job.status));
+  const jobId = result?.job.id;
+  const active = !!result && ["queued", "running"].includes(result.job.status);
   useEffect(() => {
-    if (!jobId || !active) return;
+    if (busy) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function poll() {
       try {
-        const response = await apiRequest(
-          "jobs/" + jobId + "/voice-preview",
-          VoicePreviewResponseSchema,
-          { signal: controller.signal },
-        );
-        if (controller.signal.aborted) return;
-        if (response.job.id !== jobId || response.job.revisionId !== revisionId)
+        const response = await apiRequest("revisions/" + revisionId + "/voice-preview", VoicePreviewResponseSchema.nullable(), { signal: controller.signal });
+        if (controller.signal.aborted || lock.current) return;
+        if (response && response.job.revisionId !== revisionId)
           throw Error("Preview identity mismatch.");
         setResult(response);
-        setError("");
-        if (["queued", "running"].includes(response.job.status))
+        setLoading(false);
+        setRecoveryFailed(false);
+        if (response && ["queued", "running"].includes(response.job.status))
           timer = setTimeout(() => void poll(), 1000);
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || lock.current) return;
         setError(errorMessage(error));
+        setLoading(false);
+        setRecoveryFailed(true);
         timer = setTimeout(() => void poll(), 3000);
       }
     }
@@ -57,9 +58,9 @@ export function VoicePreview({
       controller.abort();
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [jobId, active, revisionId]);
+  }, [revisionId, refresh, busy]);
   async function submit() {
-    if (lock.current || active) return;
+    if (lock.current || active || loading || recoveryFailed) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -73,31 +74,31 @@ export function VoicePreview({
           body: JSON.stringify(settings),
         },
       );
-      if (
-        submitted.revisionId !== revisionId ||
-        submitted.kind !== "voice-preview"
-      )
+      if (submitted.revisionId !== revisionId || submitted.kind !== "voice-preview")
         throw Error("Unexpected preview submission.");
-      setResult(null);
-      setJobId(submitted.jobId);
     } catch (error) {
       setError(errorMessage(error));
     } finally {
+      setLoading(true);
       lock.current = false;
       setBusy(false);
+      setRefresh((value) => value + 1);
     }
   }
   async function cancel() {
-    if (lock.current || !jobId) return;
+    if (lock.current || !jobId || recoveryFailed) return;
     lock.current = true;
     setBusy(true);
+    setError("");
     try {
       await cancelGeneration(jobId);
     } catch (error) {
       setError(errorMessage(error));
     } finally {
+      setLoading(true);
       lock.current = false;
       setBusy(false);
+      setRefresh((value) => value + 1);
     }
   }
   return (
@@ -105,16 +106,16 @@ export function VoicePreview({
       <button
         type="button"
         className="button secondary"
-        disabled={busy || active}
+        disabled={busy || active || loading || recoveryFailed}
         onClick={() => void submit()}
       >
-        {busy && !active ? "Submitting…" : "Generate voice sample"}
+        {loading ? "Recovering sample…" : busy && !active ? "Submitting…" : "Generate voice sample"}
       </button>
       {active && (
         <button
           type="button"
           className="button secondary"
-          disabled={busy || !!result?.job.cancelRequestedAt}
+          disabled={busy || loading || recoveryFailed || !!result?.job.cancelRequestedAt}
           onClick={() => void cancel()}
         >
           Cancel sample
@@ -126,6 +127,7 @@ export function VoicePreview({
           {result?.job.progress ?? 0}%
         </p>
       )}
+      <button type="button" className="button secondary" disabled={busy || loading} onClick={() => { setError(""); setLoading(true); setRefresh((value) => value + 1); }}>Refresh sample status</button>
       {error && (
         <p role="alert" className="notice error">
           {error}
@@ -139,7 +141,7 @@ export function VoicePreview({
       {result?.job.status === "cancelled" && (
         <p role="status">Sample cancelled.</p>
       )}
-      {result?.assetId && (
+      {result?.assetId && !loading && (
         <>
           <p className="muted small">
             Sample: {result.narrationSettings.voiceId} ·{" "}
@@ -151,6 +153,7 @@ export function VoicePreview({
             preload="none"
             aria-label="Voice sample"
             src={assetContentUrl(result.assetId)}
+            onError={() => setError("Voice sample unavailable. Generate again to verify or rebuild the cached audio.")}
           />
         </>
       )}

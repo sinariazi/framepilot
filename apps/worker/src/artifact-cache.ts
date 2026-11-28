@@ -5,7 +5,7 @@ import { delimiter, isAbsolute, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify, isDeepStrictEqual } from "node:util";
 import { artifactHash } from "@framepilot/storage";
-import { AssetSchema, type Scene } from "@framepilot/schemas";
+import { AssetSchema, type Scene, type NarrationSettings } from "@framepilot/schemas";
 import {
   loadCaptionSource,
   inspectPcmWav,
@@ -49,12 +49,12 @@ async function executable(name: string) {
   }
   throw new Error("Provider executable unavailable.");
 }
-export async function providerFingerprints(
-  root: string,
-  ffmpeg: string,
-  whisper: string,
-  signal: AbortSignal,
-) {
+async function digests(paths: string[], signal: AbortSignal) {
+  const values: string[] = [];
+  for (const file of paths) values.push(await fileDigest(file, signal));
+  return values;
+}
+export async function speechFingerprint(root: string, signal: AbortSignal) {
   const kokoro = resolve(root, "models", "kokoro"),
     media = resolve(root, "packages", "media", "src"),
     python = resolve(kokoro, ".venv", "bin", "python");
@@ -66,13 +66,6 @@ export async function providerFingerprints(
     ],
     { signal, timeout: 15000, maxBuffer: 256 * 1024 },
   );
-  const ffmpegPath = await executable(ffmpeg),
-    whisperPath = await executable(whisper);
-  const ffmpegInfo = await exec(ffmpegPath, ["-version"], {
-    signal,
-    timeout: 15000,
-    maxBuffer: 256 * 1024,
-  });
   const speechFiles = [
     resolve(kokoro, "kokoro-v1.0.onnx"),
     resolve(kokoro, "voices-v1.0.bin"),
@@ -81,6 +74,22 @@ export async function providerFingerprints(
     resolve(media, "scene-speech.ts"),
     resolve(media, "wav.ts"),
   ];
+  return artifactHash({
+    version: 1,
+    environment: { platform: process.platform, arch: process.arch },
+    python: pythonInfo.stdout.trim(),
+    files: await digests(speechFiles, signal),
+  });
+}
+export async function providerFingerprints(root: string, ffmpeg: string, whisper: string, signal: AbortSignal) {
+  const media = resolve(root, "packages", "media", "src");
+  const ffmpegPath = await executable(ffmpeg),
+    whisperPath = await executable(whisper);
+  const ffmpegInfo = await exec(ffmpegPath, ["-version"], {
+    signal,
+    timeout: 15000,
+    maxBuffer: 256 * 1024,
+  });
   const captionFiles = [
     resolve(root, "models", "whisper", "ggml-base.en.bin"),
     whisperPath,
@@ -89,26 +98,32 @@ export async function providerFingerprints(
     resolve(media, "captions.ts"),
     resolve(media, "caption-record.ts"),
   ];
-  const digests = async (paths: string[]) => {
-    const values: string[] = [];
-    for (const file of paths) values.push(await fileDigest(file, signal));
-    return values;
-  };
-  const environment = { platform: process.platform, arch: process.arch };
   return {
-    speech: artifactHash({
-      version: 1,
-      environment,
-      python: pythonInfo.stdout.trim(),
-      files: await digests(speechFiles),
-    }),
+    speech: await speechFingerprint(root, signal),
     caption: artifactHash({
       version: 1,
-      environment,
+      environment: { platform: process.platform, arch: process.arch },
       ffmpeg: ffmpegInfo.stdout.trim(),
-      files: await digests(captionFiles),
+      files: await digests(captionFiles, signal),
     }),
   };
+}
+export const VOICE_SAMPLE_TEXT = "Welcome to FramePilot. This is a short sample of your selected narration voice and speech speed.";
+export function voicePreviewCacheKey(settings: NarrationSettings, provider: string, fingerprint: string) {
+  return artifactHash({ version: 1, kind: "voice-preview", text: VOICE_SAMPLE_TEXT, language: "en-us", settings, provider, fingerprint });
+}
+export async function checkedVoicePreview(id: string | undefined, store: AssetStore, provider: string) {
+  if (!id) return undefined;
+  try {
+    const { asset, bytes } = await store.read(id);
+    if (asset.id !== id || asset.kind !== "audio" || asset.mimeType !== "audio/wav" ||
+        asset.provenance.provider !== provider || asset.provenance.source !== "generated") return undefined;
+    const pcm = inspectPcmWav(bytes);
+    if (pcm.sampleRate !== 24000 || pcm.peak === 0 || pcm.durationMs !== asset.durationMs) return undefined;
+    return asset;
+  } catch {
+    return undefined;
+  }
 }
 export function speechCacheKey(input: {
   sceneId: string;

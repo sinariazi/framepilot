@@ -722,6 +722,7 @@ async function main() {
       post(JSON.stringify({ ...previewSettings, speed: 2 })),
     );
     const previewBefore = await call("revisions/" + created.revisionId, 200);
+    assert.equal(await call(previewRoute, 200), null);
     const preview = SubmitJobResponseSchema.parse(
       await call(previewRoute, 202, post(JSON.stringify(previewSettings))),
     );
@@ -740,7 +741,9 @@ async function main() {
     );
     assert.deepEqual(previewState.narrationSettings, previewSettings);
     assert.equal(previewState.assetId, null);
+    assert.deepEqual(await call(previewRoute, 200), previewState);
     await call("jobs/" + preview.jobId + "/cancel", 200, post("{}"));
+    assert.equal((await call(previewRoute, 200)).job.status, "cancelled");
     assert.deepEqual(
       await call("revisions/" + created.revisionId, 200),
       previewBefore,
@@ -823,6 +826,7 @@ async function main() {
           voicePreviewSubmission: true,
           voicePreviewDeduplication: true,
           voicePreviewIsolation: true,
+          voicePreviewRecovery: true,
           ...mediaChecks,
         },
         null,
