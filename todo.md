@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M3 — Persistence and reliable orchestration
-- **Next task:** FP-021 — Harden rendering jobs and cancellation (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020).
+- **Next task:** FP-022 — Implement the local application API (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -83,12 +83,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-022 — Implement the local application API
-- Depends on: FP-017, FP-019, FP-021.
-- Expose typed endpoints for projects, revisions, generation, approval, assets, preparation, export and job status/cancellation.
-- Validate requests, use consistent error responses and restrict asset reads to the local workspace. Bind local services to loopback by default.
-- Acceptance: integration tests cover successful lifecycle, invalid inputs, missing resources and illegal state transitions.
-- **M3 gate:** Durable local project and export workflow demonstrated, including restart and recovery.
 
 ### M4 — Creator studio and MVP
 
@@ -235,15 +229,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-021 — Harden rendering jobs and cancellation
-- Depends on: FP-018, FP-019.
-- Render an exact frozen revision; coordinate model release before heavy rendering when appropriate; enforce resource limits, bounded retries, process timeouts and cancellation. Clean up partial artifacts and verify successful output before completion.
-- Persist structured logs, job timings, output metadata and errors. Redact sensitive configuration.
-- Acceptance: simulated failures, worker restart and cancellation leave consistent state; real export produces a valid file and cancelled jobs never become completed.
+#### [ ] FP-022 — Implement the local application API
+- Depends on: FP-017, FP-019, FP-021.
+- Expose typed endpoints for projects, revisions, generation, approval, assets, preparation, export and job status/cancellation.
+- Validate requests, use consistent error responses and restrict asset reads to the local workspace. Bind local services to loopback by default.
+- Acceptance: integration tests cover successful lifecycle, invalid inputs, missing resources and illegal state transitions.
+- **M3 gate:** Durable local project and export workflow demonstrated, including restart and recovery.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: additive migration 006, running cancellation request/acknowledgement and lease fencing, sanitized durable job transition events, CLI cancel/events, safe cancellation status and expanded real queue smoke. Cancellation slice verified: 218 tests, all workspace checks, migration 006 in test DB, active cancellation/fencing/expiry, real worker cancellation and durable events, queue restart and workflow regression (8aeccfc). Added POSIX render watchdog (parent EOF, abort, timeout, process-group termination) and normal attempt cleanup; five watchdog tests and all 223 workspace tests verified on macOS (7a3733e). Added migration 007, attempt registry, delayed reconciliation, exact export file hashes, independent probe/decode and lease-fenced publication; 228 tests and all workspace checks, test migration 007 [7] repeat [], queue/workflow regressions verified (07a8a17). Added configured-model release check before render and persisted sanitized release status; four new tests pending. Real render cancellation/restart, reconciliation and verified publication remain.
-- Remaining verification: inspect worker/queue/render paths, implement running cancellation and safe process/artifact cleanup, durable sanitized job diagnostics, and prove simulated failures, restart, cancellation and real export on the local machine.
+- Current progress: repository inspection; existing Next.js Studio has only the health route. Plan versioned loopback-local HTTP endpoints backed by existing workflow, revision, queue and storage services, with shared typed contracts and safe response/error mapping. No application API implementation yet.
+- Remaining verification: implement endpoints and workspace-safe asset reads; exercise real test-database lifecycle, invalid requests, missing resources and illegal transitions; run workspace checks and M3 gate.
 
 
 When starting a task, move its full entry here and add:
@@ -472,6 +467,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source [6776e39](https://github.com/sinariazi/framepilot/commit/6776e39cf4118386767fbe33e249ac52e1588687).
 - Evidence: frozen install, formatting/lint/typecheck/build, 218 tests in 23 files. Test migration [5], repeat []; project b8bb72c0-de83-4d74-a8d3-3b4b459f265c, revisions 2–6: initial 6 misses; each subsequent prepare had 4 hits and 2 misses, including one narration edit, corrupt cache record checksum, temporarily missing WAV and temporarily modified WAV. Unaffected speech IDs and captions reused; new speech IDs for affected scene; invalid DB record repaired. Historical WAVs restored to exact original SHA-256. Edited revision d6603f71-6543-46f7-970d-2a6e034992ff, manifest 5cc4e225-63b0-45a1-92c1-70da703a2c5c SHA-256 d14f11641b739742d81b39ce64b22c0cf7e5b14fb33a6cacd0a153e139455ae5; fresh export 34db5470-22a2-4a71-9a38-a09b5a5bf972, 837 frames/27.9 s, H.264 1080p30 AAC 48 kHz stereo, decoded peak -6.3 dBFS, render 47537 ms, ten caption cues and all four playback criteria confirmed. All eight historical export file hashes unchanged. Workflow, queue, lifecycle and database regressions passed; persistence readback project 22155e9a-5434-4ab4-a2e3-53bfe932c2c4; application migration [5], repeat [], eleven tables, clean push.
 - Limits: cache scoped to project; fixed worker voice/speed; fingerprints do not cover every dynamically linked library; no cached final MP4 or LLM output. Retain referenced historical assets and exports; no automatic garbage collection yet. Missing historical bytes cannot be restored by allocating a new asset ID. Orphan cleanup and active cancellation remain FP-021.
+
+#### [x] FP-021 — Harden rendering jobs and cancellation
+- Depends on: FP-018, FP-019.
+- Render an exact frozen revision; coordinate model release before heavy rendering when appropriate; enforce resource limits, bounded retries, process timeouts and cancellation. Clean up partial artifacts and verify successful output before completion.
+- Persist structured logs, job timings, output metadata and errors. Redact sensitive configuration.
+- Acceptance: simulated failures, worker restart and cancellation leave consistent state; real export produces a valid file and cancelled jobs never become completed.
+- Completed: 2026-11-28. Verified source [41dc35b](https://github.com/sinariazi/framepilot/commit/41dc35b982a1e0ef0bf9067426bb3461bd6e075a).
+- Evidence: frozen workspace checks, format/lint/typecheck/test/build passed; 232 tests in 25 files. Test migrations 006 and 007 applied separately and repeat migrations empty. Real test project b8bb72c0-de83-4d74-a8d3-3b4b459f265c, approved revision eb119ed8-8a02-41b3-923b-3eaf5c767a5e: running Remotion job cd929205-1e93-4416-a027-65f7b72e298c cancelled at 5% in 1.084 s, no export, terminal cancellation events, attempt a8ce5e3c-494c-4354-b16c-c44de2159af9 retired/cleaned and all three attempt paths absent. Real worker SIGKILL during job 68c9d285-85c5-41f8-8b7b-ba2ec9b40157, attempt 7995e76f-77e3-41f9-8f00-94a988b2535e: no matching worker/watchdog or attempt-specific process remained in observed process listing, no export before restart; abandoned staging recovered. LEASE_EXPIRED retry followed by attempt 2 completion, same job and frozen manifest e5626b0c-ef2f-4532-85ce-93236cd241e7. Export 199d7edb-710c-4e28-9ae6-dc445f2980c0 verified (eight hashes, H.264 1080p30, 837 frames/27.9 s, AAC stereo 48 kHz, peak -6.3 dBFS, 48065 ms). Both attempt records retired/cleaned, abandoned paths absent. Actual qwen3:4b release (3.2 GB reported by Ollama) verified before render job c88c8fe7-2470-445d-8a58-2714a88a47e7; export ccdef8c2-1ec9-4e1c-b44b-74075492a9cb verified, persisted modelRelease released, 773 frames/25.766667 s, H.264 1080p30, AAC stereo 48 kHz, peak -6.3 dBFS, 44191 ms. All eight historical export checksums unchanged after both renders. Application migrations [6,7], repeat []; final db:verify, db:verify-lifecycle, db:verify-workflow, verify:queue all returned verified.
+- Limits: new exports were opened but subjective playback quality was not explicitly confirmed; technical validity established by full decode/probe and hash checks. POSIX process-group supervision does not guarantee cleanup of independently detached descendants; process listings were not an exhaustive Chromium audit. Disk checks are not hard quotas, model release is best effort, and reconciliation is not a power-loss durability guarantee. See docs/job-reliability.md.
 
 ### Completion record template
 

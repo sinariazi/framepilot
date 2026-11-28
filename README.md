@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence verified across restart. Project revision lifecycle verified. Durable job queue verified including worker crash recovery. Real production workflow and isolated render retry verified. Artifact caching in progress. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence verified across restart. Project revision lifecycle verified. Durable job queue verified including worker crash recovery. Real production workflow and isolated render retry verified. Artifact caching, active render cancellation, crash recovery, verified export publication and Ollama model release are verified. Application database migrated through 007. Local application API in progress. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -378,7 +378,7 @@ A creator can enter a topic, generate and edit a valid storyboard, synthesize na
 
 ## Getting started
 
-The PostgreSQL Compose configuration, TypeScript workspace and runtime health dashboard are available and verified. Video generation, migrations and studio/worker container images are not implemented yet. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
+The PostgreSQL Compose configuration, TypeScript workspace and runtime health dashboard are available and verified. Local CLI/worker video generation and database migrations are implemented and verified; studio/worker container images and the creator UI remain planned. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
 
 For early experimentation with the underlying tools:
 
@@ -557,9 +557,9 @@ See [workflow orchestration](docs/workflow-orchestration.md) for the staged prod
 
 See [artifact caching](docs/artifact-caching.md) for cache keys, revision forks and selective invalidation.
 
-### Job reliability (FP-021 in progress)
+### Job reliability (FP-021 verified)
 
-See [job reliability](docs/job-reliability.md) for the cancellation and event-log implementation and verification plan.
+See [job reliability](docs/job-reliability.md) for durable cancellation, process supervision, registered attempt cleanup, verified exports and model release. Real macOS render cancellation, worker SIGKILL/restart, model release and database regressions passed. The local application API (FP-022) is next.
 
 ## Contributing
 
