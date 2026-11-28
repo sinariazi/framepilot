@@ -1,0 +1,390 @@
+# FramePilot — Implementation Tracker
+
+> **Status:** Planning / not yet implemented  
+> **Architecture:** [README.md](README.md)  
+> **Purpose:** Single source of truth for implementation progress, task dependencies, acceptance criteria and verified completed work.
+
+## Working agreement
+
+Every human or AI coding contributor should read this file and the architecture in README.md before starting implementation.
+
+1. Inspect the actual repository and current branch. Do not assume a feature exists because it appears in documentation.
+2. Select the first unblocked task in the TODO section, unless the maintainer explicitly changes priorities. Respect task dependencies.
+3. Move the selected task to **In progress**, preserving its ID, scope and acceptance criteria. Keep work small and reviewable.
+4. Implement the task, add or update tests and documentation, and run the relevant checks. Record actual commands and outcomes.
+5. Only when its acceptance criteria pass, remove the entire task from In progress (or TODO) and move it to **Implemented**, retaining its original ID, scope and criteria. Mark it checked and append completion date, evidence and relevant file paths or commit/PR references.
+6. Update this tracker in the same change/PR as the implementation. If referencing the current commit is not possible before committing, use the PR or changed paths and recorded checks instead.
+7. If verification is blocked or incomplete, move the task to **Blocked** or leave it In progress with a clear reason and next action. Do not mark untested code, mocked-only integrations, or planned work as implemented.
+8. Keep task IDs stable and unique; no task may exist in multiple status sections. Add newly discovered work as a new task with dependencies and acceptance criteria.
+9. Before concluding each development session, reconcile this file with the actual implementation and checks. If a completed feature regresses, reopen the task or create a regression task linked to its original ID.
+
+### Definition of done
+
+A task is implemented only when:
+
+- Its stated acceptance criteria are satisfied and its relevant behavior is verified.
+- Relevant tests pass, or a manual verification procedure is documented and successfully performed when automation is not yet practical.
+- Applicable type checking, linting and build checks pass.
+- New configuration and setup instructions are documented; no secrets, private media or generated runtime data are committed.
+- Errors and relevant edge cases are handled; security and licensing constraints are respected.
+- The task is physically moved to the Implemented section with evidence.
+
+For documentation-only tasks, the verification is review of the committed document, not application tests. For tasks involving a real local model, TTS engine or renderer, a passing mock is not a substitute for the required real integration test.
+
+## Current focus
+
+- **Milestone:** M1 — Foundation and proof of concept
+- **Next task:** FP-001 — Initialize the workspace
+- **Application state:** No application code verified as implemented.
+- **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
+
+## Milestones
+
+| Milestone | Goal | Exit gate |
+| --- | --- | --- |
+| M1 | Foundation and silent proof of concept | Valid storyboard generated via real Ollama and rendered to playable MP4 |
+| M2 | Local narration and media | Narrated video with measured timing, captions and verified assets |
+| M3 | Persistence and reliable orchestration | Durable local projects, revisions, jobs and recoverable exports |
+| M4 | Creator studio and MVP | Topic-to-video workflow, preview, editing, approval and 1080p export |
+| M5 | Quality and release readiness | Repeatable clean setup, integration tests, security and performance checks |
+| M6 | Advanced production | Optional enhancements, prioritized by real creator needs |
+
+---
+
+## TODO
+
+All tasks below are planned. Dependencies reference stable task IDs. Milestones define implementation order; independent tasks may run in parallel only when appropriate.
+
+### M1 — Foundation and proof of concept
+
+#### [ ] FP-001 — Initialize the workspace
+- Depends on: FP-000.
+- Create a TypeScript workspace with `apps/studio`, `apps/worker` and only the packages needed for the first vertical slice. Use a pinned package manager and supported Node.js LTS version; record choices and commit the lockfile.
+- Configure shared TypeScript settings, formatting, linting, test runner and workspace scripts for development, build, typecheck and tests.
+- Configure gitignore for environment files, local databases, temporary assets, output videos and model files.
+- Acceptance: a clean clone installs from the lockfile, starter checks pass, and README documents exact commands.
+
+#### [ ] FP-002 — Local configuration and runtime diagnostics
+- Depends on: FP-001.
+- Define typed configuration for Ollama URL/model, data directory, media tools, render concurrency and timeouts.
+- Provide safe defaults, an example environment file, startup validation and diagnostics for Ollama, FFmpeg/ffprobe and later optional providers.
+- Acceptance: invalid settings fail with actionable messages; missing optional dependencies are reported without preventing unrelated features.
+
+#### [ ] FP-003 — Define storyboard and domain contracts
+- Depends on: FP-001.
+- Create versioned Zod schemas for creative briefs, themes, scene variants, storyboards, assets, captions, video manifests, project revisions and job inputs as needed.
+- Use discriminated unions for supported scene types and JSON Schema for LLM output. Specify duration limits, format limits, stable IDs and schema evolution rules.
+- Acceptance: example storyboard validates; malformed, duplicate-ID, unsupported scene and excessive-size inputs fail; schema fixtures are tested.
+
+#### [ ] FP-004 — Implement the Ollama provider
+- Depends on: FP-002, FP-003.
+- Implement typed chat and model discovery adapters using the local Ollama HTTP API, schema-constrained output, abort signals, timeouts and explicit model selection.
+- Handle unavailable server, missing model, malformed JSON and failed generation. Do not silently switch to a paid cloud service.
+- Acceptance: mocked failure tests pass and a real installed Ollama model returns a schema-valid sample result. Document the tested model and hardware constraints.
+
+#### [ ] FP-005 — Generate scripts and storyboards
+- Depends on: FP-003, FP-004.
+- Build versioned prompts for brief-to-script and script-to-scene planning, including audience, tone, target duration and allowed scene types.
+- Validate semantic constraints, bound repair attempts and provide useful validation errors; allow editorial review before media preparation.
+- Treat prompts and model responses as untrusted data. No arbitrary generated code execution.
+- Acceptance: generate a coherent multi-scene storyboard from a sample topic using real Ollama; unsupported or invalid results are rejected or repaired within defined limits.
+
+#### [ ] FP-006 — Initialize Remotion compositions
+- Depends on: FP-001, FP-003.
+- Register a master composition with configurable dimensions, FPS, duration and manifest input props.
+- Implement theme tokens, deterministic frame-based animation utilities, safe layout bounds and shared scene props.
+- Acceptance: Remotion preview opens and a fixture composition renders locally to a playable short MP4; dimensions and FPS are verified.
+
+#### [ ] FP-007 — Build the initial animation registry
+- Depends on: FP-006.
+- Implement trusted React/SVG components for kinetic typography, stick-figure characters, animated diagrams and line/bar charts.
+- Add reusable poses, expressions, movement primitives, labels and simple transitions. Keep all animation driven by the current frame, validated props and explicit seeds where needed.
+- Acceptance: every scene type renders independently, respects frame boundaries and accepts only its typed props; representative render fixtures exist.
+
+#### [ ] FP-008 — Compile a silent timeline
+- Depends on: FP-003, FP-007.
+- Convert estimated scene durations into integer frame boundaries, resolve transition overlap policy, and build a validated manifest.
+- Test cumulative rounding, scene order, invalid durations and total duration.
+- Acceptance: a multi-scene fixture renders in the correct order with no gaps or unintended overlaps; preview and export share one composition contract.
+
+#### [ ] FP-009 — Build the first end-to-end CLI
+- Depends on: FP-005, FP-008.
+- Add documented commands to generate a storyboard, validate/edit JSON and render an MP4 using local Remotion.
+- Store intermediate artifacts under ignored local directories. Record errors and basic timing.
+- Acceptance: a real topic produces a reviewed, 30–60 second silent video using Ollama and Remotion; verify playback and media metadata with ffprobe.
+- **M1 gate:** Real Ollama-to-MP4 demonstration; retain a small reproducible fixture and verification notes.
+
+### M2 — Local narration and media
+
+#### [ ] FP-010 — Define media provider interfaces and asset storage
+- Depends on: FP-003, FP-009.
+- Define replaceable TTS, caption/alignment and optional image-provider contracts. Implement safe asset IDs, local file resolution and metadata for hashes, format, dimensions, duration and provenance.
+- Reject path traversal, unsafe media paths and unapproved remote URLs. Use temporary files and atomic writes.
+- Acceptance: media fixtures resolve by ID; invalid paths and missing assets fail safely.
+
+#### [ ] FP-011 — Integrate local text-to-speech
+- Depends on: FP-010.
+- Select and document an initial Kokoro or Piper runtime and a suitable licensed voice. Implement synthesis per scene, voice/speed settings, cancellation and clear errors.
+- Do not require paid TTS or voice cloning.
+- Acceptance: real local synthesis produces valid audio files for multiple scenes; a user can change narration and regenerate the affected scene.
+
+#### [ ] FP-012 — Implement FFmpeg / ffprobe media utilities
+- Depends on: FP-002, FP-010.
+- Use argument-array subprocess calls, not interpolated shell commands. Inspect media, normalize audio format/sample rate as needed, measure durations, and handle process failure and cancellation.
+- Acceptance: fixture audio and video metadata is measured correctly; malformed media and failed subprocesses are handled without reporting false success.
+
+#### [ ] FP-013 — Add caption timing and alignment
+- Depends on: FP-011, FP-012.
+- Prefer reliable TTS timing metadata when available; otherwise integrate local transcription/alignment (e.g., Whisper) behind an adapter.
+- Define caption cues with scene-relative timings, validate ordering and bounds, and support editable text and SRT/VTT serialization.
+- Acceptance: a real narration sample yields usable synchronized captions; cues remain within audio duration and can be corrected manually.
+
+#### [ ] FP-014 — Compile the audio-first timeline
+- Depends on: FP-008, FP-011, FP-012, FP-013.
+- Replace estimated scene lengths with measured narration lengths and explicit pauses. Define transitions so speech is not unintentionally clipped or overlapped.
+- Convert timing consistently into frame offsets and caption boundaries. Validate the resulting immutable render manifest.
+- Acceptance: multiple scenes have correct start/end frames; captions and narration align; rounding does not accumulate across a long fixture.
+
+#### [ ] FP-015 — Render a narrated video
+- Depends on: FP-014.
+- Integrate audio sequences and caption layers into the master composition, then render with Remotion and validate the final media.
+- Provide optional captions as sidecar files and an explicit burned-in caption option.
+- Acceptance: real local pipeline renders a 60–90 second educational video with audible narration, synchronized visuals and readable captions; inspect playback and ffprobe metadata.
+- **M2 gate:** A complete locally generated narrated video without a paid cloud AI API.
+
+### M3 — Persistence and reliable orchestration
+
+#### [ ] FP-016 — Implement SQLite persistence
+- Depends on: FP-001, FP-003, FP-010.
+- Choose a SQLite library and migration strategy. Create repositories for projects, revisions, assets, jobs and exports.
+- Define foreign keys, transactional updates, timestamps and indexes. Keep media blobs on disk rather than in SQLite.
+- Acceptance: migrations initialize a clean database; create/read/update and transactional failure tests pass; data persists across restarts.
+
+#### [ ] FP-017 — Implement project revision lifecycle
+- Depends on: FP-016, FP-014.
+- Support project creation, mutable drafts, immutable approved revisions and frozen manifests for rendering. Track model, prompt and component versions where available.
+- Edits create or update drafts without changing an in-flight approved revision.
+- Acceptance: editing a draft cannot alter the manifest used by a running or historical export.
+
+#### [ ] FP-018 — Build durable job queue and worker
+- Depends on: FP-016.
+- Implement persisted generation, media-preparation and render jobs with atomic claims, leases, heartbeats, progress, attempts and terminal states.
+- Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart.
+- Acceptance: a job survives restart; duplicate workers do not claim the same valid lease; stale jobs recover; status changes are persisted.
+
+#### [ ] FP-019 — Implement workflow orchestration
+- Depends on: FP-015, FP-017, FP-018.
+- Coordinate generation, validation, review, approval, media preparation, timeline compilation and export using explicit state transitions.
+- Store intermediate artifacts and enforce prerequisites. Separate retryable failures from invalid input.
+- Acceptance: a project follows the complete valid lifecycle; illegal transitions fail and a failed stage can be retried without discarding unrelated work.
+
+#### [ ] FP-020 — Add artifact caching and invalidation
+- Depends on: FP-010, FP-017, FP-019.
+- Hash normalized inputs, relevant provider/model versions, configuration and component versions. Verify cache files and rebuild missing or corrupt artifacts.
+- Implement dependency-aware invalidation: narration edits invalidate that scene's audio/captions and affected timeline/export; unrelated media remain reusable.
+- Acceptance: edit one scene and prove that unaffected assets are reused; changed input never produces a stale export.
+
+#### [ ] FP-021 — Harden rendering jobs and cancellation
+- Depends on: FP-018, FP-019.
+- Render an exact frozen revision; enforce resource limits, bounded retries, process timeouts and cancellation. Clean up partial artifacts and verify successful output before completion.
+- Persist structured logs, job timings, output metadata and errors. Redact sensitive configuration.
+- Acceptance: simulated failures, worker restart and cancellation leave consistent state; real export produces a valid file and cancelled jobs never become completed.
+
+#### [ ] FP-022 — Implement the local application API
+- Depends on: FP-017, FP-019, FP-021.
+- Expose typed endpoints for projects, revisions, generation, approval, assets, preparation, export and job status/cancellation.
+- Validate requests, use consistent error responses and restrict asset reads to the local workspace. Bind local services to loopback by default.
+- Acceptance: integration tests cover successful lifecycle, invalid inputs, missing resources and illegal state transitions.
+- **M3 gate:** Durable local project and export workflow demonstrated, including restart and recovery.
+
+### M4 — Creator studio and MVP
+
+#### [ ] FP-023 — Build the Next.js studio shell
+- Depends on: FP-001, FP-022.
+- Create accessible responsive navigation, dashboard, project list, configuration and diagnostics screens using React, Tailwind CSS and shadcn/ui where useful.
+- Include empty, loading and failure states. Keep editing logic separate from presentational components.
+- Acceptance: user can open the studio, create a project and see local runtime readiness.
+
+#### [ ] FP-024 — Build the creative brief and generation UI
+- Depends on: FP-023, FP-005.
+- Capture topic, target audience, tone, language, visual theme, approximate duration and aspect ratio.
+- Display actual job progress and validation errors. Allow retry/cancel and load the persisted storyboard when ready.
+- Acceptance: generate a storyboard through the UI using real Ollama without manual JSON editing.
+
+#### [ ] FP-025 — Build the storyboard editor
+- Depends on: FP-024, FP-017.
+- Support scene list, reorder, add/delete, duplicate, narration editing, scene-type selection and schema-driven property forms.
+- Persist edits, preserve stable IDs and validate before approval. Provide explicit scene-level regeneration with review of changes.
+- Acceptance: edited scene order and properties survive reload; regeneration affects only the chosen scene unless the user explicitly requests broader changes.
+
+#### [ ] FP-026 — Build media preparation and caption editing UI
+- Depends on: FP-025, FP-019, FP-013, FP-020.
+- Expose voice selection, per-scene audio preview, caption editing, regeneration and progress. Surface missing models and provider errors.
+- Acceptance: approve a storyboard, prepare media, edit captions and regenerate only affected media from the studio.
+
+#### [ ] FP-027 — Embed Remotion Player and timeline preview
+- Depends on: FP-026, FP-014.
+- Use the same manifest, assets and scene registry as the renderer. Add play/pause, seeking, scene navigation, current-frame display and appropriate aspect-ratio sizing.
+- Acceptance: preview shows the approved scene order, audio and caption timing; representative frames match exported frames within reasonable renderer tolerances.
+
+#### [ ] FP-028 — Support landscape and portrait layouts
+- Depends on: FP-007, FP-027.
+- Implement responsive scene layout rules and safe text areas for 1920x1080 and 1080x1920. Reflow visual elements rather than stretching landscape output.
+- Acceptance: all MVP scene types pass representative layout checks in both formats, including long text and captions.
+
+#### [ ] FP-029 — Build export and render history UI
+- Depends on: FP-021, FP-027, FP-028.
+- Allow export of an approved frozen revision, progress monitoring, cancellation, retry, output playback/download and caption sidecars.
+- Display output size, duration, resolution, job status and actionable errors.
+- Acceptance: export both 1080p formats through the UI and verify playable files; restarting the studio preserves render history.
+
+#### [ ] FP-030 — Validate MVP end to end
+- Depends on: FP-024 through FP-029.
+- Run a real single-user workflow from topic to approved storyboard to local narration, preview and export. Exercise at least one edit, one scene regeneration and one failed-stage recovery.
+- Add Playwright smoke tests and integration fixtures; record manual verification for real media/model checks.
+- Acceptance: both output formats play, narration and captions synchronize, no mandatory paid cloud AI API is used, and unrelated assets survive scene edits.
+- **M4 gate:** Usable creator studio MVP with the complete topic-to-video workflow.
+
+### M5 — Quality, security and release readiness
+
+#### [ ] FP-031 — Expand automated test coverage
+- Depends on: FP-030.
+- Cover schemas, prompts/adapter contracts, timeline arithmetic, transitions, cache invalidation, SQLite, job recovery and API errors.
+- Add representative visual regression fixtures, deterministic render inputs and end-to-end smoke tests. Use tolerances for platform-dependent rendering.
+- Acceptance: documented test commands pass from a clean checkout; real provider checks are clearly separated from mocked CI tests.
+
+#### [ ] FP-032 — Security and privacy review
+- Depends on: FP-030.
+- Review untrusted LLM output, asset path traversal, subprocess arguments, remote access, local API origin protections, dependency vulnerabilities, resource abuse and logs.
+- Document local-only defaults, data storage/deletion and optional provider consent. Prevent arbitrary generated code from reaching executable render paths.
+- Acceptance: relevant negative tests pass; material findings are fixed or explicitly tracked with severity and mitigations.
+
+#### [ ] FP-033 — Performance and hardware benchmarking
+- Depends on: FP-030.
+- Benchmark generation, synthesis and rendering on the actual target machine with a short fixture and an 8–12 minute project. Measure wall time, peak memory, storage and failure behavior.
+- Tune render concurrency and cache use. Document tested hardware, models and realistic limits without inventing throughput targets.
+- Acceptance: publish reproducible benchmark steps and actual measurements; long exports either succeed or have documented blockers and remediation.
+
+#### [ ] FP-034 — Licensing, accessibility and editorial review
+- Depends on: FP-030.
+- Review Remotion commercial terms, AI model and TTS voice licenses, fonts, media assets, attribution and provenance. Document permitted usage and unresolved restrictions.
+- Check keyboard navigation, focus states, contrast, caption readability and factual/editorial review workflow.
+- Acceptance: record reviewed licenses and accessible workflow checks; no unreviewed commercial-use claims.
+
+#### [ ] FP-035 — Setup, CI and release documentation
+- Depends on: FP-031, FP-032, FP-033, FP-034.
+- Add reproducible installation instructions, model setup, diagnostics, example project, troubleshooting, architecture updates and CI for lint/typecheck/tests/build.
+- Document backup/restore of local data, upgrade/migration behavior and supported environments based on actual tests.
+- Acceptance: fresh-clone setup succeeds on a documented environment; CI is green; release notes reflect actual implemented capabilities.
+- **M5 gate:** Verified, documented MVP release candidate. Tag/release only after actual verification and maintainer approval.
+
+### M6 — Advanced production (post-MVP)
+
+These tasks are intentionally deferred until the core workflow is useful and stable. Reprioritize them using actual video-production feedback.
+
+#### [ ] FP-036 — Optional ComfyUI illustration provider
+- Depends on: FP-010, FP-035.
+- Integrate an explicitly configured local ComfyUI workflow, model selection, asset provenance, timeouts and safe fallback to existing visuals.
+- Acceptance: a real local workflow produces a reusable illustration without changing the core rendering contract; absence of ComfyUI does not block SVG-only videos.
+
+#### [ ] FP-037 — Character animation and scene library expansion
+- Depends on: FP-007, FP-035.
+- Add reusable character rigs, gestures, walk cycles, scene blocking, whiteboard drawing, comparisons, quotes and image camera motion.
+- Acceptance: new scenes are typed, previewable, tested in both formats and demonstrate meaningfully varied visual storytelling.
+
+#### [ ] FP-038 — Themes and reusable brand presets
+- Depends on: FP-028, FP-035.
+- Add persistent theme presets for colors, typography, characters, transitions, intros/outros and caption styles.
+- Acceptance: applying a theme consistently updates compatible scenes and retains revision reproducibility.
+
+#### [ ] FP-039 — Multilingual production
+- Depends on: FP-013, FP-035.
+- Support localized scripts, compatible voices, language-aware captions and per-language audio timing.
+- Acceptance: produce verified samples in at least two supported languages with layout and synchronization checks.
+
+#### [ ] FP-040 — Thumbnail generation and short-form adaptations
+- Depends on: FP-028, FP-035.
+- Create editable thumbnail compositions and selected-scene short-form versions with narrative context and portrait reflow.
+- Acceptance: export a thumbnail and a separately previewed vertical short from an existing project without corrupting the original revision.
+
+#### [ ] FP-041 — Background music and sound effects
+- Depends on: FP-012, FP-035.
+- Support user-provided or appropriately licensed audio, volume automation, fades and narration ducking with explicit licensing metadata.
+- Acceptance: mixed output preserves intelligible narration and avoids clipping; users can remove or replace any track.
+
+#### [ ] FP-042 — Advanced timeline and keyframe editing
+- Depends on: FP-027, FP-035.
+- Add editable scene timing, animation parameters, keyframes, transitions and undo/redo while maintaining manifest validation.
+- Acceptance: user edits are reflected in preview/export and persisted without invalid frame ranges.
+
+#### [ ] FP-043 — Evaluate batch and extensible production
+- Depends on: FP-033, FP-035.
+- Evaluate batch rendering, plugin-style trusted scene registration, alternative providers and possible multi-user infrastructure only when usage justifies it.
+- Acceptance: document measured needs and architecture decisions; do not introduce distributed infrastructure without evidence. Create follow-up implementation tasks for approved changes.
+
+---
+
+## In progress
+
+No tasks currently in progress.
+
+When starting a task, move its full entry here and add:
+- Started: YYYY-MM-DD
+- Branch / PR (if applicable):
+- Current progress:
+- Remaining verification:
+
+## Blocked
+
+No blocked tasks currently recorded.
+
+For blocked tasks, move the full entry here and add:
+- Blocker:
+- Required action / dependency:
+- Last checked:
+- Resume condition:
+
+## Implemented
+
+This section contains only verified work. Completed implementation tasks must be moved here, not copied. Keep their original ID, scope and acceptance criteria plus evidence.
+
+#### [x] FP-000 — Establish repository and architecture documentation
+- Scope: create public repository, initial MIT license, gitignore and architectural README.
+- Acceptance: repository contains `.gitignore`, `LICENSE` and `README.md`; architecture describes the proposed local-first workflow, scene contracts and roadmap.
+- Verified evidence: repository contents and README inspected; README commit [46c1989](https://github.com/sinariazi/framepilot/commit/46c1989dc6c29a0ce484c22a041d0bce68fe9ca3).
+- Completion: verified 2026-11-28.
+- Note: documentation only; no runnable application or application tests exist at this stage.
+
+### Completion record template
+
+Append to each moved task:
+
+```text
+Completed: YYYY-MM-DD
+Evidence: changed paths / PR / commit (when available)
+Verification: actual commands or manual checks and observed outcomes
+Limitations: remaining issues, or none known
+```
+
+## Open decisions
+
+Resolve these during the associated implementation tasks; record the actual choice and reasoning in docs/ or the relevant task completion record.
+
+| Decision | Resolve in |
+| --- | --- |
+| Node.js LTS and package manager versions | FP-001 |
+| Initial Ollama model and target hardware | FP-004 |
+| TTS provider, voice and commercial license | FP-011 |
+| Caption alignment backend | FP-013 |
+| SQLite driver and migration mechanism | FP-016 |
+| Asset retention and cache cleanup policy | FP-020 |
+| Supported OS and hardware baseline | FP-033 / FP-035 |
+
+## Scope guardrails
+
+- Keep the initial workflow local, single-user and template-driven.
+- No arbitrary model-generated executable code, mandatory cloud AI API, authentication system, billing, Kubernetes or distributed job broker for the MVP.
+- Prefer vertical working slices and real output validation over prematurely building infrastructure.
+- Keep the README as the architectural overview and this file as the authoritative implementation tracker.
+- Do not mark a milestone complete until its exit gate is demonstrated and all required tasks are in Implemented.
+
