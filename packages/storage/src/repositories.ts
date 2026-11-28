@@ -155,7 +155,8 @@ export class RevisionRepository {
     return r.rows[0] ? revision(r.rows[0]) : undefined;
   }
   async updateDraft(input: ProjectRevision, expectedVersion: number) {
-    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new Error("Invalid draft version.");
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1)
+      throw new Error("Invalid draft version.");
     const v = ProjectRevisionSchema.parse(input);
     if (v.status !== "draft")
       throw new Error("Only draft content can be updated.");

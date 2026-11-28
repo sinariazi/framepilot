@@ -8,7 +8,10 @@ const migrations = [
     version: 1,
     file: new URL("../migrations/001_initial.sql", import.meta.url),
   },
-  { version: 2, file: new URL("../migrations/002_revision_lifecycle.sql", import.meta.url) },
+  {
+    version: 2,
+    file: new URL("../migrations/002_revision_lifecycle.sql", import.meta.url),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(
