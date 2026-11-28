@@ -1,5 +1,8 @@
 import {
   ApiErrorSchema,
+  EditStoryboardRequestSchema,
+  RevisionStateResponseSchema,
+  type EditStoryboardRequest,
   SubmitJobResponseSchema,
   JobDetailResponseSchema,
   CreateProjectRequestSchema,
@@ -111,3 +114,8 @@ export const cancelGeneration = (jobId: string) =>
       body: "{}",
     },
   );
+
+export const saveStoryboard = (revisionId: string, input: EditStoryboardRequest) =>
+  apiRequest("revisions/" + encodeURIComponent(IdSchema.parse(revisionId)), RevisionStateResponseSchema, {
+    method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(EditStoryboardRequestSchema.parse(input)),
+  });

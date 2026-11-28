@@ -263,7 +263,7 @@ export function GenerationPanel({
             </p>
           </div>
         )}
-        {statusNote && (
+        {statusNote && !board && (
           <p role="status" className="muted small">
             {statusNote}
           </p>
@@ -334,7 +334,7 @@ export function GenerationPanel({
           </dl>
           <p className="muted small">
             Estimated duration is not measured narration length. Review the
-            generated content; editing and approval controls are the next task.
+            generated content; use the storyboard editor to make changes.
           </p>
           <ol className="scene-list">
             {board.scenes.map((scene, index) => (

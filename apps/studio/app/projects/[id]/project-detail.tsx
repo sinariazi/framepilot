@@ -11,6 +11,7 @@ import {
   errorMessage,
 } from "../../../lib/studio-client";
 import { GenerationPanel } from "./generation-panel";
+import { StoryboardEditor } from "./storyboard-editor";
 type Summary = ProjectDetailResponse["revisions"][number];
 export function ProjectDetail({ projectId }: { projectId: string }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
@@ -21,6 +22,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [error, setError] = useState("");
   const [revisionError, setRevisionError] = useState("");
   const [refresh, setRefresh] = useState(0);
+  const [editorDirty,setEditorDirty]=useState(false);
   const pageRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -64,6 +66,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
   function reload() {
+    if(editorDirty&&!window.confirm("Discard unsaved storyboard edits?"))return;
     pageRequest.current?.abort();
     setLoading(true);
     setError("");
@@ -73,6 +76,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }
   function choose(id: string) {
     if (id === revisionId) return;
+    if(editorDirty&&!window.confirm("Discard unsaved storyboard edits?"))return;
     setRevisionLoading(true);
     setRevisionError("");
     setRevisionId(id);
@@ -264,6 +268,9 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           state={selected}
           onUpdate={setRevision}
         />
+      )}
+      {selected?.revision.status==="draft" && selected.revision.storyboard && (selected.generation?.status==="completed"||selected.sourceRevisionId) && (
+        <StoryboardEditor key={selected.revision.id} state={selected} initial={selected.revision.storyboard} onUpdate={setRevision} onDirty={setEditorDirty}/>
       )}
     </>
   );

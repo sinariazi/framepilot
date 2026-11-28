@@ -1,0 +1,38 @@
+"use client";
+import { LIMITS, type Scene } from "@framepilot/schemas";
+
+function TextField({label,value,max,onChange}:{label:string;value:string;max:number;onChange:(v:string)=>void}){
+  return <label className="field">{label}<input value={value} maxLength={max} onChange={e=>onChange(e.target.value)}/></label>;
+}
+function Choice<T extends string>({label,value,options,onChange}:{label:string;value:T;options:readonly T[];onChange:(v:T)=>void}){
+  return <label className="field">{label}<select value={value} onChange={e=>onChange(e.target.value as T)}>{options.map(item=><option key={item} value={item}>{item.replaceAll("-"," ")}</option>)}</select></label>;
+}
+export function SceneProperties({scene,onChange}:{scene:Scene;onChange:(scene:Scene)=>void}){
+  switch(scene.type){
+    case "typography":{
+      const p=scene.props;const update=(patch:Partial<typeof p>)=>onChange({...scene,props:{...p,...patch}});
+      return <><TextField label="Headline" value={p.headline} max={140} onChange={headline=>update({headline})}/><TextField label="Subheadline (optional)" value={p.subheadline??""} max={200} onChange={subheadline=>update({subheadline:subheadline||undefined})}/><Choice label="Animation" value={p.animation} options={["fade-up","typewriter","scale-in"]} onChange={animation=>update({animation})}/></>;
+    }
+    case "stick-figure":{
+      const p=scene.props;const update=(patch:Partial<typeof p>)=>onChange({...scene,props:{...p,...patch}});
+      return <><div className="form-grid"><Choice label="Character" value={p.character} options={["person","guide"]} onChange={character=>update({character})}/><Choice label="Pose" value={p.pose} options={["standing","sitting","thinking","pointing","walking"]} onChange={pose=>update({pose})}/><Choice label="Emotion" value={p.emotion} options={["neutral","happy","sad","confused","determined"]} onChange={emotion=>update({emotion})}/><Choice label="Animation" value={p.animation} options={["idle","walk","gesture","appear"]} onChange={animation=>update({animation})}/></div><TextField label="Label (optional)" value={p.label??""} max={80} onChange={label=>update({label:label||undefined})}/></>;
+    }
+    case "diagram":{
+      const p=scene.props;const update=(patch:Partial<typeof p>)=>onChange({...scene,props:{...p,...patch}});
+      const candidates=p.nodes.flatMap(from=>p.nodes.filter(to=>to.id!==from.id&&!p.edges.some(edge=>edge.from===from.id&&edge.to===to.id)).map(to=>({from:from.id,to:to.id})));
+      return <><TextField label="Diagram title" value={p.title} max={140} onChange={title=>update({title})}/><div className="form-grid"><Choice label="Layout" value={p.layout} options={["horizontal","vertical","radial"]} onChange={layout=>update({layout})}/><Choice label="Animation" value={p.animation} options={["reveal","flow"]} onChange={animation=>update({animation})}/></div><h4>Nodes</h4>
+        {p.nodes.map((node,i)=><div className="editor-row" key={node.id}><TextField label={"Node "+(i+1)+" label"} value={node.label} max={80} onChange={label=>update({nodes:p.nodes.map(n=>n.id===node.id?{...n,label}:n)})}/><button type="button" className="button secondary" disabled={p.nodes.length<=1} onClick={()=>update({nodes:p.nodes.filter(n=>n.id!==node.id),edges:p.edges.filter(e=>e.from!==node.id&&e.to!==node.id)})}>Remove node {i+1}</button></div>)}
+        <button type="button" className="button secondary" disabled={p.nodes.length>=LIMITS.maxNodes} onClick={()=>update({nodes:[...p.nodes,{id:crypto.randomUUID(),label:"New node"}]})}>Add node</button>
+        <h4>Connections</h4>{p.edges.map((edge,i)=><div className="editor-row" key={i}><label className="field">From<select value={edge.from} onChange={e=>update({edges:p.edges.map((item,j)=>j===i?{...item,from:e.target.value}:item)})}>{p.nodes.map(n=><option key={n.id} value={n.id}>{n.label}</option>)}</select></label><label className="field">To<select value={edge.to} onChange={e=>update({edges:p.edges.map((item,j)=>j===i?{...item,to:e.target.value}:item)})}>{p.nodes.map(n=><option key={n.id} value={n.id}>{n.label}</option>)}</select></label><button type="button" className="button secondary" onClick={()=>update({edges:p.edges.filter((_,j)=>j!==i)})}>Remove connection</button></div>)}
+        <button type="button" className="button secondary" disabled={!candidates.length||p.edges.length>=LIMITS.maxEdges} onClick={()=>{const edge=candidates[0];if(edge)update({edges:[...p.edges,edge]});}}>Add connection</button></>;
+    }
+    case "line-chart":
+    case "bar-chart":{
+      const p=scene.props;const update=(patch:Partial<typeof p>)=>onChange({...scene,props:{...p,...patch}});
+      return <><TextField label="Chart title" value={p.title} max={140} onChange={title=>update({title})}/><div className="form-grid"><TextField label="X axis" value={p.xLabel} max={80} onChange={xLabel=>update({xLabel})}/><TextField label="Y axis" value={p.yLabel} max={80} onChange={yLabel=>update({yLabel})}/></div><p className="notice small">Review numerical values. Examples are illustrative, not verified statistics. Animation: {p.animation}.</p>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!p.labels} onChange={e=>update({labels:e.target.checked?p.values.map((_,i)=>"Item "+(i+1)):undefined})}/> Custom labels</label>
+        {p.values.map((value,i)=><div className="editor-row" key={i}><label className="field">Value {i+1}<input type="number" step="any" min={-1e9} max={1e9} value={Number.isFinite(value)?value:""} onChange={e=>update({values:p.values.map((v,j)=>j===i?e.target.valueAsNumber:v)})}/></label>{p.labels&&<TextField label={"Label "+(i+1)} value={p.labels[i]??""} max={80} onChange={label=>update({labels:p.labels?.map((v,j)=>j===i?label:v)})}/>}<button type="button" className="button secondary" disabled={p.values.length<=2} onClick={()=>update({values:p.values.filter((_,j)=>j!==i),labels:p.labels?.filter((_,j)=>j!==i)})}>Remove value {i+1}</button></div>)}
+        <button type="button" className="button secondary" disabled={p.values.length>=LIMITS.maxChartValues} onClick={()=>update({values:[...p.values,0],labels:p.labels?[...p.labels,"Item "+(p.values.length+1)]:undefined})}>Add value</button></>;
+    }
+  }
+}

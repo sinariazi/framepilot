@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-025 — Build the storyboard editor
+- **Next task:** FP-025 — Build the storyboard editor (in progress)
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -85,12 +85,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 ### M4 — Creator studio and MVP
-
-#### [ ] FP-025 — Build the storyboard editor
-- Depends on: FP-024, FP-017.
-- Support scene list, reorder, add/delete, duplicate, narration editing, scene-type selection and schema-driven property forms.
-- Persist edits, preserve stable IDs and validate before approval. Provide explicit scene-level regeneration with review of changes.
-- Acceptance: edited scene order and properties survive reload; regeneration affects only the chosen scene unless the user explicitly requests broader changes.
 
 #### [ ] FP-026 — Build media preparation and caption editing UI
 - Depends on: FP-025, FP-019, FP-013, FP-020.
@@ -217,7 +211,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No active task. Next unblocked task: FP-025.
+#### [ ] FP-025 — Build the storyboard editor
+- Depends on: FP-024, FP-017.
+- Support scene list, reorder, add/delete, duplicate, narration editing, scene-type selection and schema-driven property forms.
+- Persist edits, preserve stable IDs and validate before approval. Provide explicit scene-level regeneration with review of changes.
+- Acceptance: edited scene order and properties survive reload; regeneration affects only the chosen scene unless the user explicitly requests broader changes.
+- Started: 2026-11-28.
+- Branch: main.
+- Current progress: slice 1 manual editing with stable IDs, scene operations and typed visual forms for all five types, schema validation, version-checked PATCH save, explicit reload and unsaved-change warnings, eight unit tests. Slice 2 selective AI regeneration and slice 3 approval/final acceptance pending.
+- Remaining verification: workspace checks, browser editing/save/reload and conflict tests, then implement selective regeneration and approval. See docs/storyboard-editor.md.
 
 
 When starting a task, move its full entry here and add:
