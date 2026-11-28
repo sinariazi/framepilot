@@ -1,5 +1,10 @@
 import {
   ApiErrorSchema,
+  SubmitJobRequestSchema,
+  SubmitJobResponseSchema,
+  CancelJobRequestSchema,
+  JobDetailResponseSchema,
+  JobEventsResponseSchema,
   EditStoryboardRequestSchema,
   ApproveRevisionRequestSchema,
   ForkRevisionRequestSchema,
@@ -20,6 +25,7 @@ import {
   repositories,
   WorkflowService,
   WorkflowError,
+  type QueueJob,
 } from "@framepilot/storage";
 
 type Database = ConstructorParameters<typeof WorkflowService>[0];
@@ -45,7 +51,7 @@ const forbidden = () =>
 const method = () =>
   new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed.");
 const conflict = () =>
-  new HttpError(409, "CONFLICT", "Revision state or version conflict.");
+  new HttpError(409, "CONFLICT", "Resource state or version conflict.");
 const lifecycleConflicts = new Set([
   "Draft version conflict.",
   "Revision is not the current draft.",
@@ -53,6 +59,11 @@ const lifecycleConflicts = new Set([
   "Review a completed narrated storyboard before approval.",
   "Project already has a draft.",
   "Source must be an approved project revision.",
+  "Stage is already active or completed.",
+  "Generation requires an empty draft.",
+  "Stage requires generated and approved storyboard.",
+  "Render requires completed media and frozen manifest.",
+  "Only active jobs can be cancelled.",
 ]);
 async function revisionAction<T>(run: () => Promise<T>): Promise<T> {
   try {
@@ -62,6 +73,24 @@ async function revisionAction<T>(run: () => Promise<T>): Promise<T> {
       throw conflict();
     throw error;
   }
+}
+function jobDetail(job: QueueJob) {
+  return JobDetailResponseSchema.parse({
+    id: job.id,
+    projectId: job.input.projectId,
+    revisionId: job.input.revisionId,
+    kind: job.input.kind,
+    status: job.status,
+    attempt: job.attempt,
+    maxAttempts: job.maxAttempts,
+    progress: job.progress,
+    errorCode: job.errorCode,
+    cancelRequestedAt: job.cancelRequestedAt,
+    finishedAt: job.finishedAt,
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt,
+    availableAt: job.availableAt,
+  });
 }
 function json(data: unknown, status = 200) {
   return Response.json(data, {
@@ -176,14 +205,16 @@ export function createLocalApi(getDatabase: () => Database) {
       const revisionActionRoute =
         resource === "revisions" &&
         segments.length === 3 &&
-        (action === "approve" || action === "fork" || action === "manifest");
-      if (!list && !detail && !revision && !revisionActionRoute)
+        (action === "approve" || action === "fork" || action === "manifest" || action === "jobs");
+      const jobRoute = resource === "jobs" && segments.length === 2;
+      const jobActionRoute = resource === "jobs" && segments.length === 3 && (action === "cancel" || action === "events");
+      if (!list && !detail && !revision && !revisionActionRoute && !jobRoute && !jobActionRoute)
         throw missing();
       const allowed = list
         ? ["GET", "POST"]
         : revision
           ? ["GET", "PATCH"]
-          : revisionActionRoute && action !== "manifest"
+          : (revisionActionRoute && action !== "manifest") || (jobActionRoute && action === "cancel")
             ? ["POST"]
             : ["GET"];
       if (!allowed.includes(request.method)) throw method();
@@ -225,10 +256,27 @@ export function createLocalApi(getDatabase: () => Database) {
       }
       noQuery(request);
       const db = getDatabase();
+      const service = new WorkflowService(db);
+      if (jobRoute || jobActionRoute) {
+        const job = await service.getWorkflowJob(resourceId);
+        if (!job) throw missing();
+        if (action === "cancel") {
+          if (!CancelJobRequestSchema.safeParse(await readJson(request)).success) throw invalid();
+          const cancelled = await revisionAction(() => service.queue.requestCancel(resourceId));
+          return json(jobDetail(cancelled), cancelled.status === "running" ? 202 : 200);
+        }
+        if (action === "events") {
+          const events = await service.queue.events(resourceId);
+          return json(JobEventsResponseSchema.parse({
+            jobId: resourceId,
+            events: events.map((event) => ({ ...event, createdAt: event.createdAt.toISOString() })),
+          }));
+        }
+        return json(jobDetail(job));
+      }
       const repo = repositories(db);
       if (!(await repo.revisions.get(resourceId))) throw missing();
       // Return only lifecycle and safe workflow fields; omit raw generation results.
-      const service = new WorkflowService(db);
       try {
         const state = await service.get(resourceId);
         if (revision && request.method === "PATCH") {
@@ -300,6 +348,12 @@ export function createLocalApi(getDatabase: () => Database) {
             ),
             201,
           );
+        }
+        if (action === "jobs") {
+          const parsed = SubmitJobRequestSchema.safeParse(await readJson(request));
+          if (!parsed.success) throw invalid();
+          return json(SubmitJobResponseSchema.parse(await revisionAction(() =>
+            service.submit(resourceId, parsed.data.kind))), 202);
         }
         if (action === "manifest") {
           if (!state.manifestId) throw missing();

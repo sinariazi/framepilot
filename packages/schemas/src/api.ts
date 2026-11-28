@@ -45,6 +45,34 @@ export const JobStageSchema = z.strictObject({
   cancelRequestedAt: TimestampSchema.optional(),
   finishedAt: TimestampSchema.optional(),
 });
+export const JobKindSchema = z.enum(["generate-storyboard", "prepare-media", "render"]);
+export const SubmitJobRequestSchema = z.strictObject({ kind: JobKindSchema });
+export const SubmitJobResponseSchema = z.strictObject({
+  jobId: IdSchema,
+  revisionId: IdSchema,
+  kind: JobKindSchema,
+});
+export const CancelJobRequestSchema = z.strictObject({});
+export const JobDetailResponseSchema = JobStageSchema.extend({
+  projectId: IdSchema,
+  revisionId: IdSchema,
+  kind: JobKindSchema,
+  createdAt: TimestampSchema,
+  updatedAt: TimestampSchema,
+  availableAt: TimestampSchema,
+});
+export const JobEventSchema = z.strictObject({
+  attempt: z.number().int().min(0).max(5),
+  event: z.enum(["queued", "claimed", "progress", "cancel-requested", "completed", "failed", "cancelled", "retry"]),
+  status: JobStageSchema.shape.status,
+  progress: JobStageSchema.shape.progress,
+  errorCode: JobStageSchema.shape.errorCode.unwrap().nullable(),
+  createdAt: TimestampSchema,
+});
+export const JobEventsResponseSchema = z.strictObject({
+  jobId: IdSchema,
+  events: z.array(JobEventSchema),
+});
 export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   theme: ThemeSchema,
   sourceRevisionId: IdSchema.nullable(),
@@ -142,3 +170,8 @@ export type ForkRevisionResponse = z.infer<typeof ForkRevisionResponseSchema>;
 export type FrozenManifestResponse = z.infer<
   typeof FrozenManifestResponseSchema
 >;
+
+export type SubmitJobRequest = z.infer<typeof SubmitJobRequestSchema>;
+export type SubmitJobResponse = z.infer<typeof SubmitJobResponseSchema>;
+export type JobDetailResponse = z.infer<typeof JobDetailResponseSchema>;
+export type JobEventsResponse = z.infer<typeof JobEventsResponseSchema>;

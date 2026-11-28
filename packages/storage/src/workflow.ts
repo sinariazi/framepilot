@@ -216,6 +216,15 @@ export class WorkflowService {
       preparedScenes: Number(count.rows[0]?.count ?? 0),
     };
   }
+  // The application API only exposes jobs belonging to a persisted workflow.
+  async getWorkflowJob(id: string) {
+    const checked = IdSchema.parse(id);
+    const linked = await this.pool.query(
+      "SELECT 1 FROM workflow_jobs WHERE job_id=$1",
+      [checked],
+    );
+    return linked.rowCount ? this.queue.get(checked) : undefined;
+  }
   async submit(revisionId: string, kind: JobKind, maxAttempts = 3) {
     if (!Object.hasOwn(columns, kind))
       throw new WorkflowError("Unknown workflow stage.");

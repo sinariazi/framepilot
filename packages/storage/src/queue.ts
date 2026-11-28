@@ -281,7 +281,14 @@ export class DurableJobQueue {
     return r.rows[0] ? decode(r.rows[0]) : undefined;
   }
   async events(id: string) {
-    const r = await this.pool.query(
+    const r = await this.pool.query<{
+      attempt: number;
+      event: string;
+      status: QueueStatus;
+      progress: number;
+      errorCode: ErrorCode | null;
+      createdAt: Date;
+    }>(
       'SELECT attempt,event,status,progress,error_code AS "errorCode",created_at AS "createdAt" FROM job_events WHERE job_id=$1 ORDER BY id',
       [IdSchema.parse(id)],
     );
