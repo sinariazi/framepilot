@@ -1,30 +1,105 @@
+import type { VideoManifest } from "./index.ts";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { AssetSchema, CreativeBriefSchema, JobInputSchema, LIMITS, ProjectRevisionSchema, SceneSchema, ScriptSchema, StoryboardSchema, ThemeSchema, VideoManifestSchema, getScriptJsonSchema, getStoryboardJsonSchema } from "./index.ts";
+import {
+  AssetSchema,
+  CreativeBriefSchema,
+  JobInputSchema,
+  LIMITS,
+  ProjectRevisionSchema,
+  SceneSchema,
+  ScriptSchema,
+  StoryboardSchema,
+  ThemeSchema,
+  VideoManifestSchema,
+  getScriptJsonSchema,
+  getStoryboardJsonSchema,
+} from "./index.ts";
 
-const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`../../../examples/${name}.json`, import.meta.url), "utf8"));
+const fixture = (name: string): unknown =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../../examples/${name}.json`, import.meta.url),
+      "utf8",
+    ),
+  );
 const storyboard = () => StoryboardSchema.parse(fixture("storyboard"));
 const theme = () => ThemeSchema.parse(fixture("theme"));
 const scene = () => storyboard().scenes[0]!;
-const brief = () => CreativeBriefSchema.parse({ schemaVersion: 1, topic: "Consistency", audience: "General audience", tone: "educational", language: "en", targetDurationSec: 30, format: storyboard().format, themeId: "minimal-ink" });
+const brief = () =>
+  CreativeBriefSchema.parse({
+    schemaVersion: 1,
+    topic: "Consistency",
+    audience: "General audience",
+    tone: "educational",
+    language: "en",
+    targetDurationSec: 30,
+    format: storyboard().format,
+    themeId: "minimal-ink",
+  });
 const timestamp = "2026-11-28T09:00:00Z";
-const asset = () => AssetSchema.parse({ schemaVersion: 1, id: "audio-1", kind: "audio", mimeType: "audio/wav", durationMs: 4000, sha256: "a".repeat(64), sizeBytes: 1024, createdAt: timestamp, provenance: { source: "generated", provider: "fixture" } });
-const manifest = () => ({
-  schemaVersion: 1, id: "manifest-1", projectId: "project-1", revisionId: "revision-1",
-  title: "Consistency", format: storyboard().format, theme: theme(),
-  durationInFrames: 300, componentVersion: "0.1.0", seed: 42, assets: [asset()],
+const asset = () =>
+  AssetSchema.parse({
+    schemaVersion: 1,
+    id: "audio-1",
+    kind: "audio",
+    mimeType: "audio/wav",
+    durationMs: 4000,
+    sha256: "a".repeat(64),
+    sizeBytes: 1024,
+    createdAt: timestamp,
+    provenance: { source: "generated", provider: "fixture" },
+  });
+const manifest = (): VideoManifest => ({
+  schemaVersion: 1,
+  id: "manifest-1",
+  projectId: "project-1",
+  revisionId: "revision-1",
+  title: "Consistency",
+  format: storyboard().format,
+  theme: theme(),
+  durationInFrames: 300,
+  componentVersion: "0.1.0",
+  seed: 42,
+  assets: [asset()],
   scenes: [
-    { scene: scene(), startFrame: 0, durationInFrames: 150, audioAssetId: "audio-1", audioDurationMs: 4000, assetIds: [], captions: [{ id: "cue-1", startMs: 0, endMs: 4000, text: "Small actions matter." }], transition: { type: "cut" } },
-    { scene: { ...scene(), id: "second" }, startFrame: 150, durationInFrames: 150, assetIds: [], captions: [], transition: { type: "fade", durationFrames: 12 } },
+    {
+      scene: scene(),
+      startFrame: 0,
+      durationInFrames: 150,
+      audioAssetId: "audio-1",
+      audioDurationMs: 4000,
+      assetIds: [],
+      captions: [
+        { id: "cue-1", startMs: 0, endMs: 4000, text: "Small actions matter." },
+      ],
+      transition: { type: "cut" },
+    },
+    {
+      scene: { ...scene(), id: "second" },
+      startFrame: 150,
+      durationInFrames: 150,
+      assetIds: [],
+      captions: [],
+      transition: { type: "fade", durationFrames: 12 },
+    },
   ],
 });
 
 describe("storyboard contract", () => {
   it("validates the committed example with every supported scene type", () => {
-    expect(storyboard().scenes.map((item) => item.type)).toEqual(["typography", "stick-figure", "diagram", "line-chart", "bar-chart"]);
+    expect(storyboard().scenes.map((item) => item.type)).toEqual([
+      "typography",
+      "stick-figure",
+      "diagram",
+      "line-chart",
+      "bar-chart",
+    ]);
   });
   it("rejects unsupported schema versions", () => {
-    expect(StoryboardSchema.safeParse({ ...storyboard(), schemaVersion: 2 }).success).toBe(false);
+    expect(
+      StoryboardSchema.safeParse({ ...storyboard(), schemaVersion: 2 }).success,
+    ).toBe(false);
   });
   it("rejects duplicate scene IDs", () => {
     const value = storyboard();
@@ -32,37 +107,118 @@ describe("storyboard contract", () => {
     expect(StoryboardSchema.safeParse(value).success).toBe(false);
   });
   it("rejects unsupported types and arbitrary executable properties", () => {
-    expect(SceneSchema.safeParse({ ...scene(), type: "custom-jsx" }).success).toBe(false);
-    expect(SceneSchema.safeParse({ ...scene(), props: { headline: "Test", animation: "fade-up", code: "eval('test')" } }).success).toBe(false);
+    expect(
+      SceneSchema.safeParse({ ...scene(), type: "custom-jsx" }).success,
+    ).toBe(false);
+    expect(
+      SceneSchema.safeParse({
+        ...scene(),
+        props: { headline: "Test", animation: "fade-up", code: "eval('test')" },
+      }).success,
+    ).toBe(false);
   });
   it("rejects wrong props for a valid scene type", () => {
-    expect(SceneSchema.safeParse({ ...scene(), props: { animation: "fade-up" } }).success).toBe(false);
+    expect(
+      SceneSchema.safeParse({ ...scene(), props: { animation: "fade-up" } })
+        .success,
+    ).toBe(false);
   });
   it("rejects excessive scene counts, duration and text", () => {
-    expect(StoryboardSchema.safeParse({ ...storyboard(), scenes: Array.from({ length: LIMITS.maxScenes + 1 }, (_, i) => ({ ...scene(), id: `s-${i}` })) }).success).toBe(false);
-    expect(StoryboardSchema.safeParse({ ...storyboard(), scenes: Array.from({ length: 16 }, (_, i) => ({ ...scene(), id: `s-${i}`, estimatedDurationSec: 120 })) }).success).toBe(false);
-    expect(SceneSchema.safeParse({ ...scene(), narration: "x".repeat(LIMITS.maxNarrationChars + 1) }).success).toBe(false);
+    expect(
+      StoryboardSchema.safeParse({
+        ...storyboard(),
+        scenes: Array.from({ length: LIMITS.maxScenes + 1 }, (_, i) => ({
+          ...scene(),
+          id: `s-${i}`,
+        })),
+      }).success,
+    ).toBe(false);
+    expect(
+      StoryboardSchema.safeParse({
+        ...storyboard(),
+        scenes: Array.from({ length: 16 }, (_, i) => ({
+          ...scene(),
+          id: `s-${i}`,
+          estimatedDurationSec: 120,
+        })),
+      }).success,
+    ).toBe(false);
+    expect(
+      SceneSchema.safeParse({
+        ...scene(),
+        narration: "x".repeat(LIMITS.maxNarrationChars + 1),
+      }).success,
+    ).toBe(false);
   });
   it("rejects malformed identifiers and unsupported dimensions", () => {
-    expect(SceneSchema.safeParse({ ...scene(), id: "../secret" }).success).toBe(false);
-    expect(StoryboardSchema.safeParse({ ...storyboard(), format: { width: 99999, height: 1080, fps: 30 } }).success).toBe(false);
+    expect(SceneSchema.safeParse({ ...scene(), id: "../secret" }).success).toBe(
+      false,
+    );
+    expect(
+      StoryboardSchema.safeParse({
+        ...storyboard(),
+        format: { width: 99999, height: 1080, fps: 30 },
+      }).success,
+    ).toBe(false);
   });
   it("accepts portrait format", () => {
-    expect(StoryboardSchema.safeParse({ ...storyboard(), format: { width: 1080, height: 1920, fps: 30 } }).success).toBe(true);
+    expect(
+      StoryboardSchema.safeParse({
+        ...storyboard(),
+        format: { width: 1080, height: 1920, fps: 30 },
+      }).success,
+    ).toBe(true);
   });
   it("rejects dangling diagram edges", () => {
-    const diagram = storyboard().scenes.find((item) => item.type === "diagram")!;
-    expect(SceneSchema.safeParse({ ...diagram, props: { ...diagram.props, edges: [{ from: "action", to: "missing" }] } }).success).toBe(false);
+    const diagram = storyboard().scenes.find(
+      (item) => item.type === "diagram",
+    )!;
+    expect(
+      SceneSchema.safeParse({
+        ...diagram,
+        props: { ...diagram.props, edges: [{ from: "action", to: "missing" }] },
+      }).success,
+    ).toBe(false);
   });
   it("rejects duplicate diagram nodes and duplicate edges", () => {
-    const diagram = storyboard().scenes.find((item) => item.type === "diagram")!;
-    expect(SceneSchema.safeParse({ ...diagram, props: { ...diagram.props, nodes: [...diagram.props.nodes, diagram.props.nodes[0]] } }).success).toBe(false);
-    expect(SceneSchema.safeParse({ ...diagram, props: { ...diagram.props, edges: [...diagram.props.edges, diagram.props.edges[0]] } }).success).toBe(false);
+    const diagram = storyboard().scenes.find(
+      (item) => item.type === "diagram",
+    )!;
+    expect(
+      SceneSchema.safeParse({
+        ...diagram,
+        props: {
+          ...diagram.props,
+          nodes: [...diagram.props.nodes, diagram.props.nodes[0]],
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      SceneSchema.safeParse({
+        ...diagram,
+        props: {
+          ...diagram.props,
+          edges: [...diagram.props.edges, diagram.props.edges[0]],
+        },
+      }).success,
+    ).toBe(false);
   });
   it("rejects mismatched chart labels and animations", () => {
-    const chart = storyboard().scenes.find((item) => item.type === "line-chart")!;
-    expect(SceneSchema.safeParse({ ...chart, props: { ...chart.props, labels: ["A", "B"] } }).success).toBe(false);
-    expect(SceneSchema.safeParse({ ...chart, props: { ...chart.props, animation: "grow-bars" } }).success).toBe(false);
+    const chart = storyboard().scenes.find(
+      (item) => item.type === "line-chart",
+    )!;
+    expect(
+      SceneSchema.safeParse({
+        ...chart,
+        props: { ...chart.props, labels: ["A", "B"] },
+      }).success,
+    ).toBe(false);
+    expect(
+      SceneSchema.safeParse({
+        ...chart,
+        props: { ...chart.props, animation: "grow-bars" },
+      }).success,
+    ).toBe(false);
   });
   it("exports serializable structural JSON Schemas", () => {
     const schema = getStoryboardJsonSchema();
@@ -76,27 +232,73 @@ describe("storyboard contract", () => {
 describe("script, brief, assets and project contracts", () => {
   it("rejects duplicate script segment IDs", () => {
     const segment = { id: "intro", heading: "Intro", narration: "Hello." };
-    expect(ScriptSchema.safeParse({ schemaVersion: 1, title: "Test", language: "en", segments: [segment, segment] }).success).toBe(false);
+    expect(
+      ScriptSchema.safeParse({
+        schemaVersion: 1,
+        title: "Test",
+        language: "en",
+        segments: [segment, segment],
+      }).success,
+    ).toBe(false);
   });
   it("rejects excessive brief duration", () => {
-    expect(CreativeBriefSchema.safeParse({ ...brief(), targetDurationSec: 1801 }).success).toBe(false);
+    expect(
+      CreativeBriefSchema.safeParse({ ...brief(), targetDurationSec: 1801 })
+        .success,
+    ).toBe(false);
   });
   it("rejects untrusted asset paths and mismatched MIME types", () => {
-    expect(AssetSchema.safeParse({ ...asset(), path: "../../private" }).success).toBe(false);
-    expect(AssetSchema.safeParse({ ...asset(), mimeType: "text/html" }).success).toBe(false);
+    expect(
+      AssetSchema.safeParse({ ...asset(), path: "../../private" }).success,
+    ).toBe(false);
+    expect(
+      AssetSchema.safeParse({ ...asset(), mimeType: "text/html" }).success,
+    ).toBe(false);
   });
   it("requires approved revisions to contain an approved storyboard", () => {
-    const revision = { schemaVersion: 1, id: "r1", projectId: "p1", revisionNumber: 1, status: "approved", brief: brief(), createdAt: timestamp };
+    const revision = {
+      schemaVersion: 1,
+      id: "r1",
+      projectId: "p1",
+      revisionNumber: 1,
+      status: "approved",
+      brief: brief(),
+      createdAt: timestamp,
+    };
     expect(ProjectRevisionSchema.safeParse(revision).success).toBe(false);
-    expect(ProjectRevisionSchema.safeParse({ ...revision, storyboard: storyboard(), approvedAt: timestamp }).success).toBe(true);
+    expect(
+      ProjectRevisionSchema.safeParse({
+        ...revision,
+        storyboard: storyboard(),
+        approvedAt: timestamp,
+      }).success,
+    ).toBe(true);
   });
   it("requires the revision storyboard format and theme to match its brief", () => {
-    expect(ProjectRevisionSchema.safeParse({ schemaVersion: 1, id: "r1", projectId: "p1", revisionNumber: 1, status: "draft", brief: brief(), storyboard: { ...storyboard(), themeId: "other" }, createdAt: timestamp }).success).toBe(false);
+    expect(
+      ProjectRevisionSchema.safeParse({
+        schemaVersion: 1,
+        id: "r1",
+        projectId: "p1",
+        revisionNumber: 1,
+        status: "draft",
+        brief: brief(),
+        storyboard: { ...storyboard(), themeId: "other" },
+        createdAt: timestamp,
+      }).success,
+    ).toBe(false);
   });
   it("requires render jobs to reference a frozen manifest ID", () => {
-    const job = { schemaVersion: 1, projectId: "p1", revisionId: "r1", kind: "render" };
+    const job = {
+      schemaVersion: 1,
+      projectId: "p1",
+      revisionId: "r1",
+      kind: "render",
+    };
     expect(JobInputSchema.safeParse(job).success).toBe(false);
-    expect(JobInputSchema.safeParse({ ...job, manifestId: "m1" }).success).toBe(true);
+    expect(JobInputSchema.safeParse({ ...job, manifestId: "m1" }).success).toBe(
+      true,
+    );
   });
 });
 
@@ -108,17 +310,27 @@ describe("render manifest contract", () => {
     const value = manifest();
     value.scenes[1]!.startFrame = 151;
     expect(VideoManifestSchema.safeParse(value).success).toBe(false);
-    expect(VideoManifestSchema.safeParse({ ...manifest(), durationInFrames: 301 }).success).toBe(false);
+    expect(
+      VideoManifestSchema.safeParse({ ...manifest(), durationInFrames: 301 })
+        .success,
+    ).toBe(false);
   });
   it("rejects missing audio and mismatched measured duration", () => {
-    expect(VideoManifestSchema.safeParse({ ...manifest(), assets: [] }).success).toBe(false);
+    expect(
+      VideoManifestSchema.safeParse({ ...manifest(), assets: [] }).success,
+    ).toBe(false);
     const value = manifest();
     value.scenes[0]!.audioDurationMs = 3000;
     expect(VideoManifestSchema.safeParse(value).success).toBe(false);
   });
   it("rejects overlapping and out-of-bounds captions", () => {
     const value = manifest();
-    value.scenes[0]!.captions.push({ id: "cue-2", startMs: 3500, endMs: 4500, text: "Overlap" });
+    value.scenes[0]!.captions.push({
+      id: "cue-2",
+      startMs: 3500,
+      endMs: 4500,
+      text: "Overlap",
+    });
     expect(VideoManifestSchema.safeParse(value).success).toBe(false);
   });
   it("rejects a fade longer than its scene", () => {

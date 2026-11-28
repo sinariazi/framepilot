@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { IdSchema, LIMITS, SecondsSchema, hasDuplicateIds } from "./primitives.ts";
+import {
+  IdSchema,
+  LIMITS,
+  SecondsSchema,
+  hasDuplicateIds,
+} from "./primitives.ts";
 
 const base = {
   id: IdSchema,
@@ -24,45 +29,98 @@ const StickFigurePropsSchema = z.strictObject({
 const DiagramPropsSchema = z.strictObject({
   title: headline,
   layout: z.enum(["horizontal", "vertical", "radial"]),
-  nodes: z.array(z.strictObject({ id: IdSchema, label: shortLabel })).min(1).max(LIMITS.maxNodes),
-  edges: z.array(z.strictObject({ from: IdSchema, to: IdSchema })).max(LIMITS.maxEdges),
+  nodes: z
+    .array(z.strictObject({ id: IdSchema, label: shortLabel }))
+    .min(1)
+    .max(LIMITS.maxNodes),
+  edges: z
+    .array(z.strictObject({ from: IdSchema, to: IdSchema }))
+    .max(LIMITS.maxEdges),
   animation: z.enum(["reveal", "flow"]),
 });
 const ChartPropsSchema = z.strictObject({
   title: headline,
   xLabel: shortLabel,
   yLabel: shortLabel,
-  values: z.array(z.number().finite().min(-1e9).max(1e9)).min(2).max(LIMITS.maxChartValues),
+  values: z
+    .array(z.number().finite().min(-1e9).max(1e9))
+    .min(2)
+    .max(LIMITS.maxChartValues),
   labels: z.array(shortLabel).min(2).max(LIMITS.maxChartValues).optional(),
   animation: z.enum(["draw-line", "grow-bars"]),
 });
 
 export const SceneWireSchema = z.discriminatedUnion("type", [
-  z.strictObject({ ...base, type: z.literal("typography"), props: TypographyPropsSchema }),
-  z.strictObject({ ...base, type: z.literal("stick-figure"), props: StickFigurePropsSchema }),
-  z.strictObject({ ...base, type: z.literal("diagram"), props: DiagramPropsSchema }),
-  z.strictObject({ ...base, type: z.literal("line-chart"), props: ChartPropsSchema }),
-  z.strictObject({ ...base, type: z.literal("bar-chart"), props: ChartPropsSchema }),
+  z.strictObject({
+    ...base,
+    type: z.literal("typography"),
+    props: TypographyPropsSchema,
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal("stick-figure"),
+    props: StickFigurePropsSchema,
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal("diagram"),
+    props: DiagramPropsSchema,
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal("line-chart"),
+    props: ChartPropsSchema,
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal("bar-chart"),
+    props: ChartPropsSchema,
+  }),
 ]);
 
 export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
   if (scene.type === "diagram") {
     const { nodes, edges } = scene.props;
-    if (hasDuplicateIds(nodes)) ctx.addIssue({ code: "custom", path: ["props", "nodes"], message: "Diagram node IDs must be unique." });
+    if (hasDuplicateIds(nodes))
+      ctx.addIssue({
+        code: "custom",
+        path: ["props", "nodes"],
+        message: "Diagram node IDs must be unique.",
+      });
     const ids = new Set(nodes.map((node) => node.id));
     const seen = new Set<string>();
     edges.forEach((edge, index) => {
       const key = edge.from + ":" + edge.to;
-      if (!ids.has(edge.from) || !ids.has(edge.to) || edge.from === edge.to || seen.has(key)) {
-        ctx.addIssue({ code: "custom", path: ["props", "edges", index], message: "Diagram edges must be unique and connect distinct existing nodes." });
+      if (
+        !ids.has(edge.from) ||
+        !ids.has(edge.to) ||
+        edge.from === edge.to ||
+        seen.has(key)
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["props", "edges", index],
+          message:
+            "Diagram edges must be unique and connect distinct existing nodes.",
+        });
       }
       seen.add(key);
     });
   }
   if (scene.type === "line-chart" || scene.type === "bar-chart") {
     const { labels, values, animation } = scene.props;
-    if (labels && labels.length !== values.length) ctx.addIssue({ code: "custom", path: ["props", "labels"], message: "Chart labels must match the number of values." });
-    if (animation !== (scene.type === "line-chart" ? "draw-line" : "grow-bars")) ctx.addIssue({ code: "custom", path: ["props", "animation"], message: "Animation must match the chart type." });
+    if (labels && labels.length !== values.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["props", "labels"],
+        message: "Chart labels must match the number of values.",
+      });
+    if (animation !== (scene.type === "line-chart" ? "draw-line" : "grow-bars"))
+      ctx.addIssue({
+        code: "custom",
+        path: ["props", "animation"],
+        message: "Animation must match the chart type.",
+      });
   }
 });
 

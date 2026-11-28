@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { ColorSchema, FormatSchema, IdSchema, LanguageSchema, LIMITS, TargetDurationSchema, VersionSchema, hasDuplicateIds } from "./primitives.ts";
+import {
+  ColorSchema,
+  FormatSchema,
+  IdSchema,
+  LanguageSchema,
+  LIMITS,
+  TargetDurationSchema,
+  VersionSchema,
+  hasDuplicateIds,
+} from "./primitives.ts";
 import { SceneSchema, SceneWireSchema } from "./scenes.ts";
 
 export const ThemeSchema = z.strictObject({
@@ -16,7 +25,13 @@ export const CreativeBriefSchema = z.strictObject({
   schemaVersion: VersionSchema,
   topic: z.string().min(1).max(500),
   audience: z.string().min(1).max(200),
-  tone: z.enum(["educational", "conversational", "professional", "reflective", "motivational"]),
+  tone: z.enum([
+    "educational",
+    "conversational",
+    "professional",
+    "reflective",
+    "motivational",
+  ]),
   language: LanguageSchema,
   targetDurationSec: TargetDurationSchema,
   format: FormatSchema,
@@ -28,15 +43,25 @@ export const ScriptWireSchema = z.strictObject({
   schemaVersion: VersionSchema,
   title: z.string().min(1).max(160),
   language: LanguageSchema,
-  segments: z.array(z.strictObject({
-    id: IdSchema,
-    heading: z.string().min(1).max(140),
-    narration: z.string().min(1).max(LIMITS.maxNarrationChars),
-  })).min(1).max(LIMITS.maxScenes),
+  segments: z
+    .array(
+      z.strictObject({
+        id: IdSchema,
+        heading: z.string().min(1).max(140),
+        narration: z.string().min(1).max(LIMITS.maxNarrationChars),
+      }),
+    )
+    .min(1)
+    .max(LIMITS.maxScenes),
 });
 
 export const ScriptSchema = ScriptWireSchema.superRefine((script, ctx) => {
-  if (hasDuplicateIds(script.segments)) ctx.addIssue({ code: "custom", path: ["segments"], message: "Script segment IDs must be unique." });
+  if (hasDuplicateIds(script.segments))
+    ctx.addIssue({
+      code: "custom",
+      path: ["segments"],
+      message: "Script segment IDs must be unique.",
+    });
 });
 
 const header = {
@@ -49,18 +74,37 @@ export const StoryboardWireSchema = z.strictObject({
   ...header,
   scenes: z.array(SceneWireSchema).min(1).max(LIMITS.maxScenes),
 });
-export const StoryboardSchema = z.strictObject({
-  ...header,
-  scenes: z.array(SceneSchema).min(1).max(LIMITS.maxScenes),
-}).superRefine((storyboard, ctx) => {
-  if (hasDuplicateIds(storyboard.scenes)) ctx.addIssue({ code: "custom", path: ["scenes"], message: "Scene IDs must be unique." });
-  if (storyboard.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0) > LIMITS.maxVideoSeconds) ctx.addIssue({ code: "custom", path: ["scenes"], message: "Estimated video duration exceeds 30 minutes." });
-});
+export const StoryboardSchema = z
+  .strictObject({
+    ...header,
+    scenes: z.array(SceneSchema).min(1).max(LIMITS.maxScenes),
+  })
+  .superRefine((storyboard, ctx) => {
+    if (hasDuplicateIds(storyboard.scenes))
+      ctx.addIssue({
+        code: "custom",
+        path: ["scenes"],
+        message: "Scene IDs must be unique.",
+      });
+    if (
+      storyboard.scenes.reduce(
+        (sum, scene) => sum + scene.estimatedDurationSec,
+        0,
+      ) > LIMITS.maxVideoSeconds
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["scenes"],
+        message: "Estimated video duration exceeds 30 minutes.",
+      });
+  });
 
 // Provider-facing schemas describe only structural constraints. Every response
 // must also pass the semantic validators above before it can be used.
-export const getScriptJsonSchema = () => z.toJSONSchema(ScriptWireSchema, { target: "draft-2020-12" });
-export const getStoryboardJsonSchema = () => z.toJSONSchema(StoryboardWireSchema, { target: "draft-2020-12" });
+export const getScriptJsonSchema = () =>
+  z.toJSONSchema(ScriptWireSchema, { target: "draft-2020-12" });
+export const getStoryboardJsonSchema = () =>
+  z.toJSONSchema(StoryboardWireSchema, { target: "draft-2020-12" });
 
 export type Theme = z.infer<typeof ThemeSchema>;
 export type CreativeBrief = z.infer<typeof CreativeBriefSchema>;
