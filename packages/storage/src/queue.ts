@@ -51,6 +51,7 @@ export type QueueJob = {
 export type QueueCompletion = (client: PoolClient, job: QueueJob) => Promise<void>;
 export type Lease = { id: string; token: string };
 export interface ClaimOptions {
+  workflowOnly?: boolean;
   workerId: string;
   kinds: readonly JobKind[];
   leaseMs?: number;
@@ -95,6 +96,7 @@ export function validateClaim(options: ClaimOptions) {
       300000,
       "lease duration",
     ),
+    workflowOnly: options.workflowOnly === true,
     projectId:
       options.projectId === undefined
         ? null
@@ -175,13 +177,14 @@ export class DurableJobQueue {
       );
       if (running.rowCount) return undefined;
       const r = await client.query<Row>(
-        "WITH candidate AS (SELECT id FROM jobs WHERE queue_managed AND status='queued' AND attempt<max_attempts AND available_at<=clock_timestamp() AND kind=ANY($1::text[]) AND ($2::text IS NULL OR project_id=$2) ORDER BY available_at,created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE jobs j SET status='running',attempt=j.attempt+1,progress=0,worker_id=$3,lease_token=$4,lease_expires_at=clock_timestamp()+$5::int*interval '1 millisecond',heartbeat_at=clock_timestamp(),error_code=NULL,updated_at=clock_timestamp() FROM candidate WHERE j.id=candidate.id RETURNING j.*",
+        "WITH candidate AS (SELECT id FROM jobs WHERE queue_managed AND status='queued' AND attempt<max_attempts AND available_at<=clock_timestamp() AND kind=ANY($1::text[]) AND ($2::text IS NULL OR project_id=$2) AND (NOT $6::boolean OR EXISTS (SELECT 1 FROM workflow_jobs w WHERE w.job_id=jobs.id)) ORDER BY available_at,created_at,id LIMIT 1 FOR UPDATE SKIP LOCKED) UPDATE jobs j SET status='running',attempt=j.attempt+1,progress=0,worker_id=$3,lease_token=$4,lease_expires_at=clock_timestamp()+$5::int*interval '1 millisecond',heartbeat_at=clock_timestamp(),error_code=NULL,updated_at=clock_timestamp() FROM candidate WHERE j.id=candidate.id RETURNING j.*",
         [
           config.kinds,
           config.projectId,
           config.workerId,
           randomUUID(),
           config.leaseMs,
+          config.workflowOnly,
         ],
       );
       return r.rows[0] ? decode(r.rows[0]) : undefined;

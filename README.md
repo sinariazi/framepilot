@@ -551,7 +551,7 @@ See [durable queue](docs/durable-queue.md) for lease ownership, retries, worker 
 
 ### Workflow orchestration (FP-019 in progress)
 
-See [workflow orchestration](docs/workflow-orchestration.md) for the staged persistence foundation.
+See [workflow orchestration](docs/workflow-orchestration.md) for the staged production workflow and local verification.
 
 ## Contributing
 

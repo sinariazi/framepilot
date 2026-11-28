@@ -252,8 +252,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: a project follows the complete valid lifecycle; illegal transitions fail and a failed stage can be retried without discarding unrelated work.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: workflow persistence and transactional stage submission, lease-fenced publication and media checkpoints (first implementation slice).
-- Remaining: local database verification, wire actual providers and render subprocess, complete real production workflow and retry acceptance, regression checks, application migration and clean push.
+- Current progress: foundation verified locally: 213 tests in 22 files, all workspace checks, test migration [4] repeat [], illegal transitions, duplicate submission, atomic rollback, stage retry and real queue crash regression. Added production handlers, workflow CLI, isolated render subprocess and test-only render failure mode.
+- Remaining: full workspace checks for new wiring, real production workflow with explicit approval and retained media after failed render, playback/verification, regression checks, application migration and clean push.
 
 
 When starting a task, move its full entry here and add:

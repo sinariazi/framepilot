@@ -152,6 +152,7 @@ async function readManifest(
   hash: string,
   mode: CaptionMode,
   runId: string,
+  expected?: {id:string;projectId:string;revisionId:string},
 ) {
   const info = await lstat(path);
   if (!info.isFile() || info.isSymbolicLink() || info.size > 2 * 1024 * 1024)
@@ -163,12 +164,12 @@ async function readManifest(
     JSON.parse(content) as unknown,
     mode,
   );
-  if (manifest.id !== runId || manifest.projectId !== runId)
+  if (expected ? (manifest.id!==expected.id||manifest.projectId!==expected.projectId||manifest.revisionId!==expected.revisionId) : (manifest.id !== runId || manifest.projectId !== runId))
     throw new CliError("Manifest belongs to another run.");
   return { content, manifest };
 }
 
-export async function renderNarrated(args: readonly string[]) {
+export async function renderNarrated(args: readonly string[], expected?: {id:string;projectId:string;revisionId:string}) {
   const { runId, hash, captionMode } = parseNarratedArgs(args);
   const root = findWorkspaceRoot();
   const dir = resolve(root, "data", "cli", runId);
@@ -178,6 +179,7 @@ export async function renderNarrated(args: readonly string[]) {
     hash,
     captionMode,
     runId,
+    expected,
   );
   const exportsDir = resolve(dir, "narrated-exports");
   await mkdir(exportsDir, { recursive: true, mode: 0o700 });
@@ -254,7 +256,7 @@ export async function renderNarrated(args: readonly string[]) {
           manifestSha256: hash,
           propsSha256: sha256(props),
           captionMode,
-          method: "explicit-cli-approve",
+          method: expected ? "approved-workflow-snapshot" : "explicit-cli-approve",
         },
         null,
         2,

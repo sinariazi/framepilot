@@ -5,6 +5,9 @@ import {
   validateClaim,
   type JobKind,
   type QueueJob,
+  type QueueCompletion,
+  LeaseLostError,
+  WorkflowError,
 } from "@framepilot/storage";
 
 export interface HandlerContext {
@@ -12,7 +15,7 @@ export interface HandlerContext {
   signal: AbortSignal;
   progress: (value: number) => Promise<void>;
 }
-export type JobHandler = (context: HandlerContext) => Promise<void>;
+export type JobHandler = (context: HandlerContext) => Promise<void | QueueCompletion>;
 export type Handlers = Partial<Record<JobKind, JobHandler>>;
 export class PermanentJobError extends Error {}
 export interface WorkerOptions {
@@ -21,6 +24,7 @@ export interface WorkerOptions {
   pollMs?: number;
   projectId?: string;
   once?: boolean;
+  workflowOnly?: boolean;
   signal: AbortSignal;
 }
 
@@ -37,6 +41,7 @@ export async function runWorker(
     kinds,
     leaseMs: options.leaseMs,
     projectId: options.projectId,
+    workflowOnly: options.workflowOnly,
   });
   const pollMs = options.pollMs ?? 500;
   if (!Number.isSafeInteger(pollMs) || pollMs < 50 || pollMs > 60000)
@@ -79,13 +84,14 @@ export async function runWorker(
         }
       }
     })();
+    let publication: void | QueueCompletion = undefined;
     let failure: unknown;
     let failed = false;
     try {
       if (controller.signal.aborted) throw new Error("Interrupted");
       const handler = handlers[job.input.kind];
       if (!handler) throw new PermanentJobError("No handler");
-      await handler({
+      publication = await handler({
         job,
         signal: controller.signal,
         progress: async (value) => {
@@ -101,16 +107,21 @@ export async function runWorker(
       options.signal.removeEventListener("abort", stop);
     }
     if (!lost) {
-      if (options.signal.aborted) await queue.fail(lease, "INTERRUPTED", true);
-      else if (failed)
-        await queue.fail(
-          lease,
-          failure instanceof PermanentJobError
-            ? "PERMANENT_FAILURE"
-            : "HANDLER_FAILED",
-          !(failure instanceof PermanentJobError),
-        );
-      else await queue.complete(lease);
+      try {
+        if (options.signal.aborted) await queue.fail(lease,"INTERRUPTED",true);
+        else if (failed) {
+          const permanent=failure instanceof PermanentJobError || failure instanceof WorkflowError;
+          if(!(failure instanceof LeaseLostError)) await queue.fail(lease,permanent?"PERMANENT_FAILURE":"HANDLER_FAILED",!permanent);
+        } else {
+          try { await queue.complete(lease,publication || undefined); }
+          catch(error) {
+            if(!(error instanceof LeaseLostError)) {
+              const permanent=error instanceof WorkflowError || error instanceof PermanentJobError;
+              await queue.fail(lease,permanent?"PERMANENT_FAILURE":"HANDLER_FAILED",!permanent);
+            }
+          }
+        }
+      } catch(error) { if(!(error instanceof LeaseLostError)) throw error; }
     }
     if (options.once) return;
   }

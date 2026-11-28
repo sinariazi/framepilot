@@ -5,17 +5,20 @@ import {
   createPool,
   testDatabaseUrl,
   DurableJobQueue,
+  WorkflowService,
 } from "@framepilot/storage";
-import { runWorker, type JobHandler } from "./worker.ts";
+import { runWorker, PermanentJobError, type JobHandler } from "./worker.ts";
+import {productionHandlers} from "./production.ts";
 
 async function main() {
-  // No production stage handlers exist before FP-019. Never claim real work with a test handler.
   const [mode, projectId, ...extra] = process.argv.slice(2);
-  if (mode !== "--test-smoke" || !projectId || extra.length)
-    throw new Error("Production handlers are not wired yet.");
+  const smoke=mode==="--test-smoke";
+  const failRender=mode==="--test-workflow-fail-render";
+  const test=mode==="--test-workflow"||failRender;
+  if(extra.length||((smoke||test)?!projectId:mode!==undefined))throw new Error("Invalid worker arguments.");
   const url = loadRuntimeConfig().databaseUrl;
   if (!url) throw new Error("DATABASE_URL missing.");
-  const pool = createPool(testDatabaseUrl(url));
+  const pool = createPool(smoke||test?testDatabaseUrl(url):url);
   const shutdown = new AbortController();
   const stop = () => shutdown.abort();
   process.once("SIGINT", stop);
@@ -24,8 +27,16 @@ async function main() {
     const db = await pool.query<{ name: string }>(
       "SELECT current_database() AS name",
     );
-    if (db.rows[0]?.name !== "framepilot_test")
+    if ((smoke||test)&&db.rows[0]?.name !== "framepilot_test")
       throw new Error("Test worker requires framepilot_test.");
+    if(!smoke){
+      const service=new WorkflowService(pool);
+      const handlers=productionHandlers(service);
+      if(failRender)handlers.render=async()=>{throw new PermanentJobError("Intentional test render failure.");};
+      console.log("Workflow worker ready.");
+      await runWorker(service.queue,handlers,{workerId:randomUUID(),projectId:test?projectId:undefined,workflowOnly:true,signal:shutdown.signal});
+      return;
+    }
     const handler: JobHandler = async ({ job, signal, progress }) => {
       await progress(10);
       // First attempt deliberately stays active so the verification script can kill this process.
@@ -55,7 +66,7 @@ async function main() {
 }
 main().catch(() => {
   console.error(
-    "Worker stopped. Production stage handlers are deferred to FP-019; test mode requires a local test database and project ID.",
+    "Worker stopped. Check local configuration and database migrations.",
   );
   process.exitCode = 1;
 });

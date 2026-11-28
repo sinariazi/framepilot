@@ -9,7 +9,8 @@
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "verify:queue": "tsx src/queue-smoke.ts"
+    "verify:queue": "tsx src/queue-smoke.ts",
+    "workflow": "tsx src/workflow-cli.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -22,6 +23,10 @@
   "dependencies": {
     "@framepilot/runtime": "workspace:*",
     "@framepilot/schemas": "workspace:*",
-    "@framepilot/storage": "workspace:*"
+    "@framepilot/storage": "workspace:*",
+    "@framepilot/ai": "workspace:*",
+    "@framepilot/media": "workspace:*",
+    "@framepilot/timeline": "workspace:*",
+    "@framepilot/video": "workspace:*"
   }
 }
