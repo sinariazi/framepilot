@@ -4,7 +4,9 @@ import { transaction } from "./database.ts";
 import { DurableJobQueue, leaseFor, type QueueJob } from "./queue.ts";
 
 export function renderAttemptId(id: string) {
-  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id))
+  if (
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(id)
+  )
     throw new Error("Invalid render attempt ID.");
   return id;
 }
@@ -12,12 +14,27 @@ export type ExportArtifactMetadata = {
   schemaVersion: 1;
   manifestSha256: string;
   files: Record<string, { sizeBytes: number; sha256: string }>;
-  video: { codec: string; width: number; height: number; fps: number; frames: number; durationSec: number; audioCodec: string; audioSampleRate: number; audioChannels: number; audioDurationSec: number; containerDurationSec: number };
+  video: {
+    codec: string;
+    width: number;
+    height: number;
+    fps: number;
+    frames: number;
+    durationSec: number;
+    audioCodec: string;
+    audioSampleRate: number;
+    audioChannels: number;
+    audioDurationSec: number;
+    containerDurationSec: number;
+  };
   renderElapsedMs: number;
   decodedPeakDbfs: number;
 };
 export class RenderAttemptRegistry {
-  constructor(private readonly pool: Pool, private readonly queue: DurableJobQueue) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly queue: DurableJobQueue,
+  ) {}
   async register(job: QueueJob, id: string) {
     if (job.input.kind !== "render") throw new Error("Render job required.");
     await this.queue.withLease(leaseFor(job), async (client) => {
@@ -27,18 +44,31 @@ export class RenderAttemptRegistry {
       );
     });
   }
-  async recordExport(client: PoolClient, job: QueueJob, id: string, metadata: ExportArtifactMetadata) {
+  async recordExport(
+    client: PoolClient,
+    job: QueueJob,
+    id: string,
+    metadata: ExportArtifactMetadata,
+  ) {
     const r = await client.query(
       "INSERT INTO export_artifacts(export_id,metadata) SELECT a.id,$4 FROM render_attempts a JOIN exports e ON e.id=a.id AND e.job_id=a.job_id WHERE a.id=$1 AND a.job_id=$2 AND a.lease_token=$3 AND a.retired_at IS NULL AND e.manifest_sha256=$5",
-      [renderAttemptId(id),job.id,leaseFor(job).token,JSON.stringify(metadata),metadata.manifestSha256],
+      [
+        renderAttemptId(id),
+        job.id,
+        leaseFor(job).token,
+        JSON.stringify(metadata),
+        metadata.manifestSha256,
+      ],
     );
     if (r.rowCount !== 1) throw new Error("Export attempt binding failed.");
   }
   async list(jobId: string) {
-    return (await this.pool.query(
-      "SELECT id,job_id AS \"jobId\",attempt,created_at AS \"createdAt\",retired_at AS \"retiredAt\",cleaned_at AS \"cleanedAt\" FROM render_attempts WHERE job_id=$1 ORDER BY attempt",
-      [IdSchema.parse(jobId)],
-    )).rows;
+    return (
+      await this.pool.query(
+        'SELECT id,job_id AS "jobId",attempt,created_at AS "createdAt",retired_at AS "retiredAt",cleaned_at AS "cleanedAt" FROM render_attempts WHERE job_id=$1 ORDER BY attempt',
+        [IdSchema.parse(jobId)],
+      )
+    ).rows;
   }
   async metadata(id: string): Promise<ExportArtifactMetadata | undefined> {
     const r = await this.pool.query<{ metadata: ExportArtifactMetadata }>(
@@ -60,7 +90,10 @@ export class RenderAttemptRegistry {
       );
       for (const entry of due.rows) {
         await remove(renderAttemptId(entry.id), entry.published);
-        await client.query("UPDATE render_attempts SET cleaned_at=clock_timestamp() WHERE id=$1", [entry.id]);
+        await client.query(
+          "UPDATE render_attempts SET cleaned_at=clock_timestamp() WHERE id=$1",
+          [entry.id],
+        );
       }
       return { cleaned: due.rows.length };
     });

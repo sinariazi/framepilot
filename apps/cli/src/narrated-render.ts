@@ -142,8 +142,8 @@ export function verifyNarratedProbe(input: unknown, manifest: VideoManifest) {
     audioCodec: "aac",
     audioSampleRate: Number(audio.sample_rate),
     audioChannels: audio.channels as number,
-    audioDurationSec: durations[0],
-    containerDurationSec: durations[1],
+    audioDurationSec: durations[0]!,
+    containerDurationSec: durations[1]!,
   };
 }
 

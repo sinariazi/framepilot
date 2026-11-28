@@ -178,8 +178,8 @@ export function verifyProbe(input: unknown, manifest: VideoManifest) {
     throw new CliError("Video duration does not match the manifest.");
   return {
     codec: "h264",
-    width: video.width,
-    height: video.height,
+    width: manifest.format.width,
+    height: manifest.format.height,
     fps,
     frames: manifest.durationInFrames,
     durationSec: seconds,

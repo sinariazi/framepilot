@@ -84,7 +84,7 @@ export class WorkflowService {
   constructor(private readonly pool: Pool) {
     this.lifecycle = new ProjectLifecycle(pool);
     this.queue = new DurableJobQueue(pool);
-    this.renderAttempts = new RenderAttemptRegistry(pool,this.queue);
+    this.renderAttempts = new RenderAttemptRegistry(pool, this.queue);
   }
   async create(title: string, briefInput: CreativeBrief, themeInput: Theme) {
     const brief = CreativeBriefSchema.parse(briefInput),

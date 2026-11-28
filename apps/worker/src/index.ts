@@ -45,8 +45,15 @@ async function main() {
         workflowOnly: true,
         maintenance: async () => {
           const config = loadRuntimeConfig();
-          const result = await service.renderAttempts.reconcile((id,published) => cleanAttempt(attemptPaths(findWorkspaceRoot(),config.dataDir,id),published));
-          if (result.cleaned) console.log(JSON.stringify({event:"render.cleanup",...result}));
+          const result = await service.renderAttempts.reconcile(
+            (id, published) =>
+              cleanAttempt(
+                attemptPaths(findWorkspaceRoot(), config.dataDir, id),
+                published,
+              ),
+          );
+          if (result.cleaned)
+            console.log(JSON.stringify({ event: "render.cleanup", ...result }));
         },
         signal: shutdown.signal,
       });

@@ -2,7 +2,11 @@ import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { runSupervised } from "./process-supervisor.ts";
 import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
-import { attemptPaths, prepareAttempt, verifyExport } from "./export-artifacts.ts";
+import {
+  attemptPaths,
+  prepareAttempt,
+  verifyExport,
+} from "./export-artifacts.ts";
 import { resolve } from "node:path";
 import {
   AiError,
@@ -30,10 +34,7 @@ import {
   validateNarratedManifest,
 } from "@framepilot/video/contracts";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import {
-  WorkflowService,
-  WorkflowError,
-} from "@framepilot/storage";
+import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import {
   providerFingerprints,
@@ -263,8 +264,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           attempt = randomUUID();
-        const paths = attemptPaths(root,config.dataDir,attempt);
-        await service.renderAttempts.register(job,attempt);
+        const paths = attemptPaths(root, config.dataDir, attempt);
+        await service.renderAttempts.register(job, attempt);
         await prepareAttempt(paths);
         directory = paths.directory;
         const input = JSON.stringify(manifest, null, 2) + "\n",
@@ -309,16 +310,27 @@ export function productionHandlers(service: WorkflowService): Handlers {
           errorOnExist: true,
           force: false,
         });
-        const metadata = await verifyExport(paths.pending,manifest,snapshot.sha256,config,signal);
+        const metadata = await verifyExport(
+          paths.pending,
+          manifest,
+          snapshot.sha256,
+          config,
+          signal,
+        );
         await progress(95);
-        const publish = service.renderCompletion(job,manifest,attempt);
+        const publish = service.renderCompletion(job, manifest, attempt);
         // Queue.complete holds the job row lock and checks the cancellation fence
         // before calling this callback. A failed/ambiguous DB commit is reconciled
         // using the attempt registry, not by blindly deleting a target directory.
-        return async (client,completed) => {
-          await rename(paths.pending,paths.target);
-          await publish(client,completed);
-          await service.renderAttempts.recordExport(client,job,attempt,metadata);
+        return async (client, completed) => {
+          await rename(paths.pending, paths.target);
+          await publish(client, completed);
+          await service.renderAttempts.recordExport(
+            client,
+            job,
+            attempt,
+            metadata,
+          );
         };
       } catch (error) {
         classify(error);
