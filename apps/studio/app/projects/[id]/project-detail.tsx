@@ -22,7 +22,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [error, setError] = useState("");
   const [revisionError, setRevisionError] = useState("");
   const [refresh, setRefresh] = useState(0);
-  const [editorDirty,setEditorDirty]=useState(false);
+  const [editorDirty, setEditorDirty] = useState(false);
   const pageRequest = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -66,7 +66,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
   function reload() {
-    if(editorDirty&&!window.confirm("Discard unsaved storyboard edits?"))return;
+    if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
+      return;
     pageRequest.current?.abort();
     setLoading(true);
     setError("");
@@ -76,7 +77,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }
   function choose(id: string) {
     if (id === revisionId) return;
-    if(editorDirty&&!window.confirm("Discard unsaved storyboard edits?"))return;
+    if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
+      return;
     setRevisionLoading(true);
     setRevisionError("");
     setRevisionId(id);
@@ -269,9 +271,18 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           onUpdate={setRevision}
         />
       )}
-      {selected?.revision.status==="draft" && selected.revision.storyboard && (selected.generation?.status==="completed"||selected.sourceRevisionId) && (
-        <StoryboardEditor key={selected.revision.id} state={selected} initial={selected.revision.storyboard} onUpdate={setRevision} onDirty={setEditorDirty}/>
-      )}
+      {selected?.revision.status === "draft" &&
+        selected.revision.storyboard &&
+        (selected.generation?.status === "completed" ||
+          selected.sourceRevisionId) && (
+          <StoryboardEditor
+            key={selected.revision.id}
+            state={selected}
+            initial={selected.revision.storyboard}
+            onUpdate={setRevision}
+            onDirty={setEditorDirty}
+          />
+        )}
     </>
   );
 }

@@ -115,7 +115,16 @@ export const cancelGeneration = (jobId: string) =>
     },
   );
 
-export const saveStoryboard = (revisionId: string, input: EditStoryboardRequest) =>
-  apiRequest("revisions/" + encodeURIComponent(IdSchema.parse(revisionId)), RevisionStateResponseSchema, {
-    method:"PATCH", headers:{"Content-Type":"application/json"}, body:JSON.stringify(EditStoryboardRequestSchema.parse(input)),
-  });
+export const saveStoryboard = (
+  revisionId: string,
+  input: EditStoryboardRequest,
+) =>
+  apiRequest(
+    "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)),
+    RevisionStateResponseSchema,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(EditStoryboardRequestSchema.parse(input)),
+    },
+  );
