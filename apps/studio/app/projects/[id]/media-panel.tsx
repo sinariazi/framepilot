@@ -1,122 +1,387 @@
 "use client";
-import { useEffect,useRef,useState } from "react";
-import type { RevisionDetailResponse,VideoManifest } from "@framepilot/schemas";
-import { getRevision,submitMediaPreparation,cancelGeneration,getFrozenManifest,assetContentUrl,errorMessage } from "../../../lib/studio-client";
-import { canPrepareMedia,canCancelMedia,mediaActive,mediaStatus,matchesMediaManifest } from "../../../lib/media-state";
+import { useEffect, useRef, useState } from "react";
+import type {
+  RevisionDetailResponse,
+  VideoManifest,
+} from "@framepilot/schemas";
+import {
+  getRevision,
+  submitMediaPreparation,
+  cancelGeneration,
+  getFrozenManifest,
+  assetContentUrl,
+  errorMessage,
+} from "../../../lib/studio-client";
+import {
+  canPrepareMedia,
+  canCancelMedia,
+  mediaActive,
+  mediaStatus,
+  matchesMediaManifest,
+} from "../../../lib/media-state";
 
-function seconds(ms:number){return (ms/1000).toFixed(2)+" s";}
-function PreparedMedia({manifest}:{manifest:VideoManifest}){
-  const audioRefs=useRef(new Map<string,HTMLAudioElement>());
-  const [audioError,setAudioError]=useState<string[]>([]);
-  return <div className="storyboard-review">
-    <div className="section-heading"><div><h3>Prepared scene media</h3><p className="muted">{manifest.scenes.length} scenes · {seconds(manifest.durationInFrames*1000/manifest.format.fps)} total measured timeline</p></div><span className="chip">Frozen manifest</span></div>
-    <p className="muted small">Audio and captions are read from the immutable prepared snapshot. Caption timing is relative to the audio of each scene. Editing and selective regeneration follow in the next slice.</p>
-    <ol className="scene-list">{manifest.scenes.map((entry,i)=><li className="scene-card" key={entry.scene.id}>
-      <div className="scene-heading"><span className="scene-number">{i+1}</span><div><h3>{entry.scene.id}</h3><p className="muted small">Narration {seconds(entry.audioDurationMs??0)} · {entry.captions.length} cues</p></div></div>
-      <div className="scene-narration"><p className="eyebrow">Approved narration</p><p className="wrap-text">{entry.scene.narration}</p>
-        {entry.audioAssetId&&<audio className="scene-audio" controls preload="none" aria-label={"Narration for scene "+(i+1)}
-          ref={element=>{if(element)audioRefs.current.set(entry.scene.id,element);else audioRefs.current.delete(entry.scene.id);}}
-          src={assetContentUrl(entry.audioAssetId)}
-          onPlay={()=>{for(const [id,element] of audioRefs.current)if(id!==entry.scene.id)element.pause();}}
-          onError={()=>setAudioError(old=>old.includes(entry.scene.id)?old:[...old,entry.scene.id])}/>}
-        {audioError.includes(entry.scene.id)&&<p role="alert" className="notice error">Audio unavailable. Check local asset integrity and reload the project.</p>}
-        <details className="media-captions"><summary>Review {entry.captions.length} caption cues</summary>
-          <table><thead><tr><th scope="col">Start</th><th scope="col">End</th><th scope="col">Caption</th></tr></thead><tbody>{entry.captions.map(cue=><tr key={cue.id}><td>{seconds(cue.startMs)}</td><td>{seconds(cue.endMs)}</td><td>{cue.text}</td></tr>)}</tbody></table>
-        </details>
+function seconds(ms: number) {
+  return (ms / 1000).toFixed(2) + " s";
+}
+function PreparedMedia({ manifest }: { manifest: VideoManifest }) {
+  const audioRefs = useRef(new Map<string, HTMLAudioElement>());
+  const [audioError, setAudioError] = useState<string[]>([]);
+  return (
+    <div className="storyboard-review">
+      <div className="section-heading">
+        <div>
+          <h3>Prepared scene media</h3>
+          <p className="muted">
+            {manifest.scenes.length} scenes ·{" "}
+            {seconds((manifest.durationInFrames * 1000) / manifest.format.fps)}{" "}
+            total measured timeline
+          </p>
+        </div>
+        <span className="chip">Frozen manifest</span>
       </div>
-    </li>)}</ol>
-  </div>;
+      <p className="muted small">
+        Audio and captions are read from the immutable prepared snapshot.
+        Caption timing is relative to the audio of each scene. Editing and
+        selective regeneration follow in the next slice.
+      </p>
+      <ol className="scene-list">
+        {manifest.scenes.map((entry, i) => (
+          <li className="scene-card" key={entry.scene.id}>
+            <div className="scene-heading">
+              <span className="scene-number">{i + 1}</span>
+              <div>
+                <h3>{entry.scene.id}</h3>
+                <p className="muted small">
+                  Narration {seconds(entry.audioDurationMs ?? 0)} ·{" "}
+                  {entry.captions.length} cues
+                </p>
+              </div>
+            </div>
+            <div className="scene-narration">
+              <p className="eyebrow">Approved narration</p>
+              <p className="wrap-text">{entry.scene.narration}</p>
+              {entry.audioAssetId && (
+                <audio
+                  className="scene-audio"
+                  controls
+                  preload="none"
+                  aria-label={"Narration for scene " + (i + 1)}
+                  ref={(element) => {
+                    if (element) audioRefs.current.set(entry.scene.id, element);
+                    else audioRefs.current.delete(entry.scene.id);
+                  }}
+                  src={assetContentUrl(entry.audioAssetId)}
+                  onPlay={() => {
+                    for (const [id, element] of audioRefs.current)
+                      if (id !== entry.scene.id) element.pause();
+                  }}
+                  onError={() =>
+                    setAudioError((old) =>
+                      old.includes(entry.scene.id)
+                        ? old
+                        : [...old, entry.scene.id],
+                    )
+                  }
+                />
+              )}
+              {audioError.includes(entry.scene.id) && (
+                <p role="alert" className="notice error">
+                  Audio unavailable. Check local asset integrity and reload the
+                  project.
+                </p>
+              )}
+              <details className="media-captions">
+                <summary>Review {entry.captions.length} caption cues</summary>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Start</th>
+                      <th scope="col">End</th>
+                      <th scope="col">Caption</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entry.captions.map((cue) => (
+                      <tr key={cue.id}>
+                        <td>{seconds(cue.startMs)}</td>
+                        <td>{seconds(cue.endMs)}</td>
+                        <td>{cue.text}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </details>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
 }
 
-export function MediaPanel({state,onUpdate}:{state:RevisionDetailResponse;onUpdate:(value:RevisionDetailResponse)=>void}){
-  const id=state.revision.id;
-  const active=mediaActive(state);
-  const [busy,setBusy]=useState<"submit"|"cancel"|"refresh"|null>(null);
-  const [reconcile,setReconcile]=useState(false);
-  const [error,setError]=useState("");
-  const [pollError,setPollError]=useState("");
-  const [manifestError,setManifestError]=useState("");
-  const [manifest,setManifest]=useState<VideoManifest|null>(null);
-  const [refresh,setRefresh]=useState(0);
-  const lock=useRef(false);
-  const life=useRef<AbortController|null>(null);
-  useEffect(()=>{const controller=new AbortController();life.current=controller;return()=>controller.abort();},[]);
-  useEffect(()=>{
-    if(busy||(!active&&!reconcile))return;
-    const controller=new AbortController();
-    let timer:ReturnType<typeof setTimeout>|undefined;
-    async function poll(){
-      try{
-        const current=await getRevision(id,controller.signal);
-        if(controller.signal.aborted||lock.current)return;
-        onUpdate(current);setPollError("");setReconcile(false);
-        if(mediaActive(current))timer=setTimeout(()=>void poll(),1500);
-      }catch(e){
-        if(controller.signal.aborted||lock.current)return;
-        setPollError(errorMessage(e));timer=setTimeout(()=>void poll(),4000);
+export function MediaPanel({
+  state,
+  onUpdate,
+}: {
+  state: RevisionDetailResponse;
+  onUpdate: (value: RevisionDetailResponse) => void;
+}) {
+  const id = state.revision.id;
+  const active = mediaActive(state);
+  const [busy, setBusy] = useState<"submit" | "cancel" | "refresh" | null>(
+    null,
+  );
+  const [reconcile, setReconcile] = useState(false);
+  const [error, setError] = useState("");
+  const [pollError, setPollError] = useState("");
+  const [manifestError, setManifestError] = useState("");
+  const [manifest, setManifest] = useState<VideoManifest | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const lock = useRef(false);
+  const life = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    life.current = controller;
+    return () => controller.abort();
+  }, []);
+  useEffect(() => {
+    if (busy || (!active && !reconcile)) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function poll() {
+      try {
+        const current = await getRevision(id, controller.signal);
+        if (controller.signal.aborted || lock.current) return;
+        onUpdate(current);
+        setPollError("");
+        setReconcile(false);
+        if (mediaActive(current)) timer = setTimeout(() => void poll(), 1500);
+      } catch (e) {
+        if (controller.signal.aborted || lock.current) return;
+        setPollError(errorMessage(e));
+        timer = setTimeout(() => void poll(), 4000);
       }
     }
-    timer=setTimeout(()=>void poll(),reconcile?0:1500);
-    return()=>{controller.abort();if(timer!==undefined)clearTimeout(timer);};
-  },[id,active,busy,reconcile,onUpdate]);
-  const manifestId=state.manifestId;
-  const completed=state.media?.status==="completed";
-  useEffect(()=>{
-    if(!manifestId||!completed)return;
-    const controller=new AbortController();
-    void getFrozenManifest(id,controller.signal).then(result=>{
-      if(controller.signal.aborted)return;
-      if(result.manifest.id!==manifestId||result.manifest.revisionId!==id)throw Error("Manifest identity mismatch.");
-      setManifest(result.manifest);setManifestError("");
-    }).catch(e=>{if(!controller.signal.aborted)setManifestError(errorMessage(e));});
-    return()=>controller.abort();
-  },[id,manifestId,completed,refresh]);
-  async function act(action:"submit"|"cancel"|"refresh"){
-    if(lock.current||(action!=="refresh"&&(reconcile||pollError)))return;
-    const signal=life.current?.signal;if(!signal||signal.aborted)return;
-    lock.current=true;setBusy(action);setError("");
-    try{
-      const current=await getRevision(id,signal);
-      if(signal.aborted)return;
+    timer = setTimeout(() => void poll(), reconcile ? 0 : 1500);
+    return () => {
+      controller.abort();
+      if (timer !== undefined) clearTimeout(timer);
+    };
+  }, [id, active, busy, reconcile, onUpdate]);
+  const manifestId = state.manifestId;
+  const completed = state.media?.status === "completed";
+  useEffect(() => {
+    if (!manifestId || !completed) return;
+    const controller = new AbortController();
+    void getFrozenManifest(id, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (
+          result.manifest.id !== manifestId ||
+          result.manifest.revisionId !== id
+        )
+          throw Error("Manifest identity mismatch.");
+        setManifest(result.manifest);
+        setManifestError("");
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setManifestError(errorMessage(e));
+      });
+    return () => controller.abort();
+  }, [id, manifestId, completed, refresh]);
+  async function act(action: "submit" | "cancel" | "refresh") {
+    if (lock.current || (action !== "refresh" && (reconcile || pollError)))
+      return;
+    const signal = life.current?.signal;
+    if (!signal || signal.aborted) return;
+    lock.current = true;
+    setBusy(action);
+    setError("");
+    try {
+      const current = await getRevision(id, signal);
+      if (signal.aborted) return;
       onUpdate(current);
-      if(action==="submit"&&canPrepareMedia(current)){
-        const result=await submitMediaPreparation(id);
-        if(signal.aborted)return;
-        if(result.revisionId!==id||result.kind!=="prepare-media")throw Error("Unexpected media submission.");
-      }else if(action==="cancel"&&canCancelMedia(current)&&current.media){
-        const result=await cancelGeneration(current.media.id);
-        if(signal.aborted)return;
-        if(result.id!==current.media.id||result.revisionId!==id||result.kind!=="prepare-media")throw Error("Unexpected cancellation.");
+      if (action === "submit" && canPrepareMedia(current)) {
+        const result = await submitMediaPreparation(id);
+        if (signal.aborted) return;
+        if (result.revisionId !== id || result.kind !== "prepare-media")
+          throw Error("Unexpected media submission.");
+      } else if (
+        action === "cancel" &&
+        canCancelMedia(current) &&
+        current.media
+      ) {
+        const result = await cancelGeneration(current.media.id);
+        if (signal.aborted) return;
+        if (
+          result.id !== current.media.id ||
+          result.revisionId !== id ||
+          result.kind !== "prepare-media"
+        )
+          throw Error("Unexpected cancellation.");
       }
-      const saved=await getRevision(id,signal);
-      if(signal.aborted)return;
-      onUpdate(saved);setReconcile(false);setPollError("");setRefresh(n=>n+1);
-    }catch(e){
-      if(!signal.aborted){setError(errorMessage(e));setReconcile(true);}
-    }finally{lock.current=false;if(!signal.aborted)setBusy(null);}
+      const saved = await getRevision(id, signal);
+      if (signal.aborted) return;
+      onUpdate(saved);
+      setReconcile(false);
+      setPollError("");
+      setRefresh((n) => n + 1);
+    } catch (e) {
+      if (!signal.aborted) {
+        setError(errorMessage(e));
+        setReconcile(true);
+      }
+    } finally {
+      lock.current = false;
+      if (!signal.aborted) setBusy(null);
+    }
   }
-  const job=state.media;
-  const shown=manifest&&matchesMediaManifest(state,manifest)?manifest:null;
-  return <section className="panel" aria-labelledby="media-heading">
-    <div className="section-heading"><div><p className="eyebrow">Step 4 · Narration and captions</p><h2 id="media-heading">Media preparation</h2><p className="muted">Generate local narration, align captions and freeze the measured timeline.</p></div>
-      <button type="button" className="button secondary" disabled={busy!==null} onClick={()=>void act("refresh")}>Refresh media status</button></div>
-    <div className="generation-status"><div className="flex flex-wrap items-center justify-between gap-3"><strong role="status">{mediaStatus(state)}</strong>{job&&<span className="chip">Attempt {job.attempt}/{job.maxAttempts}</span>}</div>
-      <p className="muted small">Local Kokoro narration (default af_sarah, speed 1) and Whisper English caption alignment.</p>
-      {job&&<><div className="generation-progress"><progress aria-label="Media preparation progress" max={100} value={job.progress}/><span>{job.progress}%</span></div><p className="muted small">{state.preparedScenes}/{state.revision.storyboard?.scenes.length??0} scenes with stored caption checkpoints. This is not a playback-ready snapshot until completion.</p></>}
-      {job?.status==="queued"&&!job.cancelRequestedAt&&<p className="muted">Waiting for the local worker or execution slot. Start the worker if needed.</p>}
-      {active&&job?.cancelRequestedAt&&<p className="muted">Cancellation pending until worker acknowledgement.</p>}
-      {job?.status==="failed"&&<div className="notice error" role="alert"><strong>{job.errorCode??"Media preparation failed"}</strong><p>Check the worker, Kokoro Python environment and model/voice files, Whisper model and CLI, FFmpeg and local disk. Retry after resolving the issue. Existing valid cached media may be reused.</p><p>Setup: <code>docs/local-speech.md</code> and <code>docs/caption-alignment.md</code>.</p></div>}
-      {error&&<div className="notice error" role="alert">{error}{reconcile&&<p>Reconciling persisted job status before another action.</p>}</div>}
-      {pollError&&<div className="notice error" role="alert">{pollError} · Retrying status checks.</div>}
-      <div className="generation-actions">
-        {canPrepareMedia(state)&&<button type="button" className="button primary" disabled={busy!==null||reconcile||!!pollError} onClick={()=>void act("submit")}>{busy==="submit"?"Submitting…":job?"Retry media preparation":"Prepare narration and captions"}</button>}
-        {canCancelMedia(state)&&<button type="button" className="button secondary" disabled={busy!==null||reconcile||!!pollError} onClick={()=>void act("cancel")}>Cancel preparation</button>}
+  const job = state.media;
+  const shown =
+    manifest && matchesMediaManifest(state, manifest) ? manifest : null;
+  return (
+    <section className="panel" aria-labelledby="media-heading">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">Step 4 · Narration and captions</p>
+          <h2 id="media-heading">Media preparation</h2>
+          <p className="muted">
+            Generate local narration, align captions and freeze the measured
+            timeline.
+          </p>
+        </div>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={busy !== null}
+          onClick={() => void act("refresh")}
+        >
+          Refresh media status
+        </button>
       </div>
-      {!completed&&<p className="muted small">Worker: <code>pnpm --filter @framepilot/worker start</code>. Leaving the page does not cancel the job.</p>}
-    </div>
-    {completed&&!manifestId&&<p role="alert" className="notice error">Completed job has no frozen manifest. Refresh and inspect workflow state.</p>}
-    {manifestError&&<p role="alert" className="notice error">{manifestError}</p>}
-    {completed&&manifestId&&!shown&&!manifestError&&<p role="status" className="muted">{manifest?"Frozen manifest does not match the approved revision. Refresh and inspect workflow state.":"Loading prepared media…"}</p>}
-    {shown&&!manifestError&&<PreparedMedia key={shown.id} manifest={shown}/>}
-  </section>;
+      <div className="generation-status">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <strong role="status">{mediaStatus(state)}</strong>
+          {job && (
+            <span className="chip">
+              Attempt {job.attempt}/{job.maxAttempts}
+            </span>
+          )}
+        </div>
+        <p className="muted small">
+          Local Kokoro narration (default af_sarah, speed 1) and Whisper English
+          caption alignment.
+        </p>
+        {job && (
+          <>
+            <div className="generation-progress">
+              <progress
+                aria-label="Media preparation progress"
+                max={100}
+                value={job.progress}
+              />
+              <span>{job.progress}%</span>
+            </div>
+            <p className="muted small">
+              {state.preparedScenes}/
+              {state.revision.storyboard?.scenes.length ?? 0} scenes with stored
+              caption checkpoints. This is not a playback-ready snapshot until
+              completion.
+            </p>
+          </>
+        )}
+        {job?.status === "queued" && !job.cancelRequestedAt && (
+          <p className="muted">
+            Waiting for the local worker or execution slot. Start the worker if
+            needed.
+          </p>
+        )}
+        {active && job?.cancelRequestedAt && (
+          <p className="muted">
+            Cancellation pending until worker acknowledgement.
+          </p>
+        )}
+        {job?.status === "failed" && (
+          <div className="notice error" role="alert">
+            <strong>{job.errorCode ?? "Media preparation failed"}</strong>
+            <p>
+              Check the worker, Kokoro Python environment and model/voice files,
+              Whisper model and CLI, FFmpeg and local disk. Retry after
+              resolving the issue. Existing valid cached media may be reused.
+            </p>
+            <p>
+              Setup: <code>docs/local-speech.md</code> and{" "}
+              <code>docs/caption-alignment.md</code>.
+            </p>
+          </div>
+        )}
+        {error && (
+          <div className="notice error" role="alert">
+            {error}
+            {reconcile && (
+              <p>Reconciling persisted job status before another action.</p>
+            )}
+          </div>
+        )}
+        {pollError && (
+          <div className="notice error" role="alert">
+            {pollError} · Retrying status checks.
+          </div>
+        )}
+        <div className="generation-actions">
+          {canPrepareMedia(state) && (
+            <button
+              type="button"
+              className="button primary"
+              disabled={busy !== null || reconcile || !!pollError}
+              onClick={() => void act("submit")}
+            >
+              {busy === "submit"
+                ? "Submitting…"
+                : job
+                  ? "Retry media preparation"
+                  : "Prepare narration and captions"}
+            </button>
+          )}
+          {canCancelMedia(state) && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy !== null || reconcile || !!pollError}
+              onClick={() => void act("cancel")}
+            >
+              Cancel preparation
+            </button>
+          )}
+        </div>
+        {!completed && (
+          <p className="muted small">
+            Worker: <code>pnpm --filter @framepilot/worker start</code>. Leaving
+            the page does not cancel the job.
+          </p>
+        )}
+      </div>
+      {completed && !manifestId && (
+        <p role="alert" className="notice error">
+          Completed job has no frozen manifest. Refresh and inspect workflow
+          state.
+        </p>
+      )}
+      {manifestError && (
+        <p role="alert" className="notice error">
+          {manifestError}
+        </p>
+      )}
+      {completed && manifestId && !shown && !manifestError && (
+        <p role="status" className="muted">
+          {manifest
+            ? "Frozen manifest does not match the approved revision. Refresh and inspect workflow state."
+            : "Loading prepared media…"}
+        </p>
+      )}
+      {shown && !manifestError && (
+        <PreparedMedia key={shown.id} manifest={shown} />
+      )}
+    </section>
+  );
 }

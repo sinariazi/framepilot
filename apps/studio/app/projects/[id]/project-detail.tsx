@@ -421,9 +421,14 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           onUpdate={setRevision}
         />
       )}
-      {selected?.revision.status==="approved"&&selected.revision.storyboard&&(
-        <MediaPanel key={"media-" + selected.revision.id} state={selected} onUpdate={setRevision}/>
-      )}
+      {selected?.revision.status === "approved" &&
+        selected.revision.storyboard && (
+          <MediaPanel
+            key={"media-" + selected.revision.id}
+            state={selected}
+            onUpdate={setRevision}
+          />
+        )}
       {selected?.revision.status === "draft" &&
         selected.revision.storyboard &&
         (selected.generation?.status === "completed" ||

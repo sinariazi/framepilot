@@ -201,9 +201,21 @@ export const forkRevision = (revisionId: string) =>
     },
   );
 
-export const submitMediaPreparation=(revisionId:string)=>apiRequest(
-  "revisions/"+encodeURIComponent(IdSchema.parse(revisionId))+"/jobs",SubmitJobResponseSchema,
-  {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"prepare-media"})});
-export const getFrozenManifest=(revisionId:string,signal?:AbortSignal)=>apiRequest(
-  "revisions/"+encodeURIComponent(IdSchema.parse(revisionId))+"/manifest",FrozenManifestResponseSchema,{signal});
-export const assetContentUrl=(assetId:string)=>"/api/v1/assets/"+encodeURIComponent(IdSchema.parse(assetId))+"/content";
+export const submitMediaPreparation = (revisionId: string) =>
+  apiRequest(
+    "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/jobs",
+    SubmitJobResponseSchema,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "prepare-media" }),
+    },
+  );
+export const getFrozenManifest = (revisionId: string, signal?: AbortSignal) =>
+  apiRequest(
+    "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/manifest",
+    FrozenManifestResponseSchema,
+    { signal },
+  );
+export const assetContentUrl = (assetId: string) =>
+  "/api/v1/assets/" + encodeURIComponent(IdSchema.parse(assetId)) + "/content";
