@@ -10,7 +10,7 @@ function PreparedMedia({manifest}:{manifest:VideoManifest}){
   const [audioError,setAudioError]=useState<string[]>([]);
   return <div className="storyboard-review">
     <div className="section-heading"><div><h3>Prepared scene media</h3><p className="muted">{manifest.scenes.length} scenes · {seconds(manifest.durationInFrames*1000/manifest.format.fps)} total measured timeline</p></div><span className="chip">Frozen manifest</span></div>
-    <p className="muted small">Audio and captions are read from the immutable prepared snapshot. Caption timing is relative to each scene's audio. Editing and selective regeneration follow in the next slice.</p>
+    <p className="muted small">Audio and captions are read from the immutable prepared snapshot. Caption timing is relative to the audio of each scene. Editing and selective regeneration follow in the next slice.</p>
     <ol className="scene-list">{manifest.scenes.map((entry,i)=><li className="scene-card" key={entry.scene.id}>
       <div className="scene-heading"><span className="scene-number">{i+1}</span><div><h3>{entry.scene.id}</h3><p className="muted small">Narration {seconds(entry.audioDurationMs??0)} · {entry.captions.length} cues</p></div></div>
       <div className="scene-narration"><p className="eyebrow">Approved narration</p><p className="wrap-text">{entry.scene.narration}</p>
