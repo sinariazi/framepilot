@@ -416,20 +416,20 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       )}
       {selected && (
         <GenerationPanel
-          key={selected.revision.id}
+          key={"generation-" + selected.revision.id}
           state={selected}
           onUpdate={setRevision}
         />
       )}
       {selected?.revision.status==="approved"&&selected.revision.storyboard&&(
-        <MediaPanel key={selected.revision.id} state={selected} onUpdate={setRevision}/>
+        <MediaPanel key={"media-" + selected.revision.id} state={selected} onUpdate={setRevision}/>
       )}
       {selected?.revision.status === "draft" &&
         selected.revision.storyboard &&
         (selected.generation?.status === "completed" ||
           selected.sourceRevisionId) && (
           <StoryboardEditor
-            key={selected.revision.id}
+            key={"editor-" + selected.revision.id}
             state={selected}
             initial={selected.revision.storyboard}
             onUpdate={setRevision}

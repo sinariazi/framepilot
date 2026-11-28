@@ -11,3 +11,7 @@ Stop old Studio/worker. Run format, lint, typecheck, test, build and api:verify.
 ## Next slices
 
 Add validated voice settings and provider readiness, then editable caption records and selective regeneration using versioned immutable media snapshots. Do not overwrite historical manifests or exports. Existing cache identity and worker slot are retained. Acceptance includes real caption editing and regeneration of only affected media from Studio.
+
+## Browser reconciliation correction
+
+The project detail originally reused the same React key for sibling generation, media and editor panels. Distinct stage-prefixed revision keys prevent ambiguous sibling reconciliation during approval or revision switching. Maintainer screenshots showed duplicated storyboard panels and old approval copy; the served build may also be stale. Restart the actual Studio server after a clean production build, hard-refresh the page, and verify a single generation panel and a single media panel for the selected approved revision. No database mutation or migration is needed. Browser verification pending.
