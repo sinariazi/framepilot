@@ -60,17 +60,17 @@ Test project b8bb72c0-de83-4d74-a8d3-3b4b459f265c. All timestamps in persisted e
 - Model release: qwen3:4b loaded with 10-minute keep-alive, Ollama reported 3.2 GB. Job c88c8fe7-2470-445d-8a58-2714a88a47e7 claimed from durable queue after worker start; worker logged released, ollama ps empty, completed attempt 1. Export metadata recorded released.
 - Historical export ac465b7d-dcf7-431b-9535-72f9e991ec82: all eight SHA-256 checks passed before and after the tests.
 
-| Verified export | Crash recovery | Model release |
-| --- | --- | --- |
-| Export ID | 199d7edb-710c-4e28-9ae6-dc445f2980c0 | ccdef8c2-1ec9-4e1c-b44b-74075492a9cb |
-| Video | H.264 1920x1080 30 fps | H.264 1920x1080 30 fps |
-| Frames / seconds | 837 / 27.9 | 773 / 25.766667 |
-| Audio | AAC 48 kHz stereo | AAC 48 kHz stereo |
-| Decoded peak | -6.3 dBFS | -6.3 dBFS |
-| Render time (ms) | 48065 | 44191 |
-| MP4 bytes | 1777648 | 1670901 |
-| Model release | not-loaded | released |
-| File integrity | 8/8 | 8/8 |
+| Verified export  | Crash recovery                       | Model release                        |
+| ---------------- | ------------------------------------ | ------------------------------------ |
+| Export ID        | 199d7edb-710c-4e28-9ae6-dc445f2980c0 | ccdef8c2-1ec9-4e1c-b44b-74075492a9cb |
+| Video            | H.264 1920x1080 30 fps               | H.264 1920x1080 30 fps               |
+| Frames / seconds | 837 / 27.9                           | 773 / 25.766667                      |
+| Audio            | AAC 48 kHz stereo                    | AAC 48 kHz stereo                    |
+| Decoded peak     | -6.3 dBFS                            | -6.3 dBFS                            |
+| Render time (ms) | 48065                                | 44191                                |
+| MP4 bytes        | 1777648                              | 1670901                              |
+| Model release    | not-loaded                           | released                             |
+| File integrity   | 8/8                                  | 8/8                                  |
 
 Frozen manifest hashes: recovery 39f2e1c794cdfda15c437532e4d00a795c1e2eb802813c057f5be2372f8ac25b; model release 4043a03e9d56a5ef424c381fec5c02bbe7303303a44c0587923c788c9c385ac2. Both MP4s passed probe and decode and were opened by the maintainer. Explicit subjective playback confirmation was not reported; technical file validity is verified, not visual quality.
 

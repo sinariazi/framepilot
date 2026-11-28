@@ -125,7 +125,7 @@ export class ProjectRepository {
   async list(limit = 50, after?: string) {
     const page = ListRequestSchema.parse({ limit, after });
     const result = await this.db.query<ProjectRow>(
-      "SELECT * FROM projects WHERE ($1::text IS NULL OR id COLLATE \"C\" > $1::text COLLATE \"C\") ORDER BY id COLLATE \"C\" LIMIT $2",
+      'SELECT * FROM projects WHERE ($1::text IS NULL OR id COLLATE "C" > $1::text COLLATE "C") ORDER BY id COLLATE "C" LIMIT $2',
       [page.after ?? null, page.limit + 1],
     );
     const projects = result.rows.slice(0, page.limit).map(project);
@@ -170,12 +170,20 @@ export class RevisionRepository {
   }
   async listForProject(projectId: string, limit = 50, after?: string) {
     const page = ListRequestSchema.parse({ limit, after });
-    const result = await this.db.query<{ id: string; revision_number: number; status: string }>(
-      "SELECT id,revision_number,status FROM revisions WHERE project_id=$1 AND ($2::text IS NULL OR id COLLATE \"C\" > $2::text COLLATE \"C\") ORDER BY id COLLATE \"C\" LIMIT $3",
+    const result = await this.db.query<{
+      id: string;
+      revision_number: number;
+      status: string;
+    }>(
+      'SELECT id,revision_number,status FROM revisions WHERE project_id=$1 AND ($2::text IS NULL OR id COLLATE "C" > $2::text COLLATE "C") ORDER BY id COLLATE "C" LIMIT $3',
       [IdSchema.parse(projectId), page.after ?? null, page.limit + 1],
     );
     const revisions = result.rows.slice(0, page.limit).map((row) =>
-      RevisionSummarySchema.parse({ id: row.id, revisionNumber: row.revision_number, status: row.status }),
+      RevisionSummarySchema.parse({
+        id: row.id,
+        revisionNumber: row.revision_number,
+        status: row.status,
+      }),
     );
     return {
       revisions,

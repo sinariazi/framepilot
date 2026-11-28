@@ -5,7 +5,9 @@ import { createLocalApi } from "../../../../lib/local-api.ts";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const shared = globalThis as typeof globalThis & { framepilotApiPool?: ReturnType<typeof createPool> };
+const shared = globalThis as typeof globalThis & {
+  framepilotApiPool?: ReturnType<typeof createPool>;
+};
 const handle = createLocalApi(() => {
   if (!shared.framepilotApiPool) {
     const url = loadRuntimeConfig().databaseUrl;
