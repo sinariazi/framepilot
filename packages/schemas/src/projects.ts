@@ -65,7 +65,11 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
     kind: z.literal("generate-storyboard"),
     brief: CreativeBriefSchema,
   }),
-  z.strictObject({ ...job, kind: z.literal("regenerate-scene"), ...SceneProposalRequestSchema.shape }),
+  z.strictObject({
+    ...job,
+    kind: z.literal("regenerate-scene"),
+    ...SceneProposalRequestSchema.shape,
+  }),
   z.strictObject({ ...job, kind: z.literal("prepare-media") }),
   z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
 ]);

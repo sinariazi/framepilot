@@ -51,8 +51,13 @@ export const WorkflowStageKindSchema = z.enum([
   "prepare-media",
   "render",
 ]);
-export const JobKindSchema = z.enum([...WorkflowStageKindSchema.options, "regenerate-scene"]);
-export const SubmitJobRequestSchema = z.strictObject({ kind: WorkflowStageKindSchema });
+export const JobKindSchema = z.enum([
+  ...WorkflowStageKindSchema.options,
+  "regenerate-scene",
+]);
+export const SubmitJobRequestSchema = z.strictObject({
+  kind: WorkflowStageKindSchema,
+});
 export const SubmitJobResponseSchema = z.strictObject({
   jobId: IdSchema,
   revisionId: IdSchema,

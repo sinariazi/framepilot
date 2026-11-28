@@ -10,8 +10,14 @@ import {
   AssetSchema,
   IdSchema,
   JobInputSchema,
-  SceneProposalRequestSchema, SceneProposalResultSchema, SceneProposalRecordSchema, SceneProposalDecisionSchema,
-  type SceneProposalRequest, type SceneProposalResult, type SceneProposalRecord, type SceneProposalDecision,
+  SceneProposalRequestSchema,
+  SceneProposalResultSchema,
+  SceneProposalRecordSchema,
+  SceneProposalDecisionSchema,
+  type SceneProposalRequest,
+  type SceneProposalResult,
+  type SceneProposalRecord,
+  type SceneProposalDecision,
   type CreativeBrief,
   type Theme,
   type Storyboard,
@@ -72,30 +78,80 @@ async function locked(client: PoolClient, revisionId: string) {
   return required(r.rows[0]);
 }
 type ProposalRow = {
-  job_id:string;project_id:string;revision_id:string;expected_version:number;scene_id:string;instructions:string;
-  result:unknown;decision:string;accepted_version:number|null;created_at:Date;decided_at:Date|null;
+  job_id: string;
+  project_id: string;
+  revision_id: string;
+  expected_version: number;
+  scene_id: string;
+  instructions: string;
+  result: unknown;
+  decision: string;
+  accepted_version: number | null;
+  created_at: Date;
+  decided_at: Date | null;
 };
-function decodeProposal(row:ProposalRow):SceneProposalRecord{
+function decodeProposal(row: ProposalRow): SceneProposalRecord {
   return SceneProposalRecordSchema.parse({
-    ...SceneProposalResultSchema.parse(row.result),jobId:row.job_id,projectId:row.project_id,revisionId:row.revision_id,
-    expectedVersion:row.expected_version,sceneId:row.scene_id,instructions:row.instructions,
-    decision:row.decision,acceptedVersion:row.accepted_version,createdAt:row.created_at.toISOString(),decidedAt:row.decided_at?.toISOString()??null,
+    ...SceneProposalResultSchema.parse(row.result),
+    jobId: row.job_id,
+    projectId: row.project_id,
+    revisionId: row.revision_id,
+    expectedVersion: row.expected_version,
+    sceneId: row.scene_id,
+    instructions: row.instructions,
+    decision: row.decision,
+    acceptedVersion: row.accepted_version,
+    createdAt: row.created_at.toISOString(),
+    decidedAt: row.decided_at?.toISOString() ?? null,
   });
 }
 // Lock in the same project -> revision order as the draft lifecycle.
-async function proposalSource(client:PoolClient,projectId:string,revisionId:string,request:SceneProposalRequest){
-  const project=await client.query<{current_draft_revision_id:string|null}>("SELECT current_draft_revision_id FROM projects WHERE id=$1 FOR UPDATE",[projectId]);
-  if(project.rows[0]?.current_draft_revision_id!==revisionId)throw new WorkflowError("Revision is not the current draft.");
-  const version=await client.query<{edit_version:number}>("SELECT edit_version FROM revisions WHERE id=$1 AND project_id=$2 FOR UPDATE",[revisionId,projectId]);
-  const revision=required(await repositories(client).revisions.get(revisionId));
-  if(version.rows[0]?.edit_version!==request.expectedVersion||revision.status!=="draft"||!revision.storyboard)throw new WorkflowError("Draft version conflict.");
-  const original=revision.storyboard.scenes.find(scene=>scene.id===request.sceneId);
-  if(!original)throw new WorkflowError("Selected scene is not in the saved storyboard.");
-  return {revision,storyboard:revision.storyboard,original};
+async function proposalSource(
+  client: PoolClient,
+  projectId: string,
+  revisionId: string,
+  request: SceneProposalRequest,
+) {
+  const project = await client.query<{
+    current_draft_revision_id: string | null;
+  }>("SELECT current_draft_revision_id FROM projects WHERE id=$1 FOR UPDATE", [
+    projectId,
+  ]);
+  if (project.rows[0]?.current_draft_revision_id !== revisionId)
+    throw new WorkflowError("Revision is not the current draft.");
+  const version = await client.query<{ edit_version: number }>(
+    "SELECT edit_version FROM revisions WHERE id=$1 AND project_id=$2 FOR UPDATE",
+    [revisionId, projectId],
+  );
+  const revision = required(
+    await repositories(client).revisions.get(revisionId),
+  );
+  if (
+    version.rows[0]?.edit_version !== request.expectedVersion ||
+    revision.status !== "draft" ||
+    !revision.storyboard
+  )
+    throw new WorkflowError("Draft version conflict.");
+  const original = revision.storyboard.scenes.find(
+    (scene) => scene.id === request.sceneId,
+  );
+  if (!original)
+    throw new WorkflowError("Selected scene is not in the saved storyboard.");
+  return { revision, storyboard: revision.storyboard, original };
 }
-function replacement(board:Storyboard,original:SceneProposalResult["original"],result:SceneProposalResult){
-  if(!isDeepStrictEqual(original,result.original))throw new WorkflowError("Scene proposal source changed.");
-  return StoryboardSchema.parse({...board,scenes:board.scenes.map(scene=>scene.id===original.id?result.proposed:scene)});
+function replacement(
+  board: Storyboard,
+  original: SceneProposalResult["original"],
+  result: SceneProposalResult,
+) {
+  if (!isDeepStrictEqual(original, result.original))
+    throw new WorkflowError("Scene proposal source changed.");
+  return StoryboardSchema.parse({
+    ...board,
+    scenes: board.scenes.map((scene) =>
+      scene.id === original.id ? result.proposed : scene,
+    ),
+  });
 }
 const columns = {
   "generate-storyboard": "generation_job_id",
@@ -331,65 +387,161 @@ export class WorkflowService {
       return { jobId, revisionId, kind };
     });
   }
-  async submitSceneProposal(revisionId:string,input:SceneProposalRequest,maxAttempts=3){
-    const request=SceneProposalRequestSchema.parse(input);
-    boundedInt(maxAttempts,1,5,"max attempts");
-    return transaction(this.pool,async client=>{
-      const run=await locked(client,revisionId);
-      await proposalSource(client,run.project_id,revisionId,request);
-      const repo=repositories(client);
-      if(!run.source_revision_id&&(!run.generation_job_id||(await repo.jobs.get(run.generation_job_id))?.status!=="completed"))throw new WorkflowError("Review a completed narrated storyboard before approval.");
-      const active=await client.query("SELECT 1 FROM jobs WHERE revision_id=$1 AND kind='regenerate-scene' AND status IN ('queued','running')",[revisionId]);
-      if(active.rowCount)throw new WorkflowError("Scene proposal is already active.");
-      const jobId=randomUUID();
-      const jobInput=JobInputSchema.parse({schemaVersion:1,projectId:run.project_id,revisionId,kind:"regenerate-scene",...request});
-      await client.query("INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed,max_attempts) VALUES ($1,$2,$3,'regenerate-scene',$4,true,$5)",[jobId,run.project_id,revisionId,JSON.stringify(jobInput),maxAttempts]);
-      await client.query("INSERT INTO workflow_jobs(job_id,revision_id) VALUES ($1,$2)",[jobId,revisionId]);
-      return {jobId,revisionId,kind:"regenerate-scene" as const};
+  async submitSceneProposal(
+    revisionId: string,
+    input: SceneProposalRequest,
+    maxAttempts = 3,
+  ) {
+    const request = SceneProposalRequestSchema.parse(input);
+    boundedInt(maxAttempts, 1, 5, "max attempts");
+    return transaction(this.pool, async (client) => {
+      const run = await locked(client, revisionId);
+      await proposalSource(client, run.project_id, revisionId, request);
+      const repo = repositories(client);
+      if (
+        !run.source_revision_id &&
+        (!run.generation_job_id ||
+          (await repo.jobs.get(run.generation_job_id))?.status !== "completed")
+      )
+        throw new WorkflowError(
+          "Review a completed narrated storyboard before approval.",
+        );
+      const active = await client.query(
+        "SELECT 1 FROM jobs WHERE revision_id=$1 AND kind='regenerate-scene' AND status IN ('queued','running')",
+        [revisionId],
+      );
+      if (active.rowCount)
+        throw new WorkflowError("Scene proposal is already active.");
+      const jobId = randomUUID();
+      const jobInput = JobInputSchema.parse({
+        schemaVersion: 1,
+        projectId: run.project_id,
+        revisionId,
+        kind: "regenerate-scene",
+        ...request,
+      });
+      await client.query(
+        "INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed,max_attempts) VALUES ($1,$2,$3,'regenerate-scene',$4,true,$5)",
+        [
+          jobId,
+          run.project_id,
+          revisionId,
+          JSON.stringify(jobInput),
+          maxAttempts,
+        ],
+      );
+      await client.query(
+        "INSERT INTO workflow_jobs(job_id,revision_id) VALUES ($1,$2)",
+        [jobId, revisionId],
+      );
+      return { jobId, revisionId, kind: "regenerate-scene" as const };
     });
   }
-  async sceneProposalContext(job:QueueJob){
-    const input=job.input;
-    if(input.kind!=="regenerate-scene")throw new WorkflowError("Wrong scene proposal job.");
-    const linked=await this.getWorkflowJob(job.id);
-    if(!linked||!isDeepStrictEqual(linked.input,input))throw new WorkflowError("Scene job is not linked to a workflow.");
-    return transaction(this.pool,client=>proposalSource(client,input.projectId,input.revisionId,input));
+  async sceneProposalContext(job: QueueJob) {
+    const input = job.input;
+    if (input.kind !== "regenerate-scene")
+      throw new WorkflowError("Wrong scene proposal job.");
+    const linked = await this.getWorkflowJob(job.id);
+    if (!linked || !isDeepStrictEqual(linked.input, input))
+      throw new WorkflowError("Scene job is not linked to a workflow.");
+    return transaction(this.pool, (client) =>
+      proposalSource(client, input.projectId, input.revisionId, input),
+    );
   }
-  sceneProposalCompletion(job:QueueJob,value:SceneProposalResult):QueueCompletion{
-    const input=job.input;
-    if(input.kind!=="regenerate-scene")throw new WorkflowError("Wrong scene proposal job.");
-    const result=SceneProposalResultSchema.parse(value);
-    return async(client,completed)=>{
-      if(completed.id!==job.id||!isDeepStrictEqual(completed.input,input))throw new WorkflowError("Publication job mismatch.");
-      const source=await proposalSource(client,input.projectId,input.revisionId,input);
-      replacement(source.storyboard,source.original,result);
-      await client.query("INSERT INTO scene_proposals(job_id,project_id,revision_id,expected_version,scene_id,instructions,result) VALUES ($1,$2,$3,$4,$5,$6,$7)",[job.id,input.projectId,input.revisionId,input.expectedVersion,input.sceneId,input.instructions,JSON.stringify(result)]);
+  sceneProposalCompletion(
+    job: QueueJob,
+    value: SceneProposalResult,
+  ): QueueCompletion {
+    const input = job.input;
+    if (input.kind !== "regenerate-scene")
+      throw new WorkflowError("Wrong scene proposal job.");
+    const result = SceneProposalResultSchema.parse(value);
+    return async (client, completed) => {
+      if (completed.id !== job.id || !isDeepStrictEqual(completed.input, input))
+        throw new WorkflowError("Publication job mismatch.");
+      const source = await proposalSource(
+        client,
+        input.projectId,
+        input.revisionId,
+        input,
+      );
+      replacement(source.storyboard, source.original, result);
+      await client.query(
+        "INSERT INTO scene_proposals(job_id,project_id,revision_id,expected_version,scene_id,instructions,result) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+        [
+          job.id,
+          input.projectId,
+          input.revisionId,
+          input.expectedVersion,
+          input.sceneId,
+          input.instructions,
+          JSON.stringify(result),
+        ],
+      );
     };
   }
-  async getSceneProposal(jobId:string){
-    const row=(await this.pool.query<ProposalRow>("SELECT * FROM scene_proposals WHERE job_id=$1",[IdSchema.parse(jobId)])).rows[0];
-    return row?decodeProposal(row):undefined;
+  async getSceneProposal(jobId: string) {
+    const row = (
+      await this.pool.query<ProposalRow>(
+        "SELECT * FROM scene_proposals WHERE job_id=$1",
+        [IdSchema.parse(jobId)],
+      )
+    ).rows[0];
+    return row ? decodeProposal(row) : undefined;
   }
-  async decideSceneProposal(jobId:string,decisionInput:SceneProposalDecision){
-    const decision=SceneProposalDecisionSchema.parse(decisionInput);
-    const id=IdSchema.parse(jobId);
-    return transaction(this.pool,async client=>{
-      const initial=(await client.query<ProposalRow>("SELECT * FROM scene_proposals WHERE job_id=$1",[id])).rows[0];
-      if(!initial)throw new WorkflowError("Scene proposal not found.");
-      const proposal=decodeProposal(initial);
-      if(proposal.decision!=="pending")throw new WorkflowError("Scene proposal already decided.");
+  async decideSceneProposal(
+    jobId: string,
+    decisionInput: SceneProposalDecision,
+  ) {
+    const decision = SceneProposalDecisionSchema.parse(decisionInput);
+    const id = IdSchema.parse(jobId);
+    return transaction(this.pool, async (client) => {
+      const initial = (
+        await client.query<ProposalRow>(
+          "SELECT * FROM scene_proposals WHERE job_id=$1",
+          [id],
+        )
+      ).rows[0];
+      if (!initial) throw new WorkflowError("Scene proposal not found.");
+      const proposal = decodeProposal(initial);
+      if (proposal.decision !== "pending")
+        throw new WorkflowError("Scene proposal already decided.");
       // Accept requires the exact saved revision version. Reject may discard stale proposals.
-      if(decision==="accept"){
-        const source=await proposalSource(client,proposal.projectId,proposal.revisionId,proposal);
-        const next=replacement(source.storyboard,source.original,proposal);
-        ProjectRevisionSchema.parse({...source.revision,storyboard:next});
-        const updated=await client.query("UPDATE revisions SET storyboard=$4 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' RETURNING id",[proposal.revisionId,proposal.projectId,proposal.expectedVersion,JSON.stringify(next)]);
-        if(updated.rowCount!==1)throw new WorkflowError("Draft version conflict.");
-        await client.query("UPDATE projects SET updated_at=now() WHERE id=$1",[proposal.projectId]);
+      if (decision === "accept") {
+        const source = await proposalSource(
+          client,
+          proposal.projectId,
+          proposal.revisionId,
+          proposal,
+        );
+        const next = replacement(source.storyboard, source.original, proposal);
+        ProjectRevisionSchema.parse({ ...source.revision, storyboard: next });
+        const updated = await client.query(
+          "UPDATE revisions SET storyboard=$4 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' RETURNING id",
+          [
+            proposal.revisionId,
+            proposal.projectId,
+            proposal.expectedVersion,
+            JSON.stringify(next),
+          ],
+        );
+        if (updated.rowCount !== 1)
+          throw new WorkflowError("Draft version conflict.");
+        await client.query("UPDATE projects SET updated_at=now() WHERE id=$1", [
+          proposal.projectId,
+        ]);
       }
       // Concurrent reject/accept: the loser rolls back any draft update.
-      const updated=await client.query<ProposalRow>("UPDATE scene_proposals SET decision=$2,accepted_version=$3,decided_at=now() WHERE job_id=$1 AND decision='pending' RETURNING *",[id,decision==="accept"?"accepted":"rejected",decision==="accept"?proposal.expectedVersion+1:null]);
-      if(!updated.rows[0])throw new WorkflowError("Scene proposal already decided.");
+      const updated = await client.query<ProposalRow>(
+        "UPDATE scene_proposals SET decision=$2,accepted_version=$3,decided_at=now() WHERE job_id=$1 AND decision='pending' RETURNING *",
+        [
+          id,
+          decision === "accept" ? "accepted" : "rejected",
+          decision === "accept" ? proposal.expectedVersion + 1 : null,
+        ],
+      );
+      if (!updated.rows[0])
+        throw new WorkflowError("Scene proposal already decided.");
       return decodeProposal(updated.rows[0]);
     });
   }
@@ -408,7 +560,8 @@ export class WorkflowService {
     return this.lifecycle.approve(run.projectId, revisionId, expectedVersion);
   }
   async context(job: QueueJob) {
-    if(job.input.kind === "regenerate-scene")throw new WorkflowError("Scene jobs require proposal context.");
+    if (job.input.kind === "regenerate-scene")
+      throw new WorkflowError("Scene jobs require proposal context.");
     const r = await this.pool.query<Run>(
       "SELECT w.* FROM workflow_runs w JOIN workflow_jobs j ON j.revision_id=w.revision_id WHERE j.job_id=$1",
       [job.id],
