@@ -10,7 +10,8 @@
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "smoke": "tsx src/smoke.ts"
+    "smoke": "tsx src/smoke.ts",
+    "speech:scene": "tsx src/speech-cli.ts"
   },
   "dependencies": {
     "@framepilot/schemas": "workspace:*",

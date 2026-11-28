@@ -25,4 +25,4 @@ Expected: status verified, one new built-in 250 ms PCM WAV asset (8044 bytes) pe
 
 Unit tests exercise real temporary filesystem writes, invalid paths, missing assets, symlinks, hard links, tampering, metadata and signature checks. No external dependencies added. Keep assets out of Git; if overriding FRAMEPILOT_DATA_DIR ensure that directory is private and ignored where appropriate.
 
-Status: implementation pending local compilation, tests and smoke verification.
+Status: FP-010 verified. All 147 tests and workspace checks passed after media TypeScript DOM lib correction. Real smoke stored and reopened an 8044-byte WAV and verified its hash, traversal/URL rejection and missing IDs. Independent ffprobe confirmed pcm_s16le, 16000 Hz, mono, 0.250000 s.

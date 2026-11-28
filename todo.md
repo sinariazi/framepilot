@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M2 — Local narration and media
-- **Next task:** FP-010 — Media providers and asset storage (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage added; local verification pending (FP-010).
+- **Next task:** FP-011 — Local text-to-speech (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech adapter added; real synthesis pending (FP-011).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -70,11 +70,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 ### M2 — Local narration and media
 
 
-#### [ ] FP-011 — Integrate local text-to-speech
-- Depends on: FP-010.
-- Select and document an initial Kokoro or Piper runtime and a suitable licensed voice. Implement synthesis per scene, voice/speed settings, cancellation and clear errors.
-- Do not require paid TTS or voice cloning.
-- Acceptance: real local synthesis produces valid audio files for multiple scenes; a user can change narration and regenerate the affected scene.
 
 #### [ ] FP-012 — Implement FFmpeg / ffprobe media utilities
 - Depends on: FP-002, FP-010.
@@ -290,15 +285,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-010 — Define media provider interfaces and asset storage
-- Depends on: FP-003, FP-009.
-- Define replaceable TTS, caption/alignment and optional image-provider contracts. Implement safe asset IDs, local file resolution and metadata for hashes, format, dimensions, duration and provenance.
-- Reject path traversal, unsafe media paths and unapproved remote URLs. Use temporary files and atomic writes.
-- Acceptance: media fixtures resolve by ID; invalid paths and missing assets fail safely.
+#### [ ] FP-011 — Integrate local text-to-speech
+- Depends on: FP-010.
+- Select and document an initial Kokoro or Piper runtime and a suitable licensed voice. Implement synthesis per scene, voice/speed settings, cancellation and clear errors.
+- Do not require paid TTS or voice cloning.
+- Acceptance: real local synthesis produces valid audio files for multiple scenes; a user can change narration and regenerate the affected scene.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: provider contracts, immutable ID-based local asset repository, bounded media bytes, signatures, atomic directory publication, hash validation, path/symlink rejection, WAV smoke fixture and tests added.
-- Remaining verification: install updated workspace/lockfile, format/lint/typecheck/test/build, real filesystem smoke, ffprobe fixture metadata, commit verified source and lockfile.
+- Current progress: Kokoro ONNX v1.0 Python adapter (0.4.9), English voice/speed settings, local process cancellation/timeout, PCM sample measurement, per-scene immutable audio assets and atomic speech records, CLI command, 10 tests and installation docs.
+- Remaining verification: format/lint/typecheck/test/build, install Python/runtime and local model/voices, synthesize two real scenes, listen and ffprobe, edit one narration and regenerate affected scene while preserving other scene, commit verified source.
 
 
 When starting a task, move its full entry here and add:
@@ -428,6 +423,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source and lockfile in [0d0745b](https://github.com/sinariazi/framepilot/commit/0d0745b0585a485d395d0cf381bbef72a134243f).
 - Evidence: frozen install, format/lint/typecheck/build, all 124 tests passed. Real qwen3:4b generation 30150 ms (script 2 attempts, visual plan 1), three scenes, narration estimate 35.5 s vs 30 s target. Generated all-typography draft manually reviewed and edited into typography/diagram/stick figure; validation 4 ms, 900 frames. Explicit CLI approval, real Remotion render 50107 ms, full render/verify 50179 ms, 480.5 kB. FFprobe confirmed one H.264 video stream, 1920x1080, 30 fps, 900 frames, 30.000000 s. Final video opened; user proceeded with commit per playback instruction (implicit playback confirmation, no separate visual-quality report). Ollama ps empty. Example brief and documented edit reproduce workflow, not exact AI output.
 - Limits: visual diversity required human editing and narration estimate +18.3%; FP-047/048 track improvements. No narration/captions yet. M1 technical gate passed.
+
+#### [x] FP-010 — Define media provider interfaces and asset storage
+- Depends on: FP-003, FP-009.
+- Define replaceable TTS, caption/alignment and optional image-provider contracts. Implement safe asset IDs, local file resolution and metadata for hashes, format, dimensions, duration and provenance.
+- Reject path traversal, unsafe media paths and unapproved remote URLs. Use temporary files and atomic writes.
+- Acceptance: media fixtures resolve by ID; invalid paths and missing assets fail safely.
+- Completed: 2026-11-28. Verified source and lockfile in [7779e99](https://github.com/sinariazi/framepilot/commit/7779e99fcf01bcec768d1aad486936e84c50f3a9).
+- Evidence: frozen install, format/lint/typecheck/build, 147 tests (23 media repository tests) passed after DOM lib configuration correction. Real asset smoke stored/reopened 8044-byte WAV, verified SHA-256, rejected traversal, remote URL and missing ID. Independent ffprobe confirmed pcm_s16le, 16000 Hz, mono, 0.250000 s. Local assets and .env ignored.
+- Limits: signature and metadata checks are not full decoding; bounded 64 MiB in-memory assets, no deduplication or crash recovery yet.
 
 ### Completion record template
 
