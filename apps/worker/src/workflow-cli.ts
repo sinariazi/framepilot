@@ -55,6 +55,11 @@ async function main() {
         IdSchema.parse(values[0]),
         values[1] ? ThemeSchema.parse(await json(values[1])) : undefined,
       );
+    } else if (command === "cancel" && values.length === 1) {
+      const job = await service.queue.requestCancel(IdSchema.parse(values[0]));
+      result = { jobId: job.id, status: job.status, cancelRequestedAt: job.cancelRequestedAt };
+    } else if (command === "events" && values.length === 1) {
+      result = await service.queue.events(IdSchema.parse(values[0]));
     } else if (command === "status" && values.length === 1) {
       result = await service.get(IdSchema.parse(values[0]));
     } else if (command === "summary" && values.length === 1) {
@@ -112,7 +117,7 @@ async function main() {
       );
     } else
       throw new WorkflowError(
-        "Usage: workflow [--test] create <title> <brief> <theme> | fork <approved-revision> [theme-json] | status|summary|storyboard|manifest <revision> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve",
+        "Usage: workflow [--test] create <title> <brief> <theme> | fork <approved-revision> [theme-json] | status|summary|storyboard|manifest <revision> | cancel|events <job-id> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve",
       );
     console.log(JSON.stringify(result, null, 2));
   } finally {

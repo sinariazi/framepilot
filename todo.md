@@ -242,7 +242,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: simulated failures, worker restart and cancellation leave consistent state; real export produces a valid file and cancelled jobs never become completed.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: scope selected; existing lease fencing, queued cancellation, bounded retries and isolated verified renders form the baseline. Implementation not yet started.
+- Current progress: additive migration 006, running cancellation request/acknowledgement and lease fencing, sanitized durable job transition events, CLI cancel/events and expanded real queue smoke. Local verification pending. Render process supervision and artifact cleanup are next.
 - Remaining verification: inspect worker/queue/render paths, implement running cancellation and safe process/artifact cleanup, durable sanitized job diagnostics, and prove simulated failures, restart, cancellation and real export on the local machine.
 
 

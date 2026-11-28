@@ -24,6 +24,10 @@ const migrations = [
     version: 5,
     file: new URL("../migrations/005_artifact_cache.sql", import.meta.url),
   },
+  {
+    version: 6,
+    file: new URL("../migrations/006_job_cancellation.sql", import.meta.url),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(

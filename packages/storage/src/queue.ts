@@ -28,6 +28,7 @@ type Row = {
   heartbeat_at: Date | null;
   error_code: ErrorCode | null;
   finished_at: Date | null;
+  cancel_requested_at: Date | null;
   created_at: Date;
   updated_at: Date;
 };
@@ -45,6 +46,7 @@ export type QueueJob = {
   heartbeatAt?: string;
   errorCode?: ErrorCode;
   finishedAt?: string;
+  cancelRequestedAt?: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -121,6 +123,7 @@ function decode(row: Row): QueueJob {
     heartbeatAt: row.heartbeat_at?.toISOString(),
     errorCode: row.error_code ?? undefined,
     finishedAt: row.finished_at?.toISOString(),
+    cancelRequestedAt: row.cancel_requested_at?.toISOString(),
     createdAt: row.created_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
   };
@@ -137,8 +140,9 @@ export function leaseFor(job: QueueJob): Lease {
     throw new Error("Job has no active lease.");
   return { id: job.id, token: job.leaseToken };
 }
-const validLease =
+const ownedLease =
   "id=$1 AND lease_token=$2 AND queue_managed AND status='running' AND lease_expires_at>clock_timestamp()";
+const validLease = ownedLease + " AND cancel_requested_at IS NULL";
 const clearLease =
   "lease_token=NULL,worker_id=NULL,lease_expires_at=NULL,heartbeat_at=NULL";
 export class DurableJobQueue {
@@ -171,7 +175,7 @@ export class DurableJobQueue {
       // Serialize the global slot check with claims across every worker/process.
       await client.query("SELECT pg_advisory_xact_lock(741056018)");
       await client.query(
-        "UPDATE jobs SET status=CASE WHEN attempt>=max_attempts THEN 'failed' ELSE 'queued' END,progress=CASE WHEN attempt>=max_attempts THEN progress ELSE 0 END,available_at=clock_timestamp(),finished_at=CASE WHEN attempt>=max_attempts THEN clock_timestamp() ELSE NULL END,error_code='LEASE_EXPIRED'," +
+        "UPDATE jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN attempt>=max_attempts THEN 'failed' ELSE 'queued' END,progress=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN progress ELSE 0 END,available_at=clock_timestamp(),finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN clock_timestamp() ELSE NULL END,error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN NULL ELSE 'LEASE_EXPIRED' END,", +
           clearLease +
           ",updated_at=clock_timestamp() WHERE queue_managed AND status='running' AND lease_expires_at<=clock_timestamp()",
       );
@@ -196,7 +200,7 @@ export class DurableJobQueue {
   async heartbeat(lease: Lease, leaseMs = 30000) {
     const r = await this.pool.query<Row>(
       "UPDATE jobs SET heartbeat_at=clock_timestamp(),lease_expires_at=clock_timestamp()+$3::int*interval '1 millisecond',updated_at=clock_timestamp() WHERE " +
-        validLease +
+        ownedLease +
         " RETURNING *",
       [
         ...leaseValues(lease),
@@ -246,14 +250,41 @@ export class DurableJobQueue {
     if (!["HANDLER_FAILED", "INTERRUPTED", "PERMANENT_FAILURE"].includes(code))
       throw new Error("Invalid failure code.");
     const r = await this.pool.query<Row>(
-      "UPDATE jobs SET status=CASE WHEN $3::boolean AND attempt<max_attempts THEN 'queued' ELSE 'failed' END,progress=CASE WHEN $3 AND attempt<max_attempts THEN 0 ELSE progress END,available_at=clock_timestamp()+LEAST(60000,1000*power(2,attempt-1)) * interval '1 millisecond',finished_at=CASE WHEN $3 AND attempt<max_attempts THEN NULL ELSE clock_timestamp() END,error_code=$4," +
+      "UPDATE jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN $3::boolean AND attempt<max_attempts THEN 'queued' ELSE 'failed' END,progress=CASE WHEN cancel_requested_at IS NULL AND $3 AND attempt<max_attempts THEN 0 ELSE progress END,available_at=clock_timestamp()+LEAST(60000,1000*power(2,attempt-1)) * interval '1 millisecond',finished_at=CASE WHEN cancel_requested_at IS NULL AND $3 AND attempt<max_attempts THEN NULL ELSE clock_timestamp() END,error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN NULL ELSE $4 END," +
         clearLease +
         ",updated_at=clock_timestamp() WHERE " +
-        validLease +
+        ownedLease +
         " RETURNING *",
       [...leaseValues(lease), retryable, code],
     );
     return owned(r.rows[0]);
+  }
+  // Keep running jobs in the global slot until the worker acknowledges the
+  // request, or the lease expires. Cancellation fences all publication.
+  async requestCancel(id: string) {
+    const r = await this.pool.query<Row>(
+      "UPDATE jobs SET cancel_requested_at=COALESCE(cancel_requested_at,clock_timestamp()),status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END,finished_at=CASE WHEN status='queued' THEN clock_timestamp() ELSE NULL END,error_code=NULL,updated_at=clock_timestamp() WHERE id=$1 AND queue_managed AND status IN ('queued','running') RETURNING *",
+      [IdSchema.parse(id)],
+    );
+    if (!r.rows[0]) throw new Error("Only active jobs can be cancelled.");
+    return decode(r.rows[0]);
+  }
+  async acknowledgeCancellation(lease: Lease) {
+    const r = await this.pool.query<Row>(
+      "UPDATE jobs SET status='cancelled',finished_at=clock_timestamp(),error_code=NULL," +
+        clearLease +
+        ",updated_at=clock_timestamp() WHERE " + ownedLease +
+        " AND cancel_requested_at IS NOT NULL RETURNING *",
+      leaseValues(lease).slice(),
+    );
+    return r.rows[0] ? decode(r.rows[0]) : undefined;
+  }
+  async events(id: string) {
+    const r = await this.pool.query(
+      "SELECT attempt,event,status,progress,error_code AS \"errorCode\",created_at AS \"createdAt\" FROM job_events WHERE job_id=$1 ORDER BY id",
+      [IdSchema.parse(id)],
+    );
+    return r.rows;
   }
   async cancelQueued(id: string) {
     const r = await this.pool.query<Row>(

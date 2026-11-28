@@ -120,6 +120,44 @@ async function main() {
     assert.equal((await other.get(active.id))?.progress, 100);
     assert.equal((await q.cancelQueued(remaining.id)).status, "cancelled");
 
+    // Active cancellation retains the slot and fences all writes.
+    const cancel = await q.enqueue(input, 2);
+    const inFlight = await q.claim(options);
+    assert.equal(inFlight?.id, cancel.id);
+    const cancelLease = leaseFor(inFlight!);
+    const requested = await other.requestCancel(cancel.id);
+    assert.equal(requested.status, "running");
+    assert.ok(requested.cancelRequestedAt);
+    assert.equal(await other.claim(options), undefined);
+    assert.ok((await q.heartbeat(cancelLease, 1000)).cancelRequestedAt);
+    await assert.rejects(q.complete(cancelLease), LeaseLostError);
+    await assert.rejects(q.progress(cancelLease, 90), LeaseLostError);
+    await assert.rejects(q.withLease(cancelLease, async () => undefined), LeaseLostError);
+    assert.equal((await q.acknowledgeCancellation(cancelLease))?.status, "cancelled");
+    assert.equal(await q.acknowledgeCancellation(cancelLease), undefined);
+    assert.deepEqual((await q.events(cancel.id)).map((e) => e.event),
+      ["queued", "claimed", "cancel-requested", "cancelled"]);
+    const cancelExpired = await q.enqueue(input, 2);
+    const heldCancel = await q.claim(options);
+    assert.equal(heldCancel?.id, cancelExpired.id);
+    await other.requestCancel(cancelExpired.id);
+    await sleep(1100);
+    assert.equal(await q.claim(options), undefined);
+    assert.equal((await q.get(cancelExpired.id))?.status, "cancelled");
+    assert.equal((await q.get(cancelExpired.id))?.attempt, 1);
+    // A real worker observes the request on heartbeat and stops its handler.
+    const cancelWorker = await q.enqueue(input, 2);
+    const cancelling = launch(project.id);
+    child = cancelling.child;
+    await waitFor(() => other.get(cancelWorker.id), (job) => job?.status === "running" && job.progress === 10);
+    await other.requestCancel(cancelWorker.id);
+    const cancelled = await waitFor(() => q.get(cancelWorker.id), (job) => job?.status === "cancelled");
+    const cancelledExit = await cancelling.exited;
+    child = undefined;
+    assert.equal(cancelledExit.code, 0);
+    assert.equal(cancelled?.attempt, 1);
+    assert.equal(cancelled?.progress, 10);
+
     const retry = await q.enqueue(input, 2);
     const attempt1 = await q.claim(options);
     assert.equal(attempt1?.id, retry.id);
@@ -202,6 +240,11 @@ async function main() {
           retryExhaustion: true,
           expiredFinalAttempt: true,
           queuedCancellation: true,
+          runningCancellation: true,
+          cancellationFencing: true,
+          cancellationLeaseExpiry: true,
+          workerCancellation: true,
+          durableEvents: true,
           workerKilled: true,
           workerRestartRecovery: true,
         },

@@ -66,6 +66,7 @@ export async function runWorker(
       controller = new AbortController(),
       heartbeatStop = new AbortController();
     let lost = false;
+    let cancelled = false;
     const stop = () => controller.abort();
     options.signal.addEventListener("abort", stop, { once: true });
     if (options.signal.aborted) stop();
@@ -76,7 +77,11 @@ export async function runWorker(
             signal: heartbeatStop.signal,
           });
           if (heartbeatStop.signal.aborted) return;
-          await queue.heartbeat(lease, claim.leaseMs);
+          const current = await queue.heartbeat(lease, claim.leaseMs);
+          if (current.cancelRequestedAt) {
+            cancelled = true;
+            controller.abort();
+          }
         } catch {
           if (!heartbeatStop.signal.aborted) {
             lost = true;
@@ -110,7 +115,9 @@ export async function runWorker(
     }
     if (!lost) {
       try {
-        if (options.signal.aborted)
+        if (cancelled || (await queue.acknowledgeCancellation(lease))) {
+          if (cancelled) await queue.acknowledgeCancellation(lease);
+        } else if (options.signal.aborted)
           await queue.fail(lease, "INTERRUPTED", true);
         else if (failed) {
           const permanent =
@@ -140,6 +147,9 @@ export async function runWorker(
         }
       } catch (error) {
         if (!(error instanceof LeaseLostError)) throw error;
+      } finally {
+        // Covers requests racing the handler's final progress or completion.
+        await queue.acknowledgeCancellation(lease);
       }
     }
     if (options.once) return;
