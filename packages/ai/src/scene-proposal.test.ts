@@ -1,74 +1,167 @@
-import { describe,it,expect,vi } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { CreativeBriefSchema, StoryboardSchema } from "@framepilot/schemas";
 import { OllamaProvider } from "./ollama.ts";
-import { proposeScene,applySceneProposal } from "./scene-proposal.ts";
-const brief=CreativeBriefSchema.parse(JSON.parse(readFileSync(new URL("../../../examples/creative-brief.json",import.meta.url),"utf8")));
-const storyboard=StoryboardSchema.parse(JSON.parse(readFileSync(new URL("../../../examples/storyboard.json",import.meta.url),"utf8")));
-const input={brief,storyboard,sceneId:"character",instructions:"Use a short diagram instead."};
-const candidate={type:"diagram",narration:"Small steps become habits.",props:{title:"Small steps",layout:"horizontal",nodes:[{id:"a",label:"Steps"},{id:"b",label:"Habits"}],edges:[{from:"a",to:"b"}],animation:"flow"}};
-const reply=(data:unknown)=>new Response(JSON.stringify({model:"qwen3:4b",done:true,done_reason:"stop",message:{role:"assistant",content:JSON.stringify(data)}}));
-function setup(...responses:unknown[]){
-  const fetchImpl=vi.fn<typeof fetch>();
-  responses.forEach(data=>fetchImpl.mockResolvedValueOnce(reply(data)));
-  return {provider:new OllamaProvider({baseUrl:"http://localhost:11434",model:"qwen3:4b",fetchImpl}),fetchImpl};
+import { proposeScene, applySceneProposal } from "./scene-proposal.ts";
+const brief = CreativeBriefSchema.parse(
+  JSON.parse(
+    readFileSync(
+      new URL("../../../examples/creative-brief.json", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
+const storyboard = StoryboardSchema.parse(
+  JSON.parse(
+    readFileSync(
+      new URL("../../../examples/storyboard.json", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
+const input = {
+  brief,
+  storyboard,
+  sceneId: "character",
+  instructions: "Use a short diagram instead.",
+};
+const candidate = {
+  type: "diagram",
+  narration: "Small steps become habits.",
+  props: {
+    title: "Small steps",
+    layout: "horizontal",
+    nodes: [
+      { id: "a", label: "Steps" },
+      { id: "b", label: "Habits" },
+    ],
+    edges: [{ from: "a", to: "b" }],
+    animation: "flow",
+  },
+};
+const reply = (data: unknown) =>
+  new Response(
+    JSON.stringify({
+      model: "qwen3:4b",
+      done: true,
+      done_reason: "stop",
+      message: { role: "assistant", content: JSON.stringify(data) },
+    }),
+  );
+function setup(...responses: unknown[]) {
+  const fetchImpl = vi.fn<typeof fetch>();
+  responses.forEach((data) => fetchImpl.mockResolvedValueOnce(reply(data)));
+  return {
+    provider: new OllamaProvider({
+      baseUrl: "http://localhost:11434",
+      model: "qwen3:4b",
+      fetchImpl,
+    }),
+    fetchImpl,
+  };
 }
-describe("selective scene proposals",()=>{
-  it("produces one reviewed replacement without mutating source",async()=>{
-    const {provider,fetchImpl}=setup(candidate);
-    const snapshot=structuredClone(storyboard);
-    const proposal=await proposeScene(provider,input);
+describe("selective scene proposals", () => {
+  it("produces one reviewed replacement without mutating source", async () => {
+    const { provider, fetchImpl } = setup(candidate);
+    const snapshot = structuredClone(storyboard);
+    const proposal = await proposeScene(provider, input);
     expect(proposal.original.id).toBe("character");
-    expect(proposal.proposed).toMatchObject({...candidate,id:"character",estimatedDurationSec:6});
+    expect(proposal.proposed).toMatchObject({
+      ...candidate,
+      id: "character",
+      estimatedDurationSec: 6,
+    });
     expect(proposal.model).toBe("qwen3:4b");
     expect(proposal.attempts).toBe(1);
     expect(storyboard).toEqual(snapshot);
-    const changed=applySceneProposal(storyboard,proposal.original,proposal.proposed);
-    expect(changed.scenes.map(s=>s.id)).toEqual(storyboard.scenes.map(s=>s.id));
-    expect(changed.scenes.filter(s=>s.id!=="character")).toEqual(storyboard.scenes.filter(s=>s.id!=="character"));
+    const changed = applySceneProposal(
+      storyboard,
+      proposal.original,
+      proposal.proposed,
+    );
+    expect(changed.scenes.map((s) => s.id)).toEqual(
+      storyboard.scenes.map((s) => s.id),
+    );
+    expect(changed.scenes.filter((s) => s.id !== "character")).toEqual(
+      storyboard.scenes.filter((s) => s.id !== "character"),
+    );
     expect(changed.scenes[1]).toEqual(proposal.proposed);
-    const request=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const request = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
     expect(request.keep_alive).toBe(0);
-    expect(request.messages[1].content).not.toContain("Illustrative comparison");
+    expect(request.messages[1].content).not.toContain(
+      "Illustrative comparison",
+    );
   });
-  it("rejects unknown scene before inference",async()=>{
-    const {provider,fetchImpl}=setup();
-    await expect(proposeScene(provider,{...input,sceneId:"unknown"})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+  it("rejects unknown scene before inference", async () => {
+    const { provider, fetchImpl } = setup();
+    await expect(
+      proposeScene(provider, { ...input, sceneId: "unknown" }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-  it("rejects empty instructions before inference",async()=>{
-    const {provider,fetchImpl}=setup();
-    await expect(proposeScene(provider,{...input,instructions:" "})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+  it("rejects empty instructions before inference", async () => {
+    const { provider, fetchImpl } = setup();
+    await expect(
+      proposeScene(provider, { ...input, instructions: " " }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-  it("repairs invalid diagram edges once",async()=>{
-    const {provider,fetchImpl}=setup({...candidate,props:{...candidate.props,edges:[{from:"a",to:"missing"}]}},candidate);
-    expect((await proposeScene(provider,input)).attempts).toBe(2);
+  it("repairs invalid diagram edges once", async () => {
+    const { provider, fetchImpl } = setup(
+      {
+        ...candidate,
+        props: { ...candidate.props, edges: [{ from: "a", to: "missing" }] },
+      },
+      candidate,
+    );
+    expect((await proposeScene(provider, input)).attempts).toBe(2);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
-  it("rejects model-controlled identity and stops after two attempts",async()=>{
-    const invalid={...candidate,id:"other"};
-    const {provider,fetchImpl}=setup(invalid,invalid);
-    await expect(proposeScene(provider,input)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  it("rejects model-controlled identity and stops after two attempts", async () => {
+    const invalid = { ...candidate, id: "other" };
+    const { provider, fetchImpl } = setup(invalid, invalid);
+    await expect(proposeScene(provider, input)).rejects.toMatchObject({
+      code: "SCHEMA_INVALID",
+    });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
-  it("rejects blank narration after bounded repair",async()=>{
-    const invalid={...candidate,narration:" "};
-    const {provider}=setup(invalid,invalid);
-    await expect(proposeScene(provider,input)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  it("rejects blank narration after bounded repair", async () => {
+    const invalid = { ...candidate, narration: " " };
+    const { provider } = setup(invalid, invalid);
+    await expect(proposeScene(provider, input)).rejects.toMatchObject({
+      code: "SCHEMA_INVALID",
+    });
   });
-  it("does not generate when already cancelled",async()=>{
-    const {provider,fetchImpl}=setup();
-    const controller=new AbortController();controller.abort();
-    await expect(proposeScene(provider,input,{signal:controller.signal})).rejects.toMatchObject({code:"ABORTED"});
+  it("does not generate when already cancelled", async () => {
+    const { provider, fetchImpl } = setup();
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      proposeScene(provider, input, { signal: controller.signal }),
+    ).rejects.toMatchObject({ code: "ABORTED" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-  it("rejects stale replacement and protected changes",async()=>{
-    const {provider}=setup(candidate);
-    const p=await proposeScene(provider,input);
-    const changed={...storyboard,scenes:storyboard.scenes.map(s=>s.id==="character"?{...s,narration:"Edited elsewhere"}:s)};
-    expect(()=>applySceneProposal(changed,p.original,p.proposed)).toThrow();
-    expect(()=>applySceneProposal(storyboard,p.original,{...p.proposed,id:"other"})).toThrow();
-    expect(()=>applySceneProposal(storyboard,p.original,{...p.proposed,estimatedDurationSec:7})).toThrow();
+  it("rejects stale replacement and protected changes", async () => {
+    const { provider } = setup(candidate);
+    const p = await proposeScene(provider, input);
+    const changed = {
+      ...storyboard,
+      scenes: storyboard.scenes.map((s) =>
+        s.id === "character" ? { ...s, narration: "Edited elsewhere" } : s,
+      ),
+    };
+    expect(() => applySceneProposal(changed, p.original, p.proposed)).toThrow();
+    expect(() =>
+      applySceneProposal(storyboard, p.original, {
+        ...p.proposed,
+        id: "other",
+      }),
+    ).toThrow();
+    expect(() =>
+      applySceneProposal(storyboard, p.original, {
+        ...p.proposed,
+        estimatedDurationSec: 7,
+      }),
+    ).toThrow();
   });
 });
