@@ -44,7 +44,8 @@ const forbidden = () =>
   );
 const method = () =>
   new HttpError(405, "METHOD_NOT_ALLOWED", "Method not allowed.");
-const conflict = () => new HttpError(409, "CONFLICT", "Revision state or version conflict.");
+const conflict = () =>
+  new HttpError(409, "CONFLICT", "Revision state or version conflict.");
 const lifecycleConflicts = new Set([
   "Draft version conflict.",
   "Revision is not the current draft.",
@@ -57,7 +58,8 @@ async function revisionAction<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof Error && lifecycleConflicts.has(error.message)) throw conflict();
+    if (error instanceof Error && lifecycleConflicts.has(error.message))
+      throw conflict();
     throw error;
   }
 }
@@ -112,7 +114,10 @@ function page(request: Request) {
 function noQuery(request: Request) {
   if (new URL(request.url).search) throw invalid();
 }
-async function readJson(request: Request, maxBytes = maxJsonBytes): Promise<unknown> {
+async function readJson(
+  request: Request,
+  maxBytes = maxJsonBytes,
+): Promise<unknown> {
   if (
     request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !==
     "application/json"
@@ -123,12 +128,13 @@ async function readJson(request: Request, maxBytes = maxJsonBytes): Promise<unkn
       "Expected application/json.",
     );
   const tooLarge = () =>
-    new HttpError(413, "PAYLOAD_TOO_LARGE", "Request body exceeds the allowed size.");
+    new HttpError(
+      413,
+      "PAYLOAD_TOO_LARGE",
+      "Request body exceeds the allowed size.",
+    );
   const length = request.headers.get("content-length");
-  if (
-    length !== null &&
-    (!/^\d+$/.test(length) || Number(length) > maxBytes)
-  )
+  if (length !== null && (!/^\d+$/.test(length) || Number(length) > maxBytes))
     throw tooLarge();
   if (!request.body) throw invalid();
   const reader = request.body.getReader();
@@ -167,11 +173,19 @@ export function createLocalApi(getDatabase: () => Database) {
       const list = resource === "projects" && segments.length === 1;
       const detail = resource === "projects" && segments.length === 2;
       const revision = resource === "revisions" && segments.length === 2;
-      const revisionActionRoute = resource === "revisions" && segments.length === 3 &&
+      const revisionActionRoute =
+        resource === "revisions" &&
+        segments.length === 3 &&
         (action === "approve" || action === "fork" || action === "manifest");
-      if (!list && !detail && !revision && !revisionActionRoute) throw missing();
-      const allowed = list ? ["GET", "POST"] : revision ? ["GET", "PATCH"] :
-        revisionActionRoute && action !== "manifest" ? ["POST"] : ["GET"];
+      if (!list && !detail && !revision && !revisionActionRoute)
+        throw missing();
+      const allowed = list
+        ? ["GET", "POST"]
+        : revision
+          ? ["GET", "PATCH"]
+          : revisionActionRoute && action !== "manifest"
+            ? ["POST"]
+            : ["GET"];
       if (!allowed.includes(request.method)) throw method();
       if (list && request.method === "POST") {
         noQuery(request);
@@ -218,50 +232,101 @@ export function createLocalApi(getDatabase: () => Database) {
       try {
         const state = await service.get(resourceId);
         if (revision && request.method === "PATCH") {
-          const parsed = EditStoryboardRequestSchema.safeParse(await readJson(request, maxStoryboardBytes));
+          const parsed = EditStoryboardRequestSchema.safeParse(
+            await readJson(request, maxStoryboardBytes),
+          );
           if (!parsed.success) throw invalid();
           const { expectedVersion, storyboard } = parsed.data;
-          if (state.revision.status !== "draft" || state.editVersion !== expectedVersion ||
-              (state.generation?.status !== "completed" && !state.sourceRevisionId)) throw conflict();
-          if (!ProjectRevisionSchema.safeParse({ ...state.revision, storyboard }).success) throw invalid();
-          return json(RevisionStateResponseSchema.parse(await revisionAction(() =>
-            service.lifecycle.editDraft(state.projectId, resourceId, expectedVersion, state.revision.brief, storyboard))));
+          if (
+            state.revision.status !== "draft" ||
+            state.editVersion !== expectedVersion ||
+            (state.generation?.status !== "completed" &&
+              !state.sourceRevisionId)
+          )
+            throw conflict();
+          if (
+            !ProjectRevisionSchema.safeParse({ ...state.revision, storyboard })
+              .success
+          )
+            throw invalid();
+          return json(
+            RevisionStateResponseSchema.parse(
+              await revisionAction(() =>
+                service.lifecycle.editDraft(
+                  state.projectId,
+                  resourceId,
+                  expectedVersion,
+                  state.revision.brief,
+                  storyboard,
+                ),
+              ),
+            ),
+          );
         }
         if (action === "approve") {
-          const parsed = ApproveRevisionRequestSchema.safeParse(await readJson(request));
+          const parsed = ApproveRevisionRequestSchema.safeParse(
+            await readJson(request),
+          );
           if (!parsed.success) throw invalid();
-          if (state.revision.status !== "draft" || state.editVersion !== parsed.data.expectedVersion) throw conflict();
-          return json(RevisionStateResponseSchema.parse(await revisionAction(() =>
-            service.approve(resourceId, parsed.data.expectedVersion))));
+          if (
+            state.revision.status !== "draft" ||
+            state.editVersion !== parsed.data.expectedVersion
+          )
+            throw conflict();
+          return json(
+            RevisionStateResponseSchema.parse(
+              await revisionAction(() =>
+                service.approve(resourceId, parsed.data.expectedVersion),
+              ),
+            ),
+          );
         }
         if (action === "fork") {
-          const parsed = ForkRevisionRequestSchema.safeParse(await readJson(request));
+          const parsed = ForkRevisionRequestSchema.safeParse(
+            await readJson(request),
+          );
           if (!parsed.success) throw invalid();
           if (state.revision.status !== "approved") throw conflict();
-          if (parsed.data.theme && parsed.data.theme.id !== state.revision.brief.themeId) throw invalid();
-          return json(ForkRevisionResponseSchema.parse(await revisionAction(() =>
-            service.fork(resourceId, parsed.data.theme))), 201);
+          if (
+            parsed.data.theme &&
+            parsed.data.theme.id !== state.revision.brief.themeId
+          )
+            throw invalid();
+          return json(
+            ForkRevisionResponseSchema.parse(
+              await revisionAction(() =>
+                service.fork(resourceId, parsed.data.theme),
+              ),
+            ),
+            201,
+          );
         }
         if (action === "manifest") {
           if (!state.manifestId) throw missing();
           const frozen = await service.lifecycle.getFrozen(state.manifestId);
-          if (!frozen || frozen.manifest.revisionId !== resourceId || frozen.manifest.projectId !== state.projectId)
+          if (
+            !frozen ||
+            frozen.manifest.revisionId !== resourceId ||
+            frozen.manifest.projectId !== state.projectId
+          )
             throw new Error("Frozen manifest reference inconsistent.");
           return json(FrozenManifestResponseSchema.parse(frozen));
         }
-        return json(RevisionDetailResponseSchema.parse({
-          revision: state.revision,
-          editVersion: state.editVersion,
-          provenance: state.provenance,
-          theme: state.theme,
-          sourceRevisionId: state.sourceRevisionId,
-          generation: state.generation,
-          media: state.media,
-          render: state.render,
-          manifestId: state.manifestId,
-          exportId: state.exportId,
-          preparedScenes: state.preparedScenes,
-        }));
+        return json(
+          RevisionDetailResponseSchema.parse({
+            revision: state.revision,
+            editVersion: state.editVersion,
+            provenance: state.provenance,
+            theme: state.theme,
+            sourceRevisionId: state.sourceRevisionId,
+            generation: state.generation,
+            media: state.media,
+            render: state.render,
+            manifestId: state.manifestId,
+            exportId: state.exportId,
+            preparedScenes: state.preparedScenes,
+          }),
+        );
       } catch (error) {
         if (
           error instanceof WorkflowError &&

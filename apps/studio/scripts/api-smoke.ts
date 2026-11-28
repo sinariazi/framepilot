@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { createPool, migrate, testDatabaseUrl, WorkflowService, leaseFor } from "@framepilot/storage";
+import {
+  createPool,
+  migrate,
+  testDatabaseUrl,
+  WorkflowService,
+  leaseFor,
+} from "@framepilot/storage";
 import {
   CreateProjectRequestSchema,
   RevisionDetailResponseSchema,
@@ -63,7 +69,9 @@ async function main() {
     );
     assert.equal(detail.project.currentDraftRevisionId, created.revisionId);
     assert.equal(detail.revisions[0]?.id, created.revisionId);
-    const revision = RevisionDetailResponseSchema.parse(await call("revisions/" + created.revisionId, 200));
+    const revision = RevisionDetailResponseSchema.parse(
+      await call("revisions/" + created.revisionId, 200),
+    );
     assert.equal(revision.revision.id, created.revisionId);
     assert.equal(revision.editVersion, 1);
     const list = ProjectListResponseSchema.parse(
@@ -99,52 +107,148 @@ async function main() {
     await call("revisions/missing-revision", 404);
     await call("projects/" + created.projectId, 405, { method: "DELETE" });
     const revisionPath = "revisions/" + created.revisionId;
-    const board = StoryboardSchema.parse(JSON.parse(await readFile(resolve(root, "examples/storyboard.json"), "utf8")));
-    const patch = (value: unknown) => ({ ...post(JSON.stringify(value)), method: "PATCH" });
-    await call(revisionPath, 409, patch({ expectedVersion: 1, storyboard: board }));
-    await call(revisionPath + "/approve", 409, post(JSON.stringify({ expectedVersion: 1 })));
+    const board = StoryboardSchema.parse(
+      JSON.parse(
+        await readFile(resolve(root, "examples/storyboard.json"), "utf8"),
+      ),
+    );
+    const patch = (value: unknown) => ({
+      ...post(JSON.stringify(value)),
+      method: "PATCH",
+    });
+    await call(
+      revisionPath,
+      409,
+      patch({ expectedVersion: 1, storyboard: board }),
+    );
+    await call(
+      revisionPath + "/approve",
+      409,
+      post(JSON.stringify({ expectedVersion: 1 })),
+    );
     await call(revisionPath + "/fork", 409, post("{}"));
     await call(revisionPath + "/manifest", 404);
-    await call(revisionPath + "/approve", 400, post(JSON.stringify({ expectedVersion: 0 })));
+    await call(
+      revisionPath + "/approve",
+      400,
+      post(JSON.stringify({ expectedVersion: 0 })),
+    );
     // Synthetic storyboard publication through the real queue and workflow transaction.
     const service = new WorkflowService(pool);
-    const generation = await service.submit(created.revisionId, "generate-storyboard");
-    const claimed = await service.queue.claim({ workerId: "api-smoke", projectId: created.projectId, kinds: ["generate-storyboard"] });
+    const generation = await service.submit(
+      created.revisionId,
+      "generate-storyboard",
+    );
+    const claimed = await service.queue.claim({
+      workerId: "api-smoke",
+      projectId: created.projectId,
+      kinds: ["generate-storyboard"],
+    });
     assert.equal(claimed?.id, generation.jobId);
-    await service.queue.complete(leaseFor(claimed!), service.generationCompletion(claimed!, board, {model: "fixture", promptVersion: "smoke"}, {fixture: true}));
-    const generated = RevisionDetailResponseSchema.parse(await call(revisionPath, 200));
+    await service.queue.complete(
+      leaseFor(claimed!),
+      service.generationCompletion(
+        claimed!,
+        board,
+        { model: "fixture", promptVersion: "smoke" },
+        { fixture: true },
+      ),
+    );
+    const generated = RevisionDetailResponseSchema.parse(
+      await call(revisionPath, 200),
+    );
     assert.equal(generated.generation?.status, "completed");
     assert.deepEqual(generated.revision.storyboard, board);
     assert.equal(generated.editVersion, 2);
-    await call(revisionPath, 400, patch({ expectedVersion: 2, storyboard: { ...board, themeId: "wrong" } }));
-    await call(revisionPath, 400, patch({ expectedVersion: 2, storyboard: board, extra: true }));
+    await call(
+      revisionPath,
+      400,
+      patch({ expectedVersion: 2, storyboard: { ...board, themeId: "wrong" } }),
+    );
+    await call(
+      revisionPath,
+      400,
+      patch({ expectedVersion: 2, storyboard: board, extra: true }),
+    );
     const editedBoard = { ...board, title: "Edited API smoke" };
     // Two writers race against one revision version. Exactly one may succeed.
-    const writes = await Promise.all(["Edited API smoke", "Competing edit"].map((title) =>
-      handle(new Request("http://127.0.0.1:3000/api/v1/" + revisionPath,
-        patch({ expectedVersion: 2, storyboard: { ...board, title } })), revisionPath.split("/"))));
-    assert.deepEqual(writes.map((response) => response.status).sort(), [200, 409]);
-    const winner = RevisionStateResponseSchema.parse(await writes.find((response) => response.status === 200)!.json());
+    const writes = await Promise.all(
+      ["Edited API smoke", "Competing edit"].map((title) =>
+        handle(
+          new Request(
+            "http://127.0.0.1:3000/api/v1/" + revisionPath,
+            patch({ expectedVersion: 2, storyboard: { ...board, title } }),
+          ),
+          revisionPath.split("/"),
+        ),
+      ),
+    );
+    assert.deepEqual(
+      writes.map((response) => response.status).sort(),
+      [200, 409],
+    );
+    const winner = RevisionStateResponseSchema.parse(
+      await writes.find((response) => response.status === 200)!.json(),
+    );
     assert.equal(winner.editVersion, 3);
-    await call(revisionPath, 409, patch({ expectedVersion: 2, storyboard: editedBoard }));
-    await call(revisionPath + "/approve", 409, post(JSON.stringify({ expectedVersion: 2 })));
-    const approved = RevisionStateResponseSchema.parse(await call(revisionPath + "/approve", 200, post(JSON.stringify({ expectedVersion: 3 }))));
+    await call(
+      revisionPath,
+      409,
+      patch({ expectedVersion: 2, storyboard: editedBoard }),
+    );
+    await call(
+      revisionPath + "/approve",
+      409,
+      post(JSON.stringify({ expectedVersion: 2 })),
+    );
+    const approved = RevisionStateResponseSchema.parse(
+      await call(
+        revisionPath + "/approve",
+        200,
+        post(JSON.stringify({ expectedVersion: 3 })),
+      ),
+    );
     assert.equal(approved.revision.status, "approved");
     assert.deepEqual(approved.revision.storyboard, winner.revision.storyboard);
-    await call(revisionPath, 409, patch({ expectedVersion: approved.editVersion, storyboard: board }));
-    await call(revisionPath + "/approve", 409, post(JSON.stringify({ expectedVersion: approved.editVersion })));
-    const fork = ForkRevisionResponseSchema.parse(await call(revisionPath + "/fork", 201, post("{}")));
+    await call(
+      revisionPath,
+      409,
+      patch({ expectedVersion: approved.editVersion, storyboard: board }),
+    );
+    await call(
+      revisionPath + "/approve",
+      409,
+      post(JSON.stringify({ expectedVersion: approved.editVersion })),
+    );
+    const fork = ForkRevisionResponseSchema.parse(
+      await call(revisionPath + "/fork", 201, post("{}")),
+    );
     assert.equal(fork.projectId, created.projectId);
     assert.notEqual(fork.revisionId, created.revisionId);
-    const draft = RevisionDetailResponseSchema.parse(await call("revisions/" + fork.revisionId, 200));
+    const draft = RevisionDetailResponseSchema.parse(
+      await call("revisions/" + fork.revisionId, 200),
+    );
     assert.equal(draft.revision.status, "draft");
     assert.deepEqual(draft.revision.storyboard, approved.revision.storyboard);
     assert.equal(draft.sourceRevisionId, created.revisionId);
     await call(revisionPath + "/fork", 409, post("{}"));
     await call("revisions/" + fork.revisionId + "/manifest", 404);
-    const changed = RevisionStateResponseSchema.parse(await call("revisions/" + fork.revisionId, 200, patch({expectedVersion: fork.editVersion, storyboard: {...board, title:"Fork only"}})));
+    const changed = RevisionStateResponseSchema.parse(
+      await call(
+        "revisions/" + fork.revisionId,
+        200,
+        patch({
+          expectedVersion: fork.editVersion,
+          storyboard: { ...board, title: "Fork only" },
+        }),
+      ),
+    );
     assert.equal(changed.revision.storyboard?.title, "Fork only");
-    assert.deepEqual(RevisionDetailResponseSchema.parse(await call(revisionPath, 200)).revision, approved.revision);
+    assert.deepEqual(
+      RevisionDetailResponseSchema.parse(await call(revisionPath, 200))
+        .revision,
+      approved.revision,
+    );
     console.log(
       JSON.stringify(
         {

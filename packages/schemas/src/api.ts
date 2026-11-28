@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { IdSchema, TimestampSchema } from "./primitives.ts";
-import { CreativeBriefSchema, ThemeSchema, StoryboardSchema } from "./storyboard.ts";
+import {
+  CreativeBriefSchema,
+  ThemeSchema,
+  StoryboardSchema,
+} from "./storyboard.ts";
 import { ProjectSchema, ProjectRevisionSchema } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
@@ -30,7 +34,14 @@ export const JobStageSchema = z.strictObject({
   attempt: z.number().int().min(0).max(5),
   maxAttempts: z.number().int().min(1).max(5),
   progress: z.number().int().min(0).max(100),
-  errorCode: z.enum(["HANDLER_FAILED", "INTERRUPTED", "PERMANENT_FAILURE", "LEASE_EXPIRED"]).optional(),
+  errorCode: z
+    .enum([
+      "HANDLER_FAILED",
+      "INTERRUPTED",
+      "PERMANENT_FAILURE",
+      "LEASE_EXPIRED",
+    ])
+    .optional(),
   cancelRequestedAt: TimestampSchema.optional(),
   finishedAt: TimestampSchema.optional(),
 });
@@ -119,9 +130,15 @@ export type ProjectDetailResponse = z.infer<typeof ProjectDetailResponseSchema>;
 export type ApiErrorCode = z.infer<typeof ApiErrorCodeSchema>;
 
 export type EditStoryboardRequest = z.infer<typeof EditStoryboardRequestSchema>;
-export type ApproveRevisionRequest = z.infer<typeof ApproveRevisionRequestSchema>;
+export type ApproveRevisionRequest = z.infer<
+  typeof ApproveRevisionRequestSchema
+>;
 export type ForkRevisionRequest = z.infer<typeof ForkRevisionRequestSchema>;
 export type RevisionStateResponse = z.infer<typeof RevisionStateResponseSchema>;
-export type RevisionDetailResponse = z.infer<typeof RevisionDetailResponseSchema>;
+export type RevisionDetailResponse = z.infer<
+  typeof RevisionDetailResponseSchema
+>;
 export type ForkRevisionResponse = z.infer<typeof ForkRevisionResponseSchema>;
-export type FrozenManifestResponse = z.infer<typeof FrozenManifestResponseSchema>;
+export type FrozenManifestResponse = z.infer<
+  typeof FrozenManifestResponseSchema
+>;

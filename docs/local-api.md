@@ -26,12 +26,12 @@ The smoke invokes the actual route handler core with framepilot_test and real da
 
 ## Slice 2 — Revision editing and approval
 
-| Method | Path | Request / result |
-| --- | --- | --- |
-| PATCH | /api/v1/revisions/ID | {expectedVersion, storyboard}; updated revision state |
-| POST | /api/v1/revisions/ID/approve | {expectedVersion}; approved state |
-| POST | /api/v1/revisions/ID/fork | {} or {theme}; 201 new draft |
-| GET | /api/v1/revisions/ID/manifest | Frozen manifest and checksum; 404 before preparation |
+| Method | Path                          | Request / result                                      |
+| ------ | ----------------------------- | ----------------------------------------------------- |
+| PATCH  | /api/v1/revisions/ID          | {expectedVersion, storyboard}; updated revision state |
+| POST   | /api/v1/revisions/ID/approve  | {expectedVersion}; approved state                     |
+| POST   | /api/v1/revisions/ID/fork     | {} or {theme}; 201 new draft                          |
+| GET    | /api/v1/revisions/ID/manifest | Frozen manifest and checksum; 404 before preparation  |
 
 The brief is immutable through this API slice. Editing requires generated or forked draft content; optimistic concurrency uses exact integer editVersion. Approval requires reviewed nonblank narration and matching version; forks require approved source and no existing project draft. Strict schema failures return 400, missing resources 404, known state/version conflicts 409; unexpected database/internal failures remain sanitized 500. Storyboard PATCH has a 2 MiB streamed limit; other JSON requests retain 64 KiB. Shared response contracts cover revision state, stage summaries and manifest; raw generation results and worker lease details are omitted.
 
