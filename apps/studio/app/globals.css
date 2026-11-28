@@ -1086,3 +1086,10 @@ code {
   overflow-wrap: anywhere;
   font-size: 0.8rem;
 }
+
+.scene-audio { display:block; width:100%; margin:12px 0; }
+.media-captions { margin-top:12px; overflow-x:auto; }
+.media-captions summary { cursor:pointer; color:var(--muted); }
+.media-captions table { width:100%; border-collapse:collapse; font-size:.85rem; margin-top:10px; }
+.media-captions th,.media-captions td { text-align:left; border-bottom:1px solid var(--line); padding:8px; vertical-align:top; }
+.media-captions td:nth-child(-n+2) { white-space:nowrap; font-variant-numeric:tabular-nums; }

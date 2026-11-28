@@ -13,6 +13,7 @@ import {
 } from "../../../lib/studio-client";
 import { GenerationPanel } from "./generation-panel";
 import { StoryboardEditor } from "./storyboard-editor";
+import { MediaPanel } from "./media-panel";
 type Summary = ProjectDetailResponse["revisions"][number];
 export function ProjectDetail({ projectId }: { projectId: string }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
@@ -377,7 +378,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             {selected.revision.approvedAt
               ? new Date(selected.revision.approvedAt).toLocaleString()
               : ""}
-            . Media production controls follow in the next task.
+            . Prepare narration and captions below.
           </p>
           <div className="generation-actions">
             <button
@@ -419,6 +420,9 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           state={selected}
           onUpdate={setRevision}
         />
+      )}
+      {selected?.revision.status==="approved"&&selected.revision.storyboard&&(
+        <MediaPanel key={selected.revision.id} state={selected} onUpdate={setRevision}/>
       )}
       {selected?.revision.status === "draft" &&
         selected.revision.storyboard &&
