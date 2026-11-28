@@ -29,6 +29,7 @@ export type ExportArtifactMetadata = {
   };
   renderElapsedMs: number;
   decodedPeakDbfs: number;
+  modelRelease?: "not-loaded" | "released" | "unconfirmed" | "unavailable";
 };
 export class RenderAttemptRegistry {
   constructor(

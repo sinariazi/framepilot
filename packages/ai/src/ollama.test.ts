@@ -218,6 +218,33 @@ describe("Ollama adapter", () => {
       code: "INVALID_RESPONSE",
     });
   });
+  it("does not unload unrelated running models", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response({models:[{name:"other:latest"}]}));
+    expect(await setup(mock).releaseIfRunning()).toBe("not-loaded");
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(mock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:11434/api/ps");
+  });
+  it("releases the configured model and checks the running list again", async () => {
+    const mock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response({models:[{name:"qwen3:4b"},{name:"other:latest"}]}))
+      .mockResolvedValueOnce(response({done:true,done_reason:"unload"}))
+      .mockResolvedValueOnce(response({models:[{name:"other:latest"}]}));
+    expect(await setup(mock).releaseIfRunning()).toBe("released");
+    expect(JSON.parse(String(mock.mock.calls[1]?.[1]?.body))).toMatchObject({model:"qwen3:4b",keep_alive:0});
+    expect(mock).toHaveBeenCalledTimes(3);
+  });
+  it("does not claim release while the model remains loaded", async () => {
+    const mock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(response({models:[{name:"qwen3:4b"}]}))
+      .mockResolvedValueOnce(response({done:true,done_reason:"unload"}))
+      .mockResolvedValueOnce(response({models:[{name:"qwen3:4b"}]}));
+    expect(await setup(mock).releaseIfRunning()).toBe("unconfirmed");
+  });
+  it("handles malformed running model discovery", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response({models:[{}]}));
+    await expect(setup(mock).releaseIfRunning()).rejects.toMatchObject({code:"INVALID_RESPONSE"});
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
   it("requests explicit model unloading", async () => {
     const mock = vi
       .fn<typeof fetch>()

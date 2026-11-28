@@ -32,7 +32,11 @@ pnpm --filter @framepilot/worker workflow --test export-info <export-id>
 
 export-info rechecks the eight published file hashes against recorded metadata. Earlier exports lack this new metadata and remain unchanged.
 
-## Verification (slices 1–2 passed; slice 3 pending)
+## Slice 4: model release coordination
+
+Before starting a render, the worker checks Ollama /api/ps, unloads only the configured model if it is running, and checks /api/ps again. Discovery and unload requests use the bounded diagnostic timeout. The structured status is logged and included in successful export metadata. If Ollama is unavailable or release cannot be confirmed, rendering a frozen snapshot can proceed; no other model is unloaded, no model is loaded solely to unload it. Cancellation remains interruptible. This is a best-effort memory optimization, not an exclusive reservation of memory.
+
+## Verification (slices 1–3 workspace and migration checks passed; real render acceptance pending)
 
 Stop any previous test worker. From the workspace root:
 
@@ -53,4 +57,4 @@ The queue smoke applies 006 to framepilot_test, verifies repeat migration, cance
 - Persist verified output metadata and meaningful execution timings; bound resource use and verify model release where applicable.
 - Demonstrate real cancellation/retry, worker restart and a verified completed export, then run all regressions and apply the final migration to the application DB.
 
-Slice 1 verified 2026-11-28 at 8aeccfc: 218 tests, workspace checks, migration 006 [6] repeat [], active cancellation, fencing, expiry, worker cancellation, durable events, queue crash recovery and workflow regression all passed. Slice 2 verified at 7a3733e: 5 watchdog tests and 223 total tests in 24 files, full workspace checks passed. Slice 3 adds five artifact tests and migration 007; actual render and recovery acceptance remains pending.
+Slice 1 verified 2026-11-28 at 8aeccfc: 218 tests, workspace checks, migration 006 [6] repeat [], active cancellation, fencing, expiry, worker cancellation, durable events, queue crash recovery and workflow regression all passed. Slice 2 verified at 7a3733e: 5 watchdog tests and 223 total tests in 24 files, full workspace checks passed. Slice 3 verified workspace checks and 228 tests in 25 files plus test migration 007 [7], repeat [], queue/workflow regressions at 07a8a17. Actual database-backed reconciliation and publication still require real rendering. Slice 4 adds four model release tests; local verification pending.
