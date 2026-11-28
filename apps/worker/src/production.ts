@@ -13,6 +13,7 @@ import {
   DraftGenerationError,
   OllamaProvider,
   generateDraft,
+  proposeScene,
 } from "@framepilot/ai";
 import {
   KokoroSpeechProvider,
@@ -95,6 +96,18 @@ export function productionHandlers(service: WorkflowService): Handlers {
       } catch (error) {
         classify(error);
       }
+    },
+    "regenerate-scene": async ({job,signal,progress})=>{
+      try{
+        if(job.input.kind!=="regenerate-scene")throw new WorkflowError("Wrong scene proposal job.");
+        const source=await service.sceneProposalContext(job);
+        const config=loadRuntimeConfig();
+        await progress(5);
+        const provider=new OllamaProvider({baseUrl:config.ollamaBaseUrl,model:config.ollamaModel,timeoutMs:config.inferenceTimeoutMs,discoveryTimeoutMs:config.diagnosticTimeoutMs});
+        const proposal=await proposeScene(provider,{brief:source.revision.brief,storyboard:source.storyboard,sceneId:job.input.sceneId,instructions:job.input.instructions},{model:config.ollamaModel,signal});
+        await progress(90);
+        return service.sceneProposalCompletion(job,proposal);
+      }catch(error){classify(error);}
     },
     "prepare-media": async ({ job, signal, progress }) => {
       try {

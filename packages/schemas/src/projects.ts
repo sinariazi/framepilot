@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { IdSchema, TimestampSchema, VersionSchema } from "./primitives.ts";
 import { CreativeBriefSchema, StoryboardSchema } from "./storyboard.ts";
+import { SceneProposalRequestSchema } from "./scene-proposals.ts";
 
 export const ProjectSchema = z.strictObject({
   schemaVersion: VersionSchema,
@@ -64,6 +65,7 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
     kind: z.literal("generate-storyboard"),
     brief: CreativeBriefSchema,
   }),
+  z.strictObject({ ...job, kind: z.literal("regenerate-scene"), ...SceneProposalRequestSchema.shape }),
   z.strictObject({ ...job, kind: z.literal("prepare-media") }),
   z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
 ]);

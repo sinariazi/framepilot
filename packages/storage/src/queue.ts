@@ -5,6 +5,7 @@ import { transaction } from "./database.ts";
 
 export const JOB_KINDS = [
   "generate-storyboard",
+  "regenerate-scene",
   "prepare-media",
   "render",
 ] as const;

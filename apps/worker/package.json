@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "verify:queue": "tsx src/queue-smoke.ts",
-    "workflow": "tsx src/workflow-cli.ts"
+    "workflow": "tsx src/workflow-cli.ts",
+    "verify:scene-proposals": "tsx src/scene-proposal-smoke.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
