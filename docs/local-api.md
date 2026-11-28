@@ -75,7 +75,7 @@ The runner uses the actual built Next.js server on an automatically selected loo
 
 The runner exercises invalid input and cross-origin rejection, creates a project over HTTP, cancels a queued generation and resubmits, waits for real Ollama generation, edits and approves an exact test revision, restarts the worker before media preparation, downloads and verifies registered real assets and the frozen manifest, renders, checks every published artifact hash over HTTP, checks 206 and 416, restarts Next.js and verifies persistence and MP4 hash again. The explicit approval is test automation, not a subjective editorial review. Polling is bounded to 30 minutes per stage; failures retain test records and output for diagnosis. SIGINT/SIGTERM aborts and stops only children started by the runner. Successful output includes project/revision/job/export identifiers, metadata, SHA-256 and a local video path for manual playback. Test records and the rendered export are retained. Existing application database is not modified. Worker crash recovery was tested separately in FP-021.
 
-Slice 5 local execution pending. M3 gate remains open until actual acceptance output and final verification. 
+Slice 5 local execution pending. M3 gate remains open until actual acceptance output and final verification.
 
 ### First real run and resume
 
