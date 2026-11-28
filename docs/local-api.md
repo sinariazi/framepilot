@@ -76,3 +76,13 @@ The runner uses the actual built Next.js server on an automatically selected loo
 The runner exercises invalid input and cross-origin rejection, creates a project over HTTP, cancels a queued generation and resubmits, waits for real Ollama generation, edits and approves an exact test revision, restarts the worker before media preparation, downloads and verifies registered real assets and the frozen manifest, renders, checks every published artifact hash over HTTP, checks 206 and 416, restarts Next.js and verifies persistence and MP4 hash again. The explicit approval is test automation, not a subjective editorial review. Polling is bounded to 30 minutes per stage; failures retain test records and output for diagnosis. SIGINT/SIGTERM aborts and stops only children started by the runner. Successful output includes project/revision/job/export identifiers, metadata, SHA-256 and a local video path for manual playback. Test records and the rendered export are retained. Existing application database is not modified. Worker crash recovery was tested separately in FP-021.
 
 Slice 5 local execution pending. M3 gate remains open until actual acceptance output and final verification. 
+
+### First real run and resume
+
+At 3643e64 (local formatting), the workspace and handler smoke passed. Real HTTP project 8c207793-7b59-4374-940a-8974fe306770, revision 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2: generation 2493b727-a50d-48de-a807-1bff5301ad86 completed attempt 1 (qwen3:4b, three scenes); edit/approval and worker restart succeeded; media a7112f07-a1cd-4797-8f29-89a7b87d129b completed attempt 1, all three cache misses generated new audio. Post-preparation assertion failed before render. Exact assertion was not logged. Resume mode validates persisted completed stages and queued cancellation on a dedicated acceptance project, does not repeat generation/approval/media, and checks HTTP bytes using identity encoding and explicit diagnostics. No claims of a completed acceptance until resume succeeds. Run only after no other test worker is active:
+
+```bash
+pnpm --filter @framepilot/studio api:acceptance --resume-prepared 88dc8ce8-3ebb-4d70-ae41-38007cb2c7f2
+```
+
+Resume is allowed only before rendering has been submitted. Prior-run flags refer to evidence from the first run, not actions repeated in resume. If an assertion fails, retain the exact stage and reason; do not regenerate automatically.
