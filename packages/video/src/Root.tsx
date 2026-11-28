@@ -1,9 +1,14 @@
 import { Composition, type CalculateMetadataFunction } from "remotion";
-import { COMPOSITION_ID, compositionMetadata, type MasterProps } from "./contracts.ts";
+import {
+  COMPOSITION_ID,
+  compositionMetadata,
+  type MasterProps,
+} from "./contracts.ts";
 import { fixtureProps } from "./fixture.ts";
 import { MasterComposition } from "./MasterComposition.tsx";
 
-const calculateMetadata: CalculateMetadataFunction<MasterProps> = ({ props }) => compositionMetadata(props.manifest);
+const calculateMetadata: CalculateMetadataFunction<MasterProps> = ({ props }) =>
+  compositionMetadata(props.manifest);
 
 export function RemotionRoot() {
   return (
