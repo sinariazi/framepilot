@@ -18,7 +18,7 @@ export type SceneViewProps<T extends Scene = Scene> = {
   seed: number;
 };
 
-// Explicit capability gate: do not silently omit media or unimplemented scene types.
+// Explicit capability gate: do not silently omit media.
 export function validateRenderManifest(value: unknown): VideoManifest {
   const result = VideoManifestSchema.safeParse(value);
   if (!result.success)
@@ -45,10 +45,6 @@ export function validateRenderManifest(value: unknown): VideoManifest {
   )
     throw new Error(
       "This renderer currently supports silent, asset-free scenes only.",
-    );
-  if (manifest.scenes.some((entry) => entry.scene.type !== "typography"))
-    throw new Error(
-      "Only typography scenes are implemented in FP-006. Other scene types require FP-007.",
     );
   return manifest;
 }

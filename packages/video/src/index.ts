@@ -3,3 +3,8 @@ export * from "./animation.ts";
 export * from "./layout.ts";
 export * from "./MasterComposition.tsx";
 export * from "./TypographyScene.tsx";
+export * from "./registry.tsx";
+export * from "./geometry.ts";
+export * from "./StickFigureScene.tsx";
+export * from "./DiagramScene.tsx";
+export * from "./ChartScene.tsx";

@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { VideoManifestSchema } from "@framepilot/schemas";
+import type { Scene } from "@framepilot/schemas";
+import typography from "../../../examples/registry/typography.json";
+import stick from "../../../examples/registry/stick-figure.json";
+import diagram from "../../../examples/registry/diagram.json";
+import line from "../../../examples/registry/line-chart.json";
+import bar from "../../../examples/registry/bar-chart.json";
+import { animationRegistry } from "./registry.tsx";
+import { validateRenderManifest } from "./contracts.ts";
+import { chartDomain, chartY, edgeEndpoints, graphLayout, stagedProgress, visibleLine, walkPhase } from "./geometry.ts";
+import { figureGeometry } from "./StickFigureScene.tsx";
+
+const fixtures = [typography, stick, diagram, line, bar];
+describe("animation registry", () => {
+  it("registers every supported scene type", () => {
+    expect(Object.keys(animationRegistry).sort()).toEqual(["bar-chart", "diagram", "line-chart", "stick-figure", "typography"]);
+  });
+  it.each(fixtures)("accepts a standalone fixture", (fixture) => {
+    const result = validateRenderManifest(fixture.manifest);
+    expect(VideoManifestSchema.safeParse(result).success).toBe(true);
+    expect(result.scenes).toHaveLength(1);
+    expect(result.scenes[0]?.startFrame).toBe(0);
+    expect(result.scenes[0]?.durationInFrames).toBe(60);
+  });
+  it("rejects unsupported scene types and arbitrary props at the render boundary", () => {
+    const manifest = structuredClone(typography.manifest);
+    expect(() => validateRenderManifest({ ...manifest, scenes: [{ ...manifest.scenes[0], scene: { ...manifest.scenes[0]!.scene, type: "jsx" } }] })).toThrow("Invalid render manifest");
+    expect(() => validateRenderManifest({ ...manifest, scenes: [{ ...manifest.scenes[0], scene: { ...manifest.scenes[0]!.scene, props: { ...manifest.scenes[0]!.scene.props, code: "alert(1)" } } }] })).toThrow("Invalid render manifest");
+  });
+  it("rejects mismatched chart animation", () => {
+    const entry = bar.manifest.scenes[0]!;
+    expect(() => validateRenderManifest({ ...bar.manifest, scenes: [{ ...entry, scene: { ...entry.scene, props: { ...entry.scene.props, animation: "draw-line" } } }] })).toThrow("Invalid render manifest");
+  });
+  it.each(["horizontal", "vertical", "radial"] as const)("keeps %s graph boxes within bounds", (layout) => {
+    for (const count of [1, 2, 5, 12]) {
+      const result = graphLayout(Array.from({length: count}, (_, i) => String(i)), layout, 600, 420);
+      expect(result).toHaveLength(count);
+      for (const node of result) {
+        expect(node.x - node.width / 2).toBeGreaterThanOrEqual(0);
+        expect(node.y - node.height / 2).toBeGreaterThanOrEqual(0);
+        expect(node.x + node.width / 2).toBeLessThanOrEqual(600);
+        expect(node.y + node.height / 2).toBeLessThanOrEqual(420);
+      }
+    }
+  });
+  it("connects box boundaries rather than centers", () => {
+    expect(edgeEndpoints({ id:"a", x:50, y:50, width:20, height:20 }, { id:"b", x:150, y:50, width:20, height:20 })).toEqual({ from:{x:60,y:50}, to:{x:140,y:50} });
+  });
+  it("includes zero and handles negative and constant chart values", () => {
+    expect(chartDomain([-4, 6])).toEqual({ min:-4, max:6 });
+    expect(chartDomain([0, 0])).toEqual({ min:0, max:1 });
+    expect(chartDomain([-7,-7])).toEqual({ min:-7, max:0 });
+    expect(chartY(0, { min:-4, max:6 }, 0, 100)).toBe(60);
+  });
+  it("draws line prefixes deterministically", () => {
+    const points = [{x:0,y:0},{x:10,y:20},{x:20,y:10}];
+    expect(visibleLine(points, 0)).toEqual([points[0]]);
+    expect(visibleLine(points, 0.25)).toEqual([points[0], {x:5,y:10}]);
+    expect(visibleLine(points, 1)).toEqual(points);
+  });
+  it("staggered entrance completes within even very short scenes", () => {
+    for (const duration of [1, 2, 60]) for (let i = 0; i < 12; i++) expect(stagedProgress(duration - 1, duration, i, 12, 30)).toBe(1);
+  });
+  it("supports all five poses and stable movement", () => {
+    const poses: Extract<Scene,{type:"stick-figure"}>["props"]["pose"][] = ["standing","sitting","thinking","pointing","walking"];
+    const geometries = poses.map((pose) => figureGeometry(pose,"idle",10,30));
+    expect(geometries[1]?.seated).toBe(true);
+    expect(new Set(geometries.map((geometry) => JSON.stringify(geometry))).size).toBe(5);
+    expect(figureGeometry("walking","walk",4,30)).toEqual(figureGeometry("walking","walk",4,30));
+    expect(figureGeometry("walking","walk",4,30)).not.toEqual(figureGeometry("walking","walk",8,30));
+    expect(Math.abs(walkPhase(200,30))).toBeLessThanOrEqual(1);
+  });
+});

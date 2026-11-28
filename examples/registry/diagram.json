@@ -1,0 +1,73 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "fp007-diagram",
+    "projectId": "fixture-project",
+    "revisionId": "fixture-revision",
+    "title": "Registry fixture: diagram",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "theme": {
+      "schemaVersion": 1,
+      "id": "minimal-ink",
+      "name": "Minimal Ink",
+      "background": "#F5F2EA",
+      "foreground": "#202020",
+      "accent": "#285C75",
+      "font": "sans"
+    },
+    "durationInFrames": 60,
+    "componentVersion": "0.1.0",
+    "seed": 42,
+    "assets": [],
+    "scenes": [
+      {
+        "scene": {
+          "id": "process",
+          "type": "diagram",
+          "estimatedDurationSec": 2,
+          "narration": "Actions build habits, and habits build progress.",
+          "props": {
+            "title": "From action to progress",
+            "layout": "horizontal",
+            "nodes": [
+              {
+                "id": "action",
+                "label": "Action"
+              },
+              {
+                "id": "habit",
+                "label": "Habit"
+              },
+              {
+                "id": "progress",
+                "label": "Progress"
+              }
+            ],
+            "edges": [
+              {
+                "from": "action",
+                "to": "habit"
+              },
+              {
+                "from": "habit",
+                "to": "progress"
+              }
+            ],
+            "animation": "flow"
+          }
+        },
+        "startFrame": 0,
+        "durationInFrames": 60,
+        "assetIds": [],
+        "captions": [],
+        "transition": {
+          "type": "cut"
+        }
+      }
+    ]
+  }
+}

@@ -3,7 +3,7 @@ import { AbsoluteFill, Sequence, useCurrentFrame } from "remotion";
 import type { ResolvedScene, VideoManifest } from "@framepilot/schemas";
 import { fadeOpacity } from "./animation.ts";
 import { validateRenderManifest, type MasterProps } from "./contracts.ts";
-import { TypographyScene } from "./TypographyScene.tsx";
+import { SceneView } from "./registry.tsx";
 
 function SceneLayer({
   entry,
@@ -17,11 +17,9 @@ function SceneLayer({
     entry.transition.type === "fade"
       ? fadeOpacity(frame, entry.transition.durationFrames)
       : 1;
-  if (entry.scene.type !== "typography")
-    throw new Error("Unsupported scene type.");
   return (
     <AbsoluteFill style={{ opacity, overflow: "hidden" }}>
-      <TypographyScene
+      <SceneView
         scene={entry.scene}
         theme={manifest.theme}
         format={manifest.format}

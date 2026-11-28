@@ -13,7 +13,7 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation is awaiting real preview and rendering verification. See [todo.md](todo.md) for authoritative progress.
+> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Remotion foundation has rendered a playable landscape MP4; the five-scene registry awaits local verification. See [todo.md](todo.md) for authoritative progress.
 
 ## Contents
 
@@ -497,9 +497,13 @@ See [provider documentation](docs/ollama-provider.md). Run `pnpm --filter @frame
 
 Run `pnpm --filter @framepilot/ai draft:smoke` to generate a script and validated multi-scene storyboard for editorial review. See [creative generation](docs/creative-generation.md) for initial duration limits, repair policy and CLI details.
 
-### Remotion foundation (FP-006 in progress)
+### Remotion foundation (FP-006 verified)
 
-Run `pnpm --filter @framepilot/video preview` to open the fixture composition, or `pnpm --filter @framepilot/video render:fixture` after creating the root data directory. See [Remotion foundation](docs/remotion-foundation.md) for metadata verification, memory settings and the current typography-only capability boundary.
+Run `pnpm --filter @framepilot/video preview` to open the fixture composition, or `pnpm --filter @framepilot/video render:fixture` after creating the root data directory. See [Remotion foundation](docs/remotion-foundation.md) for metadata verification, memory settings and the initial fixture capability boundary.
+
+### Animation registry (FP-007 in progress)
+
+Run `pnpm --filter @framepilot/video render:registry` for five independent short MP4 fixtures. See [animation registry](docs/animation-registry.md) for supported visuals, limitations and verification.
 
 ## Contributing
 

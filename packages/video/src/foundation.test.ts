@@ -42,7 +42,7 @@ describe("render foundation", () => {
       validateRenderManifest({ ...fixture(), componentVersion: "unknown" }),
     ).toThrow("Unsupported component version");
   });
-  it("rejects valid but not yet implemented scene types", () => {
+  it("accepts valid stick-figure scene types after registry implementation", () => {
     const value = fixture();
     value.scenes[0]!.scene = {
       id: "intro",
@@ -56,7 +56,7 @@ describe("render foundation", () => {
         animation: "idle",
       },
     };
-    expect(() => validateRenderManifest(value)).toThrow("Only typography");
+    expect(validateRenderManifest(value).scenes[0]?.scene.type).toBe("stick-figure");
   });
   it("rejects captions rather than silently omitting them", () => {
     const value = fixture();

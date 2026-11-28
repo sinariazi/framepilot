@@ -34,8 +34,8 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M1 — Foundation and proof of concept
-- **Next task:** FP-006 — Remotion compositions (in progress)
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation added; real preview/render verification pending (FP-006).
+- **Next task:** FP-007 — Animation registry (in progress)
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry implemented; standalone real renders pending (FP-007).
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -64,11 +64,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-007 — Build the initial animation registry
-- Depends on: FP-006.
-- Implement trusted React/SVG components for kinetic typography, stick-figure characters, animated diagrams and line/bar charts.
-- Add reusable poses, expressions, movement primitives, labels and simple transitions. Keep all animation driven by the current frame, validated props and explicit seeds where needed.
-- Acceptance: every scene type renders independently, respects frame boundaries and accepts only its typed props; representative render fixtures exist.
 
 #### [ ] FP-008 — Compile a silent timeline
 - Depends on: FP-003, FP-007.
@@ -311,15 +306,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-006 — Initialize Remotion compositions
-- Depends on: FP-001, FP-003.
-- Register a master composition with configurable dimensions, FPS, duration and manifest input props.
-- Implement theme tokens, deterministic frame-based animation utilities, safe layout bounds and shared scene props.
-- Acceptance: Remotion preview opens and a fixture composition renders locally to a playable short MP4; dimensions and FPS are verified.
+#### [ ] FP-007 — Build the initial animation registry
+- Depends on: FP-006.
+- Implement trusted React/SVG components for kinetic typography, stick-figure characters, animated diagrams and line/bar charts.
+- Add reusable poses, expressions, movement primitives, labels and simple transitions. Keep all animation driven by the current frame, validated props and explicit seeds where needed.
+- Acceptance: every scene type renders independently, respects frame boundaries and accepts only its typed props; representative render fixtures exist.
 - Started: 2026-11-28.
 - Branch: main.
-- Current progress: pinned Remotion and CLI, manifest-driven master composition, typography fixture, frame utilities, theme/safe bounds, landscape and portrait fixtures, preview/render commands and 12 tests added.
-- Remaining verification: dependency install and lockfile; format/lint/typecheck/test/build; open real Remotion Studio and render/play short H.264 fixture; verify dimensions, duration, FPS via ffprobe; alternate portrait render recommended. Commit verified code and lockfile before completion.
+- Current progress: typed scene registry, SVG character/diagram/chart visuals, geometry helpers, standalone fixture manifests and sequential render command added; no new dependencies.
+- Remaining verification: format/lint/typecheck/test/build, real five independent MP4 exports, metadata and visual playback of every scene, commit verified changes. Optional FP-006 portrait verification still outstanding.
 
 
 When starting a task, move its full entry here and add:
@@ -412,6 +407,15 @@ This section contains only verified work. Completed implementation tasks must be
 - Completed: 2026-11-28. Verified source in [20135fc](https://github.com/sinariazi/framepilot/commit/20135fc899ab40289a834270fdea1659d8878b51).
 - Evidence: frozen install, format, lint, typecheck, build and all 68 tests (12 creative tests) passed after exporting findWorkspaceRoot. Actual Qwen3 4B 30-second brief produced a review draft with three unique ordered scenes (typography, stick figure, line chart), preserved narration, durations 10.3/11.3/8.4 s, one attempt each. Script 10.519 s, visuals 12.703 s, no reasoning removal; ollama ps empty. Real creative output meets initial structural acceptance.
 - Quality limitations: estimated narration 42 s for 30 s request; chart linear despite compounding narrative and not explicitly illustrative; plant watering exceeds current character props. Track duration and visual quality in FP-047/048; not claimed production-ready. Long-form generation and graphical review remain future work.
+
+#### [x] FP-006 — Initialize Remotion compositions
+- Depends on: FP-001, FP-003.
+- Register a master composition with configurable dimensions, FPS, duration and manifest input props.
+- Implement theme tokens, deterministic frame-based animation utilities, safe layout bounds and shared scene props.
+- Acceptance: Remotion preview opens and a fixture composition renders locally to a playable short MP4; dimensions and FPS are verified.
+- Completed: 2026-11-28. Verified source and lockfile in [39eab06](https://github.com/sinariazi/framepilot/commit/39eab06edd5584c4a29f7b1076cab94f97c77ee8).
+- Evidence: frozen install, format/lint/typecheck/build, 80 tests passed after headline sizing correction. Remotion Studio opened and displayed the correct 1920x1080, 30 fps, three-second composition. Actual H.264 landscape export played and ffprobe confirmed 90 frames, 3.000000 s, 1920x1080, 30 fps; rendering 4648 ms, encoding 861 ms, file 127.2 kB. Native ARM64 Chromium download and bundle succeeded. Portrait export succeeded (2547 ms render, 193 ms encode, 119.3 kB); actual portrait ffprobe and playback not supplied.
+- Limits: optional portrait metadata/playback pending; Studio cannot save imported defaultProps, preview/CLI export worked. Asset-free silent fixture only. Full registry and timeline are FP-007/008.
 
 ### Completion record template
 

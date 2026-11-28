@@ -2,7 +2,7 @@
 
 The video package registers one master composition, FramePilot, via src/entry.ts. Both Remotion Studio and CLI export use the same component and calculateMetadata boundary. Manifest validation derives width, height, fps and exact frame duration from the input. Sequences use zero-based half-open frame ranges. Fade transitions occur within scenes; no overlapping scenes.
 
-The initial renderer implements only silent, asset-free typography (fade-up, scale-in and typewriter). It explicitly rejects other scene types, asset/caption inputs and unsupported component versions. FP-007 adds the trusted registry, FP-008 compiles the timeline, and future tasks handle narration, captions and asset resolution. The example manifests are hand-authored fixtures, not AI-generated video output.
+The FP-006 baseline implemented silent, asset-free typography (fade-up, scale-in and typewriter). FP-007 extends it to all five scene types through the trusted registry. The renderer still rejects asset/caption inputs and unsupported component versions. See [animation registry](animation-registry.md). FP-008 compiles the timeline, and future tasks handle narration, captions and asset resolution. The example manifests are hand-authored fixtures, not AI-generated video output.
 
 Theme fonts use local system fallback families; no remote fonts/assets or arbitrary generated JSX. Pure frame functions drive animation. Layout uses an 8% margin of the shorter canvas dimension, conservative text sizing and bounded wrapping/clipping; long text and multilingual layout still need FP-028 testing. Determinism is scoped to the same pinned browser/font/runtime environment, not bit-identical output across platforms.
 
@@ -37,4 +37,4 @@ open data/fp006-portrait.mp4
 
 Expected: 1080x1920, 24 fps, 48 frames, 2 seconds. Both CLI commands use one render tab and disable parallel encoding to reduce memory use. These are intentionally conservative initial values for a 16 GiB Mac, not measured optimal settings. No global resource scheduler exists yet.
 
-Status: source and test fixtures added; real preview and MP4 verification pending.
+Status: FP-006 verified. 80 tests and workspace checks passed; actual landscape export played and ffprobe confirmed 1920x1080, 30 fps, 90 frames, 3 seconds. Frame render 4.648 s, encoding 0.861 s, file 127.2 kB. Portrait export succeeded, but metadata and visual playback not yet reported. Studio defaultProps save warning persists because fixtures are imported; the preview opened and export worked.

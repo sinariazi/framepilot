@@ -1,0 +1,59 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "fp007-line-chart",
+    "projectId": "fixture-project",
+    "revisionId": "fixture-revision",
+    "title": "Registry fixture: line-chart",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "theme": {
+      "schemaVersion": 1,
+      "id": "minimal-ink",
+      "name": "Minimal Ink",
+      "background": "#F5F2EA",
+      "foreground": "#202020",
+      "accent": "#285C75",
+      "font": "sans"
+    },
+    "durationInFrames": 60,
+    "componentVersion": "0.1.0",
+    "seed": 42,
+    "assets": [],
+    "scenes": [
+      {
+        "scene": {
+          "id": "growth",
+          "type": "line-chart",
+          "estimatedDurationSec": 2,
+          "narration": "Progress is rarely linear. Consistent effort makes improvement possible.",
+          "props": {
+            "title": "Illustrative progress over time",
+            "xLabel": "Time",
+            "yLabel": "Progress",
+            "values": [
+              1,
+              2,
+              2,
+              4,
+              5,
+              8,
+              13
+            ],
+            "animation": "draw-line"
+          }
+        },
+        "startFrame": 0,
+        "durationInFrames": 60,
+        "assetIds": [],
+        "captions": [],
+        "transition": {
+          "type": "cut"
+        }
+      }
+    ]
+  }
+}
