@@ -46,3 +46,12 @@ next-env.d.ts
 .eslintcache
 .turbo
 .swc
+
+# FramePilot local data
+/data/
+/backups/
+**/node_modules/
+**/.next/
+**/coverage/
+.env.*
+!.env.example

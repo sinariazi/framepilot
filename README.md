@@ -66,7 +66,7 @@ Educational explainers, technical tutorials, philosophical and psychological vis
 
 ### High-level design
 
-FramePilot starts as a **modular monolith with a separate local background worker**. This keeps deployment simple while isolating long-running inference, synthesis and render tasks from interactive HTTP requests. No Kubernetes, distributed broker, or cloud storage is required for the initial single-user application.
+FramePilot starts as a **modular monolith with a separate local background worker**. This keeps deployment simple while isolating long-running inference, synthesis and render tasks from interactive HTTP requests. Docker Compose provides local PostgreSQL and will run the studio and worker once implemented. No Kubernetes, distributed broker, or cloud storage is required for the initial single-user application.
 
 ```mermaid
 flowchart TB
@@ -83,7 +83,7 @@ flowchart TB
     end
 
     subgraph Persistence["Local persistence"]
-        DB[("SQLite<br/>Projects · Revisions · Jobs")]
+        DB[("PostgreSQL<br/>Projects · Revisions · Jobs")]
         Assets[("Local filesystem<br/>Assets · Audio · Exports")]
     end
 
@@ -123,7 +123,7 @@ flowchart TB
 | Component registry | Map approved scene types to developer-authored React components |
 | Media adapters | Generate speech, optional images, and aligned caption timestamps |
 | Render worker | Render a frozen video manifest into a media file outside the request lifecycle |
-| Persistence | Store revision metadata and job state in SQLite; store media files on disk |
+| Persistence | Store revision metadata and job state in PostgreSQL; store media files on disk |
 
 ### Key architectural decisions
 
@@ -135,7 +135,7 @@ flowchart TB
 
 **Provider abstraction.** LLM, TTS, image generation and transcription services sit behind typed interfaces. Ollama is the initial LLM provider; replacing a model or provider should not require rewriting the video engine.
 
-**Local-first persistence.** SQLite and filesystem storage are appropriate for the initial single-user scope. Render jobs run in a separate worker with bounded concurrency. PostgreSQL, object storage and distributed queues are future options only if a multi-user workload justifies them.
+**Local-first persistence.** PostgreSQL runs in Docker Compose with a persistent named volume; media remain on the local filesystem. The local worker uses PostgreSQL transactions for durable job claims. Redis and object storage are deferred until justified by measured workload.
 
 ## Production pipeline
 
@@ -275,7 +275,8 @@ For the MVP, implement typography, stick figures, diagrams and a simple chart be
 | Caption alignment | TTS timing metadata or [Whisper](https://github.com/openai/whisper) |
 | Optional image generation | [ComfyUI](https://github.com/Comfy-Org/ComfyUI) |
 | Media tooling | [FFmpeg](https://ffmpeg.org/) and ffprobe |
-| Persistence | SQLite, local filesystem |
+| Persistence | PostgreSQL 16 in Docker Compose, local filesystem |
+| Local infrastructure | Docker Desktop / Engine, Docker Compose |
 | Testing | Vitest, Playwright, fixture-based rendering tests |
 
 The exact models, package versions and TTS runtime will be selected during implementation according to hardware performance, output quality and licensing.
@@ -297,11 +298,15 @@ framepilot/
 │   │   ├── scenes/
 │   │   ├── themes/
 │   │   └── transitions/
-│   └── storage/                # SQLite repositories and job persistence
+│   └── storage/                # PostgreSQL repositories and job persistence
 ├── tests/                      # Integration and render fixtures
 ├── docs/                       # Architecture decisions and guides
 ├── examples/                   # Sample storyboard and video manifests
 ├── data/                       # Local runtime data (gitignored)
+├── compose.yaml               # Local infrastructure
+├── .env.example               # Local configuration template
+├── .dockerignore              # Container build exclusions
+├── todo.md                    # Implementation tracker
 ├── README.md
 └── LICENSE
 ```
@@ -327,7 +332,7 @@ A lightweight workspace monorepo is the proposed organization; package boundarie
 | Template-driven rendering | Reliable, editable, consistent output | Requires a strong component library for visual variety |
 | Local AI inference | Privacy and no mandatory per-request API fees | Quality, speed and model size depend on hardware |
 | Audio-first timing | More natural narration synchronization | Audio edits may shift downstream scene timing |
-| SQLite and local worker | Low operational complexity | Not intended for concurrent multi-user production |
+| PostgreSQL and local worker | Durable transactions and portable local setup | Requires a running database container; application remains single-user |
 | Human approval before export | Better quality and factual control | Not fully hands-off production |
 
 ## Development roadmap
@@ -346,7 +351,7 @@ All items below are planned.
 
 - [ ] Implement a local TTS adapter and measure audio durations.
 - [ ] Compile the frame-accurate timeline and caption cues.
-- [ ] Add SQLite project revisions, asset storage and persistent jobs.
+- [ ] Add PostgreSQL project revisions, asset storage and persistent jobs.
 - [ ] Introduce worker progress, cancellation, bounded retries and artifact caching.
 - [ ] Produce a complete narrated educational video locally.
 
@@ -372,7 +377,7 @@ A creator can enter a topic, generate and edit a valid storyboard, synthesize na
 
 ## Getting started
 
-The repository is currently at the design stage; application installation and run scripts are not available yet.
+The PostgreSQL Compose configuration is available; application code, migrations, studio and worker images are not implemented yet. Docker runtime verification is pending; see [todo.md](todo.md).
 
 For early experimentation with the underlying tools:
 
@@ -381,7 +386,7 @@ git clone https://github.com/sinariazi/framepilot.git
 cd framepilot
 ```
 
-Install a supported Node.js LTS release, Git, Ollama and FFmpeg on your development machine. A separate Remotion sandbox can be created using its official [getting started guide](https://www.remotion.dev/docs/).
+Install Docker Desktop or Docker Engine with the Compose plugin, a supported Node.js LTS release, Git, Ollama and FFmpeg on your development machine. A separate Remotion sandbox can be created using its official [getting started guide](https://www.remotion.dev/docs/).
 
 To verify that a local Ollama installation is reachable, with its service running:
 
@@ -390,6 +395,61 @@ curl http://localhost:11434/api/tags
 ```
 
 Future application-specific setup instructions will be added once the initial workspace and executable pipeline are implemented.
+
+### Local database in Docker
+
+Install Docker Desktop (macOS/Windows) or Docker Engine and Compose (Linux). From the repository root:
+
+```bash
+cp .env.example .env
+openssl rand -hex 24
+```
+
+Replace both example passwords in .env with the same generated value. If changing POSTGRES_PORT, also update DATABASE_URL. Never commit .env.
+
+```bash
+docker compose config --quiet
+docker compose up -d db
+docker compose ps
+docker compose exec db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U framepilot -d framepilot -c "SELECT 1;"'
+```
+
+| Connection | Address |
+| --- | --- |
+| Host development | 127.0.0.1:5433 (default) |
+| Future studio / worker containers | db:5432 |
+| Database / role | framepilot / framepilot |
+| Storage | postgres_data named volume |
+
+Stop with `docker compose down`; the volume persists. **Do not use `docker compose down -v` unless you intend to delete database data.** PostgreSQL initialization variables apply only when the volume is first initialized; changing the environment password later does not rotate an existing role password.
+
+### Planned container topology
+
+```mermaid
+flowchart LR
+    Browser["Creator browser"] --> Studio["Studio container (planned)"]
+    subgraph Compose["Docker Compose network"]
+        Studio --> DB[("PostgreSQL db:5432")]
+        Worker["Worker container (planned)"] --> DB
+        Studio --> Media[("Shared media volume (planned)")]
+        Worker --> Media
+        Worker --> Renderer["Remotion / Chromium / FFmpeg"]
+    end
+    Worker --> Ollama["Native Ollama on host"]
+```
+
+Only the database service is configured today. Studio and worker Dockerfiles will be introduced once executable code exists. Both will use service DNS and a shared media volume. The worker will include compatible Chromium and FFmpeg dependencies and must pass a real rendering test.
+
+On macOS, prefer native Ollama for Metal acceleration. Host applications use http://127.0.0.1:11434; container applications can use http://host.docker.internal:11434 when reachable. Linux may require host-gateway configuration and a suitable bind address. Do not expose Ollama to an untrusted network. A containerized Ollama option is deferred.
+
+### Local database backup
+
+```bash
+mkdir -p backups
+docker compose exec -T db pg_dump -U framepilot -d framepilot > backups/framepilot.sql
+```
+
+Back up media separately. Do not commit backups or private media.
 
 ## Contributing
 

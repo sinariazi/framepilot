@@ -35,7 +35,7 @@ For documentation-only tasks, the verification is review of the committed docume
 
 - **Milestone:** M1 — Foundation and proof of concept
 - **Next task:** FP-001 — Initialize the workspace
-- **Application state:** No application code verified as implemented.
+- **Application state:** No application code verified as implemented. PostgreSQL Compose scaffold added; runtime verification pending.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -57,8 +57,14 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M1 — Foundation and proof of concept
 
+#### [ ] FP-045 — Verify local PostgreSQL in Docker Compose
+- Depends on: FP-044.
+- Set matching passwords in .env, validate Compose, start db, check health and run an authenticated SELECT 1.
+- Create a temporary persistence-test table, stop and recreate the container without removing the volume, verify the table remains, then clean it up.
+- Acceptance: actual Compose validation, healthy database, authenticated SQL and persistence checks pass. Record commands and results; static review does not count.
+
 #### [ ] FP-001 — Initialize the workspace
-- Depends on: FP-000.
+- Depends on: FP-000, FP-044.
 - Create a TypeScript workspace with `apps/studio`, `apps/worker` and only the packages needed for the first vertical slice. Use a pinned package manager and supported Node.js LTS version; record choices and commit the lockfile.
 - Configure shared TypeScript settings, formatting, linting, test runner and workspace scripts for development, build, typecheck and tests.
 - Configure gitignore for environment files, local databases, temporary assets, output videos and model files.
@@ -66,8 +72,8 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 #### [ ] FP-002 — Local configuration and runtime diagnostics
 - Depends on: FP-001.
-- Define typed configuration for Ollama URL/model, data directory, media tools, render concurrency and timeouts.
-- Provide safe defaults, an example environment file, startup validation and diagnostics for Ollama, FFmpeg/ffprobe and later optional providers.
+- Define typed configuration for DATABASE_URL, Ollama URL/model, data directory, media tools, render concurrency and timeouts.
+- Provide safe defaults, an example environment file, startup validation and diagnostics for PostgreSQL, Ollama, FFmpeg/ffprobe and later optional providers.
 - Acceptance: invalid settings fail with actionable messages; missing optional dependencies are reported without preventing unrelated features.
 
 #### [ ] FP-003 — Define storyboard and domain contracts
@@ -154,10 +160,10 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M3 — Persistence and reliable orchestration
 
-#### [ ] FP-016 — Implement SQLite persistence
-- Depends on: FP-001, FP-003, FP-010.
-- Choose a SQLite library and migration strategy. Create repositories for projects, revisions, assets, jobs and exports.
-- Define foreign keys, transactional updates, timestamps and indexes. Keep media blobs on disk rather than in SQLite.
+#### [ ] FP-016 — Implement PostgreSQL persistence
+- Depends on: FP-001, FP-003, FP-010, FP-045.
+- Choose a PostgreSQL driver/ORM and migration strategy (Prisma is a candidate). Use DATABASE_URL, connection pooling and a separate test database. Create repositories for projects, revisions, assets, jobs and exports.
+- Define foreign keys, transactional updates, timestamps and indexes. Keep media blobs on disk rather than in PostgreSQL.
 - Acceptance: migrations initialize a clean database; create/read/update and transactional failure tests pass; data persists across restarts.
 
 #### [ ] FP-017 — Implement project revision lifecycle
@@ -168,7 +174,7 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 #### [ ] FP-018 — Build durable job queue and worker
 - Depends on: FP-016.
-- Implement persisted generation, media-preparation and render jobs with atomic claims, leases, heartbeats, progress, attempts and terminal states.
+- Implement persisted generation, media-preparation and render jobs with PostgreSQL transactional claims (e.g. FOR UPDATE SKIP LOCKED), leases, heartbeats, progress, attempts and terminal states.
 - Run the worker separately from the interactive HTTP request lifecycle. Limit concurrency and recover stale claims after restart.
 - Acceptance: a job survives restart; duplicate workers do not claim the same valid lease; stale jobs recover; status changes are persisted.
 
@@ -238,8 +244,14 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 - Display output size, duration, resolution, job status and actionable errors.
 - Acceptance: export both 1080p formats through the UI and verify playable files; restarting the studio preserves render history.
 
+#### [ ] FP-046 — Containerize studio and render worker
+- Depends on: FP-022, FP-023, FP-029, FP-045.
+- Add multi-stage Dockerfiles and Compose services for studio and worker using pinned runtimes, non-root execution where practical, service DNS db:5432, a shared media volume, database health dependency and safe environment settings.
+- Include compatible Chromium and FFmpeg in the worker; define graceful shutdown, resource limits and an explicit migration step. Bind studio port to loopback. Document native Ollama connectivity.
+- Acceptance: Compose builds and starts actual services, migrations succeed, studio and worker share assets, a real video renders in the worker, and data survives restart.
+
 #### [ ] FP-030 — Validate MVP end to end
-- Depends on: FP-024 through FP-029.
+- Depends on: FP-024 through FP-029, FP-046.
 - Run a real single-user workflow from topic to approved storyboard to local narration, preview and export. Exercise at least one edit, one scene regeneration and one failed-stage recovery.
 - Add Playwright smoke tests and integration fixtures; record manual verification for real media/model checks.
 - Acceptance: both output formats play, narration and captions synchronize, no mandatory paid cloud AI API is used, and unrelated assets survive scene edits.
@@ -249,7 +261,7 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 #### [ ] FP-031 — Expand automated test coverage
 - Depends on: FP-030.
-- Cover schemas, prompts/adapter contracts, timeline arithmetic, transitions, cache invalidation, SQLite, job recovery and API errors.
+- Cover schemas, prompts/adapter contracts, timeline arithmetic, transitions, cache invalidation, PostgreSQL, job recovery and API errors.
 - Add representative visual regression fixtures, deterministic render inputs and end-to-end smoke tests. Use tolerances for platform-dependent rendering.
 - Acceptance: documented test commands pass from a clean checkout; real provider checks are clearly separated from mocked CI tests.
 
@@ -274,7 +286,7 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 #### [ ] FP-035 — Setup, CI and release documentation
 - Depends on: FP-031, FP-032, FP-033, FP-034.
 - Add reproducible installation instructions, model setup, diagnostics, example project, troubleshooting, architecture updates and CI for lint/typecheck/tests/build.
-- Document backup/restore of local data, upgrade/migration behavior and supported environments based on actual tests.
+- Document backup/restore of database and media volumes, Compose startup/shutdown, upgrade/migration behavior and supported environments based on actual tests.
 - Acceptance: fresh-clone setup succeeds on a documented environment; CI is green; release notes reflect actual implemented capabilities.
 - **M5 gate:** Verified, documented MVP release candidate. Tag/release only after actual verification and maintainer approval.
 
@@ -355,6 +367,13 @@ This section contains only verified work. Completed implementation tasks must be
 - Completion: verified 2026-11-28.
 - Note: documentation only; no runnable application or application tests exist at this stage.
 
+#### [x] FP-044 — Add initial Docker Compose infrastructure configuration
+- Scope: add local PostgreSQL service, persistent named volume, loopback port binding, healthcheck, environment template and Docker build exclusions; align README and tracker.
+- Acceptance: configuration files exist, contain no real credentials, and document database connection and persistence.
+- Verification: static configuration review; runtime verification remains FP-045 because Docker is unavailable in the editing environment.
+- Completion: 2026-11-28.
+- Limitations: only database service configured; application containers and migrations are future work.
+
 ### Completion record template
 
 Append to each moved task:
@@ -376,13 +395,14 @@ Resolve these during the associated implementation tasks; record the actual choi
 | Initial Ollama model and target hardware | FP-004 |
 | TTS provider, voice and commercial license | FP-011 |
 | Caption alignment backend | FP-013 |
-| SQLite driver and migration mechanism | FP-016 |
+| PostgreSQL driver/ORM and migration mechanism | FP-016 |
+| Container base image and Chromium dependencies | FP-046 |
 | Asset retention and cache cleanup policy | FP-020 |
 | Supported OS and hardware baseline | FP-033 / FP-035 |
 
 ## Scope guardrails
 
-- Keep the initial workflow local, single-user and template-driven.
+- Keep the initial workflow local, single-user and template-driven. Docker Compose and PostgreSQL are the local infrastructure baseline; avoid Redis or other databases without a demonstrated need.
 - No arbitrary model-generated executable code, mandatory cloud AI API, authentication system, billing, Kubernetes or distributed job broker for the MVP.
 - Prefer vertical working slices and real output validation over prematurely building infrastructure.
 - Keep the README as the architectural overview and this file as the authoritative implementation tracker.
