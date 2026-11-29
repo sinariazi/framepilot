@@ -258,18 +258,24 @@ export async function verifyMediaApi(
   const renderPath = ["revisions", prepared.revisionId, "jobs"];
   const historyPath = ["projects", prepared.projectId, "render-history"];
   async function renderSubmit(expectedManifestId: string, status: number) {
-    const response = await handle(new Request(
-      "http://127.0.0.1:3000/api/v1/" + renderPath.join("/"),
-      { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ kind: "render", expectedManifestId }) },
-    ), renderPath);
+    const response = await handle(
+      new Request("http://127.0.0.1:3000/api/v1/" + renderPath.join("/"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ kind: "render", expectedManifestId }),
+      }),
+      renderPath,
+    );
     assert.equal(response.status, status);
     return response.json();
   }
   async function history(query = "") {
-    const response = await handle(new Request(
-      "http://127.0.0.1:3000/api/v1/" + historyPath.join("/") + query,
-    ), historyPath);
+    const response = await handle(
+      new Request(
+        "http://127.0.0.1:3000/api/v1/" + historyPath.join("/") + query,
+      ),
+      historyPath,
+    );
     assert.equal(response.status, 200);
     return RenderHistoryResponseSchema.parse(await response.json());
   }
@@ -277,16 +283,33 @@ export async function verifyMediaApi(
   const first = await renderSubmit(edited.manifest.id, 202);
   await renderSubmit(edited.manifest.id, 409);
   const firstCancel = ["jobs", first.jobId, "cancel"];
-  assert.equal((await handle(new Request(
-    "http://127.0.0.1:3000/api/v1/" + firstCancel.join("/"),
-    { method: "POST", headers: { "content-type": "application/json" }, body: "{}" },
-  ), firstCancel)).status, 200);
+  assert.equal(
+    (
+      await handle(
+        new Request("http://127.0.0.1:3000/api/v1/" + firstCancel.join("/"), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: "{}",
+        }),
+        firstCancel,
+      )
+    ).status,
+    200,
+  );
   const second = await renderSubmit(edited.manifest.id, 202);
-  const claimed = await service.queue.claim({ workerId: "history-smoke", kinds: ["render"], projectId: prepared.projectId, workflowOnly: true });
+  const claimed = await service.queue.claim({
+    workerId: "history-smoke",
+    kinds: ["render"],
+    projectId: prepared.projectId,
+    workflowOnly: true,
+  });
   assert.ok(claimed);
   assert.equal(claimed.id, second.jobId);
   const publishedId = randomUUID();
-  await service.queue.complete(leaseFor(claimed), service.renderCompletion(claimed, edited.manifest, publishedId));
+  await service.queue.complete(
+    leaseFor(claimed),
+    service.renderCompletion(claimed, edited.manifest, publishedId),
+  );
   const page1 = await history("?limit=1");
   assert.equal(page1.entries[0]?.job.id, second.jobId);
   assert.equal(page1.entries[0]?.exportId, publishedId);
@@ -298,10 +321,19 @@ export async function verifyMediaApi(
   assert.equal(page2.entries[0]?.job.status, "cancelled");
   assert.equal(page2.entries[0]?.exportId, null);
   assert.equal(page2.nextCursor, null);
-  const other = await service.create("History isolation", approved.revision.brief, theme);
-  assert.deepEqual(RenderHistoryResponseSchema.parse(await (await call(
-    ["projects", other.projectId, "render-history"], 200
-  )).json()).entries, []);
+  const other = await service.create(
+    "History isolation",
+    approved.revision.brief,
+    theme,
+  );
+  assert.deepEqual(
+    RenderHistoryResponseSchema.parse(
+      await (
+        await call(["projects", other.projectId, "render-history"], 200)
+      ).json(),
+    ).entries,
+    [],
+  );
   await call(["projects", "missing-project", "render-history"], 404);
   const frozen = await service.lifecycle.freeze(manifest);
   const job = await repo.jobs.create({

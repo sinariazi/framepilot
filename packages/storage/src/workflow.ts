@@ -320,12 +320,14 @@ export class WorkflowService {
     const project = IdSchema.parse(projectId);
     boundedInt(limit, 1, 100, "history limit");
     const cursor = after === undefined ? null : IdSchema.parse(after);
-    const rows = await this.pool.query<QueueJobRow & {
-      revision_number: number;
-      export_id: string | null;
-      metadata: unknown;
-      manifest_sha256: string | null;
-    }>(
+    const rows = await this.pool.query<
+      QueueJobRow & {
+        revision_number: number;
+        export_id: string | null;
+        metadata: unknown;
+        manifest_sha256: string | null;
+      }
+    >(
       `SELECT j.*,r.revision_number,e.id AS export_id,a.metadata,e.manifest_sha256
        FROM jobs j JOIN workflow_jobs w ON w.job_id=j.id AND w.revision_id=j.revision_id
        JOIN revisions r ON r.id=j.revision_id AND r.project_id=j.project_id
