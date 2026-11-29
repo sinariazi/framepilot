@@ -467,7 +467,12 @@ export function MediaPanel({
         </p>
       )}
       {shown && !manifestError && !state.render && !state.exportId && (
-        <MediaRegeneration manifest={shown} onRefresh={async () => { await act("refresh"); }} />
+        <MediaRegeneration
+          manifest={shown}
+          onRefresh={async () => {
+            await act("refresh");
+          }}
+        />
       )}
       {shown && !manifestError && (
         <PreparedMedia

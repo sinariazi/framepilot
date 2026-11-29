@@ -279,7 +279,9 @@ export function createLocalApi(
       const allowed =
         list ||
         (revisionActionRoute &&
-          (action === "scene-proposals" || action === "voice-preview" || action === "media-regeneration"))
+          (action === "scene-proposals" ||
+            action === "voice-preview" ||
+            action === "media-regeneration"))
           ? ["GET", "POST"]
           : revision
             ? ["GET", "PATCH"]
@@ -596,13 +598,28 @@ export function createLocalApi(
           if (request.method === "GET") {
             const job = await service.latestMediaRegeneration(resourceId);
             if (!job) return json(null);
-            if (job.input.kind !== "regenerate-media") throw Error("Regeneration identity mismatch.");
-            const {expectedManifestId, sceneId, mode} = job.input;
-            return json(MediaRegenerationResponseSchema.parse({job: jobDetail(job), request: {expectedManifestId, sceneId, mode}}));
+            if (job.input.kind !== "regenerate-media")
+              throw Error("Regeneration identity mismatch.");
+            const { expectedManifestId, sceneId, mode } = job.input;
+            return json(
+              MediaRegenerationResponseSchema.parse({
+                job: jobDetail(job),
+                request: { expectedManifestId, sceneId, mode },
+              }),
+            );
           }
-          const parsed = RegenerateMediaRequestSchema.safeParse(await readJson(request));
+          const parsed = RegenerateMediaRequestSchema.safeParse(
+            await readJson(request),
+          );
           if (!parsed.success) throw invalid();
-          return json(SubmitJobResponseSchema.parse(await revisionAction(() => service.submitMediaRegeneration(resourceId, parsed.data))), 202);
+          return json(
+            SubmitJobResponseSchema.parse(
+              await revisionAction(() =>
+                service.submitMediaRegeneration(resourceId, parsed.data),
+              ),
+            ),
+            202,
+          );
         }
         if (action === "captions") {
           const parsed = CaptionEditRequestSchema.safeParse(

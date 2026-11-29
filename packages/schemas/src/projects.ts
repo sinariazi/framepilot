@@ -65,7 +65,9 @@ export const RegenerateMediaRequestSchema = z.strictObject({
   sceneId: IdSchema,
   mode: z.enum(["captions", "narration"]),
 });
-export type RegenerateMediaRequest = z.infer<typeof RegenerateMediaRequestSchema>;
+export type RegenerateMediaRequest = z.infer<
+  typeof RegenerateMediaRequestSchema
+>;
 export const JobInputSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...job,

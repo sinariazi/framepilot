@@ -198,25 +198,61 @@ export async function verifyMediaApi(
     (await service.get(prepared.revisionId)).manifestId,
     edited.manifest.id,
   );
-  const regenerationPath = ["revisions", prepared.revisionId, "media-regeneration"];
-  const regenerationInput = {expectedManifestId: edited.manifest.id, sceneId: request.sceneId, mode: "captions"};
+  const regenerationPath = [
+    "revisions",
+    prepared.revisionId,
+    "media-regeneration",
+  ];
+  const regenerationInput = {
+    expectedManifestId: edited.manifest.id,
+    sceneId: request.sceneId,
+    mode: "captions",
+  };
   async function regenerationCall(status: number, body?: unknown) {
-    const response = await handle(new Request("http://127.0.0.1:3000/api/v1/" + regenerationPath.join("/"), body === undefined ? {} : {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(body)}), regenerationPath);
+    const response = await handle(
+      new Request(
+        "http://127.0.0.1:3000/api/v1/" + regenerationPath.join("/"),
+        body === undefined
+          ? {}
+          : {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(body),
+            },
+      ),
+      regenerationPath,
+    );
     assert.equal(response.status, status);
     return response.json();
   }
   assert.equal(await regenerationCall(200), null);
-  await regenerationCall(400, {...regenerationInput, mode: "invalid"});
-  await regenerationCall(409, {...regenerationInput, expectedManifestId: prepared.id});
+  await regenerationCall(400, { ...regenerationInput, mode: "invalid" });
+  await regenerationCall(409, {
+    ...regenerationInput,
+    expectedManifestId: prepared.id,
+  });
   const regeneration = await regenerationCall(202, regenerationInput);
   await regenerationCall(409, regenerationInput);
-  await editCaption({...request, expectedManifestId: edited.manifest.id}, 409);
+  await editCaption(
+    { ...request, expectedManifestId: edited.manifest.id },
+    409,
+  );
   assert.equal((await regenerationCall(200)).job.id, regeneration.jobId);
   const cancelPath = ["jobs", regeneration.jobId, "cancel"];
-  const cancelled = await handle(new Request("http://127.0.0.1:3000/api/v1/" + cancelPath.join("/"), {method: "POST", headers: {"content-type": "application/json"}, body: "{}"}), cancelPath);
+  const cancelled = await handle(
+    new Request("http://127.0.0.1:3000/api/v1/" + cancelPath.join("/"), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    }),
+    cancelPath,
+  );
   assert.equal(cancelled.status, 200);
   assert.equal((await regenerationCall(200)).job.status, "cancelled");
-  assert.equal((await service.get(prepared.revisionId)).manifestId, edited.manifest.id);
+  assert.equal(
+    (await service.get(prepared.revisionId)).manifestId,
+    edited.manifest.id,
+  );
   const frozen = await service.lifecycle.freeze(manifest);
   const job = await repo.jobs.create({
     schemaVersion: 1,

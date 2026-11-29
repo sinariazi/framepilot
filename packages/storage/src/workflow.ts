@@ -444,9 +444,16 @@ export class WorkflowService {
       return { jobId, revisionId, kind };
     });
   }
-  private async requireNoMediaRegeneration(client: PoolClient, revisionId: string) {
-    const active = await client.query("SELECT 1 FROM jobs WHERE revision_id=$1 AND kind='regenerate-media' AND status IN ('queued','running')", [revisionId]);
-    if (active.rowCount) throw new WorkflowError("Media regeneration is already active.");
+  private async requireNoMediaRegeneration(
+    client: PoolClient,
+    revisionId: string,
+  ) {
+    const active = await client.query(
+      "SELECT 1 FROM jobs WHERE revision_id=$1 AND kind='regenerate-media' AND status IN ('queued','running')",
+      [revisionId],
+    );
+    if (active.rowCount)
+      throw new WorkflowError("Media regeneration is already active.");
   }
   async latestMediaRegeneration(revisionId: string) {
     const result = await this.pool.query<{ id: string }>(
@@ -455,29 +462,67 @@ export class WorkflowService {
     );
     return result.rows[0] ? this.queue.get(result.rows[0].id) : undefined;
   }
-  async submitMediaRegeneration(revisionId: string, input: RegenerateMediaRequest) {
+  async submitMediaRegeneration(
+    revisionId: string,
+    input: RegenerateMediaRequest,
+  ) {
     const request = RegenerateMediaRequestSchema.parse(input);
     return transaction(this.pool, async (client) => {
       const run = await locked(client, revisionId);
       await this.requireNoMediaRegeneration(client, revisionId);
       const repo = repositories(client);
-      if (run.manifest_id !== request.expectedManifestId || !run.media_job_id || run.render_job_id || run.export_id)
-        throw new WorkflowError("Regeneration requires current unrendered media.");
+      if (
+        run.manifest_id !== request.expectedManifestId ||
+        !run.media_job_id ||
+        run.render_job_id ||
+        run.export_id
+      )
+        throw new WorkflowError(
+          "Regeneration requires current unrendered media.",
+        );
       const media = required(await repo.jobs.get(run.media_job_id));
       if (media.status !== "completed" || media.input.kind !== "prepare-media")
-        throw new WorkflowError("Regeneration requires current unrendered media.");
-      const row = required((await client.query<{manifest: unknown; sha256: string}>("SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1", [request.expectedManifestId])).rows[0]);
+        throw new WorkflowError(
+          "Regeneration requires current unrendered media.",
+        );
+      const row = required(
+        (
+          await client.query<{ manifest: unknown; sha256: string }>(
+            "SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1",
+            [request.expectedManifestId],
+          )
+        ).rows[0],
+      );
       const frozen = VideoManifestSchema.parse(row.manifest);
-      if (manifestHash(frozen) !== row.sha256 || frozen.revisionId !== revisionId || frozen.projectId !== run.project_id || !frozen.scenes.some((entry) => entry.scene.id === request.sceneId && entry.audioAssetId))
-        throw new WorkflowError("Selected scene is not in the saved storyboard.");
+      if (
+        manifestHash(frozen) !== row.sha256 ||
+        frozen.revisionId !== revisionId ||
+        frozen.projectId !== run.project_id ||
+        !frozen.scenes.some(
+          (entry) => entry.scene.id === request.sceneId && entry.audioAssetId,
+        )
+      )
+        throw new WorkflowError(
+          "Selected scene is not in the saved storyboard.",
+        );
       const jobId = randomUUID();
       const jobInput = JobInputSchema.parse({
-        schemaVersion: 1, projectId: run.project_id, revisionId,
-        kind: "regenerate-media", ...request,
-        narrationSettings: media.input.narrationSettings ?? DEFAULT_NARRATION_SETTINGS,
+        schemaVersion: 1,
+        projectId: run.project_id,
+        revisionId,
+        kind: "regenerate-media",
+        ...request,
+        narrationSettings:
+          media.input.narrationSettings ?? DEFAULT_NARRATION_SETTINGS,
       });
-      await client.query("INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed,max_attempts) VALUES ($1,$2,$3,'regenerate-media',$4,true,1)", [jobId, run.project_id, revisionId, JSON.stringify(jobInput)]);
-      await client.query("INSERT INTO workflow_jobs(job_id,revision_id) VALUES ($1,$2)", [jobId, revisionId]);
+      await client.query(
+        "INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed,max_attempts) VALUES ($1,$2,$3,'regenerate-media',$4,true,1)",
+        [jobId, run.project_id, revisionId, JSON.stringify(jobInput)],
+      );
+      await client.query(
+        "INSERT INTO workflow_jobs(job_id,revision_id) VALUES ($1,$2)",
+        [jobId, revisionId],
+      );
       return { jobId, revisionId, kind: "regenerate-media" as const };
     });
   }
@@ -488,47 +533,117 @@ export class WorkflowService {
     if (!linked || !isDeepStrictEqual(linked.input, job.input))
       throw new WorkflowError("Unlinked regeneration job.");
     const state = await this.get(job.input.revisionId);
-    if (state.manifestId !== job.input.expectedManifestId || state.render || state.exportId)
-      throw new WorkflowError("Regeneration requires current unrendered media.");
-    const frozen = required(await this.lifecycle.getFrozen(job.input.expectedManifestId));
-    if (frozen.manifest.projectId !== job.input.projectId || frozen.manifest.revisionId !== job.input.revisionId)
+    if (
+      state.manifestId !== job.input.expectedManifestId ||
+      state.render ||
+      state.exportId
+    )
+      throw new WorkflowError(
+        "Regeneration requires current unrendered media.",
+      );
+    const frozen = required(
+      await this.lifecycle.getFrozen(job.input.expectedManifestId),
+    );
+    if (
+      frozen.manifest.projectId !== job.input.projectId ||
+      frozen.manifest.revisionId !== job.input.revisionId
+    )
       throw new WorkflowError("Regeneration snapshot mismatch.");
     return { source: frozen.manifest, revision: state.revision };
   }
-  mediaRegenerationCompletion(job: QueueJob, input: VideoManifest): QueueCompletion {
+  mediaRegenerationCompletion(
+    job: QueueJob,
+    input: VideoManifest,
+  ): QueueCompletion {
     const manifest = VideoManifestSchema.parse(input);
     return async (client, completed) => {
-      if (job.input.kind !== "regenerate-media" || completed.id !== job.id || !isDeepStrictEqual(completed.input, job.input))
+      if (
+        job.input.kind !== "regenerate-media" ||
+        completed.id !== job.id ||
+        !isDeepStrictEqual(completed.input, job.input)
+      )
         throw new WorkflowError("Publication job mismatch.");
       const run = await locked(client, job.input.revisionId);
-      if (run.manifest_id !== job.input.expectedManifestId || run.render_job_id || run.export_id || manifest.id === run.manifest_id)
-        throw new WorkflowError("Regeneration requires current unrendered media.");
-      const row = required((await client.query<{manifest: unknown; sha256: string}>("SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1", [run.manifest_id])).rows[0]);
+      if (
+        run.manifest_id !== job.input.expectedManifestId ||
+        run.render_job_id ||
+        run.export_id ||
+        manifest.id === run.manifest_id
+      )
+        throw new WorkflowError(
+          "Regeneration requires current unrendered media.",
+        );
+      const row = required(
+        (
+          await client.query<{ manifest: unknown; sha256: string }>(
+            "SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1",
+            [run.manifest_id],
+          )
+        ).rows[0],
+      );
       const source = VideoManifestSchema.parse(row.manifest);
-      if (manifestHash(source) !== row.sha256) throw Error("Frozen manifest checksum mismatch.");
+      if (manifestHash(source) !== row.sha256)
+        throw Error("Frozen manifest checksum mismatch.");
       const selected = job.input.sceneId;
-      if (!source.scenes.some((entry) => entry.scene.id === selected) ||
-          !isDeepStrictEqual({...source, id: manifest.id, scenes: [], assets: [], durationInFrames: manifest.durationInFrames}, {...manifest, scenes: [], assets: []}))
+      if (
+        !source.scenes.some((entry) => entry.scene.id === selected) ||
+        !isDeepStrictEqual(
+          {
+            ...source,
+            id: manifest.id,
+            scenes: [],
+            assets: [],
+            durationInFrames: manifest.durationInFrames,
+          },
+          { ...manifest, scenes: [], assets: [] },
+        )
+      )
         throw new WorkflowError("Regeneration snapshot mismatch.");
       for (const [i, old] of source.scenes.entries()) {
         const next = required(manifest.scenes[i]);
-        if (old.scene.id !== selected && !isDeepStrictEqual({...old, startFrame: next.startFrame}, next))
+        if (
+          old.scene.id !== selected &&
+          !isDeepStrictEqual({ ...old, startFrame: next.startFrame }, next)
+        )
           throw new WorkflowError("Unaffected scene changed.");
-        if (job.input.mode === "captions" && !isDeepStrictEqual({...old, captions: next.captions}, next))
-          throw new WorkflowError("Caption regeneration changed audio or timing.");
+        if (
+          job.input.mode === "captions" &&
+          !isDeepStrictEqual({ ...old, captions: next.captions }, next)
+        )
+          throw new WorkflowError(
+            "Caption regeneration changed audio or timing.",
+          );
       }
-      if (job.input.mode === "captions" && !isDeepStrictEqual(source.assets, manifest.assets))
+      if (
+        job.input.mode === "captions" &&
+        !isDeepStrictEqual(source.assets, manifest.assets)
+      )
         throw new WorkflowError("Caption regeneration changed assets.");
       const repo = repositories(client);
-      matchApprovedManifest(manifest, required(await repo.revisions.get(run.revision_id)));
+      matchApprovedManifest(
+        manifest,
+        required(await repo.revisions.get(run.revision_id)),
+      );
       for (const asset of manifest.assets) {
         const existing = await repo.assets.get(asset.id);
         if (existing && !isDeepStrictEqual(existing, asset))
           throw new WorkflowError("Asset metadata conflict.");
         if (!existing) await repo.assets.create(asset);
       }
-      await client.query("INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5)", [manifest.id, run.project_id, run.revision_id, JSON.stringify(manifest), manifestHash(manifest)]);
-      await client.query("UPDATE workflow_runs SET manifest_id=$2,updated_at=now() WHERE revision_id=$1", [run.revision_id, manifest.id]);
+      await client.query(
+        "INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5)",
+        [
+          manifest.id,
+          run.project_id,
+          run.revision_id,
+          JSON.stringify(manifest),
+          manifestHash(manifest),
+        ],
+      );
+      await client.query(
+        "UPDATE workflow_runs SET manifest_id=$2,updated_at=now() WHERE revision_id=$1",
+        [run.revision_id, manifest.id],
+      );
     };
   }
   async editCaptions(revisionId: string, input: CaptionEditRequest) {
