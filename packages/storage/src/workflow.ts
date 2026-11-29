@@ -327,6 +327,7 @@ export class WorkflowService {
     kind: JobKind,
     maxAttempts = 3,
     narrationSettings?: NarrationSettings,
+    expectedManifestId?: string,
   ) {
     if (
       kind === "regenerate-scene" ||
@@ -416,6 +417,8 @@ export class WorkflowService {
             throw new WorkflowError(
               "Render requires completed media and frozen manifest.",
             );
+          if (expectedManifestId !== undefined && run.manifest_id !== expectedManifestId)
+            throw new WorkflowError("Render snapshot changed.");
           input = { ...base, kind, manifestId: run.manifest_id };
         }
       }

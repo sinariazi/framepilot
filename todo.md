@@ -93,11 +93,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 - Initial implementation: browser-only Remotion Player reuses MasterComposition with same-origin verified narration asset routes; native controls, seeking, frame display and scene navigation. Studio dependency @remotion/player pinned to the renderer version 4.0.547. Lockfile committed and workspace formatting/lint/typecheck/build/API verification passed at b660e5a (290 tests/37 files). Duplicate sibling React keys corrected at 61a986b and integrated at b660e5a. User confirmed all nine browser acceptance checks: opens without console errors, animations, audible narration, subtitle synchronization, correct scene order, play/pause, seeking, scene navigation and fullscreen. Representative preview/export frame comparison remains pending; FP-027 not yet closed. FP-026 remains open.
 
 
-#### [ ] FP-029 — Build export and render history UI
-- Depends on: FP-021, FP-027, FP-028.
-- Allow export of an approved frozen revision, progress monitoring, cancellation, retry, output playback/download and caption sidecars.
-- Display output size, duration, resolution, job status and actionable errors.
-- Acceptance: export both 1080p formats through the UI and verify playable files; restarting the studio preserves render history.
 
 #### [ ] FP-046 — Containerize studio and render worker
 - Depends on: FP-022, FP-023, FP-029, FP-045.
@@ -202,6 +197,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-029 — Build export and render history UI
+- Depends on: FP-021, FP-027, FP-028.
+- Allow export of an approved frozen revision, progress monitoring, cancellation, retry, output playback/download and caption sidecars.
+- Display output size, duration, resolution, job status and actionable errors.
+- Acceptance: export both 1080p formats through the UI and verify playable files; restarting the studio preserves render history.
+- Started: 2026-11-29.
+- Branch: main.
+- Current progress: Slice 1 connects existing render workflow to Studio: immutable snapshot guard on submission, status polling/reconciliation, cancellation/retry, verified export metadata, native MP4 playback and MP4/SRT/VTT download links. Existing approved format and embedded captions are retained; no new export options or backend render engine. 
+- Remaining verification: workspace/API regression, real UI renders in both formats, playback/download, restart recovery, render history listing and preview/export frame comparison. FP-027/028 remain open.
 
 #### [ ] FP-028 — Support landscape and portrait layouts
 - Depends on: FP-007, FP-027.

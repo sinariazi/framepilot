@@ -72,7 +72,10 @@ export const SubmitJobRequestSchema = z.discriminatedUnion("kind", [
     kind: z.literal("prepare-media"),
     narrationSettings: NarrationSettingsSchema.optional(),
   }),
-  z.strictObject({ kind: z.literal("render") }),
+  z.strictObject({
+    kind: z.literal("render"),
+    expectedManifestId: IdSchema.optional(),
+  }),
 ]);
 export const SubmitJobResponseSchema = z.strictObject({
   jobId: IdSchema,

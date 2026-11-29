@@ -1,5 +1,8 @@
 import {
   ApiErrorSchema,
+  ExportDetailResponseSchema,
+  ExportFileNameSchema,
+  type ExportFileName,
   SubmitJobRequestSchema,
   type NarrationSettings,
   FrozenManifestResponseSchema,
@@ -229,3 +232,18 @@ export const getFrozenManifest = (revisionId: string, signal?: AbortSignal) =>
   );
 export const assetContentUrl = (assetId: string) =>
   "/api/v1/assets/" + encodeURIComponent(IdSchema.parse(assetId)) + "/content";
+
+export const submitRender = (revisionId: string, expectedManifestId: string) =>
+  apiRequest(
+    "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/jobs",
+    SubmitJobResponseSchema,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(SubmitJobRequestSchema.parse({ kind: "render", expectedManifestId })),
+    },
+  );
+export const getExport = (id: string, signal?: AbortSignal) =>
+  apiRequest("exports/" + encodeURIComponent(IdSchema.parse(id)), ExportDetailResponseSchema, { signal });
+export const exportFileUrl = (id: string, name: ExportFileName) =>
+  "/api/v1/exports/" + encodeURIComponent(IdSchema.parse(id)) + "/files/" + ExportFileNameSchema.parse(name);

@@ -85,6 +85,7 @@ const lifecycleConflicts = new Set([
   "Generation requires an empty draft.",
   "Stage requires generated and approved storyboard.",
   "Render requires completed media and frozen manifest.",
+  "Render snapshot changed.",
   "Only active jobs can be cancelled.",
   "Scene proposal is already active.",
   "Voice preview is already active.",
@@ -587,6 +588,9 @@ export function createLocalApi(
                   3,
                   parsed.data.kind === "prepare-media"
                     ? parsed.data.narrationSettings
+                    : undefined,
+                  parsed.data.kind === "render"
+                    ? parsed.data.expectedManifestId
                     : undefined,
                 ),
               ),

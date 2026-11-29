@@ -5,6 +5,7 @@ import { MediaReadiness } from "./media-readiness";
 import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
 import { MediaRegeneration } from "./media-regeneration";
+import { ExportPanel } from "./export-panel";
 import {
   DEFAULT_NARRATION_SETTINGS,
   NarrationSettingsSchema,
@@ -482,6 +483,9 @@ export function MediaPanel({
       )}
       {shown && !manifestError && (
         <VideoPreview key={"preview-" + shown.id} manifest={shown} />
+      )}
+      {shown && !manifestError && (
+        <ExportPanel key={"export-" + shown.id} state={state} manifest={shown} onUpdate={onUpdate} />
       )}
       {shown && !manifestError && !state.render && !state.exportId && (
         <MediaRegeneration
