@@ -33,5 +33,9 @@ EXPOSE 3000
 CMD ["pnpm","--filter","@framepilot/studio","exec","next","start","--hostname","0.0.0.0"]
 
 FROM runtime AS worker
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends chromium fonts-liberation fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+ENV REMOTION_BROWSER_EXECUTABLE=/usr/bin/chromium
+USER node
 CMD ["node","--import","tsx","src/index.ts"]
 WORKDIR /app/apps/worker

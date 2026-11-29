@@ -42,3 +42,22 @@ docker compose --profile worker run --rm --no-deps worker whisper-cli --help
 ```
 
 Do not start the worker service yet: Chromium integration is still pending. These checks establish prerequisites, not speech/alignment success. A real synthesis/alignment smoke will follow. Python transitive dependencies and upstream Whisper tag are not independently hash-locked; initial image build needs internet.
+
+## Slice 3 — Chromium and real media smoke
+
+The worker image includes Debian Chromium and Liberation/DejaVu fonts. The optional REMOTION_BROWSER_EXECUTABLE environment variable passes the trusted executable path to the narrated Remotion CLI. Native rendering keeps the existing default. The Chromium package version follows the Debian repository and is not independently pinned. Actual ARM64 rendering compatibility remains to be tested.
+
+```bash
+docker compose --profile worker build worker
+docker compose --profile worker run --rm --no-deps worker chromium --version
+docker compose --profile worker run --rm --no-deps worker node --import tsx src/container-media-smoke.ts
+```
+
+The smoke runs real Kokoro synthesis and Whisper alignment in a temporary directory, verifies PCM and caption timing and prints measurements. No production database or persistent asset changes are made by this smoke. Once it passes, stop any native worker and start the Docker worker for a real workflow test. Do not operate two workers against the same production database during the deployment transition.
+
+```bash
+docker compose --profile worker up -d worker
+docker compose --profile worker logs --tail=80 worker
+```
+
+Actual MP4 export, browser access to shared assets and restart recovery must still be verified. No privileged container or extra host permissions are configured.

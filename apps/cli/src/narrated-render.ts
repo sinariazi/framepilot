@@ -301,6 +301,9 @@ export async function renderNarrated(
         "--pixel-format=yuv420p",
         "--concurrency=" + config.renderConcurrency,
         "--disallow-parallel-encoding",
+        ...(process.env.REMOTION_BROWSER_EXECUTABLE
+          ? ["--browser-executable=" + process.env.REMOTION_BROWSER_EXECUTABLE]
+          : []),
       ],
       { cwd: root, stdio: "inherit", timeout: 900000, killSignal: "SIGKILL" },
     );
