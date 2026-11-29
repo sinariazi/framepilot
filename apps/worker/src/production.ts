@@ -91,7 +91,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           const modelDir = resolve(root, "models", "kokoro");
           const speech = await synthesizeScene(
             new KokoroSpeechProvider({
-              pythonPath: resolve(modelDir, ".venv", "bin", "python"),
+              pythonPath: process.env.KOKORO_PYTHON_PATH ?? resolve(modelDir, ".venv", "bin", "python"),
               scriptPath: resolve(
                 root,
                 "packages",
@@ -160,7 +160,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
       const root = findWorkspaceRoot();
       const modelDir = resolve(root, "models", "kokoro");
       const provider = new KokoroSpeechProvider({
-        pythonPath: resolve(modelDir, ".venv", "bin", "python"),
+        pythonPath: process.env.KOKORO_PYTHON_PATH ?? resolve(modelDir, ".venv", "bin", "python"),
         scriptPath: resolve(
           root,
           "packages",
@@ -297,7 +297,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           modelDir = resolve(root, "models", "kokoro");
         const store = await LocalAssetStore.create(config.dataDir);
         const speechProvider = new KokoroSpeechProvider({
-          pythonPath: resolve(modelDir, ".venv", "bin", "python"),
+          pythonPath: process.env.KOKORO_PYTHON_PATH ?? resolve(modelDir, ".venv", "bin", "python"),
           scriptPath: resolve(
             root,
             "packages",

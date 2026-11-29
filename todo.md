@@ -201,7 +201,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Started: 2026-11-29.
 - Branch: main.
 - Current progress: opt-in app profile for container Studio, separate worker build profile, multi-stage Dockerfile, pinned Node/pnpm, non-root runtime, loopback port, existing database and shared data bind mount, explicit migration and deployment instructions. Worker image is a foundation only; do not start before Linux media runtime implementation.
-- Remaining verification: actual image builds and Studio startup, database migration, existing data visibility, Linux Kokoro/Whisper/Chromium integration, real container rendering and restart recovery. FP-029 dependency acceptance remains open; preparatory slice proceeds at maintainer direction.
+- Slice 1 verified at 0566358: Studio image built in 124.9s, migration applied none, container started, 8/10 diagnostics OK (DB, native Ollama/model, FFmpeg/FFprobe, writable storage; Kokoro/Whisper expected unavailable). Existing project playback/browser evidence pending.
+- Slice 2: Linux Python virtual environment, Kokoro 0.6.1, espeak-ng, CPU whisper.cpp v1.9.6 source build, individual read-only model mounts, configurable Python path and readiness regression. Build and real media verification pending. Do not start container worker until Chromium integration.
+- Remaining verification: existing data visibility, Linux media/Chromium integration, real container rendering and restart recovery. FP-029 dependency acceptance remains open; preparatory slice proceeds at maintainer direction.
 
 #### [ ] FP-029 — Build export and render history UI
 - Depends on: FP-021, FP-027, FP-028.

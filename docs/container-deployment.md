@@ -23,3 +23,22 @@ Ollama remains native on macOS. Docker Desktop uses host.docker.internal; if mod
 Stop the container Studio with `docker compose stop studio`; then resume native development with `pnpm dev`. Never use `docker compose down -v` on the existing project database.
 
 Status: initial images and profile configuration authored; actual build, permissions, connectivity and restart acceptance pending. Node and pnpm versions pinned; Debian packages are not digest-pinned. The worker's Linux media runtimes and actual render acceptance remain outstanding.
+
+## Slice 2 — Linux media prerequisites
+
+Both images now include a Linux Python virtual environment at /opt/kokoro, the existing pinned kokoro-onnx wrapper, espeak-ng and CPU-only whisper.cpp v1.9.6 built from source. The existing three model files are mounted read-only individually; the macOS virtual environment is never mounted. KOKORO_PYTHON_PATH overrides the default native Python executable for worker and readiness checks. Native defaults remain unchanged. Debian bookworm supplies Python 3.11, distinct from the native Python 3.12 setup; compatibility must be demonstrated by the image build and actual synthesis.
+
+Before building, confirm all three model paths are regular nonempty files. Missing bind source paths can otherwise become directories.
+
+```bash
+test -s models/kokoro/kokoro-v1.0.onnx && test -f models/kokoro/kokoro-v1.0.onnx
+test -s models/kokoro/voices-v1.0.bin && test -f models/kokoro/voices-v1.0.bin
+test -s models/whisper/ggml-base.en.bin && test -f models/whisper/ggml-base.en.bin
+docker compose --profile app --profile worker build studio worker
+docker compose --profile app up -d studio
+curl -s http://127.0.0.1:3000/api/health
+docker compose --profile worker run --rm --no-deps worker /opt/kokoro/bin/python -c 'import kokoro_onnx; print("Kokoro import OK")'
+docker compose --profile worker run --rm --no-deps worker whisper-cli --help
+```
+
+Do not start the worker service yet: Chromium integration is still pending. These checks establish prerequisites, not speech/alignment success. A real synthesis/alignment smoke will follow. Python transitive dependencies and upstream Whisper tag are not independently hash-locked; initial image build needs internet.

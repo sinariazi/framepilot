@@ -37,6 +37,11 @@ describe("media prerequisite checks", () => {
       expect(
         (await mediaReadiness(root, env)).map((check) => check.status),
       ).toEqual(["ok", "ok"]);
+      const linuxPython = join(root, "linux-python");
+      await writeFile(linuxPython, "fixture", { mode: 0o700 });
+      await rm(join(root, "models/kokoro/.venv/bin/python"));
+      expect((await mediaReadiness(root, env))[0]?.status).toBe("unavailable");
+      expect((await mediaReadiness(root, { ...env, KOKORO_PYTHON_PATH: linuxPython }))[0]?.status).toBe("ok");
       await writeFile(join(root, "models/kokoro/voices-v1.0.bin"), "");
       expect((await mediaReadiness(root, env))[0]?.status).toBe("unavailable");
     } finally {
