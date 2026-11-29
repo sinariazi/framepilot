@@ -417,7 +417,10 @@ export class WorkflowService {
             throw new WorkflowError(
               "Render requires completed media and frozen manifest.",
             );
-          if (expectedManifestId !== undefined && run.manifest_id !== expectedManifestId)
+          if (
+            expectedManifestId !== undefined &&
+            run.manifest_id !== expectedManifestId
+          )
             throw new WorkflowError("Render snapshot changed.");
           input = { ...base, kind, manifestId: run.manifest_id };
         }

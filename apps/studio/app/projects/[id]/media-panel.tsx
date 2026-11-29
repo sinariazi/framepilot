@@ -485,7 +485,12 @@ export function MediaPanel({
         <VideoPreview key={"preview-" + shown.id} manifest={shown} />
       )}
       {shown && !manifestError && (
-        <ExportPanel key={"export-" + shown.id} state={state} manifest={shown} onUpdate={onUpdate} />
+        <ExportPanel
+          key={"export-" + shown.id}
+          state={state}
+          manifest={shown}
+          onUpdate={onUpdate}
+        />
       )}
       {shown && !manifestError && !state.render && !state.exportId && (
         <MediaRegeneration
