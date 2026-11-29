@@ -90,7 +90,7 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 - Depends on: FP-026, FP-014.
 - Use the same manifest, assets and scene registry as the renderer. Add play/pause, seeking, scene navigation, current-frame display and appropriate aspect-ratio sizing.
 - Acceptance: preview shows the approved scene order, audio and caption timing; representative frames match exported frames within reasonable renderer tolerances.
-- Initial implementation: browser-only Remotion Player reuses MasterComposition with same-origin verified narration asset routes; native controls, seeking, frame display and scene navigation. Studio dependency @remotion/player pinned to the renderer version 4.0.547. Lockfile generation, compilation and real playback/export comparison pending locally. FP-026 remains open.
+- Initial implementation: browser-only Remotion Player reuses MasterComposition with same-origin verified narration asset routes; native controls, seeking, frame display and scene navigation. Studio dependency @remotion/player pinned to the renderer version 4.0.547. Lockfile committed and workspace formatting/lint/typecheck/build/API verification passed at b660e5a (290 tests/37 files). Duplicate sibling React keys corrected at 61a986b and integrated at b660e5a. User confirmed all nine browser acceptance checks: opens without console errors, animations, audible narration, subtitle synchronization, correct scene order, play/pause, seeking, scene navigation and fullscreen. Representative preview/export frame comparison remains pending; FP-027 not yet closed. FP-026 remains open.
 
 #### [ ] FP-028 — Support landscape and portrait layouts
 - Depends on: FP-007, FP-027.
