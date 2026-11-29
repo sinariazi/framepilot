@@ -107,6 +107,12 @@ export function narrationFileName(assetId: string): string {
   return "narration/" + assetId + ".wav";
 }
 
+// Player media is always addressed by a validated ID through the same-origin Studio API.
+export function previewNarrationPath(assetId: string): string {
+  narrationFileName(assetId);
+  return "/api/v1/assets/" + encodeURIComponent(assetId) + "/content";
+}
+
 export function compositionMetadata(value: unknown, captionMode?: CaptionMode) {
   const manifest =
     captionMode === undefined

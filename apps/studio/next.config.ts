@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
     "@framepilot/runtime",
     "@framepilot/schemas",
     "@framepilot/storage",
+    "@framepilot/video",
+    "@framepilot/timeline",
   ],
   serverExternalPackages: ["pg"],
 };

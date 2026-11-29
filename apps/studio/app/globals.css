@@ -1117,3 +1117,36 @@ code {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+.video-preview {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.video-preview-stage {
+  margin-inline: auto;
+  background: #08090e;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.video-preview-time {
+  font-variant-numeric: tabular-nums;
+}
+.video-preview-timeline {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.video-preview-segment {
+  min-width: 70px;
+  border: 1px solid var(--line);
+  background: var(--surface-raised);
+  color: var(--text);
+  padding: 10px 6px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.video-preview-segment[aria-current="step"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

@@ -18,7 +18,9 @@
     "@framepilot/storage": "workspace:*",
     "next": "^16.0.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "@framepilot/video": "workspace:*",
+    "@remotion/player": "4.0.547"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",

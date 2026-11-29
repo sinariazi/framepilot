@@ -5,6 +5,7 @@ import {
   useCurrentFrame,
   Html5Audio,
   staticFile,
+  getRemotionEnvironment,
 } from "remotion";
 import type { ResolvedScene, VideoManifest } from "@framepilot/schemas";
 import { fadeOpacity } from "./animation.ts";
@@ -12,6 +13,7 @@ import {
   validateRenderManifest,
   validateNarratedManifest,
   narrationFileName,
+  previewNarrationPath,
   type MasterProps,
   type CaptionMode,
 } from "./contracts.ts";
@@ -57,7 +59,7 @@ function SceneLayer({
         />
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
-        <Html5Audio src={staticFile(narrationFileName(entry.audioAssetId))} />
+        <Html5Audio src={getRemotionEnvironment().isPlayer ? previewNarrationPath(entry.audioAssetId) : staticFile(narrationFileName(entry.audioAssetId))} />
       ) : null}
       {burn && cue ? (
         <CaptionLayer text={cue.text} format={manifest.format} />

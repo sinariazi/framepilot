@@ -55,3 +55,7 @@ Migration 011 adds a durable regenerate-media job and one-active-per-revision co
 ## Slice 4b — script, voice and subtitle UX
 
 The approved script is the canonical speech source, not the manually edited subtitle cues. Studio now labels the locked script, generated voice and subtitle editor separately, links to the existing editable-revision action, previews the selected scene script before regeneration and explains the distinct consequences in confirmation dialogs. Subtitle saves explicitly say they do not modify speech. No backend, schema or migration changes in this slice. New revision preparation does not promise to carry forward manually edited subtitles; that remains separate work. Local verification pending.
+
+## Initial FP-027 video preview
+
+Open the preview from prepared media. It is lazy-mounted in the browser and uses MasterComposition with burned-in subtitles and manifest-derived dimensions, duration and fps. In the Player environment only, narration uses the existing same-origin verified asset-content endpoint; offline rendering continues using staged static WAV files. A new manifest ID remounts the preview so stale media is not retained. Native controls and scene navigation support seeking; no export action or timeline editing yet. Install the pinned Player dependency locally and regenerate the pnpm lockfile before verification. Real playback, audio alignment and representative exported-frame comparison remain outstanding.

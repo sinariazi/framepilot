@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { MediaReadiness } from "./media-readiness";
 import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
@@ -26,6 +27,8 @@ import {
   mediaStatus,
   matchesMediaManifest,
 } from "../../../lib/media-state";
+
+const VideoPreview = dynamic(() => import("./video-preview").then((module) => module.VideoPreview), { ssr: false, loading: () => <p role="status">Loading video preview…</p> });
 
 function seconds(ms: number) {
   return (ms / 1000).toFixed(2) + " s";
@@ -474,6 +477,7 @@ export function MediaPanel({
             : "Loading prepared media…"}
         </p>
       )}
+      {shown && !manifestError && <VideoPreview key={shown.id} manifest={shown} />}
       {shown && !manifestError && !state.render && !state.exportId && (
         <MediaRegeneration
           manifest={shown}
