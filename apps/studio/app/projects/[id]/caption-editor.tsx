@@ -96,7 +96,11 @@ export function CaptionEditor({
   return (
     <fieldset className="editor-fieldset" disabled={busy || saved}>
       <legend>Edit on-screen subtitles</legend>
-      <p className="notice">These edits affect only on-screen text and timing, not the script or spoken audio. Regenerating this scene’s captions will replace these edits.</p>
+      <p className="notice">
+        These edits affect only on-screen text and timing, not the script or
+        spoken audio. Regenerating this scene’s captions will replace these
+        edits.
+      </p>
       <p className="muted small">
         Times are milliseconds relative to narration. Maximum 120 characters per
         cue. Cues must not overlap or exceed {entry.audioDurationMs} ms.

@@ -55,8 +55,10 @@ function PreparedMedia({
         <span className="chip">Frozen manifest</span>
       </div>
       <p className="muted small">
-        Audio and captions are read from the immutable prepared snapshot.
-        Edit subtitles to correct on-screen text or timing only. To change spoken words, edit the script in a new revision. Saving subtitles preserves the audio and creates a new immutable snapshot.
+        Audio and captions are read from the immutable prepared snapshot. Edit
+        subtitles to correct on-screen text or timing only. To change spoken
+        words, edit the script in a new revision. Saving subtitles preserves the
+        audio and creates a new immutable snapshot.
       </p>
       <ol className="scene-list">
         {manifest.scenes.map((entry, i) => (
@@ -74,7 +76,13 @@ function PreparedMedia({
             <div className="scene-narration">
               <p className="eyebrow">Approved narration script · locked</p>
               <p className="wrap-text">{entry.scene.narration}</p>
-              <p className="muted small">This is what the voice reads. <a href="#approved-script">Change spoken words in a new revision</a>.</p>
+              <p className="muted small">
+                This is what the voice reads.{" "}
+                <a href="#approved-script">
+                  Change spoken words in a new revision
+                </a>
+                .
+              </p>
               <p className="eyebrow">Generated voice audio</p>
               {entry.audioAssetId && (
                 <audio

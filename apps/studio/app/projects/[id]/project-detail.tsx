@@ -361,7 +361,11 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </div>
       )}
       {selected?.revision.status === "approved" && (
-        <section id="approved-script" className="panel" aria-labelledby="approved-title">
+        <section
+          id="approved-script"
+          className="panel"
+          aria-labelledby="approved-title"
+        >
           <div className="section-heading">
             <div>
               <p className="eyebrow">Approved storyboard</p>
@@ -378,7 +382,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             {selected.revision.approvedAt
               ? new Date(selected.revision.approvedAt).toLocaleString()
               : ""}
-            . The script is locked. To change spoken words, create an editable revision, edit its narration, approve it and prepare media again.
+            . The script is locked. To change spoken words, create an editable
+            revision, edit its narration, approve it and prepare media again.
           </p>
           <div className="generation-actions">
             <button
