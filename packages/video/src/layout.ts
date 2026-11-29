@@ -39,7 +39,7 @@ export function headlineFontSize(text: string, format: VideoFormat): number {
 export function subtitleLayout(format: VideoFormat) {
   const portrait = format.height > format.width;
   const bottom = Math.round(format.height * (portrait ? 0.1 : 0.035));
-  const height = Math.round(format.height * (portrait ? 0.15 : 0.15));
+  const height = Math.round(format.height * 0.15);
   const side = Math.round(format.width * 0.08);
   return { side, bottom, height, top: format.height - bottom - height };
 }
@@ -98,13 +98,44 @@ export function diagramViewport(
   };
 }
 
-export function chartViewport(format: VideoFormat) {
+export function chartViewport(format: VideoFormat, xLabel = "", yLabel = "") {
   const portrait = format.height > format.width;
   const width = portrait ? 620 : 1000;
   const height = portrait ? 850 : 510;
+  const top = Math.max(52, 32 + chartAxisLines(yLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT);
+  const bottom = Math.max(86, 54 + chartAxisLines(xLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT);
   return {
     width,
     height,
-    plot: { x: 100, y: 22, width: width - 150, height: height - 150 },
+    plot: { x: 100, y: top, width: width - 150, height: height - top - bottom },
   };
+}
+
+export const CHART_AXIS_FONT_SIZE = 20;
+export const CHART_AXIS_LINE_HEIGHT = 24;
+
+// Preserve full label text (including unbroken words) at a fixed readable size.
+export function chartAxisLines(text: string, width: number): string[] {
+  const capacity = Math.max(1, Math.floor(width / (CHART_AXIS_FONT_SIZE * 1.05)));
+  const rows: string[] = [];
+  for (const paragraph of text.trim().split(/\s+/)) {
+    let chars = Array.from(paragraph);
+    const previous = rows.at(-1);
+    if (previous && Array.from(previous).length + 1 + chars.length <= capacity) {
+      rows[rows.length - 1] = previous + " " + paragraph;
+      continue;
+    }
+    while (chars.length > capacity) {
+      rows.push(chars.slice(0, capacity).join(""));
+      chars = chars.slice(capacity);
+    }
+    if (chars.length) rows.push(chars.join(""));
+  }
+  return rows;
+}
+
+export function figureViewport(format: VideoFormat) {
+  return format.height > format.width
+    ? { x: 70, y: -10, width: 360, height: 470 }
+    : { x: 0, y: 0, width: 500, height: 430 };
 }

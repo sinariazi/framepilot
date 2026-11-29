@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import type { VideoFormat } from "@framepilot/schemas";
 import {
   chartViewport,
+  chartAxisLines,
+  CHART_AXIS_FONT_SIZE,
+  CHART_AXIS_LINE_HEIGHT,
+  figureViewport,
   diagramViewport,
   fitText,
   safeBounds,
@@ -88,4 +92,30 @@ describe("responsive scene layout", () => {
       expect(plot.y + plot.height + 27).toBeLessThan(height - 19);
     },
   );
+});
+
+describe("visual review regression", () => {
+  it.each(formats)("wraps long chart axis descriptions without reducing font size or clipping", (format) => {
+    const label = "Measured value ".repeat(6).slice(0, 80).trim();
+    const { width, height, plot } = chartViewport(format, label, label);
+    const lines = chartAxisLines(label, width - 40);
+    expect(lines.join(" ")).toBe(label);
+    expect(CHART_AXIS_FONT_SIZE).toBe(20);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(20 + (lines.length - 1) * CHART_AXIS_LINE_HEIGHT).toBeLessThan(plot.y);
+    expect(plot.y + plot.height + 58 + (lines.length - 1) * CHART_AXIS_LINE_HEIGHT).toBeLessThan(height);
+    expect(plot.height).toBeGreaterThan(100);
+  });
+  it("wraps unbroken labels without losing characters", () => {
+    const label = "W".repeat(80);
+    expect(chartAxisLines(label, 580).join("")).toBe(label);
+  });
+  it("uses a tighter portrait character viewport while preserving walking bounds", () => {
+    const portrait = figureViewport(formats[1]!);
+    const landscape = figureViewport(formats[0]!);
+    expect(portrait.width).toBeLessThan(landscape.width);
+    expect(portrait.x).toBeLessThan(88);
+    expect(portrait.x + portrait.width).toBeGreaterThan(412);
+    expect(portrait.y + portrait.height).toBeGreaterThan(425);
+  });
 });

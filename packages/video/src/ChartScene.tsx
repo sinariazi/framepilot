@@ -3,7 +3,7 @@ import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { chartDomain, chartY, visibleLine } from "./geometry.ts";
 import { easeOutCubic, frameProgress } from "./animation.ts";
-import { chartViewport, themeTokens } from "./layout.ts";
+import { chartViewport, chartAxisLines, CHART_AXIS_FONT_SIZE, CHART_AXIS_LINE_HEIGHT, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 
 type Chart = Extract<Scene, { type: "line-chart" | "bar-chart" }>;
@@ -25,7 +25,7 @@ export function ChartVisual({
 }: SceneViewProps<Chart> & { frame: number }) {
   const { title, xLabel, yLabel, values, labels } = scene.props;
   const tokens = themeTokens(theme);
-  const { width: w, height: h, plot } = chartViewport(format);
+  const { width: w, height: h, plot } = chartViewport(format, xLabel, yLabel);
   const domain = chartDomain(values);
   const baseline = chartY(0, domain, plot.y, plot.height);
   const progress = easeOutCubic(
@@ -145,30 +145,30 @@ export function ChartVisual({
             </text>
           ) : null,
         )}
+        {/* Both axis descriptions stay horizontal and retain a fixed font size. */}
         <text
-          x={plot.x + plot.width / 2}
-          y={h - 19}
+          x={w / 2}
+          y={20}
           textAnchor="middle"
-          fontSize={Math.min(
-            20,
-            plot.width / Math.max(1, Array.from(xLabel).length * 1.05),
-          )}
+          fontSize={CHART_AXIS_FONT_SIZE}
           fontWeight={600}
           fill={tokens.foreground}
         >
-          {xLabel}
+          {chartAxisLines(yLabel, w - 40).map((line, i) => (
+            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>{line}</tspan>
+          ))}
         </text>
         <text
-          transform={`translate(23 ${plot.y + plot.height / 2}) rotate(-90)`}
+          x={w / 2}
+          y={plot.y + plot.height + 58}
           textAnchor="middle"
-          fontSize={Math.min(
-            20,
-            plot.height / Math.max(1, Array.from(yLabel).length * 1.05),
-          )}
+          fontSize={CHART_AXIS_FONT_SIZE}
           fontWeight={600}
           fill={tokens.foreground}
         >
-          {yLabel}
+          {chartAxisLines(xLabel, w - 40).map((line, i) => (
+            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>{line}</tspan>
+          ))}
         </text>
       </svg>
     </SceneCanvas>

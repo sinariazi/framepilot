@@ -3,7 +3,7 @@ import { useCurrentFrame } from "remotion";
 import { entranceProgress, frameProgress } from "./animation.ts";
 import type { SceneViewProps } from "./contracts.ts";
 import { walkPhase } from "./geometry.ts";
-import { fitText, themeTokens } from "./layout.ts";
+import { figureViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 
 type Figure = Extract<Scene, { type: "stick-figure" }>;
@@ -57,6 +57,8 @@ export function StickFigureVisual({
 }: SceneViewProps<Figure> & { frame: number }) {
   const { character, pose, emotion, animation, label } = scene.props;
   const tokens = themeTokens(theme);
+  const viewport = figureViewport(format);
+  const labelWidth = viewport.width - 32;
   const g = figureGeometry(pose, animation, frame, format.fps);
   const enter = entranceProgress(frame, format.fps, durationInFrames);
   const travel =
@@ -74,7 +76,7 @@ export function StickFigureVisual({
   return (
     <SceneCanvas theme={theme} format={format}>
       <svg
-        viewBox={format.height > format.width ? "0 -45 500 520" : "0 0 500 430"}
+        viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`}
         style={{
           width: "100%",
           height: "100%",
@@ -157,13 +159,13 @@ export function StickFigureVisual({
           />
         </g>
         {label ? (
-          <foreignObject x={28} y={365} width={444} height={60}>
+          <foreignObject x={viewport.x + 16} y={365} width={labelWidth} height={60}>
             <div
               style={{
                 textAlign: "center",
                 fontFamily: tokens.fontFamily,
                 fontWeight: 700,
-                fontSize: fitText(label, 444, 60, 22, 1.15),
+                fontSize: fitText(label, labelWidth, 60, 22, 1.15),
                 lineHeight: 1.15,
                 color: tokens.accent,
                 overflowWrap: "anywhere",

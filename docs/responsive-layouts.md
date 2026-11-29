@@ -14,3 +14,7 @@ open data/fp028-layouts
 ```
 
 Inspect the ten generated PNGs (five scene types × two orientations) for clipped titles, labels, overlapping nodes and readable text. Generated files stay in the local data directory. Review actual narrated landscape and portrait previews separately for caption fit and synchronization. Still images alone do not establish preview/export equivalence. Dense diagrams and extreme labels may still be visually small; do not mark FP-028 complete until the real visual review passes.
+
+## Visual review correction
+
+The initial ten stills rendered successfully, but extreme chart axis labels were too small. Axis descriptions now wrap horizontally at a fixed 20 SVG units, with plot margins calculated from the number of lines. This preserves the full description rather than shrinking it indefinitely. The portrait figure uses a narrower viewport while retaining the walking range and label area. Re-render all ten stills after this correction; visual acceptance remains pending.
