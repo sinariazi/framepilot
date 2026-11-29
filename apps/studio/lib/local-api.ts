@@ -1,6 +1,8 @@
 import {
   ApiErrorSchema,
   CaptionEditRequestSchema,
+  RegenerateMediaRequestSchema,
+  MediaRegenerationResponseSchema,
   NarrationSettingsSchema,
   VoicePreviewResponseSchema,
   SceneProposalRequestSchema,
@@ -88,6 +90,8 @@ const lifecycleConflicts = new Set([
   "Voice preview is already active.",
   "Voice preview requires approved revision.",
   "Caption edit requires current unrendered media.",
+  "Media regeneration is already active.",
+  "Regeneration requires current unrendered media.",
   "Resolve active scene regeneration and current-version proposals before approval.",
   "Scene proposal already decided.",
   "Scene proposal source changed.",
@@ -240,6 +244,7 @@ export function createLocalApi(
           action === "fork" ||
           action === "manifest" ||
           action === "captions" ||
+          action === "media-regeneration" ||
           action === "jobs" ||
           action === "scene-proposals" ||
           action === "voice-preview");
@@ -274,7 +279,7 @@ export function createLocalApi(
       const allowed =
         list ||
         (revisionActionRoute &&
-          (action === "scene-proposals" || action === "voice-preview"))
+          (action === "scene-proposals" || action === "voice-preview" || action === "media-regeneration"))
           ? ["GET", "POST"]
           : revision
             ? ["GET", "PATCH"]
@@ -586,6 +591,18 @@ export function createLocalApi(
             ),
             202,
           );
+        }
+        if (action === "media-regeneration") {
+          if (request.method === "GET") {
+            const job = await service.latestMediaRegeneration(resourceId);
+            if (!job) return json(null);
+            if (job.input.kind !== "regenerate-media") throw Error("Regeneration identity mismatch.");
+            const {expectedManifestId, sceneId, mode} = job.input;
+            return json(MediaRegenerationResponseSchema.parse({job: jobDetail(job), request: {expectedManifestId, sceneId, mode}}));
+          }
+          const parsed = RegenerateMediaRequestSchema.safeParse(await readJson(request));
+          if (!parsed.success) throw invalid();
+          return json(SubmitJobResponseSchema.parse(await revisionAction(() => service.submitMediaRegeneration(resourceId, parsed.data))), 202);
         }
         if (action === "captions") {
           const parsed = CaptionEditRequestSchema.safeParse(

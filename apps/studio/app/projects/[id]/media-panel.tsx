@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { MediaReadiness } from "./media-readiness";
 import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
+import { MediaRegeneration } from "./media-regeneration";
 import {
   DEFAULT_NARRATION_SETTINGS,
   NarrationSettingsSchema,
@@ -463,6 +464,9 @@ export function MediaPanel({
             ? "Frozen manifest does not match the approved revision. Refresh and inspect workflow state."
             : "Loading prepared media…"}
         </p>
+      )}
+      {shown && !manifestError && !state.render && !state.exportId && (
+        <MediaRegeneration manifest={shown} onRefresh={async () => { await act("refresh"); }} />
       )}
       {shown && !manifestError && (
         <PreparedMedia

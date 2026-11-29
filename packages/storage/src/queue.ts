@@ -7,6 +7,7 @@ export const JOB_KINDS = [
   "generate-storyboard",
   "regenerate-scene",
   "voice-preview",
+  "regenerate-media",
   "prepare-media",
   "render",
 ] as const;

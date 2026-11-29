@@ -1,5 +1,6 @@
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import { replaceRegeneratedScene } from "./regenerated-scene.ts";
 import { runSupervised } from "./process-supervisor.ts";
 import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
 import {
@@ -65,6 +66,50 @@ function classify(error: unknown): never {
 }
 export function productionHandlers(service: WorkflowService): Handlers {
   return {
+    "regenerate-media": async ({ job, signal, progress }) => {
+      try {
+        if (job.input.kind !== "regenerate-media") throw new WorkflowError("Wrong regeneration job.");
+        const { source, revision } = await service.mediaRegenerationContext(job);
+        const sceneId = job.input.sceneId;
+        const entry = source.scenes.find((item) => item.scene.id === sceneId);
+        if (!entry || !entry.audioAssetId) throw new WorkflowError("Missing scene audio.");
+        const config = loadRuntimeConfig(), root = findWorkspaceRoot();
+        const store = await LocalAssetStore.create(config.dataDir);
+        const oldAsset = source.assets.find((asset) => asset.id === entry.audioAssetId);
+        if (!oldAsset || oldAsset.kind !== "audio") throw new WorkflowError("Missing audio metadata.");
+        let audio = oldAsset;
+        const language = revision.brief.language;
+        await progress(10);
+        if (job.input.mode === "narration") {
+          const modelDir = resolve(root, "models", "kokoro");
+          const speech = await synthesizeScene(new KokoroSpeechProvider({
+            pythonPath: resolve(modelDir, ".venv", "bin", "python"),
+            scriptPath: resolve(root, "packages", "media", "python", "kokoro_synthesize.py"),
+            modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
+            voicesPath: resolve(modelDir, "voices-v1.0.bin"),
+          }), store, entry.scene, { ...job.input.narrationSettings, language, signal });
+          audio = speech.asset;
+        } else {
+          const loaded = await store.read(audio.id);
+          if (!isDeepStrictEqual(loaded.asset, audio) || !await service.matchesRegisteredAsset(audio))
+            throw new WorkflowError("Audio metadata conflict.");
+        }
+        signal.throwIfAborted();
+        await progress(45);
+        const caption = await generateCaptionRecord(new WhisperCaptionProvider({
+          whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
+          ffmpegPath: config.ffmpegPath,
+          modelPath: resolve(root, "models", "whisper", "ggml-base.en.bin"),
+        }), store, {
+          sceneId: entry.scene.id, narrationHash: hash(entry.scene.narration),
+          transcript: entry.scene.narration, language, asset: audio,
+        }, signal);
+        const result = validateNarratedManifest(replaceRegeneratedScene(source, entry.scene.id, audio, caption.cues, randomUUID(), job.input.mode), "burned-in");
+        signal.throwIfAborted();
+        await progress(90);
+        return service.mediaRegenerationCompletion(job, result);
+      } catch (error) { classify(error); }
+    },
     "voice-preview": async ({ job, signal, progress }) => {
       if (job.input.kind !== "voice-preview")
         throw new PermanentJobError("Invalid voice preview job.");

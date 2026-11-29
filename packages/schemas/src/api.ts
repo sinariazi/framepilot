@@ -5,7 +5,7 @@ import {
   ThemeSchema,
   StoryboardSchema,
 } from "./storyboard.ts";
-import { ProjectSchema, ProjectRevisionSchema } from "./projects.ts";
+import { ProjectSchema, ProjectRevisionSchema, RegenerateMediaRequestSchema } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
 import { AssetSchema, NarrationSettingsSchema } from "./media.ts";
@@ -60,6 +60,7 @@ export const JobKindSchema = z.enum([
   ...WorkflowStageKindSchema.options,
   "regenerate-scene",
   "voice-preview",
+  "regenerate-media",
 ]);
 export const SubmitJobRequestSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("generate-storyboard") }),
@@ -83,6 +84,11 @@ export const JobDetailResponseSchema = JobStageSchema.extend({
   updatedAt: TimestampSchema,
   availableAt: TimestampSchema,
 });
+export const MediaRegenerationResponseSchema = z.strictObject({
+  job: JobDetailResponseSchema,
+  request: RegenerateMediaRequestSchema,
+}).refine((value) => value.job.kind === "regenerate-media");
+export type MediaRegenerationResponse = z.infer<typeof MediaRegenerationResponseSchema>;
 export const VoicePreviewResponseSchema = z
   .strictObject({
     job: JobDetailResponseSchema,

@@ -60,6 +60,12 @@ const job = {
   projectId: IdSchema,
   revisionId: IdSchema,
 };
+export const RegenerateMediaRequestSchema = z.strictObject({
+  expectedManifestId: IdSchema,
+  sceneId: IdSchema,
+  mode: z.enum(["captions", "narration"]),
+});
+export type RegenerateMediaRequest = z.infer<typeof RegenerateMediaRequestSchema>;
 export const JobInputSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...job,
@@ -79,6 +85,12 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     ...job,
     kind: z.literal("voice-preview"),
+    narrationSettings: NarrationSettingsSchema,
+  }),
+  z.strictObject({
+    ...job,
+    kind: z.literal("regenerate-media"),
+    ...RegenerateMediaRequestSchema.shape,
     narrationSettings: NarrationSettingsSchema,
   }),
   z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
