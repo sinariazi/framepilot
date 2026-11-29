@@ -1,9 +1,19 @@
-import {describe, expect, it} from "vitest";
+import { describe, expect, it } from "vitest";
 import type { VideoManifest } from "@framepilot/schemas";
-import {clampPreviewFrame, previewSceneIndex, previewTime} from "./preview-state";
+import {
+  clampPreviewFrame,
+  previewSceneIndex,
+  previewTime,
+} from "./preview-state";
 
 describe("preview timeline", () => {
-  const manifest = {durationInFrames: 90, scenes: [{startFrame: 0, durationInFrames: 30}, {startFrame: 30, durationInFrames: 60}]} as VideoManifest;
+  const manifest = {
+    durationInFrames: 90,
+    scenes: [
+      { startFrame: 0, durationInFrames: 30 },
+      { startFrame: 30, durationInFrames: 60 },
+    ],
+  } as VideoManifest;
   it("clamps seeking to actual frames", () => {
     expect(clampPreviewFrame(-10, 90)).toBe(0);
     expect(clampPreviewFrame(90, 90)).toBe(89);

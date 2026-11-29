@@ -59,7 +59,13 @@ function SceneLayer({
         />
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
-        <Html5Audio src={getRemotionEnvironment().isPlayer ? previewNarrationPath(entry.audioAssetId) : staticFile(narrationFileName(entry.audioAssetId))} />
+        <Html5Audio
+          src={
+            getRemotionEnvironment().isPlayer
+              ? previewNarrationPath(entry.audioAssetId)
+              : staticFile(narrationFileName(entry.audioAssetId))
+          }
+        />
       ) : null}
       {burn && cue ? (
         <CaptionLayer text={cue.text} format={manifest.format} />
