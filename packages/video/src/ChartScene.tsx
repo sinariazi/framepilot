@@ -3,7 +3,7 @@ import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { chartDomain, chartY, visibleLine } from "./geometry.ts";
 import { easeOutCubic, frameProgress } from "./animation.ts";
-import { themeTokens } from "./layout.ts";
+import { chartViewport, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 
 type Chart = Extract<Scene, { type: "line-chart" | "bar-chart" }>;
@@ -25,9 +25,7 @@ export function ChartVisual({
 }: SceneViewProps<Chart> & { frame: number }) {
   const { title, xLabel, yLabel, values, labels } = scene.props;
   const tokens = themeTokens(theme);
-  const w = format.height > format.width ? 620 : 1000;
-  const h = format.height > format.width ? 730 : 510;
-  const plot = { x: 100, y: 22, width: w - 130, height: h - 126 };
+  const { width: w, height: h, plot } = chartViewport(format);
   const domain = chartDomain(values);
   const baseline = chartY(0, domain, plot.y, plot.height);
   const progress = easeOutCubic(
@@ -45,6 +43,8 @@ export function ChartVisual({
   }));
   const line = visibleLine(points, progress);
   const labelEvery = Math.ceil(values.length / (w < 700 ? 4 : 7));
+  const labelWidth = Math.min(120, step * labelEvery * 0.85);
+  const labelCharacters = Math.max(1, Math.floor(labelWidth / 9));
   return (
     <SceneCanvas theme={theme} format={format} title={title}>
       <svg
@@ -141,7 +141,7 @@ export function ChartVisual({
               fontSize={15}
               fill={tokens.foreground}
             >
-              {short(labels?.[i] ?? String(i + 1), w < 700 ? 9 : 12)}
+              {short(labels?.[i] ?? String(i + 1), labelCharacters)}
             </text>
           ) : null,
         )}
@@ -149,20 +149,20 @@ export function ChartVisual({
           x={plot.x + plot.width / 2}
           y={h - 19}
           textAnchor="middle"
-          fontSize={20}
+          fontSize={Math.min(20, plot.width / Math.max(1, Array.from(xLabel).length * 1.05))}
           fontWeight={600}
           fill={tokens.foreground}
         >
-          {short(xLabel, 40)}
+          {xLabel}
         </text>
         <text
           transform={`translate(23 ${plot.y + plot.height / 2}) rotate(-90)`}
           textAnchor="middle"
-          fontSize={20}
+          fontSize={Math.min(20, plot.height / Math.max(1, Array.from(yLabel).length * 1.05))}
           fontWeight={600}
           fill={tokens.foreground}
         >
-          {short(yLabel, 40)}
+          {yLabel}
         </text>
       </svg>
     </SceneCanvas>

@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-026 final selective-regeneration acceptance (in progress); FP-027 initial Player implementation (in progress, acceptance depends on FP-026)
+- **Next task:** FP-026 final selective-regeneration acceptance (in progress); FP-027 preview/export comparison; FP-028 responsive layout implementation (in progress, acceptance depends on FP-027)
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -92,10 +92,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 - Acceptance: preview shows the approved scene order, audio and caption timing; representative frames match exported frames within reasonable renderer tolerances.
 - Initial implementation: browser-only Remotion Player reuses MasterComposition with same-origin verified narration asset routes; native controls, seeking, frame display and scene navigation. Studio dependency @remotion/player pinned to the renderer version 4.0.547. Lockfile committed and workspace formatting/lint/typecheck/build/API verification passed at b660e5a (290 tests/37 files). Duplicate sibling React keys corrected at 61a986b and integrated at b660e5a. User confirmed all nine browser acceptance checks: opens without console errors, animations, audible narration, subtitle synchronization, correct scene order, play/pause, seeking, scene navigation and fullscreen. Representative preview/export frame comparison remains pending; FP-027 not yet closed. FP-026 remains open.
 
-#### [ ] FP-028 — Support landscape and portrait layouts
-- Depends on: FP-007, FP-027.
-- Implement responsive scene layout rules and safe text areas for 1920x1080 and 1080x1920. Reflow visual elements rather than stretching landscape output.
-- Acceptance: all MVP scene types pass representative layout checks in both formats, including long text and captions.
 
 #### [ ] FP-029 — Build export and render history UI
 - Depends on: FP-021, FP-027, FP-028.
@@ -206,6 +202,12 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-028 — Support landscape and portrait layouts
+- Depends on: FP-007, FP-027.
+- Implement responsive scene layout rules and safe text areas for 1920x1080 and 1080x1920. Reflow visual elements rather than stretching landscape output.
+- Acceptance: all MVP scene types pass representative layout checks in both formats, including long text and captions.
+- Implementation: shared caption band and uniform visual scaling; deterministic text fitting for long titles, typography, diagram and figure labels; portrait horizontal diagrams reflow vertically; chart margins and axis labels adapt. Added eight layout tests and render:layouts still-image smoke for all five scene types in both orientations. Local checks and visual review pending; FP-027 export parity and FP-026 final acceptance remain open. Caption-band real playback review required.
 
 #### [ ] FP-026 — Build media preparation and caption editing UI
 - Depends on: FP-025, FP-019, FP-013, FP-020.

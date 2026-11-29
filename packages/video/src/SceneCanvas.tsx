@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { AbsoluteFill } from "remotion";
 import type { Theme, VideoFormat } from "@framepilot/schemas";
-import { safeBounds, themeTokens } from "./layout.ts";
+import { fitText, safeBounds, themeTokens } from "./layout.ts";
 
 export function SceneCanvas({
   theme,
@@ -36,7 +36,7 @@ export function SceneCanvas({
           style={{
             flex: "0 0 auto",
             textAlign: "center",
-            fontSize: Math.min(58, bounds.width / 20),
+            fontSize: fitText(title, bounds.width, bounds.height * 0.22, Math.min(58, bounds.width / 14), 1.15),
             fontWeight: 700,
             lineHeight: 1.15,
             maxHeight: bounds.height * 0.22,

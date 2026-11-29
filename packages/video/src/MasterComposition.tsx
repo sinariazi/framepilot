@@ -9,6 +9,7 @@ import {
 } from "remotion";
 import type { ResolvedScene, VideoManifest } from "@framepilot/schemas";
 import { fadeOpacity } from "./animation.ts";
+import { sceneScale } from "./layout.ts";
 import {
   validateRenderManifest,
   validateNarratedManifest,
@@ -46,7 +47,7 @@ function SceneLayer({
         style={{
           opacity,
           overflow: "hidden",
-          transform: burn ? "scale(0.84)" : undefined,
+          transform: burn ? `scale(${sceneScale(manifest.format, true)})` : undefined,
           transformOrigin: "top center",
         }}
       >

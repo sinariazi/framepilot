@@ -2,7 +2,7 @@ import type { Scene } from "@framepilot/schemas";
 import { AbsoluteFill, useCurrentFrame } from "remotion";
 import { entranceProgress, frameProgress, revealText } from "./animation.ts";
 import type { SceneViewProps } from "./contracts.ts";
-import { headlineFontSize, safeBounds, themeTokens } from "./layout.ts";
+import { fitText, headlineFontSize, safeBounds, themeTokens } from "./layout.ts";
 
 type Typography = Extract<Scene, { type: "typography" }>;
 
@@ -22,7 +22,7 @@ export function TypographyScene({
     Math.min(durationInFrames - 1, Math.max(1, Math.round(format.fps * 1.5))),
   );
   const { headline, subheadline, animation } = scene.props;
-  const fontSize = headlineFontSize(headline, format);
+  const fontSize = fitText(headline, bounds.width, bounds.height * (subheadline ? 0.55 : 0.85), headlineFontSize(headline, format), 1.12);
   const opacity = animation === "typewriter" ? 1 : progress;
   const transform =
     animation === "fade-up"
@@ -89,7 +89,7 @@ export function TypographyScene({
           <div
             style={{
               width: "100%",
-              fontSize: Math.min(48, fontSize * 0.56),
+              fontSize: fitText(subheadline, bounds.width, bounds.height * 0.32, Math.min(48, fontSize * 0.56), 1.3),
               lineHeight: 1.3,
               overflowWrap: "anywhere",
               opacity: progress,

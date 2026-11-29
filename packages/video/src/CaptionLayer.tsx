@@ -1,5 +1,6 @@
 import type { Caption, VideoFormat } from "@framepilot/schemas";
 import { captionFrameRange } from "@framepilot/timeline";
+import { fitText, subtitleLayout } from "./layout.ts";
 
 export function activeCaption(
   cues: readonly Caption[],
@@ -22,15 +23,16 @@ export function CaptionLayer({
   text: string;
   format: VideoFormat;
 }) {
-  const size = Math.min(48, Math.floor(format.width / 30));
+  const band = subtitleLayout(format);
+  const size = fitText(text, format.width - band.side * 2 - 48, band.height - 20, 48, 1.18);
   return (
     <div
       style={{
         position: "absolute",
-        left: "8%",
-        right: "8%",
-        top: "84%",
-        bottom: "3%",
+        left: band.side,
+        right: band.side,
+        top: band.top,
+        height: band.height,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
@@ -40,6 +42,8 @@ export function CaptionLayer({
       <div
         style={{
           maxWidth: "100%",
+          maxHeight: "100%",
+          overflow: "hidden",
           boxSizing: "border-box",
           padding: "10px 24px",
           borderRadius: 12,

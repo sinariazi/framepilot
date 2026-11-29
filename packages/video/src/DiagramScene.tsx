@@ -3,7 +3,7 @@ import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { graphLayout, edgeEndpoints, stagedProgress } from "./geometry.ts";
 import { frameProgress } from "./animation.ts";
-import { themeTokens } from "./layout.ts";
+import { diagramViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 
 type Diagram = Extract<Scene, { type: "diagram" }>;
@@ -17,12 +17,11 @@ export function DiagramVisual({
 }: SceneViewProps<Diagram> & { frame: number }) {
   const { title, layout, nodes, edges, animation } = scene.props;
   const tokens = themeTokens(theme);
-  const portrait = format.height > format.width;
-  const w = portrait ? 600 : 1000,
-    h = portrait ? 850 : 500;
+  const viewport = diagramViewport(format, layout);
+  const w = viewport.width, h = viewport.height;
   const positions = graphLayout(
     nodes.map((node) => node.id),
-    layout,
+    viewport.layout,
     w - 40,
     h - 40,
   ).map((node) => ({ ...node, x: node.x + 20, y: node.y + 20 }));
@@ -94,14 +93,7 @@ export function DiagramVisual({
             positions.length,
             format.fps,
           );
-          const fontSize = Math.max(
-            9,
-            Math.min(
-              24,
-              node.height / 3,
-              node.width / Math.sqrt(Math.max(1, Array.from(label).length) * 3),
-            ),
-          );
+          const fontSize = fitText(label, node.width - 14, node.height - 8, 24, 1.1);
           return (
             <g key={node.id} opacity={opacity}>
               <rect

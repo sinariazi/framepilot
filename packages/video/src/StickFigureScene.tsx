@@ -3,7 +3,7 @@ import { useCurrentFrame } from "remotion";
 import { entranceProgress, frameProgress } from "./animation.ts";
 import type { SceneViewProps } from "./contracts.ts";
 import { walkPhase } from "./geometry.ts";
-import { themeTokens } from "./layout.ts";
+import { fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 
 type Figure = Extract<Scene, { type: "stick-figure" }>;
@@ -74,7 +74,7 @@ export function StickFigureVisual({
   return (
     <SceneCanvas theme={theme} format={format}>
       <svg
-        viewBox="0 0 500 430"
+        viewBox={format.height > format.width ? "0 -45 500 520" : "0 0 500 430"}
         style={{
           width: "100%",
           height: "100%",
@@ -163,7 +163,7 @@ export function StickFigureVisual({
                 textAlign: "center",
                 fontFamily: tokens.fontFamily,
                 fontWeight: 700,
-                fontSize: 22,
+                fontSize: fitText(label, 444, 60, 22, 1.15),
                 lineHeight: 1.15,
                 color: tokens.accent,
                 overflowWrap: "anywhere",
