@@ -19,5 +19,50 @@ services:
       retries: 12
       start_period: 10s
 
+  studio:
+    profiles: ["app"]
+    build:
+      context: .
+      target: studio
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: &app_environment
+      DATABASE_URL: postgresql://framepilot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/framepilot
+      OLLAMA_BASE_URL: ${DOCKER_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      FRAMEPILOT_DATA_DIR: /app/data
+      FRAMEPILOT_RENDER_CONCURRENCY: "1"
+      FRAMEPILOT_INFERENCE_CONCURRENCY: "1"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./data:/app/data
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 12s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    profiles: ["worker"]
+    build:
+      context: .
+      target: worker
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment: *app_environment
+    volumes:
+      - ./data:/app/data
+    mem_limit: 6g
+    shm_size: 1g
+    stop_grace_period: 45s
+
 volumes:
   postgres_data:

@@ -66,7 +66,7 @@ Educational explainers, technical tutorials, philosophical and psychological vis
 
 ### High-level design
 
-FramePilot starts as a **modular monolith with a separate local background worker**. This keeps deployment simple while isolating long-running inference, synthesis and render tasks from interactive HTTP requests. Docker Compose provides local PostgreSQL and will run the studio and worker once implemented. No Kubernetes, distributed broker, or cloud storage is required for the initial single-user application.
+FramePilot starts as a **modular monolith with a separate local background worker**. This keeps deployment simple while isolating long-running inference, synthesis and render tasks from interactive HTTP requests. Docker Compose provides local PostgreSQL and an opt-in Studio deployment foundation; container worker media runtime integration is in progress. See [container deployment](docs/container-deployment.md). No Kubernetes, distributed broker, or cloud storage is required for the initial single-user application.
 
 ```mermaid
 flowchart TB

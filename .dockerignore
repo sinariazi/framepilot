@@ -1,11 +1,14 @@
 .git
 **/node_modules
 **/.next
-**/coverage
 **/dist
+**/coverage
+**/*.tsbuildinfo
 .env
 .env.*
-!.env.example
 data
+models
 backups
-*.mp4
+tmp
+**/.DS_Store
+**/*.pem

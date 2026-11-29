@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-029 final regression and history consistency hardening; maintainer manual acceptance recorded for FP-027/028/029. Confirm remaining explicit acceptance evidence before closing tasks.
+- **Next task:** FP-046 opt-in container deployment foundation and local build verification. FP-027/028/029 manual acceptance recorded; explicit remaining integration evidence retained.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -94,11 +94,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-046 — Containerize studio and render worker
-- Depends on: FP-022, FP-023, FP-029, FP-045.
-- Add multi-stage Dockerfiles and Compose services for studio and worker using pinned runtimes, non-root execution where practical, service DNS db:5432, a shared media volume, database health dependency and safe environment settings.
-- Include compatible Chromium and FFmpeg in the worker; define graceful shutdown, resource limits and an explicit migration step. Bind studio port to loopback. Document native Ollama connectivity.
-- Acceptance: Compose builds and starts actual services, migrations succeed, studio and worker share assets, a real video renders in the worker, and data survives restart.
 
 #### [ ] FP-047 — Tighten narration duration targeting
 - Depends on: FP-005, FP-014.
@@ -198,6 +193,16 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
+#### [ ] FP-046 — Containerize studio and render worker
+- Depends on: FP-022, FP-023, FP-029, FP-045.
+- Add multi-stage Dockerfiles and Compose services for studio and worker using pinned runtimes, non-root execution where practical, service DNS db:5432, a shared media volume, database health dependency and safe environment settings.
+- Include compatible Chromium and FFmpeg in the worker; define graceful shutdown, resource limits and an explicit migration step. Bind studio port to loopback. Document native Ollama connectivity.
+- Acceptance: Compose builds and starts actual services, migrations succeed, studio and worker share assets, a real video renders in the worker, and data survives restart.
+- Started: 2026-11-29.
+- Branch: main.
+- Current progress: opt-in app profile for container Studio, separate worker build profile, multi-stage Dockerfile, pinned Node/pnpm, non-root runtime, loopback port, existing database and shared data bind mount, explicit migration and deployment instructions. Worker image is a foundation only; do not start before Linux media runtime implementation.
+- Remaining verification: actual image builds and Studio startup, database migration, existing data visibility, Linux Kokoro/Whisper/Chromium integration, real container rendering and restart recovery. FP-029 dependency acceptance remains open; preparatory slice proceeds at maintainer direction.
+
 #### [ ] FP-029 — Build export and render history UI
 - Depends on: FP-021, FP-027, FP-028.
 - Allow export of an approved frozen revision, progress monitoring, cancellation, retry, output playback/download and caption sidecars.
@@ -208,7 +213,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Current progress: Slice 1 connects existing render workflow to Studio: immutable snapshot guard on submission, status polling/reconciliation, cancellation/retry, verified export metadata, native MP4 playback and MP4/SRT/VTT download links. Existing approved format and embedded captions are retained; no new export options or backend render engine. 
 - Slice 1 verified at a040ddf: 302 tests/38 files, workspace and API checks passed; maintainer confirmed real Studio render, playback and downloads. Real revision 8 landscape output verified via history API: job 8fa40065-0a8a-4ba3-9b72-178fb3bab884, export a2800356-1e08-4476-ba5b-4d18f48f937e, 1920x1080, 32.2 s, 1877593 bytes. Slice 2 adds project-scoped paginated history for durable workflow render jobs across revisions, including status, attempt counts, timestamps and verified-metadata download links.
 - Slice 2 verified at ae24ebb: 302 tests/38 files, workspace/API suite and real render history endpoint passed. Maintainer explicitly confirmed all seven browser history checks including downloads and Studio restart persistence, then confirmed export/history functionality works on 2026-11-29.
-- Remaining evidence: dedicated history pagination/isolation and stale-manifest regression tests; real portrait export metadata and Studio render cancellation/retry not separately supplied. Slice 3 changes history to decode jobs and export metadata from one SQL snapshot, adds four render state tests and dedicated API smoke for stale snapshot, retry, history pagination, isolation and publication; local verification pending. General maintainer acceptance recorded without claiming these specific checks were performed.
+- Slice 3 verified at d02b1f4: 306 tests/39 files, format/lint/typecheck/build/API passed including renderSnapshotGuard, renderHistoryPagination, renderHistoryIsolation and renderHistoryPublication. Single SQL snapshot consistency fix verified by regression suite. Remaining explicit evidence: real portrait export metadata and Studio render cancellation/retry; general maintainer acceptance recorded.
 
 #### [ ] FP-028 — Support landscape and portrait layouts
 - Depends on: FP-007, FP-027.
