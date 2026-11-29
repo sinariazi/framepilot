@@ -107,7 +107,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
           signal,
         });
         signal.throwIfAborted();
-        asset = await store.put(sample.bytes, sample.description);
+        const generated = await store.put(sample.bytes, sample.description);
+        if (generated.kind !== "audio" || generated.mimeType !== "audio/wav")
+          throw new PermanentJobError("Voice preview must be WAV audio.");
+        asset = generated;
       }
       signal.throwIfAborted();
       await progress(90);
