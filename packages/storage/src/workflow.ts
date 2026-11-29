@@ -445,31 +445,57 @@ export class WorkflowService {
     return transaction(this.pool, async (client) => {
       const run = await locked(client, revisionId);
       const repo = repositories(client);
-      if (run.manifest_id !== request.expectedManifestId || !run.media_job_id || run.render_job_id || run.export_id)
-        throw new WorkflowError("Caption edit requires current unrendered media.");
+      if (
+        run.manifest_id !== request.expectedManifestId ||
+        !run.media_job_id ||
+        run.render_job_id ||
+        run.export_id
+      )
+        throw new WorkflowError(
+          "Caption edit requires current unrendered media.",
+        );
       if ((await repo.jobs.get(run.media_job_id))?.status !== "completed")
-        throw new WorkflowError("Caption edit requires current unrendered media.");
+        throw new WorkflowError(
+          "Caption edit requires current unrendered media.",
+        );
       const result = await client.query<{ manifest: unknown; sha256: string }>(
         "SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1 AND project_id=$2 AND revision_id=$3",
         [run.manifest_id, run.project_id, revisionId],
       );
       const row = required(result.rows[0]);
       const source = VideoManifestSchema.parse(row.manifest);
-      if (manifestHash(source) !== row.sha256) throw Error("Frozen manifest checksum mismatch.");
+      if (manifestHash(source) !== row.sha256)
+        throw Error("Frozen manifest checksum mismatch.");
       let manifest: VideoManifest;
       try {
         manifest = replaceSceneCaptions(source, request, randomUUID());
       } catch {
         throw new WorkflowError("Invalid caption cues.");
       }
-      matchApprovedManifest(manifest, required(await repo.revisions.get(revisionId)));
+      matchApprovedManifest(
+        manifest,
+        required(await repo.revisions.get(revisionId)),
+      );
       const sha256 = manifestHash(manifest);
       const saved = await client.query<{ created_at: Date }>(
         "INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5) RETURNING created_at",
-        [manifest.id, run.project_id, revisionId, JSON.stringify(manifest), sha256],
+        [
+          manifest.id,
+          run.project_id,
+          revisionId,
+          JSON.stringify(manifest),
+          sha256,
+        ],
       );
-      await client.query("UPDATE workflow_runs SET manifest_id=$2,updated_at=now() WHERE revision_id=$1", [revisionId, manifest.id]);
-      return { manifest, sha256, createdAt: required(saved.rows[0]).created_at.toISOString() };
+      await client.query(
+        "UPDATE workflow_runs SET manifest_id=$2,updated_at=now() WHERE revision_id=$1",
+        [revisionId, manifest.id],
+      );
+      return {
+        manifest,
+        sha256,
+        createdAt: required(saved.rows[0]).created_at.toISOString(),
+      };
     });
   }
   async submitVoicePreview(revisionId: string, input: NarrationSettings) {

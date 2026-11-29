@@ -588,12 +588,25 @@ export function createLocalApi(
           );
         }
         if (action === "captions") {
-          const parsed = CaptionEditRequestSchema.safeParse(await readJson(request, maxStoryboardBytes));
+          const parsed = CaptionEditRequestSchema.safeParse(
+            await readJson(request, maxStoryboardBytes),
+          );
           if (!parsed.success) throw invalid();
           try {
-            return json(FrozenManifestResponseSchema.parse(await revisionAction(() => service.editCaptions(resourceId, parsed.data))), 201);
+            return json(
+              FrozenManifestResponseSchema.parse(
+                await revisionAction(() =>
+                  service.editCaptions(resourceId, parsed.data),
+                ),
+              ),
+              201,
+            );
           } catch (error) {
-            if (error instanceof WorkflowError && error.message === "Invalid caption cues.") throw invalid();
+            if (
+              error instanceof WorkflowError &&
+              error.message === "Invalid caption cues."
+            )
+              throw invalid();
             throw error;
           }
         }

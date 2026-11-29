@@ -10,7 +10,11 @@ import {
 } from "@framepilot/schemas";
 import { apiRequest, errorMessage } from "../../../lib/studio-client";
 
-export function CaptionEditor({ manifest, entry, onSaved }: {
+export function CaptionEditor({
+  manifest,
+  entry,
+  onSaved,
+}: {
   manifest: VideoManifest;
   entry: ResolvedScene;
   onSaved: () => Promise<void>;
@@ -21,12 +25,25 @@ export function CaptionEditor({ manifest, entry, onSaved }: {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const lock = useRef(false);
-  const input = { expectedManifestId: manifest.id, sceneId: entry.scene.id, captions: cues };
+  const input = {
+    expectedManifestId: manifest.id,
+    sceneId: entry.scene.id,
+    captions: cues,
+  };
   let valid = true;
-  try { replaceSceneCaptions(manifest, input, manifest.id === "preview" ? "preview-2" : "preview"); }
-  catch { valid = false; }
+  try {
+    replaceSceneCaptions(
+      manifest,
+      input,
+      manifest.id === "preview" ? "preview-2" : "preview",
+    );
+  } catch {
+    valid = false;
+  }
   function change(index: number, patch: Partial<Caption>) {
-    setCues((old) => old.map((cue, i) => i === index ? { ...cue, ...patch } : cue));
+    setCues((old) =>
+      old.map((cue, i) => (i === index ? { ...cue, ...patch } : cue)),
+    );
   }
   async function save() {
     if (lock.current || !valid || saved) return;
@@ -34,12 +51,19 @@ export function CaptionEditor({ manifest, entry, onSaved }: {
     setBusy(true);
     setError("");
     try {
-      const result = await apiRequest("revisions/" + manifest.revisionId + "/captions", FrozenManifestResponseSchema, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-      });
-      if (result.manifest.revisionId !== manifest.revisionId || result.manifest.id === manifest.id)
+      const result = await apiRequest(
+        "revisions/" + manifest.revisionId + "/captions",
+        FrozenManifestResponseSchema,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(input),
+        },
+      );
+      if (
+        result.manifest.revisionId !== manifest.revisionId ||
+        result.manifest.id === manifest.id
+      )
         throw Error("Unexpected caption snapshot.");
       setSaved(true);
       await onSaved();
@@ -50,24 +74,90 @@ export function CaptionEditor({ manifest, entry, onSaved }: {
       setBusy(false);
     }
   }
-  if (!editing) return <button className="button secondary" type="button" onClick={() => setEditing(true)}>Edit captions</button>;
-  return <fieldset className="editor-fieldset" disabled={busy || saved}>
-    <legend>Edit scene captions</legend>
-    <p className="muted small">Times are milliseconds relative to narration. Maximum 120 characters per cue. Cues must not overlap or exceed {entry.audioDurationMs} ms.</p>
-    {cues.map((cue, i) => <div key={cue.id} className="scene-narration">
-      <label className="field">Caption {i + 1}
-        <textarea value={cue.text} maxLength={120} onChange={(e) => change(i, { text: e.target.value })} />
-      </label>
-      <div className="form-grid">
-        <label className="field">Start (ms)<input type="number" min={0} max={entry.audioDurationMs} step={1} value={Number.isFinite(cue.startMs) ? cue.startMs : ""} onChange={(e) => change(i, { startMs: e.target.valueAsNumber })}/></label>
-        <label className="field">End (ms)<input type="number" min={1} max={entry.audioDurationMs} step={1} value={Number.isFinite(cue.endMs) ? cue.endMs : ""} onChange={(e) => change(i, { endMs: e.target.valueAsNumber })}/></label>
+  if (!editing)
+    return (
+      <button
+        className="button secondary"
+        type="button"
+        onClick={() => setEditing(true)}
+      >
+        Edit captions
+      </button>
+    );
+  return (
+    <fieldset className="editor-fieldset" disabled={busy || saved}>
+      <legend>Edit scene captions</legend>
+      <p className="muted small">
+        Times are milliseconds relative to narration. Maximum 120 characters per
+        cue. Cues must not overlap or exceed {entry.audioDurationMs} ms.
+      </p>
+      {cues.map((cue, i) => (
+        <div key={cue.id} className="scene-narration">
+          <label className="field">
+            Caption {i + 1}
+            <textarea
+              value={cue.text}
+              maxLength={120}
+              onChange={(e) => change(i, { text: e.target.value })}
+            />
+          </label>
+          <div className="form-grid">
+            <label className="field">
+              Start (ms)
+              <input
+                type="number"
+                min={0}
+                max={entry.audioDurationMs}
+                step={1}
+                value={Number.isFinite(cue.startMs) ? cue.startMs : ""}
+                onChange={(e) => change(i, { startMs: e.target.valueAsNumber })}
+              />
+            </label>
+            <label className="field">
+              End (ms)
+              <input
+                type="number"
+                min={1}
+                max={entry.audioDurationMs}
+                step={1}
+                value={Number.isFinite(cue.endMs) ? cue.endMs : ""}
+                onChange={(e) => change(i, { endMs: e.target.valueAsNumber })}
+              />
+            </label>
+          </div>
+        </div>
+      ))}
+      {!valid && (
+        <p role="alert" className="notice error">
+          Invalid cue text or timing. Check duration, ordering and overlaps.
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="notice error">
+          {error} Refresh media status before retrying if the snapshot changed.
+        </p>
+      )}
+      <div className="generation-actions">
+        <button
+          type="button"
+          className="button primary"
+          disabled={!valid || busy || saved}
+          onClick={() => void save()}
+        >
+          {saved ? "Saved" : busy ? "Saving…" : "Save captions"}
+        </button>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => {
+            setCues(entry.captions);
+            setEditing(false);
+            setError("");
+          }}
+        >
+          Discard edits
+        </button>
       </div>
-    </div>)}
-    {!valid && <p role="alert" className="notice error">Invalid cue text or timing. Check duration, ordering and overlaps.</p>}
-    {error && <p role="alert" className="notice error">{error} Refresh media status before retrying if the snapshot changed.</p>}
-    <div className="generation-actions">
-      <button type="button" className="button primary" disabled={!valid || busy || saved} onClick={() => void save()}>{saved ? "Saved" : busy ? "Saving…" : "Save captions"}</button>
-      <button type="button" className="button secondary" onClick={() => { setCues(entry.captions); setEditing(false); setError(""); }}>Discard edits</button>
-    </div>
-  </fieldset>;
+    </fieldset>
+  );
 }

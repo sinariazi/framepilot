@@ -29,7 +29,15 @@ import {
 function seconds(ms: number) {
   return (ms / 1000).toFixed(2) + " s";
 }
-function PreparedMedia({ manifest, editable, onSaved }: { manifest: VideoManifest; editable: boolean; onSaved: () => Promise<void> }) {
+function PreparedMedia({
+  manifest,
+  editable,
+  onSaved,
+}: {
+  manifest: VideoManifest;
+  editable: boolean;
+  onSaved: () => Promise<void>;
+}) {
   const audioRefs = useRef(new Map<string, HTMLAudioElement>());
   const [audioError, setAudioError] = useState<string[]>([]);
   return (
@@ -47,7 +55,8 @@ function PreparedMedia({ manifest, editable, onSaved }: { manifest: VideoManifes
       </div>
       <p className="muted small">
         Audio and captions are read from the immutable prepared snapshot.
-        Caption timing is relative to the audio of each scene. Saving captions creates a new immutable snapshot without changing audio.
+        Caption timing is relative to the audio of each scene. Saving captions
+        creates a new immutable snapshot without changing audio.
       </p>
       <ol className="scene-list">
         {manifest.scenes.map((entry, i) => (
@@ -116,7 +125,13 @@ function PreparedMedia({ manifest, editable, onSaved }: { manifest: VideoManifes
                   </tbody>
                 </table>
               </details>
-              {editable && <CaptionEditor manifest={manifest} entry={entry} onSaved={onSaved} />}
+              {editable && (
+                <CaptionEditor
+                  manifest={manifest}
+                  entry={entry}
+                  onSaved={onSaved}
+                />
+              )}
             </div>
           </li>
         ))}
@@ -450,7 +465,20 @@ export function MediaPanel({
         </p>
       )}
       {shown && !manifestError && (
-        <PreparedMedia key={shown.id} manifest={shown} editable={!state.render && !state.exportId && busy === null && !reconcile && !pollError} onSaved={async () => { await act("refresh"); }} />
+        <PreparedMedia
+          key={shown.id}
+          manifest={shown}
+          editable={
+            !state.render &&
+            !state.exportId &&
+            busy === null &&
+            !reconcile &&
+            !pollError
+          }
+          onSaved={async () => {
+            await act("refresh");
+          }}
+        />
       )}
     </section>
   );

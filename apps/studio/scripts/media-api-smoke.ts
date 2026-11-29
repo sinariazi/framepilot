@@ -153,18 +153,40 @@ export async function verifyMediaApi(
     })),
   });
   const original = await service.lifecycle.freeze(prepared);
-  const mediaJob = await repo.jobs.create({ schemaVersion: 1, projectId: prepared.projectId, revisionId: prepared.revisionId, kind: "prepare-media" });
+  const mediaJob = await repo.jobs.create({
+    schemaVersion: 1,
+    projectId: prepared.projectId,
+    revisionId: prepared.revisionId,
+    kind: "prepare-media",
+  });
   await repo.jobs.updateStatus(mediaJob.id, "queued", "running");
   await repo.jobs.updateStatus(mediaJob.id, "running", "completed");
-  await pool.query("UPDATE workflow_runs SET media_job_id=$2,manifest_id=$3 WHERE revision_id=$1", [prepared.revisionId, mediaJob.id, prepared.id]);
+  await pool.query(
+    "UPDATE workflow_runs SET media_job_id=$2,manifest_id=$3 WHERE revision_id=$1",
+    [prepared.revisionId, mediaJob.id, prepared.id],
+  );
   const path = ["revisions", prepared.revisionId, "captions"];
-  const request = { expectedManifestId: prepared.id, sceneId: prepared.scenes[0]!.scene.id, captions: [{ id: "cue-1", startMs: 0, endMs: 50, text: "Corrected" }] };
+  const request = {
+    expectedManifestId: prepared.id,
+    sceneId: prepared.scenes[0]!.scene.id,
+    captions: [{ id: "cue-1", startMs: 0, endMs: 50, text: "Corrected" }],
+  };
   async function editCaption(body: unknown, status: number) {
-    const response = await handle(new Request("http://127.0.0.1:3000/api/v1/" + path.join("/"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }), path);
+    const response = await handle(
+      new Request("http://127.0.0.1:3000/api/v1/" + path.join("/"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+      path,
+    );
     assert.equal(response.status, status);
     return response.json();
   }
-  await editCaption({ ...request, captions: [{ ...request.captions[0], endMs: 51 }] }, 400);
+  await editCaption(
+    { ...request, captions: [{ ...request.captions[0], endMs: 51 }] },
+    400,
+  );
   const edited = await editCaption(request, 201);
   assert.notEqual(edited.manifest.id, original.manifest.id);
   assert.equal(edited.manifest.scenes[0].captions[0].text, "Corrected");
@@ -172,7 +194,10 @@ export async function verifyMediaApi(
   assert.deepEqual(edited.manifest.scenes.slice(1), prepared.scenes.slice(1));
   assert.deepEqual(await service.lifecycle.getFrozen(prepared.id), original);
   await editCaption(request, 409);
-  assert.equal((await service.get(prepared.revisionId)).manifestId, edited.manifest.id);
+  assert.equal(
+    (await service.get(prepared.revisionId)).manifestId,
+    edited.manifest.id,
+  );
   const frozen = await service.lifecycle.freeze(manifest);
   const job = await repo.jobs.create({
     schemaVersion: 1,
