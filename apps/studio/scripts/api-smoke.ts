@@ -110,6 +110,29 @@ async function main() {
       }),
     );
     await call("projects", 403, { headers: { host: "evil.example" } });
+    // Next.js rewrites Request.url to its internal bind address in Docker.
+    const originalContainerMode = process.env.FRAMEPILOT_CONTAINER_STUDIO;
+    try {
+      const internalRequest = (headers: Record<string, string>) =>
+        handle(new Request("http://0.0.0.0:3000/api/v1/projects", { headers }), ["projects"]);
+      delete process.env.FRAMEPILOT_CONTAINER_STUDIO;
+      assert.equal((await internalRequest({ host: "127.0.0.1:3000" })).status, 403);
+      process.env.FRAMEPILOT_CONTAINER_STUDIO = "1";
+      assert.equal((await internalRequest({ host: "127.0.0.1:3000", origin: "http://127.0.0.1:3000", "sec-fetch-site": "same-origin" })).status, 200);
+      for (const headers of [
+        { host: "evil.example" },
+        { host: "127.0.0.1:3000", origin: "http://evil.example" },
+        { host: "127.0.0.1:3000", "sec-fetch-site": "cross-site" },
+        { host: "127.0.0.1:3000", "sec-fetch-site": "same-site" },
+        {},
+      ]) {
+        assert.equal((await internalRequest(headers as Record<string, string>)).status, 403);
+      }
+    } finally {
+      if (originalContainerMode === undefined) delete process.env.FRAMEPILOT_CONTAINER_STUDIO;
+      else process.env.FRAMEPILOT_CONTAINER_STUDIO = originalContainerMode;
+    }
+
     await call("projects/missing-project", 404);
     await call("revisions/missing-revision", 404);
     await call("projects/" + created.projectId, 405, { method: "DELETE" });
@@ -786,6 +809,7 @@ async function main() {
           pagination: true,
           validation: true,
           localGuard: true,
+          containerLocalGuard: true,
           payloadLimit: true,
           missingResources: true,
           methodRestriction: true,
