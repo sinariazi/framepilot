@@ -33,17 +33,37 @@ describe("artifact cache", () => {
   it("isolates preview identity and changes it with settings and provider", () => {
     const settings = { voiceId: "af_heart" as const, speed: 1.05 };
     const key = voicePreviewCacheKey(settings, "kokoro", "fingerprint");
-    expect(voicePreviewCacheKey({ ...settings }, "kokoro", "fingerprint")).toBe(key);
-    expect(voicePreviewCacheKey({ ...settings, speed: 1 }, "kokoro", "fingerprint")).not.toBe(key);
-    expect(voicePreviewCacheKey({ ...settings, voiceId: "af_sarah" }, "kokoro", "fingerprint")).not.toBe(key);
-    expect(voicePreviewCacheKey(settings, "other", "fingerprint")).not.toBe(key);
+    expect(voicePreviewCacheKey({ ...settings }, "kokoro", "fingerprint")).toBe(
+      key,
+    );
+    expect(
+      voicePreviewCacheKey({ ...settings, speed: 1 }, "kokoro", "fingerprint"),
+    ).not.toBe(key);
+    expect(
+      voicePreviewCacheKey(
+        { ...settings, voiceId: "af_sarah" },
+        "kokoro",
+        "fingerprint",
+      ),
+    ).not.toBe(key);
+    expect(voicePreviewCacheKey(settings, "other", "fingerprint")).not.toBe(
+      key,
+    );
     expect(voicePreviewCacheKey(settings, "kokoro", "changed")).not.toBe(key);
     expect(speechCacheKey(speech)).not.toBe(key);
   });
   it("treats missing or corrupt preview bytes as a miss", async () => {
-    const store = { read: async () => { throw Error("Corrupt asset"); } } as unknown as AssetStore;
-    expect(await checkedVoicePreview(undefined, store, "kokoro")).toBeUndefined();
-    expect(await checkedVoicePreview("asset-a", store, "kokoro")).toBeUndefined();
+    const store = {
+      read: async () => {
+        throw Error("Corrupt asset");
+      },
+    } as unknown as AssetStore;
+    expect(
+      await checkedVoicePreview(undefined, store, "kokoro"),
+    ).toBeUndefined();
+    expect(
+      await checkedVoicePreview("asset-a", store, "kokoro"),
+    ).toBeUndefined();
   });
   it("canonicalizes object ordering but preserves arrays and exact text", () => {
     expect(artifactHash({ a: 1, b: 2 })).toBe(artifactHash({ b: 2, a: 1 }));

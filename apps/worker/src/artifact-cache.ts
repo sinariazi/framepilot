@@ -5,7 +5,11 @@ import { delimiter, isAbsolute, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify, isDeepStrictEqual } from "node:util";
 import { artifactHash } from "@framepilot/storage";
-import { AssetSchema, type Scene, type NarrationSettings } from "@framepilot/schemas";
+import {
+  AssetSchema,
+  type Scene,
+  type NarrationSettings,
+} from "@framepilot/schemas";
 import {
   loadCaptionSource,
   inspectPcmWav,
@@ -81,7 +85,12 @@ export async function speechFingerprint(root: string, signal: AbortSignal) {
     files: await digests(speechFiles, signal),
   });
 }
-export async function providerFingerprints(root: string, ffmpeg: string, whisper: string, signal: AbortSignal) {
+export async function providerFingerprints(
+  root: string,
+  ffmpeg: string,
+  whisper: string,
+  signal: AbortSignal,
+) {
   const media = resolve(root, "packages", "media", "src");
   const ffmpegPath = await executable(ffmpeg),
     whisperPath = await executable(whisper);
@@ -108,18 +117,46 @@ export async function providerFingerprints(root: string, ffmpeg: string, whisper
     }),
   };
 }
-export const VOICE_SAMPLE_TEXT = "Welcome to FramePilot. This is a short sample of your selected narration voice and speech speed.";
-export function voicePreviewCacheKey(settings: NarrationSettings, provider: string, fingerprint: string) {
-  return artifactHash({ version: 1, kind: "voice-preview", text: VOICE_SAMPLE_TEXT, language: "en-us", settings, provider, fingerprint });
+export const VOICE_SAMPLE_TEXT =
+  "Welcome to FramePilot. This is a short sample of your selected narration voice and speech speed.";
+export function voicePreviewCacheKey(
+  settings: NarrationSettings,
+  provider: string,
+  fingerprint: string,
+) {
+  return artifactHash({
+    version: 1,
+    kind: "voice-preview",
+    text: VOICE_SAMPLE_TEXT,
+    language: "en-us",
+    settings,
+    provider,
+    fingerprint,
+  });
 }
-export async function checkedVoicePreview(id: string | undefined, store: AssetStore, provider: string) {
+export async function checkedVoicePreview(
+  id: string | undefined,
+  store: AssetStore,
+  provider: string,
+) {
   if (!id) return undefined;
   try {
     const { asset, bytes } = await store.read(id);
-    if (asset.id !== id || asset.kind !== "audio" || asset.mimeType !== "audio/wav" ||
-        asset.provenance.provider !== provider || asset.provenance.source !== "generated") return undefined;
+    if (
+      asset.id !== id ||
+      asset.kind !== "audio" ||
+      asset.mimeType !== "audio/wav" ||
+      asset.provenance.provider !== provider ||
+      asset.provenance.source !== "generated"
+    )
+      return undefined;
     const pcm = inspectPcmWav(bytes);
-    if (pcm.sampleRate !== 24000 || pcm.peak === 0 || pcm.durationMs !== asset.durationMs) return undefined;
+    if (
+      pcm.sampleRate !== 24000 ||
+      pcm.peak === 0 ||
+      pcm.durationMs !== asset.durationMs
+    )
+      return undefined;
     return asset;
   } catch {
     return undefined;

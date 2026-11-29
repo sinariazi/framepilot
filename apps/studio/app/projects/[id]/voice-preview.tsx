@@ -36,7 +36,11 @@ export function VoicePreview({
     let timer: ReturnType<typeof setTimeout> | undefined;
     async function poll() {
       try {
-        const response = await apiRequest("revisions/" + revisionId + "/voice-preview", VoicePreviewResponseSchema.nullable(), { signal: controller.signal });
+        const response = await apiRequest(
+          "revisions/" + revisionId + "/voice-preview",
+          VoicePreviewResponseSchema.nullable(),
+          { signal: controller.signal },
+        );
         if (controller.signal.aborted || lock.current) return;
         if (response && response.job.revisionId !== revisionId)
           throw Error("Preview identity mismatch.");
@@ -74,7 +78,10 @@ export function VoicePreview({
           body: JSON.stringify(settings),
         },
       );
-      if (submitted.revisionId !== revisionId || submitted.kind !== "voice-preview")
+      if (
+        submitted.revisionId !== revisionId ||
+        submitted.kind !== "voice-preview"
+      )
         throw Error("Unexpected preview submission.");
     } catch (error) {
       setError(errorMessage(error));
@@ -109,13 +116,19 @@ export function VoicePreview({
         disabled={busy || active || loading || recoveryFailed}
         onClick={() => void submit()}
       >
-        {loading ? "Recovering sample…" : busy && !active ? "Submitting…" : "Generate voice sample"}
+        {loading
+          ? "Recovering sample…"
+          : busy && !active
+            ? "Submitting…"
+            : "Generate voice sample"}
       </button>
       {active && (
         <button
           type="button"
           className="button secondary"
-          disabled={busy || loading || recoveryFailed || !!result?.job.cancelRequestedAt}
+          disabled={
+            busy || loading || recoveryFailed || !!result?.job.cancelRequestedAt
+          }
           onClick={() => void cancel()}
         >
           Cancel sample
@@ -127,7 +140,18 @@ export function VoicePreview({
           {result?.job.progress ?? 0}%
         </p>
       )}
-      <button type="button" className="button secondary" disabled={busy || loading} onClick={() => { setError(""); setLoading(true); setRefresh((value) => value + 1); }}>Refresh sample status</button>
+      <button
+        type="button"
+        className="button secondary"
+        disabled={busy || loading}
+        onClick={() => {
+          setError("");
+          setLoading(true);
+          setRefresh((value) => value + 1);
+        }}
+      >
+        Refresh sample status
+      </button>
       {error && (
         <p role="alert" className="notice error">
           {error}
@@ -153,7 +177,11 @@ export function VoicePreview({
             preload="none"
             aria-label="Voice sample"
             src={assetContentUrl(result.assetId)}
-            onError={() => setError("Voice sample unavailable. Generate again to verify or rebuild the cached audio.")}
+            onError={() =>
+              setError(
+                "Voice sample unavailable. Generate again to verify or rebuild the cached audio.",
+              )
+            }
           />
         </>
       )}

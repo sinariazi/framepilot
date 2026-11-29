@@ -506,7 +506,11 @@ export class WorkflowService {
     );
     return result.rows[0]?.asset_id ?? null;
   }
-  voicePreviewCompletion(job: QueueJob, input: Asset, cacheKey: string): QueueCompletion {
+  voicePreviewCompletion(
+    job: QueueJob,
+    input: Asset,
+    cacheKey: string,
+  ): QueueCompletion {
     const key = checkedCacheKey(cacheKey);
     const asset = AssetSchema.parse(input);
     if (

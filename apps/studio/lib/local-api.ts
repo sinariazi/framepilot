@@ -269,7 +269,9 @@ export function createLocalApi(
       )
         throw missing();
       const allowed =
-        list || (revisionActionRoute && (action === "scene-proposals" || action === "voice-preview"))
+        list ||
+        (revisionActionRoute &&
+          (action === "scene-proposals" || action === "voice-preview"))
           ? ["GET", "POST"]
           : revision
             ? ["GET", "PATCH"]
@@ -535,12 +537,18 @@ export function createLocalApi(
           if (request.method === "GET") {
             const job = await service.latestVoicePreview(resourceId);
             if (!job) return json(null);
-            if (job.input.kind !== "voice-preview") throw Error("Preview identity mismatch.");
-            return json(VoicePreviewResponseSchema.parse({
-              job: jobDetail(job),
-              narrationSettings: job.input.narrationSettings,
-              assetId: job.status === "completed" ? await service.voicePreviewAsset(job.id) : null,
-            }));
+            if (job.input.kind !== "voice-preview")
+              throw Error("Preview identity mismatch.");
+            return json(
+              VoicePreviewResponseSchema.parse({
+                job: jobDetail(job),
+                narrationSettings: job.input.narrationSettings,
+                assetId:
+                  job.status === "completed"
+                    ? await service.voicePreviewAsset(job.id)
+                    : null,
+              }),
+            );
           }
           const parsed = NarrationSettingsSchema.safeParse(
             await readJson(request),

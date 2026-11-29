@@ -87,10 +87,18 @@ export function productionHandlers(service: WorkflowService): Handlers {
         timeoutMs: 30000,
       });
       await progress(10);
-      const key = voicePreviewCacheKey(job.input.narrationSettings, provider.id, await speechFingerprint(root, signal));
+      const key = voicePreviewCacheKey(
+        job.input.narrationSettings,
+        provider.id,
+        await speechFingerprint(root, signal),
+      );
       const store = await LocalAssetStore.create(loadRuntimeConfig().dataDir);
-      let asset = await checkedVoicePreview(await service.cachedVoicePreview(job.input.projectId, key), store, provider.id);
-      const hit = !!asset && await service.matchesRegisteredAsset(asset);
+      let asset = await checkedVoicePreview(
+        await service.cachedVoicePreview(job.input.projectId, key),
+        store,
+        provider.id,
+      );
+      const hit = !!asset && (await service.matchesRegisteredAsset(asset));
       if (!hit || !asset) {
         const sample = await provider.synthesize({
           text: VOICE_SAMPLE_TEXT,
@@ -103,7 +111,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
       }
       signal.throwIfAborted();
       await progress(90);
-      console.log(JSON.stringify({ event: "voice-preview.cache", jobId: job.id, cache: hit ? "hit" : "miss", assetId: asset.id }));
+      console.log(
+        JSON.stringify({
+          event: "voice-preview.cache",
+          jobId: job.id,
+          cache: hit ? "hit" : "miss",
+          assetId: asset.id,
+        }),
+      );
       return service.voicePreviewCompletion(job, asset, key);
     },
     "generate-storyboard": async ({ job, signal, progress }) => {
