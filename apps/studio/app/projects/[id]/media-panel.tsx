@@ -477,7 +477,7 @@ export function MediaPanel({
             : "Loading prepared media…"}
         </p>
       )}
-      {shown && !manifestError && <VideoPreview key={shown.id} manifest={shown} />}
+      {shown && !manifestError && <VideoPreview key={"preview-" + shown.id} manifest={shown} />}
       {shown && !manifestError && !state.render && !state.exportId && (
         <MediaRegeneration
           manifest={shown}
@@ -488,7 +488,7 @@ export function MediaPanel({
       )}
       {shown && !manifestError && (
         <PreparedMedia
-          key={shown.id}
+          key={"prepared-media-" + shown.id}
           manifest={shown}
           editable={
             !state.render &&
