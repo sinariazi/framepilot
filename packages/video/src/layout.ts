@@ -102,8 +102,14 @@ export function chartViewport(format: VideoFormat, xLabel = "", yLabel = "") {
   const portrait = format.height > format.width;
   const width = portrait ? 620 : 1000;
   const height = portrait ? 850 : 510;
-  const top = Math.max(52, 32 + chartAxisLines(yLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT);
-  const bottom = Math.max(86, 54 + chartAxisLines(xLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT);
+  const top = Math.max(
+    52,
+    32 + chartAxisLines(yLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT,
+  );
+  const bottom = Math.max(
+    86,
+    54 + chartAxisLines(xLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT,
+  );
   return {
     width,
     height,
@@ -116,12 +122,18 @@ export const CHART_AXIS_LINE_HEIGHT = 24;
 
 // Preserve full label text (including unbroken words) at a fixed readable size.
 export function chartAxisLines(text: string, width: number): string[] {
-  const capacity = Math.max(1, Math.floor(width / (CHART_AXIS_FONT_SIZE * 1.05)));
+  const capacity = Math.max(
+    1,
+    Math.floor(width / (CHART_AXIS_FONT_SIZE * 1.05)),
+  );
   const rows: string[] = [];
   for (const paragraph of text.trim().split(/\s+/)) {
     let chars = Array.from(paragraph);
     const previous = rows.at(-1);
-    if (previous && Array.from(previous).length + 1 + chars.length <= capacity) {
+    if (
+      previous &&
+      Array.from(previous).length + 1 + chars.length <= capacity
+    ) {
       rows[rows.length - 1] = previous + " " + paragraph;
       continue;
     }

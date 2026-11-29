@@ -3,7 +3,13 @@ import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { chartDomain, chartY, visibleLine } from "./geometry.ts";
 import { easeOutCubic, frameProgress } from "./animation.ts";
-import { chartViewport, chartAxisLines, CHART_AXIS_FONT_SIZE, CHART_AXIS_LINE_HEIGHT, themeTokens } from "./layout.ts";
+import {
+  chartViewport,
+  chartAxisLines,
+  CHART_AXIS_FONT_SIZE,
+  CHART_AXIS_LINE_HEIGHT,
+  themeTokens,
+} from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 
 type Chart = Extract<Scene, { type: "line-chart" | "bar-chart" }>;
@@ -155,7 +161,9 @@ export function ChartVisual({
           fill={tokens.foreground}
         >
           {chartAxisLines(yLabel, w - 40).map((line, i) => (
-            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>{line}</tspan>
+            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>
+              {line}
+            </tspan>
           ))}
         </text>
         <text
@@ -167,7 +175,9 @@ export function ChartVisual({
           fill={tokens.foreground}
         >
           {chartAxisLines(xLabel, w - 40).map((line, i) => (
-            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>{line}</tspan>
+            <tspan key={i} x={w / 2} dy={i === 0 ? 0 : CHART_AXIS_LINE_HEIGHT}>
+              {line}
+            </tspan>
           ))}
         </text>
       </svg>

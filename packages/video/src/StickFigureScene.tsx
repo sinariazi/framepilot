@@ -159,7 +159,12 @@ export function StickFigureVisual({
           />
         </g>
         {label ? (
-          <foreignObject x={viewport.x + 16} y={365} width={labelWidth} height={60}>
+          <foreignObject
+            x={viewport.x + 16}
+            y={365}
+            width={labelWidth}
+            height={60}
+          >
             <div
               style={{
                 textAlign: "center",
