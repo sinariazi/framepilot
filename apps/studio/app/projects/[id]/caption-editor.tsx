@@ -9,6 +9,7 @@ import {
   type VideoManifest,
 } from "@framepilot/schemas";
 import { apiRequest, errorMessage } from "../../../lib/studio-client";
+import { addCaption, removeCaption, splitCaption } from "../../../lib/caption-operations";
 
 export function CaptionEditor({
   manifest,
@@ -45,6 +46,8 @@ export function CaptionEditor({
       old.map((cue, i) => (i === index ? { ...cue, ...patch } : cue)),
     );
   }
+  const fps = manifest.format.fps;
+  const addition = valid ? addCaption(cues, entry.audioDurationMs ?? 0, fps) : undefined;
   async function save() {
     if (lock.current || !valid || saved) return;
     lock.current = true;
@@ -125,8 +128,14 @@ export function CaptionEditor({
               />
             </label>
           </div>
+          <div className="generation-actions">
+            <button type="button" className="button secondary" disabled={!valid || !splitCaption(cues, i, fps)} onClick={() => setCues((old) => splitCaption(old, i, fps) ?? old)}>Split cue</button>
+            <button type="button" className="button secondary" disabled={cues.length <= 1} onClick={() => setCues((old) => removeCaption(old, i) ?? old)}>Delete cue</button>
+          </div>
         </div>
       ))}
+      <button type="button" className="button secondary" disabled={!addition} onClick={() => { if (addition) setCues(addition); }}>Add cue in gap</button>
+      <p className="muted small">Splitting distributes words across an estimated time boundary; listen and adjust timing before saving. To add a cue, leave a gap in the audio timeline first.</p>
       {!valid && (
         <p role="alert" className="notice error">
           Invalid cue text or timing. Check duration, ordering and overlaps.
