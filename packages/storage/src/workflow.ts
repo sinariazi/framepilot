@@ -44,6 +44,8 @@ import {
 } from "./lifecycle.ts";
 import {
   DurableJobQueue,
+  decodeQueueJob,
+  type QueueJobRow,
   leaseFor,
   boundedInt,
   type QueueJob,
@@ -318,14 +320,13 @@ export class WorkflowService {
     const project = IdSchema.parse(projectId);
     boundedInt(limit, 1, 100, "history limit");
     const cursor = after === undefined ? null : IdSchema.parse(after);
-    const rows = await this.pool.query<{
-      id: string;
+    const rows = await this.pool.query<QueueJobRow & {
       revision_number: number;
       export_id: string | null;
       metadata: unknown;
       manifest_sha256: string | null;
     }>(
-      `SELECT j.id,r.revision_number,e.id AS export_id,a.metadata,e.manifest_sha256
+      `SELECT j.*,r.revision_number,e.id AS export_id,a.metadata,e.manifest_sha256
        FROM jobs j JOIN workflow_jobs w ON w.job_id=j.id AND w.revision_id=j.revision_id
        JOIN revisions r ON r.id=j.revision_id AND r.project_id=j.project_id
        LEFT JOIN exports e ON e.job_id=j.id AND e.project_id=j.project_id AND e.revision_id=j.revision_id
@@ -338,12 +339,15 @@ export class WorkflowService {
        ORDER BY j.created_at DESC,j.id DESC LIMIT $3`,
       [project, cursor, limit + 1],
     );
-    const entries = await Promise.all(
-      rows.rows.slice(0, limit).map(async (row) => ({
-        ...row,
-        job: required(await this.queue.get(row.id)),
-      })),
-    );
+    // One statement observes the job and its publication in the same MVCC snapshot.
+    const entries = rows.rows.slice(0, limit).map((row) => ({
+      id: row.id,
+      revision_number: row.revision_number,
+      export_id: row.export_id,
+      metadata: row.metadata,
+      manifest_sha256: row.manifest_sha256,
+      job: decodeQueueJob(row),
+    }));
     return {
       entries,
       nextCursor: rows.rows.length > limit ? entries.at(-1)!.id : null,
