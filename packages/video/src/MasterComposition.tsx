@@ -47,7 +47,9 @@ function SceneLayer({
         style={{
           opacity,
           overflow: "hidden",
-          transform: burn ? `scale(${sceneScale(manifest.format, true)})` : undefined,
+          transform: burn
+            ? `scale(${sceneScale(manifest.format, true)})`
+            : undefined,
           transformOrigin: "top center",
         }}
       >

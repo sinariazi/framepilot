@@ -38,7 +38,7 @@ export function headlineFontSize(text: string, format: VideoFormat): number {
 // Reserve a dedicated subtitle band without distorting the scene canvas.
 export function subtitleLayout(format: VideoFormat) {
   const portrait = format.height > format.width;
-  const bottom = Math.round(format.height * (portrait ? 0.10 : 0.035));
+  const bottom = Math.round(format.height * (portrait ? 0.1 : 0.035));
   const height = Math.round(format.height * (portrait ? 0.15 : 0.15));
   const side = Math.round(format.width * 0.08);
   return { side, bottom, height, top: format.height - bottom - height };
@@ -51,7 +51,13 @@ export function sceneScale(format: VideoFormat, burnedIn: boolean) {
 
 // Conservative character-capacity estimate including explicit newlines and
 // long unbroken words. No browser measurement or nondeterministic font loading.
-export function fitText(text: string, width: number, height: number, maximum: number, lineHeight = 1.2): number {
+export function fitText(
+  text: string,
+  width: number,
+  height: number,
+  maximum: number,
+  lineHeight = 1.2,
+): number {
   const lines = text.split("\n");
   for (let size = Math.max(1, Math.floor(maximum)); size > 1; size--) {
     const capacity = Math.max(1, Math.floor(width / (size * 1.05)));
@@ -61,8 +67,10 @@ export function fitText(text: string, width: number, height: number, maximum: nu
       let rows = 1;
       for (const word of words) {
         let length = Array.from(word).length;
-        if (used && used + 1 + length > capacity) { rows++; used = 0; }
-        else if (used) used++;
+        if (used && used + 1 + length > capacity) {
+          rows++;
+          used = 0;
+        } else if (used) used++;
         while (length > capacity - used) {
           length -= capacity - used;
           rows++;
@@ -77,14 +85,26 @@ export function fitText(text: string, width: number, height: number, maximum: nu
   return 1;
 }
 
-export function diagramViewport(format: VideoFormat, layout: "horizontal" | "vertical" | "radial") {
+export function diagramViewport(
+  format: VideoFormat,
+  layout: "horizontal" | "vertical" | "radial",
+) {
   const portrait = format.height > format.width;
-  return { width: portrait ? 600 : 1000, height: portrait ? 850 : 500, layout: portrait && layout === "horizontal" ? "vertical" as const : layout };
+  return {
+    width: portrait ? 600 : 1000,
+    height: portrait ? 850 : 500,
+    layout:
+      portrait && layout === "horizontal" ? ("vertical" as const) : layout,
+  };
 }
 
 export function chartViewport(format: VideoFormat) {
   const portrait = format.height > format.width;
   const width = portrait ? 620 : 1000;
   const height = portrait ? 850 : 510;
-  return { width, height, plot: { x: 100, y: 22, width: width - 150, height: height - 150 } };
+  return {
+    width,
+    height,
+    plot: { x: 100, y: 22, width: width - 150, height: height - 150 },
+  };
 }

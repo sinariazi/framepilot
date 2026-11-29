@@ -24,7 +24,13 @@ export function CaptionLayer({
   format: VideoFormat;
 }) {
   const band = subtitleLayout(format);
-  const size = fitText(text, format.width - band.side * 2 - 48, band.height - 20, 48, 1.18);
+  const size = fitText(
+    text,
+    format.width - band.side * 2 - 48,
+    band.height - 20,
+    48,
+    1.18,
+  );
   return (
     <div
       style={{

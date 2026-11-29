@@ -149,7 +149,10 @@ export function ChartVisual({
           x={plot.x + plot.width / 2}
           y={h - 19}
           textAnchor="middle"
-          fontSize={Math.min(20, plot.width / Math.max(1, Array.from(xLabel).length * 1.05))}
+          fontSize={Math.min(
+            20,
+            plot.width / Math.max(1, Array.from(xLabel).length * 1.05),
+          )}
           fontWeight={600}
           fill={tokens.foreground}
         >
@@ -158,7 +161,10 @@ export function ChartVisual({
         <text
           transform={`translate(23 ${plot.y + plot.height / 2}) rotate(-90)`}
           textAnchor="middle"
-          fontSize={Math.min(20, plot.height / Math.max(1, Array.from(yLabel).length * 1.05))}
+          fontSize={Math.min(
+            20,
+            plot.height / Math.max(1, Array.from(yLabel).length * 1.05),
+          )}
           fontWeight={600}
           fill={tokens.foreground}
         >

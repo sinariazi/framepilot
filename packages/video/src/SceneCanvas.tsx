@@ -36,7 +36,13 @@ export function SceneCanvas({
           style={{
             flex: "0 0 auto",
             textAlign: "center",
-            fontSize: fitText(title, bounds.width, bounds.height * 0.22, Math.min(58, bounds.width / 14), 1.15),
+            fontSize: fitText(
+              title,
+              bounds.width,
+              bounds.height * 0.22,
+              Math.min(58, bounds.width / 14),
+              1.15,
+            ),
             fontWeight: 700,
             lineHeight: 1.15,
             maxHeight: bounds.height * 0.22,

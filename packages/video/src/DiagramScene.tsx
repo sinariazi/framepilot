@@ -18,7 +18,8 @@ export function DiagramVisual({
   const { title, layout, nodes, edges, animation } = scene.props;
   const tokens = themeTokens(theme);
   const viewport = diagramViewport(format, layout);
-  const w = viewport.width, h = viewport.height;
+  const w = viewport.width,
+    h = viewport.height;
   const positions = graphLayout(
     nodes.map((node) => node.id),
     viewport.layout,
@@ -93,7 +94,13 @@ export function DiagramVisual({
             positions.length,
             format.fps,
           );
-          const fontSize = fitText(label, node.width - 14, node.height - 8, 24, 1.1);
+          const fontSize = fitText(
+            label,
+            node.width - 14,
+            node.height - 8,
+            24,
+            1.1,
+          );
           return (
             <g key={node.id} opacity={opacity}>
               <rect
