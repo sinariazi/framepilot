@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MediaReadiness } from "./media-readiness";
 import { VoicePreview } from "./voice-preview";
+import { CaptionEditor } from "./caption-editor";
 import {
   DEFAULT_NARRATION_SETTINGS,
   NarrationSettingsSchema,
@@ -28,7 +29,7 @@ import {
 function seconds(ms: number) {
   return (ms / 1000).toFixed(2) + " s";
 }
-function PreparedMedia({ manifest }: { manifest: VideoManifest }) {
+function PreparedMedia({ manifest, editable, onSaved }: { manifest: VideoManifest; editable: boolean; onSaved: () => Promise<void> }) {
   const audioRefs = useRef(new Map<string, HTMLAudioElement>());
   const [audioError, setAudioError] = useState<string[]>([]);
   return (
@@ -46,8 +47,7 @@ function PreparedMedia({ manifest }: { manifest: VideoManifest }) {
       </div>
       <p className="muted small">
         Audio and captions are read from the immutable prepared snapshot.
-        Caption timing is relative to the audio of each scene. Editing and
-        selective regeneration follow in the next slice.
+        Caption timing is relative to the audio of each scene. Saving captions creates a new immutable snapshot without changing audio.
       </p>
       <ol className="scene-list">
         {manifest.scenes.map((entry, i) => (
@@ -116,6 +116,7 @@ function PreparedMedia({ manifest }: { manifest: VideoManifest }) {
                   </tbody>
                 </table>
               </details>
+              {editable && <CaptionEditor manifest={manifest} entry={entry} onSaved={onSaved} />}
             </div>
           </li>
         ))}
@@ -449,7 +450,7 @@ export function MediaPanel({
         </p>
       )}
       {shown && !manifestError && (
-        <PreparedMedia key={shown.id} manifest={shown} />
+        <PreparedMedia key={shown.id} manifest={shown} editable={!state.render && !state.exportId && busy === null && !reconcile && !pollError} onSaved={async () => { await act("refresh"); }} />
       )}
     </section>
   );

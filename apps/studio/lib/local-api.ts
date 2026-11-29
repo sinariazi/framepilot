@@ -1,5 +1,6 @@
 import {
   ApiErrorSchema,
+  CaptionEditRequestSchema,
   NarrationSettingsSchema,
   VoicePreviewResponseSchema,
   SceneProposalRequestSchema,
@@ -86,6 +87,7 @@ const lifecycleConflicts = new Set([
   "Scene proposal is already active.",
   "Voice preview is already active.",
   "Voice preview requires approved revision.",
+  "Caption edit requires current unrendered media.",
   "Resolve active scene regeneration and current-version proposals before approval.",
   "Scene proposal already decided.",
   "Scene proposal source changed.",
@@ -237,6 +239,7 @@ export function createLocalApi(
         (action === "approve" ||
           action === "fork" ||
           action === "manifest" ||
+          action === "captions" ||
           action === "jobs" ||
           action === "scene-proposals" ||
           action === "voice-preview");
@@ -583,6 +586,16 @@ export function createLocalApi(
             ),
             202,
           );
+        }
+        if (action === "captions") {
+          const parsed = CaptionEditRequestSchema.safeParse(await readJson(request, maxStoryboardBytes));
+          if (!parsed.success) throw invalid();
+          try {
+            return json(FrozenManifestResponseSchema.parse(await revisionAction(() => service.editCaptions(resourceId, parsed.data))), 201);
+          } catch (error) {
+            if (error instanceof WorkflowError && error.message === "Invalid caption cues.") throw invalid();
+            throw error;
+          }
         }
         if (action === "manifest") {
           if (!state.manifestId) throw missing();
