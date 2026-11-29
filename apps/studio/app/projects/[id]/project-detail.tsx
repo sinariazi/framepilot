@@ -14,6 +14,7 @@ import {
 import { GenerationPanel } from "./generation-panel";
 import { StoryboardEditor } from "./storyboard-editor";
 import { MediaPanel } from "./media-panel";
+import { RenderHistory } from "./render-history";
 type Summary = ProjectDetailResponse["revisions"][number];
 export function ProjectDetail({ projectId }: { projectId: string }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
@@ -434,6 +435,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             onUpdate={setRevision}
           />
         )}
+      {data && <RenderHistory key={projectId} projectId={projectId} currentJobId={selected?.render?.id} currentStatus={selected?.render?.status} onChoose={choose} />}
       {selected?.revision.status === "draft" &&
         selected.revision.storyboard &&
         (selected.generation?.status === "completed" ||

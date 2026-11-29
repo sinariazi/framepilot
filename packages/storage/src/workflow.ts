@@ -314,6 +314,32 @@ export class WorkflowService {
     };
   }
   // The application API only exposes jobs belonging to a persisted workflow.
+  async listRenderHistory(projectId: string, limit: number, after?: string) {
+    const project = IdSchema.parse(projectId);
+    boundedInt(limit, 1, 100, "history limit");
+    const cursor = after === undefined ? null : IdSchema.parse(after);
+    const rows = await this.pool.query<{
+      id: string; revision_number: number; export_id: string | null;
+      metadata: unknown; manifest_sha256: string | null;
+    }>(
+      `SELECT j.id,r.revision_number,e.id AS export_id,a.metadata,e.manifest_sha256
+       FROM jobs j JOIN workflow_jobs w ON w.job_id=j.id AND w.revision_id=j.revision_id
+       JOIN revisions r ON r.id=j.revision_id AND r.project_id=j.project_id
+       LEFT JOIN exports e ON e.job_id=j.id AND e.project_id=j.project_id AND e.revision_id=j.revision_id
+       LEFT JOIN export_artifacts a ON a.export_id=e.id
+       WHERE j.project_id=$1 AND j.kind='render' AND j.queue_managed
+       AND ($2::text IS NULL OR (j.created_at,j.id) < (
+         SELECT c.created_at,c.id FROM jobs c JOIN workflow_jobs cw ON cw.job_id=c.id AND cw.revision_id=c.revision_id
+         WHERE c.id=$2 AND c.project_id=$1 AND c.kind='render' AND c.queue_managed
+       ))
+       ORDER BY j.created_at DESC,j.id DESC LIMIT $3`,
+      [project,cursor,limit+1],
+    );
+    const entries = await Promise.all(rows.rows.slice(0,limit).map(async row => ({
+      ...row, job: required(await this.queue.get(row.id)),
+    })));
+    return { entries, nextCursor: rows.rows.length > limit ? entries.at(-1)!.id : null };
+  }
   async getWorkflowJob(id: string) {
     const checked = IdSchema.parse(id);
     const linked = await this.pool.query(

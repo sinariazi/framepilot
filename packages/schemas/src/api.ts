@@ -333,6 +333,26 @@ export const ExportDetailResponseSchema = z.strictObject({
   createdAt: TimestampSchema,
   artifacts: ExportArtifactMetadataSchema.nullable(),
 });
+export const RenderHistoryEntrySchema = z.strictObject({
+  job: JobDetailResponseSchema,
+  revisionNumber: z.number().int().positive(),
+  manifestId: IdSchema,
+  exportId: IdSchema.nullable(),
+  output: z.strictObject({
+    width: z.number().int().positive(),
+    height: z.number().int().positive(),
+    durationSec: z.number().positive(),
+    sizeBytes: z.number().int().positive(),
+  }).nullable(),
+}).superRefine((entry, ctx) => {
+  if (entry.job.kind !== "render" || (entry.exportId && entry.job.status !== "completed") || (entry.output && !entry.exportId))
+    ctx.addIssue({ code: "custom", message: "Inconsistent render history entry." });
+});
+export const RenderHistoryResponseSchema = z.strictObject({
+  entries: z.array(RenderHistoryEntrySchema).max(100),
+  nextCursor: IdSchema.nullable(),
+});
+export type RenderHistoryResponse = z.infer<typeof RenderHistoryResponseSchema>;
 export const AssetDetailResponseSchema = AssetSchema;
 export type ExportFileName = z.infer<typeof ExportFileNameSchema>;
 export type ExportDetailResponse = z.infer<typeof ExportDetailResponseSchema>;
