@@ -56,8 +56,7 @@ function PreparedMedia({
       </div>
       <p className="muted small">
         Audio and captions are read from the immutable prepared snapshot.
-        Caption timing is relative to the audio of each scene. Saving captions
-        creates a new immutable snapshot without changing audio.
+        Edit subtitles to correct on-screen text or timing only. To change spoken words, edit the script in a new revision. Saving subtitles preserves the audio and creates a new immutable snapshot.
       </p>
       <ol className="scene-list">
         {manifest.scenes.map((entry, i) => (
@@ -73,8 +72,10 @@ function PreparedMedia({
               </div>
             </div>
             <div className="scene-narration">
-              <p className="eyebrow">Approved narration</p>
+              <p className="eyebrow">Approved narration script · locked</p>
               <p className="wrap-text">{entry.scene.narration}</p>
+              <p className="muted small">This is what the voice reads. <a href="#approved-script">Change spoken words in a new revision</a>.</p>
+              <p className="eyebrow">Generated voice audio</p>
               {entry.audioAssetId && (
                 <audio
                   className="scene-audio"
@@ -106,7 +107,7 @@ function PreparedMedia({
                 </p>
               )}
               <details className="media-captions">
-                <summary>Review {entry.captions.length} caption cues</summary>
+                <summary>Review {entry.captions.length} subtitle cues</summary>
                 <table>
                   <thead>
                     <tr>

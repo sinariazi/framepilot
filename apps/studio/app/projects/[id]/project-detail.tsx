@@ -361,7 +361,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </div>
       )}
       {selected?.revision.status === "approved" && (
-        <section className="panel" aria-labelledby="approved-title">
+        <section id="approved-script" className="panel" aria-labelledby="approved-title">
           <div className="section-heading">
             <div>
               <p className="eyebrow">Approved storyboard</p>
@@ -378,7 +378,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             {selected.revision.approvedAt
               ? new Date(selected.revision.approvedAt).toLocaleString()
               : ""}
-            . Prepare narration and captions below.
+            . The script is locked. To change spoken words, create an editable revision, edit its narration, approve it and prepare media again.
           </p>
           <div className="generation-actions">
             <button
@@ -394,7 +394,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               }
               onClick={() => void fork()}
             >
-              {forkBusy ? "Creating draft…" : "Fork editable draft"}
+              {forkBusy ? "Creating draft…" : "Edit script in new revision"}
             </button>
             {data?.project.currentDraftRevisionId && (
               <button

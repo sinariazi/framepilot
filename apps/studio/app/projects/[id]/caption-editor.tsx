@@ -90,12 +90,13 @@ export function CaptionEditor({
         type="button"
         onClick={() => setEditing(true)}
       >
-        Edit captions
+        Edit subtitles only
       </button>
     );
   return (
     <fieldset className="editor-fieldset" disabled={busy || saved}>
-      <legend>Edit scene captions</legend>
+      <legend>Edit on-screen subtitles</legend>
+      <p className="notice">These edits affect only on-screen text and timing, not the script or spoken audio. Regenerating this scene’s captions will replace these edits.</p>
       <p className="muted small">
         Times are milliseconds relative to narration. Maximum 120 characters per
         cue. Cues must not overlap or exceed {entry.audioDurationMs} ms.
@@ -186,7 +187,7 @@ export function CaptionEditor({
           disabled={!valid || busy || saved}
           onClick={() => void save()}
         >
-          {saved ? "Saved" : busy ? "Saving…" : "Save captions"}
+          {saved ? "Subtitles saved" : busy ? "Saving…" : "Save subtitles only"}
         </button>
         <button
           type="button"

@@ -36,7 +36,7 @@ export function MediaRegeneration({manifest, onRefresh}: {manifest: VideoManifes
   }, [route, busy, refresh]);
   async function act(mode: "captions" | "narration" | "cancel") {
     if (lock.current || loading) return;
-    if (mode !== "cancel" && !window.confirm("Regenerate selected scene media? Manual captions in this scene will be replaced. Other scenes remain unchanged.")) return;
+    if (mode !== "cancel" && !window.confirm(mode === "captions" ? "Replace subtitles for this scene using its existing audio? Manual subtitle edits in this scene will be lost. Audio and other scenes remain unchanged." : "Recreate this scene’s voice audio from the locked approved script, then replace its subtitles? Edited subtitles are not used as speech input. Other scenes retain their media.")) return;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -48,16 +48,18 @@ export function MediaRegeneration({manifest, onRefresh}: {manifest: VideoManifes
   }
   const stale = result?.job.status === "completed" && result.request.expectedManifestId === manifest.id;
   return <div className="generation-status">
-    <h3>Regenerate selected scene media</h3>
-    <p className="muted small">Caption regeneration reuses audio. Narration regeneration uses the original preparation voice and speed, then aligns new captions. Both replace manual captions only in the selected scene.</p>
+    <h3>Recreate generated media</h3>
+    <p className="notice">Need to change spoken words? <a href="#approved-script">Edit the script in a new revision</a>. Neither regeneration action uses manually edited subtitles as speech input.</p>
+    <p className="muted small">Re-align subtitles: keep the existing audio and replace subtitles. Recreate voice and subtitles: read the locked script with the original voice and speed, then replace subtitles. Only the selected scene is regenerated.</p>
     <label className="field">Scene<select value={sceneId} disabled={busy || active || loading} onChange={(e) => setSceneId(e.target.value)}>{manifest.scenes.map((entry, i) => <option key={entry.scene.id} value={entry.scene.id}>Scene {i+1} · {entry.scene.id}</option>)}</select></label>
+    <div className="scene-narration"><p className="eyebrow">Source script for selected scene (read-only)</p><p className="wrap-text">{manifest.scenes.find((entry) => entry.scene.id === sceneId)?.scene.narration}</p></div>
     <div className="generation-actions">
-      <button type="button" className="button secondary" disabled={busy || active || loading || stale} onClick={() => void act("captions")}>Regenerate captions</button>
-      <button type="button" className="button secondary" disabled={busy || active || loading || stale} onClick={() => void act("narration")}>Regenerate narration and captions</button>
+      <button type="button" className="button secondary" disabled={busy || active || loading || stale} onClick={() => void act("captions")}>Re-align subtitles (keep audio)</button>
+      <button type="button" className="button secondary" disabled={busy || active || loading || stale} onClick={() => void act("narration")}>Recreate voice and subtitles</button>
       {active && <button type="button" className="button secondary" disabled={busy || loading || !!result?.job.cancelRequestedAt} onClick={() => void act("cancel")}>Cancel regeneration</button>}
       <button type="button" className="button secondary" disabled={busy} onClick={() => {setRefresh((n) => n+1); void onRefresh();}}>Refresh media</button>
     </div>
-    {result && <p role="status">{result.request.sceneId} · {result.request.mode} · {result.job.status} · {result.job.progress}% {result.job.errorCode ?? ""}</p>}
+    {result && <p role="status">{result.request.sceneId} · {result.request.mode === "captions" ? "Subtitle alignment" : "Voice and subtitle generation"} · {result.job.status} · {result.job.progress}% {result.job.errorCode ?? ""}</p>}
     {stale && <p role="status">Regeneration completed. Refresh media to load the new snapshot.</p>}
     {error && <p role="alert" className="notice error">{error}</p>}
   </div>;
