@@ -36,7 +36,10 @@ export async function mediaReadiness(
   const kokoro = resolve(root, "models", "kokoro");
   const [python, script, model, voices, whisper, whisperModel] =
     await Promise.all([
-      usableFile(env.KOKORO_PYTHON_PATH ?? resolve(kokoro, ".venv", "bin", "python"), true),
+      usableFile(
+        env.KOKORO_PYTHON_PATH ?? resolve(kokoro, ".venv", "bin", "python"),
+        true,
+      ),
       usableFile(
         resolve(root, "packages", "media", "python", "kokoro_synthesize.py"),
       ),
