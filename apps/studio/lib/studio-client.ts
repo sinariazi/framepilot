@@ -258,6 +258,16 @@ export const exportFileUrl = (id: string, name: ExportFileName) =>
   "/files/" +
   ExportFileNameSchema.parse(name);
 
-export const getRenderHistory = (projectId: string, after?: string, signal?: AbortSignal) =>
-  apiRequest("projects/" + encodeURIComponent(IdSchema.parse(projectId)) + "/render-history?limit=20" +
-    (after ? "&after=" + encodeURIComponent(IdSchema.parse(after)) : ""), RenderHistoryResponseSchema, { signal });
+export const getRenderHistory = (
+  projectId: string,
+  after?: string,
+  signal?: AbortSignal,
+) =>
+  apiRequest(
+    "projects/" +
+      encodeURIComponent(IdSchema.parse(projectId)) +
+      "/render-history?limit=20" +
+      (after ? "&after=" + encodeURIComponent(IdSchema.parse(after)) : ""),
+    RenderHistoryResponseSchema,
+    { signal },
+  );

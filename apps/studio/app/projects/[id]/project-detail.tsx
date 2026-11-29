@@ -435,7 +435,15 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             onUpdate={setRevision}
           />
         )}
-      {data && <RenderHistory key={projectId} projectId={projectId} currentJobId={selected?.render?.id} currentStatus={selected?.render?.status} onChoose={choose} />}
+      {data && (
+        <RenderHistory
+          key={projectId}
+          projectId={projectId}
+          currentJobId={selected?.render?.id}
+          currentStatus={selected?.render?.status}
+          onChoose={choose}
+        />
+      )}
       {selected?.revision.status === "draft" &&
         selected.revision.storyboard &&
         (selected.generation?.status === "completed" ||

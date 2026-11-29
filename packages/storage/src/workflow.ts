@@ -319,8 +319,11 @@ export class WorkflowService {
     boundedInt(limit, 1, 100, "history limit");
     const cursor = after === undefined ? null : IdSchema.parse(after);
     const rows = await this.pool.query<{
-      id: string; revision_number: number; export_id: string | null;
-      metadata: unknown; manifest_sha256: string | null;
+      id: string;
+      revision_number: number;
+      export_id: string | null;
+      metadata: unknown;
+      manifest_sha256: string | null;
     }>(
       `SELECT j.id,r.revision_number,e.id AS export_id,a.metadata,e.manifest_sha256
        FROM jobs j JOIN workflow_jobs w ON w.job_id=j.id AND w.revision_id=j.revision_id
@@ -333,12 +336,18 @@ export class WorkflowService {
          WHERE c.id=$2 AND c.project_id=$1 AND c.kind='render' AND c.queue_managed
        ))
        ORDER BY j.created_at DESC,j.id DESC LIMIT $3`,
-      [project,cursor,limit+1],
+      [project, cursor, limit + 1],
     );
-    const entries = await Promise.all(rows.rows.slice(0,limit).map(async row => ({
-      ...row, job: required(await this.queue.get(row.id)),
-    })));
-    return { entries, nextCursor: rows.rows.length > limit ? entries.at(-1)!.id : null };
+    const entries = await Promise.all(
+      rows.rows.slice(0, limit).map(async (row) => ({
+        ...row,
+        job: required(await this.queue.get(row.id)),
+      })),
+    );
+    return {
+      entries,
+      nextCursor: rows.rows.length > limit ? entries.at(-1)!.id : null,
+    };
   }
   async getWorkflowJob(id: string) {
     const checked = IdSchema.parse(id);

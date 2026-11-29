@@ -238,7 +238,10 @@ export function createLocalApi(
       const [resource, rawId, action, filename] = segments;
       const list = resource === "projects" && segments.length === 1;
       const detail = resource === "projects" && segments.length === 2;
-      const renderHistory = resource === "projects" && segments.length === 3 && action === "render-history";
+      const renderHistory =
+        resource === "projects" &&
+        segments.length === 3 &&
+        action === "render-history";
       const revision = resource === "revisions" && segments.length === 2;
       const revisionActionRoute =
         resource === "revisions" &&
@@ -323,28 +326,42 @@ export function createLocalApi(
         const { limit, after } = page(request);
         const db = getDatabase();
         if (!(await repositories(db).projects.get(resourceId))) throw missing();
-        const history = await new WorkflowService(db).listRenderHistory(resourceId, limit, after);
-        return json(RenderHistoryResponseSchema.parse({
-          nextCursor: history.nextCursor,
-          entries: history.entries.map(row => {
-            if (row.job.input.kind !== "render" || row.job.input.projectId !== resourceId)
-              throw Error("Render history identity mismatch.");
-            const metadata = row.metadata ? ExportArtifactMetadataSchema.parse(row.metadata) : null;
-            if (metadata && metadata.manifestSha256 !== row.manifest_sha256) throw new MediaIntegrityError();
-            return {
-              job: jobDetail(row.job),
-              revisionNumber: row.revision_number,
-              manifestId: row.job.input.manifestId,
-              exportId: row.export_id,
-              output: metadata ? {
-                width: metadata.video.width,
-                height: metadata.video.height,
-                durationSec: metadata.video.durationSec,
-                sizeBytes: metadata.files["video.mp4"].sizeBytes,
-              } : null,
-            };
+        const history = await new WorkflowService(db).listRenderHistory(
+          resourceId,
+          limit,
+          after,
+        );
+        return json(
+          RenderHistoryResponseSchema.parse({
+            nextCursor: history.nextCursor,
+            entries: history.entries.map((row) => {
+              if (
+                row.job.input.kind !== "render" ||
+                row.job.input.projectId !== resourceId
+              )
+                throw Error("Render history identity mismatch.");
+              const metadata = row.metadata
+                ? ExportArtifactMetadataSchema.parse(row.metadata)
+                : null;
+              if (metadata && metadata.manifestSha256 !== row.manifest_sha256)
+                throw new MediaIntegrityError();
+              return {
+                job: jobDetail(row.job),
+                revisionNumber: row.revision_number,
+                manifestId: row.job.input.manifestId,
+                exportId: row.export_id,
+                output: metadata
+                  ? {
+                      width: metadata.video.width,
+                      height: metadata.video.height,
+                      durationSec: metadata.video.durationSec,
+                      sizeBytes: metadata.files["video.mp4"].sizeBytes,
+                    }
+                  : null,
+              };
+            }),
           }),
-        }));
+        );
       }
       if (detail) {
         const { limit, after } = page(request);
