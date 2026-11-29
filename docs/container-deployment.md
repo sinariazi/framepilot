@@ -65,3 +65,5 @@ Actual MP4 export, browser access to shared assets and restart recovery must sti
 ### Local API guard in containers
 
 Compose enables FRAMEPILOT_CONTAINER_STUDIO=1 to accommodate Next.js constructing an internal request URL with the wildcard bind authority 0.0.0.0:3000. The guard still requires a loopback Host, HTTP, matching Origin when present, and rejects cross-site and same-site cross-origin fetch metadata. Native mode does not accept wildcard URLs. Do not publish Studio on non-loopback interfaces; this is a local single-user boundary, not authentication. Rebuild Studio and test the real project list after changing this setting.
+
+Production cache fingerprints must use the same Python environment as synthesis. The container media smoke now also calls the production speech and caption fingerprint functions and synthesizes the real voice-preview sample with Heart at 1.15x. This catches the previously missed native Python path before starting production jobs.

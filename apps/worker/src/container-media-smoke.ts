@@ -10,6 +10,8 @@ import {
   inspectPcmWav,
 } from "@framepilot/media";
 
+import { providerFingerprints, VOICE_SAMPLE_TEXT } from "./artifact-cache.ts";
+
 async function main() {
   const root = findWorkspaceRoot();
   const config = loadRuntimeConfig();
@@ -26,14 +28,16 @@ async function main() {
       modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
       voicesPath: resolve(modelDir, "voices-v1.0.bin"),
     });
-    const text =
-      "Small daily improvements create meaningful progress over time.";
+    const fingerprints = await providerFingerprints(root, config.ffmpegPath, process.env.WHISPER_PATH ?? "whisper-cli", new AbortController().signal);
+    assert.match(fingerprints.speech, /^[a-f0-9]{64}$/);
+    assert.match(fingerprints.caption, /^[a-f0-9]{64}$/);
+    const text = VOICE_SAMPLE_TEXT;
     const start = performance.now();
     const speech = await provider.synthesize({
       text,
       language: "en",
-      voiceId: "af_sarah",
-      speed: 1,
+      voiceId: "af_heart",
+      speed: 1.15,
     });
     const speechMs = Math.round(performance.now() - start);
     const pcm = inspectPcmWav(speech.bytes);
@@ -65,6 +69,9 @@ async function main() {
       JSON.stringify(
         {
           status: "verified",
+          providerFingerprints: true,
+          voiceId: "af_heart",
+          speed: 1.15,
           platform: process.platform,
           arch: process.arch,
           durationMs: pcm.durationMs,

@@ -61,7 +61,7 @@ async function digests(paths: string[], signal: AbortSignal) {
 export async function speechFingerprint(root: string, signal: AbortSignal) {
   const kokoro = resolve(root, "models", "kokoro"),
     media = resolve(root, "packages", "media", "src"),
-    python = resolve(kokoro, ".venv", "bin", "python");
+    python = process.env.KOKORO_PYTHON_PATH ?? resolve(kokoro, ".venv", "bin", "python");
   const pythonInfo = await exec(
     python,
     [
