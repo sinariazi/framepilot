@@ -131,7 +131,9 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         : "script";
   function revealStage(next: WorkspaceStage) {
     window.scrollTo({ top: 0, behavior: "auto" });
-    stageNavigation.current?.querySelector<HTMLButtonElement>('[data-stage="' + next + '"]')?.focus({ preventScroll: true });
+    stageNavigation.current
+      ?.querySelector<HTMLButtonElement>('[data-stage="' + next + '"]')
+      ?.focus({ preventScroll: true });
   }
   function navigate(next: WorkspaceStage) {
     if (next !== stage && !canLeaveCaptionEditor()) return;
@@ -317,10 +319,14 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </p>
       )}
       {revisionError && (
-        <div className="notice error" role="alert">{revisionError} Older records may not have a workflow revision.</div>
+        <div className="notice error" role="alert">
+          {revisionError} Older records may not have a workflow revision.
+        </div>
       )}
       {(revisionLoading || (!selected && !revisionError && revisionId)) && (
-        <p role="status" className="muted">Loading revision…</p>
+        <p role="status" className="muted">
+          Loading revision…
+        </p>
       )}
       {data && (
         <details className="workspace-context" open={!selected || undefined}>
@@ -443,25 +449,53 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       {data && (
         <div className="workspace-stage-bar">
           <div className="workspace-stage-context">
-            <strong>{selected ? "Revision " + selected.revision.revisionNumber + " · " + selected.revision.status : "Project workspace"}</strong>
-            <span>{brief ? brief.format.width + " × " + brief.format.height + " · " + brief.targetDurationSec + "s target" : "Select revision"}</span>
-            {editorDirty && <span className="workspace-edit-warning">Unsaved edits or operation pending</span>}
-            {captionEditing && <span className="workspace-edit-warning" role="status">Save or discard subtitles in Media to change stages.</span>}
+            <strong>
+              {selected
+                ? "Revision " +
+                  selected.revision.revisionNumber +
+                  " · " +
+                  selected.revision.status
+                : "Project workspace"}
+            </strong>
+            <span>
+              {brief
+                ? brief.format.width +
+                  " × " +
+                  brief.format.height +
+                  " · " +
+                  brief.targetDurationSec +
+                  "s target"
+                : "Select revision"}
+            </span>
+            {editorDirty && (
+              <span className="workspace-edit-warning">
+                Unsaved edits or operation pending
+              </span>
+            )}
+            {captionEditing && (
+              <span className="workspace-edit-warning" role="status">
+                Save or discard subtitles in Media to change stages.
+              </span>
+            )}
           </div>
-          <nav ref={stageNavigation} className="workspace-stages" aria-label="Production stages">
-          {workspaceStages.map((item) => (
-            <button
-              key={item}
-              type="button"
-              data-stage={item}
-              aria-current={stage === item ? "step" : undefined}
-              disabled={captionEditing && stage !== item}
-              onClick={() => navigate(item)}
-            >
-              <strong>{item}</strong>
-              <span>{stageSummary(item, selected)}</span>
-            </button>
-          ))}
+          <nav
+            ref={stageNavigation}
+            className="workspace-stages"
+            aria-label="Production stages"
+          >
+            {workspaceStages.map((item) => (
+              <button
+                key={item}
+                type="button"
+                data-stage={item}
+                aria-current={stage === item ? "step" : undefined}
+                disabled={captionEditing && stage !== item}
+                onClick={() => navigate(item)}
+              >
+                <strong>{item}</strong>
+                <span>{stageSummary(item, selected)}</span>
+              </button>
+            ))}
           </nav>
         </div>
       )}

@@ -128,143 +128,192 @@ function Playback({
   return (
     <div className="video-preview">
       <div className="preview-review-layout">
-      <div className="preview-viewer">
-      <div className="video-preview-stage" data-orientation={height > width ? "portrait" : "landscape"}>
-        <Player
-          key={reset}
-          ref={player}
-          component={MasterComposition}
-          inputProps={props}
-          compositionWidth={width}
-          compositionHeight={height}
-          fps={fps}
-          durationInFrames={manifest.durationInFrames}
-          initialFrame={initialFrame}
-          controls
-          style={{ width: "100%", aspectRatio: width + " / " + height }}
-          errorFallback={() => (
-            <div role="alert" className="notice error">
-              Unable to display this preview. Check the media files and reload
-              the player.
-            </div>
+        <div className="preview-viewer">
+          <div
+            className="video-preview-stage"
+            data-orientation={height > width ? "portrait" : "landscape"}
+          >
+            <Player
+              key={reset}
+              ref={player}
+              component={MasterComposition}
+              inputProps={props}
+              compositionWidth={width}
+              compositionHeight={height}
+              fps={fps}
+              durationInFrames={manifest.durationInFrames}
+              initialFrame={initialFrame}
+              controls
+              style={{ width: "100%", aspectRatio: width + " / " + height }}
+              errorFallback={() => (
+                <div role="alert" className="notice error">
+                  Unable to display this preview. Check the media files and
+                  reload the player.
+                </div>
+              )}
+            />
+          </div>
+          {error && (
+            <p role="alert" className="notice error">
+              {error}
+            </p>
           )}
-        />
-      </div>
-      {error && (
-        <p role="alert" className="notice error">
-          {error}
-        </p>
-      )}
-      <div className="generation-actions">
-        <button
-          type="button"
-          className="button primary"
-          onClick={() => {
-            const instance = player.current;
-            if (!instance) return;
-            if (instance.isPlaying()) instance.pause();
-            else {
-              if (instance.getCurrentFrame() >= manifest.durationInFrames - 1)
+          <div className="generation-actions">
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => {
+                const instance = player.current;
+                if (!instance) return;
+                if (instance.isPlaying()) instance.pause();
+                else {
+                  if (
+                    instance.getCurrentFrame() >=
+                    manifest.durationInFrames - 1
+                  )
+                    seek(0);
+                  instance.play();
+                }
+              }}
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={frame === 0}
+              onClick={() => {
+                player.current?.pause();
                 seek(0);
-              instance.play();
-            }
-          }}
+              }}
+            >
+              Start
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={frame === 0}
+              onClick={() => step(-1)}
+            >
+              −1 frame
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={frame >= manifest.durationInFrames - 1}
+              onClick={() => step(1)}
+            >
+              +1 frame
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={sceneIndex <= 0}
+              onClick={() =>
+                seek(manifest.scenes[sceneIndex - 1]?.startFrame ?? 0)
+              }
+            >
+              Previous scene
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={
+                sceneIndex < 0 || sceneIndex >= manifest.scenes.length - 1
+              }
+              onClick={() =>
+                seek(manifest.scenes[sceneIndex + 1]?.startFrame ?? 0)
+              }
+            >
+              Next scene
+            </button>
+            <button type="button" className="button secondary" onClick={reload}>
+              Reload player
+            </button>
+          </div>
+          <label className="field">
+            Timeline position
+            <input
+              type="range"
+              min={0}
+              max={manifest.durationInFrames - 1}
+              step={1}
+              value={clampPreviewFrame(frame, manifest.durationInFrames)}
+              onChange={(e) => seek(e.target.valueAsNumber)}
+            />
+          </label>
+          <p className="muted small video-preview-time">
+            {previewTime(frame, fps)} /{" "}
+            {previewTime(manifest.durationInFrames, fps)} · Frame {frame} of{" "}
+            {manifest.durationInFrames - 1} · Scene {sceneIndex + 1} of{" "}
+            {manifest.scenes.length}
+          </p>
+        </div>
+        <aside
+          className="preview-scene-inspector"
+          aria-label="Current scene inspector"
         >
-          {playing ? "Pause" : "Play"}
-        </button>
-        <button
-          type="button"
-          className="button secondary"
-          disabled={frame === 0}
-          onClick={() => {
-            player.current?.pause();
-            seek(0);
-          }}
-        >
-          Start
-        </button>
-        <button
-          type="button"
-          className="button secondary"
-          disabled={frame === 0}
-          onClick={() => step(-1)}
-        >
-          −1 frame
-        </button>
-        <button
-          type="button"
-          className="button secondary"
-          disabled={frame >= manifest.durationInFrames - 1}
-          onClick={() => step(1)}
-        >
-          +1 frame
-        </button>
-        <button
-          type="button"
-          className="button secondary"
-          disabled={sceneIndex <= 0}
-          onClick={() => seek(manifest.scenes[sceneIndex - 1]?.startFrame ?? 0)}
-        >
-          Previous scene
-        </button>
-        <button
-          type="button"
-          className="button secondary"
-          disabled={sceneIndex < 0 || sceneIndex >= manifest.scenes.length - 1}
-          onClick={() => seek(manifest.scenes[sceneIndex + 1]?.startFrame ?? 0)}
-        >
-          Next scene
-        </button>
-        <button type="button" className="button secondary" onClick={reload}>
-          Reload player
-        </button>
-      </div>
-      <label className="field">
-        Timeline position
-        <input
-          type="range"
-          min={0}
-          max={manifest.durationInFrames - 1}
-          step={1}
-          value={clampPreviewFrame(frame, manifest.durationInFrames)}
-          onChange={(e) => seek(e.target.valueAsNumber)}
-        />
-      </label>
-      <p className="muted small video-preview-time">
-        {previewTime(frame, fps)} /{" "}
-        {previewTime(manifest.durationInFrames, fps)} · Frame {frame} of{" "}
-        {manifest.durationInFrames - 1} · Scene {sceneIndex + 1} of{" "}
-        {manifest.scenes.length}
-      </p>
-      </div>
-      <aside className="preview-scene-inspector" aria-label="Current scene inspector">
-        <div className="section-heading"><h3>Scene inspector</h3><span className="chip">Read-only</span></div>
-        <label className="field">
-          Current scene
-          <select value={currentScene?.scene.id ?? ""} onChange={(event) => {
-              const entry = manifest.scenes.find((item) => item.scene.id === event.target.value);
-              if (entry) seek(entry.startFrame);
-            }}>
-            {manifest.scenes.map((entry, index) => (
-              <option key={entry.scene.id} value={entry.scene.id}>Scene {index + 1} · {entry.scene.type.replaceAll("-", " ")}</option>
-            ))}
-          </select>
-        </label>
-        {currentScene && (
-          <>
-            <dl className="detail-list small">
-              <div><dt>Scene range</dt><dd>{previewTime(currentScene.startFrame, fps)} – {previewTime(currentScene.startFrame + currentScene.durationInFrames, fps)}</dd></div>
-              <div><dt>Narration</dt><dd>{currentScene.audioDurationMs === undefined ? "No audio" : (currentScene.audioDurationMs / 1000).toFixed(3) + " s"}</dd></div>
-              <div><dt>Subtitles</dt><dd>{currentScene.captions.length} cues</dd></div>
-            </dl>
-            <details className="preview-script-details">
-              <summary>Approved narration script</summary>
-              <p className="wrap-text small">{currentScene.scene.narration}</p>
-            </details>
-            <p className="muted small">To change the script, use a new revision. Review narration and subtitle cues in Media.</p>
-          </>
-        )}
-      </aside>
+          <div className="section-heading">
+            <h3>Scene inspector</h3>
+            <span className="chip">Read-only</span>
+          </div>
+          <label className="field">
+            Current scene
+            <select
+              value={currentScene?.scene.id ?? ""}
+              onChange={(event) => {
+                const entry = manifest.scenes.find(
+                  (item) => item.scene.id === event.target.value,
+                );
+                if (entry) seek(entry.startFrame);
+              }}
+            >
+              {manifest.scenes.map((entry, index) => (
+                <option key={entry.scene.id} value={entry.scene.id}>
+                  Scene {index + 1} · {entry.scene.type.replaceAll("-", " ")}
+                </option>
+              ))}
+            </select>
+          </label>
+          {currentScene && (
+            <>
+              <dl className="detail-list small">
+                <div>
+                  <dt>Scene range</dt>
+                  <dd>
+                    {previewTime(currentScene.startFrame, fps)} –{" "}
+                    {previewTime(
+                      currentScene.startFrame + currentScene.durationInFrames,
+                      fps,
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Narration</dt>
+                  <dd>
+                    {currentScene.audioDurationMs === undefined
+                      ? "No audio"
+                      : (currentScene.audioDurationMs / 1000).toFixed(3) + " s"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Subtitles</dt>
+                  <dd>{currentScene.captions.length} cues</dd>
+                </div>
+              </dl>
+              <details className="preview-script-details">
+                <summary>Approved narration script</summary>
+                <p className="wrap-text small">
+                  {currentScene.scene.narration}
+                </p>
+              </details>
+              <p className="muted small">
+                To change the script, use a new revision. Review narration and
+                subtitle cues in Media.
+              </p>
+            </>
+          )}
+        </aside>
       </div>
       <PreviewTimeline
         manifest={manifest}

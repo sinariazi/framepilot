@@ -37,18 +37,18 @@ Image comparison assumes default Compose project name (framepilot); otherwise in
 
 Use existing completed landscape and portrait projects for read-only checks, and a new disposable project or explicit editable fork for changes and new renders. Record project/revision IDs, viewport, expected and observed outcomes, console errors and relevant job/export IDs. Preserve historical artifacts.
 
-| Area | Browser check | Acceptance |
-| --- | --- | --- |
-| Workspace | Switch stages at 1440x900, 768x1024 and 390x844; also 320px wide if available; use keyboard and pointer | Current stage/revision clear, no document-level horizontal overflow, clipped controls or lost focus |
-| Draft | Create or fork disposable project, generate/edit/reorder, switch stages, attempt revision switch with unsaved edits | Edits and selection persist, discard guard works, generation/proposal status recovers |
-| Approval | Save, review and approve | Advances to Media, approved script immutable |
-| Media | Choose scenes, sample voice, prepare media, switch stages during active job | Job continues, shared selection, no simultaneous audio, measured duration visible |
-| Subtitles | Open edit, attempt stage/revision/scene change and refresh; discard, then save | Navigation guarded, discard restores original, save creates successor manifest preserving audio and other scenes |
-| Regeneration | Regenerate a scene on unrendered revision; attempt Export during job and before refresh | Submission blocked until current snapshot loaded, other scenes unchanged |
-| Preview | Play and seek both formats; switch stages mid-scene; close/reopen; change scene outside Preview | No hidden audio, same snapshot resumes exact frame paused, changed scene starts at boundary, revision/snapshot isolated |
-| Timeline | Seek all tracks, ruler, slider and frame steps; reveal playhead and scroll narrow viewport | Measured geometry, caption seeks first visible frame, inspector and playhead follow, no page overflow |
-| Export | Submit disposable render; switch stages, cancel/retry if safe, complete and inspect | Progress persists, eligible retry creates new job, verified MP4 plays and all three downloads work |
-| History | Open older revision in Export, expand current submission, paginate if available | Current/historical jobs distinct, old downloads available, selected revision and stage retained |
-| Reload | Reload after completion | Persisted jobs and media recover, transient playhead reset expected |
+| Area         | Browser check                                                                                                       | Acceptance                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Workspace    | Switch stages at 1440x900, 768x1024 and 390x844; also 320px wide if available; use keyboard and pointer             | Current stage/revision clear, no document-level horizontal overflow, clipped controls or lost focus                     |
+| Draft        | Create or fork disposable project, generate/edit/reorder, switch stages, attempt revision switch with unsaved edits | Edits and selection persist, discard guard works, generation/proposal status recovers                                   |
+| Approval     | Save, review and approve                                                                                            | Advances to Media, approved script immutable                                                                            |
+| Media        | Choose scenes, sample voice, prepare media, switch stages during active job                                         | Job continues, shared selection, no simultaneous audio, measured duration visible                                       |
+| Subtitles    | Open edit, attempt stage/revision/scene change and refresh; discard, then save                                      | Navigation guarded, discard restores original, save creates successor manifest preserving audio and other scenes        |
+| Regeneration | Regenerate a scene on unrendered revision; attempt Export during job and before refresh                             | Submission blocked until current snapshot loaded, other scenes unchanged                                                |
+| Preview      | Play and seek both formats; switch stages mid-scene; close/reopen; change scene outside Preview                     | No hidden audio, same snapshot resumes exact frame paused, changed scene starts at boundary, revision/snapshot isolated |
+| Timeline     | Seek all tracks, ruler, slider and frame steps; reveal playhead and scroll narrow viewport                          | Measured geometry, caption seeks first visible frame, inspector and playhead follow, no page overflow                   |
+| Export       | Submit disposable render; switch stages, cancel/retry if safe, complete and inspect                                 | Progress persists, eligible retry creates new job, verified MP4 plays and all three downloads work                      |
+| History      | Open older revision in Export, expand current submission, paginate if available                                     | Current/historical jobs distinct, old downloads available, selected revision and stage retained                         |
+| Reload       | Reload after completion                                                                                             | Persisted jobs and media recover, transient playhead reset expected                                                     |
 
 Record real browser results separately from API/unit tests. Failed acceptance remains open with reproducible details. Only after successful acceptance update README and todo.md and move FP-050 to Implemented.

@@ -8,7 +8,11 @@ export const workspaceStages = [
 ] as const;
 export type WorkspaceStage = (typeof workspaceStages)[number];
 
-function stageJobSummary(job: { status: string; progress: number; cancelRequestedAt?: string | null }): string {
+function stageJobSummary(job: {
+  status: string;
+  progress: number;
+  cancelRequestedAt?: string | null;
+}): string {
   const active = job.status === "running" || job.status === "queued";
   if (active && job.cancelRequestedAt) return "Cancellation requested";
   return active ? job.status + " · " + job.progress + "%" : job.status;

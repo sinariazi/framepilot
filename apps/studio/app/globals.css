@@ -1377,18 +1377,29 @@ code {
   font-size: 0.76rem;
   color: var(--muted);
 }
-.workspace-stage-context strong { color: var(--text); }
-.workspace-edit-warning { color: var(--warning); }
-.workspace-stages button { min-height: 52px; }
-.workspace-video-review { min-width: 0; }
-.video-preview { container-type: inline-size; }
+.workspace-stage-context strong {
+  color: var(--text);
+}
+.workspace-edit-warning {
+  color: var(--warning);
+}
+.workspace-stages button {
+  min-height: 52px;
+}
+.workspace-video-review {
+  min-width: 0;
+}
+.video-preview {
+  container-type: inline-size;
+}
 .preview-review-layout {
   display: grid;
   gap: 16px;
   min-width: 0;
   align-items: start;
 }
-.preview-viewer, .preview-scene-inspector {
+.preview-viewer,
+.preview-scene-inspector {
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -1401,10 +1412,17 @@ code {
 }
 .preview-scene-inspector .section-heading,
 .preview-scene-inspector .detail-list,
-.preview-timeline .section-heading { margin: 0; }
+.preview-timeline .section-heading {
+  margin: 0;
+}
 .preview-script-details summary,
-.render-history-list summary { cursor: pointer; color: var(--muted); }
-.preview-script-details[open] p { margin-top: 8px; }
+.render-history-list summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+.preview-script-details[open] p {
+  margin-top: 8px;
+}
 .video-preview-stage {
   width: 100%;
   min-width: 0;
@@ -1413,8 +1431,12 @@ code {
 .video-preview-stage[data-orientation="portrait"] {
   max-width: min(420px, max(180px, 40.5dvh));
 }
-.preview-timeline-scroll { overscroll-behavior-x: contain; }
-.preview-timeline-scroll:focus-visible { outline-offset: -2px; }
+.preview-timeline-scroll {
+  overscroll-behavior-x: contain;
+}
+.preview-timeline-scroll:focus-visible {
+  outline-offset: -2px;
+}
 .export-snapshot {
   display: grid;
   gap: 8px;
@@ -1423,7 +1445,9 @@ code {
   border-radius: 8px;
   padding: 12px;
 }
-.export-snapshot .detail-list { margin: 0; }
+.export-snapshot .detail-list {
+  margin: 0;
+}
 .export-video {
   display: block;
   width: 100%;
@@ -1431,12 +1455,22 @@ code {
   background: #08090e;
   border-radius: 8px;
 }
-.render-history-list > .scene-card { padding: 14px; }
-.render-history-list .section-heading { margin-bottom: 8px; }
-.render-history-list .scene-card p { margin-block: 4px; }
-.render-history-list details[open] > summary { margin-bottom: 12px; }
+.render-history-list > .scene-card {
+  padding: 14px;
+}
+.render-history-list .section-heading {
+  margin-bottom: 8px;
+}
+.render-history-list .scene-card p {
+  margin-block: 4px;
+}
+.render-history-list details[open] > summary {
+  margin-bottom: 12px;
+}
 @container (min-width: 740px) {
-  .preview-review-layout { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+  .preview-review-layout {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
 }
 @media (min-width: 901px) {
   .project-workspace .editor-scenes .revision-list {
@@ -1455,19 +1489,40 @@ code {
   }
 }
 @media (max-width: 650px) {
-  .project-workspace { gap: 12px; }
-  .workspace-stage-context { font-size: 0.72rem; }
-  .workspace-stages { gap: 5px; }
-  .workspace-stages button { padding: 7px 9px; gap: 2px; }
-  .workspace-stages button span { font-size: 0.7rem; }
+  .project-workspace {
+    gap: 12px;
+  }
+  .workspace-stage-context {
+    font-size: 0.72rem;
+  }
+  .workspace-stages {
+    gap: 5px;
+  }
+  .workspace-stages button {
+    padding: 7px 9px;
+    gap: 2px;
+  }
+  .workspace-stages button span {
+    font-size: 0.7rem;
+  }
   .project-workspace .generation-status,
   .project-workspace .editor-scenes,
   .project-workspace .editor-fields,
-  .project-workspace .scene-narration { padding: 12px; }
-  .preview-timeline-labels { font-size: 0.67rem; }
-  .preview-timeline-labels > div { padding-inline: 4px; }
-  .media-captions table { min-width: 250px; }
+  .project-workspace .scene-narration {
+    padding: 12px;
+  }
+  .preview-timeline-labels {
+    font-size: 0.67rem;
+  }
+  .preview-timeline-labels > div {
+    padding-inline: 4px;
+  }
+  .media-captions table {
+    min-width: 250px;
+  }
 }
 @media (max-height: 560px) {
-  .workspace-stage-bar { position: static; }
+  .workspace-stage-bar {
+    position: static;
+  }
 }

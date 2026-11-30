@@ -48,19 +48,37 @@ describe("workspace navigation summaries", () => {
 
 describe("persistent stage status", () => {
   it("reports pending cancellation for every active production stage", () => {
-    const job = { status: "running", progress: 25, cancelRequestedAt: "2026-11-30T12:00:00Z" } as NonNullable<RevisionDetailResponse["render"]>;
-    expect(stageSummary("script", state({ generation: job }))).toBe("Cancellation requested");
-    expect(stageSummary("media", state({ media: job }, true))).toBe("Cancellation requested");
-    expect(stageSummary("export", state({ render: job }, true))).toBe("Cancellation requested");
+    const job = {
+      status: "running",
+      progress: 25,
+      cancelRequestedAt: "2026-11-30T12:00:00Z",
+    } as NonNullable<RevisionDetailResponse["render"]>;
+    expect(stageSummary("script", state({ generation: job }))).toBe(
+      "Cancellation requested",
+    );
+    expect(stageSummary("media", state({ media: job }, true))).toBe(
+      "Cancellation requested",
+    );
+    expect(stageSummary("export", state({ render: job }, true))).toBe(
+      "Cancellation requested",
+    );
   });
   it("does not imply media is ready if the completed job lacks its snapshot", () => {
     const media = { status: "completed" } as RevisionDetailResponse["media"];
-    expect(stageSummary("media", state({media}, true))).toBe("Manifest unavailable");
-    expect(stageSummary("preview", state({media}, true))).toBe("Prepare media first");
+    expect(stageSummary("media", state({ media }, true))).toBe(
+      "Manifest unavailable",
+    );
+    expect(stageSummary("preview", state({ media }, true))).toBe(
+      "Prepare media first",
+    );
   });
   it("distinguishes a completed render from a missing publication reference", () => {
-    const render = {status:"completed"} as RevisionDetailResponse["render"];
-    expect(stageSummary("export", state({render}, true))).toBe("Export unavailable");
-    expect(stageSummary("export", state({render, exportId:"export"}, true))).toBe("completed");
+    const render = { status: "completed" } as RevisionDetailResponse["render"];
+    expect(stageSummary("export", state({ render }, true))).toBe(
+      "Export unavailable",
+    );
+    expect(
+      stageSummary("export", state({ render, exportId: "export" }, true)),
+    ).toBe("completed");
   });
 });
