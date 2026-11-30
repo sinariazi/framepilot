@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-050 Creator workspace consolidation (in progress). FP-029/048 complete. FP-049 remains a separate duration-accuracy improvement; FP-030 is the formal M4 gate.
+- **Next task:** FP-049 measured-duration-assisted narration correction (in progress). FP-029/048/050 complete; FP-030 is the formal M4 gate.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -87,11 +87,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 ### M4 — Creator studio and MVP
 
 
-#### [ ] FP-049 — Measured-duration-assisted narration correction
-- Depends on: FP-047, FP-025, FP-026.
-- Optional creator-reviewed correction using measured audio, scene pauses and bounded rewriting; preserve approved snapshots, reuse unaffected media, never truncate speech or force unnatural speed.
-- Acceptance: repeat representative 15/30/60s briefs, report before/after deviation and correction attempts, verify approval and cache isolation; aim for documented tolerance without suppressing warnings or claiming guarantees.
-- Evidence motivating follow-up: 12.9/15s, 37.63/30s, 44/60s; all warnings verified, zero within tolerance.
 
 #### [ ] FP-030 — Validate MVP end to end
 - Depends on: FP-024 through FP-029, FP-046, FP-047, FP-048, FP-050.
@@ -181,18 +176,14 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-050 — Consolidate the Creator Studio workspace
-- Depends on: FP-023 through FP-029, FP-048.
-- Replace the vertically fragmented project page with stage navigation (Script, Media, Preview, Export), persistent revision context, one shared scene selection where applicable, a responsive inspector and concise job summaries. Preserve current API, durable jobs, immutable approvals, unsaved-edit guards, caption editing, preview and downloads. Do not invent editable timeline operations not supported by current contracts.
-- Acceptance: creator can generate, edit, review, approve, prepare, preview and export without losing edits or job status when navigating; approved revisions remain read-only, pending operations remain protected, scene selection and history navigation work, both viewport formats remain usable. Automated state/navigation tests and real browser acceptance required.
-- Scope: incremental UI refactor, not new backend or media architecture.
+#### [ ] FP-049 — Measured-duration-assisted narration correction
+- Depends on: FP-047, FP-025, FP-026.
+- Optional creator-reviewed correction using measured audio, scene pauses and bounded rewriting; preserve approved snapshots, reuse unaffected media, never truncate speech or force unnatural speed.
+- Acceptance: repeat representative 15/30/60s briefs, report before/after deviation and correction attempts, verify approval and cache isolation; aim for documented tolerance without suppressing warnings or claiming guarantees.
+- Evidence motivating follow-up: 12.9/15s, 37.63/30s, 44/60s; all warnings verified, zero within tolerance.
 - Started: 2026-11-30.
-- Slice 1: stage navigation, compact persistent revision summary and collapsible brief, stage-specific media/preview/export/history, five selector regression cases. Keep editor and durable job controllers mounted across stage changes; preview intentionally unmounts when leaving to stop playback. No API/schema changes. Automated verification reported by maintainer at 54ff82f: 347 tests across 43 files; formatting, lint, typecheck, build and local API checks passed. Browser acceptance and deployment pending.
-- Slice 2: revision-scoped scene selection shared across draft, approved Script, prepared Media, regeneration and Preview; focused prepared-scene inspector, subtitle editing navigation lock, playback cleanup and six added selector regression cases. No API/schema changes. Maintainer verified 353 tests across 44 files, formatting, lint, typecheck, build and local API checks at d139e0b after formatting (synchronized in 2efa465). Browser acceptance pending.
-- Slice 3: persistent preview host keyed by revision and immutable manifest; only the audible Player unmounts outside Preview. Exact frame restoration for unchanged scene/snapshot, selected scene start for changed selection or snapshot, frame stepping, restart and reload at current position, explicit pause on disposal. Seven preview bookmark regression cases. No API/schema changes. Maintainer verified 360 tests across 44 files, formatting, lint, typecheck, build and local API checks at 589bb01 after formatting (synchronized in 686876c). Browser acceptance pending.
-- Slice 4: measured read-only scene, narration and caption tracks, shared ruler, exact fractional timing geometry, renderer-compatible cue seeking, current scene highlighting, synchronized playhead and horizontal scroll with explicit reveal control. Eight timeline regression cases. No new dependencies, editing operations, API or schema changes. Maintainer verified 368 tests across 45 files, formatting, lint, typecheck, build and local API checks at 29b4ecf after formatting (synchronized in a44e405). Browser acceptance pending.
-- Slice 5: revision-scoped export controller remains mounted when snapshot metadata is unavailable; frozen snapshot readiness, media reconciliation/regeneration guard, current submission status and verified output. Historical submissions distinguished from current job, collapsed duplicate current details, explicit Export-stage revision navigation and scoped history pagination. Five regression cases added. No API/schema changes. Maintainer verified 373 tests across 45 files, formatting, lint, typecheck, build and local API checks at 8fb4c7e after formatting (synchronized in 16c445b). Browser acceptance pending.
-- Slice 6: sticky revision/stage context (nonsticky in short viewports), explicit stage focus, visible revision loading/errors, responsive scene inspector and preview sizing, contained overflow and history spacing, cancellation/missing publication summaries and three regression cases. Consolidated deployment and acceptance checklist in docs/creator-workspace.md. Implementation pending local checks, Studio deployment and real browser acceptance; FP-050 stays in progress.
+- Slice 1: measured correction plan with per-scene word targets estimated from actual audio, retained non-speech overhead, bounded 40% shortening / 50% expansion and minimal-scene-first heuristic. Advisory only; no writes, AI calls, speed change or forced duration. Seven regression cases; local verification pending. Next: reviewed rewrite proposals in an editable fork with source snapshot/version fencing, bounded attempts and existing media cache reuse; real before/after acceptance pending.
+
 
 
 When starting a task, move its full entry here and add:
@@ -212,6 +203,20 @@ For blocked tasks, move the full entry here and add:
 - Resume condition:
 
 ## Implemented
+
+#### [x] FP-050 — Consolidate the Creator Studio workspace
+- Depends on: FP-023 through FP-029, FP-048.
+- Replace the vertically fragmented project page with stage navigation (Script, Media, Preview, Export), persistent revision context, one shared scene selection where applicable, a responsive inspector and concise job summaries. Preserve current API, durable jobs, immutable approvals, unsaved-edit guards, caption editing, preview and downloads. Do not invent editable timeline operations not supported by current contracts.
+- Acceptance: creator can generate, edit, review, approve, prepare, preview and export without losing edits or job status when navigating; approved revisions remain read-only, pending operations remain protected, scene selection and history navigation work, both viewport formats remain usable. Automated state/navigation tests and real browser acceptance required.
+- Scope: incremental UI refactor, not new backend or media architecture.
+- Started: 2026-11-30.
+- Slice 1: stage navigation, compact persistent revision summary and collapsible brief, stage-specific media/preview/export/history, five selector regression cases. Keep editor and durable job controllers mounted across stage changes; preview intentionally unmounts when leaving to stop playback. No API/schema changes. Automated verification reported by maintainer at 54ff82f: 347 tests across 43 files; formatting, lint, typecheck, build and local API checks passed.
+- Slice 2: revision-scoped scene selection shared across draft, approved Script, prepared Media, regeneration and Preview; focused prepared-scene inspector, subtitle editing navigation lock, playback cleanup and six added selector regression cases. No API/schema changes. Maintainer verified 353 tests across 44 files, formatting, lint, typecheck, build and local API checks at d139e0b after formatting (synchronized in 2efa465).
+- Slice 3: persistent preview host keyed by revision and immutable manifest; only the audible Player unmounts outside Preview. Exact frame restoration for unchanged scene/snapshot, selected scene start for changed selection or snapshot, frame stepping, restart and reload at current position, explicit pause on disposal. Seven preview bookmark regression cases. No API/schema changes. Maintainer verified 360 tests across 44 files, formatting, lint, typecheck, build and local API checks at 589bb01 after formatting (synchronized in 686876c).
+- Slice 4: measured read-only scene, narration and caption tracks, shared ruler, exact fractional timing geometry, renderer-compatible cue seeking, current scene highlighting, synchronized playhead and horizontal scroll with explicit reveal control. Eight timeline regression cases. No new dependencies, editing operations, API or schema changes. Maintainer verified 368 tests across 45 files, formatting, lint, typecheck, build and local API checks at 29b4ecf after formatting (synchronized in a44e405).
+- Slice 5: revision-scoped export controller remains mounted when snapshot metadata is unavailable; frozen snapshot readiness, media reconciliation/regeneration guard, current submission status and verified output. Historical submissions distinguished from current job, collapsed duplicate current details, explicit Export-stage revision navigation and scoped history pagination. Five regression cases added. No API/schema changes. Maintainer verified 373 tests across 45 files, formatting, lint, typecheck, build and local API checks at 8fb4c7e after formatting (synchronized in 16c445b).
+- Slice 6: sticky revision/stage context (nonsticky in short viewports), explicit stage focus, visible revision loading/errors, responsive scene inspector and preview sizing, contained overflow and history spacing, cancellation/missing publication summaries and three regression cases. Consolidated deployment and acceptance checklist in docs/creator-workspace.md. Maintainer verified formatting, lint, typecheck, build, API regression and 376 tests across 45 files at 5304a1f (formatted and synchronized in b89978a).
+- Completed: 2026-11-30. Maintainer reported 10/10 native browser acceptance categories and 8/8 container smoke categories passed. Studio-only build and recreation successful; image IDs matched, latest inspector source confirmed, health ready (10 checks), db/worker retained. Existing playback and MP4/SRT/VTT downloads confirmed. Only reported console issue: missing favicon; add icon with next slice, deployment verification pending. Detailed per-case IDs and viewport evidence not supplied.
 
 #### [x] FP-048 — Improve semantic visual planning and chart provenance
 - Depends on: FP-005, FP-007, FP-025.

@@ -16,7 +16,7 @@ Slice 5 consolidates Export around the current revision's snapshot, render submi
 
 ## Slice 6 — responsive workspace
 
-Persistent stage navigation includes the selected revision, format, target and edit locks; short viewports use normal flow instead of sticky navigation. Explicit stage changes return to the top and focus the requested stage button. Revision loading and errors appear outside the collapsible brief. A read-only scene inspector beside Preview on wider content areas and below the player on narrower ones shows timing, narration duration, subtitle count and approved narration; selecting a scene seeks through the same Player. Portrait and landscape dimensions remain manifest-owned, with viewport-aware preview size. Lists, timeline, captions and long metadata are constrained within their respective controls. Three stage summary regression cases added. No dependency, API, schema or worker changes. Verification pending.
+Persistent stage navigation includes the selected revision, format, target and edit locks; short viewports use normal flow instead of sticky navigation. Explicit stage changes return to the top and focus the requested stage button. Revision loading and errors appear outside the collapsible brief. A read-only scene inspector beside Preview on wider content areas and below the player on narrower ones shows timing, narration duration, subtitle count and approved narration; selecting a scene seeks through the same Player. Portrait and landscape dimensions remain manifest-owned, with viewport-aware preview size. Lists, timeline, captions and long metadata are constrained within their respective controls. Three stage summary regression cases added. No dependency, API, schema or worker changes. Maintainer verified 376 tests across 45 files, formatting, lint, typecheck, build and local API regression at b89978a.
 
 ## Consolidated deployment and browser acceptance
 
@@ -52,3 +52,7 @@ Use existing completed landscape and portrait projects for read-only checks, and
 | Reload       | Reload after completion                                                                                             | Persisted jobs and media recover, transient playhead reset expected                                                     |
 
 Record real browser results separately from API/unit tests. Failed acceptance remains open with reproducible details. Only after successful acceptance update README and todo.md and move FP-050 to Implemented.
+
+## Acceptance results — 2026-11-30
+
+Maintainer reported all ten native browser acceptance categories passed, followed by a Studio-only container rebuild and recreation (b89978a), matching built/running image IDs, confirmed inspector source, healthy Studio/database and ready runtime diagnostics (10 checks). Eight container smoke categories passed: existing projects/revisions, stage navigation, inspector and sticky navigation, narration/preview playback, timeline seeking, rendered MP4 playback, all three downloads, console inspection. Only reported console issue was favicon.ico 404; icon added in subsequent work and not yet deployed. Database and worker were not recreated. Per-case project/revision IDs and exact viewport results were not supplied. FP-050 accepted on maintainer-reported evidence.
