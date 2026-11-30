@@ -18,6 +18,10 @@ import {
   RenderHistoryResponseSchema,
   AssetDetailResponseSchema,
   VideoManifestSchema,
+  SceneProposalRecordSchema,
+  SceneProposalListResponseSchema,
+  correctionWordCount,
+  narrationCorrectionBounds,
   type RevisionStateResponse,
   type Theme,
 } from "@framepilot/schemas";
@@ -254,6 +258,69 @@ export async function verifyMediaApi(
     (await service.get(prepared.revisionId)).manifestId,
     edited.manifest.id,
   );
+  // Independent fixture: original approved snapshot, explicit fork and
+  // measured narration correction through the existing durable proposal routes.
+  const correctionProject = await service.create("Correction isolation", approved.revision.brief, theme);
+  const initial = await service.lifecycle.getRevision(correctionProject.revisionId);
+  const correctionBoard = {
+    ...board,
+    scenes: board.scenes.map((scene, i) => i === 0 ? { ...scene, narration: "Small actions repeated over time can create remarkable results." } : scene),
+  };
+  const correctionDraft = await service.lifecycle.editDraft(correctionProject.projectId, correctionProject.revisionId, initial.editVersion, initial.revision.brief, correctionBoard);
+  const correctionApproved = await service.lifecycle.approve(correctionProject.projectId, correctionProject.revisionId, correctionDraft.editVersion);
+  const correctionFrozen = await service.lifecycle.freeze(VideoManifestSchema.parse({
+    ...prepared, id: randomUUID(), projectId: correctionProject.projectId, revisionId: correctionProject.revisionId,
+    scenes: prepared.scenes.map((entry, i) => ({ ...entry, scene: correctionBoard.scenes[i]! })),
+  }));
+  const correctionMedia = await repo.jobs.create({
+    schemaVersion: 1, projectId: correctionProject.projectId, revisionId: correctionProject.revisionId, kind: "prepare-media",
+  });
+  await repo.jobs.updateStatus(correctionMedia.id, "queued", "running");
+  await repo.jobs.updateStatus(correctionMedia.id, "running", "completed");
+  await pool.query("UPDATE workflow_runs SET media_job_id=$2,manifest_id=$3 WHERE revision_id=$1", [correctionProject.revisionId, correctionMedia.id, correctionFrozen.manifest.id]);
+  const fork = await service.fork(correctionProject.revisionId);
+  const selected = correctionBoard.scenes[0]!;
+  const target = narrationCorrectionBounds(correctionWordCount(selected.narration)).minWords;
+  const correction = { sourceManifestId: correctionFrozen.manifest.id, targetWords: target };
+  const rewriteRequest = {
+    sceneId: selected.id, expectedVersion: fork.editVersion, instructions: "Measured duration correction", correction,
+  };
+  async function postJson(path: string[], body: unknown, status: number) {
+    const response = await handle(new Request("http://127.0.0.1:3000/api/v1/" + path.join("/"), {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+    }), path);
+    assert.equal(response.status, status, path.join("/"));
+    return response.json();
+  }
+  const proposalRoute = ["revisions", fork.revisionId, "scene-proposals"];
+  await postJson(proposalRoute, { ...rewriteRequest, correction: { ...correction, sourceManifestId: prepared.id } }, 409);
+  await postJson(proposalRoute, { ...rewriteRequest, correction: { ...correction, targetWords: 1 } }, 409);
+  await postJson(proposalRoute, { ...rewriteRequest, expectedVersion: fork.editVersion + 1 }, 409);
+  const submittedRewrite = await postJson(proposalRoute, rewriteRequest, 202);
+  const rewriteJob = await service.queue.claim({ workerId: "correction-smoke", projectId: correctionProject.projectId, kinds: ["regenerate-scene"], workflowOnly: true });
+  assert.ok(rewriteJob);
+  assert.equal(rewriteJob.id, submittedRewrite.jobId);
+  assert.equal(rewriteJob.maxAttempts, 1);
+  const source = await service.sceneProposalContext(rewriteJob);
+  assert.equal(source.measuredAudioMs, 50);
+  const proposed = { ...selected, narration: "Repeated small actions can create results." };
+  const rewrite = { original: selected, proposed, model: "fixture", promptVersion: "narration-rewrite-fixture", attempts: 1, correction };
+  assert.throws(() => service.sceneProposalCompletion(rewriteJob, { ...rewrite, correction: undefined }));
+  assert.throws(() => service.sceneProposalCompletion(rewriteJob, { ...rewrite, proposed: { ...proposed, estimatedDurationSec: proposed.estimatedDurationSec + 1 } }));
+  await service.queue.complete(leaseFor(rewriteJob), service.sceneProposalCompletion(rewriteJob, rewrite));
+  const list = SceneProposalListResponseSchema.parse(await (await call(proposalRoute, 200)).json());
+  assert.deepEqual(list.jobs[0]?.request.correction, correction);
+  assert.deepEqual(list.jobs[0]?.proposal?.correction, correction);
+  assert.deepEqual((await service.get(fork.revisionId)).revision.storyboard, correctionBoard);
+  await postJson(["revisions", fork.revisionId, "approve"], { expectedVersion: fork.editVersion }, 409);
+  const accepted = SceneProposalRecordSchema.parse(await postJson(["jobs", rewriteJob.id, "proposal-decision"], { decision: "accept" }, 200));
+  assert.equal(accepted.acceptedVersion, fork.editVersion + 1);
+  assert.deepEqual((await service.get(fork.revisionId)).revision.storyboard, { ...correctionBoard, scenes: correctionBoard.scenes.map((scene, i) => i === 0 ? proposed : scene) });
+  assert.deepEqual((await service.get(correctionProject.revisionId)).revision, correctionApproved.revision);
+  assert.deepEqual(await service.lifecycle.getFrozen(correctionFrozen.manifest.id), correctionFrozen);
+  // Once a scene has changed, its old measurements are not valid for another rewrite.
+  await postJson(proposalRoute, { ...rewriteRequest, expectedVersion: accepted.acceptedVersion }, 409);
+
   // Real API submissions against synthetic prepared media; no renderer invoked.
   const renderPath = ["revisions", prepared.revisionId, "jobs"];
   const historyPath = ["projects", prepared.projectId, "render-history"];
@@ -461,6 +528,9 @@ export async function verifyMediaApi(
   await rm(dir);
   await rename(dir + ".original", dir);
   return {
+    narrationCorrectionSubmission: true,
+    narrationCorrectionSourceGuard: true,
+    narrationCorrectionReviewIsolation: true,
     renderSnapshotGuard: true,
     renderHistoryPagination: true,
     renderHistoryIsolation: true,

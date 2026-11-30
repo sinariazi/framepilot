@@ -17,6 +17,7 @@ import {
   SceneProposalRequestSchema,
   SceneProposalRecordSchema,
   SceneProposalDecisionSchema,
+  compatibleCorrectionRequest,
 } from "./scene-proposals.ts";
 
 export const EditVersionSchema = z.number().int().min(1).max(2147483647);
@@ -128,7 +129,8 @@ export const SceneProposalJobSchema = z
           value.proposal.revisionId === value.job.revisionId &&
           value.proposal.sceneId === value.request.sceneId &&
           value.proposal.expectedVersion === value.request.expectedVersion &&
-          value.proposal.instructions === value.request.instructions)),
+          value.proposal.instructions === value.request.instructions &&
+          compatibleCorrectionRequest(value.proposal.correction, value.request.correction))),
     { message: "Inconsistent scene proposal job." },
   );
 export const SceneProposalListResponseSchema = z.strictObject({

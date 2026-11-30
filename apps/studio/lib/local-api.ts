@@ -97,6 +97,7 @@ const lifecycleConflicts = new Set([
   "Resolve active scene regeneration and current-version proposals before approval.",
   "Scene proposal already decided.",
   "Scene proposal source changed.",
+  "Narration correction source changed.",
   "Selected scene is not in the saved storyboard.",
 ]);
 async function revisionAction<T>(run: () => Promise<T>): Promise<T> {

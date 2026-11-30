@@ -15,6 +15,7 @@ import {
   OllamaProvider,
   generateDraft,
   proposeScene,
+  proposeNarrationRewrite,
 } from "@framepilot/ai";
 import {
   KokoroSpeechProvider,
@@ -275,16 +276,34 @@ export function productionHandlers(service: WorkflowService): Handlers {
           timeoutMs: config.inferenceTimeoutMs,
           discoveryTimeoutMs: config.diagnosticTimeoutMs,
         });
-        const proposal = await proposeScene(
-          provider,
-          {
-            brief: source.revision.brief,
-            storyboard: source.storyboard,
-            sceneId: job.input.sceneId,
-            instructions: job.input.instructions,
-          },
-          { model: config.ollamaModel, signal },
-        );
+        const input = job.input;
+        const context = {
+          brief: source.revision.brief,
+          storyboard: source.storyboard,
+          sceneId: input.sceneId,
+        };
+        const options = { model: config.ollamaModel, signal };
+        const correction = input.correction;
+        const proposal = correction
+          ? await (async () => {
+              if (!source.measuredAudioMs)
+                throw new WorkflowError("Narration correction source changed.");
+              const result = await proposeNarrationRewrite(provider, {
+                ...context,
+                measuredAudioMs: source.measuredAudioMs,
+                targetWords: correction.targetWords,
+              }, options);
+              // Persist only the stable review contract, not extra AI fields.
+              return {
+                original: result.original,
+                proposed: result.proposed,
+                model: result.model,
+                promptVersion: result.promptVersion,
+                attempts: result.attempts,
+                correction,
+              };
+            })()
+          : await proposeScene(provider, { ...context, instructions: input.instructions }, options);
         await progress(90);
         return service.sceneProposalCompletion(job, proposal);
       } catch (error) {
