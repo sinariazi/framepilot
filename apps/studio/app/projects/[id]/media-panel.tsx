@@ -213,6 +213,9 @@ export function MediaPanel({
   onUpdate,
   stage,
   onOpenScript,
+  correctionActionLabel,
+  correctionActionDisabled,
+  onCorrectDuration,
   onOpenMedia,
   onOpenPreview,
   selectedSceneId,
@@ -224,6 +227,9 @@ export function MediaPanel({
   onUpdate: (value: RevisionDetailResponse) => void;
   stage: WorkspaceStage;
   onOpenScript: () => void;
+  correctionActionLabel: string;
+  correctionActionDisabled: boolean;
+  onCorrectDuration: () => void;
   onOpenMedia: () => void;
   onOpenPreview: () => void;
   selectedSceneId: string | undefined;
@@ -696,6 +702,14 @@ export function MediaPanel({
                   revision, approve and prepare media again to measure the
                   result. This plan does not modify the approved snapshot.
                 </p>
+                {correction.corrections.length > 0 && (
+                  <button type="button" className="button primary"
+                    disabled={correctionActionDisabled || !!exportBlocked}
+                    onClick={onCorrectDuration}>
+                    {correctionActionLabel}
+                  </button>
+                )}
+                {exportBlocked && <p className="muted small">{exportBlocked}</p>}
               </div>
             )}
             <p className="muted small">

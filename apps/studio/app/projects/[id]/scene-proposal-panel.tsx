@@ -12,8 +12,12 @@ import {
   cancelGeneration,
   decideSceneProposal,
   getRevision,
+  getFrozenManifest,
   errorMessage,
 } from "../../../lib/studio-client";
+import { correctionSceneStatus, correctionWordReview, recoverCorrectionPlan } from "../../../lib/correction-review";
+import { matchesMediaManifest } from "../../../lib/media-state";
+import type { VideoManifest } from "@framepilot/schemas";
 
 const active = (item: SceneProposalJob) =>
   item.job.status === "queued" || item.job.status === "running";
@@ -46,6 +50,10 @@ export function SceneProposalPanel({
   revisionId,
   version,
   scene,
+  scenes,
+  projectId,
+  sourceRevisionId,
+  onSelectScene,
   disabled,
   onBusy,
   onAccepted,
@@ -54,6 +62,10 @@ export function SceneProposalPanel({
   revisionId: string;
   version: number;
   scene: Scene | undefined;
+  scenes: readonly Scene[];
+  projectId: string;
+  sourceRevisionId: string | null;
+  onSelectScene: (id: string) => void;
   disabled: boolean;
   onBusy: (value: boolean) => void;
   onAccepted: (value: RevisionDetailResponse) => void;
@@ -69,12 +81,55 @@ export function SceneProposalPanel({
   const [refresh, setRefresh] = useState(0);
   const locked = useRef(false);
   const alive = useRef(false);
+  const [source, setSource] = useState<{
+    key: string;
+    parent?: RevisionDetailResponse;
+    manifest?: VideoManifest;
+    error?: string;
+  } | null>(null);
+  const sourceKey = JSON.stringify([projectId, sourceRevisionId, refresh]);
+  const recovered = source?.key === sourceKey ? source : null;
+  const parentManifest = recovered?.manifest;
+  const plan = recovered?.parent && parentManifest && sourceRevisionId
+    ? recoverCorrectionPlan(projectId, sourceRevisionId, recovered.parent, parentManifest)
+    : null;
   const jobs = data?.jobs ?? [];
   const running = jobs.find(active);
   const review =
     jobs.find((item) => item.job.id === reviewId) ??
     jobs.find((item) => item.proposal?.decision === "pending") ??
     jobs[0];
+  const selectedTarget = plan?.corrections.find(entry => entry.sceneId === scene?.id);
+  const selectedStatus = parentManifest && selectedTarget
+    ? correctionSceneStatus(parentManifest, selectedTarget.sceneId, selectedTarget.targetWords, scene, version, jobs)
+    : null;
+  const pendingReview = jobs.some(item => item.request.expectedVersion === version && item.proposal?.decision === "pending");
+  const canCorrect = !!data && !disabled && !busy && !readError && !running && !pendingReview &&
+    !!selectedTarget && selectedStatus === "Ready";
+  useEffect(() => {
+    if (!sourceRevisionId) return;
+    const controller = new AbortController();
+    async function loadSource(id: string) {
+      try {
+        const parent = await getRevision(id, controller.signal);
+        if (controller.signal.aborted) return;
+        if (parent.revision.id !== id || parent.revision.projectId !== projectId || parent.revision.status !== "approved")
+          throw Error("Measured source identity mismatch.");
+        if (!parent.manifestId || parent.media?.status !== "completed") {
+          setSource({key:sourceKey,parent});
+          return;
+        }
+        const result = await getFrozenManifest(id, controller.signal);
+        if (controller.signal.aborted) return;
+        if (!matchesMediaManifest(parent,result.manifest)) throw Error("Measured source snapshot changed.");
+        setSource({key:sourceKey,parent,manifest:result.manifest});
+      } catch (error) {
+        if (!controller.signal.aborted) setSource({key:sourceKey,error:errorMessage(error)});
+      }
+    }
+    void loadSource(sourceRevisionId);
+    return () => controller.abort();
+  }, [sourceRevisionId, projectId, sourceKey]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -107,23 +162,25 @@ export function SceneProposalPanel({
     };
   }, [revisionId, refresh, busy]);
   async function act(
-    action: "submit" | "cancel" | "accept" | "reject",
+    action: "submit" | "correct" | "cancel" | "accept" | "reject",
     item?: SceneProposalJob,
   ) {
     if (
       locked.current ||
       !data ||
       readError ||
-      ((action === "submit" || action === "accept") && disabled)
+      ((action === "submit" || action === "correct" || action === "accept") && disabled)
     )
       return;
     if (action === "submit" && (!scene || running || !instructions.trim()))
       return;
+    if (action === "correct" && (!canCorrect || !scene || !selectedTarget || !plan)) return;
     if (
       action === "accept" &&
       (!item?.proposal ||
         item.proposal.decision !== "pending" ||
-        item.request.expectedVersion !== version)
+        item.request.expectedVersion !== version ||
+        (!!item.request.correction && item.request.correction.sourceManifestId !== parentManifest?.id))
     )
       return;
     if (action === "reject" && item?.proposal?.decision !== "pending") return;
@@ -138,11 +195,16 @@ export function SceneProposalPanel({
     setError("");
     setMessage("");
     try {
-      if (action === "submit" && scene) {
+      if ((action === "submit" || action === "correct") && scene) {
+        const correction = action === "correct" && selectedTarget && plan
+          ? { sourceManifestId: plan.manifestId, targetWords: selectedTarget.targetWords }
+          : undefined;
+        if (action === "correct" && !correction) return;
         const submitted = await submitSceneProposal(revisionId, {
           expectedVersion: version,
           sceneId: scene.id,
-          instructions,
+          instructions: correction ? "Measured duration correction" : instructions,
+          correction,
         });
         if (!alive.current) return;
         if (
@@ -152,7 +214,7 @@ export function SceneProposalPanel({
           throw Error("Unexpected proposal submission.");
         setReviewId(submitted.jobId);
         setMessage(
-          "Regeneration request submitted. The saved storyboard is unchanged.",
+          correction ? "Narration correction submitted. The saved storyboard is unchanged." : "Regeneration request submitted. The saved storyboard is unchanged.",
         );
       } else if (action === "cancel" && item) {
         const cancelled = await cancelGeneration(item.job.id);
@@ -205,11 +267,15 @@ export function SceneProposalPanel({
   }
   const proposal = review?.proposal;
   const stale = !!review && review.request.expectedVersion !== version;
+  const sourceUnavailable = !!review?.request.correction && review.request.correction.sourceManifestId !== parentManifest?.id;
+  const wordReview = proposal?.correction
+    ? correctionWordReview(proposal.original.narration, proposal.proposed.narration, proposal.correction.targetWords)
+    : null;
   return (
     <section className="proposal-panel" aria-labelledby="proposal-title">
       <div className="section-heading">
         <div>
-          <h3 id="proposal-title">Regenerate a scene with AI</h3>
+          <h3 id="proposal-title">AI scene proposals</h3>
           <p className="muted">
             Generate a replacement for the selected saved scene. Review it
             before accepting.
@@ -232,6 +298,42 @@ export function SceneProposalPanel({
           Save or reload your storyboard before requesting or accepting a
           proposal.
         </p>
+      )}
+      {sourceRevisionId && (
+        <div className="generation-status" aria-label="Measured narration correction">
+          <h4>Correct duration with AI</h4>
+          {!recovered ? <p role="status">Loading measured parent revision…</p> :
+            recovered.error ? <p role="alert" className="notice error">{recovered.error} Refresh proposals to recover the source.</p> :
+            !parentManifest ? <p className="muted small">The parent revision has no completed measured media.</p> :
+            !plan ? <p className="muted small">No out-of-tolerance measured correction plan is available for this parent.</p> :
+            <>
+              <p className="muted small">Source revision {recovered.parent?.revision.revisionNumber} · {plan.measuredTimelineSec.toFixed(2)}s measured / {plan.targetSec}s target. Estimated plan: {plan.estimatedTimelineSec.toFixed(2)}s. Keep the original voice, speed and scene order.</p>
+              <p>Review one narration-only proposal at a time. Changed scenes require new measurement before further correction. The approved parent stays unchanged.</p>
+              {plan.corrections.length === 0 && <p>No useful bounded word adjustments were found.</p>}
+              <ul className="revision-list">
+                {plan.corrections.map(entry => {
+                  const current = scenes.find(item => item.id === entry.sceneId);
+                  const status = correctionSceneStatus(parentManifest, entry.sceneId, entry.targetWords, current, version, jobs);
+                  return <li key={entry.sceneId}>
+                    <button type="button" className={scene?.id === entry.sceneId ? "revision-button selected" : "revision-button"}
+                      disabled={!current || busy} aria-pressed={scene?.id === entry.sceneId} onClick={() => onSelectScene(entry.sceneId)}>
+                      <strong>Source scene {entry.sceneNumber} · {entry.currentWords} → {entry.targetWords} words</strong>
+                      <span>{entry.measuredAudioSec.toFixed(2)}s measured · {status}</span>
+                    </button>
+                  </li>;
+                })}
+              </ul>
+              {!plan.estimatedWithinTolerance && <p className="notice small">The bounded plan may remain outside tolerance.</p>}
+              {pendingReview && <p className="muted small">Accept or reject the current saved-version proposal before requesting another correction.</p>}
+              <div className="generation-actions">
+                <button type="button" className="button primary" disabled={!canCorrect}
+                  onClick={() => void act("correct")}>
+                  {selectedTarget ? "Generate narration correction for selected scene" : "Select a planned scene"}
+                </button>
+              </div>
+            </>
+          }
+        </div>
       )}
       <label className="field">
         Instructions for {scene ? scene.id : "selected scene"}
@@ -320,7 +422,7 @@ export function SceneProposalPanel({
           >
             {jobs.map((item) => (
               <option key={item.job.id} value={item.job.id}>
-                {item.request.sceneId} · {label(item)} · v
+                {item.request.correction ? "Narration · " : "Scene · "}{item.request.sceneId} · {label(item)} · v
                 {item.request.expectedVersion} ·{" "}
                 {new Date(item.job.createdAt).toLocaleString()}
               </option>
@@ -341,6 +443,9 @@ export function SceneProposalPanel({
             version {review.request.expectedVersion}
           </p>
           <p className="muted wrap-text">{review.request.instructions}</p>
+          {review.request.correction && (
+            <p className="muted small">Narration-only correction · target {review.request.correction.targetWords} words · source manifest {review.request.correction.sourceManifestId}</p>
+          )}
           {review.job.status === "failed" && (
             <p role="alert" className="notice error">
               Generation failed ({review.job.errorCode ?? "unknown"}). Check the
@@ -356,6 +461,12 @@ export function SceneProposalPanel({
                   title="Proposed replacement"
                 />
               </div>
+              {wordReview && (
+                <div className="notice">
+                  <p>Original: {wordReview.currentWords} words · Target: {wordReview.targetWords} · Proposed: {wordReview.proposedWords}</p>
+                  <p>{wordReview.withinWordTarget ? "Preferred word target met." : "Preferred word target missed; bounded alternative available for review."} Actual duration is unknown until synthesis. Check meaning, factual claims and continuity before accepting.</p>
+                </div>
+              )}
               <p className="muted small">
                 Model: {proposal.model} · Prompt: {proposal.promptVersion} ·
                 Inference attempts: {proposal.attempts}. Review numerical claims
@@ -369,11 +480,12 @@ export function SceneProposalPanel({
                       be accepted. Reject it and generate a new one.
                     </div>
                   )}
+                  {sourceUnavailable && <p className="notice error" role="alert">The measured source is unavailable or has changed. Refresh proposals or reject this correction; acceptance is blocked.</p>}
                   <div className="generation-actions">
                     <button
                       className="button primary"
                       type="button"
-                      disabled={disabled || busy || !!readError || stale}
+                      disabled={disabled || busy || !!readError || stale || sourceUnavailable}
                       onClick={() => {
                         if (
                           window.confirm(
@@ -383,7 +495,7 @@ export function SceneProposalPanel({
                           void act("accept", review);
                       }}
                     >
-                      Accept replacement
+                      {proposal.correction ? "Accept narration correction" : "Accept replacement"}
                     </button>
                     <button
                       className="button secondary"

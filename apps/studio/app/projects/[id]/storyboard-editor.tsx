@@ -487,6 +487,10 @@ export function StoryboardEditor({
         revisionId={state.revision.id}
         version={version}
         scene={selected}
+        scenes={board.scenes}
+        projectId={state.revision.projectId}
+        sourceRevisionId={state.sourceRevisionId}
+        onSelectScene={setSelectedId}
         disabled={dirty || blocked || issues.length > 0}
         onBusy={setProposalBusy}
         onAccepted={(saved) => {

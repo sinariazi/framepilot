@@ -627,6 +627,12 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             captionEditing={captionEditing}
             onCaptionEditingChange={setCaptionEditing}
             onOpenScript={() => navigate("script")}
+            correctionActionLabel={data?.project.currentDraftRevisionId ? "Open existing draft for correction" : "Correct duration with AI"}
+            correctionActionDisabled={forkBusy || forkUncertain || loading || revisionLoading || !data}
+            onCorrectDuration={() => {
+              if (data?.project.currentDraftRevisionId) choose(data.project.currentDraftRevisionId, "script");
+              else void fork();
+            }}
             onOpenMedia={() => navigate("media")}
             onOpenPreview={() => navigate("preview")}
             onUpdate={setRevision}
