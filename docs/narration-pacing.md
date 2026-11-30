@@ -20,4 +20,6 @@ Real 30-second compound-interest generation failed at the hard 48–67 word gate
 
 ## Production results — 2026-11-30
 
-Measured timelines: 15s target → 12.9s; 30s → 37.63s; 60s → 44s. None within the review tolerance. Both short and long warnings observed on the first two tests. For the third, measured review and synchronized preview confirmed after the Whisper boundary normalization fix; exact warning text not explicitly confirmed. Do not interpret successful generation as duration accuracy. Recommend a separate measured-audio-informed rewrite workflow with creator approval, bounded attempts and immutable existing snapshots.
+Measured timelines: 15s target → 12.9s; 30s → 37.63s; 60s → 44s. None within the review tolerance. Both short and long warnings observed on the first two tests. For the third, measured review and synchronized preview confirmed after the Whisper boundary normalization fix; shorter-than-requested actionable warning subsequently confirmed. Do not interpret successful generation as duration accuracy. Recommend a separate measured-audio-informed rewrite workflow with creator approval, bounded attempts and immutable existing snapshots.
+
+Final acceptance: maintainer confirmed all 323 tests and workspace/API checks, and all three actionable warnings. FP-047 meets its documented warning-or-tolerance criterion; automatic accuracy remains FP-049 follow-up.

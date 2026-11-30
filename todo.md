@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-047 narration duration targeting (subject to its listed dependencies). FP-046 complete; FP-027/028/029 remaining explicit acceptance evidence retained.
+- **Next task:** FP-048 semantic visual planning and chart provenance; FP-029 active render cancellation/retry acceptance remains open in parallel. FP-027/028/046/047 complete.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -86,19 +86,17 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M4 — Creator studio and MVP
 
-#### [ ] FP-027 — Embed Remotion Player and timeline preview
-- Depends on: FP-026, FP-014.
-- Use the same manifest, assets and scene registry as the renderer. Add play/pause, seeking, scene navigation, current-frame display and appropriate aspect-ratio sizing.
-- Acceptance: preview shows the approved scene order, audio and caption timing; representative frames match exported frames within reasonable renderer tolerances.
-- Initial implementation: browser-only Remotion Player reuses MasterComposition with same-origin verified narration asset routes; native controls, seeking, frame display and scene navigation. Studio dependency @remotion/player pinned to the renderer version 4.0.547. Lockfile committed and workspace formatting/lint/typecheck/build/API verification passed at b660e5a (290 tests/37 files). Duplicate sibling React keys corrected at 61a986b and integrated at b660e5a. User confirmed all nine browser acceptance checks: opens without console errors, animations, audible narration, subtitle synchronization, correct scene order, play/pause, seeking, scene navigation and fullscreen. Maintainer confirmed preview/export frame comparison works on 2026-11-29; manual acceptance recorded, no quantitative pixel-difference report supplied. FP-026 implemented.
-
-
-
 
 #### [ ] FP-048 — Improve semantic visual planning and chart provenance
 - Depends on: FP-005, FP-007, FP-025.
 - Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
 - Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
+
+#### [ ] FP-049 — Measured-duration-assisted narration correction
+- Depends on: FP-047, FP-025, FP-026.
+- Optional creator-reviewed correction using measured audio, scene pauses and bounded rewriting; preserve approved snapshots, reuse unaffected media, never truncate speech or force unnatural speed.
+- Acceptance: repeat representative 15/30/60s briefs, report before/after deviation and correction attempts, verify approval and cache isolation; aim for documented tolerance without suppressing warnings or claiming guarantees.
+- Evidence motivating follow-up: 12.9/15s, 37.63/30s, 44/60s; all warnings verified, zero within tolerance.
 
 #### [ ] FP-030 — Validate MVP end to end
 - Depends on: FP-024 through FP-029, FP-046, FP-047, FP-048.
@@ -188,15 +186,6 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-047 — Tighten narration duration targeting
-- Depends on: FP-005, FP-014.
-- Replace broad word-count tolerance with language-aware pacing targets, explicit measured TTS duration tolerance and bounded rework or editorial adjustment. Do not truncate narration to meet a time budget.
-- Acceptance: representative short-form briefs are within a documented measured duration tolerance or produce an explicit actionable review warning; tests cover overlong narration. Observed FP-005 estimate was 42 seconds for a 30-second brief.
-- Started: 2026-11-30.
-- Slice 1: language-dependent planning heuristics, 80–115% word budget, versioned concise prompts, bounded existing repair, reviewed script visual regeneration exempt from new generation budget, regression tests. Verified at 1d084c3: 310 tests/40 files, formatting, lint, typecheck, build and API regression passed. Real model verification pending.
-- Slice 2: Studio measured duration review compares frozen frame timeline with brief target (±10%, minimum 2s), separately displays summed audio duration and offers editorial correction without blocking export or modifying approved snapshots. Four new regression tests verified at 92ac61f: 314 tests/41 files, format/lint/typecheck/build/API passed; browser acceptance pending.
-- Slice 3: reserve 250ms per non-final scene in generation budget, use speech estimates plus pause weights in the existing proportional visual allocation, prompt version 1.2.0, three additional tests. Verified at cdca732: 317 tests/41 files, workspace/API checks, Docker build and 10/10 readiness. Real 15s portrait prepared/exported 12.9s, actionable warning displayed; job a9f490a5-7e47-42ee-a2b2-6464dca4729c, export 5318ed1e-ea4e-4f95-9dc8-92707b6d4055, 1080x1920, 710645 bytes. 30s compound interest failed three worker attempts; isolated smoke reproduced script SCHEMA_INVALID after two attempts due to preferred 48–67 word range.
-- Corrective slice: word budget becomes editorial preference, bounded repair retains closest structurally valid candidate, no invalid script or transport/cancellation fallback, prompt 1.3.0, sanitized generation stage/code logs. Measured Studio warning retained. Verified: 320 tests/41 files and API regression passed; standalone 30s draft smoke succeeded with 1.3.0. Production 30s project prepared 37.63s (37.09s narration), warning displayed and MP4 completed. 60s generation completed, but prepare-media job 5cd39813-70cc-41b4-bd4d-295aebaf220e failed at 60% on all three attempts; first four scene checkpoints reused. Sanitized media diagnostics verified at e5b6e21 (320 tests/41 files, workspace/API passed). Retry job 9a83558f-2282-4460-8277-91881cf3c037 failed all three attempts at scene 5 caption-alignment INVALID_CUES. Raw Whisper output on existing 7027ms audio d70a1fb0-4c1e-49b6-ba37-eb4f8641703a confirmed zero-duration word at 4440ms. Fix merges nonempty exact-boundary fragments into preceding cue, retains strict final validation, adds three regression tests. Maintainer confirmed real retry success on 2026-11-30: all six scenes prepared, feedback word preserved, measured review displayed, synchronized preview played. 60s target yielded 44s. Caption fingerprint changes, speech unchanged. Across three briefs, 0/3 within tolerance (12.9/15, 37.63/30, 44/60); actionable warnings verified for 15/30, exact 60s warning display not explicitly confirmed. Automated post-fix results not supplied in this turn. Keep task open pending explicit 60s warning and regression evidence; improved automatic accuracy is a separate follow-up candidate.
 
 #### [ ] FP-029 — Build export and render history UI
 - Depends on: FP-021, FP-027, FP-028.
@@ -208,14 +197,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Current progress: Slice 1 connects existing render workflow to Studio: immutable snapshot guard on submission, status polling/reconciliation, cancellation/retry, verified export metadata, native MP4 playback and MP4/SRT/VTT download links. Existing approved format and embedded captions are retained; no new export options or backend render engine. 
 - Slice 1 verified at a040ddf: 302 tests/38 files, workspace and API checks passed; maintainer confirmed real Studio render, playback and downloads. Real revision 8 landscape output verified via history API: job 8fa40065-0a8a-4ba3-9b72-178fb3bab884, export a2800356-1e08-4476-ba5b-4d18f48f937e, 1920x1080, 32.2 s, 1877593 bytes. Slice 2 adds project-scoped paginated history for durable workflow render jobs across revisions, including status, attempt counts, timestamps and verified-metadata download links.
 - Slice 2 verified at ae24ebb: 302 tests/38 files, workspace/API suite and real render history endpoint passed. Maintainer explicitly confirmed all seven browser history checks including downloads and Studio restart persistence, then confirmed export/history functionality works on 2026-11-29.
-- Slice 3 verified at d02b1f4: 306 tests/39 files, format/lint/typecheck/build/API passed including renderSnapshotGuard, renderHistoryPagination, renderHistoryIsolation and renderHistoryPublication. Single SQL snapshot consistency fix verified by regression suite. Remaining explicit evidence: real portrait export metadata and Studio render cancellation/retry; general maintainer acceptance recorded.
-
-#### [ ] FP-028 — Support landscape and portrait layouts
-- Depends on: FP-007, FP-027.
-- Implement responsive scene layout rules and safe text areas for 1920x1080 and 1080x1920. Reflow visual elements rather than stretching landscape output.
-- Acceptance: all MVP scene types pass representative layout checks in both formats, including long text and captions.
-- Implementation: shared caption band and uniform visual scaling; deterministic text fitting for long titles, typography, diagram and figure labels; portrait horizontal diagrams reflow vertically; chart margins and axis labels adapt. Added eight layout tests and render:layouts still-image smoke for all five scene types in both orientations. At 54df7d5 all workspace checks and API regression passed (298 tests/38 files); all ten real Remotion stills rendered. Visual review of supplied PNGs: typography and diagrams pass in both orientations; stick figures pass with portrait sizing refinement; four chart stills fail readability due to tiny axis labels. Corrective slice: fixed 20-unit multiline horizontal axis descriptions, dynamic plot margins, tighter portrait figure viewport, four regression tests. Corrected chart and portrait figure stills supplied by maintainer and visually accepted; all ten representative layouts accepted across both iterations. Formatting synchronized at 66785d9; 302 tests/38 files subsequently confirmed at a040ddf. Maintainer confirmed responsive layouts work on 2026-11-29; earlier revision 8 playback and subtitle synchronization verified. Manual acceptance recorded; no separate narrated portrait evidence supplied.
-
+- Slice 3 verified at d02b1f4: 306 tests/39 files, format/lint/typecheck/build/API passed including renderSnapshotGuard, renderHistoryPagination, renderHistoryIsolation and renderHistoryPublication. Single SQL snapshot consistency fix verified by regression suite. Portrait export metadata, playback and MP4/SRT/VTT downloads confirmed 2026-11-30; both formats and restart history verified. Explicit active Studio render cancellation/retry still outstanding; retain in progress until confirmed.
 
 
 When starting a task, move its full entry here and add:
@@ -235,6 +217,34 @@ For blocked tasks, move the full entry here and add:
 - Resume condition:
 
 ## Implemented
+
+#### [x] FP-047 — Tighten narration duration targeting
+- Depends on: FP-005, FP-014.
+- Replace broad word-count tolerance with language-aware pacing targets, explicit measured TTS duration tolerance and bounded rework or editorial adjustment. Do not truncate narration to meet a time budget.
+- Acceptance: representative short-form briefs are within a documented measured duration tolerance or produce an explicit actionable review warning; tests cover overlong narration. Observed FP-005 estimate was 42 seconds for a 30-second brief.
+- Started: 2026-11-30.
+- Slice 1: language-dependent planning heuristics, 80–115% word budget, versioned concise prompts, bounded existing repair, reviewed script visual regeneration exempt from new generation budget, regression tests. Verified at 1d084c3: 310 tests/40 files, formatting, lint, typecheck, build and API regression passed. Real model verification pending.
+- Slice 2: Studio measured duration review compares frozen frame timeline with brief target (±10%, minimum 2s), separately displays summed audio duration and offers editorial correction without blocking export or modifying approved snapshots. Four new regression tests verified at 92ac61f: 314 tests/41 files, format/lint/typecheck/build/API passed; browser acceptance pending.
+- Slice 3: reserve 250ms per non-final scene in generation budget, use speech estimates plus pause weights in the existing proportional visual allocation, prompt version 1.2.0, three additional tests. Verified at cdca732: 317 tests/41 files, workspace/API checks, Docker build and 10/10 readiness. Real 15s portrait prepared/exported 12.9s, actionable warning displayed; job a9f490a5-7e47-42ee-a2b2-6464dca4729c, export 5318ed1e-ea4e-4f95-9dc8-92707b6d4055, 1080x1920, 710645 bytes. 30s compound interest failed three worker attempts; isolated smoke reproduced script SCHEMA_INVALID after two attempts due to preferred 48–67 word range.
+- Corrective slice: word budget becomes editorial preference, bounded repair retains closest structurally valid candidate, no invalid script or transport/cancellation fallback, prompt 1.3.0, sanitized generation stage/code logs. Measured Studio warning retained. Verified: 320 tests/41 files and API regression passed; standalone 30s draft smoke succeeded with 1.3.0. Production 30s project prepared 37.63s (37.09s narration), warning displayed and MP4 completed. 60s generation completed, but prepare-media job 5cd39813-70cc-41b4-bd4d-295aebaf220e failed at 60% on all three attempts; first four scene checkpoints reused. Sanitized media diagnostics verified at e5b6e21 (320 tests/41 files, workspace/API passed). Retry job 9a83558f-2282-4460-8277-91881cf3c037 failed all three attempts at scene 5 caption-alignment INVALID_CUES. Raw Whisper output on existing 7027ms audio d70a1fb0-4c1e-49b6-ba37-eb4f8641703a confirmed zero-duration word at 4440ms. Fix merges nonempty exact-boundary fragments into preceding cue, retains strict final validation, adds three regression tests. Maintainer confirmed real retry success on 2026-11-30: all six scenes prepared, feedback word preserved, measured review displayed, synchronized preview played. 60s target yielded 44s. Caption fingerprint changes, speech unchanged. Across three briefs, 0/3 within tolerance (12.9/15, 37.63/30, 44/60); actionable warnings verified for 15/30, 60s warning and post-fix regression explicitly confirmed in final acceptance.
+- Completed: 2026-11-30.
+- Final acceptance: Maintainer confirmed all 323 tests/41 files, format/lint/typecheck/build/API regression and explicit short-duration warning for the 60s project. All three production briefs satisfy the warning-or-tolerance acceptance rule; none meet the tolerance numerically. Whisper regression recovered all six scenes and retained the boundary word. Follow-up FP-049 tracks accuracy; no claim of precise duration.
+
+#### [x] FP-027 — Embed Remotion Player and timeline preview
+- Depends on: FP-026, FP-014.
+- Use the same manifest, assets and scene registry as the renderer. Add play/pause, seeking, scene navigation, current-frame display and appropriate aspect-ratio sizing.
+- Acceptance: preview shows the approved scene order, audio and caption timing; representative frames match exported frames within reasonable renderer tolerances.
+- Initial implementation: browser-only Remotion Player reuses MasterComposition with same-origin verified narration asset routes; native controls, seeking, frame display and scene navigation. Studio dependency @remotion/player pinned to the renderer version 4.0.547. Lockfile committed and workspace formatting/lint/typecheck/build/API verification passed at b660e5a (290 tests/37 files). Duplicate sibling React keys corrected at 61a986b and integrated at b660e5a. User confirmed all nine browser acceptance checks: opens without console errors, animations, audible narration, subtitle synchronization, correct scene order, play/pause, seeking, scene navigation and fullscreen. Maintainer confirmed preview/export frame comparison works on 2026-11-29; manual acceptance recorded, no quantitative pixel-difference report supplied. FP-026 implemented.
+- Completed: 2026-11-30.
+- Final acceptance: Manual preview acceptance and representative frame comparison previously confirmed; 60s synchronized preview also confirmed on 2026-11-30. No quantitative pixel-difference report.
+
+#### [x] FP-028 — Support landscape and portrait layouts
+- Depends on: FP-007, FP-027.
+- Implement responsive scene layout rules and safe text areas for 1920x1080 and 1080x1920. Reflow visual elements rather than stretching landscape output.
+- Acceptance: all MVP scene types pass representative layout checks in both formats, including long text and captions.
+- Implementation: shared caption band and uniform visual scaling; deterministic text fitting for long titles, typography, diagram and figure labels; portrait horizontal diagrams reflow vertically; chart margins and axis labels adapt. Added eight layout tests and render:layouts still-image smoke for all five scene types in both orientations. At 54df7d5 all workspace checks and API regression passed (298 tests/38 files); all ten real Remotion stills rendered. Visual review of supplied PNGs: typography and diagrams pass in both orientations; stick figures pass with portrait sizing refinement; four chart stills fail readability due to tiny axis labels. Corrective slice: fixed 20-unit multiline horizontal axis descriptions, dynamic plot margins, tighter portrait figure viewport, four regression tests. Corrected chart and portrait figure stills supplied by maintainer and visually accepted; all ten representative layouts accepted across both iterations. Formatting synchronized at 66785d9; 302 tests/38 files subsequently confirmed at a040ddf. Maintainer confirmed responsive layouts work on 2026-11-29; earlier revision 8 playback and subtitle synchronization verified. Manual acceptance recorded; narrated portrait evidence subsequently supplied.
+- Completed: 2026-11-30.
+- Final acceptance: All ten representative layout stills previously accepted; real portrait export 5318ed1e-ea4e-4f95-9dc8-92707b6d4055 at 1080x1920, 12.9s, 710645 bytes, playback and downloads confirmed on 2026-11-30.
 
 #### [x] FP-046 — Containerize studio and render worker
 - Depends on: FP-022, FP-023, FP-029, FP-045.
