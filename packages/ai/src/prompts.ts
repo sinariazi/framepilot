@@ -60,7 +60,8 @@ export function visualMessages(
       role: "system",
       content:
         system +
-        " Create one visual plan per supplied script segment, in the same order, using its exact ID. Do not repeat narration or change the script. Use typography, stick-figure, diagram, line-chart or bar-chart. Prefer a varied, meaningful sequence. Use charts only for supplied data or explicitly labeled illustrative examples. Diagrams must reference existing node IDs; line charts use draw-line and bar charts use grow-bars. " + VISUAL_POLICY,
+        " Create one visual plan per supplied script segment, in the same order, using its exact ID. Do not repeat narration or change the script. Use typography, stick-figure, diagram, line-chart or bar-chart. Prefer a varied, meaningful sequence. Use charts only for supplied data or explicitly labeled illustrative examples. Diagrams must reference existing node IDs; line charts use draw-line and bar charts use grow-bars. " +
+        VISUAL_POLICY,
     },
     {
       role: "user",

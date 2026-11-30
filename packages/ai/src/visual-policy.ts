@@ -15,7 +15,9 @@ export const VISUAL_POLICY =
 export function visualQuality(board: Storyboard) {
   const allText = board.scenes.every((scene) => scene.type === "typography");
   const hasOpportunity = board.scenes.some((scene) =>
-    /\b(?:steps?|process|feedback|cycle|compound(?:ing)?|interest|compare|comparison|for example|first|then|next)\b/i.test(scene.narration),
+    /\b(?:steps?|process|feedback|cycle|compound(?:ing)?|interest|compare|comparison|for example|first|then|next)\b/i.test(
+      scene.narration,
+    ),
   );
   return {
     distance: allText && hasOpportunity ? 1 : 0,

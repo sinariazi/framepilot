@@ -266,29 +266,74 @@ describe("creative generation", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
   it("tries one meaningful visual repair for an all-text process plan", async () => {
-    const process = { ...script, segments: script.segments.map((s) => ({ ...s, narration: s.narration + " This is a process." })) };
-    const allText = { scenes: process.segments.map(s => ({ id: s.id, type: "typography", props: { headline: s.heading, animation: "fade-up" } })) };
+    const process = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: s.narration + " This is a process.",
+      })),
+    };
+    const allText = {
+      scenes: process.segments.map((s) => ({
+        id: s.id,
+        type: "typography",
+        props: { headline: s.heading, animation: "fade-up" },
+      })),
+    };
     const { provider, fetchMock } = setup(reply(allText), reply(plan));
     const result = await generateStoryboard(provider, brief, process);
     expect(result.attempts).toBe(2);
     expect(result.data.scenes[2]?.type).toBe("diagram");
-    expect(result.data.scenes.map(s => s.narration)).toEqual(process.segments.map(s => s.narration));
-    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("only typography");
+    expect(result.data.scenes.map((s) => s.narration)).toEqual(
+      process.segments.map((s) => s.narration),
+    );
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+      "only typography",
+    );
   });
   it("retains an honest text fallback after an invalid diversity repair", async () => {
-    const process = { ...script, segments: script.segments.map((s) => ({ ...s, narration: s.narration + " This is a process." })) };
-    const allText = { scenes: process.segments.map(s => ({ id: s.id, type: "typography", props: { headline: s.heading, animation: "fade-up" } })) };
-    const { provider, fetchMock } = setup(reply(allText), reply({ scenes: [] }));
+    const process = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: s.narration + " This is a process.",
+      })),
+    };
+    const allText = {
+      scenes: process.segments.map((s) => ({
+        id: s.id,
+        type: "typography",
+        props: { headline: s.heading, animation: "fade-up" },
+      })),
+    };
+    const { provider, fetchMock } = setup(
+      reply(allText),
+      reply({ scenes: [] }),
+    );
     const result = await generateStoryboard(provider, brief, process);
     expect(result.attempts).toBe(2);
-    expect(result.data.scenes.every(s => s.type === "typography")).toBe(true);
+    expect(result.data.scenes.every((s) => s.type === "typography")).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
   it("does not force diversity for abstract narration", async () => {
-    const abstract = { ...script, segments: script.segments.map(s => ({ ...s, narration: "Kindness matters." })) };
-    const allText = { scenes: abstract.segments.map(s => ({ id: s.id, type: "typography", props: { headline: s.heading, animation: "fade-up" } })) };
+    const abstract = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: "Kindness matters.",
+      })),
+    };
+    const allText = {
+      scenes: abstract.segments.map((s) => ({
+        id: s.id,
+        type: "typography",
+        props: { headline: s.heading, animation: "fade-up" },
+      })),
+    };
     const { provider, fetchMock } = setup(reply(allText));
-    expect((await generateStoryboard(provider, brief, abstract)).attempts).toBe(1);
+    expect((await generateStoryboard(provider, brief, abstract)).attempts).toBe(
+      1,
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it("rejects unsupported scene types after the repair limit", async () => {
