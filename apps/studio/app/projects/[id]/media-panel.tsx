@@ -377,7 +377,11 @@ export function MediaPanel({
       ? durationReview(state.revision.brief.targetDurationSec, shown)
       : null;
   const correction = usableManifest
-    ? durationCorrectionPlan(state.revision.brief.targetDurationSec, usableManifest, state.revision.brief.language)
+    ? durationCorrectionPlan(
+        state.revision.brief.targetDurationSec,
+        usableManifest,
+        state.revision.brief.language,
+      )
     : null;
   return (
     <div
@@ -660,16 +664,38 @@ export function MediaPanel({
             {correction && (
               <div className="notice">
                 <h3>Measured correction plan</h3>
-                <p>Advisory word targets based on the measured speech in each scene. Keep the current voice, speed and scene order. Estimated timeline: {correction.estimatedTimelineSec.toFixed(2)} s; measured non-speech overhead: {correction.overheadSec.toFixed(2)} s.</p>
+                <p>
+                  Advisory word targets based on the measured speech in each
+                  scene. Keep the current voice, speed and scene order.
+                  Estimated timeline:{" "}
+                  {correction.estimatedTimelineSec.toFixed(2)} s; measured
+                  non-speech overhead: {correction.overheadSec.toFixed(2)} s.
+                </p>
                 {correction.corrections.length > 0 ? (
                   <ul>
                     {correction.corrections.map((entry) => (
-                      <li key={entry.sceneId}>Scene {entry.sceneNumber}: {entry.currentWords} → {entry.targetWords} words ({entry.measuredAudioSec.toFixed(2)} s measured narration)</li>
+                      <li key={entry.sceneId}>
+                        Scene {entry.sceneNumber}: {entry.currentWords} →{" "}
+                        {entry.targetWords} words (
+                        {entry.measuredAudioSec.toFixed(2)} s measured
+                        narration)
+                      </li>
                     ))}
                   </ul>
-                ) : <p>No useful bounded word adjustment was found.</p>}
-                {!correction.estimatedWithinTolerance && <p>The bounded plan is estimated to remain outside tolerance. Further editorial changes may be needed.</p>}
-                <p>Actual speech timing may differ. Apply changes in an editable revision, approve and prepare media again to measure the result. This plan does not modify the approved snapshot.</p>
+                ) : (
+                  <p>No useful bounded word adjustment was found.</p>
+                )}
+                {!correction.estimatedWithinTolerance && (
+                  <p>
+                    The bounded plan is estimated to remain outside tolerance.
+                    Further editorial changes may be needed.
+                  </p>
+                )}
+                <p>
+                  Actual speech timing may differ. Apply changes in an editable
+                  revision, approve and prepare media again to measure the
+                  result. This plan does not modify the approved snapshot.
+                </p>
               </div>
             )}
             <p className="muted small">
