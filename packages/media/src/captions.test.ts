@@ -39,6 +39,38 @@ describe("caption timing and alignment", () => {
   it("reads actual Whisper millisecond offsets and clamps small end rounding", () => {
     expect(parseWhisperCaptions(whisper, 250)).toEqual(cues);
   });
+  it("merges the observed zero-duration trailing word without changing timestamps", () => {
+    const normalized = parseWhisperCaptions({
+      transcription: [
+        { offsets: { from: 0, to: 4440 }, text: " Good feedback, like correct or wrong, helps AI understand" },
+        { offsets: { from: 4440, to: 4440 }, text: " better." },
+        { offsets: { from: 4440, to: 6800 }, text: " It uses this to refine its learning process." },
+      ],
+    }, 7027);
+    expect(normalized).toEqual([
+      { id: "cue-1", startMs: 0, endMs: 4440, text: "Good feedback, like correct or wrong, helps AI understand better." },
+      { id: "cue-2", startMs: 4440, endMs: 6800, text: "It uses this to refine its learning process." },
+    ]);
+    expect(serializeSrt(normalized, 7027)).toContain("understand better.");
+    expect(serializeVtt(normalized, 7027)).toContain("understand better.");
+  });
+  it("rejects zero-duration fragments away from a preceding cue boundary", () => {
+    for (const at of [50, 101, 251]) {
+      expect(() => parseWhisperCaptions({ transcription: [
+        { offsets: { from: 0, to: 100 }, text: "First" },
+        { offsets: { from: at, to: at }, text: "word" },
+      ] }, 250)).toThrow();
+    }
+  });
+  it("retains strict text and timing validation after normalization", () => {
+    for (const text of ["<bad>", "x".repeat(301), "-->"]) {
+      expect(() => parseWhisperCaptions({ transcription: [
+        { offsets: { from: 0, to: 100 }, text: "First" },
+        { offsets: { from: 100, to: 100 }, text },
+      ] }, 250)).toThrow();
+    }
+    expect(() => validateCaptions([{ id: "zero", startMs: 100, endMs: 100, text: "word" }], 250)).toThrow();
+  });
   it("rejects missing, invalid or out-of-bounds transcription", () => {
     for (const input of [
       {},

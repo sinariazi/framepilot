@@ -88,7 +88,7 @@ export function parseWhisperCaptions(
       !Number.isInteger(offsets.from) ||
       !Number.isInteger(offsets.to) ||
       offsets.from < 0 ||
-      offsets.to <= offsets.from ||
+      offsets.to < offsets.from ||
       offsets.to > durationMs + 250
     )
       throw new CaptionError(
@@ -96,6 +96,16 @@ export function parseWhisperCaptions(
         "Whisper segment timestamps exceed allowed bounds.",
       );
     const text = segment.text.replace(/\s+/g, " ").trim();
+    if (offsets.from === offsets.to) {
+      // Whisper split-on-word can emit a trailing word at the previous
+      // segment's exact end. Preserve it without inventing timing.
+      const previous = cues.at(-1);
+      if (!text || !previous || previous.endMs !== offsets.from ||
+          offsets.from > durationMs)
+        throw new CaptionError("INVALID_CUES", "Unattached zero-duration Whisper segment.");
+      previous.text += " " + text;
+      continue;
+    }
     if (!text) continue;
     // Whisper operates in 10 ms increments and can round past the audio end.
     const endMs = Math.min(offsets.to, durationMs);
