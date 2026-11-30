@@ -465,7 +465,11 @@ export function MediaPanel({
             >
               <legend>Narration settings</legend>
               {!job && state.sourceRevisionId && state.narrationSettings && (
-                <p className="notice small">Default voice and speed inherited from the measured parent. Keep both unchanged for a comparable duration correction and media cache reuse.</p>
+                <p className="notice small">
+                  Default voice and speed inherited from the measured parent.
+                  Keep both unchanged for a comparable duration correction and
+                  media cache reuse.
+                </p>
               )}
               <div className="form-grid">
                 <label className="field">
@@ -672,7 +676,11 @@ export function MediaPanel({
               </div>
             )}
             {usableManifest && state.sourceRevisionId && (
-              <DurationComparison key={usableManifest.id + ":" + refresh} state={state} manifest={usableManifest} />
+              <DurationComparison
+                key={usableManifest.id + ":" + refresh}
+                state={state}
+                manifest={usableManifest}
+              />
             )}
             {correction && (
               <div className="notice">

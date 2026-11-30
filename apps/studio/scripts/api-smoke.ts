@@ -887,10 +887,19 @@ main().catch((error: unknown) => {
   if (error instanceof assert.AssertionError) {
     console.error(error.stack ?? error.message);
   } else if (error instanceof Error) {
-    const code = "code" in error && typeof error.code === "string" &&
-      /^[A-Z0-9_]{1,40}$/.test(error.code) ? error.code : "UNKNOWN";
+    const code =
+      "code" in error &&
+      typeof error.code === "string" &&
+      /^[A-Z0-9_]{1,40}$/.test(error.code)
+        ? error.code
+        : "UNKNOWN";
     console.error("Error code:", code);
-    console.error(error.stack?.split("\n").filter(line => /^\s+at /.test(line)).join("\n") ?? "No stack locations.");
+    console.error(
+      error.stack
+        ?.split("\n")
+        .filter((line) => /^\s+at /.test(line))
+        .join("\n") ?? "No stack locations.",
+    );
   }
   process.exitCode = 1;
 });

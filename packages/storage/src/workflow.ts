@@ -247,16 +247,25 @@ export function canRetry(status: string | null) {
 }
 // A completed parent preparation has immutable submitted settings. Do not
 // inherit failed/active jobs, unrelated projects or unmeasured ancestors.
-async function inheritedNarrationSettings(db: Pool | PoolClient, run: Run): Promise<NarrationSettings | undefined> {
+async function inheritedNarrationSettings(
+  db: Pool | PoolClient,
+  run: Run,
+): Promise<NarrationSettings | undefined> {
   if (!run.source_revision_id) return undefined;
-  const source = (await db.query<{ media_job_id: string | null; manifest_id: string | null }>(
-    "SELECT w.media_job_id,w.manifest_id FROM workflow_runs w JOIN revisions r ON r.id=w.revision_id AND r.project_id=w.project_id WHERE w.revision_id=$1 AND w.project_id=$2 AND r.status='approved'",
-    [run.source_revision_id, run.project_id],
-  )).rows[0];
+  const source = (
+    await db.query<{ media_job_id: string | null; manifest_id: string | null }>(
+      "SELECT w.media_job_id,w.manifest_id FROM workflow_runs w JOIN revisions r ON r.id=w.revision_id AND r.project_id=w.project_id WHERE w.revision_id=$1 AND w.project_id=$2 AND r.status='approved'",
+      [run.source_revision_id, run.project_id],
+    )
+  ).rows[0];
   if (!source?.media_job_id || !source.manifest_id) return undefined;
   const job = await repositories(db).jobs.get(source.media_job_id);
-  if (job?.status !== "completed" || job.input.kind !== "prepare-media" ||
-      job.input.projectId !== run.project_id || job.input.revisionId !== run.source_revision_id)
+  if (
+    job?.status !== "completed" ||
+    job.input.kind !== "prepare-media" ||
+    job.input.projectId !== run.project_id ||
+    job.input.revisionId !== run.source_revision_id
+  )
     return undefined;
   return job.input.narrationSettings ?? DEFAULT_NARRATION_SETTINGS;
 }
@@ -530,7 +539,11 @@ export class WorkflowService {
           input = {
             ...base,
             kind,
-            narrationSettings: settings ?? saved ?? await inheritedNarrationSettings(client, run) ?? DEFAULT_NARRATION_SETTINGS,
+            narrationSettings:
+              settings ??
+              saved ??
+              (await inheritedNarrationSettings(client, run)) ??
+              DEFAULT_NARRATION_SETTINGS,
           };
           // Checkpoints describe this submission, not a cancelled job with another voice.
           // The project-scoped validated artifact cache remains available for reuse.
