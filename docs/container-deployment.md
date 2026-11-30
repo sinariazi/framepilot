@@ -16,7 +16,7 @@ docker compose ps
 curl -s http://127.0.0.1:3000/api/health
 ```
 
-Open http://127.0.0.1:3000 and verify existing projects, media and exports. Health may be degraded because Linux Kokoro and Whisper are not installed in slice 1. The healthcheck verifies HTTP responsiveness, not full production readiness. The worker image is a foundation only: build it with `docker compose --profile worker build worker`, but **do not start the container worker yet**. Linux Python, Whisper and Chromium support will be added and tested in subsequent slices. For now, the native worker can continue serving container Studio using the same database and data directory, provided only one worker is operated.
+Open http://127.0.0.1:3000 and verify existing projects, media and exports. Health may be degraded because Linux Kokoro and Whisper are not installed in slice 1. The healthcheck verifies HTTP responsiveness, not full production readiness. The worker foundation described in this slice has since been extended with Linux Python, Whisper and Chromium; follow the later slices before starting the worker. For now, the native worker can continue serving container Studio using the same database and data directory, provided only one worker is operated.
 
 Ollama remains native on macOS. Docker Desktop uses host.docker.internal; if model discovery is unavailable, verify native Ollama reachability and configure DOCKER_OLLAMA_BASE_URL in .env. Do not expose Ollama to the public internet. Linux host networking may need separate configuration. No model weights, macOS virtual environments, secrets or media are copied into images.
 
@@ -41,7 +41,7 @@ docker compose --profile worker run --rm --no-deps worker /opt/kokoro/bin/python
 docker compose --profile worker run --rm --no-deps worker whisper-cli --help
 ```
 
-Do not start the worker service yet: Chromium integration is still pending. These checks establish prerequisites, not speech/alignment success. A real synthesis/alignment smoke will follow. Python transitive dependencies and upstream Whisper tag are not independently hash-locked; initial image build needs internet.
+For a slice-2-only image, do not start the worker until Chromium integration (slice 3). These checks establish prerequisites, not speech/alignment success. A real synthesis/alignment smoke will follow. Python transitive dependencies and upstream Whisper tag are not independently hash-locked; initial image build needs internet.
 
 ## Slice 3 — Chromium and real media smoke
 
@@ -60,10 +60,14 @@ docker compose --profile worker up -d worker
 docker compose --profile worker logs --tail=80 worker
 ```
 
-Actual MP4 export, browser access to shared assets and restart recovery must still be verified. No privileged container or extra host permissions are configured.
+Real MP4 export and browser access to shared assets were subsequently confirmed by the maintainer; full restart recovery remains pending. No privileged container or extra host permissions are configured.
 
 ### Local API guard in containers
 
 Compose enables FRAMEPILOT_CONTAINER_STUDIO=1 to accommodate Next.js constructing an internal request URL with the wildcard bind authority 0.0.0.0:3000. The guard still requires a loopback Host, HTTP, matching Origin when present, and rejects cross-site and same-site cross-origin fetch metadata. Native mode does not accept wildcard URLs. Do not publish Studio on non-loopback interfaces; this is a local single-user boundary, not authentication. Rebuild Studio and test the real project list after changing this setting.
 
 Production cache fingerprints must use the same Python environment as synthesis. The container media smoke now also calls the production speech and caption fingerprint functions and synthesizes the real voice-preview sample with Heart at 1.15x. This catches the previously missed native Python path before starting production jobs.
+
+## Production acceptance — 2026-11-30
+
+At 762a8e9, all 306 tests and API regression checks passed. Linux ARM64 provider fingerprint and speech/alignment smoke passed. The maintainer confirmed real containerized narration, subtitles, Remotion preview, synchronized playback, MP4 export and playback, MP4/SRT/VTT downloads and render history. Full Compose restart and post-restart retrieval remain the final persistence check. Stop services only when no jobs are active; never remove volumes. The actual export format and metadata have not been independently supplied for this run.
