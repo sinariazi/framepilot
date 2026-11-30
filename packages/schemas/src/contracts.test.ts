@@ -203,6 +203,15 @@ describe("storyboard contract", () => {
       }).success,
     ).toBe(false);
   });
+  it("preserves legacy charts without injecting metadata and validates explicit provenance", () => {
+    const chart = storyboard().scenes.find(item => item.type === "line-chart")!;
+    expect(SceneSchema.parse(chart)).toEqual(chart);
+    expect(chart.props).not.toHaveProperty("provenance");
+    for (const provenance of ["illustrative", "creator-provided"]) {
+      expect(SceneSchema.safeParse({ ...chart, props: { ...chart.props, provenance } }).success).toBe(true);
+    }
+    expect(SceneSchema.safeParse({ ...chart, props: { ...chart.props, provenance: "verified" } }).success).toBe(false);
+  });
   it("rejects mismatched chart labels and animations", () => {
     const chart = storyboard().scenes.find(
       (item) => item.type === "line-chart",

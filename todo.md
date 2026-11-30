@@ -186,7 +186,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
 - Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
 - Started: 2026-11-30.
-- Slice 1: shared registry-aware visual instructions for full drafts and selective scene proposals; advisory bounded repair for typography-only plans when a concrete process/quantitative example is present. Retains structurally valid first candidate if repair is invalid; no requirement to use charts or fabricate data. No schema or renderer changes. Regression and real model tests pending; chart provenance enforcement and semantic review remain next.
+- Slice 1: shared registry-aware visual instructions for full drafts and selective scene proposals; advisory bounded repair for typography-only plans when a concrete process/quantitative example is present. Retains structurally valid first candidate if repair is invalid; no requirement to use charts or fabricate data. No schema or renderer changes. Verified at b10e9c2: 326 tests/41 files, format/lint/typecheck/build/API passed. Real model verification pending.
+- Slice 2: optional chart provenance, deterministic illustrative labeling of both AI generation paths, creator declaration in Studio, visible disclosures and reserved responsive chart space, six added regression cases. Legacy manifests preserve missing metadata and previous rendering. Workspace and real preview/render verification pending.
 
 
 

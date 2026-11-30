@@ -10,9 +10,9 @@ import {
 } from "@framepilot/schemas";
 import { AiError, type AiProvider } from "./types.ts";
 import { wordCount } from "./generation.ts";
-import { VISUAL_POLICY } from "./visual-policy.ts";
+import { labelGeneratedChart, VISUAL_POLICY } from "./visual-policy.ts";
 
-export const SCENE_PROMPT_VERSION = "scene-1.1.0";
+export const SCENE_PROMPT_VERSION = "scene-1.2.0";
 const [typography, figure, diagram, line, bar] = SceneWireSchema.options;
 const fields = { id: true, estimatedDurationSec: true } as const;
 // Identity and timing are controlled by the application, not the model.
@@ -130,10 +130,11 @@ export async function proposeScene(
           "Invalid scene properties or blank narration.",
         );
       // A proposal must also be compatible with the surrounding storyboard.
-      applySceneProposal(storyboard, original, proposed.data);
+      const labeled = labelGeneratedChart(proposed.data);
+      applySceneProposal(storyboard, original, labeled);
       return {
         original,
-        proposed: proposed.data,
+        proposed: labeled,
         model: result.model,
         promptVersion: SCENE_PROMPT_VERSION,
         attempts: attempt,

@@ -21,6 +21,9 @@ const board: Storyboard = {
   scenes: [newScene("a", "typography", "A"), newScene("b", "typography", "B")],
 };
 describe("storyboard editing", () => {
+  it("labels newly created charts as illustrative", () => {
+    for (const type of ["line-chart", "bar-chart"] as const) expect(newScene("chart", type)).toMatchObject({ props: { provenance: "illustrative" } });
+  });
   it("creates schema-valid defaults for all five scene types", () => {
     for (const type of sceneTypes)
       expect(validScene(newScene("a", type))).toBe(true);

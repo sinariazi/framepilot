@@ -1,4 +1,4 @@
-import type { Storyboard } from "@framepilot/schemas";
+import type { Scene, Storyboard } from "@framepilot/schemas";
 
 // Guidance for the currently implemented registry, not a factual verifier.
 export const VISUAL_POLICY =
@@ -6,7 +6,7 @@ export const VISUAL_POLICY =
   "Typography: use for a hook, short takeaway or abstract claim. " +
   "Diagram: use connected nodes for steps, causes, relationships or feedback loops; use short meaningful labels. " +
   "Line chart: use ordered quantitative change over time. Bar chart: use quantitative comparisons. " +
-  "Do not invent measurements or imply illustrative values are observed facts. Prefer diagrams if numbers are not needed. " +
+  "All AI-produced charts are illustrative, not verified measurements. Never claim their data are measured facts. Prefer diagrams if numbers are not needed. " +
   "Stick figure: only depicts standing, sitting, thinking, pointing or walking; a label cannot make it perform an unsupported action such as watering a plant. " +
   "Use a diagram or honest typography fallback for unsupported actions. Avoid decorative variety that contradicts the narration.";
 
@@ -24,4 +24,10 @@ export function visualQuality(board: Storyboard) {
     feedback:
       "The plan uses only typography despite a possible process or example. Where meaningful, use a connected diagram or a clearly illustrative quantitative visual. Do not change narration, invent data, or force a visual that misrepresents the content.",
   };
+}
+
+// The model cannot attest that numbers originate from a trusted creator.
+export function labelGeneratedChart(scene: Scene): Scene {
+  if (scene.type !== "line-chart" && scene.type !== "bar-chart") return scene;
+  return { ...scene, props: { ...scene.props, provenance: "illustrative" } };
 }

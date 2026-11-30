@@ -98,7 +98,7 @@ export function diagramViewport(
   };
 }
 
-export function chartViewport(format: VideoFormat, xLabel = "", yLabel = "") {
+export function chartViewport(format: VideoFormat, xLabel = "", yLabel = "", provenance = false) {
   const portrait = format.height > format.width;
   const width = portrait ? 620 : 1000;
   const height = portrait ? 850 : 510;
@@ -109,7 +109,7 @@ export function chartViewport(format: VideoFormat, xLabel = "", yLabel = "") {
   const bottom = Math.max(
     86,
     54 + chartAxisLines(xLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT,
-  );
+  ) + (provenance ? 34 : 0);
   return {
     width,
     height,

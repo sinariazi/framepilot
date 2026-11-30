@@ -17,7 +17,7 @@ import {
   type GenerationResult,
 } from "./types.ts";
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
-import { visualQuality } from "./visual-policy.ts";
+import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
 
 import {
   estimateNarrationSeconds,
@@ -232,7 +232,7 @@ function buildStoryboard(
           (index + 1) +
           ". Check diagram edges, chart labels and animation type.",
       );
-    return validated.data;
+    return labelGeneratedChart(validated.data);
   });
   const storyboard = StoryboardSchema.safeParse({
     schemaVersion: 1,

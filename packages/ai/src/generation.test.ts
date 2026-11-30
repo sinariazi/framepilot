@@ -225,7 +225,7 @@ describe("creative generation", () => {
       script.segments[1]!.narration,
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
-      "Prompt version: 1.4.0",
+      "Prompt version: 1.5.0",
     );
   });
   it("repairs an invalid script once with semantic feedback", async () => {
@@ -335,6 +335,12 @@ describe("creative generation", () => {
       1,
     );
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("labels model-generated chart values illustrative even when the model claims creator provenance", async () => {
+    const chart = { id: "example", type: "bar-chart", props: { title: "Example", xLabel: "Day", yLabel: "Value", values: [1, 2], animation: "grow-bars", provenance: "creator-provided" } };
+    const { provider } = setup(reply({ scenes: [plan.scenes[0], chart, plan.scenes[2]] }));
+    const result = await generateStoryboard(provider, brief, script);
+    expect(result.data.scenes[1]).toMatchObject({ props: { provenance: "illustrative", values: [1, 2] } });
   });
   it("rejects unsupported scene types after the repair limit", async () => {
     const invalid = {

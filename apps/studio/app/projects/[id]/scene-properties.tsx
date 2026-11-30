@@ -308,9 +308,19 @@ export function SceneProperties({
               onChange={(yLabel) => update({ yLabel })}
             />
           </div>
+          <Choice
+            label="Chart data provenance"
+            value={p.provenance ?? "unspecified"}
+            options={["unspecified", "illustrative", "creator-provided"] as const}
+            onChange={(provenance) => update({ provenance: provenance === "unspecified" ? undefined : provenance })}
+          />
           <p className="notice small">
-            Review numerical values. Examples are illustrative, not verified
-            statistics. Animation: {p.animation}.
+            {p.provenance === "creator-provided"
+              ? "You attest that these values are creator-provided. FramePilot does not verify their accuracy."
+              : p.provenance === "illustrative"
+                ? "Hypothetical values, not measured statistics. A disclosure appears in the video."
+                : "Legacy or unspecified data. Review the values and choose a provenance before publishing."}
+            {" "}Animation: {p.animation}.
           </p>
           <label className="flex items-center gap-2">
             <input

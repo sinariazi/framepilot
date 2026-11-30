@@ -29,9 +29,10 @@ export function ChartVisual({
   durationInFrames,
   frame,
 }: SceneViewProps<Chart> & { frame: number }) {
-  const { title, xLabel, yLabel, values, labels } = scene.props;
+  const { title, xLabel, yLabel, values, labels, provenance } = scene.props;
+  const provenanceLabel = provenance === 'illustrative' ? 'Illustrative data — not measured' : provenance === 'creator-provided' ? 'Creator-provided data — not independently verified' : undefined;
   const tokens = themeTokens(theme);
-  const { width: w, height: h, plot } = chartViewport(format, xLabel, yLabel);
+  const { width: w, height: h, plot } = chartViewport(format, xLabel, yLabel, !!provenanceLabel);
   const domain = chartDomain(values);
   const baseline = chartY(0, domain, plot.y, plot.height);
   const progress = easeOutCubic(
@@ -180,6 +181,11 @@ export function ChartVisual({
             </tspan>
           ))}
         </text>
+        {provenanceLabel && (
+          <text x={w / 2} y={h - 9} textAnchor="middle" fontSize={20} fontWeight={600} fill={tokens.foreground}>
+            {provenanceLabel}
+          </text>
+        )}
       </svg>
     </SceneCanvas>
   );

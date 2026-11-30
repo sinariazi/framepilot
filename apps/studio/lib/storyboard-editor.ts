@@ -61,6 +61,7 @@ export function newScene(
         type,
         props: {
           title: "Illustrative example",
+          provenance: "illustrative",
           xLabel: "Category",
           yLabel: "Value",
           values: [1, 2],
@@ -73,6 +74,7 @@ export function newScene(
         type,
         props: {
           title: "Illustrative example",
+          provenance: "illustrative",
           xLabel: "Category",
           yLabel: "Value",
           values: [1, 2],
