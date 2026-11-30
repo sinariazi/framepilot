@@ -170,16 +170,39 @@ describe("storyboard contract", () => {
     ).toBe(true);
   });
   it("accepts trusted actions and preserves legacy figures", () => {
-    const figure = storyboard().scenes.find(item => item.type === "stick-figure")!;
+    const figure = storyboard().scenes.find(
+      (item) => item.type === "stick-figure",
+    )!;
     expect(SceneSchema.parse(figure)).toEqual(figure);
     for (const action of ["reading", "watering", "computer-work"]) {
-      expect(SceneSchema.safeParse({ ...figure, props: { ...figure.props, action, pose: action === "watering" ? "standing" : "sitting", animation: "idle" } }).success).toBe(true);
+      expect(
+        SceneSchema.safeParse({
+          ...figure,
+          props: {
+            ...figure.props,
+            action,
+            pose: action === "watering" ? "standing" : "sitting",
+            animation: "idle",
+          },
+        }).success,
+      ).toBe(true);
     }
   });
   it("rejects unsupported actions and incompatible action poses or motion", () => {
-    const figure = storyboard().scenes.find(item => item.type === "stick-figure")!;
-    for (const patch of [{ action: "flying" }, { action: "reading", pose: "standing", animation: "idle" }, { action: "watering", pose: "standing", animation: "walk" }]) {
-      expect(SceneSchema.safeParse({ ...figure, props: { ...figure.props, ...patch } }).success).toBe(false);
+    const figure = storyboard().scenes.find(
+      (item) => item.type === "stick-figure",
+    )!;
+    for (const patch of [
+      { action: "flying" },
+      { action: "reading", pose: "standing", animation: "idle" },
+      { action: "watering", pose: "standing", animation: "walk" },
+    ]) {
+      expect(
+        SceneSchema.safeParse({
+          ...figure,
+          props: { ...figure.props, ...patch },
+        }).success,
+      ).toBe(false);
     }
   });
   it("rejects dangling diagram edges", () => {

@@ -93,12 +93,15 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
 export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
   if (scene.type === "stick-figure" && scene.props.action) {
     const { action, pose, animation } = scene.props;
-    if (pose !== (action === "watering" ? "standing" : "sitting") ||
-        (animation !== "idle" && animation !== "appear"))
+    if (
+      pose !== (action === "watering" ? "standing" : "sitting") ||
+      (animation !== "idle" && animation !== "appear")
+    )
       ctx.addIssue({
         code: "custom",
         path: ["props", "action"],
-        message: "Reading and computer work require sitting; watering requires standing. Actions support idle or appear animation.",
+        message:
+          "Reading and computer work require sitting; watering requires standing. Actions support idle or appear animation.",
       });
   }
   if (scene.type === "diagram") {

@@ -102,11 +102,15 @@ export function SceneProperties({
               value={p.action ?? "none"}
               options={["none", ...FIGURE_ACTIONS] as const}
               onChange={(action) =>
-                update(action === "none" ? { action: undefined } : {
-                  action,
-                  pose: action === "watering" ? "standing" : "sitting",
-                  animation: "idle",
-                })
+                update(
+                  action === "none"
+                    ? { action: undefined }
+                    : {
+                        action,
+                        pose: action === "watering" ? "standing" : "sitting",
+                        animation: "idle",
+                      },
+                )
               }
             />
             <Choice
@@ -130,7 +134,11 @@ export function SceneProperties({
             <Choice
               label="Animation"
               value={p.animation}
-              options={p.action ? ["idle", "appear"] : ["idle", "walk", "gesture", "appear"]}
+              options={
+                p.action
+                  ? ["idle", "appear"]
+                  : ["idle", "walk", "gesture", "appear"]
+              }
               onChange={(animation) => update({ animation })}
             />
           </div>

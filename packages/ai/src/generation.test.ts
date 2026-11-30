@@ -358,9 +358,26 @@ describe("creative generation", () => {
     });
   });
   it("preserves a supported action and narration in generated scenes", async () => {
-    const reading = { id: "example", type: "stick-figure", props: { character: "person", pose: "sitting", emotion: "neutral", animation: "idle", action: "reading" } };
-    const { provider } = setup(reply({ scenes: [plan.scenes[0], reading, plan.scenes[2]] }));
-    expect((await generateStoryboard(provider, brief, script)).data.scenes[1]).toMatchObject({ props: { action: "reading" }, narration: script.segments[1]!.narration });
+    const reading = {
+      id: "example",
+      type: "stick-figure",
+      props: {
+        character: "person",
+        pose: "sitting",
+        emotion: "neutral",
+        animation: "idle",
+        action: "reading",
+      },
+    };
+    const { provider } = setup(
+      reply({ scenes: [plan.scenes[0], reading, plan.scenes[2]] }),
+    );
+    expect(
+      (await generateStoryboard(provider, brief, script)).data.scenes[1],
+    ).toMatchObject({
+      props: { action: "reading" },
+      narration: script.segments[1]!.narration,
+    });
   });
   it("rejects unsupported scene types after the repair limit", async () => {
     const invalid = {

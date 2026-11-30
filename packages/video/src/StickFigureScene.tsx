@@ -85,7 +85,9 @@ export function StickFigureVisual({
           maxWidth: "100%",
           maxHeight: "100%",
         }}
-        aria-label={action ? [action, label || character].join(": ") : label || character}
+        aria-label={
+          action ? [action, label || character].join(": ") : label || character
+        }
         role="img"
       >
         <path
@@ -128,7 +130,12 @@ export function StickFigureVisual({
           </g>
           {action && (
             <g transform={`translate(0,${109 - g.headY})`}>
-              <FigureActionProps action={action} frame={frame} fps={format.fps} tokens={tokens} />
+              <FigureActionProps
+                action={action}
+                frame={frame}
+                fps={format.fps}
+                tokens={tokens}
+              />
             </g>
           )}
           <circle
