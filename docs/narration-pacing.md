@@ -9,3 +9,7 @@ Verification pending: real model results, measured narration and total video dur
 ## Measured duration review (slice 2)
 
 Studio compares the frozen prepared video timeline (frames / fps) with the revision brief target. The inclusive tolerance is ±10% or two seconds, whichever is larger. Summed measured narration is displayed separately; the timeline includes inter-scene pauses and frame rounding. A deviation outside tolerance produces a non-blocking editorial warning with a link to fork the approved revision. The creator may adjust narration or review supported speech speed, then approve and prepare again. No audio truncation, automatic acceleration, database migration or mutation of existing snapshots is introduced. A previously prepared manifest can be reviewed immediately. Actual exported duration is separately verified by FFprobe in the existing render pipeline.
+
+## Pause-aware planning (slice 3)
+
+Production currently inserts 250ms after each non-final scene. Generation now reserves that time before calculating the word budget (30s English, three scenes: 59 words, allowed 48–67). Scene allocation includes estimated speech and pause weights, retains the one-second minimum and sums to the requested duration in tenths of a second. The policy mirrors the current worker pause setting; it is not a new runtime pause or a measured guarantee. Existing approved revisions and frozen timelines are unchanged. Prompt version 1.2.0 records the revised budget. Real short-form checks remain necessary.

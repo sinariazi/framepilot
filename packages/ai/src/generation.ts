@@ -18,8 +18,9 @@ import {
 } from "./types.ts";
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 
+import { estimateNarrationSeconds, plannedSceneDurations, productionNarrationBudget } from "./pacing.ts";
+
 export const MAX_DRAFT_SECONDS = 120;
-import { narrationBudget, estimateNarrationSeconds } from "./pacing.ts";
 const MAX_REPAIRS = 1;
 
 const [typography, figure, diagram, line, bar] = SceneWireSchema.options;
@@ -151,7 +152,7 @@ function checkScript(
       "Every segment requires nonblank heading and spoken narration.",
     );
   const total = counts.reduce((sum, count) => sum + count, 0);
-  const budget = narrationBudget(brief.targetDurationSec, brief.language);
+  const budget = productionNarrationBudget(brief.targetDurationSec, brief.language, script.segments.length);
   if (enforceBudget && (total < budget.minWords || total > budget.maxWords))
     throw new AiError(
       "SCHEMA_INVALID",
@@ -172,23 +173,11 @@ export function allocateDurations(
   script: Script,
   brief: CreativeBrief,
 ): number[] {
-  const weights = script.segments.map((segment) =>
-    Math.max(1, wordCount(segment.narration, brief.language)),
+  return plannedSceneDurations(
+    brief.targetDurationSec,
+    brief.language,
+    script.segments.map((segment) => wordCount(segment.narration, brief.language)),
   );
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  const remaining = brief.targetDurationSec * 10 - weights.length * 10;
-  let cumulative = 0;
-  let assigned = 0;
-  return weights.map((weight, index) => {
-    cumulative += weight;
-    const next =
-      index === weights.length - 1
-        ? remaining
-        : Math.round((remaining * cumulative) / total);
-    const duration = (10 + next - assigned) / 10;
-    assigned = next;
-    return duration;
-  });
 }
 
 function buildStoryboard(
@@ -317,7 +306,7 @@ export async function generateScript(
       messages: scriptMessages(
         brief,
         count,
-        narrationBudget(brief.targetDurationSec, brief.language),
+        productionNarrationBudget(brief.targetDurationSec, brief.language, count),
         schema,
         repair,
       ),

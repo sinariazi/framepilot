@@ -118,7 +118,7 @@ describe("creative generation", () => {
     const result = await generateScript(provider, brief);
     expect(result.attempts).toBe(2);
     expect(result.data).toEqual(script);
-    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("48–69");
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("48–67");
   });
   it("rejects persistently overlong scripts after bounded repair", async () => {
     const long = {
@@ -169,7 +169,7 @@ describe("creative generation", () => {
       script.segments[1]!.narration,
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
-      "Prompt version: 1.1.0",
+      "Prompt version: 1.2.0",
     );
   });
   it("repairs an invalid script once with semantic feedback", async () => {

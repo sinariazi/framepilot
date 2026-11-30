@@ -194,7 +194,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: representative short-form briefs are within a documented measured duration tolerance or produce an explicit actionable review warning; tests cover overlong narration. Observed FP-005 estimate was 42 seconds for a 30-second brief.
 - Started: 2026-11-30.
 - Slice 1: language-dependent planning heuristics, 80–115% word budget, versioned concise prompts, bounded existing repair, reviewed script visual regeneration exempt from new generation budget, regression tests. Verified at 1d084c3: 310 tests/40 files, formatting, lint, typecheck, build and API regression passed. Real model verification pending.
-- Slice 2: Studio measured duration review compares frozen frame timeline with brief target (±10%, minimum 2s), separately displays summed audio duration and offers editorial correction without blocking export or modifying approved snapshots. Four new regression tests; local verification pending. Scene planning remains proportional and real model acceptance pending.
+- Slice 2: Studio measured duration review compares frozen frame timeline with brief target (±10%, minimum 2s), separately displays summed audio duration and offers editorial correction without blocking export or modifying approved snapshots. Four new regression tests verified at 92ac61f: 314 tests/41 files, format/lint/typecheck/build/API passed; browser acceptance pending.
+- Slice 3: reserve 250ms per non-final scene in generation budget, use speech estimates plus pause weights in the existing proportional visual allocation, prompt version 1.2.0, three additional tests. Local verification and real 15/30/60-second generation and prepared duration checks pending.
 
 #### [ ] FP-029 — Build export and render history UI
 - Depends on: FP-021, FP-027, FP-028.
