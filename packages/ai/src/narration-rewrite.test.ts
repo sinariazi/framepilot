@@ -54,7 +54,9 @@ function setup(...responses: unknown[]) {
           done_reason: "stop",
           message: {
             role: "assistant",
-            content: JSON.stringify({ candidates: Array.isArray(data) ? data : [data] }),
+            content: JSON.stringify({
+              candidates: Array.isArray(data) ? data : [data],
+            }),
           },
         }),
       ),
@@ -100,7 +102,9 @@ describe("measured narration rewrite", () => {
     expect(Object.keys(request.format.properties)).toEqual(["candidates"]);
     expect(request.format.properties.candidates.minItems).toBe(1);
     expect(request.format.properties.candidates.maxItems).toBe(3);
-    expect(Object.keys(request.format.properties.candidates.items.properties)).toEqual(["narration"]);
+    expect(
+      Object.keys(request.format.properties.candidates.items.properties),
+    ).toEqual(["narration"]);
     expect(request.messages[1].content).toContain('"measuredAudioMs":6000');
     expect(request.messages[1].content).not.toContain(
       "Illustrative comparison",
@@ -261,44 +265,93 @@ describe("measured narration rewrite", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("evaluates a batch completely and chooses the nearest valid candidate", async () => {
-    const twelve = { narration: "Small actions repeated over time can create remarkable results through daily effort." };
+    const twelve = {
+      narration:
+        "Small actions repeated over time can create remarkable results through daily effort.",
+    };
     const { provider, fetchImpl } = setup([ten, twelve, thirteen]);
     const onAttempt = vi.fn();
-    const result = await proposeNarrationRewrite(provider, { ...input, targetWords: 13 }, { onAttempt });
-    expect(result).toMatchObject({ proposedWords: 13, attempts: 1, withinWordTarget: true });
+    const result = await proposeNarrationRewrite(
+      provider,
+      { ...input, targetWords: 13 },
+      { onAttempt },
+    );
+    expect(result).toMatchObject({
+      proposedWords: 13,
+      attempts: 1,
+      withinWordTarget: true,
+    });
     expect(result.proposed.narration).toBe(thirteen.narration);
-    expect(onAttempt.mock.calls.map(([event]) => [event.candidateIndex, event.proposedWords, event.outcome])).toEqual([[1,10,"bounded"],[2,12,"preferred"],[3,13,"preferred"]]);
+    expect(
+      onAttempt.mock.calls.map(([event]) => [
+        event.candidateIndex,
+        event.proposedWords,
+        event.outcome,
+      ]),
+    ).toEqual([
+      [1, 10, "bounded"],
+      [2, 12, "preferred"],
+      [3, 13, "preferred"],
+    ]);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("accepts a valid candidate despite unchanged and over-short alternatives", async () => {
-    const {provider, fetchImpl} = setup([{narration:storyboard.scenes[0]!.narration},{narration:"Too short."},short]);
+    const { provider, fetchImpl } = setup([
+      { narration: storyboard.scenes[0]!.narration },
+      { narration: "Too short." },
+      short,
+    ]);
     const onAttempt = vi.fn();
-    expect(await proposeNarrationRewrite(provider,input,{onAttempt})).toMatchObject({proposedWords:6,attempts:1});
-    expect(onAttempt.mock.calls.map(([event])=>event.outcome)).toEqual(["rejected","rejected","preferred"]);
+    expect(
+      await proposeNarrationRewrite(provider, input, { onAttempt }),
+    ).toMatchObject({ proposedWords: 6, attempts: 1 });
+    expect(onAttempt.mock.calls.map(([event]) => event.outcome)).toEqual([
+      "rejected",
+      "rejected",
+      "preferred",
+    ]);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("rejects six out-of-bound candidates across two batches and repairs with numeric evidence", async () => {
-    const same = {narration:storyboard.scenes[0]!.narration};
-    const {provider,fetchImpl}=setup([same,ten,{narration:"Too short."}],[same,same,same]);
-    const onAttempt=vi.fn();
-    await expect(proposeNarrationRewrite(provider,input,{onAttempt})).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+    const same = { narration: storyboard.scenes[0]!.narration };
+    const { provider, fetchImpl } = setup(
+      [same, ten, { narration: "Too short." }],
+      [same, same, same],
+    );
+    const onAttempt = vi.fn();
+    await expect(
+      proposeNarrationRewrite(provider, input, { onAttempt }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(onAttempt).toHaveBeenCalledTimes(6);
-    const repair=JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body)).messages[1].content;
+    const repair = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body))
+      .messages[1].content;
     expect(repair).toContain("Previous rewrite contained 9 words");
     expect(repair).toContain("Previous rewrite contained 10 words");
     expect(repair).toContain("Previous rewrite contained 2 words");
   });
   it("keeps first candidate on equal distance and across a later batch", async () => {
-    const alternate={narration:"Repeated daily small actions can produce meaningful results over time consistently."};
-    const {provider}=setup([eleven,alternate],[alternate,ten]);
-    const result=await proposeNarrationRewrite(provider,{...input,targetWords:13});
+    const alternate = {
+      narration:
+        "Repeated daily small actions can produce meaningful results over time consistently.",
+    };
+    const { provider } = setup([eleven, alternate], [alternate, ten]);
+    const result = await proposeNarrationRewrite(provider, {
+      ...input,
+      targetWords: 13,
+    });
     expect(result.proposed.narration).toBe(eleven.narration);
     expect(result.attempts).toBe(2);
   });
   it("rejects oversized batches and repairs once", async () => {
-    const {provider,fetchImpl}=setup([short,short,short,short],[short]);
-    expect(await proposeNarrationRewrite(provider,input)).toMatchObject({attempts:2,proposedWords:6});
+    const { provider, fetchImpl } = setup(
+      [short, short, short, short],
+      [short],
+    );
+    expect(await proposeNarrationRewrite(provider, input)).toMatchObject({
+      attempts: 2,
+      proposedWords: 6,
+    });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("repairs a valid but off-target candidate", async () => {

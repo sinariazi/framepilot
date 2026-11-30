@@ -135,9 +135,17 @@ export async function proposeNarrationRewrite(
   const maxPreferredWords = Math.min(maxAllowedWords, targetWords + tolerance);
 
   const schema = z.toJSONSchema(batchWire, { target: "draft-2020-12" });
-  const conservativeTarget = Math.round((targetWords + (expanding ? minAllowedWords : maxAllowedWords)) / 2);
+  const conservativeTarget = Math.round(
+    (targetWords + (expanding ? minAllowedWords : maxAllowedWords)) / 2,
+  );
   const context = {
-    brief: { topic: brief.topic, audience: brief.audience, tone: brief.tone, language: brief.language, instructions: brief.instructions },
+    brief: {
+      topic: brief.topic,
+      audience: brief.audience,
+      tone: brief.tone,
+      language: brief.language,
+      instructions: brief.instructions,
+    },
     title: storyboard.title,
     selected: original,
     previous: storyboard.scenes[index - 1]?.narration,
@@ -167,7 +175,13 @@ export async function proposeNarrationRewrite(
       "–" +
       maxAllowedWords +
       " words (inclusive).",
-    "Write three independent alternatives from the ORIGINAL selected narration, not from each other. Make candidate 1 close to " + targetWords + " words; candidate 2 close to " + (expanding ? minPreferredWords : maxPreferredWords) + " words using different phrasing; candidate 3 close to " + conservativeTarget + " words as a conservative fallback. Every candidate must remain within the hard allowed range.",
+    "Write three independent alternatives from the ORIGINAL selected narration, not from each other. Make candidate 1 close to " +
+      targetWords +
+      " words; candidate 2 close to " +
+      (expanding ? minPreferredWords : maxPreferredWords) +
+      " words using different phrasing; candidate 3 close to " +
+      conservativeTarget +
+      " words as a conservative fallback. Every candidate must remain within the hard allowed range.",
     "Count words in each final narration before returning it. Do not return the original unchanged, a title, a summary of the task, or a word-count explanation.",
     expanding
       ? "Add natural explanation of the existing idea, not new claims or filler."
@@ -233,18 +247,28 @@ export async function proposeNarrationRewrite(
         throw new AiError("ABORTED", "Narration rewrite cancelled.");
       const batch = batchWire.safeParse(result.data);
       if (!batch.success)
-        throw new AiError("SCHEMA_INVALID", "Invalid narration candidate response.");
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Invalid narration candidate response.",
+        );
       for (const [index, candidate] of batch.data.candidates.entries()) {
         const candidateIndex = index + 1;
         const proposedWords = wordCount(candidate.narration, brief.language);
-        if (proposedWords < minAllowedWords || proposedWords > maxAllowedWords) {
+        if (
+          proposedWords < minAllowedWords ||
+          proposedWords > maxAllowedWords
+        ) {
           report("rejected", "SCHEMA_INVALID", proposedWords, candidateIndex);
           observations.push(
-            "Previous rewrite contained " + proposedWords +
-            " words and was rejected as " +
-            (proposedWords < minAllowedWords ? "too short" : "too long") +
-            ". " + (proposedWords < minAllowedWords ? "Use more words" : "Use fewer words") +
-            " than that rejected attempt."
+            "Previous rewrite contained " +
+              proposedWords +
+              " words and was rejected as " +
+              (proposedWords < minAllowedWords ? "too short" : "too long") +
+              ". " +
+              (proposedWords < minAllowedWords
+                ? "Use more words"
+                : "Use fewer words") +
+              " than that rejected attempt.",
           );
           continue;
         }
@@ -254,7 +278,8 @@ export async function proposeNarrationRewrite(
         });
         applyNarrationRewrite(storyboard, original, proposed);
         const withinWordTarget =
-          proposedWords >= minPreferredWords && proposedWords <= maxPreferredWords;
+          proposedWords >= minPreferredWords &&
+          proposedWords <= maxPreferredWords;
         const rewrite: NarrationRewrite = {
           original,
           proposed,
@@ -267,24 +292,45 @@ export async function proposeNarrationRewrite(
           minPreferredWords,
           maxPreferredWords,
           withinWordTarget,
-          estimatedAudioMs: Math.round((measuredAudioMs * proposedWords) / currentWords),
+          estimatedAudioMs: Math.round(
+            (measuredAudioMs * proposedWords) / currentWords,
+          ),
         };
-        report(withinWordTarget ? "preferred" : "bounded", undefined, proposedWords, candidateIndex);
+        report(
+          withinWordTarget ? "preferred" : "bounded",
+          undefined,
+          proposedWords,
+          candidateIndex,
+        );
         if (
           !best ||
-          Math.abs(proposedWords - targetWords) < Math.abs(best.proposedWords - targetWords)
-        ) best = rewrite;
-        observations.push("Previous valid rewrite contained " + proposedWords + " words.");
+          Math.abs(proposedWords - targetWords) <
+            Math.abs(best.proposedWords - targetWords)
+        )
+          best = rewrite;
+        observations.push(
+          "Previous valid rewrite contained " + proposedWords + " words.",
+        );
       }
       // Inspect every candidate before selecting the nearest valid word count;
       // equal distances keep the earliest candidate, even across batches.
       if (best?.withinWordTarget) return { ...best, attempts: attempt };
       if (attempt === 2 && !best)
-        throw new AiError("SCHEMA_INVALID", "No narration candidate satisfied the directional word bounds.");
-      feedback = "\n" + observations.join("\n") +
-        "\nRewrite the original " + currentWords +
-        "-word narration again, aiming for " + targetWords +
-        " words. Keep between " + minAllowedWords + " and " + maxAllowedWords +
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "No narration candidate satisfied the directional word bounds.",
+        );
+      feedback =
+        "\n" +
+        observations.join("\n") +
+        "\nRewrite the original " +
+        currentWords +
+        "-word narration again, aiming for " +
+        targetWords +
+        " words. Keep between " +
+        minAllowedWords +
+        " and " +
+        maxAllowedWords +
         " words; do not overcorrect. Use distinct wording.";
     } catch (error) {
       if (options.signal?.aborted)
@@ -295,7 +341,10 @@ export async function proposeNarrationRewrite(
       // Already counted candidates have individual diagnostics; avoid duplicating
       // the terminal all-rejected batch as another model attempt.
       if (!observations.length || !repairable)
-        report(repairable ? "rejected" : "error", error instanceof AiError ? error.code : undefined);
+        report(
+          repairable ? "rejected" : "error",
+          error instanceof AiError ? error.code : undefined,
+        );
       if (!repairable) throw error;
       if (attempt === 2 && !best) throw error;
       feedback =
