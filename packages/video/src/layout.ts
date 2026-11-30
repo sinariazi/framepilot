@@ -98,7 +98,12 @@ export function diagramViewport(
   };
 }
 
-export function chartViewport(format: VideoFormat, xLabel = "", yLabel = "", provenance = false) {
+export function chartViewport(
+  format: VideoFormat,
+  xLabel = "",
+  yLabel = "",
+  provenance = false,
+) {
   const portrait = format.height > format.width;
   const width = portrait ? 620 : 1000;
   const height = portrait ? 850 : 510;
@@ -106,10 +111,11 @@ export function chartViewport(format: VideoFormat, xLabel = "", yLabel = "", pro
     52,
     32 + chartAxisLines(yLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT,
   );
-  const bottom = Math.max(
-    86,
-    54 + chartAxisLines(xLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT,
-  ) + (provenance ? 34 : 0);
+  const bottom =
+    Math.max(
+      86,
+      54 + chartAxisLines(xLabel, width - 40).length * CHART_AXIS_LINE_HEIGHT,
+    ) + (provenance ? 34 : 0);
   return {
     width,
     height,

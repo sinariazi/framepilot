@@ -95,14 +95,23 @@ describe("responsive scene layout", () => {
 });
 
 describe("visual review regression", () => {
-  it.each(formats)("reserves disclosure space below long axis labels", (format) => {
-    const label = "W".repeat(80);
-    const original = chartViewport(format, label, label);
-    const { width, height, plot } = chartViewport(format, label, label, true);
-    expect(plot.height).toBe(original.plot.height - 34);
-    expect(plot.y + plot.height + 58 + (chartAxisLines(label, width - 40).length - 1) * CHART_AXIS_LINE_HEIGHT).toBeLessThan(height - 29);
-    expect(plot.height).toBeGreaterThan(100);
-  });
+  it.each(formats)(
+    "reserves disclosure space below long axis labels",
+    (format) => {
+      const label = "W".repeat(80);
+      const original = chartViewport(format, label, label);
+      const { width, height, plot } = chartViewport(format, label, label, true);
+      expect(plot.height).toBe(original.plot.height - 34);
+      expect(
+        plot.y +
+          plot.height +
+          58 +
+          (chartAxisLines(label, width - 40).length - 1) *
+            CHART_AXIS_LINE_HEIGHT,
+      ).toBeLessThan(height - 29);
+      expect(plot.height).toBeGreaterThan(100);
+    },
+  );
   it.each(formats)(
     "wraps long chart axis descriptions without reducing font size or clipping",
     (format) => {

@@ -62,8 +62,21 @@ function setup(...responses: unknown[]) {
 }
 describe("selective scene proposals", () => {
   it("does not trust model claims of creator-provided chart data", async () => {
-    const { provider } = setup({ type: "line-chart", narration: "Consider an example.", props: { title: "Example", xLabel: "Time", yLabel: "Value", values: [1, 2], animation: "draw-line", provenance: "creator-provided" } });
-    expect((await proposeScene(provider, input)).proposed).toMatchObject({ props: { provenance: "illustrative" } });
+    const { provider } = setup({
+      type: "line-chart",
+      narration: "Consider an example.",
+      props: {
+        title: "Example",
+        xLabel: "Time",
+        yLabel: "Value",
+        values: [1, 2],
+        animation: "draw-line",
+        provenance: "creator-provided",
+      },
+    });
+    expect((await proposeScene(provider, input)).proposed).toMatchObject({
+      props: { provenance: "illustrative" },
+    });
   });
   it("produces one reviewed replacement without mutating source", async () => {
     const { provider, fetchImpl } = setup(candidate);

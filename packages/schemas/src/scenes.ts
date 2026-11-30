@@ -38,7 +38,10 @@ const DiagramPropsSchema = z.strictObject({
     .max(LIMITS.maxEdges),
   animation: z.enum(["reveal", "flow"]),
 });
-export const ChartProvenanceSchema = z.enum(["illustrative", "creator-provided"]);
+export const ChartProvenanceSchema = z.enum([
+  "illustrative",
+  "creator-provided",
+]);
 export type ChartProvenance = z.infer<typeof ChartProvenanceSchema>;
 
 const ChartPropsSchema = z.strictObject({
