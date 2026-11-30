@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { MediaReadiness } from "./media-readiness";
+import { durationReview } from "../../../lib/duration-review";
 import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
 import { MediaRegeneration } from "./media-regeneration";
@@ -285,6 +286,7 @@ export function MediaPanel({
   const job = state.media;
   const shown =
     manifest && matchesMediaManifest(state, manifest) ? manifest : null;
+  const timing = shown && !manifestError ? durationReview(state.revision.brief.targetDurationSec, shown) : null;
   return (
     <section className="panel" aria-labelledby="media-heading">
       <div className="section-heading">
@@ -480,6 +482,26 @@ export function MediaPanel({
             ? "Frozen manifest does not match the approved revision. Refresh and inspect workflow state."
             : "Loading prepared media…"}
         </p>
+      )}
+      {timing && (
+        <div className="generation-status" aria-label="Measured duration review">
+          <h3>Duration review</h3>
+          <dl className="detail-list small">
+            <div><dt>Requested video</dt><dd>{timing.targetSec.toFixed(2)} s</dd></div>
+            <div><dt>Measured narration</dt><dd>{timing.narrationSec.toFixed(2)} s</dd></div>
+            <div><dt>Prepared video timeline</dt><dd>{timing.timelineSec.toFixed(2)} s</dd></div>
+            <div><dt>Review tolerance</dt><dd>±{timing.toleranceSec.toFixed(2)} s</dd></div>
+          </dl>
+          {timing.status === "within" ? (
+            <p role="status">Prepared video is within the duration tolerance.</p>
+          ) : (
+            <div className="notice" role="status">
+              <strong>Prepared video is {Math.abs(timing.deltaSec).toFixed(2)} s {timing.status === "over" ? "longer" : "shorter"} than requested.</strong>
+              <p>To adjust the duration, <a href="#approved-script">create an editable revision</a>, {timing.status === "over" ? "shorten the narration" : "expand the narration"}, approve it and prepare media again. You may also review speech speed within the supported range. Export remains available without changing this snapshot.</p>
+            </div>
+          )}
+          <p className="muted small">The prepared timeline includes narration, pauses and frame rounding. No audio is truncated to meet the target.</p>
+        </div>
       )}
       {shown && !manifestError && (
         <VideoPreview key={"preview-" + shown.id} manifest={shown} />
