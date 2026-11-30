@@ -144,15 +144,18 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     setRevision(null);
     setRefresh((n) => n + 1);
   }
-  function choose(id: string) {
-    if (forkLock.current || id === revisionId || !canLeaveCaptionEditor())
+  function choose(id: string, nextStage?: WorkspaceStage) {
+    if (forkLock.current || !canLeaveCaptionEditor()) return;
+    if (id === revisionId) {
+      if (nextStage) navigate(nextStage);
       return;
+    }
     setForkMessage("");
     if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
       return;
     setRevisionLoading(true);
     setRevisionError("");
-    setStageChoice(null);
+    setStageChoice(nextStage ? { revisionId: id, stage: nextStage } : null);
     setSceneChoice(null);
     setRevisionId(id);
   }
@@ -577,6 +580,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             captionEditing={captionEditing}
             onCaptionEditingChange={setCaptionEditing}
             onOpenScript={() => navigate("script")}
+            onOpenMedia={() => navigate("media")}
+            onOpenPreview={() => navigate("preview")}
             onUpdate={setRevision}
           />
         )}
@@ -585,9 +590,12 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           <RenderHistory
             key={projectId}
             projectId={projectId}
+            selectedRevisionId={selected?.revision.id}
             currentJobId={selected?.render?.id}
             currentStatus={selected?.render?.status}
-            onChoose={choose}
+            currentExportId={selected?.exportId ?? undefined}
+            currentPanelAvailable={selected?.revision.status === "approved" && !!selected.revision.storyboard}
+            onChoose={(id) => choose(id, "export")}
           />
         )}
       </div>

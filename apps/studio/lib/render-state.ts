@@ -1,7 +1,10 @@
 import type {
   RevisionDetailResponse,
   ExportDetailResponse,
+  VideoManifest,
+  RenderHistoryResponse,
 } from "@framepilot/schemas";
+import { matchesMediaManifest } from "./media-state";
 
 type RenderState = Pick<
   RevisionDetailResponse,
@@ -41,4 +44,33 @@ export function matchesExport(
     !!result.artifacts &&
     result.artifacts.manifestSha256 === result.manifestSha256
   );
+}
+
+export function canSubmitSnapshot(
+  state: RevisionDetailResponse,
+  manifest: VideoManifest | null,
+  blockedReason: string | null,
+): manifest is VideoManifest {
+  return !blockedReason && !!manifest && canRender(state) && matchesMediaManifest(state, manifest);
+}
+
+export function exportStatus(state: RenderState): string {
+  if (renderActive(state) && state.render?.cancelRequestedAt) return "Cancellation requested";
+  switch (state.render?.status) {
+    case "queued": return "Queued";
+    case "running": return "Rendering";
+    case "failed": return "Render failed";
+    case "cancelled": return "Render cancelled";
+    case "completed": return state.exportId ? "Render completed" : "Export reference missing";
+    default: return canRender(state) ? "Ready to render" : "Media not ready";
+  }
+}
+
+export function historyEntryScope(
+  entry: RenderHistoryResponse["entries"][number],
+  revisionId: string | undefined,
+  jobId: string | undefined,
+): "current" | "earlier" | "other" {
+  if (entry.job.revisionId !== revisionId) return "other";
+  return entry.job.id === jobId ? "current" : "earlier";
 }

@@ -212,6 +212,8 @@ export function MediaPanel({
   onUpdate,
   stage,
   onOpenScript,
+  onOpenMedia,
+  onOpenPreview,
   selectedSceneId,
   onSelectScene,
   captionEditing,
@@ -221,6 +223,8 @@ export function MediaPanel({
   onUpdate: (value: RevisionDetailResponse) => void;
   stage: WorkspaceStage;
   onOpenScript: () => void;
+  onOpenMedia: () => void;
+  onOpenPreview: () => void;
   selectedSceneId: string | undefined;
   onSelectScene: (id: string | undefined) => void;
   captionEditing: boolean;
@@ -359,6 +363,14 @@ export function MediaPanel({
   const job = state.media;
   const shown =
     manifest && matchesMediaManifest(state, manifest) ? manifest : null;
+  const usableManifest = manifestError ? null : shown;
+  const exportBlocked = captionEditing
+    ? "Save or discard subtitle edits first."
+    : busy || reconcile || pollError
+      ? "Media status is updating. Review or refresh Media."
+      : !state.render && !state.exportId && regenerationLocked
+        ? "Media regeneration status is recovering, active or awaiting snapshot refresh."
+        : null;
   const timing =
     shown && !manifestError
       ? durationReview(state.revision.brief.targetDurationSec, shown)
@@ -682,7 +694,7 @@ export function MediaPanel({
           />
         )}
       </section>
-      {(stage === "preview" || stage === "export") &&
+      {stage === "preview" &&
         (!shown || manifestError) && (
           <div className="notice">
             {manifestError ||
@@ -701,14 +713,16 @@ export function MediaPanel({
         )}
       </div>
       <div className="panel" hidden={stage !== "export"}>
-        {shown && !manifestError && (
-          <ExportPanel
-            key={"export-" + shown.id}
-            state={state}
-            manifest={shown}
-            onUpdate={onUpdate}
-          />
-        )}
+        <ExportPanel
+          key={"export-" + id}
+          state={state}
+          manifest={usableManifest}
+          blockedReason={exportBlocked}
+          visible={stage === "export"}
+          onReviewMedia={onOpenMedia}
+          onReviewPreview={onOpenPreview}
+          onUpdate={onUpdate}
+        />
       </div>
     </div>
   );

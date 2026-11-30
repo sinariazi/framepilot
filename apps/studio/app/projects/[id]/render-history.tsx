@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { RenderHistoryResponse } from "@framepilot/schemas";
+import { historyEntryScope } from "../../../lib/render-state";
 import {
   errorMessage,
   exportFileUrl,
@@ -9,27 +10,37 @@ import {
 
 export function RenderHistory({
   projectId,
+  selectedRevisionId,
   currentJobId,
   currentStatus,
+  currentExportId,
+  currentPanelAvailable,
   onChoose,
 }: {
   projectId: string;
+  selectedRevisionId?: string;
   currentJobId?: string;
   currentStatus?: string;
+  currentExportId?: string;
+  currentPanelAvailable: boolean;
   onChoose: (revisionId: string) => void;
 }) {
-  const [data, setData] = useState<RenderHistoryResponse | null>(null);
+  const [page, setPage] = useState<{ key: string; value: RenderHistoryResponse } | null>(null);
+  const [loadedFor, setLoadedFor] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const request = useRef<AbortController | null>(null);
+  const requestKey = JSON.stringify([projectId, currentJobId, currentStatus, currentExportId, refresh]);
+  const data = page?.key === requestKey ? page.value : null;
+  const loading = loadedFor !== requestKey;
   useEffect(() => {
     const controller = new AbortController();
     request.current = controller;
     void getRenderHistory(projectId, undefined, controller.signal)
       .then((value) => {
         if (!controller.signal.aborted) {
-          setData(value);
+          setPage({ key: requestKey, value });
           setError("");
         }
       })
@@ -37,15 +48,18 @@ export function RenderHistory({
         if (!controller.signal.aborted) setError(errorMessage(e));
       })
       .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
+        if (!controller.signal.aborted) {
+          setLoadedFor(requestKey);
+          setBusy(false);
+        }
       });
     return () => {
       request.current?.abort();
       controller.abort();
     };
-  }, [projectId, currentJobId, currentStatus, refresh]);
+  }, [projectId, requestKey]);
   async function more() {
-    if (!data?.nextCursor || busy) return;
+    if (!data?.nextCursor || busy || loading) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -57,20 +71,23 @@ export function RenderHistory({
         controller.signal,
       );
       if (controller.signal.aborted) return;
-      setData((old) =>
-        old
+      setPage((old) =>
+        old?.key === requestKey
           ? {
-              entries: [
-                ...new Map(
-                  [...old.entries, ...result.entries].map((entry) => [
-                    entry.job.id,
-                    entry,
-                  ]),
-                ).values(),
-              ],
-              nextCursor: result.nextCursor,
+              key: requestKey,
+              value: {
+                entries: [
+                  ...new Map(
+                    [...old.value.entries, ...result.entries].map((entry) => [
+                      entry.job.id,
+                      entry,
+                    ]),
+                  ).values(),
+                ],
+                nextCursor: result.nextCursor,
+              },
             }
-          : result,
+          : old,
       );
       setError("");
     } catch (e) {
@@ -93,7 +110,7 @@ export function RenderHistory({
         <button
           type="button"
           className="button secondary"
-          disabled={busy}
+          disabled={busy || loading}
           onClick={() => {
             setBusy(true);
             setRefresh((n) => n + 1);
@@ -102,37 +119,41 @@ export function RenderHistory({
           Refresh history
         </button>
       </div>
-      {error && (
+      {!loading && error && (
         <p role="alert" className="notice error">
           {error}
         </p>
       )}
-      {!data && !error && <p role="status">Loading render history…</p>}
+      {loading && <p role="status">Loading render history…</p>}
       {data?.entries.length === 0 && (
         <p className="muted">No render submissions yet.</p>
       )}
       {data && (
         <ol className="scene-list">
-          {data.entries.map((entry) => (
-            <li className="scene-card" key={entry.job.id}>
+          {data.entries.map((entry) => {
+            const scope = historyEntryScope(entry, selectedRevisionId, currentJobId);
+            const current = scope === "current" && currentPanelAvailable;
+            const details = (
+              <>
               <div className="section-heading">
                 <div>
                   <h3>
                     Revision {entry.revisionNumber} · {entry.job.status}
                   </h3>
+                  <p className="muted small">{scope === "current" ? "Current submission" : scope === "earlier" ? "Earlier submission · selected revision" : "Other revision"}</p>
                   <p className="muted small">
                     {new Date(entry.job.createdAt).toLocaleString()} · Attempt{" "}
                     {entry.job.attempt}/{entry.job.maxAttempts} ·{" "}
                     {entry.job.progress}%
                   </p>
                 </div>
-                <button
+                {scope === "other" && <button
                   type="button"
                   className="button secondary"
                   onClick={() => onChoose(entry.job.revisionId)}
                 >
-                  Open revision
-                </button>
+                  Open revision in Export
+                </button>}
               </div>
               {entry.job.cancelRequestedAt &&
                 entry.job.status === "running" && (
@@ -140,7 +161,7 @@ export function RenderHistory({
                 )}
               {entry.job.errorCode && (
                 <p className="muted small">
-                  {entry.job.errorCode} · Open revision to inspect or retry.
+                  {entry.job.errorCode} · Retry is available only for the latest eligible submission of its revision.
                 </p>
               )}
               {entry.output && entry.exportId ? (
@@ -188,15 +209,26 @@ export function RenderHistory({
                     new Date(entry.job.finishedAt).toLocaleString()
                   : ""}
               </p>
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li className="scene-card" key={entry.job.id}>
+                {current ? (
+                  <details>
+                    <summary>Current submission · Revision {entry.revisionNumber} · {entry.job.status} — details and downloads</summary>
+                    {details}
+                  </details>
+                ) : details}
+              </li>
+            );
+          })}
         </ol>
       )}
       {data?.nextCursor && (
         <button
           className="button secondary"
           type="button"
-          disabled={busy}
+          disabled={busy || loading}
           onClick={() => void more()}
         >
           Load older renders

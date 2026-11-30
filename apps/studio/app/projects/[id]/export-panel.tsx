@@ -7,6 +7,8 @@ import type {
 } from "@framepilot/schemas";
 import {
   canRender,
+  canSubmitSnapshot,
+  exportStatus,
   canCancelRender,
   renderActive,
   matchesExport,
@@ -23,10 +25,18 @@ import {
 export function ExportPanel({
   state,
   manifest,
+  blockedReason,
+  visible,
+  onReviewMedia,
+  onReviewPreview,
   onUpdate,
 }: {
   state: RevisionDetailResponse;
-  manifest: VideoManifest;
+  manifest: VideoManifest | null;
+  blockedReason: string | null;
+  visible: boolean;
+  onReviewMedia: () => void;
+  onReviewPreview: () => void;
   onUpdate: (state: RevisionDetailResponse) => void;
 }) {
   const id = state.revision.id;
@@ -93,6 +103,8 @@ export function ExportPanel({
   async function act(action: "submit" | "cancel" | "refresh") {
     if (lock.current || (action !== "refresh" && (reconcile || pollError)))
       return;
+    if (action === "submit" && !canSubmitSnapshot(state, manifest, blockedReason))
+      return;
     const signal = life.current?.signal;
     if (!signal || signal.aborted) return;
     lock.current = true;
@@ -103,7 +115,7 @@ export function ExportPanel({
       if (signal.aborted) return;
       onUpdate(current);
       if (action === "submit") {
-        if (!canRender(current) || current.manifestId !== manifest.id)
+        if (!canSubmitSnapshot(current, manifest, blockedReason))
           throw new Error(
             "The reviewed snapshot changed. Review the current media before exporting.",
           );
@@ -115,7 +127,9 @@ export function ExportPanel({
         canCancelRender(current) &&
         current.render
       ) {
-        await cancelGeneration(current.render.id);
+        const cancelled = await cancelGeneration(current.render.id);
+        if (cancelled.id !== current.render.id || cancelled.revisionId !== id || cancelled.kind !== "render")
+          throw new Error("Unexpected render cancellation.");
       }
       const saved = await getRevision(id, signal);
       if (signal.aborted) return;
@@ -136,17 +150,16 @@ export function ExportPanel({
   const job = state.render;
   const result = output && matchesExport(state, output) ? output : null;
   const artifacts = result?.artifacts;
-  const { width, height, fps } = manifest.format;
+  const ready = canSubmitSnapshot(state, manifest, blockedReason);
+  const format = manifest?.format;
+  const published = !!result && !!artifacts && !outputError;
   return (
     <section className="generation-status" aria-labelledby="export-heading">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Step 5 · Export</p>
+          <p className="eyebrow">Current revision · {state.revision.revisionNumber}</p>
           <h2 id="export-heading">Render and download video</h2>
-          <p className="muted small">
-            {width} × {height} · {fps} fps ·{" "}
-            {(manifest.durationInFrames / fps).toFixed(2)} s · MP4
-          </p>
+          <p className="muted small">MP4 with burned-in subtitles · SRT and VTT sidecars</p>
         </div>
         <button
           type="button"
@@ -157,21 +170,33 @@ export function ExportPanel({
           Refresh export status
         </button>
       </div>
-      <p className="muted small">
-        Render the reviewed frozen snapshot with narration and embedded
-        captions. SRT and VTT sidecars are included. Format is fixed by the
-        approved storyboard.
-      </p>
+      <div className="export-snapshot">
+        <h3>Frozen production snapshot</h3>
+        {manifest && format ? (
+          <dl className="detail-list small">
+            <div><dt>Format</dt><dd>{format.width} × {format.height} · {format.fps} fps</dd></div>
+            <div><dt>Measured duration</dt><dd>{(manifest.durationInFrames / format.fps).toFixed(2)} s · {manifest.durationInFrames} frames</dd></div>
+            <div><dt>Scenes</dt><dd>{manifest.scenes.length}</dd></div>
+            <div><dt>Manifest</dt><dd className="wrap-text">{manifest.id}</dd></div>
+          </dl>
+        ) : (
+          <p className="muted small">{state.manifestId ? "Frozen snapshot metadata is not loaded." : "Prepare narration and captions before rendering."}</p>
+        )}
+        <div className="generation-actions">
+          <button type="button" className="button secondary" onClick={onReviewMedia}>Review media</button>
+          {manifest && <button type="button" className="button secondary" onClick={onReviewPreview}>Review video</button>}
+        </div>
+        {canRender(state) && !ready && (
+          <p className="notice" role="status">{blockedReason || "Load the current frozen snapshot before rendering."}</p>
+        )}
+      </div>
+      <div className="section-heading">
+        <h3>Current render submission</h3>
+        <span className="chip" role="status">{published ? "Verified export" : exportStatus(state)}</span>
+      </div>
       {job && (
         <>
-          <p role="status">
-            <strong>
-              {job.cancelRequestedAt && active
-                ? "Cancellation requested"
-                : job.status}
-            </strong>{" "}
-            · Attempt {job.attempt}/{job.maxAttempts}
-          </p>
+          <p className="muted small">Attempt {job.attempt}/{job.maxAttempts} · Job <span className="wrap-text">{job.id}</span></p>
           <div className="generation-progress">
             <progress
               aria-label="Render progress"
@@ -204,7 +229,7 @@ export function ExportPanel({
           <button
             type="button"
             className="button primary"
-            disabled={busy || reconcile || !!pollError}
+            disabled={!ready || busy || reconcile || !!pollError}
             onClick={() => {
               if (
                 window.confirm(
@@ -247,13 +272,14 @@ export function ExportPanel({
       )}
       {result && artifacts && !outputError && (
         <>
+          <h3>Verified output</h3>
           <p className="muted small">
             {artifacts.video.width} × {artifacts.video.height} ·{" "}
             {artifacts.video.durationSec.toFixed(2)} s ·{" "}
             {(artifacts.files["video.mp4"].sizeBytes / 1048576).toFixed(2)} MiB
             · {artifacts.video.codec} / {artifacts.video.audioCodec}
           </p>
-          <video
+          {visible && <video
             ref={bindVideo}
             key={result.id + "-" + refresh}
             controls
@@ -263,8 +289,8 @@ export function ExportPanel({
             style={{ width: "100%", maxHeight: "70vh", background: "#000" }}
             src={exportFileUrl(result.id, "video.mp4")}
             onError={() => setPlaybackError(true)}
-          />
-          {playbackError && (
+          />}
+          {visible && playbackError && (
             <p role="alert" className="notice error">
               Video playback failed. Refresh and check local export integrity.
             </p>
