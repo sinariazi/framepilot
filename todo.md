@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-048 semantic visual planning and chart provenance; FP-029 active render cancellation/retry acceptance remains open in parallel. FP-027/028/046/047 complete.
+- **Next task:** FP-050 Creator workspace consolidation (proposed next priority; start after maintainer confirms). FP-029/048 complete. FP-049 remains a separate duration-accuracy improvement; FP-030 is the formal M4 gate.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -87,6 +87,12 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 ### M4 — Creator studio and MVP
 
 
+#### [ ] FP-050 — Consolidate the Creator Studio workspace
+- Depends on: FP-023 through FP-029, FP-048.
+- Replace the vertically fragmented project page with stage navigation (Script, Media, Preview, Export), persistent revision context, one shared scene selection where applicable, a responsive inspector and concise job summaries. Preserve current API, durable jobs, immutable approvals, unsaved-edit guards, caption editing, preview and downloads. Do not invent editable timeline operations not supported by current contracts.
+- Acceptance: creator can generate, edit, review, approve, prepare, preview and export without losing edits or job status when navigating; approved revisions remain read-only, pending operations remain protected, scene selection and history navigation work, both viewport formats remain usable. Automated state/navigation tests and real browser acceptance required.
+- Scope: incremental UI refactor, not new backend or media architecture.
+
 #### [ ] FP-049 — Measured-duration-assisted narration correction
 - Depends on: FP-047, FP-025, FP-026.
 - Optional creator-reviewed correction using measured audio, scene pauses and bounded rewriting; preserve approved snapshots, reuse unaffected media, never truncate speech or force unnatural speed.
@@ -94,7 +100,7 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 - Evidence motivating follow-up: 12.9/15s, 37.63/30s, 44/60s; all warnings verified, zero within tolerance.
 
 #### [ ] FP-030 — Validate MVP end to end
-- Depends on: FP-024 through FP-029, FP-046, FP-047, FP-048.
+- Depends on: FP-024 through FP-029, FP-046, FP-047, FP-048, FP-050.
 - Run a real single-user workflow from topic to approved storyboard to local narration, preview and export. Exercise at least one edit, one scene regeneration and one failed-stage recovery.
 - Add Playwright smoke tests and integration fixtures; record manual verification for real media/model checks.
 - Acceptance: both output formats play, narration and captions synchronize, no mandatory paid cloud AI API is used, and unrelated assets survive scene edits.
@@ -181,31 +187,6 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-048 — Improve semantic visual planning and chart provenance
-- Depends on: FP-005, FP-007, FP-025.
-- Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
-- Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
-- Started: 2026-11-30.
-- Slice 1: shared registry-aware visual instructions for full drafts and selective scene proposals; advisory bounded repair for typography-only plans when a concrete process/quantitative example is present. Retains structurally valid first candidate if repair is invalid; no requirement to use charts or fabricate data. No schema or renderer changes. Verified at b10e9c2: 326 tests/41 files, format/lint/typecheck/build/API passed. Real model verification pending.
-- Slice 2: optional chart provenance, deterministic illustrative labeling of both AI generation paths, creator declaration in Studio, visible disclosures and reserved responsive chart space, six added regression cases. Legacy manifests preserve missing metadata and previous rendering. Verified at c7e6d9f: 332 tests/41 files, formatting/lint/typecheck/build/API passed. Real preview/render verification pending.
-- Slice 3: optional trusted character actions (reading, watering, computer-work), compatible pose/motion validation, renderer-owned props and animation, Studio selection, prompt 1.6.0 / scene-1.3.0, four regression cases and ten-still semantic visual smoke script. Verified at beb3e0c: 336 tests/41 files, all workspace/API checks and ten native stills (both orientations for three actions and two chart disclosures). No visible clipping; static only, motion and burned-in captions pending. Minor composition/pose polish deferred.
-- Slices 4/5: live advisory review in draft approval panel, scene navigation, all-typography, provenance, action hints and disconnected graph checks; six regression tests, no approval gate changes. Verified at 1ae07de: 342 tests/42 files and all workspace/API checks passed. Maintainer confirmed all ten Docker generation and Studio editorial acceptance checks on 2026-11-30, including three new successful storyboards (Semantic Habits, Semantic AI, Semantic Finance), meaningful visuals or suitable alternatives, chart review, live advisory updates/navigation, and nonblocking approval. Initial deployment left old Studio running with new worker; explicit Studio recreation restored working application. Exact generated scene payloads not supplied. Final animated preview/export and active render cancellation/retry remain pending.
-
-
-
-#### [ ] FP-029 — Build export and render history UI
-- Depends on: FP-021, FP-027, FP-028.
-- Allow export of an approved frozen revision, progress monitoring, cancellation, retry, output playback/download and caption sidecars.
-- Display output size, duration, resolution, job status and actionable errors.
-- Acceptance: export both 1080p formats through the UI and verify playable files; restarting the studio preserves render history.
-- Started: 2026-11-29.
-- Branch: main.
-- Current progress: Slice 1 connects existing render workflow to Studio: immutable snapshot guard on submission, status polling/reconciliation, cancellation/retry, verified export metadata, native MP4 playback and MP4/SRT/VTT download links. Existing approved format and embedded captions are retained; no new export options or backend render engine. 
-- Slice 1 verified at a040ddf: 302 tests/38 files, workspace and API checks passed; maintainer confirmed real Studio render, playback and downloads. Real revision 8 landscape output verified via history API: job 8fa40065-0a8a-4ba3-9b72-178fb3bab884, export a2800356-1e08-4476-ba5b-4d18f48f937e, 1920x1080, 32.2 s, 1877593 bytes. Slice 2 adds project-scoped paginated history for durable workflow render jobs across revisions, including status, attempt counts, timestamps and verified-metadata download links.
-- Slice 2 verified at ae24ebb: 302 tests/38 files, workspace/API suite and real render history endpoint passed. Maintainer explicitly confirmed all seven browser history checks including downloads and Studio restart persistence, then confirmed export/history functionality works on 2026-11-29.
-- Slice 3 verified at d02b1f4: 306 tests/39 files, format/lint/typecheck/build/API passed including renderSnapshotGuard, renderHistoryPagination, renderHistoryIsolation and renderHistoryPublication. Single SQL snapshot consistency fix verified by regression suite. Portrait export metadata, playback and MP4/SRT/VTT downloads confirmed 2026-11-30; both formats and restart history verified. Explicit active Studio render cancellation/retry still outstanding; retain in progress until confirmed.
-
-
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
 - Branch / PR (if applicable):
@@ -223,6 +204,33 @@ For blocked tasks, move the full entry here and add:
 - Resume condition:
 
 ## Implemented
+
+#### [x] FP-048 — Improve semantic visual planning and chart provenance
+- Depends on: FP-005, FP-007, FP-025.
+- Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
+- Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
+- Started: 2026-11-30.
+- Slice 1: shared registry-aware visual instructions for full drafts and selective scene proposals; advisory bounded repair for typography-only plans when a concrete process/quantitative example is present. Retains structurally valid first candidate if repair is invalid; no requirement to use charts or fabricate data. No schema or renderer changes. Verified at b10e9c2: 326 tests/41 files, format/lint/typecheck/build/API passed. Real model verification subsequently passed.
+- Slice 2: optional chart provenance, deterministic illustrative labeling of both AI generation paths, creator declaration in Studio, visible disclosures and reserved responsive chart space, six added regression cases. Legacy manifests preserve missing metadata and previous rendering. Verified at c7e6d9f: 332 tests/41 files, formatting/lint/typecheck/build/API passed. Real preview/render verification subsequently passed.
+- Slice 3: optional trusted character actions (reading, watering, computer-work), compatible pose/motion validation, renderer-owned props and animation, Studio selection, prompt 1.6.0 / scene-1.3.0, four regression cases and ten-still semantic visual smoke script. Verified at beb3e0c: 336 tests/41 files, all workspace/API checks and ten native stills (both orientations for three actions and two chart disclosures). No visible clipping; static verification; motion and burned-in captions subsequently passed. Minor composition/pose polish deferred.
+- Slices 4/5: live advisory review in draft approval panel, scene navigation, all-typography, provenance, action hints and disconnected graph checks; six regression tests, no approval gate changes. Verified at 1ae07de: 342 tests/42 files and all workspace/API checks passed. Maintainer confirmed all ten Docker generation and Studio editorial acceptance checks on 2026-11-30, including three new successful storyboards (Semantic Habits, Semantic AI, Semantic Finance), meaningful visuals or suitable alternatives, chart review, live advisory updates/navigation, and nonblocking approval. Initial deployment left old Studio running with new worker; explicit Studio recreation restored working application. Exact generated scene payloads not supplied. Final animated preview/export and active render cancellation/retry subsequently passed.
+- Completed: 2026-11-30.
+- Final acceptance: Maintainer confirmed three real projects prepared and previewed, applicable character motion and chart disclosures, synchronized narration/captions without visual overlap, and all three playable final MP4 exports. 342 tests/42 files; ten stills inspected. Exact generated payloads, export metadata and individual visual-type counts not supplied; acceptance based on maintainer confirmation.
+
+#### [x] FP-029 — Build export and render history UI
+- Depends on: FP-021, FP-027, FP-028.
+- Allow export of an approved frozen revision, progress monitoring, cancellation, retry, output playback/download and caption sidecars.
+- Display output size, duration, resolution, job status and actionable errors.
+- Acceptance: export both 1080p formats through the UI and verify playable files; restarting the studio preserves render history.
+- Started: 2026-11-29.
+- Branch: main.
+- Current progress: Slice 1 connects existing render workflow to Studio: immutable snapshot guard on submission, status polling/reconciliation, cancellation/retry, verified export metadata, native MP4 playback and MP4/SRT/VTT download links. Existing approved format and embedded captions are retained; no new export options or backend render engine. 
+- Slice 1 verified at a040ddf: 302 tests/38 files, workspace and API checks passed; maintainer confirmed real Studio render, playback and downloads. Real revision 8 landscape output verified via history API: job 8fa40065-0a8a-4ba3-9b72-178fb3bab884, export a2800356-1e08-4476-ba5b-4d18f48f937e, 1920x1080, 32.2 s, 1877593 bytes. Slice 2 adds project-scoped paginated history for durable workflow render jobs across revisions, including status, attempt counts, timestamps and verified-metadata download links.
+- Slice 2 verified at ae24ebb: 302 tests/38 files, workspace/API suite and real render history endpoint passed. Maintainer explicitly confirmed all seven browser history checks including downloads and Studio restart persistence, then confirmed export/history functionality works on 2026-11-29.
+- Slice 3 verified at d02b1f4: 306 tests/39 files, format/lint/typecheck/build/API passed including renderSnapshotGuard, renderHistoryPagination, renderHistoryIsolation and renderHistoryPublication. Single SQL snapshot consistency fix verified by regression suite. Portrait export metadata, playback and MP4/SRT/VTT downloads confirmed 2026-11-30; both formats and restart history verified. Active Studio render cancellation/retry subsequently passed.
+- Completed: 2026-11-30.
+- Final acceptance: Maintainer confirmed active render cancellation, successful retry and both cancelled/completed history entries. Combined with earlier landscape/portrait playback, sidecar downloads and restart persistence, acceptance is complete. New job IDs not supplied.
+
 
 #### [x] FP-047 — Tighten narration duration targeting
 - Depends on: FP-005, FP-014.
