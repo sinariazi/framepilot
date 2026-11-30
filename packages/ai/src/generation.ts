@@ -18,7 +18,11 @@ import {
 } from "./types.ts";
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 
-import { estimateNarrationSeconds, plannedSceneDurations, productionNarrationBudget } from "./pacing.ts";
+import {
+  estimateNarrationSeconds,
+  plannedSceneDurations,
+  productionNarrationBudget,
+} from "./pacing.ts";
 
 export const MAX_DRAFT_SECONDS = 120;
 const MAX_REPAIRS = 1;
@@ -152,7 +156,11 @@ function checkScript(
       "Every segment requires nonblank heading and spoken narration.",
     );
   const total = counts.reduce((sum, count) => sum + count, 0);
-  const budget = productionNarrationBudget(brief.targetDurationSec, brief.language, script.segments.length);
+  const budget = productionNarrationBudget(
+    brief.targetDurationSec,
+    brief.language,
+    script.segments.length,
+  );
   if (enforceBudget && (total < budget.minWords || total > budget.maxWords))
     throw new AiError(
       "SCHEMA_INVALID",
@@ -176,7 +184,9 @@ export function allocateDurations(
   return plannedSceneDurations(
     brief.targetDurationSec,
     brief.language,
-    script.segments.map((segment) => wordCount(segment.narration, brief.language)),
+    script.segments.map((segment) =>
+      wordCount(segment.narration, brief.language),
+    ),
   );
 }
 
@@ -306,7 +316,11 @@ export async function generateScript(
       messages: scriptMessages(
         brief,
         count,
-        productionNarrationBudget(brief.targetDurationSec, brief.language, count),
+        productionNarrationBudget(
+          brief.targetDurationSec,
+          brief.language,
+          count,
+        ),
         schema,
         repair,
       ),
