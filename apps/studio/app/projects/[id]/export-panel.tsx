@@ -341,7 +341,7 @@ export function ExportPanel({
               preload="metadata"
               playsInline
               aria-label="Rendered video"
-              style={{ width: "100%", maxHeight: "70vh", background: "#000" }}
+              className="export-video"
               src={exportFileUrl(result.id, "video.mp4")}
               onError={() => setPlaybackError(true)}
             />

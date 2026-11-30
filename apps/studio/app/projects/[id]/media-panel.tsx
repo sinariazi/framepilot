@@ -696,11 +696,12 @@ export function MediaPanel({
       </section>
       {stage === "preview" && (!shown || manifestError) && (
         <div className="notice">
-          {manifestError ||
-            "Prepare narration and captions, then load the frozen timeline in Media."}
+          <p>{manifestError ||
+            "Prepare narration and captions, then load the frozen timeline in Media."}</p>
+          <button type="button" className="button secondary" onClick={onOpenMedia}>Open media</button>
         </div>
       )}
-      <div className="panel" hidden={stage !== "preview"}>
+      <div className="panel" hidden={stage !== "preview" || !usableManifest}>
         {shown && !manifestError && (
           <VideoPreview
             key={"preview-" + shown.revisionId + "-" + shown.id}

@@ -8,6 +8,12 @@ export const workspaceStages = [
 ] as const;
 export type WorkspaceStage = (typeof workspaceStages)[number];
 
+function stageJobSummary(job: { status: string; progress: number; cancelRequestedAt?: string | null }): string {
+  const active = job.status === "running" || job.status === "queued";
+  if (active && job.cancelRequestedAt) return "Cancellation requested";
+  return active ? job.status + " · " + job.progress + "%" : job.status;
+}
+
 export function stageSummary(
   stage: WorkspaceStage,
   state: RevisionDetailResponse | null,
@@ -19,7 +25,7 @@ export function stageSummary(
     return revision.status === "approved"
       ? "Approved"
       : generation?.status === "running" || generation?.status === "queued"
-        ? generation.status + " · " + generation.progress + "%"
+        ? stageJobSummary(generation)
         : revision.storyboard
           ? "Draft"
           : (generation?.status ?? "Not generated");
@@ -27,18 +33,16 @@ export function stageSummary(
     return revision.status !== "approved"
       ? "Approve script first"
       : media
-        ? media.status +
-          (media.status === "running" || media.status === "queued"
-            ? " · " + media.progress + "%"
-            : "")
+        ? media.status === "completed" && !manifestId
+          ? "Manifest unavailable"
+          : stageJobSummary(media)
         : "Ready to prepare";
   if (stage === "preview")
     return prepared ? "Prepared timeline" : "Prepare media first";
   return render
-    ? render.status +
-        (render.status === "running" || render.status === "queued"
-          ? " · " + render.progress + "%"
-          : "")
+    ? render.status === "completed" && !state.exportId
+      ? "Export unavailable"
+      : stageJobSummary(render)
     : prepared
       ? "Ready to render"
       : "Project history";

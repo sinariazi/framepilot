@@ -48,6 +48,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [forkUncertain, setForkUncertain] = useState(false);
   const [forkMessage, setForkMessage] = useState("");
   const forkLock = useRef(false);
+  const stageNavigation = useRef<HTMLElement>(null);
   const lifetime = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -128,9 +129,14 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       : selected
         ? initialWorkspaceStage(selected)
         : "script";
+  function revealStage(next: WorkspaceStage) {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    stageNavigation.current?.querySelector<HTMLButtonElement>('[data-stage="' + next + '"]')?.focus({ preventScroll: true });
+  }
   function navigate(next: WorkspaceStage) {
     if (next !== stage && !canLeaveCaptionEditor()) return;
     setStageChoice({ revisionId, stage: next });
+    if (next !== stage) revealStage(next);
   }
   function reload() {
     if (forkLock.current || !canLeaveCaptionEditor()) return;
@@ -158,6 +164,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     setStageChoice(nextStage ? { revisionId: id, stage: nextStage } : null);
     setSceneChoice(null);
     setRevisionId(id);
+    if (nextStage) revealStage(nextStage);
   }
   async function more() {
     if (!data?.nextCursor || loading || forkLock.current) return;
@@ -274,7 +281,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     : [];
   const brief = selected?.revision.brief;
   return (
-    <>
+    <div className="project-workspace">
       <div className="page-heading">
         <div>
           <p className="eyebrow">Project workspace</p>
@@ -309,22 +316,18 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           Loading project…
         </p>
       )}
+      {revisionError && (
+        <div className="notice error" role="alert">{revisionError} Older records may not have a workflow revision.</div>
+      )}
+      {(revisionLoading || (!selected && !revisionError && revisionId)) && (
+        <p role="status" className="muted">Loading revision…</p>
+      )}
       {data && (
         <details className="workspace-context" open={!selected || undefined}>
           <summary>Creative brief and revisions</summary>
           <div className="detail-layout">
             <section className="panel">
               <h2>Creative brief</h2>
-              {revisionError && (
-                <div className="notice error" role="alert">
-                  {revisionError} Older records may not have a workflow
-                  revision.
-                </div>
-              )}
-              {(revisionLoading ||
-                (!selected && !revisionError && revisionId)) && (
-                <p role="status">Loading revision…</p>
-              )}
               {!revisionId && <p className="muted">No revision available.</p>}
               {brief && selected && (
                 <>
@@ -438,19 +441,29 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </div>
       )}
       {data && (
-        <nav className="workspace-stages" aria-label="Production stages">
+        <div className="workspace-stage-bar">
+          <div className="workspace-stage-context">
+            <strong>{selected ? "Revision " + selected.revision.revisionNumber + " · " + selected.revision.status : "Project workspace"}</strong>
+            <span>{brief ? brief.format.width + " × " + brief.format.height + " · " + brief.targetDurationSec + "s target" : "Select revision"}</span>
+            {editorDirty && <span className="workspace-edit-warning">Unsaved edits or operation pending</span>}
+            {captionEditing && <span className="workspace-edit-warning" role="status">Save or discard subtitles in Media to change stages.</span>}
+          </div>
+          <nav ref={stageNavigation} className="workspace-stages" aria-label="Production stages">
           {workspaceStages.map((item) => (
             <button
               key={item}
               type="button"
+              data-stage={item}
               aria-current={stage === item ? "step" : undefined}
+              disabled={captionEditing && stage !== item}
               onClick={() => navigate(item)}
             >
               <strong>{item}</strong>
               <span>{stageSummary(item, selected)}</span>
             </button>
           ))}
-        </nav>
+          </nav>
+        </div>
       )}
       <div className="workspace-stage-content" hidden={stage !== "script"}>
         {selected?.revision.status === "approved" && (
@@ -602,6 +615,6 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           />
         )}
       </div>
-    </>
+    </div>
   );
 }

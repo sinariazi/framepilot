@@ -138,7 +138,7 @@ export function RenderHistory({
         <p className="muted">No render submissions yet.</p>
       )}
       {data && (
-        <ol className="scene-list">
+        <ol className="scene-list render-history-list">
           {data.entries.map((entry) => {
             const scope = historyEntryScope(
               entry,

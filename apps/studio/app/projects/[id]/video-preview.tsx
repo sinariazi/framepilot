@@ -98,6 +98,7 @@ function Playback({
   }, [reset, manifest, onPositionChange, onSelectScene]);
   const { width, height, fps } = manifest.format;
   const sceneIndex = previewSceneIndex(manifest, frame);
+  const currentScene = manifest.scenes[sceneIndex];
   const seek = useCallback(
     (value: number) => {
       player.current?.seekTo(
@@ -126,10 +127,9 @@ function Playback({
   };
   return (
     <div className="video-preview">
-      <div
-        className="video-preview-stage"
-        style={{ width: "100%", maxWidth: height > width ? 420 : 960 }}
-      >
+      <div className="preview-review-layout">
+      <div className="preview-viewer">
+      <div className="video-preview-stage" data-orientation={height > width ? "portrait" : "landscape"}>
         <Player
           key={reset}
           ref={player}
@@ -236,6 +236,36 @@ function Playback({
         {manifest.durationInFrames - 1} · Scene {sceneIndex + 1} of{" "}
         {manifest.scenes.length}
       </p>
+      </div>
+      <aside className="preview-scene-inspector" aria-label="Current scene inspector">
+        <div className="section-heading"><h3>Scene inspector</h3><span className="chip">Read-only</span></div>
+        <label className="field">
+          Current scene
+          <select value={currentScene?.scene.id ?? ""} onChange={(event) => {
+              const entry = manifest.scenes.find((item) => item.scene.id === event.target.value);
+              if (entry) seek(entry.startFrame);
+            }}>
+            {manifest.scenes.map((entry, index) => (
+              <option key={entry.scene.id} value={entry.scene.id}>Scene {index + 1} · {entry.scene.type.replaceAll("-", " ")}</option>
+            ))}
+          </select>
+        </label>
+        {currentScene && (
+          <>
+            <dl className="detail-list small">
+              <div><dt>Scene range</dt><dd>{previewTime(currentScene.startFrame, fps)} – {previewTime(currentScene.startFrame + currentScene.durationInFrames, fps)}</dd></div>
+              <div><dt>Narration</dt><dd>{currentScene.audioDurationMs === undefined ? "No audio" : (currentScene.audioDurationMs / 1000).toFixed(3) + " s"}</dd></div>
+              <div><dt>Subtitles</dt><dd>{currentScene.captions.length} cues</dd></div>
+            </dl>
+            <details className="preview-script-details">
+              <summary>Approved narration script</summary>
+              <p className="wrap-text small">{currentScene.scene.narration}</p>
+            </details>
+            <p className="muted small">To change the script, use a new revision. Review narration and subtitle cues in Media.</p>
+          </>
+        )}
+      </aside>
+      </div>
       <PreviewTimeline
         manifest={manifest}
         frame={frame}
@@ -281,7 +311,7 @@ export function VideoPreview({
     }
   }, [manifest]);
   return (
-    <section className="storyboard-review" aria-label="Video preview">
+    <section className="workspace-video-review" aria-label="Video preview">
       <div className="section-heading">
         <div>
           <p className="eyebrow">Preview · Frozen manifest</p>
