@@ -182,7 +182,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: repeat representative 15/30/60s briefs, report before/after deviation and correction attempts, verify approval and cache isolation; aim for documented tolerance without suppressing warnings or claiming guarantees.
 - Evidence motivating follow-up: 12.9/15s, 37.63/30s, 44/60s; all warnings verified, zero within tolerance.
 - Started: 2026-11-30.
-- Slice 1: measured correction plan with per-scene word targets estimated from actual audio, retained non-speech overhead, bounded 40% shortening / 50% expansion and minimal-scene-first heuristic. Advisory only; no writes, AI calls, speed change or forced duration. Seven regression cases; local verification pending. Next: reviewed rewrite proposals in an editable fork with source snapshot/version fencing, bounded attempts and existing media cache reuse; real before/after acceptance pending.
+- Slice 1: measured correction plan with per-scene word targets estimated from actual audio, retained non-speech overhead, bounded 40% shortening / 50% expansion and minimal-scene-first heuristic. Advisory only; no writes, AI calls, speed change or forced duration. Seven regression cases; maintainer verified 383 tests across 46 files, build and local API regression at bd145e7 (formatted and synchronized in 7e0847c). Production verification pending.
+- Slice 2: structured narration-only AI proposal primitive; shared word bounds, directional validation, preferred target range and at most one repair. Retain the closest valid bounded candidate on quality/validation failure; propagate transport and cancellation errors. Pure apply guard protects all non-narration fields and original scene. Thirteen mock-provider regression cases. No API, database, worker routing or UI integration yet. Next: durable reviewed proposals fenced to source manifest and draft editVersion. Local verification pending.
 
 
 
