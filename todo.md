@@ -95,11 +95,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 
-#### [ ] FP-047 — Tighten narration duration targeting
-- Depends on: FP-005, FP-014.
-- Replace broad word-count tolerance with language-aware pacing targets, explicit measured TTS duration tolerance and bounded rework or editorial adjustment. Do not truncate narration to meet a time budget.
-- Acceptance: representative short-form briefs are within a documented measured duration tolerance or produce an explicit actionable review warning; tests cover overlong narration. Observed FP-005 estimate was 42 seconds for a 30-second brief.
-
 #### [ ] FP-048 — Improve semantic visual planning and chart provenance
 - Depends on: FP-005, FP-007, FP-025.
 - Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
@@ -192,6 +187,13 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-047 — Tighten narration duration targeting
+- Depends on: FP-005, FP-014.
+- Replace broad word-count tolerance with language-aware pacing targets, explicit measured TTS duration tolerance and bounded rework or editorial adjustment. Do not truncate narration to meet a time budget.
+- Acceptance: representative short-form briefs are within a documented measured duration tolerance or produce an explicit actionable review warning; tests cover overlong narration. Observed FP-005 estimate was 42 seconds for a 30-second brief.
+- Started: 2026-11-30.
+- Slice 1: language-dependent planning heuristics, 80–115% word budget, versioned concise prompts, bounded existing repair, reviewed script visual regeneration exempt from new generation budget, regression tests. Local and real model verification pending. Measured TTS review warnings remain outstanding.
 
 #### [ ] FP-029 — Build export and render history UI
 - Depends on: FP-021, FP-027, FP-028.

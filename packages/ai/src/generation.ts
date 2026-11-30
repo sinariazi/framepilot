@@ -19,7 +19,7 @@ import {
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 
 export const MAX_DRAFT_SECONDS = 120;
-const WORDS_PER_SECOND = 2;
+import { narrationBudget, estimateNarrationSeconds } from './pacing.ts';
 const MAX_REPAIRS = 1;
 
 const [typography, figure, diagram, line, bar] = SceneWireSchema.options;
@@ -116,7 +116,7 @@ export function wordCount(text: string, language: string): number {
     .length;
 }
 
-function checkScript(value: unknown, brief: CreativeBrief): Script {
+function checkScript(value: unknown, brief: CreativeBrief, enforceBudget = true): Script {
   const parsed = ScriptSchema.safeParse(value);
   if (!parsed.success)
     throw new AiError(
@@ -147,17 +147,17 @@ function checkScript(value: unknown, brief: CreativeBrief): Script {
       "Every segment requires nonblank heading and spoken narration.",
     );
   const total = counts.reduce((sum, count) => sum + count, 0);
-  const target = brief.targetDurationSec * WORDS_PER_SECOND;
-  if (total < Math.ceil(target * 0.55) || total > Math.floor(target * 1.5))
+  const budget = narrationBudget(brief.targetDurationSec, brief.language);
+  if (enforceBudget && (total < budget.minWords || total > budget.maxWords))
     throw new AiError(
       "SCHEMA_INVALID",
       "Narration must contain approximately " +
-        target +
+        budget.targetWords +
         " words total (allowed " +
-        Math.ceil(target * 0.55) +
+        budget.minWords +
         "–" +
-        Math.floor(target * 1.5) +
-        ").",
+        budget.maxWords +
+        "). Rewrite concisely or expand naturally; preserve the key message.",
     );
   return script;
 }
@@ -313,7 +313,7 @@ export async function generateScript(
       messages: scriptMessages(
         brief,
         count,
-        brief.targetDurationSec * WORDS_PER_SECOND,
+        narrationBudget(brief.targetDurationSec, brief.language),
         schema,
         repair,
       ),
@@ -333,7 +333,7 @@ export async function generateStoryboard(
   options: DraftOptions = {},
 ): Promise<StageResult<Storyboard>> {
   const brief = checkedBrief(input);
-  const script = checkScript(scriptInput, brief);
+  const script = checkScript(scriptInput, brief, false);
   const wire = VisualPlanSchema.extend({
     scenes: VisualPlanSchema.shape.scenes.length(script.segments.length),
   });
@@ -373,10 +373,10 @@ export async function generateDraft(
     script,
     storyboard,
     estimatedNarrationSec:
-      script.segments.reduce(
+      estimateNarrationSeconds(script.segments.reduce(
         (sum, segment) => sum + wordCount(segment.narration, brief.language),
         0,
-      ) / WORDS_PER_SECOND,
+      ), brief.language),
     generation: { script: scriptGeneration, storyboard: storyboardGeneration },
   };
 }
