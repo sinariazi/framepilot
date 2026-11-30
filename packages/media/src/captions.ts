@@ -100,9 +100,16 @@ export function parseWhisperCaptions(
       // Whisper split-on-word can emit a trailing word at the previous
       // segment's exact end. Preserve it without inventing timing.
       const previous = cues.at(-1);
-      if (!text || !previous || previous.endMs !== offsets.from ||
-          offsets.from > durationMs)
-        throw new CaptionError("INVALID_CUES", "Unattached zero-duration Whisper segment.");
+      if (
+        !text ||
+        !previous ||
+        previous.endMs !== offsets.from ||
+        offsets.from > durationMs
+      )
+        throw new CaptionError(
+          "INVALID_CUES",
+          "Unattached zero-duration Whisper segment.",
+        );
       previous.text += " " + text;
       continue;
     }
