@@ -17,3 +17,7 @@ Production currently inserts 250ms after each non-final scene. Generation now re
 ## Corrective slice — advisory word budget (1.3.0)
 
 Real 30-second compound-interest generation failed at the hard 48–67 word gate after bounded repair. Structural checks remain mandatory, but the word range is now a preference. One repair is attempted with actual word-count feedback. If both valid scripts miss the range, retain the one nearest the range (ties retain the first). If repair yields invalid JSON or a structurally invalid script, retain an already validated candidate. Transport errors and cancellation still propagate. No invalid script is published or narration truncated. Studio's measured timeline warning remains the editorial acceptance mechanism. The worker logs generation stage, code and attempt counters without raw model content or exception messages. The 15-second portrait test rendered 12.9 seconds with a correct warning; 30/60-second retest pending.
+
+## Production results — 2026-11-30
+
+Measured timelines: 15s target → 12.9s; 30s → 37.63s; 60s → 44s. None within the review tolerance. Both short and long warnings observed on the first two tests. For the third, measured review and synchronized preview confirmed after the Whisper boundary normalization fix; exact warning text not explicitly confirmed. Do not interpret successful generation as duration accuracy. Recommend a separate measured-audio-informed rewrite workflow with creator approval, bounded attempts and immutable existing snapshots.
