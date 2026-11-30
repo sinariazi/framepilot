@@ -70,4 +70,8 @@ Production cache fingerprints must use the same Python environment as synthesis.
 
 ## Production acceptance — 2026-11-30
 
-At 762a8e9, all 306 tests and API regression checks passed. Linux ARM64 provider fingerprint and speech/alignment smoke passed. The maintainer confirmed real containerized narration, subtitles, Remotion preview, synchronized playback, MP4 export and playback, MP4/SRT/VTT downloads and render history. Full Compose restart and post-restart retrieval remain the final persistence check. Stop services only when no jobs are active; never remove volumes. The actual export format and metadata have not been independently supplied for this run.
+At 762a8e9, all 306 tests and API regression checks passed. Linux ARM64 provider fingerprint and speech/alignment smoke passed. The maintainer confirmed real containerized narration, subtitles, Remotion preview, synchronized playback, MP4 export and playback, MP4/SRT/VTT downloads and render history. Full Compose recreation and post-restart retrieval passed on 2026-11-30. Stop services only when no jobs are active; never remove volumes. The history API confirmed revision 9, export c81c0db9-cf96-4531-b74e-605134301504, 1920x1080, 35.166667s, 2002581 bytes, completed first attempt. The maintainer confirmed post-restart project/revision access, narration playback, MP4 playback and all three downloads. Both older native and new container exports persisted. FP-046 acceptance is complete; portrait export remains a separate FP-029 acceptance check.
+
+### Routine lifecycle
+
+With native Ollama running, use `docker compose --profile app --profile worker up -d --wait` to start and `docker compose --profile app --profile worker stop` to stop. The full recreation test used `down` without `-v`, then `up -d --wait`. Never remove the production database volume. All services restarted and diagnostics returned ready; the worker logged Workflow worker ready.
