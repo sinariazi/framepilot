@@ -6,12 +6,25 @@ export function durationReview(
   manifest: Pick<VideoManifest, "format" | "durationInFrames" | "scenes">,
 ) {
   const timelineSec = manifest.durationInFrames / manifest.format.fps;
-  const narrationSec = manifest.scenes.reduce(
-    (sum, scene) => sum + (scene.audioDurationMs ?? 0),
-    0,
-  ) / 1000;
+  const narrationSec =
+    manifest.scenes.reduce(
+      (sum, scene) => sum + (scene.audioDurationMs ?? 0),
+      0,
+    ) / 1000;
   const toleranceSec = Math.max(2, targetSec * 0.1);
   const deltaSec = timelineSec - targetSec;
-  const status = deltaSec > toleranceSec ? "over" : deltaSec < -toleranceSec ? "under" : "within";
-  return { targetSec, timelineSec, narrationSec, toleranceSec, deltaSec, status };
+  const status =
+    deltaSec > toleranceSec
+      ? "over"
+      : deltaSec < -toleranceSec
+        ? "under"
+        : "within";
+  return {
+    targetSec,
+    timelineSec,
+    narrationSec,
+    toleranceSec,
+    deltaSec,
+    status,
+  };
 }

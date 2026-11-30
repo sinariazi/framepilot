@@ -13,7 +13,11 @@ function review(target: number, frames: number, audioMs: number) {
 describe("measured duration review", () => {
   it("separates narration from the measured timeline", () => {
     expect(review(30, 1055, 34000)).toMatchObject({
-      targetSec: 30, narrationSec: 34, timelineSec: 1055 / 30, toleranceSec: 3, status: "over",
+      targetSec: 30,
+      narrationSec: 34,
+      timelineSec: 1055 / 30,
+      toleranceSec: 3,
+      status: "over",
     });
   });
   it("accepts both inclusive tolerance boundaries", () => {
@@ -21,7 +25,10 @@ describe("measured duration review", () => {
     expect(review(30, 990, 32000).status).toBe("within");
   });
   it("warns about short output and applies a two-second minimum", () => {
-    expect(review(10, 239, 7000)).toMatchObject({ toleranceSec: 2, status: "under" });
+    expect(review(10, 239, 7000)).toMatchObject({
+      toleranceSec: 2,
+      status: "under",
+    });
     expect(review(10, 240, 7000).status).toBe("within");
   });
   it("warns when one frame exceeds the upper limit", () => {
