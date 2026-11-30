@@ -309,6 +309,7 @@ export async function verifyMediaApi(
     projectId: correctionProject.projectId,
     revisionId: correctionProject.revisionId,
     kind: "prepare-media",
+    narrationSettings: { voiceId: "af_heart", speed: 1.15 },
   });
   await repo.jobs.updateStatus(correctionMedia.id, "queued", "running");
   await repo.jobs.updateStatus(correctionMedia.id, "running", "completed");
@@ -451,6 +452,28 @@ export async function verifyMediaApi(
     { ...rewriteRequest, expectedVersion: accepted.acceptedVersion },
     409,
   );
+
+  // A measured fork inherits the source settings, not a global default.
+  const inherited = { voiceId: "af_heart", speed: 1.15 };
+  assert.deepEqual((await service.get(fork.revisionId)).narrationSettings, inherited);
+  await postJson(["revisions", fork.revisionId, "approve"], { expectedVersion: accepted.acceptedVersion }, 200);
+  const correctedMediaPath = ["revisions", fork.revisionId, "jobs"];
+  const firstMedia = await postJson(correctedMediaPath, {kind:"prepare-media"}, 202);
+  const firstInput = (await service.queue.get(firstMedia.jobId))?.input;
+  assert.ok(firstInput?.kind === "prepare-media");
+  assert.deepEqual(firstInput.narrationSettings, inherited);
+  await postJson(["jobs",firstMedia.jobId,"cancel"], {}, 200);
+  const override = {voiceId:"af_sarah",speed:1};
+  const overrideMedia = await postJson(correctedMediaPath, {kind:"prepare-media",narrationSettings:override}, 202);
+  assert.deepEqual((await service.get(fork.revisionId)).narrationSettings, override);
+  await postJson(["jobs",overrideMedia.jobId,"cancel"], {}, 200);
+  const retry = await postJson(correctedMediaPath, {kind:"prepare-media"}, 202);
+  const retryInput = (await service.queue.get(retry.jobId))?.input;
+  assert.ok(retryInput?.kind === "prepare-media");
+  assert.deepEqual(retryInput.narrationSettings, override);
+  await postJson(["jobs",retry.jobId,"cancel"], {}, 200);
+  assert.deepEqual((await service.get(correctionProject.revisionId)).narrationSettings, inherited);
+  assert.deepEqual(await service.lifecycle.getFrozen(correctionFrozen.manifest.id), correctionFrozen);
 
   // Real API submissions against synthetic prepared media; no renderer invoked.
   const renderPath = ["revisions", prepared.revisionId, "jobs"];
@@ -662,6 +685,7 @@ export async function verifyMediaApi(
     narrationCorrectionSubmission: true,
     narrationCorrectionSourceGuard: true,
     narrationCorrectionReviewIsolation: true,
+    narrationCorrectionSettingsInheritance: true,
     renderSnapshotGuard: true,
     renderHistoryPagination: true,
     renderHistoryIsolation: true,

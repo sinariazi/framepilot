@@ -17,3 +17,29 @@ The existing scene proposal POST accepts optional correction metadata (sourceMan
 ## Slice 3b — Studio controls
 
 Maintainer verified slice 3a with 396 tests across 47 files, formatting, lint, typecheck, build and the three correction API checks at a2f3917. Media exposes Correct duration with AI for a nonempty measured plan, using the existing explicit fork confirmation or opening the current draft if one exists. The draft's direct parent relationship is authoritative: an existing draft from a different parent cannot reuse the originally selected source. Script recovers the parent's current approved prepared manifest and independently checks identity against the parent state. Refresh proposals reloads that source. The existing scene proposal panel lists planned source scenes and measured word targets, shows active/pending/accepted/changed status, submits a selected saved scene only, and compares original/target/proposed word counts. Current-version pending review blocks further correction requests; rejected or failed requests can be submitted again explicitly. A changed or deleted scene is not eligible for old measurements. Source mismatch blocks acceptance in the UI and is independently checked by the backend. No automatic approval, rendering, speech speed changes or hidden repeated inference. Six pure-state regression cases added. Local verification and deployed browser/real provider acceptance pending.
+
+## Slice 4 — inherited settings and measured comparison
+
+Maintainer verified slice 3b at 0942f15 (402 tests / 48 files, formatting, lint, typecheck, build, API regression). A fork with no media submission inherits the completed direct approved parent's submitted voice/speed if a current manifest exists. First preparation without explicit settings uses that default; explicit override wins, and retries keep their own last submitted settings. Legacy jobs without settings use the existing defaults. Studio displays inherited defaults. Keep voice/speed unchanged for the correction experiment. The existing cache remains the only reuse mechanism: matching scene ID, exact narration, language, voice, speed and provider fingerprints, verified registered WAV and valid caption record. No bypass or new cache format. Manually edited source captions may differ from cached alignment cues; snapshot comparison reports equality rather than promising their reuse. Provider changes or missing/corrupt records may require regeneration. No immutable snapshot is modified.
+
+Media compares the current measured manifest against the direct parent's current prepared snapshot: actual frame durations, target deviations, identical audio asset IDs and matching caption cues for unchanged narration, and per-scene evidence. The display identifies the compared parent manifest; if the source has since changed, it is not necessarily the snapshot originally used for the proposal. Different target, voice, speed, language or fps prevents a like-for-like improvement claim. Snapshot identity is not a cache-hit counter; inspect worker media.cache logs for those. Five comparison cases and settings inheritance API smoke added. No automatic correction cycle: one selected scene job at a time, one worker attempt with at most two inference calls per request, explicit acceptance, approval and remeasurement. No hard global revision or manual retry cap.
+
+## Slice 5 — real acceptance protocol
+
+After local checks and formatting synchronization, build Studio and worker from the same clean commit. Ensure no active jobs and stop any native Studio/worker. Keep db, data and model mounts intact. From repo root:
+
+```bash
+git status --short
+git log -1 --oneline
+docker compose --profile app --profile worker config --quiet
+docker compose --profile app --profile worker build studio worker
+docker compose --profile app --profile worker stop studio worker
+docker compose --profile app --profile worker up -d --no-deps --force-recreate --wait studio worker
+docker compose --profile app --profile worker ps
+for service in studio worker; do
+  test "$(docker image inspect framepilot-$service --format '{{.Id}}')" = "$(docker inspect "$(docker compose --profile app --profile worker ps -q "$service")" --format '{{.Image}}')" && echo "$service image matches" || exit 1
+done
+curl -fsS http://127.0.0.1:3000/api/health
+```
+
+Use existing measured 15/30/60s projects when a suitable direct source and no unrelated draft exist, or create disposable equivalents. Record source revision/manifest, target, actual duration, voice/speed, scene IDs and audio IDs; retain source exports. For each out-of-tolerance video: fork through Media, select each planned scene, submit one narration correction, review factual meaning and word target, accept or reject; reload to confirm recovery. Approve explicitly and prepare with inherited voice/speed. Record child revision/manifest, measured duration and deviation, number of requests/AI attempts, and compare each unchanged scene's audio ID and cues. Inspect `docker compose --profile worker logs --since 30m worker` for relevant media.cache events (filter by child revision ID). Render and verify MP4/SRT/VTT, playback and historical isolation. If still outside tolerance, optionally perform one more explicit round from the newly measured revision. Stop after two rounds for this acceptance experiment; record unmet tolerance or regressions rather than claiming a pass. Never truncate or alter speed to force the target. Verify cancellation/rejection on a disposable request; check icon and browser console. Record actual evidence in todo.md before closing FP-049. Formal FP-030 remains separate.

@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { MediaReadiness } from "./media-readiness";
 import { durationReview } from "../../../lib/duration-review";
 import { durationCorrectionPlan } from "../../../lib/duration-correction";
+import { DurationComparison } from "./duration-comparison";
 import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
 import { MediaRegeneration } from "./media-regeneration";
@@ -463,6 +464,9 @@ export function MediaPanel({
               disabled={busy !== null || reconcile || !!pollError}
             >
               <legend>Narration settings</legend>
+              {!job && state.sourceRevisionId && state.narrationSettings && (
+                <p className="notice small">Default voice and speed inherited from the measured parent. Keep both unchanged for a comparable duration correction and media cache reuse.</p>
+              )}
               <div className="form-grid">
                 <label className="field">
                   Voice
@@ -666,6 +670,9 @@ export function MediaPanel({
                   available without changing this snapshot.
                 </p>
               </div>
+            )}
+            {usableManifest && state.sourceRevisionId && (
+              <DurationComparison key={usableManifest.id + ":" + refresh} state={state} manifest={usableManifest} />
             )}
             {correction && (
               <div className="notice">
