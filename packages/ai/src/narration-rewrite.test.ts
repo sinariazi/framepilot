@@ -156,41 +156,100 @@ describe("measured narration rewrite", () => {
     const narration = (count: number) => Array(count).fill("word").join(" ");
     const board = {
       ...storyboard,
-      scenes: storyboard.scenes.map(scene => scene.id === input.sceneId
-        ? {...scene, narration:narration(27)} : scene),
+      scenes: storyboard.scenes.map((scene) =>
+        scene.id === input.sceneId
+          ? { ...scene, narration: narration(27) }
+          : scene,
+      ),
     };
-    const { provider, fetchImpl } = setup({narration:narration(28)}, {narration:narration(17)});
+    const { provider, fetchImpl } = setup(
+      { narration: narration(28) },
+      { narration: narration(17) },
+    );
     const onAttempt = vi.fn();
-    const result = await proposeNarrationRewrite(provider, {
-      ...input, storyboard:board, targetWords:17, measuredAudioMs:15540,
-    }, {onAttempt});
-    expect(result).toMatchObject({currentWords:27,targetWords:17,proposedWords:17,attempts:2,withinWordTarget:true});
+    const result = await proposeNarrationRewrite(
+      provider,
+      {
+        ...input,
+        storyboard: board,
+        targetWords: 17,
+        measuredAudioMs: 15540,
+      },
+      { onAttempt },
+    );
+    expect(result).toMatchObject({
+      currentWords: 27,
+      targetWords: 17,
+      proposedWords: 17,
+      attempts: 2,
+      withinWordTarget: true,
+    });
     const first = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(first.messages[1].content).toContain("Shorten the selected narration from 27 words to about 17 words");
+    expect(first.messages[1].content).toContain(
+      "Shorten the selected narration from 27 words to about 17 words",
+    );
     expect(first.messages[1].content).toContain("17–26 words (inclusive)");
     const second = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
-    expect(second.messages[1].content).toContain("Previous rewrite contained 28 words and was rejected as too long");
+    expect(second.messages[1].content).toContain(
+      "Previous rewrite contained 28 words and was rejected as too long",
+    );
     expect(second.messages[1].content).toContain("Use fewer words");
-    expect(second.messages[1].content).toContain("Keep between 17 and 26 words");
-    expect(onAttempt).toHaveBeenNthCalledWith(1,{attempt:1,currentWords:27,targetWords:17,minAllowedWords:17,maxAllowedWords:26,proposedWords:28,outcome:"rejected",code:"SCHEMA_INVALID"});
-    expect(onAttempt).toHaveBeenNthCalledWith(2,{attempt:2,currentWords:27,targetWords:17,minAllowedWords:17,maxAllowedWords:26,proposedWords:17,outcome:"preferred",code:undefined});
+    expect(second.messages[1].content).toContain(
+      "Keep between 17 and 26 words",
+    );
+    expect(onAttempt).toHaveBeenNthCalledWith(1, {
+      attempt: 1,
+      currentWords: 27,
+      targetWords: 17,
+      minAllowedWords: 17,
+      maxAllowedWords: 26,
+      proposedWords: 28,
+      outcome: "rejected",
+      code: "SCHEMA_INVALID",
+    });
+    expect(onAttempt).toHaveBeenNthCalledWith(2, {
+      attempt: 2,
+      currentWords: 27,
+      targetWords: 17,
+      minAllowedWords: 17,
+      maxAllowedWords: 26,
+      proposedWords: 17,
+      outcome: "preferred",
+      code: undefined,
+    });
   });
   it("directs an excessively short candidate upward without exposing rejected content", async () => {
-    const {provider,fetchImpl}=setup({narration:"PRIVATE PAYLOAD"},short);
-    await proposeNarrationRewrite(provider,input);
-    const repair=JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body)).messages[1].content;
-    expect(repair).toContain("Previous rewrite contained 2 words and was rejected as too short");
+    const { provider, fetchImpl } = setup(
+      { narration: "PRIVATE PAYLOAD" },
+      short,
+    );
+    await proposeNarrationRewrite(provider, input);
+    const repair = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body))
+      .messages[1].content;
+    expect(repair).toContain(
+      "Previous rewrite contained 2 words and was rejected as too short",
+    );
     expect(repair).toContain("Use more words");
     expect(repair).not.toContain("PRIVATE PAYLOAD");
   });
   it("reports provider failures without including raw response text", async () => {
-    const {provider,fetchImpl}=setup();
-    fetchImpl.mockResolvedValueOnce(new Response("PRIVATE PAYLOAD",{status:503}));
-    const onAttempt=vi.fn();
-    await expect(proposeNarrationRewrite(provider,input,{onAttempt})).rejects.toMatchObject({code:"HTTP_ERROR"});
+    const { provider, fetchImpl } = setup();
+    fetchImpl.mockResolvedValueOnce(
+      new Response("PRIVATE PAYLOAD", { status: 503 }),
+    );
+    const onAttempt = vi.fn();
+    await expect(
+      proposeNarrationRewrite(provider, input, { onAttempt }),
+    ).rejects.toMatchObject({ code: "HTTP_ERROR" });
     expect(onAttempt).toHaveBeenCalledTimes(1);
-    expect(onAttempt.mock.calls[0]?.[0]).toMatchObject({outcome:"error",code:"HTTP_ERROR",attempt:1});
-    expect(JSON.stringify(onAttempt.mock.calls)).not.toContain("PRIVATE PAYLOAD");
+    expect(onAttempt.mock.calls[0]?.[0]).toMatchObject({
+      outcome: "error",
+      code: "HTTP_ERROR",
+      attempt: 1,
+    });
+    expect(JSON.stringify(onAttempt.mock.calls)).not.toContain(
+      "PRIVATE PAYLOAD",
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("repairs a valid but off-target candidate", async () => {

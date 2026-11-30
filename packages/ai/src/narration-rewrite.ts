@@ -147,10 +147,25 @@ export async function proposeNarrationRewrite(
     direction: expanding ? "expand" : "shorten",
   };
   const instruction = [
-    (expanding ? "Expand" : "Shorten") + " the selected narration from " + currentWords + " words to about " + targetWords + " words.",
-    "Aim for " + minPreferredWords + "–" + maxPreferredWords + " words. The hard allowed range is " + minAllowedWords + "–" + maxAllowedWords + " words (inclusive).",
+    (expanding ? "Expand" : "Shorten") +
+      " the selected narration from " +
+      currentWords +
+      " words to about " +
+      targetWords +
+      " words.",
+    "Aim for " +
+      minPreferredWords +
+      "–" +
+      maxPreferredWords +
+      " words. The hard allowed range is " +
+      minAllowedWords +
+      "–" +
+      maxAllowedWords +
+      " words (inclusive).",
     "Count words in the final narration before returning it. Do not return the original unchanged, a title, a summary of the task, or a word-count explanation.",
-    expanding ? "Add natural explanation of the existing idea, not new claims or filler." : "Remove redundant wording while retaining the essential meaning and qualifiers. Do not reduce it to a slogan.",
+    expanding
+      ? "Add natural explanation of the existing idea, not new claims or filler."
+      : "Remove redundant wording while retaining the essential meaning and qualifiers. Do not reduce it to a slogan.",
     'Return only the JSON object {"narration":"..."} with the rewritten spoken text.',
   ].join("\n");
   let best: NarrationRewrite | undefined;
@@ -159,10 +174,19 @@ export async function proposeNarrationRewrite(
     if (options.signal?.aborted)
       throw new AiError("ABORTED", "Narration rewrite cancelled.");
     let countedWords: number | undefined;
-    const report = (outcome: NarrationRewriteAttempt["outcome"], code?: AiErrorCode) =>
+    const report = (
+      outcome: NarrationRewriteAttempt["outcome"],
+      code?: AiErrorCode,
+    ) =>
       options.onAttempt?.({
-        attempt, currentWords, targetWords, minAllowedWords, maxAllowedWords,
-        proposedWords: countedWords, outcome, code,
+        attempt,
+        currentWords,
+        targetWords,
+        minAllowedWords,
+        maxAllowedWords,
+        proposedWords: countedWords,
+        outcome,
+        code,
       });
     try {
       const result = await provider.generate({
@@ -186,10 +210,12 @@ export async function proposeNarrationRewrite(
             content:
               "Prompt version: " +
               NARRATION_REWRITE_PROMPT_VERSION +
-              "\n" + instruction +
+              "\n" +
+              instruction +
               "\nCreative data: " +
               JSON.stringify(context) +
-              "\n" + instruction +
+              "\n" +
+              instruction +
               feedback,
           },
         ],
@@ -249,21 +275,37 @@ export async function proposeNarrationRewrite(
     } catch (error) {
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Narration rewrite cancelled.");
-      const repairable = error instanceof AiError &&
+      const repairable =
+        error instanceof AiError &&
         ["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code);
-      report(repairable ? "rejected" : "error", error instanceof AiError ? error.code : undefined);
+      report(
+        repairable ? "rejected" : "error",
+        error instanceof AiError ? error.code : undefined,
+      );
       if (!repairable) throw error;
       if (attempt === 2 && !best) throw error;
       // Never echo rejected model payloads into repair instructions. If a
       // candidate was countable, provide the actual numeric error and direction.
-      feedback = countedWords === undefined
-        ? "\nPrevious response failed JSON/schema validation. Return only narration in the required JSON object, within the hard allowed word range."
-        : "\nPrevious rewrite contained " + countedWords + " words and was rejected as " +
-          (countedWords < minAllowedWords ? "too short" : "too long") +
-          ". " + (countedWords < minAllowedWords ? "Use more words" : "Use fewer words") +
-          " than that rejected attempt. Rewrite the original " + currentWords +
-          "-word narration, aiming for " + targetWords + " words. Keep between " +
-          minAllowedWords + " and " + maxAllowedWords + " words; do not overcorrect.";
+      feedback =
+        countedWords === undefined
+          ? "\nPrevious response failed JSON/schema validation. Return only narration in the required JSON object, within the hard allowed word range."
+          : "\nPrevious rewrite contained " +
+            countedWords +
+            " words and was rejected as " +
+            (countedWords < minAllowedWords ? "too short" : "too long") +
+            ". " +
+            (countedWords < minAllowedWords
+              ? "Use more words"
+              : "Use fewer words") +
+            " than that rejected attempt. Rewrite the original " +
+            currentWords +
+            "-word narration, aiming for " +
+            targetWords +
+            " words. Keep between " +
+            minAllowedWords +
+            " and " +
+            maxAllowedWords +
+            " words; do not overcorrect.";
     }
   }
   if (best) return { ...best, attempts: 2 };

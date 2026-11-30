@@ -300,13 +300,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
                 },
                 {
                   ...options,
-                  onAttempt: (event) => console.log(JSON.stringify({
-                    event: "narration.rewrite.attempt",
-                    jobId: job.id,
-                    revisionId: input.revisionId,
-                    sceneId: input.sceneId,
-                    ...event,
-                  })),
+                  onAttempt: (event) =>
+                    console.log(
+                      JSON.stringify({
+                        event: "narration.rewrite.attempt",
+                        jobId: job.id,
+                        revisionId: input.revisionId,
+                        sceneId: input.sceneId,
+                        ...event,
+                      }),
+                    ),
                 },
               );
               // Persist only the stable review contract, not extra AI fields.
@@ -331,24 +334,36 @@ export function productionHandlers(service: WorkflowService): Handlers {
           try {
             await publish(client, completed);
           } catch (error) {
-            console.error(JSON.stringify({
-              event: "scene.proposal.failed", jobId: job.id,
-              revisionId: job.input.revisionId, phase: "publication",
-              category: error instanceof WorkflowError ? "workflow" : "unexpected",
-            }));
+            console.error(
+              JSON.stringify({
+                event: "scene.proposal.failed",
+                jobId: job.id,
+                revisionId: job.input.revisionId,
+                phase: "publication",
+                category:
+                  error instanceof WorkflowError ? "workflow" : "unexpected",
+              }),
+            );
             throw error;
           }
         };
       } catch (error) {
-        console.error(JSON.stringify({
-          event: "scene.proposal.failed",
-          jobId: job.id,
-          revisionId: job.input.revisionId,
-          phase,
-          category: error instanceof AiError ? "ai" : error instanceof WorkflowError ? "workflow" : "unexpected",
-          code: error instanceof AiError ? error.code : undefined,
-          aborted: signal.aborted,
-        }));
+        console.error(
+          JSON.stringify({
+            event: "scene.proposal.failed",
+            jobId: job.id,
+            revisionId: job.input.revisionId,
+            phase,
+            category:
+              error instanceof AiError
+                ? "ai"
+                : error instanceof WorkflowError
+                  ? "workflow"
+                  : "unexpected",
+            code: error instanceof AiError ? error.code : undefined,
+            aborted: signal.aborted,
+          }),
+        );
         classify(error);
       }
     },
