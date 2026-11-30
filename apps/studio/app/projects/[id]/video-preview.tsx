@@ -15,6 +15,7 @@ import {
   resumePreviewFrame,
   type PreviewBookmark,
 } from "../../../lib/preview-state";
+import { PreviewTimeline } from "./preview-timeline";
 
 type PreviewProps = {
   manifest: VideoManifest;
@@ -97,8 +98,9 @@ function Playback({
   }, [reset, manifest, onPositionChange, onSelectScene]);
   const { width, height, fps } = manifest.format;
   const sceneIndex = previewSceneIndex(manifest, frame);
-  const seek = (value: number) =>
+  const seek = useCallback((value: number) => {
     player.current?.seekTo(clampPreviewFrame(value, manifest.durationInFrames));
+  }, [manifest.durationInFrames]);
   const step = (delta: number) => {
     const instance = player.current;
     if (!instance) return;
@@ -229,21 +231,12 @@ function Playback({
         {manifest.durationInFrames - 1} · Scene {sceneIndex + 1} of{" "}
         {manifest.scenes.length}
       </p>
-      <div className="video-preview-timeline" aria-label="Scene navigation">
-        {manifest.scenes.map((scene, i) => (
-          <button
-            type="button"
-            key={scene.scene.id}
-            className="video-preview-segment"
-            aria-current={sceneIndex === i ? "step" : undefined}
-            style={{ flexGrow: scene.durationInFrames, flexBasis: 0 }}
-            onClick={() => seek(scene.startFrame)}
-            title={scene.scene.id + " · " + previewTime(scene.startFrame, fps)}
-          >
-            Scene {i + 1}
-          </button>
-        ))}
-      </div>
+      <PreviewTimeline
+        manifest={manifest}
+        frame={frame}
+        selectedSceneId={manifest.scenes[sceneIndex]?.scene.id}
+        onSeek={seek}
+      />
       <p className="muted small">
         This preview uses the same approved timeline, scene animations,
         narration and burned-in subtitles as the renderer. Refresh media after

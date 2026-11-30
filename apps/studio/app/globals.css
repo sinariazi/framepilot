@@ -1132,23 +1132,122 @@ code {
 .video-preview-time {
   font-variant-numeric: tabular-nums;
 }
-.video-preview-timeline {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
+.preview-timeline {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
 }
-.video-preview-segment {
-  min-width: 70px;
+.preview-timeline-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
   border: 1px solid var(--line);
-  background: var(--surface-raised);
-  color: var(--text);
-  padding: 10px 6px;
-  border-radius: 6px;
-  cursor: pointer;
+  border-radius: 8px;
+  min-width: 0;
 }
-.video-preview-segment[aria-current="step"] {
-  border-color: var(--accent);
-  color: var(--accent);
+.preview-timeline-labels {
+  display: grid;
+  grid-template-rows: 32px repeat(3, 44px);
+  background: var(--surface-raised);
+  border-radius: 8px 0 0 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.preview-timeline-labels > div {
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.preview-timeline-scroll {
+  overflow-x: auto;
+  min-width: 0;
+}
+.preview-timeline-canvas {
+  position: relative;
+  display: grid;
+  grid-template-rows: 32px repeat(3, 44px);
+}
+.preview-track-ruler, .preview-track {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.preview-track-ruler {
+  background: var(--surface-raised);
+}
+.preview-track-tick {
+  position: absolute;
+  top: 3px;
+  height: 25px;
+  transform: translateX(-50%);
+  background: transparent;
+  color: var(--muted);
+  border: 0;
+  font-size: 0.72rem;
+  padding: 0 3px;
+  white-space: nowrap;
+}
+.preview-track-tick[data-edge="start"] {
+  transform: none;
+}
+.preview-track-tick[data-edge="end"] {
+  transform: translateX(-100%);
+}
+.preview-track {
+  background: var(--bg);
+}
+.preview-track-clip {
+  position: absolute;
+  top: 5px;
+  height: 33px;
+  border: 0;
+  border-radius: 3px;
+  padding: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  text-align: left;
+  font-size: 0.75rem;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.preview-track-clip > span {
+  display: block;
+  padding-inline: 5px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.preview-track-scenes .preview-track-clip { background: #383252; }
+.preview-track-narration .preview-track-clip { background: #18483e; }
+.preview-track-captions .preview-track-clip { background: #634c2e; }
+.preview-track-clip[data-selected="true"] {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.preview-track-clip:focus-visible, .preview-track-tick:focus-visible {
+  outline-offset: -2px;
+  z-index: 1;
+}
+.preview-track-empty {
+  display: inline-block;
+  margin: 10px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.preview-timeline-playhead {
+  position: absolute;
+  top: 28px;
+  bottom: 0;
+  width: 1px;
+  background: var(--text);
+  pointer-events: none;
+  z-index: 2;
+}
+.preview-timeline-playhead::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -4px;
+  border-inline: 4px solid transparent;
+  border-top: 6px solid var(--text);
 }
 
 /* Workspace stages keep editor/job components mounted; hidden panels are not interactive. */
