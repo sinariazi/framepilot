@@ -19,7 +19,7 @@ import {
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 
 export const MAX_DRAFT_SECONDS = 120;
-import { narrationBudget, estimateNarrationSeconds } from './pacing.ts';
+import { narrationBudget, estimateNarrationSeconds } from "./pacing.ts";
 const MAX_REPAIRS = 1;
 
 const [typography, figure, diagram, line, bar] = SceneWireSchema.options;
@@ -116,7 +116,11 @@ export function wordCount(text: string, language: string): number {
     .length;
 }
 
-function checkScript(value: unknown, brief: CreativeBrief, enforceBudget = true): Script {
+function checkScript(
+  value: unknown,
+  brief: CreativeBrief,
+  enforceBudget = true,
+): Script {
   const parsed = ScriptSchema.safeParse(value);
   if (!parsed.success)
     throw new AiError(
@@ -372,11 +376,13 @@ export async function generateDraft(
     brief,
     script,
     storyboard,
-    estimatedNarrationSec:
-      estimateNarrationSeconds(script.segments.reduce(
+    estimatedNarrationSec: estimateNarrationSeconds(
+      script.segments.reduce(
         (sum, segment) => sum + wordCount(segment.narration, brief.language),
         0,
-      ), brief.language),
+      ),
+      brief.language,
+    ),
     generation: { script: scriptGeneration, storyboard: storyboardGeneration },
   };
 }

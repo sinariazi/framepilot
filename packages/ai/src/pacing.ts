@@ -11,7 +11,10 @@ export function narrationRate(language: string): number {
   return (wordsPerMinute[language.toLowerCase().split("-")[0]!] ?? 120) / 60;
 }
 export function narrationBudget(seconds: number, language: string) {
-  const targetWords = Math.max(1, Math.round(seconds * narrationRate(language)));
+  const targetWords = Math.max(
+    1,
+    Math.round(seconds * narrationRate(language)),
+  );
   return {
     targetWords,
     minWords: Math.max(1, Math.ceil(targetWords * 0.8)),

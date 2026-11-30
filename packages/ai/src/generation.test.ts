@@ -107,7 +107,13 @@ const bodyAt = (mock: ReturnType<typeof setup>["fetchMock"], index: number) =>
 
 describe("creative generation", () => {
   it("repairs an overlong script using the tighter budget without truncation", async () => {
-    const long = { ...script, segments: script.segments.map(s => ({ ...s, narration: s.narration + " " + s.narration })) };
+    const long = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: s.narration + " " + s.narration,
+      })),
+    };
     const { provider, fetchMock } = setup(reply(long), reply(script));
     const result = await generateScript(provider, brief);
     expect(result.attempts).toBe(2);
@@ -115,9 +121,19 @@ describe("creative generation", () => {
     expect(bodyAt(fetchMock, 1).messages[1].content).toContain("48–69");
   });
   it("rejects persistently overlong scripts after bounded repair", async () => {
-    const long = { ...script, segments: script.segments.map(s => ({ ...s, narration: s.narration + " " + s.narration })) };
+    const long = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: s.narration + " " + s.narration,
+      })),
+    };
     const { provider, fetchMock } = setup(reply(long), reply(long));
-    await expect(generateScript(provider, brief)).rejects.toMatchObject({ stage: "script", attempts: 2, code: "SCHEMA_INVALID" });
+    await expect(generateScript(provider, brief)).rejects.toMatchObject({
+      stage: "script",
+      attempts: 2,
+      code: "SCHEMA_INVALID",
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
   it("creates an editorial draft with validated narration and visuals", async () => {

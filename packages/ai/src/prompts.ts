@@ -29,7 +29,11 @@ export function scriptMessages(
           count +
           " segments, approximately " +
           budget.targetWords +
-          " spoken words in total. Required total range: " + budget.minWords + "–" + budget.maxWords + " words. Aim for the target, not the upper limit. Keep sentences concise and natural; avoid repeated ideas, filler and unnecessary introductions. Match the brief's language, audience, tone and topic.",
+          " spoken words in total. Required total range: " +
+          budget.minWords +
+          "–" +
+          budget.maxWords +
+          " words. Aim for the target, not the upper limit. Keep sentences concise and natural; avoid repeated ideas, filler and unnecessary introductions. Match the brief's language, audience, tone and topic.",
         "Brief data: " + JSON.stringify(brief),
         "JSON Schema: " + JSON.stringify(schema),
         repair
