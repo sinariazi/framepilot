@@ -38,7 +38,8 @@ export function scriptMessages(
         "Brief data: " + JSON.stringify(brief),
         "JSON Schema: " + JSON.stringify(schema),
         repair
-          ? "Previous result needs revision. Regenerate the entire script. " + repair
+          ? "Previous result needs revision. Regenerate the entire script. " +
+            repair
           : "",
       ]
         .filter(Boolean)
