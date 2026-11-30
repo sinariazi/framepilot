@@ -28,7 +28,12 @@ async function main() {
       modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
       voicesPath: resolve(modelDir, "voices-v1.0.bin"),
     });
-    const fingerprints = await providerFingerprints(root, config.ffmpegPath, process.env.WHISPER_PATH ?? "whisper-cli", new AbortController().signal);
+    const fingerprints = await providerFingerprints(
+      root,
+      config.ffmpegPath,
+      process.env.WHISPER_PATH ?? "whisper-cli",
+      new AbortController().signal,
+    );
     assert.match(fingerprints.speech, /^[a-f0-9]{64}$/);
     assert.match(fingerprints.caption, /^[a-f0-9]{64}$/);
     const text = VOICE_SAMPLE_TEXT;
