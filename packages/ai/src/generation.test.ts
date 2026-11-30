@@ -225,7 +225,7 @@ describe("creative generation", () => {
       script.segments[1]!.narration,
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
-      "Prompt version: 1.5.0",
+      "Prompt version: 1.6.0",
     );
   });
   it("repairs an invalid script once with semantic feedback", async () => {
@@ -356,6 +356,11 @@ describe("creative generation", () => {
     expect(result.data.scenes[1]).toMatchObject({
       props: { provenance: "illustrative", values: [1, 2] },
     });
+  });
+  it("preserves a supported action and narration in generated scenes", async () => {
+    const reading = { id: "example", type: "stick-figure", props: { character: "person", pose: "sitting", emotion: "neutral", animation: "idle", action: "reading" } };
+    const { provider } = setup(reply({ scenes: [plan.scenes[0], reading, plan.scenes[2]] }));
+    expect((await generateStoryboard(provider, brief, script)).data.scenes[1]).toMatchObject({ props: { action: "reading" }, narration: script.segments[1]!.narration });
   });
   it("rejects unsupported scene types after the repair limit", async () => {
     const invalid = {

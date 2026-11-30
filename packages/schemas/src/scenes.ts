@@ -19,7 +19,12 @@ const TypographyPropsSchema = z.strictObject({
   subheadline: z.string().max(200).optional(),
   animation: z.enum(["fade-up", "typewriter", "scale-in"]),
 });
+export const FIGURE_ACTIONS = ["reading", "watering", "computer-work"] as const;
+export const FigureActionSchema = z.enum(FIGURE_ACTIONS);
+export type FigureAction = z.infer<typeof FigureActionSchema>;
+
 const StickFigurePropsSchema = z.strictObject({
+  action: FigureActionSchema.optional(),
   character: z.enum(["person", "guide"]),
   pose: z.enum(["standing", "sitting", "thinking", "pointing", "walking"]),
   emotion: z.enum(["neutral", "happy", "sad", "confused", "determined"]),
@@ -86,6 +91,16 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
 ]);
 
 export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
+  if (scene.type === "stick-figure" && scene.props.action) {
+    const { action, pose, animation } = scene.props;
+    if (pose !== (action === "watering" ? "standing" : "sitting") ||
+        (animation !== "idle" && animation !== "appear"))
+      ctx.addIssue({
+        code: "custom",
+        path: ["props", "action"],
+        message: "Reading and computer work require sitting; watering requires standing. Actions support idle or appear animation.",
+      });
+  }
   if (scene.type === "diagram") {
     const { nodes, edges } = scene.props;
     if (hasDuplicateIds(nodes))

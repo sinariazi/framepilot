@@ -187,7 +187,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
 - Started: 2026-11-30.
 - Slice 1: shared registry-aware visual instructions for full drafts and selective scene proposals; advisory bounded repair for typography-only plans when a concrete process/quantitative example is present. Retains structurally valid first candidate if repair is invalid; no requirement to use charts or fabricate data. No schema or renderer changes. Verified at b10e9c2: 326 tests/41 files, format/lint/typecheck/build/API passed. Real model verification pending.
-- Slice 2: optional chart provenance, deterministic illustrative labeling of both AI generation paths, creator declaration in Studio, visible disclosures and reserved responsive chart space, six added regression cases. Legacy manifests preserve missing metadata and previous rendering. Workspace and real preview/render verification pending.
+- Slice 2: optional chart provenance, deterministic illustrative labeling of both AI generation paths, creator declaration in Studio, visible disclosures and reserved responsive chart space, six added regression cases. Legacy manifests preserve missing metadata and previous rendering. Verified at c7e6d9f: 332 tests/41 files, formatting/lint/typecheck/build/API passed. Real preview/render verification pending.
+- Slice 3: optional trusted character actions (reading, watering, computer-work), compatible pose/motion validation, renderer-owned props and animation, Studio selection, prompt 1.6.0 / scene-1.3.0, four regression cases and ten-still semantic visual smoke script. Workspace and visual acceptance pending.
 
 
 

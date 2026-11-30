@@ -17,6 +17,7 @@ import {
   visibleLine,
   walkPhase,
 } from "./geometry.ts";
+import { actionArms } from "./FigureActionProps.tsx";
 import { figureGeometry } from "./StickFigureScene.tsx";
 
 const fixtures = [typography, stick, diagram, line, bar];
@@ -130,6 +131,15 @@ describe("animation registry", () => {
     for (const duration of [1, 2, 60])
       for (let i = 0; i < 12; i++)
         expect(stagedProgress(duration - 1, duration, i, 12, 30)).toBe(1);
+  });
+  it("provides deterministic distinct trusted action poses and typing motion", () => {
+    const reading = actionArms("reading", 150, 0, 30);
+    const watering = actionArms("watering", 160, 0, 30);
+    const computer = actionArms("computer-work", 150, 0, 30);
+    expect(reading).not.toEqual(watering);
+    expect(computer).not.toEqual(reading);
+    expect(actionArms("computer-work", 150, 0, 30)).toEqual(computer);
+    expect(actionArms("computer-work", 150, 3, 30)).not.toEqual(computer);
   });
   it("supports all five poses and stable movement", () => {
     const poses: Extract<Scene, { type: "stick-figure" }>["props"]["pose"][] = [

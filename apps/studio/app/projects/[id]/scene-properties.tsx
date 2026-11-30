@@ -1,5 +1,5 @@
 "use client";
-import { LIMITS, type Scene } from "@framepilot/schemas";
+import { FIGURE_ACTIONS, LIMITS, type Scene } from "@framepilot/schemas";
 
 function TextField({
   label,
@@ -98,6 +98,18 @@ export function SceneProperties({
               onChange={(character) => update({ character })}
             />
             <Choice
+              label="Character action"
+              value={p.action ?? "none"}
+              options={["none", ...FIGURE_ACTIONS] as const}
+              onChange={(action) =>
+                update(action === "none" ? { action: undefined } : {
+                  action,
+                  pose: action === "watering" ? "standing" : "sitting",
+                  animation: "idle",
+                })
+              }
+            />
+            <Choice
               label="Pose"
               value={p.pose}
               options={[
@@ -107,7 +119,7 @@ export function SceneProperties({
                 "pointing",
                 "walking",
               ]}
-              onChange={(pose) => update({ pose })}
+              onChange={(pose) => update({ pose, action: undefined })}
             />
             <Choice
               label="Emotion"
@@ -118,7 +130,7 @@ export function SceneProperties({
             <Choice
               label="Animation"
               value={p.animation}
-              options={["idle", "walk", "gesture", "appear"]}
+              options={p.action ? ["idle", "appear"] : ["idle", "walk", "gesture", "appear"]}
               onChange={(animation) => update({ animation })}
             />
           </div>

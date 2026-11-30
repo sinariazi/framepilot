@@ -9,3 +9,7 @@ Chart provenance metadata, visible labels, editorial review, and real generation
 ## Slice 2: chart provenance
 
 Optional chart provenance is illustrative or creator-provided. Absence is legacy/unspecified and is not injected on parse. Full generation and selective proposals always label generated charts illustrative, even if the model claims creator provenance. New Studio charts start illustrative; creators may explicitly change the declaration, which is not factual verification. Explicit provenance is rendered beneath the axis labels with reserved space; legacy charts retain their previous rendering and receive an editor review notice. No migration or component-version bump: legacy manifest JSON and visual layout are unchanged. Real preview/render verification pending.
+
+## Slice 3: trusted character actions
+
+Optional action enum: reading, watering, computer-work. Reading/computer-work require sitting; watering requires standing; all support idle/appear only. Studio action selection sets compatible pose and motion; changing pose clears action. Fixed renderer-owned SVG book, laptop/desk and watering can/plant with deterministic drops and typing motion. No arbitrary markup, paths or model-generated code. Existing action-free figures remain unchanged. Run `pnpm --filter @framepilot/video render:semantic` for ten landscape/portrait stills of the three actions and two chart disclosures. Automated and visual acceptance pending.

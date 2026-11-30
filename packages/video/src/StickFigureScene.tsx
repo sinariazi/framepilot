@@ -5,6 +5,7 @@ import type { SceneViewProps } from "./contracts.ts";
 import { walkPhase } from "./geometry.ts";
 import { figureViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
+import { FigureActionProps, actionArms } from "./FigureActionProps.tsx";
 
 type Figure = Extract<Scene, { type: "stick-figure" }>;
 
@@ -55,11 +56,12 @@ export function StickFigureVisual({
   durationInFrames,
   frame,
 }: SceneViewProps<Figure> & { frame: number }) {
-  const { character, pose, emotion, animation, label } = scene.props;
+  const { character, pose, emotion, animation, label, action } = scene.props;
   const tokens = themeTokens(theme);
   const viewport = figureViewport(format);
   const labelWidth = viewport.width - 32;
   const g = figureGeometry(pose, animation, frame, format.fps);
+  const arms = action ? actionArms(action, g.shoulderY, frame, format.fps) : g;
   const enter = entranceProgress(frame, format.fps, durationInFrames);
   const travel =
     animation === "walk" && pose !== "sitting"
@@ -83,7 +85,7 @@ export function StickFigureVisual({
           maxWidth: "100%",
           maxHeight: "100%",
         }}
-        aria-label={label || character}
+        aria-label={action ? [action, label || character].join(": ") : label || character}
         role="img"
       >
         <path
@@ -113,8 +115,8 @@ export function StickFigureVisual({
             transform={`translate(0,${109 - g.headY})`}
           >
             <path d={`M250 ${g.headY + 35} V${g.hipY}`} />
-            <path d={g.leftArm} />
-            <path d={g.rightArm} />
+            <path d={arms.leftArm} />
+            <path d={arms.rightArm} />
             <path d={g.legs} />
             {character === "guide" ? (
               <path
@@ -124,6 +126,11 @@ export function StickFigureVisual({
               />
             ) : null}
           </g>
+          {action && (
+            <g transform={`translate(0,${109 - g.headY})`}>
+              <FigureActionProps action={action} frame={frame} fps={format.fps} tokens={tokens} />
+            </g>
+          )}
           <circle
             cx={250}
             cy={109}
