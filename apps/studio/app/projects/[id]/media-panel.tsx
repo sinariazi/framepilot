@@ -61,7 +61,10 @@ function PreparedMedia({
 }) {
   const audioRefs = useRef(new Map<string, HTMLAudioElement>());
   const [audioError, setAudioError] = useState<string[]>([]);
-  const focusedId = resolveSceneId(manifest.scenes.map((entry) => entry.scene), selectedSceneId);
+  const focusedId = resolveSceneId(
+    manifest.scenes.map((entry) => entry.scene),
+    selectedSceneId,
+  );
   useEffect(() => {
     const audio = focusedId ? audioRefs.current.get(focusedId) : undefined;
     return () => audio?.pause();
@@ -87,103 +90,118 @@ function PreparedMedia({
       </p>
       <label className="field">
         Inspect prepared scene
-        <select value={focusedId ?? ""} disabled={captionEditing} onChange={(event) => onSelectScene(event.target.value)}>
+        <select
+          value={focusedId ?? ""}
+          disabled={captionEditing}
+          onChange={(event) => onSelectScene(event.target.value)}
+        >
           {manifest.scenes.map((entry, index) => (
-            <option key={entry.scene.id} value={entry.scene.id}>Scene {index + 1} · {entry.scene.type.replaceAll("-", " ")}</option>
+            <option key={entry.scene.id} value={entry.scene.id}>
+              Scene {index + 1} · {entry.scene.type.replaceAll("-", " ")}
+            </option>
           ))}
         </select>
       </label>
-      {captionEditing && <p className="notice" role="status">Save or discard subtitles before changing scenes or stages.</p>}
+      {captionEditing && (
+        <p className="notice" role="status">
+          Save or discard subtitles before changing scenes or stages.
+        </p>
+      )}
       <ol className="scene-list">
-        {manifest.scenes.map((entry, i) => entry.scene.id === focusedId ? (
-          <li className="scene-card" key={entry.scene.id}>
-            <div className="scene-heading">
-              <span className="scene-number">{i + 1}</span>
-              <div>
-                <h3>{entry.scene.id}</h3>
-                <p className="muted small">
-                  Narration {seconds(entry.audioDurationMs ?? 0)} ·{" "}
-                  {entry.captions.length} cues
-                </p>
+        {manifest.scenes.map((entry, i) =>
+          entry.scene.id === focusedId ? (
+            <li className="scene-card" key={entry.scene.id}>
+              <div className="scene-heading">
+                <span className="scene-number">{i + 1}</span>
+                <div>
+                  <h3>{entry.scene.id}</h3>
+                  <p className="muted small">
+                    Narration {seconds(entry.audioDurationMs ?? 0)} ·{" "}
+                    {entry.captions.length} cues
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="scene-narration">
-              <p className="eyebrow">Approved narration script · locked</p>
-              <p className="wrap-text">{entry.scene.narration}</p>
-              <p className="muted small">
-                This is what the voice reads.{" "}
-                <button
-                  type="button"
-                  className="workspace-text-link"
-                  onClick={onOpenScript}
-                >
-                  Change spoken words in a new revision
-                </button>
-                .
-              </p>
-              <p className="eyebrow">Generated voice audio</p>
-              {entry.audioAssetId && (
-                <audio
-                  className="scene-audio"
-                  controls
-                  preload="none"
-                  aria-label={"Narration for scene " + (i + 1)}
-                  ref={(element) => {
-                    if (element) audioRefs.current.set(entry.scene.id, element);
-                    else audioRefs.current.delete(entry.scene.id);
-                  }}
-                  src={assetContentUrl(entry.audioAssetId)}
-                  onPlay={() => {
-                    for (const [id, element] of audioRefs.current)
-                      if (id !== entry.scene.id) element.pause();
-                  }}
-                  onError={() =>
-                    setAudioError((old) =>
-                      old.includes(entry.scene.id)
-                        ? old
-                        : [...old, entry.scene.id],
-                    )
-                  }
-                />
-              )}
-              {audioError.includes(entry.scene.id) && (
-                <p role="alert" className="notice error">
-                  Audio unavailable. Check local asset integrity and reload the
-                  project.
+              <div className="scene-narration">
+                <p className="eyebrow">Approved narration script · locked</p>
+                <p className="wrap-text">{entry.scene.narration}</p>
+                <p className="muted small">
+                  This is what the voice reads.{" "}
+                  <button
+                    type="button"
+                    className="workspace-text-link"
+                    onClick={onOpenScript}
+                  >
+                    Change spoken words in a new revision
+                  </button>
+                  .
                 </p>
-              )}
-              <details className="media-captions">
-                <summary>Review {entry.captions.length} subtitle cues</summary>
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Start</th>
-                      <th scope="col">End</th>
-                      <th scope="col">Caption</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {entry.captions.map((cue) => (
-                      <tr key={cue.id}>
-                        <td>{seconds(cue.startMs)}</td>
-                        <td>{seconds(cue.endMs)}</td>
-                        <td>{cue.text}</td>
+                <p className="eyebrow">Generated voice audio</p>
+                {entry.audioAssetId && (
+                  <audio
+                    className="scene-audio"
+                    controls
+                    preload="none"
+                    aria-label={"Narration for scene " + (i + 1)}
+                    ref={(element) => {
+                      if (element)
+                        audioRefs.current.set(entry.scene.id, element);
+                      else audioRefs.current.delete(entry.scene.id);
+                    }}
+                    src={assetContentUrl(entry.audioAssetId)}
+                    onPlay={() => {
+                      for (const [id, element] of audioRefs.current)
+                        if (id !== entry.scene.id) element.pause();
+                    }}
+                    onError={() =>
+                      setAudioError((old) =>
+                        old.includes(entry.scene.id)
+                          ? old
+                          : [...old, entry.scene.id],
+                      )
+                    }
+                  />
+                )}
+                {audioError.includes(entry.scene.id) && (
+                  <p role="alert" className="notice error">
+                    Audio unavailable. Check local asset integrity and reload
+                    the project.
+                  </p>
+                )}
+                <details className="media-captions">
+                  <summary>
+                    Review {entry.captions.length} subtitle cues
+                  </summary>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Start</th>
+                        <th scope="col">End</th>
+                        <th scope="col">Caption</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-              {editable && (
-                <CaptionEditor
-                  manifest={manifest}
-                  entry={entry}
-                  onSaved={onSaved}
-                  onEditingChange={onCaptionEditingChange}
-                />
-              )}
-            </div>
-          </li>
-        ) : null)}
+                    </thead>
+                    <tbody>
+                      {entry.captions.map((cue) => (
+                        <tr key={cue.id}>
+                          <td>{seconds(cue.startMs)}</td>
+                          <td>{seconds(cue.endMs)}</td>
+                          <td>{cue.text}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </details>
+                {editable && (
+                  <CaptionEditor
+                    manifest={manifest}
+                    entry={entry}
+                    onSaved={onSaved}
+                    onEditingChange={onCaptionEditingChange}
+                  />
+                )}
+              </div>
+            </li>
+          ) : null,
+        )}
       </ol>
     </div>
   );
@@ -213,8 +231,13 @@ export function MediaPanel({
   const [regenerationLocked, setRegenerationLocked] = useState(true);
   useEffect(() => {
     const root = mediaRoot.current;
-    root?.querySelectorAll<HTMLMediaElement>("audio, video").forEach((element) => element.pause());
-    return () => root?.querySelectorAll<HTMLMediaElement>("audio, video").forEach((element) => element.pause());
+    root
+      ?.querySelectorAll<HTMLMediaElement>("audio, video")
+      .forEach((element) => element.pause());
+    return () =>
+      root
+        ?.querySelectorAll<HTMLMediaElement>("audio, video")
+        .forEach((element) => element.pause());
   }, [stage]);
   const active = mediaActive(state);
   const [selection, setSelection] = useState<NarrationSettings | null>(null);
@@ -341,18 +364,26 @@ export function MediaPanel({
       ? durationReview(state.revision.brief.targetDurationSec, shown)
       : null;
   return (
-    <div ref={mediaRoot} className="workspace-stage-content" hidden={stage === "script"} onPlayCapture={(event) => {
-      const element = event.target;
-      if (!(element instanceof HTMLMediaElement)) return;
-      if (element.closest("[hidden]")) {
-        element.pause();
-        return;
-      }
-      // Remotion owns its own synchronized audio tracks.
-      if (stage === "media") mediaRoot.current?.querySelectorAll<HTMLMediaElement>("audio, video").forEach((other) => {
-        if (other !== element) other.pause();
-      });
-    }}>
+    <div
+      ref={mediaRoot}
+      className="workspace-stage-content"
+      hidden={stage === "script"}
+      onPlayCapture={(event) => {
+        const element = event.target;
+        if (!(element instanceof HTMLMediaElement)) return;
+        if (element.closest("[hidden]")) {
+          element.pause();
+          return;
+        }
+        // Remotion owns its own synchronized audio tracks.
+        if (stage === "media")
+          mediaRoot.current
+            ?.querySelectorAll<HTMLMediaElement>("audio, video")
+            .forEach((other) => {
+              if (other !== element) other.pause();
+            });
+      }}
+    >
       <section
         className="panel"
         aria-labelledby="media-heading"
@@ -660,7 +691,12 @@ export function MediaPanel({
         )}
       <div className="panel" hidden={stage !== "preview"}>
         {shown && !manifestError && stage === "preview" && (
-          <VideoPreview key={"preview-" + shown.id} manifest={shown} selectedSceneId={selectedSceneId} onSelectScene={onSelectScene} />
+          <VideoPreview
+            key={"preview-" + shown.id}
+            manifest={shown}
+            selectedSceneId={selectedSceneId}
+            onSelectScene={onSelectScene}
+          />
         )}
       </div>
       <div className="panel" hidden={stage !== "export"}>

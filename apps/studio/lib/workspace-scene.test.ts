@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { resolveSceneId, sceneIdForRevision, sceneStartFrame } from "./workspace-scene";
+import {
+  resolveSceneId,
+  sceneIdForRevision,
+  sceneStartFrame,
+} from "./workspace-scene";
 
 describe("revision-scoped workspace scene selection", () => {
   const a = { id: "a" };
@@ -26,7 +30,10 @@ describe("revision-scoped workspace scene selection", () => {
     expect(sceneIdForRevision(selected, undefined)).toBeUndefined();
   });
   it("uses the actual measured scene start frame in preview", () => {
-    const scenes = [{ scene: a, startFrame: 0 }, { scene: b, startFrame: 137 }];
+    const scenes = [
+      { scene: a, startFrame: 0 },
+      { scene: b, startFrame: 137 },
+    ];
     expect(sceneStartFrame(scenes, "b")).toBe(137);
     expect(sceneStartFrame(scenes, "removed")).toBe(0);
     expect(sceneStartFrame([], "b")).toBe(0);

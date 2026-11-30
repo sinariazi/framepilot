@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { resolveSceneId, sceneIdForRevision, type WorkspaceSceneSelection } from "../../../lib/workspace-scene";
+import {
+  resolveSceneId,
+  sceneIdForRevision,
+  type WorkspaceSceneSelection,
+} from "../../../lib/workspace-scene";
 import type {
   ProjectDetailResponse,
   RevisionDetailResponse,
@@ -34,7 +38,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [refresh, setRefresh] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
   const [captionEditing, setCaptionEditing] = useState(false);
-  const [sceneChoice, setSceneChoice] = useState<WorkspaceSceneSelection | null>(null);
+  const [sceneChoice, setSceneChoice] =
+    useState<WorkspaceSceneSelection | null>(null);
   const [stageChoice, setStageChoice] = useState<{
     revisionId: string | undefined;
     stage: WorkspaceStage;
@@ -93,13 +98,25 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
   const scopedSceneId = sceneIdForRevision(sceneChoice, revisionId);
-  const approvedScenes = selected?.revision.status === "approved" ? selected.revision.storyboard?.scenes ?? [] : [];
+  const approvedScenes =
+    selected?.revision.status === "approved"
+      ? (selected.revision.storyboard?.scenes ?? [])
+      : [];
   const approvedSceneId = resolveSceneId(approvedScenes, scopedSceneId);
-  const approvedScene = approvedScenes.find((scene) => scene.id === approvedSceneId);
-  const selectScene = useCallback((sceneId: string | undefined) => {
-    if (!revisionId || captionEditing) return;
-    setSceneChoice((previous) => previous?.revisionId === revisionId && previous.sceneId === sceneId ? previous : { revisionId, sceneId });
-  }, [revisionId, captionEditing]);
+  const approvedScene = approvedScenes.find(
+    (scene) => scene.id === approvedSceneId,
+  );
+  const selectScene = useCallback(
+    (sceneId: string | undefined) => {
+      if (!revisionId || captionEditing) return;
+      setSceneChoice((previous) =>
+        previous?.revisionId === revisionId && previous.sceneId === sceneId
+          ? previous
+          : { revisionId, sceneId },
+      );
+    },
+    [revisionId, captionEditing],
+  );
   function canLeaveCaptionEditor() {
     if (!captionEditing) return true;
     window.alert("Save or discard subtitle edits in Media before continuing.");
@@ -128,7 +145,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     setRefresh((n) => n + 1);
   }
   function choose(id: string) {
-    if (forkLock.current || id === revisionId || !canLeaveCaptionEditor()) return;
+    if (forkLock.current || id === revisionId || !canLeaveCaptionEditor())
+      return;
     setForkMessage("");
     if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
       return;
@@ -461,9 +479,14 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               <div className="scene-narration">
                 <label className="field">
                   Approved scene
-                  <select value={approvedSceneId} onChange={(event) => selectScene(event.target.value)}>
+                  <select
+                    value={approvedSceneId}
+                    onChange={(event) => selectScene(event.target.value)}
+                  >
                     {approvedScenes.map((scene, index) => (
-                      <option key={scene.id} value={scene.id}>Scene {index + 1} · {scene.type.replaceAll("-", " ")}</option>
+                      <option key={scene.id} value={scene.id}>
+                        Scene {index + 1} · {scene.type.replaceAll("-", " ")}
+                      </option>
                     ))}
                   </select>
                 </label>

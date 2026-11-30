@@ -44,7 +44,10 @@ export function CaptionEditor({
       event.returnValue = "";
     };
     const guardLink = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
       if (link) {
         event.preventDefault();
         event.stopPropagation();

@@ -28,7 +28,11 @@ export function MediaRegeneration({
   captionEditing: boolean;
   onLockedChange: (locked: boolean) => void;
 }) {
-  const sceneId = resolveSceneId(manifest.scenes.map((entry) => entry.scene), selectedSceneId) ?? "";
+  const sceneId =
+    resolveSceneId(
+      manifest.scenes.map((entry) => entry.scene),
+      selectedSceneId,
+    ) ?? "";
   const [result, setResult] = useState<MediaRegenerationResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -112,10 +116,9 @@ export function MediaRegeneration({
     <div className="generation-status">
       <h3>Recreate generated media</h3>
       <p className="notice">
-        Need to change spoken words?{" "}
-        Edit the script in a new revision from the Script stage.
-        Neither regeneration action uses manually edited subtitles as speech
-        input.
+        Need to change spoken words? Edit the script in a new revision from the
+        Script stage. Neither regeneration action uses manually edited subtitles
+        as speech input.
       </p>
       <p className="muted small">
         Re-align subtitles: keep the existing audio and replace subtitles.
@@ -167,7 +170,12 @@ export function MediaRegeneration({
           <button
             type="button"
             className="button secondary"
-            disabled={captionEditing || busy || loading || !!result?.job.cancelRequestedAt}
+            disabled={
+              captionEditing ||
+              busy ||
+              loading ||
+              !!result?.job.cancelRequestedAt
+            }
             onClick={() => void act("cancel")}
           >
             Cancel regeneration

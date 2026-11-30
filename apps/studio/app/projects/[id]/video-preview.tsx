@@ -23,7 +23,9 @@ type PreviewProps = {
 
 function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
   const player = useRef<PlayerRef>(null);
-  const [initialFrame, setInitialFrame] = useState(() => sceneStartFrame(manifest.scenes, selectedSceneId));
+  const [initialFrame, setInitialFrame] = useState(() =>
+    sceneStartFrame(manifest.scenes, selectedSceneId),
+  );
   const [frame, setFrame] = useState(initialFrame);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
@@ -182,7 +184,11 @@ function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
   );
 }
 
-export function VideoPreview({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
+export function VideoPreview({
+  manifest,
+  selectedSceneId,
+  onSelectScene,
+}: PreviewProps) {
   const [open, setOpen] = useState(false);
   const valid = useMemo(() => {
     try {
@@ -220,7 +226,13 @@ export function VideoPreview({ manifest, selectedSceneId, onSelectScene }: Previ
           status before continuing.
         </p>
       )}
-      {open && valid && <Playback manifest={manifest} selectedSceneId={selectedSceneId} onSelectScene={onSelectScene} />}
+      {open && valid && (
+        <Playback
+          manifest={manifest}
+          selectedSceneId={selectedSceneId}
+          onSelectScene={onSelectScene}
+        />
+      )}
     </section>
   );
 }

@@ -25,7 +25,9 @@ export function sceneStartFrame(
   scenes: readonly { scene: { id: string }; startFrame: number }[],
   requested: string | undefined,
 ): number {
-  return scenes.find((entry) => entry.scene.id === requested)?.startFrame
-    ?? scenes[0]?.startFrame
-    ?? 0;
+  return (
+    scenes.find((entry) => entry.scene.id === requested)?.startFrame ??
+    scenes[0]?.startFrame ??
+    0
+  );
 }

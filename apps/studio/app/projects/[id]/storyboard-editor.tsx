@@ -236,7 +236,9 @@ export function StoryboardEditor({
       setReviewConfirmed(false);
       setBaseline(saved.revision.storyboard);
       setVersion(saved.editVersion);
-      setSelectedId(resolveSceneId(saved.revision.storyboard.scenes, selectedId));
+      setSelectedId(
+        resolveSceneId(saved.revision.storyboard.scenes, selectedId),
+      );
       setUncertain(false);
       onUpdate(saved);
       setMessage("Saved storyboard reloaded.");
