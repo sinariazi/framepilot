@@ -7,21 +7,36 @@ export const NarrationCorrectionRequestSchema = z.strictObject({
   sourceManifestId: IdSchema,
   targetWords: z.number().int().positive().max(LIMITS.maxNarrationChars),
 });
-export type NarrationCorrectionRequest = z.infer<typeof NarrationCorrectionRequestSchema>;
+export type NarrationCorrectionRequest = z.infer<
+  typeof NarrationCorrectionRequestSchema
+>;
 
 export function correctionWordCount(narration: string) {
-  return [...new Intl.Segmenter("en", { granularity: "word" }).segment(narration)].filter(part => part.isWordLike).length;
+  return [
+    ...new Intl.Segmenter("en", { granularity: "word" }).segment(narration),
+  ].filter((part) => part.isWordLike).length;
 }
-export function validCorrectionTarget(currentWords: number, targetWords: number) {
+export function validCorrectionTarget(
+  currentWords: number,
+  targetWords: number,
+) {
   const bounds = narrationCorrectionBounds(currentWords);
-  return currentWords > 0 && Number.isSafeInteger(targetWords) &&
-    targetWords !== currentWords && targetWords >= bounds.minWords && targetWords <= bounds.maxWords;
+  return (
+    currentWords > 0 &&
+    Number.isSafeInteger(targetWords) &&
+    targetWords !== currentWords &&
+    targetWords >= bounds.minWords &&
+    targetWords <= bounds.maxWords
+  );
 }
 export function compatibleCorrectionRequest(
   a: NarrationCorrectionRequest | undefined,
   b: NarrationCorrectionRequest | undefined,
 ) {
-  return a?.sourceManifestId === b?.sourceManifestId && a?.targetWords === b?.targetWords;
+  return (
+    a?.sourceManifestId === b?.sourceManifestId &&
+    a?.targetWords === b?.targetWords
+  );
 }
 export const SceneProposalRequestSchema = z.strictObject({
   expectedVersion: z.number().int().min(1).max(2147483647),
@@ -47,8 +62,10 @@ function compatible(value: z.infer<typeof resultWire>) {
       !validCorrectionTarget(current, target) ||
       !validCorrectionTarget(current, proposed) ||
       Math.sign(proposed - current) !== Math.sign(target - current) ||
-      JSON.stringify({ ...value.original, narration: "" }) !== JSON.stringify({ ...value.proposed, narration: "" })
-    ) return false;
+      JSON.stringify({ ...value.original, narration: "" }) !==
+        JSON.stringify({ ...value.proposed, narration: "" })
+    )
+      return false;
   }
   return (
     value.original.id === value.proposed.id &&

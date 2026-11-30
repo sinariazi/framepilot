@@ -288,11 +288,15 @@ export function productionHandlers(service: WorkflowService): Handlers {
           ? await (async () => {
               if (!source.measuredAudioMs)
                 throw new WorkflowError("Narration correction source changed.");
-              const result = await proposeNarrationRewrite(provider, {
-                ...context,
-                measuredAudioMs: source.measuredAudioMs,
-                targetWords: correction.targetWords,
-              }, options);
+              const result = await proposeNarrationRewrite(
+                provider,
+                {
+                  ...context,
+                  measuredAudioMs: source.measuredAudioMs,
+                  targetWords: correction.targetWords,
+                },
+                options,
+              );
               // Persist only the stable review contract, not extra AI fields.
               return {
                 original: result.original,
@@ -303,7 +307,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
                 correction,
               };
             })()
-          : await proposeScene(provider, { ...context, instructions: input.instructions }, options);
+          : await proposeScene(
+              provider,
+              { ...context, instructions: input.instructions },
+              options,
+            );
         await progress(90);
         return service.sceneProposalCompletion(job, proposal);
       } catch (error) {

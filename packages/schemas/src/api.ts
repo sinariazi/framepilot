@@ -130,7 +130,10 @@ export const SceneProposalJobSchema = z
           value.proposal.sceneId === value.request.sceneId &&
           value.proposal.expectedVersion === value.request.expectedVersion &&
           value.proposal.instructions === value.request.instructions &&
-          compatibleCorrectionRequest(value.proposal.correction, value.request.correction))),
+          compatibleCorrectionRequest(
+            value.proposal.correction,
+            value.request.correction,
+          ))),
     { message: "Inconsistent scene proposal job." },
   );
 export const SceneProposalListResponseSchema = z.strictObject({

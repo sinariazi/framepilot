@@ -137,23 +137,40 @@ async function proposalSource(
     const sourceId = lineage.rows[0]?.source_revision_id;
     if (!sourceId || sourceId === revisionId)
       throw new WorkflowError("Narration correction source changed.");
-    const source = (await client.query<Run>(
-      "SELECT * FROM workflow_runs WHERE revision_id=$1 AND project_id=$2 FOR SHARE",
-      [sourceId, projectId],
-    )).rows[0];
-    if (!source || source.manifest_id !== request.correction.sourceManifestId || !source.media_job_id)
+    const source = (
+      await client.query<Run>(
+        "SELECT * FROM workflow_runs WHERE revision_id=$1 AND project_id=$2 FOR SHARE",
+        [sourceId, projectId],
+      )
+    ).rows[0];
+    if (
+      !source ||
+      source.manifest_id !== request.correction.sourceManifestId ||
+      !source.media_job_id
+    )
       throw new WorkflowError("Narration correction source changed.");
     const repo = repositories(client);
     const media = await repo.jobs.get(source.media_job_id);
     const approved = await repo.revisions.get(sourceId);
-    const saved = (await client.query<{ manifest: unknown; sha256: string }>(
-      "SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1 AND project_id=$2 AND revision_id=$3",
-      [request.correction.sourceManifestId, projectId, sourceId],
-    )).rows[0];
-    if (!saved || !approved || approved.status !== "approved" || media?.status !== "completed" || media.input.kind !== "prepare-media")
+    const saved = (
+      await client.query<{ manifest: unknown; sha256: string }>(
+        "SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1 AND project_id=$2 AND revision_id=$3",
+        [request.correction.sourceManifestId, projectId, sourceId],
+      )
+    ).rows[0];
+    if (
+      !saved ||
+      !approved ||
+      approved.status !== "approved" ||
+      media?.status !== "completed" ||
+      media.input.kind !== "prepare-media"
+    )
       throw new WorkflowError("Narration correction source changed.");
     correctionManifest = VideoManifestSchema.parse(saved.manifest);
-    if (manifestHash(correctionManifest) !== saved.sha256 || correctionManifest.id !== request.correction.sourceManifestId)
+    if (
+      manifestHash(correctionManifest) !== saved.sha256 ||
+      correctionManifest.id !== request.correction.sourceManifestId
+    )
       throw new WorkflowError("Narration correction source changed.");
     matchApprovedManifest(correctionManifest, approved);
   }
@@ -184,13 +201,27 @@ async function proposalSource(
     throw new WorkflowError("Selected scene is not in the saved storyboard.");
   let measuredAudioMs: number | undefined;
   if (request.correction) {
-    const entry = correctionManifest?.scenes.find(scene => scene.scene.id === request.sceneId);
-    if (!entry?.audioDurationMs || !entry.audioAssetId || !isDeepStrictEqual(entry.scene, original) ||
-        !validCorrectionTarget(correctionWordCount(original.narration), request.correction.targetWords))
+    const entry = correctionManifest?.scenes.find(
+      (scene) => scene.scene.id === request.sceneId,
+    );
+    if (
+      !entry?.audioDurationMs ||
+      !entry.audioAssetId ||
+      !isDeepStrictEqual(entry.scene, original) ||
+      !validCorrectionTarget(
+        correctionWordCount(original.narration),
+        request.correction.targetWords,
+      )
+    )
       throw new WorkflowError("Narration correction source changed.");
     measuredAudioMs = entry.audioDurationMs;
   }
-  return { revision, storyboard: revision.storyboard, original, measuredAudioMs };
+  return {
+    revision,
+    storyboard: revision.storyboard,
+    original,
+    measuredAudioMs,
+  };
 }
 function replacement(
   board: Storyboard,
