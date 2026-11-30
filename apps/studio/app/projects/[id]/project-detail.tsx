@@ -15,7 +15,12 @@ import { GenerationPanel } from "./generation-panel";
 import { StoryboardEditor } from "./storyboard-editor";
 import { MediaPanel } from "./media-panel";
 import { RenderHistory } from "./render-history";
-import { initialWorkspaceStage, stageSummary, workspaceStages, type WorkspaceStage } from "../../../lib/workspace-stage";
+import {
+  initialWorkspaceStage,
+  stageSummary,
+  workspaceStages,
+  type WorkspaceStage,
+} from "../../../lib/workspace-stage";
 type Summary = ProjectDetailResponse["revisions"][number];
 export function ProjectDetail({ projectId }: { projectId: string }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
@@ -27,7 +32,10 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [revisionError, setRevisionError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
-  const [stageChoice, setStageChoice] = useState<{ revisionId: string | undefined; stage: WorkspaceStage } | null>(null);
+  const [stageChoice, setStageChoice] = useState<{
+    revisionId: string | undefined;
+    stage: WorkspaceStage;
+  } | null>(null);
   const [forkBusy, setForkBusy] = useState(false);
   const [forkUncertain, setForkUncertain] = useState(false);
   const [forkMessage, setForkMessage] = useState("");
@@ -81,7 +89,12 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     return () => controller.abort();
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
-  const stage = stageChoice && stageChoice.revisionId === revisionId ? stageChoice.stage : selected ? initialWorkspaceStage(selected) : "script";
+  const stage =
+    stageChoice && stageChoice.revisionId === revisionId
+      ? stageChoice.stage
+      : selected
+        ? initialWorkspaceStage(selected)
+        : "script";
   function navigate(next: WorkspaceStage) {
     setStageChoice({ revisionId, stage: next });
   }
@@ -226,8 +239,16 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         <div>
           <p className="eyebrow">Project workspace</p>
           <h1>{data?.project.title ?? "Project details"}</h1>
-          <p className="muted">{brief?.topic ?? "Stored project and revision state."}</p>
-          {selected && <p className="small muted">Revision {selected.revision.revisionNumber} · {selected.revision.status} · {brief?.targetDurationSec}s target{editorDirty ? " · Unsaved edits or operation pending" : ""}</p>}
+          <p className="muted">
+            {brief?.topic ?? "Stored project and revision state."}
+          </p>
+          {selected && (
+            <p className="small muted">
+              Revision {selected.revision.revisionNumber} ·{" "}
+              {selected.revision.status} · {brief?.targetDurationSec}s target
+              {editorDirty ? " · Unsaved edits or operation pending" : ""}
+            </p>
+          )}
         </div>
         <button
           className="button secondary"
@@ -250,122 +271,124 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       {data && (
         <details className="workspace-context" open={!selected || undefined}>
           <summary>Creative brief and revisions</summary>
-        <div className="detail-layout">
-          <section className="panel">
-            <h2>Creative brief</h2>
-            {revisionError && (
-              <div className="notice error" role="alert">
-                {revisionError} Older records may not have a workflow revision.
-              </div>
-            )}
-            {(revisionLoading ||
-              (!selected && !revisionError && revisionId)) && (
-              <p role="status">Loading revision…</p>
-            )}
-            {!revisionId && <p className="muted">No revision available.</p>}
-            {brief && selected && (
-              <>
-                <span className="chip">
-                  {selected.revision.status === "approved"
-                    ? "Approved"
-                    : "Draft"}{" "}
-                  · Revision {selected.revision.revisionNumber}
-                </span>
-                <h3 className="brief-topic">{brief.topic}</h3>
-                <dl className="detail-list">
-                  <div>
-                    <dt>Audience</dt>
-                    <dd>{brief.audience}</dd>
-                  </div>
-                  <div>
-                    <dt>Tone</dt>
-                    <dd>{brief.tone}</dd>
-                  </div>
-                  <div>
-                    <dt>Target duration</dt>
-                    <dd>{brief.targetDurationSec} seconds</dd>
-                  </div>
-                  <div>
-                    <dt>Format</dt>
-                    <dd>
-                      {brief.format.width} × {brief.format.height} ·{" "}
-                      {brief.format.fps} fps
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Theme</dt>
-                    <dd>{selected.theme.name}</dd>
-                  </div>
-                  <div>
-                    <dt>Language</dt>
-                    <dd>{brief.language}</dd>
-                  </div>
-                  <div>
-                    <dt>Storyboard</dt>
-                    <dd>
-                      {selected.revision.storyboard
-                        ? selected.revision.storyboard.scenes.length + " scenes"
-                        : "Not generated"}
-                    </dd>
-                  </div>
-                </dl>
-                {brief.instructions && (
-                  <>
-                    <h3>Instructions</h3>
-                    <p className="wrap-text">{brief.instructions}</p>
-                  </>
-                )}
-              </>
-            )}
-          </section>
-          <section className="panel">
-            <h2>Revisions</h2>
-            <p className="muted">
-              Select a revision to inspect its saved brief.
-            </p>
-            {!summaries.length && <p>No revisions loaded.</p>}
-            <ul className="revision-list">
-              {summaries.map((r) => (
-                <li key={r.id}>
-                  <button
-                    type="button"
-                    className={
-                      r.id === revisionId
-                        ? "revision-button selected"
-                        : "revision-button"
-                    }
-                    disabled={forkBusy}
-                    onClick={() => choose(r.id)}
-                    aria-pressed={r.id === revisionId}
-                  >
-                    <strong>Revision {r.revisionNumber}</strong>
-                    <span>{r.status}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {data.nextCursor && (
-              <button
-                type="button"
-                className="button secondary"
-                disabled={loading || forkBusy}
-                onClick={() => void more()}
-              >
-                {loading ? "Loading…" : "Load more revisions"}
-              </button>
-            )}
-            <dl className="detail-list small">
-              <div>
-                <dt>Created</dt>
-                <dd>{new Date(data.project.createdAt).toLocaleString()}</dd>
-              </div>
-              <div>
-                <dt>Updated</dt>
-                <dd>{new Date(data.project.updatedAt).toLocaleString()}</dd>
-              </div>
-            </dl>
-          </section>
-        </div>
+          <div className="detail-layout">
+            <section className="panel">
+              <h2>Creative brief</h2>
+              {revisionError && (
+                <div className="notice error" role="alert">
+                  {revisionError} Older records may not have a workflow
+                  revision.
+                </div>
+              )}
+              {(revisionLoading ||
+                (!selected && !revisionError && revisionId)) && (
+                <p role="status">Loading revision…</p>
+              )}
+              {!revisionId && <p className="muted">No revision available.</p>}
+              {brief && selected && (
+                <>
+                  <span className="chip">
+                    {selected.revision.status === "approved"
+                      ? "Approved"
+                      : "Draft"}{" "}
+                    · Revision {selected.revision.revisionNumber}
+                  </span>
+                  <h3 className="brief-topic">{brief.topic}</h3>
+                  <dl className="detail-list">
+                    <div>
+                      <dt>Audience</dt>
+                      <dd>{brief.audience}</dd>
+                    </div>
+                    <div>
+                      <dt>Tone</dt>
+                      <dd>{brief.tone}</dd>
+                    </div>
+                    <div>
+                      <dt>Target duration</dt>
+                      <dd>{brief.targetDurationSec} seconds</dd>
+                    </div>
+                    <div>
+                      <dt>Format</dt>
+                      <dd>
+                        {brief.format.width} × {brief.format.height} ·{" "}
+                        {brief.format.fps} fps
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Theme</dt>
+                      <dd>{selected.theme.name}</dd>
+                    </div>
+                    <div>
+                      <dt>Language</dt>
+                      <dd>{brief.language}</dd>
+                    </div>
+                    <div>
+                      <dt>Storyboard</dt>
+                      <dd>
+                        {selected.revision.storyboard
+                          ? selected.revision.storyboard.scenes.length +
+                            " scenes"
+                          : "Not generated"}
+                      </dd>
+                    </div>
+                  </dl>
+                  {brief.instructions && (
+                    <>
+                      <h3>Instructions</h3>
+                      <p className="wrap-text">{brief.instructions}</p>
+                    </>
+                  )}
+                </>
+              )}
+            </section>
+            <section className="panel">
+              <h2>Revisions</h2>
+              <p className="muted">
+                Select a revision to inspect its saved brief.
+              </p>
+              {!summaries.length && <p>No revisions loaded.</p>}
+              <ul className="revision-list">
+                {summaries.map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      className={
+                        r.id === revisionId
+                          ? "revision-button selected"
+                          : "revision-button"
+                      }
+                      disabled={forkBusy}
+                      onClick={() => choose(r.id)}
+                      aria-pressed={r.id === revisionId}
+                    >
+                      <strong>Revision {r.revisionNumber}</strong>
+                      <span>{r.status}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {data.nextCursor && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={loading || forkBusy}
+                  onClick={() => void more()}
+                >
+                  {loading ? "Loading…" : "Load more revisions"}
+                </button>
+              )}
+              <dl className="detail-list small">
+                <div>
+                  <dt>Created</dt>
+                  <dd>{new Date(data.project.createdAt).toLocaleString()}</dd>
+                </div>
+                <div>
+                  <dt>Updated</dt>
+                  <dd>{new Date(data.project.updatedAt).toLocaleString()}</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
         </details>
       )}
       {forkMessage && (
@@ -375,8 +398,13 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       )}
       {data && (
         <nav className="workspace-stages" aria-label="Production stages">
-          {workspaceStages.map(item => (
-            <button key={item} type="button" aria-current={stage === item ? "step" : undefined} onClick={() => navigate(item)}>
+          {workspaceStages.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-current={stage === item ? "step" : undefined}
+              onClick={() => navigate(item)}
+            >
               <strong>{item}</strong>
               <span>{stageSummary(item, selected)}</span>
             </button>
@@ -384,92 +412,101 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </nav>
       )}
       <div className="workspace-stage-content" hidden={stage !== "script"}>
-      {selected?.revision.status === "approved" && (
-        <section
-          id="approved-script"
-          className="panel"
-          aria-labelledby="approved-title"
-        >
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">Approved storyboard</p>
-              <h2 id="approved-title">Ready for media production</h2>
-              <p className="muted">
-                Revision {selected.revision.revisionNumber} · Version{" "}
-                {selected.editVersion} · Read-only
-              </p>
+        {selected?.revision.status === "approved" && (
+          <section
+            id="approved-script"
+            className="panel"
+            aria-labelledby="approved-title"
+          >
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">Approved storyboard</p>
+                <h2 id="approved-title">Ready for media production</h2>
+                <p className="muted">
+                  Revision {selected.revision.revisionNumber} · Version{" "}
+                  {selected.editVersion} · Read-only
+                </p>
+              </div>
+              <span className="chip">Approved</span>
             </div>
-            <span className="chip">Approved</span>
-          </div>
-          <p className="muted small">
-            Approved{" "}
-            {selected.revision.approvedAt
-              ? new Date(selected.revision.approvedAt).toLocaleString()
-              : ""}
-            . The script is locked. To change spoken words, create an editable
-            revision, edit its narration, approve it and prepare media again.
-          </p>
-          <div className="generation-actions">
-            <button
-              type="button"
-              className="button primary"
-              disabled={
-                forkBusy ||
-                forkUncertain ||
-                loading ||
-                revisionLoading ||
-                !data ||
-                !!data.project.currentDraftRevisionId
-              }
-              onClick={() => void fork()}
-            >
-              {forkBusy ? "Creating draft…" : "Edit script in new revision"}
-            </button>
-            {data?.project.currentDraftRevisionId && (
+            <p className="muted small">
+              Approved{" "}
+              {selected.revision.approvedAt
+                ? new Date(selected.revision.approvedAt).toLocaleString()
+                : ""}
+              . The script is locked. To change spoken words, create an editable
+              revision, edit its narration, approve it and prepare media again.
+            </p>
+            <div className="generation-actions">
               <button
                 type="button"
-                className="button secondary"
-                disabled={forkBusy}
-                onClick={() => choose(data.project.currentDraftRevisionId!)}
+                className="button primary"
+                disabled={
+                  forkBusy ||
+                  forkUncertain ||
+                  loading ||
+                  revisionLoading ||
+                  !data ||
+                  !!data.project.currentDraftRevisionId
+                }
+                onClick={() => void fork()}
               >
-                Open existing draft
+                {forkBusy ? "Creating draft…" : "Edit script in new revision"}
               </button>
+              {data?.project.currentDraftRevisionId && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={forkBusy}
+                  onClick={() => choose(data.project.currentDraftRevisionId!)}
+                >
+                  Open existing draft
+                </button>
+              )}
+            </div>
+            {data?.project.currentDraftRevisionId && (
+              <p className="muted small">
+                Only one editable draft is allowed per project.
+              </p>
             )}
-          </div>
-          {data?.project.currentDraftRevisionId && (
-            <p className="muted small">
-              Only one editable draft is allowed per project.
-            </p>
-          )}
-        </section>
-      )}
-      {selected && (
-        <GenerationPanel
-          key={"generation-" + selected.revision.id}
-          state={selected}
-          onUpdate={setRevision}
-        />
-      )}
-      {selected?.revision.status === "draft" &&
-        selected.revision.storyboard &&
-        (selected.generation?.status === "completed" ||
-          selected.sourceRevisionId) && (
-          <StoryboardEditor
-            key={"editor-" + selected.revision.id}
+          </section>
+        )}
+        {selected && (
+          <GenerationPanel
+            key={"generation-" + selected.revision.id}
             state={selected}
-            initial={selected.revision.storyboard}
             onUpdate={setRevision}
-            onDirty={setEditorDirty}
-            onApproved={approved}
           />
         )}
+        {selected?.revision.status === "draft" &&
+          selected.revision.storyboard &&
+          (selected.generation?.status === "completed" ||
+            selected.sourceRevisionId) && (
+            <StoryboardEditor
+              key={"editor-" + selected.revision.id}
+              state={selected}
+              initial={selected.revision.storyboard}
+              onUpdate={setRevision}
+              onDirty={setEditorDirty}
+              onApproved={approved}
+            />
+          )}
       </div>
-      {stage !== "script" && (!selected || selected.revision.status !== "approved") && (
-        <div className="notice">
-          {stage === "export" ? "Select an approved revision to render a new export. Existing project history remains available below." : "Generate and approve a storyboard before preparing or previewing media."}
-          {" "}<button type="button" className="button secondary" onClick={() => navigate("script")}>Open script</button>
-        </div>
-      )}
+      {stage !== "script" &&
+        (!selected || selected.revision.status !== "approved") && (
+          <div className="notice">
+            {stage === "export"
+              ? "Select an approved revision to render a new export. Existing project history remains available below."
+              : "Generate and approve a storyboard before preparing or previewing media."}{" "}
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => navigate("script")}
+            >
+              Open script
+            </button>
+          </div>
+        )}
       {selected?.revision.status === "approved" &&
         selected.revision.storyboard && (
           <MediaPanel
@@ -481,15 +518,15 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           />
         )}
       <div className="workspace-stage-content" hidden={stage !== "export"}>
-      {data && (
-        <RenderHistory
-          key={projectId}
-          projectId={projectId}
-          currentJobId={selected?.render?.id}
-          currentStatus={selected?.render?.status}
-          onChoose={choose}
-        />
-      )}
+        {data && (
+          <RenderHistory
+            key={projectId}
+            projectId={projectId}
+            currentJobId={selected?.render?.id}
+            currentStatus={selected?.render?.status}
+            onChoose={choose}
+          />
+        )}
       </div>
     </>
   );

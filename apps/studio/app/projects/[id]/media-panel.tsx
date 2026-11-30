@@ -89,7 +89,11 @@ function PreparedMedia({
               <p className="wrap-text">{entry.scene.narration}</p>
               <p className="muted small">
                 This is what the voice reads.{" "}
-                <button type="button" className="workspace-text-link" onClick={onOpenScript}>
+                <button
+                  type="button"
+                  className="workspace-text-link"
+                  onClick={onOpenScript}
+                >
                   Change spoken words in a new revision
                 </button>
                 .
@@ -299,293 +303,317 @@ export function MediaPanel({
       : null;
   return (
     <div className="workspace-stage-content" hidden={stage === "script"}>
-    <section className="panel" aria-labelledby="media-heading" hidden={stage !== "media"}>
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">Step 4 · Narration and captions</p>
-          <h2 id="media-heading">Media preparation</h2>
-          <p className="muted">
-            Generate local narration, align captions and freeze the measured
-            timeline.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="button secondary"
-          disabled={busy !== null}
-          onClick={() => void act("refresh")}
-        >
-          Refresh media status
-        </button>
-      </div>
-      <div className="generation-status">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <strong role="status">{mediaStatus(state)}</strong>
-          {job && (
-            <span className="chip">
-              Attempt {job.attempt}/{job.maxAttempts}
-            </span>
-          )}
-        </div>
-        <p className="muted small">
-          Local Kokoro narration and Whisper English caption alignment.
-        </p>
-        <MediaReadiness />
-        {job && (
-          <p className="muted small">
-            Submitted voice:{" "}
-            {(state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS).voiceId} ·{" "}
-            {(
-              state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS
-            ).speed.toFixed(2)}
-            × speed.
-          </p>
-        )}
-        {canPrepareMedia(state) && (
-          <fieldset
-            className="editor-fieldset"
-            disabled={busy !== null || reconcile || !!pollError}
-          >
-            <legend>Narration settings</legend>
-            <div className="form-grid">
-              <label className="field">
-                Voice
-                <select
-                  value={settings.voiceId}
-                  onChange={(e) =>
-                    setSelection({
-                      ...settings,
-                      voiceId: e.target.value as NarrationSettings["voiceId"],
-                    })
-                  }
-                >
-                  <option value="af_sarah">Sarah (American English)</option>
-                  <option value="af_heart">Heart (American English)</option>
-                </select>
-              </label>
-              <label className="field">
-                Speech speed · {settings.speed.toFixed(2)}×
-                <input
-                  type="range"
-                  min={0.75}
-                  max={1.25}
-                  step={0.05}
-                  value={settings.speed}
-                  onChange={(e) =>
-                    setSelection({ ...settings, speed: e.target.valueAsNumber })
-                  }
-                />
-              </label>
-            </div>
-            <VoicePreview revisionId={id} settings={settings} />
-            <p className="muted small">
-              Settings are saved with the submitted job. A completed snapshot is
-              immutable; use a new approved revision for another voice. Speech
-              speed does not guarantee a precise final video length.
-            </p>
-          </fieldset>
-        )}
-        {job && (
-          <>
-            <div className="generation-progress">
-              <progress
-                aria-label="Media preparation progress"
-                max={100}
-                value={job.progress}
-              />
-              <span>{job.progress}%</span>
-            </div>
-            <p className="muted small">
-              {state.preparedScenes}/
-              {state.revision.storyboard?.scenes.length ?? 0} scenes with stored
-              caption checkpoints.{" "}
-              {!completed && "Playback becomes available after completion."}
-            </p>
-          </>
-        )}
-        {job?.status === "queued" && !job.cancelRequestedAt && (
-          <p className="muted">
-            Waiting for the local worker or execution slot. Start the worker if
-            needed.
-          </p>
-        )}
-        {active && job?.cancelRequestedAt && (
-          <p className="muted">
-            Cancellation pending until worker acknowledgement.
-          </p>
-        )}
-        {job?.status === "failed" && (
-          <div className="notice error" role="alert">
-            <strong>{job.errorCode ?? "Media preparation failed"}</strong>
-            <p>
-              Check the worker, Kokoro Python environment and model/voice files,
-              Whisper model and CLI, FFmpeg and local disk. Retry after
-              resolving the issue. Existing valid cached media may be reused.
-            </p>
-            <p>
-              Setup: <code>docs/local-speech.md</code> and{" "}
-              <code>docs/caption-alignment.md</code>.
+      <section
+        className="panel"
+        aria-labelledby="media-heading"
+        hidden={stage !== "media"}
+      >
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">Step 4 · Narration and captions</p>
+            <h2 id="media-heading">Media preparation</h2>
+            <p className="muted">
+              Generate local narration, align captions and freeze the measured
+              timeline.
             </p>
           </div>
-        )}
-        {error && (
-          <div className="notice error" role="alert">
-            {error}
-            {reconcile && (
-              <p>Reconciling persisted job status before another action.</p>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={busy !== null}
+            onClick={() => void act("refresh")}
+          >
+            Refresh media status
+          </button>
+        </div>
+        <div className="generation-status">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <strong role="status">{mediaStatus(state)}</strong>
+            {job && (
+              <span className="chip">
+                Attempt {job.attempt}/{job.maxAttempts}
+              </span>
             )}
           </div>
-        )}
-        {pollError && (
-          <div className="notice error" role="alert">
-            {pollError} · Retrying status checks.
-          </div>
-        )}
-        <div className="generation-actions">
-          {canPrepareMedia(state) && (
-            <button
-              type="button"
-              className="button primary"
-              disabled={
-                busy !== null || reconcile || !!pollError || !validSettings
-              }
-              onClick={() => void act("submit")}
-            >
-              {busy === "submit"
-                ? "Submitting…"
-                : job
-                  ? "Retry media preparation"
-                  : "Prepare narration and captions"}
-            </button>
-          )}
-          {canCancelMedia(state) && (
-            <button
-              type="button"
-              className="button secondary"
-              disabled={busy !== null || reconcile || !!pollError}
-              onClick={() => void act("cancel")}
-            >
-              Cancel preparation
-            </button>
-          )}
-        </div>
-        {!completed && (
           <p className="muted small">
-            Worker: <code>pnpm --filter @framepilot/worker start</code>. Leaving
-            the page does not cancel the job.
+            Local Kokoro narration and Whisper English caption alignment.
           </p>
-        )}
-      </div>
-      {completed && !manifestId && (
-        <p role="alert" className="notice error">
-          Completed job has no frozen manifest. Refresh and inspect workflow
-          state.
-        </p>
-      )}
-      {manifestError && (
-        <p role="alert" className="notice error">
-          {manifestError}
-        </p>
-      )}
-      {completed && manifestId && !shown && !manifestError && (
-        <p role="status" className="muted">
-          {manifest
-            ? "Frozen manifest does not match the approved revision. Refresh and inspect workflow state."
-            : "Loading prepared media…"}
-        </p>
-      )}
-      {timing && (
-        <div
-          className="generation-status"
-          aria-label="Measured duration review"
-        >
-          <h3>Duration review</h3>
-          <dl className="detail-list small">
-            <div>
-              <dt>Requested video</dt>
-              <dd>{timing.targetSec.toFixed(2)} s</dd>
-            </div>
-            <div>
-              <dt>Measured narration</dt>
-              <dd>{timing.narrationSec.toFixed(2)} s</dd>
-            </div>
-            <div>
-              <dt>Prepared video timeline</dt>
-              <dd>{timing.timelineSec.toFixed(2)} s</dd>
-            </div>
-            <div>
-              <dt>Review tolerance</dt>
-              <dd>±{timing.toleranceSec.toFixed(2)} s</dd>
-            </div>
-          </dl>
-          {timing.status === "within" ? (
-            <p role="status">
-              Prepared video is within the duration tolerance.
+          <MediaReadiness />
+          {job && (
+            <p className="muted small">
+              Submitted voice:{" "}
+              {(state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS).voiceId}{" "}
+              ·{" "}
+              {(
+                state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS
+              ).speed.toFixed(2)}
+              × speed.
             </p>
-          ) : (
-            <div className="notice" role="status">
-              <strong>
-                Prepared video is {Math.abs(timing.deltaSec).toFixed(2)} s{" "}
-                {timing.status === "over" ? "longer" : "shorter"} than
-                requested.
-              </strong>
+          )}
+          {canPrepareMedia(state) && (
+            <fieldset
+              className="editor-fieldset"
+              disabled={busy !== null || reconcile || !!pollError}
+            >
+              <legend>Narration settings</legend>
+              <div className="form-grid">
+                <label className="field">
+                  Voice
+                  <select
+                    value={settings.voiceId}
+                    onChange={(e) =>
+                      setSelection({
+                        ...settings,
+                        voiceId: e.target.value as NarrationSettings["voiceId"],
+                      })
+                    }
+                  >
+                    <option value="af_sarah">Sarah (American English)</option>
+                    <option value="af_heart">Heart (American English)</option>
+                  </select>
+                </label>
+                <label className="field">
+                  Speech speed · {settings.speed.toFixed(2)}×
+                  <input
+                    type="range"
+                    min={0.75}
+                    max={1.25}
+                    step={0.05}
+                    value={settings.speed}
+                    onChange={(e) =>
+                      setSelection({
+                        ...settings,
+                        speed: e.target.valueAsNumber,
+                      })
+                    }
+                  />
+                </label>
+              </div>
+              <VoicePreview revisionId={id} settings={settings} />
+              <p className="muted small">
+                Settings are saved with the submitted job. A completed snapshot
+                is immutable; use a new approved revision for another voice.
+                Speech speed does not guarantee a precise final video length.
+              </p>
+            </fieldset>
+          )}
+          {job && (
+            <>
+              <div className="generation-progress">
+                <progress
+                  aria-label="Media preparation progress"
+                  max={100}
+                  value={job.progress}
+                />
+                <span>{job.progress}%</span>
+              </div>
+              <p className="muted small">
+                {state.preparedScenes}/
+                {state.revision.storyboard?.scenes.length ?? 0} scenes with
+                stored caption checkpoints.{" "}
+                {!completed && "Playback becomes available after completion."}
+              </p>
+            </>
+          )}
+          {job?.status === "queued" && !job.cancelRequestedAt && (
+            <p className="muted">
+              Waiting for the local worker or execution slot. Start the worker
+              if needed.
+            </p>
+          )}
+          {active && job?.cancelRequestedAt && (
+            <p className="muted">
+              Cancellation pending until worker acknowledgement.
+            </p>
+          )}
+          {job?.status === "failed" && (
+            <div className="notice error" role="alert">
+              <strong>{job.errorCode ?? "Media preparation failed"}</strong>
               <p>
-                To adjust the duration,{" "}
-                <button type="button" className="workspace-text-link" onClick={onOpenScript}>create an editable revision</button>,{" "}
-                {timing.status === "over"
-                  ? "shorten the narration"
-                  : "expand the narration"}
-                , approve it and prepare media again. You may also review speech
-                speed within the supported range. Export remains available
-                without changing this snapshot.
+                Check the worker, Kokoro Python environment and model/voice
+                files, Whisper model and CLI, FFmpeg and local disk. Retry after
+                resolving the issue. Existing valid cached media may be reused.
+              </p>
+              <p>
+                Setup: <code>docs/local-speech.md</code> and{" "}
+                <code>docs/caption-alignment.md</code>.
               </p>
             </div>
           )}
-          <p className="muted small">
-            The prepared timeline includes narration, pauses and frame rounding.
-            No audio is truncated to meet the target.
-          </p>
+          {error && (
+            <div className="notice error" role="alert">
+              {error}
+              {reconcile && (
+                <p>Reconciling persisted job status before another action.</p>
+              )}
+            </div>
+          )}
+          {pollError && (
+            <div className="notice error" role="alert">
+              {pollError} · Retrying status checks.
+            </div>
+          )}
+          <div className="generation-actions">
+            {canPrepareMedia(state) && (
+              <button
+                type="button"
+                className="button primary"
+                disabled={
+                  busy !== null || reconcile || !!pollError || !validSettings
+                }
+                onClick={() => void act("submit")}
+              >
+                {busy === "submit"
+                  ? "Submitting…"
+                  : job
+                    ? "Retry media preparation"
+                    : "Prepare narration and captions"}
+              </button>
+            )}
+            {canCancelMedia(state) && (
+              <button
+                type="button"
+                className="button secondary"
+                disabled={busy !== null || reconcile || !!pollError}
+                onClick={() => void act("cancel")}
+              >
+                Cancel preparation
+              </button>
+            )}
+          </div>
+          {!completed && (
+            <p className="muted small">
+              Worker: <code>pnpm --filter @framepilot/worker start</code>.
+              Leaving the page does not cancel the job.
+            </p>
+          )}
         </div>
-      )}
-      {shown && !manifestError && !state.render && !state.exportId && (
-        <MediaRegeneration
-          manifest={shown}
-          onRefresh={async () => {
-            await act("refresh");
-          }}
-        />
-      )}
-      {shown && !manifestError && (
-        <PreparedMedia
-          key={"prepared-media-" + shown.id}
-          manifest={shown}
-          onOpenScript={onOpenScript}
-          editable={
-            !state.render &&
-            !state.exportId &&
-            busy === null &&
-            !reconcile &&
-            !pollError
-          }
-          onSaved={async () => {
-            await act("refresh");
-          }}
-        />
-      )}
-    </section>
-    {(stage === "preview" || stage === "export") && (!shown || manifestError) && (
-      <div className="notice">{manifestError || "Prepare narration and captions, then load the frozen timeline in Media."}</div>
-    )}
-    <div className="panel" hidden={stage !== "preview"}>
-      {shown && !manifestError && stage === "preview" && (
-        <VideoPreview key={"preview-" + shown.id} manifest={shown} />
-      )}
-    </div>
-    <div className="panel" hidden={stage !== "export"}>
-      {shown && !manifestError && (
-        <ExportPanel key={"export-" + shown.id} state={state} manifest={shown} onUpdate={onUpdate} />
-      )}
-    </div>
+        {completed && !manifestId && (
+          <p role="alert" className="notice error">
+            Completed job has no frozen manifest. Refresh and inspect workflow
+            state.
+          </p>
+        )}
+        {manifestError && (
+          <p role="alert" className="notice error">
+            {manifestError}
+          </p>
+        )}
+        {completed && manifestId && !shown && !manifestError && (
+          <p role="status" className="muted">
+            {manifest
+              ? "Frozen manifest does not match the approved revision. Refresh and inspect workflow state."
+              : "Loading prepared media…"}
+          </p>
+        )}
+        {timing && (
+          <div
+            className="generation-status"
+            aria-label="Measured duration review"
+          >
+            <h3>Duration review</h3>
+            <dl className="detail-list small">
+              <div>
+                <dt>Requested video</dt>
+                <dd>{timing.targetSec.toFixed(2)} s</dd>
+              </div>
+              <div>
+                <dt>Measured narration</dt>
+                <dd>{timing.narrationSec.toFixed(2)} s</dd>
+              </div>
+              <div>
+                <dt>Prepared video timeline</dt>
+                <dd>{timing.timelineSec.toFixed(2)} s</dd>
+              </div>
+              <div>
+                <dt>Review tolerance</dt>
+                <dd>±{timing.toleranceSec.toFixed(2)} s</dd>
+              </div>
+            </dl>
+            {timing.status === "within" ? (
+              <p role="status">
+                Prepared video is within the duration tolerance.
+              </p>
+            ) : (
+              <div className="notice" role="status">
+                <strong>
+                  Prepared video is {Math.abs(timing.deltaSec).toFixed(2)} s{" "}
+                  {timing.status === "over" ? "longer" : "shorter"} than
+                  requested.
+                </strong>
+                <p>
+                  To adjust the duration,{" "}
+                  <button
+                    type="button"
+                    className="workspace-text-link"
+                    onClick={onOpenScript}
+                  >
+                    create an editable revision
+                  </button>
+                  ,{" "}
+                  {timing.status === "over"
+                    ? "shorten the narration"
+                    : "expand the narration"}
+                  , approve it and prepare media again. You may also review
+                  speech speed within the supported range. Export remains
+                  available without changing this snapshot.
+                </p>
+              </div>
+            )}
+            <p className="muted small">
+              The prepared timeline includes narration, pauses and frame
+              rounding. No audio is truncated to meet the target.
+            </p>
+          </div>
+        )}
+        {shown && !manifestError && !state.render && !state.exportId && (
+          <MediaRegeneration
+            manifest={shown}
+            onRefresh={async () => {
+              await act("refresh");
+            }}
+          />
+        )}
+        {shown && !manifestError && (
+          <PreparedMedia
+            key={"prepared-media-" + shown.id}
+            manifest={shown}
+            onOpenScript={onOpenScript}
+            editable={
+              !state.render &&
+              !state.exportId &&
+              busy === null &&
+              !reconcile &&
+              !pollError
+            }
+            onSaved={async () => {
+              await act("refresh");
+            }}
+          />
+        )}
+      </section>
+      {(stage === "preview" || stage === "export") &&
+        (!shown || manifestError) && (
+          <div className="notice">
+            {manifestError ||
+              "Prepare narration and captions, then load the frozen timeline in Media."}
+          </div>
+        )}
+      <div className="panel" hidden={stage !== "preview"}>
+        {shown && !manifestError && stage === "preview" && (
+          <VideoPreview key={"preview-" + shown.id} manifest={shown} />
+        )}
+      </div>
+      <div className="panel" hidden={stage !== "export"}>
+        {shown && !manifestError && (
+          <ExportPanel
+            key={"export-" + shown.id}
+            state={state}
+            manifest={shown}
+            onUpdate={onUpdate}
+          />
+        )}
+      </div>
     </div>
   );
 }
