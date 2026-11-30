@@ -7,6 +7,7 @@ import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
 import { MediaRegeneration } from "./media-regeneration";
 import { ExportPanel } from "./export-panel";
+import type { WorkspaceStage } from "../../../lib/workspace-stage";
 import {
   DEFAULT_NARRATION_SETTINGS,
   NarrationSettingsSchema,
@@ -42,10 +43,12 @@ function PreparedMedia({
   manifest,
   editable,
   onSaved,
+  onOpenScript,
 }: {
   manifest: VideoManifest;
   editable: boolean;
   onSaved: () => Promise<void>;
+  onOpenScript: () => void;
 }) {
   const audioRefs = useRef(new Map<string, HTMLAudioElement>());
   const [audioError, setAudioError] = useState<string[]>([]);
@@ -86,9 +89,9 @@ function PreparedMedia({
               <p className="wrap-text">{entry.scene.narration}</p>
               <p className="muted small">
                 This is what the voice reads.{" "}
-                <a href="#approved-script">
+                <button type="button" className="workspace-text-link" onClick={onOpenScript}>
                   Change spoken words in a new revision
-                </a>
+                </button>
                 .
               </p>
               <p className="eyebrow">Generated voice audio</p>
@@ -161,9 +164,13 @@ function PreparedMedia({
 export function MediaPanel({
   state,
   onUpdate,
+  stage,
+  onOpenScript,
 }: {
   state: RevisionDetailResponse;
   onUpdate: (value: RevisionDetailResponse) => void;
+  stage: WorkspaceStage;
+  onOpenScript: () => void;
 }) {
   const id = state.revision.id;
   const active = mediaActive(state);
@@ -291,7 +298,8 @@ export function MediaPanel({
       ? durationReview(state.revision.brief.targetDurationSec, shown)
       : null;
   return (
-    <section className="panel" aria-labelledby="media-heading">
+    <div className="workspace-stage-content" hidden={stage === "script"}>
+    <section className="panel" aria-labelledby="media-heading" hidden={stage !== "media"}>
       <div className="section-heading">
         <div>
           <p className="eyebrow">Step 4 · Narration and captions</p>
@@ -523,7 +531,7 @@ export function MediaPanel({
               </strong>
               <p>
                 To adjust the duration,{" "}
-                <a href="#approved-script">create an editable revision</a>,{" "}
+                <a href="#approved-script">create an editable revision</button>,{" "}
                 {timing.status === "over"
                   ? "shorten the narration"
                   : "expand the narration"}
@@ -539,17 +547,6 @@ export function MediaPanel({
           </p>
         </div>
       )}
-      {shown && !manifestError && (
-        <VideoPreview key={"preview-" + shown.id} manifest={shown} />
-      )}
-      {shown && !manifestError && (
-        <ExportPanel
-          key={"export-" + shown.id}
-          state={state}
-          manifest={shown}
-          onUpdate={onUpdate}
-        />
-      )}
       {shown && !manifestError && !state.render && !state.exportId && (
         <MediaRegeneration
           manifest={shown}
@@ -562,6 +559,7 @@ export function MediaPanel({
         <PreparedMedia
           key={"prepared-media-" + shown.id}
           manifest={shown}
+          onOpenScript={onOpenScript}
           editable={
             !state.render &&
             !state.exportId &&
@@ -575,5 +573,19 @@ export function MediaPanel({
         />
       )}
     </section>
+    {(stage === "preview" || stage === "export") && (!shown || manifestError) && (
+      <div className="notice">{manifestError || "Prepare narration and captions, then load the frozen timeline in Media."}</div>
+    )}
+    <div className="panel" hidden={stage !== "preview"}>
+      {shown && !manifestError && stage === "preview" && (
+        <VideoPreview key={"preview-" + shown.id} manifest={shown} />
+      )}
+    </div>
+    <div className="panel" hidden={stage !== "export"}>
+      {shown && !manifestError && (
+        <ExportPanel key={"export-" + shown.id} state={state} manifest={shown} onUpdate={onUpdate} />
+      )}
+    </div>
+    </div>
   );
 }

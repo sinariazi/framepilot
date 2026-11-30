@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-050 Creator workspace consolidation (proposed next priority; start after maintainer confirms). FP-029/048 complete. FP-049 remains a separate duration-accuracy improvement; FP-030 is the formal M4 gate.
+- **Next task:** FP-050 Creator workspace consolidation (in progress). FP-029/048 complete. FP-049 remains a separate duration-accuracy improvement; FP-030 is the formal M4 gate.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -86,12 +86,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M4 — Creator studio and MVP
 
-
-#### [ ] FP-050 — Consolidate the Creator Studio workspace
-- Depends on: FP-023 through FP-029, FP-048.
-- Replace the vertically fragmented project page with stage navigation (Script, Media, Preview, Export), persistent revision context, one shared scene selection where applicable, a responsive inspector and concise job summaries. Preserve current API, durable jobs, immutable approvals, unsaved-edit guards, caption editing, preview and downloads. Do not invent editable timeline operations not supported by current contracts.
-- Acceptance: creator can generate, edit, review, approve, prepare, preview and export without losing edits or job status when navigating; approved revisions remain read-only, pending operations remain protected, scene selection and history navigation work, both viewport formats remain usable. Automated state/navigation tests and real browser acceptance required.
-- Scope: incremental UI refactor, not new backend or media architecture.
 
 #### [ ] FP-049 — Measured-duration-assisted narration correction
 - Depends on: FP-047, FP-025, FP-026.
@@ -186,6 +180,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-050 — Consolidate the Creator Studio workspace
+- Depends on: FP-023 through FP-029, FP-048.
+- Replace the vertically fragmented project page with stage navigation (Script, Media, Preview, Export), persistent revision context, one shared scene selection where applicable, a responsive inspector and concise job summaries. Preserve current API, durable jobs, immutable approvals, unsaved-edit guards, caption editing, preview and downloads. Do not invent editable timeline operations not supported by current contracts.
+- Acceptance: creator can generate, edit, review, approve, prepare, preview and export without losing edits or job status when navigating; approved revisions remain read-only, pending operations remain protected, scene selection and history navigation work, both viewport formats remain usable. Automated state/navigation tests and real browser acceptance required.
+- Scope: incremental UI refactor, not new backend or media architecture.
+- Started: 2026-11-30.
+- Slice 1: stage navigation, compact persistent revision summary and collapsible brief, stage-specific media/preview/export/history, five selector regression cases. Keep editor and durable job controllers mounted across stage changes; preview intentionally unmounts when leaving to stop playback. No API/schema changes. Workspace and browser verification pending.
+
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

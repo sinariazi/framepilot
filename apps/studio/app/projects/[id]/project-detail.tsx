@@ -15,6 +15,7 @@ import { GenerationPanel } from "./generation-panel";
 import { StoryboardEditor } from "./storyboard-editor";
 import { MediaPanel } from "./media-panel";
 import { RenderHistory } from "./render-history";
+import { initialWorkspaceStage, stageSummary, workspaceStages, type WorkspaceStage } from "../../../lib/workspace-stage";
 type Summary = ProjectDetailResponse["revisions"][number];
 export function ProjectDetail({ projectId }: { projectId: string }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
@@ -26,6 +27,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [revisionError, setRevisionError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
+  const [stageChoice, setStageChoice] = useState<{ revisionId: string | undefined; stage: WorkspaceStage } | null>(null);
   const [forkBusy, setForkBusy] = useState(false);
   const [forkUncertain, setForkUncertain] = useState(false);
   const [forkMessage, setForkMessage] = useState("");
@@ -79,6 +81,10 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     return () => controller.abort();
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
+  const stage = stageChoice && stageChoice.revisionId === revisionId ? stageChoice.stage : selected ? initialWorkspaceStage(selected) : "script";
+  function navigate(next: WorkspaceStage) {
+    setStageChoice({ revisionId, stage: next });
+  }
   function reload() {
     if (forkLock.current) return;
     setForkMessage("");
@@ -98,6 +104,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       return;
     setRevisionLoading(true);
     setRevisionError("");
+    setStageChoice(null);
     setRevisionId(id);
   }
   async function more() {
@@ -148,6 +155,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         : previous,
     );
     setEditorDirty(false);
+    navigate("media");
     setForkMessage(
       "Storyboard approved. Saved version " +
         saved.editVersion +
@@ -218,7 +226,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         <div>
           <p className="eyebrow">Project workspace</p>
           <h1>{data?.project.title ?? "Project details"}</h1>
-          <p className="muted">Stored project and revision state.</p>
+          <p className="muted">{brief?.topic ?? "Stored project and revision state."}</p>
+          {selected && <p className="small muted">Revision {selected.revision.revisionNumber} · {selected.revision.status} · {brief?.targetDurationSec}s target{editorDirty ? " · Unsaved edits or operation pending" : ""}</p>}
         </div>
         <button
           className="button secondary"
@@ -239,6 +248,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </p>
       )}
       {data && (
+        <details className="workspace-context" open={!selected || undefined}>
+          <summary>Creative brief and revisions</summary>
         <div className="detail-layout">
           <section className="panel">
             <h2>Creative brief</h2>
@@ -355,12 +366,24 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             </dl>
           </section>
         </div>
+        </details>
       )}
       {forkMessage && (
         <div className="notice" role="status">
           {forkMessage}
         </div>
       )}
+      {data && (
+        <nav className="workspace-stages" aria-label="Production stages">
+          {workspaceStages.map(item => (
+            <button key={item} type="button" aria-current={stage === item ? "step" : undefined} onClick={() => navigate(item)}>
+              <strong>{item}</strong>
+              <span>{stageSummary(item, selected)}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+      <div className="workspace-stage-content" hidden={stage !== "script"}>
       {selected?.revision.status === "approved" && (
         <section
           id="approved-script"
@@ -427,23 +450,6 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           onUpdate={setRevision}
         />
       )}
-      {selected?.revision.status === "approved" &&
-        selected.revision.storyboard && (
-          <MediaPanel
-            key={"media-" + selected.revision.id}
-            state={selected}
-            onUpdate={setRevision}
-          />
-        )}
-      {data && (
-        <RenderHistory
-          key={projectId}
-          projectId={projectId}
-          currentJobId={selected?.render?.id}
-          currentStatus={selected?.render?.status}
-          onChoose={choose}
-        />
-      )}
       {selected?.revision.status === "draft" &&
         selected.revision.storyboard &&
         (selected.generation?.status === "completed" ||
@@ -457,6 +463,34 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             onApproved={approved}
           />
         )}
+      </div>
+      {stage !== "script" && (!selected || selected.revision.status !== "approved") && (
+        <div className="notice">
+          {stage === "export" ? "Select an approved revision to render a new export. Existing project history remains available below." : "Generate and approve a storyboard before preparing or previewing media."}
+          {" "}<button type="button" className="button secondary" onClick={() => navigate("script")}>Open script</button>
+        </div>
+      )}
+      {selected?.revision.status === "approved" &&
+        selected.revision.storyboard && (
+          <MediaPanel
+            key={"media-" + selected.revision.id}
+            state={selected}
+            stage={stage}
+            onOpenScript={() => navigate("script")}
+            onUpdate={setRevision}
+          />
+        )}
+      <div className="workspace-stage-content" hidden={stage !== "export"}>
+      {data && (
+        <RenderHistory
+          key={projectId}
+          projectId={projectId}
+          currentJobId={selected?.render?.id}
+          currentStatus={selected?.render?.status}
+          onChoose={choose}
+        />
+      )}
+      </div>
     </>
   );
 }
