@@ -124,7 +124,6 @@ export function wordCount(text: string, language: string): number {
 function checkScript(
   value: unknown,
   brief: CreativeBrief,
-  enforceBudget = true,
 ): Script {
   const parsed = ScriptSchema.safeParse(value);
   if (!parsed.success)
@@ -155,24 +154,23 @@ function checkScript(
       "SCHEMA_INVALID",
       "Every segment requires nonblank heading and spoken narration.",
     );
-  const total = counts.reduce((sum, count) => sum + count, 0);
-  const budget = productionNarrationBudget(
-    brief.targetDurationSec,
-    brief.language,
-    script.segments.length,
-  );
-  if (enforceBudget && (total < budget.minWords || total > budget.maxWords))
-    throw new AiError(
-      "SCHEMA_INVALID",
-      "Narration must contain approximately " +
-        budget.targetWords +
-        " words total (allowed " +
-        budget.minWords +
-        "–" +
-        budget.maxWords +
-        "). Rewrite concisely or expand naturally; preserve the key message.",
-    );
   return script;
+}
+
+function scriptQuality(script: Script, brief: CreativeBrief) {
+  const total = script.segments.reduce(
+    (sum, segment) => sum + wordCount(segment.narration, brief.language), 0,
+  );
+  const budget = productionNarrationBudget(
+    brief.targetDurationSec, brief.language, script.segments.length,
+  );
+  return {
+    distance: Math.max(0, budget.minWords - total, total - budget.maxWords),
+    feedback: "Narration contains " + total + " words. Aim for " +
+      budget.targetWords + " words (preferred " + budget.minWords + "–" +
+      budget.maxWords + "). " + (total > budget.maxWords ? "Shorten" : "Expand") +
+      " the narration naturally; preserve the key message.",
+  };
 }
 
 // Allocate integer tenths of seconds, with a one-second minimum for each scene.
@@ -248,8 +246,10 @@ async function runStage<T, R>(
   options: DraftOptions,
   request: (repair?: string) => GenerationRequest<T>,
   validate: (data: T) => R,
+  quality?: (data: R) => { distance: number; feedback: string },
 ): Promise<StageResult<R>> {
   let repair: string | undefined;
+  let best: { result: StageResult<R>; distance: number } | undefined;
   options.onStage?.(stage);
   for (let attempt = 1; attempt <= MAX_REPAIRS + 1; attempt++) {
     if (options.signal?.aborted)
@@ -270,12 +270,21 @@ async function runStage<T, R>(
       });
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Generation cancelled.");
-      return {
+      const candidate: StageResult<R> = {
         data: validate(result.data),
         model: result.model,
         metrics: result.metrics,
         attempts: attempt,
       };
+      const assessment = quality?.(candidate.data);
+      if (!assessment || assessment.distance === 0) return candidate;
+      if (!best || assessment.distance < best.distance)
+        best = { result: candidate, distance: assessment.distance };
+      if (attempt <= MAX_REPAIRS) {
+        repair = assessment.feedback;
+        continue;
+      }
+      return { ...best.result, attempts: attempt };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
       if (
@@ -286,6 +295,8 @@ async function runStage<T, R>(
         repair = error.message;
         continue;
       }
+      if (best && (error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID"))
+        return { ...best.result, attempts: attempt };
       throw new DraftGenerationError(stage, attempt, error.code, error.message);
     }
   }
@@ -330,6 +341,7 @@ export async function generateScript(
       temperature: 0.2,
     }),
     (data) => checkScript(data, brief),
+    (data) => scriptQuality(data, brief),
   );
 }
 
@@ -340,7 +352,7 @@ export async function generateStoryboard(
   options: DraftOptions = {},
 ): Promise<StageResult<Storyboard>> {
   const brief = checkedBrief(input);
-  const script = checkScript(scriptInput, brief, false);
+  const script = checkScript(scriptInput, brief);
   const wire = VisualPlanSchema.extend({
     scenes: VisualPlanSchema.shape.scenes.length(script.segments.length),
   });
