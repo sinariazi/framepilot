@@ -2,31 +2,92 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { CreativeBriefSchema, StoryboardSchema } from "@framepilot/schemas";
 import { OllamaProvider } from "./ollama.ts";
-import { proposeNarrationRewrite, applyNarrationRewrite } from "./narration-rewrite.ts";
+import {
+  proposeNarrationRewrite,
+  applyNarrationRewrite,
+} from "./narration-rewrite.ts";
 
-const brief = CreativeBriefSchema.parse(JSON.parse(readFileSync(new URL("../../../examples/creative-brief.json", import.meta.url), "utf8")));
-const storyboard = StoryboardSchema.parse(JSON.parse(readFileSync(new URL("../../../examples/storyboard.json", import.meta.url), "utf8")));
-const input = { brief, storyboard, sceneId: "intro", measuredAudioMs: 6000, targetWords: 6 };
+const brief = CreativeBriefSchema.parse(
+  JSON.parse(
+    readFileSync(
+      new URL("../../../examples/creative-brief.json", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
+const storyboard = StoryboardSchema.parse(
+  JSON.parse(
+    readFileSync(
+      new URL("../../../examples/storyboard.json", import.meta.url),
+      "utf8",
+    ),
+  ),
+);
+const input = {
+  brief,
+  storyboard,
+  sceneId: "intro",
+  measuredAudioMs: 6000,
+  targetWords: 6,
+};
 const short = { narration: "Repeated small actions can create results." };
-const ten = { narration: "Small actions repeated over time can create remarkable results today." };
-const eleven = { narration: "Small actions repeated over time can create remarkable results in life." };
-const thirteen = { narration: "Small actions repeated over time can create remarkable results through steady daily effort." };
+const ten = {
+  narration:
+    "Small actions repeated over time can create remarkable results today.",
+};
+const eleven = {
+  narration:
+    "Small actions repeated over time can create remarkable results in life.",
+};
+const thirteen = {
+  narration:
+    "Small actions repeated over time can create remarkable results through steady daily effort.",
+};
 function setup(...responses: unknown[]) {
   const fetchImpl = vi.fn<typeof fetch>();
-  responses.forEach((data) => fetchImpl.mockResolvedValueOnce(new Response(JSON.stringify({
-    model: "qwen3:4b", done: true, done_reason: "stop",
-    message: { role: "assistant", content: JSON.stringify(data) },
-  }))));
-  return { fetchImpl, provider: new OllamaProvider({ baseUrl: "http://localhost:11434", model: "qwen3:4b", fetchImpl }) };
+  responses.forEach((data) =>
+    fetchImpl.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: "qwen3:4b",
+          done: true,
+          done_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify(data) },
+        }),
+      ),
+    ),
+  );
+  return {
+    fetchImpl,
+    provider: new OllamaProvider({
+      baseUrl: "http://localhost:11434",
+      model: "qwen3:4b",
+      fetchImpl,
+    }),
+  };
 }
 describe("measured narration rewrite", () => {
   it("shortens only narration and estimates audio from measured speech", async () => {
     const { provider, fetchImpl } = setup(short);
     const snapshot = structuredClone(storyboard);
     const result = await proposeNarrationRewrite(provider, input);
-    expect(result).toMatchObject({ currentWords: 9, targetWords: 6, proposedWords: 6, estimatedAudioMs: 4000, withinWordTarget: true, attempts: 1 });
-    expect(result.proposed).toEqual({ ...result.original, narration: short.narration });
-    const updated = applyNarrationRewrite(storyboard, result.original, result.proposed);
+    expect(result).toMatchObject({
+      currentWords: 9,
+      targetWords: 6,
+      proposedWords: 6,
+      estimatedAudioMs: 4000,
+      withinWordTarget: true,
+      attempts: 1,
+    });
+    expect(result.proposed).toEqual({
+      ...result.original,
+      narration: short.narration,
+    });
+    const updated = applyNarrationRewrite(
+      storyboard,
+      result.original,
+      result.proposed,
+    );
     expect(updated.scenes[0]).toEqual(result.proposed);
     expect(updated.scenes.slice(1)).toEqual(storyboard.scenes.slice(1));
     expect(storyboard).toEqual(snapshot);
@@ -35,70 +96,129 @@ describe("measured narration rewrite", () => {
     expect(request.format.additionalProperties).toBe(false);
     expect(Object.keys(request.format.properties)).toEqual(["narration"]);
     expect(request.messages[1].content).toContain('"measuredAudioMs":6000');
-    expect(request.messages[1].content).not.toContain("Illustrative comparison");
+    expect(request.messages[1].content).not.toContain(
+      "Illustrative comparison",
+    );
   });
   it("expands within the directional bound", async () => {
     const { provider } = setup(thirteen);
-    expect(await proposeNarrationRewrite(provider, {...input,targetWords:13})).toMatchObject({ proposedWords: 13, withinWordTarget: true, attempts: 1 });
+    expect(
+      await proposeNarrationRewrite(provider, { ...input, targetWords: 13 }),
+    ).toMatchObject({ proposedWords: 13, withinWordTarget: true, attempts: 1 });
   });
   it("rejects out-of-bound or unchanged targets before inference", async () => {
     const { provider, fetchImpl } = setup();
-    for (const targetWords of [5,9,14,0]) await expect(proposeNarrationRewrite(provider,{...input,targetWords})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+    for (const targetWords of [5, 9, 14, 0])
+      await expect(
+        proposeNarrationRewrite(provider, { ...input, targetWords }),
+      ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
   it("rejects missing scenes and invalid measurements before inference", async () => {
     const { provider, fetchImpl } = setup();
-    await expect(proposeNarrationRewrite(provider,{...input,sceneId:"missing"})).rejects.toMatchObject({code:"INVALID_REQUEST"});
-    await expect(proposeNarrationRewrite(provider,{...input,measuredAudioMs:0})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+    await expect(
+      proposeNarrationRewrite(provider, { ...input, sceneId: "missing" }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      proposeNarrationRewrite(provider, { ...input, measuredAudioMs: 0 }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
   it("rejects other languages and incompatible storyboard context", async () => {
     const { provider, fetchImpl } = setup();
-    await expect(proposeNarrationRewrite(provider,{...input,brief:{...brief,language:"de"}})).rejects.toMatchObject({code:"INVALID_REQUEST"});
-    await expect(proposeNarrationRewrite(provider,{...input,brief:{...brief,themeId:"other"}})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+    await expect(
+      proposeNarrationRewrite(provider, {
+        ...input,
+        brief: { ...brief, language: "de" },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      proposeNarrationRewrite(provider, {
+        ...input,
+        brief: { ...brief, themeId: "other" },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
   it("repairs extra model-controlled fields once", async () => {
-    const { provider, fetchImpl } = setup({...short,props:{}},short);
-    expect((await proposeNarrationRewrite(provider,input)).attempts).toBe(2);
+    const { provider, fetchImpl } = setup({ ...short, props: {} }, short);
+    expect((await proposeNarrationRewrite(provider, input)).attempts).toBe(2);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("rejects wrong direction or excessive shortening after two calls", async () => {
-    const { provider, fetchImpl } = setup(ten,{narration:"Too short."});
-    await expect(proposeNarrationRewrite(provider,input)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+    const { provider, fetchImpl } = setup(ten, { narration: "Too short." });
+    await expect(
+      proposeNarrationRewrite(provider, input),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("repairs a valid but off-target candidate", async () => {
-    const { provider, fetchImpl } = setup(ten,thirteen);
-    expect(await proposeNarrationRewrite(provider,{...input,targetWords:13})).toMatchObject({proposedWords:13,withinWordTarget:true,attempts:2});
-    expect(String(fetchImpl.mock.calls[1]?.[1]?.body)).toContain("Previous valid rewrite contained 10 words");
+    const { provider, fetchImpl } = setup(ten, thirteen);
+    expect(
+      await proposeNarrationRewrite(provider, { ...input, targetWords: 13 }),
+    ).toMatchObject({ proposedWords: 13, withinWordTarget: true, attempts: 2 });
+    expect(String(fetchImpl.mock.calls[1]?.[1]?.body)).toContain(
+      "Previous valid rewrite contained 10 words",
+    );
   });
   it("keeps the closer valid fallback and explicitly reports missed word target", async () => {
-    const { provider } = setup(eleven,ten);
-    expect(await proposeNarrationRewrite(provider,{...input,targetWords:13})).toMatchObject({proposedWords:11,withinWordTarget:false,attempts:2});
+    const { provider } = setup(eleven, ten);
+    expect(
+      await proposeNarrationRewrite(provider, { ...input, targetWords: 13 }),
+    ).toMatchObject({
+      proposedWords: 11,
+      withinWordTarget: false,
+      attempts: 2,
+    });
   });
   it("keeps a valid fallback if repair fails validation", async () => {
-    const { provider } = setup(ten,{narration:" "});
-    expect(await proposeNarrationRewrite(provider,{...input,targetWords:13})).toMatchObject({proposedWords:10,withinWordTarget:false,attempts:2});
+    const { provider } = setup(ten, { narration: " " });
+    expect(
+      await proposeNarrationRewrite(provider, { ...input, targetWords: 13 }),
+    ).toMatchObject({
+      proposedWords: 10,
+      withinWordTarget: false,
+      attempts: 2,
+    });
   });
   it("does not swallow transport errors after a valid first candidate", async () => {
     const { provider, fetchImpl } = setup(ten);
-    fetchImpl.mockResolvedValueOnce(new Response("unavailable",{status:503}));
-    await expect(proposeNarrationRewrite(provider,{...input,targetWords:13})).rejects.toMatchObject({code:"HTTP_ERROR"});
+    fetchImpl.mockResolvedValueOnce(
+      new Response("unavailable", { status: 503 }),
+    );
+    await expect(
+      proposeNarrationRewrite(provider, { ...input, targetWords: 13 }),
+    ).rejects.toMatchObject({ code: "HTTP_ERROR" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("does not infer when cancelled", async () => {
     const { provider, fetchImpl } = setup();
     const controller = new AbortController();
     controller.abort();
-    await expect(proposeNarrationRewrite(provider,input,{signal:controller.signal})).rejects.toMatchObject({code:"ABORTED"});
+    await expect(
+      proposeNarrationRewrite(provider, input, { signal: controller.signal }),
+    ).rejects.toMatchObject({ code: "ABORTED" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
   it("rejects forged visual changes and stale source on application", async () => {
     const { provider } = setup(short);
-    const result = await proposeNarrationRewrite(provider,input);
-    expect(() => applyNarrationRewrite(storyboard,result.original,{...result.proposed,estimatedDurationSec:9})).toThrow();
-    const changed = {...storyboard,scenes:storyboard.scenes.map(scene=>scene.id==="intro"?{...scene,narration:"Edited elsewhere."}:scene)};
-    expect(() => applyNarrationRewrite(changed,result.original,result.proposed)).toThrow();
+    const result = await proposeNarrationRewrite(provider, input);
+    expect(() =>
+      applyNarrationRewrite(storyboard, result.original, {
+        ...result.proposed,
+        estimatedDurationSec: 9,
+      }),
+    ).toThrow();
+    const changed = {
+      ...storyboard,
+      scenes: storyboard.scenes.map((scene) =>
+        scene.id === "intro"
+          ? { ...scene, narration: "Edited elsewhere." }
+          : scene,
+      ),
+    };
+    expect(() =>
+      applyNarrationRewrite(changed, result.original, result.proposed),
+    ).toThrow();
   });
 });

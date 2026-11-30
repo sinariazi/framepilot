@@ -1,4 +1,7 @@
-import { narrationCorrectionBounds, type VideoManifest } from "@framepilot/schemas";
+import {
+  narrationCorrectionBounds,
+  type VideoManifest,
+} from "@framepilot/schemas";
 import { durationReview } from "./duration-review";
 
 export type SceneCorrection = {
@@ -41,9 +44,10 @@ export function durationCorrectionPlan(
       const secondsPerWord = currentWords ? measuredAudioSec / currentWords : 0;
       // Bound the requested change; never propose an empty narration.
       const bounds = narrationCorrectionBounds(currentWords);
-      const capacity = direction === 1
-        ? bounds.maxWords - currentWords
-        : currentWords - bounds.minWords;
+      const capacity =
+        direction === 1
+          ? bounds.maxWords - currentWords
+          : currentWords - bounds.minWords;
       return {
         sceneId: entry.scene.id,
         sceneNumber: index + 1,
