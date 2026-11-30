@@ -594,7 +594,10 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             currentJobId={selected?.render?.id}
             currentStatus={selected?.render?.status}
             currentExportId={selected?.exportId ?? undefined}
-            currentPanelAvailable={selected?.revision.status === "approved" && !!selected.revision.storyboard}
+            currentPanelAvailable={
+              selected?.revision.status === "approved" &&
+              !!selected.revision.storyboard
+            }
             onChoose={(id) => choose(id, "export")}
           />
         )}

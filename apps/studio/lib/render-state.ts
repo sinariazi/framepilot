@@ -51,18 +51,30 @@ export function canSubmitSnapshot(
   manifest: VideoManifest | null,
   blockedReason: string | null,
 ): manifest is VideoManifest {
-  return !blockedReason && !!manifest && canRender(state) && matchesMediaManifest(state, manifest);
+  return (
+    !blockedReason &&
+    !!manifest &&
+    canRender(state) &&
+    matchesMediaManifest(state, manifest)
+  );
 }
 
 export function exportStatus(state: RenderState): string {
-  if (renderActive(state) && state.render?.cancelRequestedAt) return "Cancellation requested";
+  if (renderActive(state) && state.render?.cancelRequestedAt)
+    return "Cancellation requested";
   switch (state.render?.status) {
-    case "queued": return "Queued";
-    case "running": return "Rendering";
-    case "failed": return "Render failed";
-    case "cancelled": return "Render cancelled";
-    case "completed": return state.exportId ? "Render completed" : "Export reference missing";
-    default: return canRender(state) ? "Ready to render" : "Media not ready";
+    case "queued":
+      return "Queued";
+    case "running":
+      return "Rendering";
+    case "failed":
+      return "Render failed";
+    case "cancelled":
+      return "Render cancelled";
+    case "completed":
+      return state.exportId ? "Render completed" : "Export reference missing";
+    default:
+      return canRender(state) ? "Ready to render" : "Media not ready";
   }
 }
 

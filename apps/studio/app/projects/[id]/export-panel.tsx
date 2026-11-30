@@ -103,7 +103,10 @@ export function ExportPanel({
   async function act(action: "submit" | "cancel" | "refresh") {
     if (lock.current || (action !== "refresh" && (reconcile || pollError)))
       return;
-    if (action === "submit" && !canSubmitSnapshot(state, manifest, blockedReason))
+    if (
+      action === "submit" &&
+      !canSubmitSnapshot(state, manifest, blockedReason)
+    )
       return;
     const signal = life.current?.signal;
     if (!signal || signal.aborted) return;
@@ -128,7 +131,11 @@ export function ExportPanel({
         current.render
       ) {
         const cancelled = await cancelGeneration(current.render.id);
-        if (cancelled.id !== current.render.id || cancelled.revisionId !== id || cancelled.kind !== "render")
+        if (
+          cancelled.id !== current.render.id ||
+          cancelled.revisionId !== id ||
+          cancelled.kind !== "render"
+        )
           throw new Error("Unexpected render cancellation.");
       }
       const saved = await getRevision(id, signal);
@@ -157,9 +164,13 @@ export function ExportPanel({
     <section className="generation-status" aria-labelledby="export-heading">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Current revision · {state.revision.revisionNumber}</p>
+          <p className="eyebrow">
+            Current revision · {state.revision.revisionNumber}
+          </p>
           <h2 id="export-heading">Render and download video</h2>
-          <p className="muted small">MP4 with burned-in subtitles · SRT and VTT sidecars</p>
+          <p className="muted small">
+            MP4 with burned-in subtitles · SRT and VTT sidecars
+          </p>
         </div>
         <button
           type="button"
@@ -174,29 +185,72 @@ export function ExportPanel({
         <h3>Frozen production snapshot</h3>
         {manifest && format ? (
           <dl className="detail-list small">
-            <div><dt>Format</dt><dd>{format.width} × {format.height} · {format.fps} fps</dd></div>
-            <div><dt>Measured duration</dt><dd>{(manifest.durationInFrames / format.fps).toFixed(2)} s · {manifest.durationInFrames} frames</dd></div>
-            <div><dt>Scenes</dt><dd>{manifest.scenes.length}</dd></div>
-            <div><dt>Manifest</dt><dd className="wrap-text">{manifest.id}</dd></div>
+            <div>
+              <dt>Format</dt>
+              <dd>
+                {format.width} × {format.height} · {format.fps} fps
+              </dd>
+            </div>
+            <div>
+              <dt>Measured duration</dt>
+              <dd>
+                {(manifest.durationInFrames / format.fps).toFixed(2)} s ·{" "}
+                {manifest.durationInFrames} frames
+              </dd>
+            </div>
+            <div>
+              <dt>Scenes</dt>
+              <dd>{manifest.scenes.length}</dd>
+            </div>
+            <div>
+              <dt>Manifest</dt>
+              <dd className="wrap-text">{manifest.id}</dd>
+            </div>
           </dl>
         ) : (
-          <p className="muted small">{state.manifestId ? "Frozen snapshot metadata is not loaded." : "Prepare narration and captions before rendering."}</p>
+          <p className="muted small">
+            {state.manifestId
+              ? "Frozen snapshot metadata is not loaded."
+              : "Prepare narration and captions before rendering."}
+          </p>
         )}
         <div className="generation-actions">
-          <button type="button" className="button secondary" onClick={onReviewMedia}>Review media</button>
-          {manifest && <button type="button" className="button secondary" onClick={onReviewPreview}>Review video</button>}
+          <button
+            type="button"
+            className="button secondary"
+            onClick={onReviewMedia}
+          >
+            Review media
+          </button>
+          {manifest && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={onReviewPreview}
+            >
+              Review video
+            </button>
+          )}
         </div>
         {canRender(state) && !ready && (
-          <p className="notice" role="status">{blockedReason || "Load the current frozen snapshot before rendering."}</p>
+          <p className="notice" role="status">
+            {blockedReason ||
+              "Load the current frozen snapshot before rendering."}
+          </p>
         )}
       </div>
       <div className="section-heading">
         <h3>Current render submission</h3>
-        <span className="chip" role="status">{published ? "Verified export" : exportStatus(state)}</span>
+        <span className="chip" role="status">
+          {published ? "Verified export" : exportStatus(state)}
+        </span>
       </div>
       {job && (
         <>
-          <p className="muted small">Attempt {job.attempt}/{job.maxAttempts} · Job <span className="wrap-text">{job.id}</span></p>
+          <p className="muted small">
+            Attempt {job.attempt}/{job.maxAttempts} · Job{" "}
+            <span className="wrap-text">{job.id}</span>
+          </p>
           <div className="generation-progress">
             <progress
               aria-label="Render progress"
@@ -279,17 +333,19 @@ export function ExportPanel({
             {(artifacts.files["video.mp4"].sizeBytes / 1048576).toFixed(2)} MiB
             · {artifacts.video.codec} / {artifacts.video.audioCodec}
           </p>
-          {visible && <video
-            ref={bindVideo}
-            key={result.id + "-" + refresh}
-            controls
-            preload="metadata"
-            playsInline
-            aria-label="Rendered video"
-            style={{ width: "100%", maxHeight: "70vh", background: "#000" }}
-            src={exportFileUrl(result.id, "video.mp4")}
-            onError={() => setPlaybackError(true)}
-          />}
+          {visible && (
+            <video
+              ref={bindVideo}
+              key={result.id + "-" + refresh}
+              controls
+              preload="metadata"
+              playsInline
+              aria-label="Rendered video"
+              style={{ width: "100%", maxHeight: "70vh", background: "#000" }}
+              src={exportFileUrl(result.id, "video.mp4")}
+              onError={() => setPlaybackError(true)}
+            />
+          )}
           {visible && playbackError && (
             <p role="alert" className="notice error">
               Video playback failed. Refresh and check local export integrity.

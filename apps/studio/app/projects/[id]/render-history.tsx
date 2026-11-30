@@ -25,13 +25,22 @@ export function RenderHistory({
   currentPanelAvailable: boolean;
   onChoose: (revisionId: string) => void;
 }) {
-  const [page, setPage] = useState<{ key: string; value: RenderHistoryResponse } | null>(null);
+  const [page, setPage] = useState<{
+    key: string;
+    value: RenderHistoryResponse;
+  } | null>(null);
   const [loadedFor, setLoadedFor] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const request = useRef<AbortController | null>(null);
-  const requestKey = JSON.stringify([projectId, currentJobId, currentStatus, currentExportId, refresh]);
+  const requestKey = JSON.stringify([
+    projectId,
+    currentJobId,
+    currentStatus,
+    currentExportId,
+    refresh,
+  ]);
   const data = page?.key === requestKey ? page.value : null;
   const loading = loadedFor !== requestKey;
   useEffect(() => {
@@ -131,94 +140,112 @@ export function RenderHistory({
       {data && (
         <ol className="scene-list">
           {data.entries.map((entry) => {
-            const scope = historyEntryScope(entry, selectedRevisionId, currentJobId);
+            const scope = historyEntryScope(
+              entry,
+              selectedRevisionId,
+              currentJobId,
+            );
             const current = scope === "current" && currentPanelAvailable;
             const details = (
               <>
-              <div className="section-heading">
-                <div>
-                  <h3>
-                    Revision {entry.revisionNumber} · {entry.job.status}
-                  </h3>
-                  <p className="muted small">{scope === "current" ? "Current submission" : scope === "earlier" ? "Earlier submission · selected revision" : "Other revision"}</p>
-                  <p className="muted small">
-                    {new Date(entry.job.createdAt).toLocaleString()} · Attempt{" "}
-                    {entry.job.attempt}/{entry.job.maxAttempts} ·{" "}
-                    {entry.job.progress}%
-                  </p>
-                </div>
-                {scope === "other" && <button
-                  type="button"
-                  className="button secondary"
-                  onClick={() => onChoose(entry.job.revisionId)}
-                >
-                  Open revision in Export
-                </button>}
-              </div>
-              {entry.job.cancelRequestedAt &&
-                entry.job.status === "running" && (
-                  <p className="muted small">Cancellation requested.</p>
-                )}
-              {entry.job.errorCode && (
-                <p className="muted small">
-                  {entry.job.errorCode} · Retry is available only for the latest eligible submission of its revision.
-                </p>
-              )}
-              {entry.output && entry.exportId ? (
-                <>
-                  <p className="muted small">
-                    {entry.output.width} × {entry.output.height} ·{" "}
-                    {entry.output.durationSec.toFixed(2)} s ·{" "}
-                    {(entry.output.sizeBytes / 1048576).toFixed(2)} MiB
-                  </p>
-                  <div className="generation-actions">
-                    <a
-                      className="button primary"
-                      href={exportFileUrl(entry.exportId, "video.mp4")}
-                      download="video.mp4"
-                    >
-                      MP4
-                    </a>
-                    <a
-                      className="button secondary"
-                      href={exportFileUrl(entry.exportId, "captions.srt")}
-                      download="captions.srt"
-                    >
-                      SRT
-                    </a>
-                    <a
-                      className="button secondary"
-                      href={exportFileUrl(entry.exportId, "captions.vtt")}
-                      download="captions.vtt"
-                    >
-                      VTT
-                    </a>
+                <div className="section-heading">
+                  <div>
+                    <h3>
+                      Revision {entry.revisionNumber} · {entry.job.status}
+                    </h3>
+                    <p className="muted small">
+                      {scope === "current"
+                        ? "Current submission"
+                        : scope === "earlier"
+                          ? "Earlier submission · selected revision"
+                          : "Other revision"}
+                    </p>
+                    <p className="muted small">
+                      {new Date(entry.job.createdAt).toLocaleString()} · Attempt{" "}
+                      {entry.job.attempt}/{entry.job.maxAttempts} ·{" "}
+                      {entry.job.progress}%
+                    </p>
                   </div>
-                </>
-              ) : (
-                entry.job.status === "completed" && (
+                  {scope === "other" && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={() => onChoose(entry.job.revisionId)}
+                    >
+                      Open revision in Export
+                    </button>
+                  )}
+                </div>
+                {entry.job.cancelRequestedAt &&
+                  entry.job.status === "running" && (
+                    <p className="muted small">Cancellation requested.</p>
+                  )}
+                {entry.job.errorCode && (
                   <p className="muted small">
-                    Verified output metadata unavailable.
+                    {entry.job.errorCode} · Retry is available only for the
+                    latest eligible submission of its revision.
                   </p>
-                )
-              )}
-              <p className="muted small">
-                Job {entry.job.id}
-                {entry.job.finishedAt
-                  ? " · Finished " +
-                    new Date(entry.job.finishedAt).toLocaleString()
-                  : ""}
-              </p>
+                )}
+                {entry.output && entry.exportId ? (
+                  <>
+                    <p className="muted small">
+                      {entry.output.width} × {entry.output.height} ·{" "}
+                      {entry.output.durationSec.toFixed(2)} s ·{" "}
+                      {(entry.output.sizeBytes / 1048576).toFixed(2)} MiB
+                    </p>
+                    <div className="generation-actions">
+                      <a
+                        className="button primary"
+                        href={exportFileUrl(entry.exportId, "video.mp4")}
+                        download="video.mp4"
+                      >
+                        MP4
+                      </a>
+                      <a
+                        className="button secondary"
+                        href={exportFileUrl(entry.exportId, "captions.srt")}
+                        download="captions.srt"
+                      >
+                        SRT
+                      </a>
+                      <a
+                        className="button secondary"
+                        href={exportFileUrl(entry.exportId, "captions.vtt")}
+                        download="captions.vtt"
+                      >
+                        VTT
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  entry.job.status === "completed" && (
+                    <p className="muted small">
+                      Verified output metadata unavailable.
+                    </p>
+                  )
+                )}
+                <p className="muted small">
+                  Job {entry.job.id}
+                  {entry.job.finishedAt
+                    ? " · Finished " +
+                      new Date(entry.job.finishedAt).toLocaleString()
+                    : ""}
+                </p>
               </>
             );
             return (
               <li className="scene-card" key={entry.job.id}>
                 {current ? (
                   <details>
-                    <summary>Current submission · Revision {entry.revisionNumber} · {entry.job.status} — details and downloads</summary>
+                    <summary>
+                      Current submission · Revision {entry.revisionNumber} ·{" "}
+                      {entry.job.status} — details and downloads
+                    </summary>
                     {details}
                   </details>
-                ) : details}
+                ) : (
+                  details
+                )}
               </li>
             );
           })}

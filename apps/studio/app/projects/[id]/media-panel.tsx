@@ -694,13 +694,12 @@ export function MediaPanel({
           />
         )}
       </section>
-      {stage === "preview" &&
-        (!shown || manifestError) && (
-          <div className="notice">
-            {manifestError ||
-              "Prepare narration and captions, then load the frozen timeline in Media."}
-          </div>
-        )}
+      {stage === "preview" && (!shown || manifestError) && (
+        <div className="notice">
+          {manifestError ||
+            "Prepare narration and captions, then load the frozen timeline in Media."}
+        </div>
+      )}
       <div className="panel" hidden={stage !== "preview"}>
         {shown && !manifestError && (
           <VideoPreview
