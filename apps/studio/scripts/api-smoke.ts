@@ -880,7 +880,17 @@ async function main() {
     await pool.end();
   }
 }
-main().catch(() => {
-  console.error("Local API smoke failed. Check configuration and assertions.");
+main().catch((error: unknown) => {
+  console.error("Local API smoke failed.");
+  // Assertions operate on test fixtures. Other errors may contain connection
+  // strings or local configuration, so emit only stack locations and a safe code.
+  if (error instanceof assert.AssertionError) {
+    console.error(error.stack ?? error.message);
+  } else if (error instanceof Error) {
+    const code = "code" in error && typeof error.code === "string" &&
+      /^[A-Z0-9_]{1,40}$/.test(error.code) ? error.code : "UNKNOWN";
+    console.error("Error code:", code);
+    console.error(error.stack?.split("\n").filter(line => /^\s+at /.test(line)).join("\n") ?? "No stack locations.");
+  }
   process.exitCode = 1;
 });

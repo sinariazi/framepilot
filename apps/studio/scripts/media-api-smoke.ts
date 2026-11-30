@@ -304,23 +304,35 @@ export async function verifyMediaApi(
       })),
     }),
   );
-  const correctionMedia = await repo.jobs.create({
+  // Synthetic audio, but a real durable job record: get() intentionally
+  // exposes only queue-managed jobs. Keep the fixture consistent with that API.
+  const correctionMedia = await service.queue.enqueue({
     schemaVersion: 1,
     projectId: correctionProject.projectId,
     revisionId: correctionProject.revisionId,
     kind: "prepare-media",
     narrationSettings: { voiceId: "af_heart", speed: 1.15 },
   });
-  await repo.jobs.updateStatus(correctionMedia.id, "queued", "running");
-  await repo.jobs.updateStatus(correctionMedia.id, "running", "completed");
-  await pool.query(
-    "UPDATE workflow_runs SET media_job_id=$2,manifest_id=$3 WHERE revision_id=$1",
-    [
-      correctionProject.revisionId,
-      correctionMedia.id,
-      correctionFrozen.manifest.id,
-    ],
-  );
+  const parentMedia = await service.queue.claim({
+    workerId: "correction-parent-smoke",
+    projectId: correctionProject.projectId,
+    kinds: ["prepare-media"],
+  });
+  assert.ok(parentMedia);
+  assert.equal(parentMedia.id, correctionMedia.id);
+  await service.queue.complete(leaseFor(parentMedia), async (client) => {
+    await client.query(
+      "INSERT INTO workflow_jobs(job_id,revision_id) VALUES ($1,$2)",
+      [parentMedia.id, correctionProject.revisionId],
+    );
+    await client.query(
+      "UPDATE workflow_runs SET media_job_id=$2,manifest_id=$3 WHERE revision_id=$1",
+      [correctionProject.revisionId, parentMedia.id, correctionFrozen.manifest.id],
+    );
+  });
+  const parentState = await service.get(correctionProject.revisionId);
+  assert.equal(parentState.media?.status, "completed");
+  assert.deepEqual(parentState.narrationSettings, { voiceId: "af_heart", speed: 1.15 });
   const fork = await service.fork(correctionProject.revisionId);
   const selected = correctionBoard.scenes[0]!;
   const target = narrationCorrectionBounds(
