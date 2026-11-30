@@ -514,20 +514,39 @@ export function StoryboardEditor({
           </p>
         </div>
         <div className="notice" aria-labelledby="visual-review-heading">
-          <strong id="visual-review-heading">Visual review · {visualFindings.length} advisory {visualFindings.length === 1 ? "item" : "items"}</strong>
-          <p className="small">These limited checks do not verify facts or visual meaning. Review all scenes yourself. Advisories do not block approval.</p>
-          {visualFindings.length === 0 ? <p className="small">No issues identified by these checks.</p> : (
+          <strong id="visual-review-heading">
+            Visual review · {visualFindings.length} advisory{" "}
+            {visualFindings.length === 1 ? "item" : "items"}
+          </strong>
+          <p className="small">
+            These limited checks do not verify facts or visual meaning. Review
+            all scenes yourself. Advisories do not block approval.
+          </p>
+          {visualFindings.length === 0 ? (
+            <p className="small">No issues identified by these checks.</p>
+          ) : (
             <ul>
-              {visualFindings.map(finding => (
+              {visualFindings.map((finding) => (
                 <li key={(finding.sceneId ?? "board") + ":" + finding.code}>
                   {finding.sceneId && (
-                    <button type="button" className="button secondary" disabled={blocked} onClick={() => {
-                      setSelectedId(finding.sceneId);
-                      document.getElementById("editor-heading")?.scrollIntoView({ block: "start" });
-                    }}>
-                      Scene {board.scenes.findIndex(scene => scene.id === finding.sceneId) + 1}
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={blocked}
+                      onClick={() => {
+                        setSelectedId(finding.sceneId);
+                        document
+                          .getElementById("editor-heading")
+                          ?.scrollIntoView({ block: "start" });
+                      }}
+                    >
+                      Scene{" "}
+                      {board.scenes.findIndex(
+                        (scene) => scene.id === finding.sceneId,
+                      ) + 1}
                     </button>
-                  )}{" "}{finding.message}
+                  )}{" "}
+                  {finding.message}
                 </li>
               ))}
             </ul>
