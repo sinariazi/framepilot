@@ -292,6 +292,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
       }
     },
     "prepare-media": async ({ job, signal, progress }) => {
+      let phase = "context";
+      let sceneIndex: number | undefined;
       try {
         if (job.input.kind !== "prepare-media")
           throw new WorkflowError("Wrong media job.");
@@ -331,6 +333,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           ffmpegPath: config.ffmpegPath,
           modelPath: resolve(root, "models", "whisper", "ggml-base.en.bin"),
         });
+        phase = "fingerprints";
         const fingerprints = await providerFingerprints(
           root,
           config.ffmpegPath,
@@ -339,6 +342,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
         );
         const sources: VerifiedSceneAudio[] = [];
         for (const [i, scene] of board.scenes.entries()) {
+          sceneIndex = i + 1;
+          phase = "speech-cache";
           signal.throwIfAborted();
           const voiceId = settings.voiceId,
             speed = settings.speed,
@@ -369,12 +374,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
           const speechHit =
             !!source && (await service.matchesRegisteredAsset(source.asset));
           if (!speechHit) {
+            phase = "speech-synthesis";
             speech = await synthesizeScene(speechProvider, store, scene, {
               language,
               voiceId,
               speed,
               signal,
             });
+            phase = "speech-validation";
             source = await checkedSpeech(
               speech,
               scene,
@@ -387,9 +394,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
           }
           if (!source)
             throw new WorkflowError("Generated narration failed validation.");
+          phase = "speech-checkpoint";
           await service.checkpoint(job, scene.id, speech, null, source.asset, {
             speech: speechKey,
           });
+          phase = "caption-cache";
           const captionKey = captionCacheKey({
             sceneId: scene.id,
             narration: scene.narration,
@@ -406,14 +415,18 @@ export function productionHandlers(service: WorkflowService): Handlers {
             captionProvider.id,
           );
           const captionHit = !!caption;
-          if (!caption)
+          if (!caption) {
+            phase = "caption-alignment";
             caption = await generateCaptionRecord(
               captionProvider,
               store,
               source,
               signal,
             );
+          }
+          phase = "caption-validation";
           const validated = validateCaptionRecord(caption, source);
+          phase = "caption-checkpoint";
           await service.checkpoint(
             job,
             scene.id,
@@ -438,8 +451,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
             captions: validated.cues,
             pauseAfterMs: i === board.scenes.length - 1 ? 0 : 250,
           });
+          phase = "progress";
           await progress(Math.floor(((i + 1) * 90) / board.scenes.length));
         }
+        sceneIndex = undefined;
+        phase = "timeline";
         const manifest = validateNarratedManifest(
           compileAudioTimeline(board, theme, sources, {
             manifestId: randomUUID(),
@@ -450,8 +466,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           }),
           "burned-in",
         );
+        phase = "publication-setup";
         return service.mediaCompletion(job, manifest);
       } catch (error) {
+        console.error(JSON.stringify({
+          event: "media.failed", jobId: job.id, revisionId: job.input.revisionId,
+          attempt: job.attempt, sceneIndex, phase,
+          category: error instanceof SpeechError ? "speech" : error instanceof CaptionError ? "caption" : error instanceof TimelineError ? "timeline" : error instanceof WorkflowError ? "workflow" : "unexpected",
+          code: error instanceof SpeechError || error instanceof CaptionError ? error.code : undefined,
+          aborted: signal.aborted,
+        }));
         classify(error);
       }
     },
