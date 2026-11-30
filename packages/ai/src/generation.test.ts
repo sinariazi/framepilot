@@ -129,27 +129,68 @@ describe("creative generation", () => {
       })),
     };
     const { provider, fetchMock } = setup(reply(long), reply(long));
-    expect(await generateScript(provider, brief)).toMatchObject({ data: long, attempts: 2 });
+    expect(await generateScript(provider, brief)).toMatchObject({
+      data: long,
+      attempts: 2,
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
   it("retains the closest valid candidate when both miss the preferred budget", async () => {
-    const short = { ...script, segments: script.segments.map(s => ({ ...s, narration: "Start small." })) };
-    const closer = { ...script, segments: script.segments.map(s => ({ ...s, narration: "Start small and practice a little every day." })) };
+    const short = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: "Start small.",
+      })),
+    };
+    const closer = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: "Start small and practice a little every day.",
+      })),
+    };
     const { provider } = setup(reply(short), reply(closer), reply(plan));
     const draft = await generateDraft(provider, brief);
     expect(draft.script).toEqual(closer);
     expect(draft.generation.script.attempts).toBe(2);
-    expect(draft.storyboard.scenes.map(s => s.narration)).toEqual(closer.segments.map(s => s.narration));
+    expect(draft.storyboard.scenes.map((s) => s.narration)).toEqual(
+      closer.segments.map((s) => s.narration),
+    );
   });
   it("retains the valid first candidate if the repair is structurally invalid", async () => {
-    const short = { ...script, segments: script.segments.map(s => ({ ...s, narration: "Start small." })) };
-    const { provider } = setup(reply(short), reply({ ...script, language: "de" }));
-    expect(await generateScript(provider, brief)).toMatchObject({ data: short, attempts: 2 });
+    const short = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: "Start small.",
+      })),
+    };
+    const { provider } = setup(
+      reply(short),
+      reply({ ...script, language: "de" }),
+    );
+    expect(await generateScript(provider, brief)).toMatchObject({
+      data: short,
+      attempts: 2,
+    });
   });
   it("does not hide transport failure during quality repair", async () => {
-    const short = { ...script, segments: script.segments.map(s => ({ ...s, narration: "Start small." })) };
-    const { provider } = setup(reply(short), new Response("error", { status: 503 }));
-    await expect(generateScript(provider, brief)).rejects.toMatchObject({ code: "HTTP_ERROR", attempts: 2 });
+    const short = {
+      ...script,
+      segments: script.segments.map((s) => ({
+        ...s,
+        narration: "Start small.",
+      })),
+    };
+    const { provider } = setup(
+      reply(short),
+      new Response("error", { status: 503 }),
+    );
+    await expect(generateScript(provider, brief)).rejects.toMatchObject({
+      code: "HTTP_ERROR",
+      attempts: 2,
+    });
   });
   it("creates an editorial draft with validated narration and visuals", async () => {
     const { provider, fetchMock } = setup(reply(script), reply(plan));

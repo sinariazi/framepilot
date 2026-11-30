@@ -121,10 +121,7 @@ export function wordCount(text: string, language: string): number {
     .length;
 }
 
-function checkScript(
-  value: unknown,
-  brief: CreativeBrief,
-): Script {
+function checkScript(value: unknown, brief: CreativeBrief): Script {
   const parsed = ScriptSchema.safeParse(value);
   if (!parsed.success)
     throw new AiError(
@@ -159,16 +156,27 @@ function checkScript(
 
 function scriptQuality(script: Script, brief: CreativeBrief) {
   const total = script.segments.reduce(
-    (sum, segment) => sum + wordCount(segment.narration, brief.language), 0,
+    (sum, segment) => sum + wordCount(segment.narration, brief.language),
+    0,
   );
   const budget = productionNarrationBudget(
-    brief.targetDurationSec, brief.language, script.segments.length,
+    brief.targetDurationSec,
+    brief.language,
+    script.segments.length,
   );
   return {
     distance: Math.max(0, budget.minWords - total, total - budget.maxWords),
-    feedback: "Narration contains " + total + " words. Aim for " +
-      budget.targetWords + " words (preferred " + budget.minWords + "–" +
-      budget.maxWords + "). " + (total > budget.maxWords ? "Shorten" : "Expand") +
+    feedback:
+      "Narration contains " +
+      total +
+      " words. Aim for " +
+      budget.targetWords +
+      " words (preferred " +
+      budget.minWords +
+      "–" +
+      budget.maxWords +
+      "). " +
+      (total > budget.maxWords ? "Shorten" : "Expand") +
       " the narration naturally; preserve the key message.",
   };
 }
@@ -295,7 +303,10 @@ async function runStage<T, R>(
         repair = error.message;
         continue;
       }
-      if (best && (error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID"))
+      if (
+        best &&
+        (error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID")
+      )
         return { ...best.result, attempts: attempt };
       throw new DraftGenerationError(stage, attempt, error.code, error.message);
     }

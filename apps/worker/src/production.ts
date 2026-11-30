@@ -248,7 +248,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
         );
       } catch (error) {
         if (error instanceof DraftGenerationError) {
-          console.error(JSON.stringify({ event: "generation.failed", jobId: job.id, jobAttempt: job.attempt, stage: error.stage, stageAttempts: error.attempts, code: error.code }));
+          console.error(
+            JSON.stringify({
+              event: "generation.failed",
+              jobId: job.id,
+              jobAttempt: job.attempt,
+              stage: error.stage,
+              stageAttempts: error.attempts,
+              code: error.code,
+            }),
+          );
         }
         classify(error);
       }
