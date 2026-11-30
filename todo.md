@@ -87,11 +87,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 ### M4 — Creator studio and MVP
 
 
-#### [ ] FP-048 — Improve semantic visual planning and chart provenance
-- Depends on: FP-005, FP-007, FP-025.
-- Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
-- Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
-
 #### [ ] FP-049 — Measured-duration-assisted narration correction
 - Depends on: FP-047, FP-025, FP-026.
 - Optional creator-reviewed correction using measured audio, scene pauses and bounded rewriting; preserve approved snapshots, reuse unaffected media, never truncate speech or force unnatural speed.
@@ -185,6 +180,14 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-048 — Improve semantic visual planning and chart provenance
+- Depends on: FP-005, FP-007, FP-025.
+- Add explicit chart provenance/illustrative labels and editorial checks against narrative meaning. Improve visual fallback or trusted character props for unsupported actions; never imply generated illustrative numbers are measured facts.
+- Acceptance: the daily-habits fixture either uses a meaningful explicitly illustrative compounding visual or a suitable non-chart alternative, and unsupported watering actions get an honest visual fallback or editable trusted prop. Review checks do not claim automatic factual verification.
+- Started: 2026-11-30.
+- Slice 1: shared registry-aware visual instructions for full drafts and selective scene proposals; advisory bounded repair for typography-only plans when a concrete process/quantitative example is present. Retains structurally valid first candidate if repair is invalid; no requirement to use charts or fabricate data. No schema or renderer changes. Regression and real model tests pending; chart provenance enforcement and semantic review remain next.
+
 
 
 #### [ ] FP-029 — Build export and render history UI

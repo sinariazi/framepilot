@@ -1,0 +1,25 @@
+import type { Storyboard } from "@framepilot/schemas";
+
+// Guidance for the currently implemented registry, not a factual verifier.
+export const VISUAL_POLICY =
+  "Choose the visual that explains the narration, not merely its topic. " +
+  "Typography: use for a hook, short takeaway or abstract claim. " +
+  "Diagram: use connected nodes for steps, causes, relationships or feedback loops; use short meaningful labels. " +
+  "Line chart: use ordered quantitative change over time. Bar chart: use quantitative comparisons. " +
+  "Do not invent measurements or imply illustrative values are observed facts. Prefer diagrams if numbers are not needed. " +
+  "Stick figure: only depicts standing, sitting, thinking, pointing or walking; a label cannot make it perform an unsupported action such as watering a plant. " +
+  "Use a diagram or honest typography fallback for unsupported actions. Avoid decorative variety that contradicts the narration.";
+
+// Deliberately narrow heuristic: flag all-text explanations of recognizable
+// processes/examples, never require arbitrary charts or a minimum type count.
+export function visualQuality(board: Storyboard) {
+  const allText = board.scenes.every((scene) => scene.type === "typography");
+  const hasOpportunity = board.scenes.some((scene) =>
+    /\b(?:steps?|process|feedback|cycle|compound(?:ing)?|interest|compare|comparison|for example|first|then|next)\b/i.test(scene.narration),
+  );
+  return {
+    distance: allText && hasOpportunity ? 1 : 0,
+    feedback:
+      "The plan uses only typography despite a possible process or example. Where meaningful, use a connected diagram or a clearly illustrative quantitative visual. Do not change narration, invent data, or force a visual that misrepresents the content.",
+  };
+}

@@ -17,6 +17,7 @@ import {
   type GenerationResult,
 } from "./types.ts";
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
+import { visualQuality } from "./visual-policy.ts";
 
 import {
   estimateNarrationSeconds,
@@ -380,6 +381,7 @@ export async function generateStoryboard(
       temperature: 0.2,
     }),
     (data) => buildStoryboard(data, script, brief),
+    visualQuality,
   );
 }
 
