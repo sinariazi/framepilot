@@ -43,27 +43,45 @@ describe("immutable preview playhead", () => {
       { scene: { id: "b" }, startFrame: 30, durationInFrames: 60 },
     ],
   } as VideoManifest;
-  const bookmark = { revisionId: manifest.revisionId, manifestId: manifest.id, frame: 51 };
+  const bookmark = {
+    revisionId: manifest.revisionId,
+    manifestId: manifest.id,
+    frame: 51,
+  };
 
   it("resumes an exact frame inside the selected scene", () => {
     expect(resumePreviewFrame(manifest, "b", bookmark)).toBe(51);
   });
   it("uses the selected scene start after selection changes outside Preview", () => {
     expect(resumePreviewFrame(manifest, "a", bookmark)).toBe(0);
-    expect(resumePreviewFrame(manifest, "b", { ...bookmark, frame: 12 })).toBe(30);
+    expect(resumePreviewFrame(manifest, "b", { ...bookmark, frame: 12 })).toBe(
+      30,
+    );
   });
   it("does not reuse a playhead from a replaced snapshot", () => {
-    expect(resumePreviewFrame({ ...manifest, id: "manifest-2" }, "b", bookmark)).toBe(30);
+    expect(
+      resumePreviewFrame({ ...manifest, id: "manifest-2" }, "b", bookmark),
+    ).toBe(30);
   });
   it("does not reuse a playhead from another revision even with a matching manifest ID", () => {
-    expect(resumePreviewFrame({ ...manifest, revisionId: "revision-2" }, "b", bookmark)).toBe(30);
+    expect(
+      resumePreviewFrame(
+        { ...manifest, revisionId: "revision-2" },
+        "b",
+        bookmark,
+      ),
+    ).toBe(30);
   });
   it("rejects invalid, fractional and out-of-range bookmarks", () => {
     for (const frame of [-1, 90, NaN, 31.5, Infinity])
-      expect(resumePreviewFrame(manifest, "b", { ...bookmark, frame })).toBe(30);
+      expect(resumePreviewFrame(manifest, "b", { ...bookmark, frame })).toBe(
+        30,
+      );
   });
   it("keeps the last playable frame and handles missing scene selection", () => {
-    expect(resumePreviewFrame(manifest, "b", { ...bookmark, frame: 89 })).toBe(89);
+    expect(resumePreviewFrame(manifest, "b", { ...bookmark, frame: 89 })).toBe(
+      89,
+    );
     expect(resumePreviewFrame(manifest, undefined, bookmark)).toBe(51);
     expect(resumePreviewFrame(manifest, "removed", bookmark)).toBe(0);
   });

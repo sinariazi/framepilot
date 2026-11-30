@@ -51,10 +51,14 @@ function Playback({
     const instance = player.current;
     if (!instance) return;
     const update = () => {
-      const current = clampPreviewFrame(instance.getCurrentFrame(), manifest.durationInFrames);
+      const current = clampPreviewFrame(
+        instance.getCurrentFrame(),
+        manifest.durationInFrames,
+      );
       setFrame(current);
       onPositionChange(current);
-      const sceneId = manifest.scenes[previewSceneIndex(manifest, current)]?.scene.id;
+      const sceneId =
+        manifest.scenes[previewSceneIndex(manifest, current)]?.scene.id;
       if (sceneId && sceneId !== lastSceneId.current) {
         lastSceneId.current = sceneId;
         onSelectScene(sceneId);
@@ -83,7 +87,10 @@ function Playback({
       instance.removeEventListener("ended", pause);
       instance.removeEventListener("error", fail);
       // Save the last position before disposing the audible player.
-      const current = clampPreviewFrame(instance.getCurrentFrame(), manifest.durationInFrames);
+      const current = clampPreviewFrame(
+        instance.getCurrentFrame(),
+        manifest.durationInFrames,
+      );
       onPositionChange(current);
       instance.pause();
     };
@@ -99,7 +106,10 @@ function Playback({
     seek(instance.getCurrentFrame() + delta);
   };
   const reload = () => {
-    const current = clampPreviewFrame(player.current?.getCurrentFrame() ?? frame, manifest.durationInFrames);
+    const current = clampPreviewFrame(
+      player.current?.getCurrentFrame() ?? frame,
+      manifest.durationInFrames,
+    );
     player.current?.pause();
     setError("");
     setPlaying(false);
@@ -166,10 +176,20 @@ function Playback({
         >
           Start
         </button>
-        <button type="button" className="button secondary" disabled={frame === 0} onClick={() => step(-1)}>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={frame === 0}
+          onClick={() => step(-1)}
+        >
           −1 frame
         </button>
-        <button type="button" className="button secondary" disabled={frame >= manifest.durationInFrames - 1} onClick={() => step(1)}>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={frame >= manifest.durationInFrames - 1}
+          onClick={() => step(1)}
+        >
           +1 frame
         </button>
         <button
@@ -188,11 +208,7 @@ function Playback({
         >
           Next scene
         </button>
-        <button
-          type="button"
-          className="button secondary"
-          onClick={reload}
-        >
+        <button type="button" className="button secondary" onClick={reload}>
           Reload player
         </button>
       </div>
@@ -246,15 +262,18 @@ export function VideoPreview({
   const [open, setOpen] = useState(true);
   const [bookmark, setBookmark] = useState<PreviewBookmark | null>(null);
   const { id: manifestId, revisionId } = manifest;
-  const remember = useCallback((frame: number) => {
-    setBookmark((previous) =>
-      previous?.manifestId === manifestId &&
-      previous.revisionId === revisionId &&
-      previous.frame === frame
-        ? previous
-        : { manifestId, revisionId, frame },
-    );
-  }, [manifestId, revisionId]);
+  const remember = useCallback(
+    (frame: number) => {
+      setBookmark((previous) =>
+        previous?.manifestId === manifestId &&
+        previous.revisionId === revisionId &&
+        previous.frame === frame
+          ? previous
+          : { manifestId, revisionId, frame },
+      );
+    },
+    [manifestId, revisionId],
+  );
   const valid = useMemo(() => {
     try {
       compositionMetadata(manifest, "burned-in");
@@ -300,7 +319,10 @@ export function VideoPreview({
         />
       )}
       {active && !open && valid && (
-        <p className="muted small">Preview is closed. Reopen to resume at the last position or the currently selected scene. Playback never starts automatically.</p>
+        <p className="muted small">
+          Preview is closed. Reopen to resume at the last position or the
+          currently selected scene. Playback never starts automatically.
+        </p>
       )}
     </section>
   );
