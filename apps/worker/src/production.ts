@@ -264,10 +264,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
       }
     },
     "regenerate-scene": async ({ job, signal, progress }) => {
+      let phase = "context";
       try {
         if (job.input.kind !== "regenerate-scene")
           throw new WorkflowError("Wrong scene proposal job.");
         const source = await service.sceneProposalContext(job);
+        phase = "configuration";
         const config = loadRuntimeConfig();
         await progress(5);
         const provider = new OllamaProvider({
@@ -284,6 +286,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         };
         const options = { model: config.ollamaModel, signal };
         const correction = input.correction;
+        phase = "inference";
         const proposal = correction
           ? await (async () => {
               if (!source.measuredAudioMs)
@@ -295,7 +298,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
                   measuredAudioMs: source.measuredAudioMs,
                   targetWords: correction.targetWords,
                 },
-                options,
+                {
+                  ...options,
+                  onAttempt: (event) => console.log(JSON.stringify({
+                    event: "narration.rewrite.attempt",
+                    jobId: job.id,
+                    revisionId: input.revisionId,
+                    sceneId: input.sceneId,
+                    ...event,
+                  })),
+                },
               );
               // Persist only the stable review contract, not extra AI fields.
               return {
@@ -312,9 +324,31 @@ export function productionHandlers(service: WorkflowService): Handlers {
               { ...context, instructions: input.instructions },
               options,
             );
+        phase = "proposal-validation";
         await progress(90);
-        return service.sceneProposalCompletion(job, proposal);
+        const publish = service.sceneProposalCompletion(job, proposal);
+        return async (client, completed) => {
+          try {
+            await publish(client, completed);
+          } catch (error) {
+            console.error(JSON.stringify({
+              event: "scene.proposal.failed", jobId: job.id,
+              revisionId: job.input.revisionId, phase: "publication",
+              category: error instanceof WorkflowError ? "workflow" : "unexpected",
+            }));
+            throw error;
+          }
+        };
       } catch (error) {
+        console.error(JSON.stringify({
+          event: "scene.proposal.failed",
+          jobId: job.id,
+          revisionId: job.input.revisionId,
+          phase,
+          category: error instanceof AiError ? "ai" : error instanceof WorkflowError ? "workflow" : "unexpected",
+          code: error instanceof AiError ? error.code : undefined,
+          aborted: signal.aborted,
+        }));
         classify(error);
       }
     },

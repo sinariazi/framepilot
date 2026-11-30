@@ -11,9 +11,9 @@ import {
 } from "@framepilot/schemas";
 import { wordCount } from "./generation.ts";
 import { applySceneProposal, type SceneProposal } from "./scene-proposal.ts";
-import { AiError, type AiProvider } from "./types.ts";
+import { AiError, type AiErrorCode, type AiProvider } from "./types.ts";
 
-export const NARRATION_REWRITE_PROMPT_VERSION = "narration-rewrite-1.0.0";
+export const NARRATION_REWRITE_PROMPT_VERSION = "narration-rewrite-1.1.0";
 
 const inputSchema = z.strictObject({
   brief: CreativeBriefSchema,
@@ -64,10 +64,28 @@ export function applyNarrationRewrite(
   return applySceneProposal(board, before.data, after.data);
 }
 
+// Numeric and categorical telemetry only: never expose narration, prompts or
+// provider response bodies in production logs.
+export type NarrationRewriteAttempt = {
+  attempt: number;
+  currentWords: number;
+  targetWords: number;
+  minAllowedWords: number;
+  maxAllowedWords: number;
+  proposedWords?: number;
+  outcome: "preferred" | "bounded" | "rejected" | "error";
+  code?: AiErrorCode;
+};
+
 export async function proposeNarrationRewrite(
   provider: AiProvider,
   input: NarrationRewriteInput,
-  options: { model?: string; signal?: AbortSignal; timeoutMs?: number } = {},
+  options: {
+    model?: string;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    onAttempt?: (event: NarrationRewriteAttempt) => void;
+  } = {},
 ): Promise<NarrationRewrite> {
   const parsed = inputSchema.safeParse(input);
   if (!parsed.success)
@@ -128,11 +146,24 @@ export async function proposeNarrationRewrite(
     maxAllowedWords,
     direction: expanding ? "expand" : "shorten",
   };
+  const instruction = [
+    (expanding ? "Expand" : "Shorten") + " the selected narration from " + currentWords + " words to about " + targetWords + " words.",
+    "Aim for " + minPreferredWords + "–" + maxPreferredWords + " words. The hard allowed range is " + minAllowedWords + "–" + maxAllowedWords + " words (inclusive).",
+    "Count words in the final narration before returning it. Do not return the original unchanged, a title, a summary of the task, or a word-count explanation.",
+    expanding ? "Add natural explanation of the existing idea, not new claims or filler." : "Remove redundant wording while retaining the essential meaning and qualifiers. Do not reduce it to a slogan.",
+    'Return only the JSON object {"narration":"..."} with the rewritten spoken text.',
+  ].join("\n");
   let best: NarrationRewrite | undefined;
   let feedback = "";
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (options.signal?.aborted)
       throw new AiError("ABORTED", "Narration rewrite cancelled.");
+    let countedWords: number | undefined;
+    const report = (outcome: NarrationRewriteAttempt["outcome"], code?: AiErrorCode) =>
+      options.onAttempt?.({
+        attempt, currentWords, targetWords, minAllowedWords, maxAllowedWords,
+        proposedWords: countedWords, outcome, code,
+      });
     try {
       const result = await provider.generate({
         model: options.model,
@@ -155,10 +186,10 @@ export async function proposeNarrationRewrite(
             content:
               "Prompt version: " +
               NARRATION_REWRITE_PROMPT_VERSION +
+              "\n" + instruction +
               "\nCreative data: " +
               JSON.stringify(context) +
-              "\nJSON schema: " +
-              JSON.stringify(schema) +
+              "\n" + instruction +
               feedback,
           },
         ],
@@ -169,6 +200,7 @@ export async function proposeNarrationRewrite(
       if (!candidate.success)
         throw new AiError("SCHEMA_INVALID", "Invalid narration-only response.");
       const proposedWords = wordCount(candidate.data.narration, brief.language);
+      countedWords = proposedWords;
       if (proposedWords < minAllowedWords || proposedWords > maxAllowedWords)
         throw new AiError(
           "SCHEMA_INVALID",
@@ -200,6 +232,7 @@ export async function proposeNarrationRewrite(
           (measuredAudioMs * proposedWords) / currentWords,
         ),
       };
+      report(withinWordTarget ? "preferred" : "bounded");
       if (withinWordTarget) return rewrite;
       if (
         !best ||
@@ -212,19 +245,25 @@ export async function proposeNarrationRewrite(
         proposedWords +
         " words. Aim for " +
         targetWords +
-        " within the preferred range.";
+        " words within the preferred range. Rewrite the original narration again.";
     } catch (error) {
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Narration rewrite cancelled.");
-      if (
-        !(error instanceof AiError) ||
-        !["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code)
-      )
-        throw error;
+      const repairable = error instanceof AiError &&
+        ["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code);
+      report(repairable ? "rejected" : "error", error instanceof AiError ? error.code : undefined);
+      if (!repairable) throw error;
       if (attempt === 2 && !best) throw error;
-      // Never echo rejected model payloads into repair instructions.
-      feedback =
-        "\nPrevious response failed validation. Return narration only, within the allowed directional word range.";
+      // Never echo rejected model payloads into repair instructions. If a
+      // candidate was countable, provide the actual numeric error and direction.
+      feedback = countedWords === undefined
+        ? "\nPrevious response failed JSON/schema validation. Return only narration in the required JSON object, within the hard allowed word range."
+        : "\nPrevious rewrite contained " + countedWords + " words and was rejected as " +
+          (countedWords < minAllowedWords ? "too short" : "too long") +
+          ". " + (countedWords < minAllowedWords ? "Use more words" : "Use fewer words") +
+          " than that rejected attempt. Rewrite the original " + currentWords +
+          "-word narration, aiming for " + targetWords + " words. Keep between " +
+          minAllowedWords + " and " + maxAllowedWords + " words; do not overcorrect.";
     }
   }
   if (best) return { ...best, attempts: 2 };
