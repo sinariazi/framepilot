@@ -469,13 +469,31 @@ export function productionHandlers(service: WorkflowService): Handlers {
         phase = "publication-setup";
         return service.mediaCompletion(job, manifest);
       } catch (error) {
-        console.error(JSON.stringify({
-          event: "media.failed", jobId: job.id, revisionId: job.input.revisionId,
-          attempt: job.attempt, sceneIndex, phase,
-          category: error instanceof SpeechError ? "speech" : error instanceof CaptionError ? "caption" : error instanceof TimelineError ? "timeline" : error instanceof WorkflowError ? "workflow" : "unexpected",
-          code: error instanceof SpeechError || error instanceof CaptionError ? error.code : undefined,
-          aborted: signal.aborted,
-        }));
+        console.error(
+          JSON.stringify({
+            event: "media.failed",
+            jobId: job.id,
+            revisionId: job.input.revisionId,
+            attempt: job.attempt,
+            sceneIndex,
+            phase,
+            category:
+              error instanceof SpeechError
+                ? "speech"
+                : error instanceof CaptionError
+                  ? "caption"
+                  : error instanceof TimelineError
+                    ? "timeline"
+                    : error instanceof WorkflowError
+                      ? "workflow"
+                      : "unexpected",
+            code:
+              error instanceof SpeechError || error instanceof CaptionError
+                ? error.code
+                : undefined,
+            aborted: signal.aborted,
+          }),
+        );
         classify(error);
       }
     },
