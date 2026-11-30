@@ -703,13 +703,18 @@ export function MediaPanel({
                   result. This plan does not modify the approved snapshot.
                 </p>
                 {correction.corrections.length > 0 && (
-                  <button type="button" className="button primary"
+                  <button
+                    type="button"
+                    className="button primary"
                     disabled={correctionActionDisabled || !!exportBlocked}
-                    onClick={onCorrectDuration}>
+                    onClick={onCorrectDuration}
+                  >
                     {correctionActionLabel}
                   </button>
                 )}
-                {exportBlocked && <p className="muted small">{exportBlocked}</p>}
+                {exportBlocked && (
+                  <p className="muted small">{exportBlocked}</p>
+                )}
               </div>
             )}
             <p className="muted small">
