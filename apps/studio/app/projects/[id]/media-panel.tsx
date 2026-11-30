@@ -690,10 +690,11 @@ export function MediaPanel({
           </div>
         )}
       <div className="panel" hidden={stage !== "preview"}>
-        {shown && !manifestError && stage === "preview" && (
+        {shown && !manifestError && (
           <VideoPreview
-            key={"preview-" + shown.id}
+            key={"preview-" + shown.revisionId + "-" + shown.id}
             manifest={shown}
+            active={stage === "preview"}
             selectedSceneId={selectedSceneId}
             onSelectScene={onSelectScene}
           />

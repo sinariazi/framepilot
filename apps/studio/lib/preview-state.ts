@@ -1,4 +1,5 @@
 import type { VideoManifest } from "@framepilot/schemas";
+import { sceneStartFrame } from "./workspace-scene";
 
 export function clampPreviewFrame(frame: number, durationInFrames: number) {
   if (
@@ -29,5 +30,34 @@ export function previewTime(frame: number, fps: number) {
     String(seconds).padStart(2, "0") +
     "." +
     String(milliseconds % 1000).padStart(3, "0")
+  );
+}
+
+// A playhead is meaningful only for its original immutable snapshot.
+export type PreviewBookmark = {
+  revisionId: string;
+  manifestId: string;
+  frame: number;
+};
+
+export function resumePreviewFrame(
+  manifest: VideoManifest,
+  selectedSceneId: string | undefined,
+  bookmark: PreviewBookmark | null,
+): number {
+  if (
+    bookmark?.revisionId === manifest.revisionId &&
+    bookmark.manifestId === manifest.id &&
+    Number.isSafeInteger(bookmark.frame) &&
+    bookmark.frame >= 0 &&
+    bookmark.frame < manifest.durationInFrames
+  ) {
+    const scene = manifest.scenes[previewSceneIndex(manifest, bookmark.frame)];
+    if (scene && (!selectedSceneId || scene.scene.id === selectedSceneId))
+      return bookmark.frame;
+  }
+  return clampPreviewFrame(
+    sceneStartFrame(manifest.scenes, selectedSceneId),
+    manifest.durationInFrames,
   );
 }

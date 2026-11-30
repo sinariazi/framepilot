@@ -188,7 +188,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Scope: incremental UI refactor, not new backend or media architecture.
 - Started: 2026-11-30.
 - Slice 1: stage navigation, compact persistent revision summary and collapsible brief, stage-specific media/preview/export/history, five selector regression cases. Keep editor and durable job controllers mounted across stage changes; preview intentionally unmounts when leaving to stop playback. No API/schema changes. Automated verification reported by maintainer at 54ff82f: 347 tests across 43 files; formatting, lint, typecheck, build and local API checks passed. Browser acceptance and deployment pending.
-- Slice 2: revision-scoped scene selection shared across draft, approved Script, prepared Media, regeneration and Preview; focused prepared-scene inspector, subtitle editing navigation lock, playback cleanup and six added selector regression cases. No API/schema changes. Workspace checks and browser acceptance pending.
+- Slice 2: revision-scoped scene selection shared across draft, approved Script, prepared Media, regeneration and Preview; focused prepared-scene inspector, subtitle editing navigation lock, playback cleanup and six added selector regression cases. No API/schema changes. Maintainer verified 353 tests across 44 files, formatting, lint, typecheck, build and local API checks at d139e0b after formatting (synchronized in 2efa465). Browser acceptance pending.
+- Slice 3: persistent preview host keyed by revision and immutable manifest; only the audible Player unmounts outside Preview. Exact frame restoration for unchanged scene/snapshot, selected scene start for changed selection or snapshot, frame stepping, restart and reload at current position, explicit pause on disposal. Seven preview bookmark regression cases. No API/schema changes. Workspace checks and browser acceptance pending.
 
 
 When starting a task, move its full entry here and add:

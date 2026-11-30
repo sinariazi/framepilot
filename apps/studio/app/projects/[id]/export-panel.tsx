@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   ExportDetailResponse,
   RevisionDetailResponse,
@@ -39,6 +39,10 @@ export function ExportPanel({
   const [output, setOutput] = useState<ExportDetailResponse | null>(null);
   const [outputError, setOutputError] = useState("");
   const [playbackError, setPlaybackError] = useState(false);
+  // React 19 ref cleanup pauses even a video removed before the stage effect runs.
+  const bindVideo = useCallback((element: HTMLVideoElement | null) => {
+    if (element) return () => element.pause();
+  }, []);
   const lock = useRef(false);
   const life = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -250,6 +254,7 @@ export function ExportPanel({
             · {artifacts.video.codec} / {artifacts.video.audioCodec}
           </p>
           <video
+            ref={bindVideo}
             key={result.id + "-" + refresh}
             controls
             preload="metadata"

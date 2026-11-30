@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
 import {
   MasterComposition,
@@ -8,11 +8,12 @@ import {
   type MasterProps,
 } from "@framepilot/video";
 import type { VideoManifest } from "@framepilot/schemas";
-import { sceneStartFrame } from "../../../lib/workspace-scene";
 import {
   clampPreviewFrame,
   previewSceneIndex,
   previewTime,
+  resumePreviewFrame,
+  type PreviewBookmark,
 } from "../../../lib/preview-state";
 
 type PreviewProps = {
@@ -21,10 +22,22 @@ type PreviewProps = {
   onSelectScene: (id: string | undefined) => void;
 };
 
-function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
+type PlaybackProps = Omit<PreviewProps, "selectedSceneId"> & {
+  startFrame: number;
+  onPositionChange: (frame: number) => void;
+};
+
+function Playback({
+  manifest,
+  startFrame,
+  onPositionChange,
+  onSelectScene,
+}: PlaybackProps) {
   const player = useRef<PlayerRef>(null);
-  const [initialFrame, setInitialFrame] = useState(() =>
-    sceneStartFrame(manifest.scenes, selectedSceneId),
+  // initialFrame is fixed for the lifetime of each Player instance.
+  const [initialFrame, setInitialFrame] = useState(startFrame);
+  const lastSceneId = useRef(
+    manifest.scenes[previewSceneIndex(manifest, startFrame)]?.scene.id,
   );
   const [frame, setFrame] = useState(initialFrame);
   const [playing, setPlaying] = useState(false);
@@ -37,10 +50,20 @@ function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
   useEffect(() => {
     const instance = player.current;
     if (!instance) return;
-    const update = () => setFrame(instance.getCurrentFrame());
+    const update = () => {
+      const current = clampPreviewFrame(instance.getCurrentFrame(), manifest.durationInFrames);
+      setFrame(current);
+      onPositionChange(current);
+      const sceneId = manifest.scenes[previewSceneIndex(manifest, current)]?.scene.id;
+      if (sceneId && sceneId !== lastSceneId.current) {
+        lastSceneId.current = sceneId;
+        onSelectScene(sceneId);
+      }
+    };
     const play = () => setPlaying(true);
     const pause = () => setPlaying(false);
     const fail = () => {
+      instance.pause();
       setPlaying(false);
       setError(
         "Preview playback failed. Check local audio availability, then reload the player.",
@@ -59,17 +82,31 @@ function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
       instance.removeEventListener("pause", pause);
       instance.removeEventListener("ended", pause);
       instance.removeEventListener("error", fail);
+      // Save the last position before disposing the audible player.
+      const current = clampPreviewFrame(instance.getCurrentFrame(), manifest.durationInFrames);
+      onPositionChange(current);
       instance.pause();
     };
-  }, [reset]);
+  }, [reset, manifest, onPositionChange, onSelectScene]);
   const { width, height, fps } = manifest.format;
   const sceneIndex = previewSceneIndex(manifest, frame);
-  const playingSceneId = manifest.scenes[sceneIndex]?.scene.id;
-  useEffect(() => {
-    if (playingSceneId) onSelectScene(playingSceneId);
-  }, [playingSceneId, onSelectScene]);
   const seek = (value: number) =>
     player.current?.seekTo(clampPreviewFrame(value, manifest.durationInFrames));
+  const step = (delta: number) => {
+    const instance = player.current;
+    if (!instance) return;
+    instance.pause();
+    seek(instance.getCurrentFrame() + delta);
+  };
+  const reload = () => {
+    const current = clampPreviewFrame(player.current?.getCurrentFrame() ?? frame, manifest.durationInFrames);
+    player.current?.pause();
+    setError("");
+    setPlaying(false);
+    setInitialFrame(current);
+    setFrame(current);
+    setReset((n) => n + 1);
+  };
   return (
     <div className="video-preview">
       <div
@@ -106,11 +143,34 @@ function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
           type="button"
           className="button primary"
           onClick={() => {
-            if (player.current?.isPlaying()) player.current.pause();
-            else player.current?.play();
+            const instance = player.current;
+            if (!instance) return;
+            if (instance.isPlaying()) instance.pause();
+            else {
+              if (instance.getCurrentFrame() >= manifest.durationInFrames - 1)
+                seek(0);
+              instance.play();
+            }
           }}
         >
           {playing ? "Pause" : "Play"}
+        </button>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={frame === 0}
+          onClick={() => {
+            player.current?.pause();
+            seek(0);
+          }}
+        >
+          Start
+        </button>
+        <button type="button" className="button secondary" disabled={frame === 0} onClick={() => step(-1)}>
+          −1 frame
+        </button>
+        <button type="button" className="button secondary" disabled={frame >= manifest.durationInFrames - 1} onClick={() => step(1)}>
+          +1 frame
         </button>
         <button
           type="button"
@@ -131,14 +191,7 @@ function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
         <button
           type="button"
           className="button secondary"
-          onClick={() => {
-            setError("");
-            setPlaying(false);
-            const start = sceneStartFrame(manifest.scenes, selectedSceneId);
-            setInitialFrame(start);
-            setFrame(start);
-            setReset((n) => n + 1);
-          }}
+          onClick={reload}
         >
           Reload player
         </button>
@@ -188,8 +241,20 @@ export function VideoPreview({
   manifest,
   selectedSceneId,
   onSelectScene,
-}: PreviewProps) {
-  const [open, setOpen] = useState(false);
+  active,
+}: PreviewProps & { active: boolean }) {
+  const [open, setOpen] = useState(true);
+  const [bookmark, setBookmark] = useState<PreviewBookmark | null>(null);
+  const { id: manifestId, revisionId } = manifest;
+  const remember = useCallback((frame: number) => {
+    setBookmark((previous) =>
+      previous?.manifestId === manifestId &&
+      previous.revisionId === revisionId &&
+      previous.frame === frame
+        ? previous
+        : { manifestId, revisionId, frame },
+    );
+  }, [manifestId, revisionId]);
   const valid = useMemo(() => {
     try {
       compositionMetadata(manifest, "burned-in");
@@ -202,7 +267,7 @@ export function VideoPreview({
     <section className="storyboard-review" aria-label="Video preview">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">Preview</p>
+          <p className="eyebrow">Preview · Frozen manifest</p>
           <h3>Watch your video</h3>
           <p className="muted small">
             {manifest.format.width} × {manifest.format.height} ·{" "}
@@ -226,12 +291,16 @@ export function VideoPreview({
           status before continuing.
         </p>
       )}
-      {open && valid && (
+      {active && open && valid && (
         <Playback
           manifest={manifest}
-          selectedSceneId={selectedSceneId}
+          startFrame={resumePreviewFrame(manifest, selectedSceneId, bookmark)}
+          onPositionChange={remember}
           onSelectScene={onSelectScene}
         />
+      )}
+      {active && !open && valid && (
+        <p className="muted small">Preview is closed. Reopen to resume at the last position or the currently selected scene. Playback never starts automatically.</p>
       )}
     </section>
   );
