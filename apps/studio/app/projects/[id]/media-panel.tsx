@@ -531,7 +531,7 @@ export function MediaPanel({
               </strong>
               <p>
                 To adjust the duration,{" "}
-                <a href="#approved-script">create an editable revision</button>,{" "}
+                <button type="button" className="workspace-text-link" onClick={onOpenScript}>create an editable revision</button>,{" "}
                 {timing.status === "over"
                   ? "shorten the narration"
                   : "expand the narration"}
