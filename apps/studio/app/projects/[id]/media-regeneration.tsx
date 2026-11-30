@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { resolveSceneId } from "../../../lib/workspace-scene";
 import {
   MediaRegenerationResponseSchema,
   SubmitJobResponseSchema,
@@ -15,11 +16,19 @@ import {
 export function MediaRegeneration({
   manifest,
   onRefresh,
+  selectedSceneId,
+  onSelectScene,
+  captionEditing,
+  onLockedChange,
 }: {
   manifest: VideoManifest;
   onRefresh: () => Promise<void>;
+  selectedSceneId: string | undefined;
+  onSelectScene: (id: string | undefined) => void;
+  captionEditing: boolean;
+  onLockedChange: (locked: boolean) => void;
 }) {
-  const [sceneId, setSceneId] = useState(manifest.scenes[0]?.scene.id ?? "");
+  const sceneId = resolveSceneId(manifest.scenes.map((entry) => entry.scene), selectedSceneId) ?? "";
   const [result, setResult] = useState<MediaRegenerationResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -59,7 +68,7 @@ export function MediaRegeneration({
     };
   }, [route, busy, refresh]);
   async function act(mode: "captions" | "narration" | "cancel") {
-    if (lock.current || loading) return;
+    if (lock.current || loading || captionEditing) return;
     if (
       mode !== "cancel" &&
       !window.confirm(
@@ -96,12 +105,15 @@ export function MediaRegeneration({
   const stale =
     result?.job.status === "completed" &&
     result.request.expectedManifestId === manifest.id;
+  useEffect(() => {
+    onLockedChange(loading || busy || active || stale);
+  }, [loading, busy, active, stale, onLockedChange]);
   return (
     <div className="generation-status">
       <h3>Recreate generated media</h3>
       <p className="notice">
         Need to change spoken words?{" "}
-        <a href="#approved-script">Edit the script in a new revision</a>.
+        Edit the script in a new revision from the Script stage.
         Neither regeneration action uses manually edited subtitles as speech
         input.
       </p>
@@ -115,8 +127,8 @@ export function MediaRegeneration({
         Scene
         <select
           value={sceneId}
-          disabled={busy || active || loading}
-          onChange={(e) => setSceneId(e.target.value)}
+          disabled={busy || active || loading || captionEditing}
+          onChange={(e) => onSelectScene(e.target.value)}
         >
           {manifest.scenes.map((entry, i) => (
             <option key={entry.scene.id} value={entry.scene.id}>
@@ -138,7 +150,7 @@ export function MediaRegeneration({
         <button
           type="button"
           className="button secondary"
-          disabled={busy || active || loading || stale}
+          disabled={captionEditing || busy || active || loading || stale}
           onClick={() => void act("captions")}
         >
           Re-align subtitles (keep audio)
@@ -146,7 +158,7 @@ export function MediaRegeneration({
         <button
           type="button"
           className="button secondary"
-          disabled={busy || active || loading || stale}
+          disabled={captionEditing || busy || active || loading || stale}
           onClick={() => void act("narration")}
         >
           Recreate voice and subtitles
@@ -155,7 +167,7 @@ export function MediaRegeneration({
           <button
             type="button"
             className="button secondary"
-            disabled={busy || loading || !!result?.job.cancelRequestedAt}
+            disabled={captionEditing || busy || loading || !!result?.job.cancelRequestedAt}
             onClick={() => void act("cancel")}
           >
             Cancel regeneration
@@ -164,7 +176,7 @@ export function MediaRegeneration({
         <button
           type="button"
           className="button secondary"
-          disabled={busy}
+          disabled={captionEditing || busy}
           onClick={() => {
             setRefresh((n) => n + 1);
             void onRefresh();

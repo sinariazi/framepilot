@@ -28,18 +28,23 @@ import {
   StudioApiError,
 } from "../../../lib/studio-client";
 import { SceneProperties } from "./scene-properties";
+import { resolveSceneId } from "../../../lib/workspace-scene";
 import { reviewStoryboard } from "../../../lib/visual-review";
 import { SceneProposalPanel } from "./scene-proposal-panel";
 
 export function StoryboardEditor({
   state,
   initial,
+  selectedSceneId,
+  onSelectScene: setSelectedId,
   onUpdate,
   onDirty,
   onApproved,
 }: {
   state: RevisionDetailResponse;
   initial: Storyboard;
+  selectedSceneId: string | undefined;
+  onSelectScene: (id: string | undefined) => void;
   onUpdate: (value: RevisionDetailResponse) => void;
   onDirty: (dirty: boolean) => void;
   onApproved: (value: RevisionDetailResponse) => void;
@@ -47,7 +52,7 @@ export function StoryboardEditor({
   const [board, setBoard] = useState(initial);
   const [baseline, setBaseline] = useState(initial);
   const [version, setVersion] = useState(state.editVersion);
-  const [selectedId, setSelectedId] = useState(initial.scenes[0]?.id);
+  const selectedId = resolveSceneId(board.scenes, selectedSceneId);
   const [pending, setPending] = useState(false);
   const [proposalBusy, setProposalBusy] = useState(false);
   const [uncertain, setUncertain] = useState(false);
@@ -231,7 +236,7 @@ export function StoryboardEditor({
       setReviewConfirmed(false);
       setBaseline(saved.revision.storyboard);
       setVersion(saved.editVersion);
-      setSelectedId(saved.revision.storyboard.scenes[0]?.id);
+      setSelectedId(resolveSceneId(saved.revision.storyboard.scenes, selectedId));
       setUncertain(false);
       onUpdate(saved);
       setMessage("Saved storyboard reloaded.");

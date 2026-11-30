@@ -8,15 +8,23 @@ import {
   type MasterProps,
 } from "@framepilot/video";
 import type { VideoManifest } from "@framepilot/schemas";
+import { sceneStartFrame } from "../../../lib/workspace-scene";
 import {
   clampPreviewFrame,
   previewSceneIndex,
   previewTime,
 } from "../../../lib/preview-state";
 
-function Playback({ manifest }: { manifest: VideoManifest }) {
+type PreviewProps = {
+  manifest: VideoManifest;
+  selectedSceneId: string | undefined;
+  onSelectScene: (id: string | undefined) => void;
+};
+
+function Playback({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
   const player = useRef<PlayerRef>(null);
-  const [frame, setFrame] = useState(0);
+  const [initialFrame, setInitialFrame] = useState(() => sceneStartFrame(manifest.scenes, selectedSceneId));
+  const [frame, setFrame] = useState(initialFrame);
   const [playing, setPlaying] = useState(false);
   const [error, setError] = useState("");
   const [reset, setReset] = useState(0);
@@ -49,10 +57,15 @@ function Playback({ manifest }: { manifest: VideoManifest }) {
       instance.removeEventListener("pause", pause);
       instance.removeEventListener("ended", pause);
       instance.removeEventListener("error", fail);
+      instance.pause();
     };
   }, [reset]);
   const { width, height, fps } = manifest.format;
   const sceneIndex = previewSceneIndex(manifest, frame);
+  const playingSceneId = manifest.scenes[sceneIndex]?.scene.id;
+  useEffect(() => {
+    if (playingSceneId) onSelectScene(playingSceneId);
+  }, [playingSceneId, onSelectScene]);
   const seek = (value: number) =>
     player.current?.seekTo(clampPreviewFrame(value, manifest.durationInFrames));
   return (
@@ -70,6 +83,7 @@ function Playback({ manifest }: { manifest: VideoManifest }) {
           compositionHeight={height}
           fps={fps}
           durationInFrames={manifest.durationInFrames}
+          initialFrame={initialFrame}
           controls
           style={{ width: "100%", aspectRatio: width + " / " + height }}
           errorFallback={() => (
@@ -118,7 +132,9 @@ function Playback({ manifest }: { manifest: VideoManifest }) {
           onClick={() => {
             setError("");
             setPlaying(false);
-            setFrame(0);
+            const start = sceneStartFrame(manifest.scenes, selectedSceneId);
+            setInitialFrame(start);
+            setFrame(start);
             setReset((n) => n + 1);
           }}
         >
@@ -166,7 +182,7 @@ function Playback({ manifest }: { manifest: VideoManifest }) {
   );
 }
 
-export function VideoPreview({ manifest }: { manifest: VideoManifest }) {
+export function VideoPreview({ manifest, selectedSceneId, onSelectScene }: PreviewProps) {
   const [open, setOpen] = useState(false);
   const valid = useMemo(() => {
     try {
@@ -204,7 +220,7 @@ export function VideoPreview({ manifest }: { manifest: VideoManifest }) {
           status before continuing.
         </p>
       )}
-      {open && valid && <Playback manifest={manifest} />}
+      {open && valid && <Playback manifest={manifest} selectedSceneId={selectedSceneId} onSelectScene={onSelectScene} />}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   replaceSceneCaptions,
   FrozenManifestResponseSchema,
@@ -19,10 +19,12 @@ export function CaptionEditor({
   manifest,
   entry,
   onSaved,
+  onEditingChange,
 }: {
   manifest: VideoManifest;
   entry: ResolvedScene;
   onSaved: () => Promise<void>;
+  onEditingChange: (editing: boolean) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [cues, setCues] = useState<Caption[]>(entry.captions);
@@ -30,6 +32,32 @@ export function CaptionEditor({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const lock = useRef(false);
+  const protectedEdit = (editing && !saved) || busy;
+  useEffect(() => {
+    onEditingChange(protectedEdit);
+  }, [protectedEdit, onEditingChange]);
+  useEffect(() => () => onEditingChange(false), [onEditingChange]);
+  useEffect(() => {
+    if (!protectedEdit) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const guardLink = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (link) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.alert("Save or discard subtitle edits before leaving.");
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", guardLink, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", guardLink, true);
+    };
+  }, [protectedEdit]);
   const input = {
     expectedManifestId: manifest.id,
     sceneId: entry.scene.id,

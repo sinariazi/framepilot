@@ -28,6 +28,12 @@ export function VoicePreview({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const lock = useRef(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const assetId = result?.assetId;
+  useEffect(() => {
+    const audio = audioRef.current;
+    return () => audio?.pause();
+  }, [assetId, loading]);
   const jobId = result?.job.id;
   const active = !!result && ["queued", "running"].includes(result.job.status);
   useEffect(() => {
@@ -172,6 +178,7 @@ export function VoicePreview({
             {result.narrationSettings.speed.toFixed(2)}×
           </p>
           <audio
+            ref={audioRef}
             key={result.assetId}
             controls
             preload="none"

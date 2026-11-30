@@ -8,6 +8,7 @@ import { CaptionEditor } from "./caption-editor";
 import { MediaRegeneration } from "./media-regeneration";
 import { ExportPanel } from "./export-panel";
 import type { WorkspaceStage } from "../../../lib/workspace-stage";
+import { resolveSceneId } from "../../../lib/workspace-scene";
 import {
   DEFAULT_NARRATION_SETTINGS,
   NarrationSettingsSchema,
@@ -44,14 +45,27 @@ function PreparedMedia({
   editable,
   onSaved,
   onOpenScript,
+  selectedSceneId,
+  onSelectScene,
+  captionEditing,
+  onCaptionEditingChange,
 }: {
   manifest: VideoManifest;
   editable: boolean;
   onSaved: () => Promise<void>;
   onOpenScript: () => void;
+  selectedSceneId: string | undefined;
+  onSelectScene: (id: string | undefined) => void;
+  captionEditing: boolean;
+  onCaptionEditingChange: (editing: boolean) => void;
 }) {
   const audioRefs = useRef(new Map<string, HTMLAudioElement>());
   const [audioError, setAudioError] = useState<string[]>([]);
+  const focusedId = resolveSceneId(manifest.scenes.map((entry) => entry.scene), selectedSceneId);
+  useEffect(() => {
+    const audio = focusedId ? audioRefs.current.get(focusedId) : undefined;
+    return () => audio?.pause();
+  }, [focusedId]);
   return (
     <div className="storyboard-review">
       <div className="section-heading">
@@ -71,8 +85,17 @@ function PreparedMedia({
         words, edit the script in a new revision. Saving subtitles preserves the
         audio and creates a new immutable snapshot.
       </p>
+      <label className="field">
+        Inspect prepared scene
+        <select value={focusedId ?? ""} disabled={captionEditing} onChange={(event) => onSelectScene(event.target.value)}>
+          {manifest.scenes.map((entry, index) => (
+            <option key={entry.scene.id} value={entry.scene.id}>Scene {index + 1} · {entry.scene.type.replaceAll("-", " ")}</option>
+          ))}
+        </select>
+      </label>
+      {captionEditing && <p className="notice" role="status">Save or discard subtitles before changing scenes or stages.</p>}
       <ol className="scene-list">
-        {manifest.scenes.map((entry, i) => (
+        {manifest.scenes.map((entry, i) => entry.scene.id === focusedId ? (
           <li className="scene-card" key={entry.scene.id}>
             <div className="scene-heading">
               <span className="scene-number">{i + 1}</span>
@@ -155,11 +178,12 @@ function PreparedMedia({
                   manifest={manifest}
                   entry={entry}
                   onSaved={onSaved}
+                  onEditingChange={onCaptionEditingChange}
                 />
               )}
             </div>
           </li>
-        ))}
+        ) : null)}
       </ol>
     </div>
   );
@@ -170,13 +194,28 @@ export function MediaPanel({
   onUpdate,
   stage,
   onOpenScript,
+  selectedSceneId,
+  onSelectScene,
+  captionEditing,
+  onCaptionEditingChange,
 }: {
   state: RevisionDetailResponse;
   onUpdate: (value: RevisionDetailResponse) => void;
   stage: WorkspaceStage;
   onOpenScript: () => void;
+  selectedSceneId: string | undefined;
+  onSelectScene: (id: string | undefined) => void;
+  captionEditing: boolean;
+  onCaptionEditingChange: (editing: boolean) => void;
 }) {
   const id = state.revision.id;
+  const mediaRoot = useRef<HTMLDivElement>(null);
+  const [regenerationLocked, setRegenerationLocked] = useState(true);
+  useEffect(() => {
+    const root = mediaRoot.current;
+    root?.querySelectorAll<HTMLMediaElement>("audio, video").forEach((element) => element.pause());
+    return () => root?.querySelectorAll<HTMLMediaElement>("audio, video").forEach((element) => element.pause());
+  }, [stage]);
   const active = mediaActive(state);
   const [selection, setSelection] = useState<NarrationSettings | null>(null);
   const settings =
@@ -302,7 +341,18 @@ export function MediaPanel({
       ? durationReview(state.revision.brief.targetDurationSec, shown)
       : null;
   return (
-    <div className="workspace-stage-content" hidden={stage === "script"}>
+    <div ref={mediaRoot} className="workspace-stage-content" hidden={stage === "script"} onPlayCapture={(event) => {
+      const element = event.target;
+      if (!(element instanceof HTMLMediaElement)) return;
+      if (element.closest("[hidden]")) {
+        element.pause();
+        return;
+      }
+      // Remotion owns its own synchronized audio tracks.
+      if (stage === "media") mediaRoot.current?.querySelectorAll<HTMLMediaElement>("audio, video").forEach((other) => {
+        if (other !== element) other.pause();
+      });
+    }}>
       <section
         className="panel"
         aria-labelledby="media-heading"
@@ -320,7 +370,7 @@ export function MediaPanel({
           <button
             type="button"
             className="button secondary"
-            disabled={busy !== null}
+            disabled={busy !== null || captionEditing}
             onClick={() => void act("refresh")}
           >
             Refresh media status
@@ -569,6 +619,10 @@ export function MediaPanel({
         {shown && !manifestError && !state.render && !state.exportId && (
           <MediaRegeneration
             manifest={shown}
+            selectedSceneId={selectedSceneId}
+            onSelectScene={onSelectScene}
+            captionEditing={captionEditing}
+            onLockedChange={setRegenerationLocked}
             onRefresh={async () => {
               await act("refresh");
             }}
@@ -579,9 +633,14 @@ export function MediaPanel({
             key={"prepared-media-" + shown.id}
             manifest={shown}
             onOpenScript={onOpenScript}
+            selectedSceneId={selectedSceneId}
+            onSelectScene={onSelectScene}
+            captionEditing={captionEditing}
+            onCaptionEditingChange={onCaptionEditingChange}
             editable={
               !state.render &&
               !state.exportId &&
+              !regenerationLocked &&
               busy === null &&
               !reconcile &&
               !pollError
@@ -601,7 +660,7 @@ export function MediaPanel({
         )}
       <div className="panel" hidden={stage !== "preview"}>
         {shown && !manifestError && stage === "preview" && (
-          <VideoPreview key={"preview-" + shown.id} manifest={shown} />
+          <VideoPreview key={"preview-" + shown.id} manifest={shown} selectedSceneId={selectedSceneId} onSelectScene={onSelectScene} />
         )}
       </div>
       <div className="panel" hidden={stage !== "export"}>

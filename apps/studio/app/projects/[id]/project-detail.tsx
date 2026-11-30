@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { resolveSceneId, sceneIdForRevision, type WorkspaceSceneSelection } from "../../../lib/workspace-scene";
 import type {
   ProjectDetailResponse,
   RevisionDetailResponse,
@@ -32,6 +33,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [revisionError, setRevisionError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
+  const [captionEditing, setCaptionEditing] = useState(false);
+  const [sceneChoice, setSceneChoice] = useState<WorkspaceSceneSelection | null>(null);
   const [stageChoice, setStageChoice] = useState<{
     revisionId: string | undefined;
     stage: WorkspaceStage;
@@ -89,6 +92,19 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     return () => controller.abort();
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
+  const scopedSceneId = sceneIdForRevision(sceneChoice, revisionId);
+  const approvedScenes = selected?.revision.status === "approved" ? selected.revision.storyboard?.scenes ?? [] : [];
+  const approvedSceneId = resolveSceneId(approvedScenes, scopedSceneId);
+  const approvedScene = approvedScenes.find((scene) => scene.id === approvedSceneId);
+  const selectScene = useCallback((sceneId: string | undefined) => {
+    if (!revisionId || captionEditing) return;
+    setSceneChoice((previous) => previous?.revisionId === revisionId && previous.sceneId === sceneId ? previous : { revisionId, sceneId });
+  }, [revisionId, captionEditing]);
+  function canLeaveCaptionEditor() {
+    if (!captionEditing) return true;
+    window.alert("Save or discard subtitle edits in Media before continuing.");
+    return false;
+  }
   const stage =
     stageChoice && stageChoice.revisionId === revisionId
       ? stageChoice.stage
@@ -96,10 +112,11 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         ? initialWorkspaceStage(selected)
         : "script";
   function navigate(next: WorkspaceStage) {
+    if (next !== stage && !canLeaveCaptionEditor()) return;
     setStageChoice({ revisionId, stage: next });
   }
   function reload() {
-    if (forkLock.current) return;
+    if (forkLock.current || !canLeaveCaptionEditor()) return;
     setForkMessage("");
     if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
       return;
@@ -111,13 +128,14 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     setRefresh((n) => n + 1);
   }
   function choose(id: string) {
-    if (forkLock.current || id === revisionId) return;
+    if (forkLock.current || id === revisionId || !canLeaveCaptionEditor()) return;
     setForkMessage("");
     if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
       return;
     setRevisionLoading(true);
     setRevisionError("");
     setStageChoice(null);
+    setSceneChoice(null);
     setRevisionId(id);
   }
   async function more() {
@@ -177,6 +195,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }
   async function fork() {
     if (
+      !canLeaveCaptionEditor() ||
       !selected ||
       selected.revision.status !== "approved" ||
       !data ||
@@ -247,6 +266,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               Revision {selected.revision.revisionNumber} ·{" "}
               {selected.revision.status} · {brief?.targetDurationSec}s target
               {editorDirty ? " · Unsaved edits or operation pending" : ""}
+              {captionEditing ? " · Finish subtitle editing in Media" : ""}
             </p>
           )}
         </div>
@@ -437,6 +457,20 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               . The script is locked. To change spoken words, create an editable
               revision, edit its narration, approve it and prepare media again.
             </p>
+            {approvedScene && (
+              <div className="scene-narration">
+                <label className="field">
+                  Approved scene
+                  <select value={approvedSceneId} onChange={(event) => selectScene(event.target.value)}>
+                    {approvedScenes.map((scene, index) => (
+                      <option key={scene.id} value={scene.id}>Scene {index + 1} · {scene.type.replaceAll("-", " ")}</option>
+                    ))}
+                  </select>
+                </label>
+                <p className="eyebrow">Approved narration · read-only</p>
+                <p className="wrap-text">{approvedScene.narration}</p>
+              </div>
+            )}
             <div className="generation-actions">
               <button
                 type="button"
@@ -486,6 +520,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               key={"editor-" + selected.revision.id}
               state={selected}
               initial={selected.revision.storyboard}
+              selectedSceneId={scopedSceneId}
+              onSelectScene={selectScene}
               onUpdate={setRevision}
               onDirty={setEditorDirty}
               onApproved={approved}
@@ -513,6 +549,10 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             key={"media-" + selected.revision.id}
             state={selected}
             stage={stage}
+            selectedSceneId={approvedSceneId}
+            onSelectScene={selectScene}
+            captionEditing={captionEditing}
+            onCaptionEditingChange={setCaptionEditing}
             onOpenScript={() => navigate("script")}
             onUpdate={setRevision}
           />
