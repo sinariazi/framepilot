@@ -1167,7 +1167,8 @@ code {
   display: grid;
   grid-template-rows: 32px repeat(3, 44px);
 }
-.preview-track-ruler, .preview-track {
+.preview-track-ruler,
+.preview-track {
   position: relative;
   border-bottom: 1px solid var(--line);
 }
@@ -1216,13 +1217,20 @@ code {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.preview-track-scenes .preview-track-clip { background: #383252; }
-.preview-track-narration .preview-track-clip { background: #18483e; }
-.preview-track-captions .preview-track-clip { background: #634c2e; }
+.preview-track-scenes .preview-track-clip {
+  background: #383252;
+}
+.preview-track-narration .preview-track-clip {
+  background: #18483e;
+}
+.preview-track-captions .preview-track-clip {
+  background: #634c2e;
+}
 .preview-track-clip[data-selected="true"] {
   box-shadow: inset 0 0 0 1px var(--accent);
 }
-.preview-track-clip:focus-visible, .preview-track-tick:focus-visible {
+.preview-track-clip:focus-visible,
+.preview-track-tick:focus-visible {
   outline-offset: -2px;
   z-index: 1;
 }

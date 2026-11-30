@@ -98,9 +98,14 @@ function Playback({
   }, [reset, manifest, onPositionChange, onSelectScene]);
   const { width, height, fps } = manifest.format;
   const sceneIndex = previewSceneIndex(manifest, frame);
-  const seek = useCallback((value: number) => {
-    player.current?.seekTo(clampPreviewFrame(value, manifest.durationInFrames));
-  }, [manifest.durationInFrames]);
+  const seek = useCallback(
+    (value: number) => {
+      player.current?.seekTo(
+        clampPreviewFrame(value, manifest.durationInFrames),
+      );
+    },
+    [manifest.durationInFrames],
+  );
   const step = (delta: number) => {
     const instance = player.current;
     if (!instance) return;
