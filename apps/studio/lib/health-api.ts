@@ -12,12 +12,19 @@ export function createHealthHandler(probe: () => Promise<HealthReport>) {
   return async (request: Request): Promise<Response> => {
     if (!isLocalRequest(request))
       return Response.json(
-        { error: { code: "FORBIDDEN", message: "Only same-origin local requests are allowed." } },
+        {
+          error: {
+            code: "FORBIDDEN",
+            message: "Only same-origin local requests are allowed.",
+          },
+        },
         { status: 403, headers },
       );
-    active ??= Promise.resolve().then(probe).finally(() => {
-      active = undefined;
-    });
+    active ??= Promise.resolve()
+      .then(probe)
+      .finally(() => {
+        active = undefined;
+      });
     try {
       const report = await active;
       return Response.json(report, {
@@ -25,11 +32,21 @@ export function createHealthHandler(probe: () => Promise<HealthReport>) {
         headers,
       });
     } catch {
-      return Response.json({
-        checkedAt: new Date().toISOString(),
-        status: "invalid",
-        checks: [{ id: "diagnostics", label: "Diagnostics", status: "unavailable", detail: "Runtime diagnostics unavailable." }],
-      } satisfies HealthReport, { status: 503, headers });
+      return Response.json(
+        {
+          checkedAt: new Date().toISOString(),
+          status: "invalid",
+          checks: [
+            {
+              id: "diagnostics",
+              label: "Diagnostics",
+              status: "unavailable",
+              detail: "Runtime diagnostics unavailable.",
+            },
+          ],
+        } satisfies HealthReport,
+        { status: 503, headers },
+      );
     }
   };
 }

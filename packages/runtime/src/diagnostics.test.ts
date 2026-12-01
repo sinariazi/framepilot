@@ -29,9 +29,17 @@ describe("diagnostic isolation", () => {
 
 describe("bounded diagnostic model discovery", () => {
   it("reads valid models without forwarding irrelevant provider data", async () => {
-    expect(await readDiagnosticModels(Response.json({ models: [
-      { name: "qwen3:4b", digest: "private" }, null, { name: "x".repeat(201) },
-    ] }))).toEqual(["qwen3:4b"]);
+    expect(
+      await readDiagnosticModels(
+        Response.json({
+          models: [
+            { name: "qwen3:4b", digest: "private" },
+            null,
+            { name: "x".repeat(201) },
+          ],
+        }),
+      ),
+    ).toEqual(["qwen3:4b"]);
   });
   it("rejects invalid HTTP responses, missing bodies and excessive declared size", async () => {
     const cancel = vi.fn();
@@ -41,7 +49,8 @@ describe("bounded diagnostic model discovery", () => {
       new Response(stream(), { headers: { "content-length": "2097153" } }),
       new Response(stream(), { headers: { "content-length": "invalid" } }),
       new Response(null),
-    ]) await expect(readDiagnosticModels(response)).rejects.toThrow();
+    ])
+      await expect(readDiagnosticModels(response)).rejects.toThrow();
     expect(cancel).toHaveBeenCalledTimes(3);
   });
   it("cancels actual oversized streamed bytes even with a smaller declared length", async () => {
@@ -54,7 +63,11 @@ describe("bounded diagnostic model discovery", () => {
       },
       cancel,
     });
-    await expect(readDiagnosticModels(new Response(stream, { headers: { "content-length": "1" } }))).rejects.toThrow();
+    await expect(
+      readDiagnosticModels(
+        new Response(stream, { headers: { "content-length": "1" } }),
+      ),
+    ).rejects.toThrow();
     expect(cancel).toHaveBeenCalledTimes(1);
   });
   it("rejects malformed JSON, invalid UTF-8 and oversized model lists", async () => {
@@ -62,7 +75,10 @@ describe("bounded diagnostic model discovery", () => {
       new Response("{"),
       new Response(new Uint8Array([0xc3, 0x28])),
       Response.json({ models: "invalid" }),
-      Response.json({ models: Array.from({ length: 1001 }, () => ({ name: "fixture" })) }),
-    ]) await expect(readDiagnosticModels(response)).rejects.toThrow();
+      Response.json({
+        models: Array.from({ length: 1001 }, () => ({ name: "fixture" })),
+      }),
+    ])
+      await expect(readDiagnosticModels(response)).rejects.toThrow();
   });
 });

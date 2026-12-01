@@ -4,13 +4,13 @@ Started 2026-12-01. Baseline: FP-031 verified at 475cd26. Scope is a single-user
 
 ## Trust boundaries and initial findings
 
-| ID | Severity | Finding | Status |
-| --- | --- | --- | --- |
-| SEC-01 | Medium | Health route previously bypassed the versioned API's local origin guard, exposing infrastructure diagnostics and triggering probes on nonlocal Host/Origin requests if reachable. | Shared guard implemented; verification pending |
-| SEC-02 | Medium | Every overlapping health request launched a separate probe set; discovery parsed an unbounded provider JSON body. | In-flight coalescing and bounded discovery implemented; verification pending |
-| SEC-03 | Review pending | Operator-configured Ollama endpoint can be remote; local defaults do not enforce explicit consent for remote inference. | Audit next |
-| SEC-04 | Review pending | Dependency advisories, container packages and external model artifacts. | Audit pending |
-| SEC-05 | Review pending | Storage lifecycle, deletion, subprocess arguments, generated content, logs and cumulative resource bounds. | Audit pending |
+| ID     | Severity       | Finding                                                                                                                                                                           | Status                                                                       |
+| ------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| SEC-01 | Medium         | Health route previously bypassed the versioned API's local origin guard, exposing infrastructure diagnostics and triggering probes on nonlocal Host/Origin requests if reachable. | Shared guard implemented; verification pending                               |
+| SEC-02 | Medium         | Every overlapping health request launched a separate probe set; discovery parsed an unbounded provider JSON body.                                                                 | In-flight coalescing and bounded discovery implemented; verification pending |
+| SEC-03 | Review pending | Operator-configured Ollama endpoint can be remote; local defaults do not enforce explicit consent for remote inference.                                                           | Audit next                                                                   |
+| SEC-04 | Review pending | Dependency advisories, container packages and external model artifacts.                                                                                                           | Audit pending                                                                |
+| SEC-05 | Review pending | Storage lifecycle, deletion, subprocess arguments, generated content, logs and cumulative resource bounds.                                                                        | Audit pending                                                                |
 
 Severity is provisional and considers the default loopback-only deployment. Host/Origin checks are defense in depth against browser-origin abuse, not authentication or a proof of socket peer identity. Local processes and a malicious or misconfigured proxy can forge headers. Do not expose Studio, PostgreSQL or Ollama to the public internet; no remote access or multi-user isolation is supported.
 

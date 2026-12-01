@@ -4,7 +4,9 @@ import { createHealthHandler } from "./health-api.ts";
 
 const origin = "http://127.0.0.1:3000";
 const report: HealthReport = {
-  checkedAt: "2026-12-01T12:00:00Z", status: "ready", checks: [],
+  checkedAt: "2026-12-01T12:00:00Z",
+  status: "ready",
+  checks: [],
 };
 const request = (headers?: HeadersInit, base = origin) =>
   new Request(base + "/api/health", { headers });
@@ -30,7 +32,9 @@ describe("local health endpoint", () => {
       expect(response.status).toBe(403);
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-      expect(await response.json()).toMatchObject({ error: { code: "FORBIDDEN" } });
+      expect(await response.json()).toMatchObject({
+        error: { code: "FORBIDDEN" },
+      });
     }
     expect(probe).not.toHaveBeenCalled();
   });
@@ -40,16 +44,30 @@ describe("local health endpoint", () => {
     const handle = createHealthHandler(probe);
     vi.stubEnv("FRAMEPILOT_CONTAINER_STUDIO", "1");
     expect((await handle(request())).status).toBe(200);
-    expect((await handle(request({ host: "127.0.0.1:3000" }, "http://0.0.0.0:3000"))).status).toBe(200);
-    expect((await handle(request(undefined, "http://0.0.0.0:3000"))).status).toBe(403);
-    expect((await handle(request({ host: "evil.example" }, "http://0.0.0.0:3000"))).status).toBe(403);
+    expect(
+      (await handle(request({ host: "127.0.0.1:3000" }, "http://0.0.0.0:3000")))
+        .status,
+    ).toBe(200);
+    expect(
+      (await handle(request(undefined, "http://0.0.0.0:3000"))).status,
+    ).toBe(403);
+    expect(
+      (await handle(request({ host: "evil.example" }, "http://0.0.0.0:3000")))
+        .status,
+    ).toBe(403);
     expect(probe).toHaveBeenCalledTimes(2);
   });
 
   it("coalesces concurrent probes but runs a fresh probe for a later refresh", async () => {
     let finish!: (value: HealthReport) => void;
-    const probe = vi.fn<() => Promise<HealthReport>>()
-      .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }))
+    const probe = vi
+      .fn<() => Promise<HealthReport>>()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finish = resolve;
+          }),
+      )
       .mockResolvedValue(report);
     const handle = createHealthHandler(probe);
     const pending = Array.from({ length: 12 }, () => handle(request()));
@@ -65,7 +83,8 @@ describe("local health endpoint", () => {
   });
 
   it("sanitizes probe rejection and allows a subsequent healthy refresh", async () => {
-    const probe = vi.fn<() => Promise<HealthReport>>()
+    const probe = vi
+      .fn<() => Promise<HealthReport>>()
       .mockRejectedValueOnce(new Error("postgresql://user:secret@localhost/db"))
       .mockResolvedValue(report);
     const handle = createHealthHandler(probe);
@@ -78,9 +97,12 @@ describe("local health endpoint", () => {
   });
 
   it("retains invalid and degraded readiness status semantics", async () => {
-    const handle = createHealthHandler(vi.fn<() => Promise<HealthReport>>()
-      .mockResolvedValueOnce({ ...report, status: "invalid" })
-      .mockResolvedValueOnce({ ...report, status: "degraded" }));
+    const handle = createHealthHandler(
+      vi
+        .fn<() => Promise<HealthReport>>()
+        .mockResolvedValueOnce({ ...report, status: "invalid" })
+        .mockResolvedValueOnce({ ...report, status: "degraded" }),
+    );
     expect((await handle(request())).status).toBe(503);
     expect((await handle(request())).status).toBe(200);
   });
