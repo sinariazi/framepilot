@@ -23,8 +23,15 @@ const log = (event: string, fields: Record<string, unknown>) =>
 
 async function main() {
   const [sourceArg, approval, ...extra] = process.argv.slice(2);
-  if (approval !== "--approve-fixture" || extra.length)
+  if (
+    approval !== "--approve-fixture" ||
+    (extra.length !== 0 &&
+      (extra.length !== 2 ||
+        extra[0] !== "--warm-cache" ||
+        !/^[a-f0-9]{64}$/.test(extra[1] ?? "")))
+  )
     throw new Error("Review the fixed fixture before explicit approval.");
+  const warmHash = extra[1];
   const sourceId = IdSchema.parse(sourceArg);
   const config = loadRuntimeConfig();
   if (!config.databaseUrl) throw new Error("Missing database configuration.");
@@ -54,6 +61,32 @@ async function main() {
     );
     const { brief, theme, storyboard } = longFormFixture();
     assert.equal(source.revision.brief.themeId, theme.id);
+    const warmSource = warmHash && source.manifestId
+      ? await service.lifecycle.getFrozen(source.manifestId)
+      : undefined;
+    if (warmHash) {
+      assert.ok(warmSource, "Warm-cache source manifest missing.");
+      assert.equal(source.provenance.promptVersion, "fp033-long-fixture-v1");
+      assert.equal(source.media?.status, "completed");
+      assert.deepEqual(source.revision.brief, brief);
+      assert.deepEqual(source.revision.storyboard, storyboard);
+      assert.deepEqual(source.theme, theme);
+      assert.deepEqual(source.narrationSettings, { voiceId: "af_sarah", speed: 1 });
+      assert.equal(warmSource.sha256, warmHash);
+      assert.equal(manifestHash(warmSource.manifest), warmHash);
+      assert.equal(warmSource.manifest.revisionId, sourceId);
+      assert.equal(warmSource.manifest.projectId, source.projectId);
+      const exported = await repositories(pool).exports.get(source.exportId);
+      assert.equal(exported?.manifestSha256, warmHash);
+      assert.equal(manifestHash(exported!.manifest), warmHash);
+      const store = await LocalAssetStore.create(config.dataDir);
+      for (const asset of warmSource.manifest.assets) {
+        controller.signal.throwIfAborted();
+        assert.deepEqual((await store.read(asset.id)).asset, asset);
+        assert.ok(await service.matchesRegisteredAsset(asset));
+      }
+    }
+    controller.signal.throwIfAborted();
     const fork = await service.fork(sourceId, theme);
     log("benchmark.long.draft", {
       projectId: fork.projectId,
@@ -85,6 +118,8 @@ async function main() {
         .update(JSON.stringify({ brief, theme, storyboard }))
         .digest("hex"),
       scenes: storyboard.scenes.length,
+      cacheTrial: warmHash ? "warm" : "standard",
+      sourceManifestSha256: warmHash,
     });
     benchmark = await startBenchmark(
       config.dataDir,
@@ -146,6 +181,28 @@ async function main() {
       manifest.durationInFrames,
       manifest.format.fps,
     );
+    if (warmSource) {
+      // Only the new revision and frozen manifest identities may differ.
+      // Compare exact content, asset IDs/metadata, all timing and caption cues.
+      assert.notEqual(manifest.id, warmSource.manifest.id);
+      assert.notEqual(manifest.revisionId, warmSource.manifest.revisionId);
+      assert.deepEqual(
+        { ...manifest, id: warmSource.manifest.id, revisionId: warmSource.manifest.revisionId },
+        warmSource.manifest,
+      );
+      const original = await service.lifecycle.getFrozen(warmSource.manifest.id);
+      assert.equal(original?.sha256, warmHash);
+      assert.deepEqual(original?.manifest, warmSource.manifest);
+      log("benchmark.long.warm-cache", {
+        status: "identical-media-and-timeline",
+        sourceRevisionId: sourceId,
+        revisionId: fork.revisionId,
+        sourceManifestSha256: warmHash,
+        manifestSha256: frozen.sha256,
+        reusedAssets: manifest.assets.length,
+        frames: manifest.durationInFrames,
+      });
+    }
     verified = true;
     log("benchmark.long.prepared", {
       status: acceptedDuration ? "verified" : "duration-out-of-range",
