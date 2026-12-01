@@ -2,6 +2,10 @@ import { expect, test as base, type Route } from "@playwright/test";
 import {
   ApiErrorSchema,
   CancelJobRequestSchema,
+  EditStoryboardRequestSchema,
+  RevisionStateResponseSchema,
+  ProjectRevisionSchema,
+  type EditStoryboardRequest,
   JobDetailResponseSchema,
   JobStageSchema,
   SceneProposalListResponseSchema,
@@ -68,6 +72,51 @@ export class StudioFixture {
   private nextJobId = 1;
   generationRequests = 0;
   cancellationRequests = 0;
+  readonly storyboardSaves: EditStoryboardRequest[] = [];
+  storyboardConflicts = 0;
+
+  private async saveStoryboard(route: Route, item: FixtureProject) {
+    const parsed = EditStoryboardRequestSchema.safeParse(
+      route.request().postDataJSON(),
+    );
+    if (!parsed.success) {
+      await this.fail(route, "Invalid fixture storyboard edit payload");
+      return;
+    }
+    const input = parsed.data;
+    this.storyboardSaves.push(input);
+    const state = item.revision;
+    if (
+      state.revision.status !== "draft" ||
+      state.editVersion !== input.expectedVersion ||
+      (state.generation?.status !== "completed" && !state.sourceRevisionId)
+    ) {
+      this.storyboardConflicts++;
+      await this.respond(
+        route,
+        ApiErrorSchema.parse({
+          error: { code: "CONFLICT", message: "The saved revision changed." },
+        }),
+        409,
+      );
+      return;
+    }
+    const revision = ProjectRevisionSchema.safeParse({
+      ...state.revision,
+      storyboard: input.storyboard,
+    });
+    if (!revision.success) {
+      await this.fail(route, "Fixture storyboard does not match the brief");
+      return;
+    }
+    const saved = RevisionStateResponseSchema.parse({
+      revision: revision.data,
+      editVersion: state.editVersion + 1,
+      provenance: state.provenance,
+    });
+    item.revision = RevisionDetailResponseSchema.parse({ ...state, ...saved });
+    await this.respond(route, saved);
+  }
 
   generationHistory() {
     return structuredClone([...this.generations.values()]);
@@ -364,6 +413,14 @@ export class StudioFixture {
           return;
         }
         await this.respond(route, result, 201);
+        return;
+      }
+    }
+    if (method === "PATCH") {
+      const revisionPath = /^\/api\/v1\/revisions\/([^/]+)$/.exec(path);
+      const item = revisionPath && this.projectForRevision(revisionPath[1]!);
+      if (item) {
+        await this.saveStoryboard(route, item);
         return;
       }
     }
