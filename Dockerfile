@@ -29,6 +29,12 @@ RUN python3 -m venv /opt/kokoro && \
     /opt/kokoro/bin/python -m pip install --no-cache-dir -r /app/packages/media/python/requirements.txt && \
     /opt/kokoro/bin/python -m pip check && \
     /opt/kokoro/bin/python -c "import kokoro_onnx"
+# Installers are build-time tools; retain pnpm for the application render CLI.
+RUN /opt/kokoro/bin/python -m pip uninstall -y pip && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && \
+    ! command -v npm && ! command -v npx && \
+    pnpm --version && \
+    /opt/kokoro/bin/python -c "import importlib.util; import kokoro_onnx; assert importlib.util.find_spec('pip') is None"
 ENV KOKORO_PYTHON_PATH=/opt/kokoro/bin/python
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
