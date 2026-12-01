@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { mkdtemp, mkdir, writeFile, rm, symlink, stat } from "node:fs/promises";
+import { describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
+import { renameSync, writeFileSync } from "node:fs";
+import { mkdtemp, mkdir, writeFile, rm, symlink, stat, link, truncate } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import {
@@ -53,6 +55,85 @@ describe("export artifact fencing", () => {
       await rm(resolve(root, "video.mp4"));
       await symlink(resolve(root, "manifest.json"), resolve(root, "video.mp4"));
       await expect(fingerprintExport(root)).rejects.toThrow();
+    }));
+  it("rejects a hard-linked artifact", async () =>
+    fixture(async (root) => {
+      await output(root);
+      await link(resolve(root, "video.mp4"), resolve(root, "alias"));
+      await rm(resolve(root, "captions.srt"));
+      await link(resolve(root, "alias"), resolve(root, "captions.srt"));
+      await rm(resolve(root, "alias"));
+      await expect(fingerprintExport(root)).rejects.toThrow("Invalid export artifact");
+    }));
+  it("rejects non-regular artifacts", async () =>
+    fixture(async (root) => {
+      await output(root);
+      await rm(resolve(root, "video.mp4"));
+      await mkdir(resolve(root, "video.mp4"));
+      await expect(fingerprintExport(root)).rejects.toThrow("Invalid export artifact");
+    }));
+  it("rejects oversized metadata and video before reading", async () =>
+    fixture(async (root) => {
+      await output(root);
+      await truncate(resolve(root, "manifest.json"), 2 * 1024 * 1024 + 1);
+      await expect(fingerprintExport(root)).rejects.toThrow("Invalid export artifact");
+      await writeFile(resolve(root, "manifest.json"), "{}");
+      await truncate(resolve(root, "video.mp4"), 512 * 1024 * 1024 + 1);
+      await expect(fingerprintExport(root)).rejects.toThrow("Invalid export artifact");
+    }));
+  it("hashes exact bytes across multiple bounded reads", async () =>
+    fixture(async (root) => {
+      await output(root);
+      const bytes = Buffer.from("bounded export bytes\n".repeat(10000));
+      await writeFile(resolve(root, "video.mp4"), bytes);
+      expect((await fingerprintExport(root))["video.mp4"]).toEqual({
+        sizeBytes: bytes.length,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+      });
+    }));
+  it("honors cancellation after opening an artifact", async () =>
+    fixture(async (root) => {
+      await output(root);
+      const controller = new AbortController();
+      const check = controller.signal.throwIfAborted.bind(controller.signal);
+      let calls = 0;
+      const spy = vi.spyOn(controller.signal, "throwIfAborted").mockImplementation(() => {
+        if (++calls === 2) controller.abort();
+        check();
+      });
+      try {
+        await expect(fingerprintExport(root, controller.signal)).rejects.toMatchObject({ name: "AbortError" });
+        expect(calls).toBe(2);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(Object.keys(await fingerprintExport(root))).toHaveLength(8);
+    }));
+  it("rejects pathname replacement after opening an artifact", async () =>
+    fixture(async (root) => {
+      await output(root);
+      const controller = new AbortController();
+      const file = resolve(root, "approval.json");
+      let calls = 0;
+      const spy = vi.spyOn(controller.signal, "throwIfAborted").mockImplementation(() => {
+        if (++calls === 2) {
+          renameSync(file, resolve(root, "original"));
+          writeFileSync(file, "approval.json");
+        }
+      });
+      try {
+        await expect(fingerprintExport(root, controller.signal)).rejects.toThrow("Export changed while hashing");
+      } finally {
+        spy.mockRestore();
+      }
+    }));
+  it("rejects a symlinked export parent", async () =>
+    fixture(async (root) => {
+      const outside = resolve(root, "outside");
+      await output(resolve(outside, id));
+      const parent = resolve(root, "exports");
+      await symlink(outside, parent, "dir");
+      await expect(fingerprintExport(resolve(parent, id))).rejects.toThrow("Unsafe artifact directory");
     }));
   it("rejects a symlinked workspace data directory before creating attempts", async () =>
     fixture(async (root) => {

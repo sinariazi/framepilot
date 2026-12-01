@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { lstat, mkdir, readdir, readFile, rm, statfs } from "node:fs/promises";
-import { resolve } from "node:path";
+import { constants, type Stats } from "node:fs";
+import { lstat, mkdir, open, readdir, rm, statfs } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { VideoManifestSchema, type VideoManifest } from "@framepilot/schemas";
@@ -110,46 +110,99 @@ export async function cleanAttempt(
     if (!published) await removeDirectory(paths.target);
   }
 }
-export async function fingerprintExport(path: string, signal?: AbortSignal) {
+function sameFile(a: Stats, b: Stats) {
+  return (
+    a.isFile() &&
+    b.isFile() &&
+    a.nlink === 1 &&
+    b.nlink === 1 &&
+    a.dev === b.dev &&
+    a.ino === b.ino &&
+    a.size === b.size &&
+    a.mtimeMs === b.mtimeMs &&
+    a.ctimeMs === b.ctimeMs
+  );
+}
+
+async function inspectArtifact(
+  file: string,
+  limit: number,
+  signal?: AbortSignal,
+  capture = false,
+) {
+  signal?.throwIfAborted();
+  const before = await lstat(file);
+  if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 ||
+      !Number.isSafeInteger(before.size) || before.size <= 0 || before.size > limit)
+    throw new Error("Invalid export artifact.");
+  const handle = await open(
+    file,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    if (!sameFile(before, await handle.stat()))
+      throw new Error("Export changed before hashing.");
+    const hash = createHash("sha256");
+    const chunk = Buffer.alloc(64 * 1024);
+    // Only small JSON metadata is captured; video stays streaming and bounded.
+    const content = capture ? Buffer.alloc(before.size) : undefined;
+    let offset = 0;
+    while (offset < before.size) {
+      signal?.throwIfAborted();
+      const { bytesRead } = await handle.read(
+        chunk, 0, Math.min(chunk.length, before.size - offset), offset,
+      );
+      if (!bytesRead) throw new Error("Export changed while hashing.");
+      const bytes = chunk.subarray(0, bytesRead);
+      hash.update(bytes);
+      content?.set(bytes, offset);
+      offset += bytesRead;
+    }
+    signal?.throwIfAborted();
+    if (!sameFile(before, await handle.stat()) ||
+        !sameFile(before, await lstat(file)))
+      throw new Error("Export changed while hashing.");
+    return { fingerprint: { sizeBytes: offset, sha256: hash.digest("hex") }, content };
+  } finally {
+    await handle.close();
+  }
+}
+
+async function inspectExport(path: string, signal?: AbortSignal, captureMetadata = false) {
+  // The configured data root is trusted, but its exports child is not.
+  await directory(dirname(path));
   await directory(path);
   const names = (await readdir(path)).sort();
-  if (names.join("|") !== [...EXPORT_FILES].sort().join("|"))
+  if (names.length !== EXPORT_FILES.length ||
+      names.some((name, index) => name !== EXPORT_FILES[index]))
     throw new Error("Unexpected export files.");
   const files: ExportArtifactMetadata["files"] = {};
+  const metadata = new Map<string, Buffer>();
   for (const name of EXPORT_FILES) {
-    signal?.throwIfAborted();
-    const file = resolve(path, name);
-    const before = await lstat(file);
-    if (
-      !before.isFile() ||
-      before.isSymbolicLink() ||
-      before.nlink !== 1 ||
-      before.size <= 0 ||
-      before.size > (name === "video.mp4" ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES)
-    )
-      throw new Error("Invalid export artifact.");
-    const hash = createHash("sha256");
-    let bytes = 0;
-    for await (const chunk of createReadStream(file)) {
-      signal?.throwIfAborted();
-      bytes += (chunk as Buffer).length;
-      if (bytes > before.size) throw new Error("Export changed while hashing.");
-      hash.update(chunk as Buffer);
-    }
-    const after = await lstat(file);
-    if (
-      bytes !== before.size ||
-      after.size !== before.size ||
-      after.ino !== before.ino ||
-      after.dev !== before.dev ||
-      after.mtimeMs !== before.mtimeMs ||
-      after.ctimeMs !== before.ctimeMs
-    )
-      throw new Error("Export changed while hashing.");
-    files[name] = { sizeBytes: bytes, sha256: hash.digest("hex") };
+    const result = await inspectArtifact(
+      resolve(path, name),
+      name === "video.mp4" ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES,
+      signal,
+      captureMetadata && (name === "manifest.json" || name === "verification.json"),
+    );
+    files[name] = result.fingerprint;
+    if (result.content) metadata.set(name, result.content);
   }
-  return files;
+  await directory(dirname(path));
+  await directory(path);
+  return { files, metadata };
 }
+
+export async function fingerprintExport(path: string, signal?: AbortSignal) {
+  return (await inspectExport(path, signal)).files;
+}
+
+function capturedJson(metadata: Map<string, Buffer>, name: string): unknown {
+  const bytes = metadata.get(name);
+  if (!bytes) throw new Error("Missing verified export metadata.");
+  return JSON.parse(bytes.toString("utf8")) as unknown;
+}
+
 export async function verifyExport(
   path: string,
   manifest: VideoManifest,
@@ -157,10 +210,8 @@ export async function verifyExport(
   config: { ffprobePath: string; ffmpegPath: string },
   signal: AbortSignal,
 ): Promise<ExportArtifactMetadata> {
-  const files = await fingerprintExport(path, signal);
-  const stored = VideoManifestSchema.parse(
-    JSON.parse(await readFile(resolve(path, "manifest.json"), "utf8")),
-  );
+  const { files, metadata } = await inspectExport(path, signal, true);
+  const stored = VideoManifestSchema.parse(capturedJson(metadata, "manifest.json"));
   if (
     manifestHash(stored) !== expectedHash ||
     manifestHash(manifest) !== expectedHash
@@ -206,9 +257,10 @@ export async function verifyExport(
     ],
     { cwd: path, signal, timeoutMs: 120000 },
   );
-  const info = JSON.parse(
-    await readFile(resolve(path, "verification.json"), "utf8"),
-  ) as { renderElapsedMs?: unknown; decodedPeakDbfs?: unknown };
+  const reportMetadata = capturedJson(metadata, "verification.json");
+  if (!reportMetadata || typeof reportMetadata !== "object" || Array.isArray(reportMetadata))
+    throw new Error("Invalid render verification metadata.");
+  const info = reportMetadata as { renderElapsedMs?: unknown; decodedPeakDbfs?: unknown };
   const elapsed = info.renderElapsedMs,
     peak = info.decodedPeakDbfs;
   if (
