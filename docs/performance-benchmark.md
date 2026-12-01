@@ -303,3 +303,70 @@ The runner submits a single-attempt normal render job with the expected manifest
 After completion, verify job events and queue timing, immutable frozen identity, registered export metadata, video format/frame count and all eight on-disk fingerprints. Render-only sampling includes worker verification and publication. A successful result records benchmark.long.render.result status verified and benchmark.summary status measured. Full manual playback and separate host decode, reconciliation and production row count comparison remain required. This is native downstream rendering of a fixed storyboard, not proof of long-form AI generation or a user-facing workflow above the 120-second generation cap. The prior hardened Docker images do not contain the extended deadlines; rebuild and verify later. No new dependencies, migrations, production runtime changes or additional unit tests in this test-runner slice; full static and existing 530-test regression required.
 
 Run with production Studio and worker stopped, PostgreSQL healthy, no concurrent test workers, Ollama model unloaded, sufficient disk, lid open and idle sleep prevented. Preserve the existing prepared revision and do not resubmit if an existing render job is present.
+
+### Slices 3e–3f — Verified native long-form export
+
+Maintainer verified at 060847a on 2026-12-01.
+
+- Full regression: 530/530 Vitest across 56 files (4.24s).
+- Formatting, lint, typecheck, builds and diff checks passed.
+- Native Apple M4, ARM64, 16 GiB unified memory.
+- Render concurrency: 1.
+- Render job completed on attempt one.
+- Queue wait: 15ms.
+- Renderer elapsed: 822771ms.
+- Render submission to completion: 826733ms.
+- Sampled elapsed: 826829ms.
+- Combined media and render job time: 967989ms.
+- Output: 15458 frames, 1920x1080, 30 fps.
+- H.264 video duration: 515.266667s.
+- Stereo AAC, 48 kHz, duration 515.285s.
+- Render throughput: approximately 18.79 fps.
+- Decoded audio peak: -5.4 dBFS.
+- MP4: 29763589 bytes.
+- Complete export package: 29944814 bytes.
+- Resource samples: 807, zero sampling failures.
+- Peak process-tree RSS: 1417527296 bytes.
+- Peak simultaneous combined RSS: 1435893760 bytes.
+- Peak sampled process CPU: 832.4%.
+- Maximum process count: 14.
+- Workspace data increased from 123536 to 153596 KiB.
+- Host swap used decreased from 10125.19 to 9973.19 MiB.
+- No additional host swap-outs during rendering.
+- Ollama model release status: not-loaded.
+- Reconciliation reported zero additional cleanups.
+- All eight registered export fingerprints verified.
+- Independent MP4 checksum matched.
+- Independent full FFmpeg audiovisual decode passed.
+- Approved revision and frozen manifest preserved.
+- Production database row counts unchanged.
+- All six manual audiovisual checks passed:
+  complete playback, uninterrupted narration,
+  caption synchronization, all 26 scene transitions,
+  no clipping or blank frames, synchronized ending.
+
+Render job ID:
+77dfadaa-a966-4ac4-91b6-4bf82728bef7
+
+Export ID:
+53d7ba7e-72a7-4b5f-9cb7-960893befdbf
+
+Canonical manifest SHA-256:
+fa7c1eafc63f4ec34d187dba13ab815cc968b7e552e08c0d8e33fbb577877d99
+
+MP4 SHA-256:
+793a0a502e67716a8cd474c0b5adde3c9f1fc5d837836b30acef66eb37da1cc1
+
+Long-form native downstream production acceptance passed.
+
+The render completed within the previous 900-second
+renderer deadline, so execution beyond that limit
+has not yet been demonstrated in a real workload.
+
+This verifies a fixed 8m35s narrated project, not
+arbitrary long-form AI generation, every supported
+visual workload or updated container performance.
+
+Retain concurrency 1 pending controlled tuning.
+Preserve the frozen manifest, assets and export for
+repeatable benchmark comparisons.

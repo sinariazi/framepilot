@@ -79,10 +79,15 @@ async function main() {
     assert.equal(manifest.revisionId, revisionId);
     assert.equal(frozen.sha256, expectedHash);
     assert.equal(manifestHash(manifest), expectedHash);
-    assert.deepEqual(manifest.scenes.map((entry) => entry.scene), storyboard.scenes);
+    assert.deepEqual(
+      manifest.scenes.map((entry) => entry.scene),
+      storyboard.scenes,
+    );
     assert.deepEqual(manifest.format, brief.format);
     assert.deepEqual(manifest.theme, theme);
-    assert.ok(acceptsLongDuration(manifest.durationInFrames, manifest.format.fps));
+    assert.ok(
+      acceptsLongDuration(manifest.durationInFrames, manifest.format.fps),
+    );
     const store = await LocalAssetStore.create(config.dataDir);
     let assetBytes = 0;
     for (const asset of manifest.assets) {
@@ -109,8 +114,18 @@ async function main() {
     const jobBudgetMs = deadlines.supervisorMs + deadlines.decodeMs + 120000;
     const handler = productionHandlers(service).render;
     assert.ok(handler);
-    benchmark = await startBenchmark(config.dataDir, () => stage, "render-only");
-    const submitted = await service.submit(revisionId, "render", 1, undefined, manifestId);
+    benchmark = await startBenchmark(
+      config.dataDir,
+      () => stage,
+      "render-only",
+    );
+    const submitted = await service.submit(
+      revisionId,
+      "render",
+      1,
+      undefined,
+      manifestId,
+    );
     stage = "real render";
     log("benchmark.long.render.start", {
       database: "framepilot_test",
@@ -179,10 +194,12 @@ async function main() {
     });
     assert.equal(job?.status, "completed");
     assert.equal(job.attempt, 1);
-    const events = (await service.queue.events(submitted.jobId)).map((event) => ({
-      ...event,
-      createdAt: event.createdAt.toISOString(),
-    }));
+    const events = (await service.queue.events(submitted.jobId)).map(
+      (event) => ({
+        ...event,
+        createdAt: event.createdAt.toISOString(),
+      }),
+    );
     assert.ok(completedJobTiming(events));
     benchmark.recordJob("render", events);
     const final = await service.get(revisionId);
@@ -194,7 +211,10 @@ async function main() {
     assert.ok(record);
     assert.equal(record.manifestSha256, expectedHash);
     assert.equal(manifestHash(record.manifest), expectedHash);
-    assert.equal(record.relativePath, "exports/" + final.exportId + "/video.mp4");
+    assert.equal(
+      record.relativePath,
+      "exports/" + final.exportId + "/video.mp4",
+    );
     const metadata = ExportArtifactMetadataSchema.parse(
       await service.renderAttempts.metadata(final.exportId),
     );
@@ -222,7 +242,10 @@ async function main() {
       modelRelease: metadata.modelRelease,
       renderElapsedMs: metadata.renderElapsedMs,
       decodedPeakDbfs: metadata.decodedPeakDbfs,
-      exportBytes: Object.values(files).reduce((sum, file) => sum + file.sizeBytes, 0),
+      exportBytes: Object.values(files).reduce(
+        (sum, file) => sum + file.sizeBytes,
+        0,
+      ),
       files,
       output,
     });
@@ -240,7 +263,8 @@ process.once("SIGTERM", abort);
 main()
   .catch(() => {
     log("benchmark.long.render.failed", {
-      reason: "Check preceding events, prepared snapshot, test database and render job status. Do not automatically resubmit.",
+      reason:
+        "Check preceding events, prepared snapshot, test database and render job status. Do not automatically resubmit.",
     });
     process.exitCode = 1;
   })
