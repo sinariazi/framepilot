@@ -30,13 +30,15 @@ describe("local HTTP boundary without live database", () => {
     await api.reject("projects", 403, "FORBIDDEN", {}, "http://remote.example");
     await api.reject("projects", 403, "FORBIDDEN", { headers: { host: "remote.example" } });
     await api.reject("projects", 403, "FORBIDDEN", {}, "https://127.0.0.1:3000");
-    for (const headers of [
+    const rejectedHeaders: HeadersInit[] = [
       { origin: "http://evil.example" },
       { origin: "null" },
       { origin: "http://127.0.0.1:3001" },
       { "sec-fetch-site": "cross-site" },
       { "sec-fetch-site": "same-site" },
-    ]) await api.reject("projects", 403, "FORBIDDEN", { headers: new Headers(headers as Record<string, string>) });
+    ];
+    for (const headers of rejectedHeaders)
+      await api.reject("projects", 403, "FORBIDDEN", { headers });
   });
 
   it("allows the explicit container internal authority only with a loopback Host", async () => {
