@@ -190,6 +190,50 @@ export function benchmarkPhase(stage: string): Phase {
 
 const run = promisify(execFile);
 const sampleIntervalMs = 1000;
+
+// Linux slim images need not include procps. Use the existing Python runtime
+// to read process statistics without installing packages into the tested image.
+const linuxProcessSample = `
+import os
+ticks = os.sysconf("SC_CLK_TCK")
+page = os.sysconf("SC_PAGE_SIZE")
+with open("/proc/uptime") as handle:
+    uptime = float(handle.read().split()[0])
+for pid in os.listdir("/proc"):
+    if not pid.isascii() or not pid.isdigit():
+        continue
+    try:
+        with open("/proc/" + pid + "/stat") as handle:
+            line = handle.read()
+        end = line.rfind(")")
+        name = line[line.index("(") + 1:end].replace("\\n", " ").replace("\\r", " ")
+        fields = line[end + 2:].split()
+        age = max(uptime - int(fields[19]) / ticks, 1 / ticks)
+        cpu = 100 * (int(fields[11]) + int(fields[12])) / ticks / age
+        rss = max(0, int(fields[21]) * page // 1024)
+        print(f"{pid} {fields[1]} {rss} {cpu:.2f} {name or 'unknown'}")
+    except (OSError, ValueError, IndexError):
+        continue
+`;
+
+export function benchmarkStatus(
+  scope: "workflow" | "render-only",
+  verified: boolean,
+  failedSamples: number,
+  jobs: Record<string, unknown>,
+  samples: Record<Phase, { samples: number }>,
+) {
+  const requiredJobs = ["generate-storyboard", "prepare-media", "render"];
+  return verified &&
+    failedSamples === 0 &&
+    samples.render.samples > 0 &&
+    (scope === "render-only" ||
+      (requiredJobs.every((kind) => Object.hasOwn(jobs, kind)) &&
+        samples.generation.samples > 0 &&
+        samples.media.samples > 0))
+    ? "measured"
+    : "partial";
+}
 async function availableBytes(dataDir: string) {
   try {
     const stats = await statfs(dataDir);
@@ -203,6 +247,7 @@ async function availableBytes(dataDir: string) {
 export async function startBenchmark(
   dataDir: string,
   currentStage: () => string,
+  scope: "workflow" | "render-only" = "workflow",
 ) {
   if (!["darwin", "linux"].includes(process.platform))
     throw new Error("Benchmark sampling requires macOS or Linux.");
@@ -226,20 +271,22 @@ export async function startBenchmark(
       const phase = benchmarkPhase(currentStage());
       try {
         const { stdout } = await run(
-          "ps",
-          [
-            "-ax",
-            "-o",
-            "pid=",
-            "-o",
-            "ppid=",
-            "-o",
-            "rss=",
-            "-o",
-            "pcpu=",
-            "-o",
-            "comm=",
-          ],
+          process.platform === "linux" ? "python3" : "ps",
+          process.platform === "linux"
+            ? ["-c", linuxProcessSample]
+            : [
+                "-ax",
+                "-o",
+                "pid=",
+                "-o",
+                "ppid=",
+                "-o",
+                "rss=",
+                "-o",
+                "pcpu=",
+                "-o",
+                "comm=",
+              ],
           {
             encoding: "utf8",
             timeout: 2000,
@@ -268,7 +315,7 @@ export async function startBenchmark(
       const timing = completedJobTiming(events);
       if (timing) jobs[kind] = timing;
     },
-    async finish(workflowVerified: boolean) {
+    async finish(verified: boolean) {
       const elapsedMs = Math.round(performance.now() - start);
       stop.abort();
       await poll;
@@ -276,18 +323,11 @@ export async function startBenchmark(
       const hardware = cpus();
       return {
         schemaVersion: 1,
-        status:
-          workflowVerified &&
-          failedSamples === 0 &&
-          ["generate-storyboard", "prepare-media", "render"].every((kind) =>
-            Object.hasOwn(jobs, kind),
-          ) &&
-          phases.generation.samples > 0 &&
-          phases.media.samples > 0 &&
-          phases.render.samples > 0
-            ? "measured"
-            : "partial",
-        workflowVerified,
+        scope,
+        status: benchmarkStatus(scope, verified, failedSamples, jobs, phases),
+        workflowVerified: scope === "workflow" ? verified : undefined,
+        renderVerified: scope === "render-only" ? verified : undefined,
+        sampleMethod: process.platform === "linux" ? "procfs-lifetime-cpu" : "ps",
         elapsedMs,
         sampleIntervalMs,
         failedSamples,

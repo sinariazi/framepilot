@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addSample,
   benchmarkPhase,
+  benchmarkStatus,
   completedJobTiming,
   emptyPeak,
   parseProcessTable,
@@ -100,5 +101,42 @@ describe("acceptance benchmark metrics", () => {
     );
     expect(benchmarkPhase("real render")).toBe("render");
     expect(benchmarkPhase("asset HTTP bytes example")).toBe("other");
+  });
+});
+
+describe("benchmark completeness by scope", () => {
+  const renderOnly = {
+    generation: { samples: 0 },
+    media: { samples: 0 },
+    render: { samples: 2 },
+    other: { samples: 1 },
+  };
+  it("accepts verified render-only samples without claiming workflow timing", () => {
+    expect(benchmarkStatus("render-only", true, 0, {}, renderOnly)).toBe(
+      "measured",
+    );
+    expect(benchmarkStatus("workflow", true, 0, {}, renderOnly)).toBe("partial");
+  });
+  it("requires successful verification, render samples and no sampling errors", () => {
+    expect(benchmarkStatus("render-only", false, 0, {}, renderOnly)).toBe("partial");
+    expect(benchmarkStatus("render-only", true, 1, {}, renderOnly)).toBe("partial");
+    expect(
+      benchmarkStatus("render-only", true, 0, {}, {
+        ...renderOnly,
+        render: { samples: 0 },
+      }),
+    ).toBe("partial");
+  });
+  it("requires all three completed job timings and measured workflow phases", () => {
+    const phases = {
+      ...renderOnly,
+      generation: { samples: 1 },
+      media: { samples: 1 },
+    };
+    const jobs = { "generate-storyboard": {}, "prepare-media": {}, render: {} };
+    expect(benchmarkStatus("workflow", true, 0, jobs, phases)).toBe("measured");
+    expect(benchmarkStatus("workflow", true, 0, { render: {} }, phases)).toBe(
+      "partial",
+    );
   });
 });
