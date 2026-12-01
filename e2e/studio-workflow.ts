@@ -4,7 +4,11 @@ import { expect, type StudioFixture } from "./studio-fixture";
 export const revisionId = "e2e-revision-1";
 export const projectPath = "/projects/e2e-project-1";
 
-export async function generatedDraft(page: Page, api: StudioFixture, orientation: "landscape" | "portrait" = "landscape") {
+export async function generatedDraft(
+  page: Page,
+  api: StudioFixture,
+  orientation: "landscape" | "portrait" = "landscape",
+) {
   await page.goto("/projects/new");
   await page.getByLabel("Project name").fill("Storyboard editing fixture");
   await page.getByLabel("Video topic").fill("How daily practice builds skills");
@@ -32,23 +36,43 @@ export async function generatedDraft(page: Page, api: StudioFixture, orientation
   return editor;
 }
 
-export async function approvedDraft(page: Page, api: StudioFixture, orientation: "landscape" | "portrait" = "landscape") {
+export async function approvedDraft(
+  page: Page,
+  api: StudioFixture,
+  orientation: "landscape" | "portrait" = "landscape",
+) {
   const editor = await generatedDraft(page, api, orientation);
-  await editor.getByRole("checkbox", { name: /I have reviewed this saved storyboard/ }).check();
-  page.once("dialog", dialog => dialog.accept());
+  await editor
+    .getByRole("checkbox", { name: /I have reviewed this saved storyboard/ })
+    .check();
+  page.once("dialog", (dialog) => dialog.accept());
   await editor.getByRole("button", { name: /^Approve saved version/ }).click();
   const media = page.getByRole("region", { name: "Media preparation" });
-  await expect(media.getByRole("button", { name: "Prepare narration and captions" })).toBeEnabled();
+  await expect(
+    media.getByRole("button", { name: "Prepare narration and captions" }),
+  ).toBeEnabled();
   return media;
 }
 
-export async function preparedDraft(page: Page, api: StudioFixture, orientation: "landscape" | "portrait" = "landscape") {
+export async function preparedDraft(
+  page: Page,
+  api: StudioFixture,
+  orientation: "landscape" | "portrait" = "landscape",
+) {
   const media = await approvedDraft(page, api, orientation);
-  await media.getByRole("button", { name: "Prepare narration and captions" }).click();
-  await expect(media.getByRole("button", { name: "Cancel preparation" })).toBeEnabled();
+  await media
+    .getByRole("button", { name: "Prepare narration and captions" })
+    .click();
+  await expect(
+    media.getByRole("button", { name: "Cancel preparation" }),
+  ).toBeEnabled();
   api.advanceMedia(revisionId, "running");
   api.advanceMedia(revisionId, "completed");
-  await expect(media.getByRole("heading", { name: "Prepared scene media" })).toBeVisible();
-  const manifest = api.manifestSnapshot(api.revisionSnapshot(revisionId).manifestId!);
+  await expect(
+    media.getByRole("heading", { name: "Prepared scene media" }),
+  ).toBeVisible();
+  const manifest = api.manifestSnapshot(
+    api.revisionSnapshot(revisionId).manifestId!,
+  );
   return { media, manifest };
 }
