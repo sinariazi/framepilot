@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import type { Page, Locator } from "@playwright/test";
 import { expect, test, type StudioFixture } from "./studio-fixture";
 import { preparedDraft, projectPath, revisionId } from "./studio-workflow";
@@ -76,15 +75,37 @@ test("render failure and retry preserve snapshot and publish export controls and
   await expect(failed).toContainText("Earlier submission · selected revision");
   await expect(failed.getByRole("link")).toHaveCount(0);
   expect(api.exportSnapshot(exportId).manifest).toEqual(manifest);
-  // Real download events and bytes for the synthetic subtitle sidecars only.
-  for (const [label, filename] of [["SRT", "captions.srt"], ["VTT", "captions.vtt"]] as const) {
-    const pending = page.waitForEvent("download");
-    await panel.getByRole("link", { name: "Download " + label }).click();
-    const download = await pending;
-    expect(download.suggestedFilename()).toBe(filename);
-    const bytes = await readFile((await download.path())!);
-    expect(bytes.toString()).toContain("Fixture caption 2");
+  // Fetch the actual link target from Chromium. A native attachment transfer
+  // was canceled with route.fulfill in the initial run; real file downloads
+  // are an explicit production acceptance requirement, not claimed here.
+  for (const [label, filename, mimeType, secondCueTime] of [
+    ["SRT", "captions.srt", "application/x-subrip", "00:00:08,500 --> 00:00:12,500"],
+    ["VTT", "captions.vtt", "text/vtt", "00:00:08.500 --> 00:00:12.500"],
+  ] as const) {
+    const link = panel.getByRole("link", { name: "Download " + label, exact: true });
+    const result = await link.evaluate(async (element) => {
+      const response = await fetch((element as HTMLAnchorElement).href, {
+        cache: "no-store",
+        credentials: "same-origin",
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
+      });
+      return {
+        status: response.status,
+        disposition: response.headers.get("content-disposition"),
+        contentType: response.headers.get("content-type"),
+        contentLength: response.headers.get("content-length"),
+        bytes: Array.from(new Uint8Array(await response.arrayBuffer())),
+      };
+    });
+    expect(result.status).toBe(200);
+    expect(result.disposition).toBe('attachment; filename="' + filename + '"');
+    expect(result.contentType).toBe(mimeType);
+    const bytes = Buffer.from(result.bytes);
+    expect(bytes.toString("utf8")).toContain("Fixture caption 2");
+    expect(bytes.toString("utf8")).toContain(secondCueTime);
     const fingerprint = api.exportSnapshot(exportId).artifacts!.files[filename]!;
+    expect(result.contentLength).toBe(String(fingerprint.sizeBytes));
     expect(bytes.length).toBe(fingerprint.sizeBytes);
     expect(sha256(bytes)).toBe(fingerprint.sha256);
   }
