@@ -91,12 +91,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M5 — Quality, security and release readiness
 
-#### [ ] FP-034 — Licensing, accessibility and editorial review
-- Depends on: FP-030.
-- Review Remotion commercial terms, AI model and TTS voice licenses, fonts, media assets, attribution and provenance. Document permitted usage and unresolved restrictions.
-- Check keyboard navigation, focus states, contrast, caption readability and factual/editorial review workflow.
-- Acceptance: record reviewed licenses and accessible workflow checks; no unreviewed commercial-use claims.
-
 #### [ ] FP-053 — Residual dependency security and release risk disposition
 - Depends on: FP-032.
 - High priority: reassess the reported critical/high Debian (including FFmpeg and TIFF) and PostgreSQL gosu findings against maintained upstream fixes and actual runtime applicability. Evaluate a maintained compatible media runtime without weakening the local media boundary or replacing privileged entrypoints ad hoc. Preserve raw scanner results; no blanket false-positive suppression.
@@ -174,7 +168,14 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-034 — Licensing, accessibility and editorial review
+- Depends on: FP-030.
+- Review Remotion commercial terms, AI model and TTS voice licenses, fonts, media assets, attribution and provenance. Document permitted usage and unresolved restrictions.
+- Check keyboard navigation, focus states, contrast, caption readability and factual/editorial review workflow.
+- Acceptance: record reviewed licenses and accessible workflow checks; no unreviewed commercial-use claims.
+- Started: 2026-12-01.
+- Slice 1a: scoped source and publisher-license review recorded in docs/licensing-review.md at baseline fb0e838. Distinguish original MIT code, individual commercial creator use, third-party software redistribution and generated-media rights. Remotion 4.0.547 exact installed terms, converted voice-pack provenance, Debian font versions and full dependency/codec distribution obligations require additional evidence; no blanket commercial or release clearance. No runtime changes.
+- Remaining verification: collect installed license evidence, document distribution decision and unresolved restrictions; accessibility and editorial workflow audits and relevant checks.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
