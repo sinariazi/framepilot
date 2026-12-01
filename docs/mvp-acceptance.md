@@ -188,3 +188,35 @@ Read-only SQL in the deployed framepilot database joined failed jobs to later co
 | ec7e5b62-963c-4d73-b871-03fe6ec10901 | voice-preview | 2babf6fd-1f1b-4c32-90fd-b3b5b847cb22 | aa9df4a0-ffb2-4cbe-94fa-e09d8ac736d0 |
 
 These are historical real failures and subsequent stage completions, not failures injected during FP-030. The SQL does not establish identical request inputs, error reasons, or whether each later completion was a direct retry; the previously exercised real media/scene recovery and deterministic browser retry coverage supplement this evidence. Use these existing recovery records for the MVP gate instead of deliberately disrupting working production services. Remaining acceptance: render landscape revision 3, check its immutable export identity, and independently retrieve and verify all three exports' MP4/SRT/VTT bytes and video/audio stream properties. Baseline human audiovisual acceptance already passed. Do not claim file-level verification until actual results are returned.
+
+## Final artifact verification and M4 closure — 2026-12-01
+
+The maintainer completed the final read-only HTTP retrieval and native FFprobe/FFmpeg diagnostic against the deployed Studio. It asserted that all three render jobs were completed, each export ID/job ID/manifest ID matched the revision, and each MP4/SRT/VTT response matched its published byte count and SHA-256. FFprobe counted decoded frames and verified H.264/AAC, expected dimensions, 30fps, audio sample rate/channels and duration within the diagnostic tolerances (one video frame and 50ms audio). FFmpeg decoded the entire video and audio streams with `-xerror` and no failures for each export. All nine files were retained in a separate temporary acceptance directory on the maintainer machine; no runtime files are committed.
+
+| Export | Resolution | Frames | Video duration (s) | Audio duration (s) | Full decode |
+| --- | --- | ---: | ---: | ---: | --- |
+| Landscape revision 1 | 1920 × 1080 | 906 | 30.2 | 30.208 | Pass |
+| Landscape revision 3 | 1920 × 1080 | 790 | 26.333333 | 26.347 | Pass |
+| Portrait revision 1 | 1080 × 1920 | 328 | 10.933333 | 10.944 | Pass |
+
+Revision 3 final render: revision `a3c81698-7d73-4d81-b6fa-806d3b9bc2d1`, manifest `6aed15b0-f45c-40d4-9c19-0c0a0b33ed89`, render job `0aa07892-bee6-4cd8-b524-dbccf4448edb`, export `fbd1efcd-07e8-4fba-baaa-57dda744c64a`. Both baseline export identities and all six original baseline fingerprints match the preceding terminal API evidence. The independently measured revision 3 fingerprints are:
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| video.mp4 | 1530194 | e2d560936b1c347c845cd538265dad4622a83e076680848f079b2cc8af3b08e3 |
+| captions.srt | 838 | 90cddbb293f6a2ecc0fa2f8483abc80cbc53ee5dc3bd82615af57d058e942589 |
+| captions.vtt | 819 | 828ace6f39e88c52fce63641b901e514d1f2987d5030b0b7bad940be6902a553 |
+
+### Gate verdict
+
+FP-030 complete; M4 passed. The demonstrated local single-user creator workflow includes fresh topic-to-storyboard generation, editing, reviewed scene regeneration, immutable approval, narration, caption alignment, preview and playable export in both 1080p orientations. The changed scene had new audio and captions; both unrelated scenes retained identical scene objects, audio asset IDs and caption arrays, and original export bytes remained unchanged. No mandatory paid cloud AI API was used. Historical durable failure-to-completion evidence and previously verified real retry behavior satisfy the recovery criterion without introducing a new production outage. The maintainer passed all six manual audiovisual checks on downloaded baseline-format videos; exact landscape revision reviewed was not specified. Independent HTTP byte verification is distinct from manual browser playback, and full decode alone does not establish semantic or synchronization quality.
+
+Consolidated code verification at 4dc2796: formatting, workspace lint/typecheck, 415/415 Vitest (49 files), 24/24 Playwright, build and all API smoke checks on framepilot_test passed. Studio image identity and health verified; real acceptance followed on the same production implementation. Documentation-only closure does not require rebuilding Studio or worker. No release tag created.
+
+### Remaining M5 work and limitations
+
+- Duration is not guaranteed: the landscape baseline is within tolerance, the edited landscape and portrait are outside tolerance. Preserve measured warnings and editorial control; FP-051 covers model benchmarking and guidance.
+- FP-031: strengthen clean-checkout automated coverage, including explicit root e2e static checks and representative visual regression; current root Playwright fixtures are not independently covered by recursive workspace lint/typecheck.
+- FP-032/033/034: security/privacy review, reproducible performance benchmarks including longer videos, licensing/accessibility and editorial review. Remotion and other third-party commercial usage conditions are not certified by the MVP gate.
+- FP-052: factual/editorial safeguards; schema validity and passing playback tests do not prove factual correctness or publish-ready content.
+- FP-035: clean setup, CI, backup/restore and release documentation. M5 release gate and maintainer approval remain required before tagging a release candidate.

@@ -1,6 +1,6 @@
 # FramePilot — Implementation Tracker
 
-> **Status:** Early implementation — see Current focus
+> **Status:** M4 MVP verified; M5 release readiness next — see Current focus
 > **Architecture:** [README.md](README.md)
 > **Purpose:** Single source of truth for implementation progress, task dependencies, acceptance criteria and verified completed work.
 
@@ -33,9 +33,9 @@ For documentation-only tasks, the verification is review of the committed docume
 
 ## Current focus
 
-- **Milestone:** M4 — Creator studio and MVP (M3 gate passed)
-- **Next task:** FP-030 formal end-to-end MVP acceptance (in progress). FP-029/048/049/050 complete; FP-049 is best-effort measured correction (2/3 representative projects within tolerance, all three improved).
-- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied.
+- **Milestone:** M5 — Quality, security and release readiness (M4 gate passed)
+- **Next task:** FP-031 — Expand automated test coverage. FP-030 completed on 2026-12-01: 415/415 Vitest, 24/24 Playwright, all API checks, 3/3 real exports independently decoded, 9/9 artifact fingerprints, 6/6 manual audiovisual checks. FP-049 remains best-effort measured correction (2/3 representative projects within tolerance, all three improved).
+- **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied. FP-026 through FP-029 and FP-046 through FP-050 verified; FP-030 formal M4 acceptance passed, including fresh real production in both orientations, manual edits and AI scene proposals, unrelated asset reuse across revisions, historical recovery, native playback and independent HTTP artifact verification.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
 ## Milestones
@@ -45,7 +45,7 @@ For documentation-only tasks, the verification is review of the committed docume
 | M1 | Foundation and silent proof of concept | Valid storyboard generated via real Ollama and rendered to playable MP4 |
 | M2 | Local narration and media | Narrated video with measured timing, captions and verified assets |
 | M3 | Persistence and reliable orchestration | Durable local projects, revisions, jobs and recoverable exports |
-| M4 | Creator studio and MVP | Topic-to-video workflow, preview, editing, approval and 1080p export |
+| M4 | Creator studio and MVP — passed 2026-12-01 | Topic-to-video workflow, preview, editing, approval and 1080p export |
 | M5 | Quality and release readiness | Repeatable clean setup, integration tests, security and performance checks |
 | M6 | Advanced production | Optional enhancements, prioritized by real creator needs |
 
@@ -181,7 +181,27 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-030 — Validate MVP end to end
+No tasks currently in progress.
+
+When starting a task, move its full entry here and add:
+- Started: YYYY-MM-DD
+- Branch / PR (if applicable):
+- Current progress:
+- Remaining verification:
+
+## Blocked
+
+No blocked tasks currently recorded.
+
+For blocked tasks, move the full entry here and add:
+- Blocker:
+- Required action / dependency:
+- Last checked:
+- Resume condition:
+
+## Implemented
+
+#### [x] FP-030 — Validate MVP end to end
 - Depends on: FP-024 through FP-029, FP-046, FP-047, FP-048, FP-050.
 - Run a real single-user workflow from topic to approved storyboard to local narration, preview and export. Exercise at least one edit, one scene regeneration and one failed-stage recovery.
 - Add Playwright smoke tests and integration fixtures; record manual verification for real media/model checks.
@@ -201,28 +221,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3b/3c follow-up: rev3 landscape preview shows 26.333s, changed diagram, narration 8.138s and four intro cues. Historical revision 1 completed with download links visible while rev3 selected. Fresh portrait fdb52784-030c-4a07-845a-000913c7e1ba (Warm Paper theme) approved v3, real media 2/2 with Sarah 1x, 10.62s narration, 10.933s/328 frames at 1080 × 1920 30fps (outside ±2s tolerance), active preview observed, render running at 5% in last screenshot. Maintainer confirms downloads work; exact files and fingerprints pending. No terminal rev3/portrait render evidence yet.
 - Slice 4 manual acceptance: maintainer confirmed 6/6 checks on downloaded landscape and portrait videos, including full playback with narration in both orientations, subtitle accuracy and timing, uninterrupted narration and no visible clipping/missing elements. Native MP4 download and human audiovisual review passed for reviewed outputs; exact landscape revision and sidecar identities not specified. Independent fingerprint/FFprobe evidence still pending.
 - Slice 3c/4 terminal API evidence: baseline landscape and portrait render completed 100%, first attempt; H.264/AAC, 30fps, 48kHz stereo, 906 frames/30.2s and 328 frames/10.933333s respectively. Both verified export identities and expected MP4/SRT/VTT byte counts/SHA-256 recorded in docs/mvp-acceptance.md. Rev3 remains prepared without render/export. Read-only deployed SQL confirms seven failed-to-later-completed pairs (five distinct successful jobs) across regenerate-scene, prepare-media, generate-storyboard, voice-preview. Historical recovery evidence, not fresh fault injection; identical inputs/direct retry not established by join alone. Accept historical stage recovery with existing retry coverage rather than deliberately disrupt production.
-- Remaining verification: render rev3, confirm its export identity and independently verify retrieved MP4/SRT/VTT byte counts/hashes and FFprobe for all three exports. Record results before marking M4 complete.
-
-
-
-
-When starting a task, move its full entry here and add:
-- Started: YYYY-MM-DD
-- Branch / PR (if applicable):
-- Current progress:
-- Remaining verification:
-
-## Blocked
-
-No blocked tasks currently recorded.
-
-For blocked tasks, move the full entry here and add:
-- Blocker:
-- Required action / dependency:
-- Last checked:
-- Resume condition:
-
-## Implemented
+- Slice 4 final verification: maintainer retrieved all three real exports through the deployed HTTP endpoints into a separate temporary directory. Export/job/manifest identities 3/3, file sizes and SHA-256 9/9, independent FFprobe stream checks and full FFmpeg decode 3/3 passed. Landscape rev3 rendered 790 frames/26.333333s, job 0aa07892-bee6-4cd8-b524-dbccf4448edb, export fbd1efcd-07e8-4fba-baaa-57dda744c64a; both baseline fingerprints unchanged. Manual playback/synchronization passed in both orientations. All acceptance evidence is in docs/mvp-acceptance.md. No mandatory paid cloud AI API used.
+- Completed: 2026-12-01. M4 gate passed. Historical recovery plus previously verified real retry and deterministic browser retry evidence accepted; no fresh fault injection. Duration accuracy, root e2e static-analysis coverage, factual/editorial quality, licensing, clean installation/CI, security review and longer video performance remain M5 work, not release-certified by M4.
 
 #### [x] FP-049 — Measured-duration-assisted narration correction
 - Depends on: FP-047, FP-025, FP-026.

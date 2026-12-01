@@ -2,7 +2,7 @@
 
 **From idea to motion.**
 
-[![Status: Implementation](https://img.shields.io/badge/status-implementation-blue)](#project-status)
+[![Status: MVP verified](https://img.shields.io/badge/status-MVP%20verified-0f766e)](#project-status)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Architecture: Local-first](https://img.shields.io/badge/architecture-local--first-0f766e)
 ![TypeScript](https://img.shields.io/badge/TypeScript-implemented-3178c6)
@@ -13,7 +13,13 @@ Rather than generating every frame with an expensive video diffusion model, Fram
 
 The creator remains in control of the narrative, visual identity, and final output.
 
-> **Project status:** Early implementation. Local PostgreSQL, the TypeScript workspace and runtime diagnostics are verified. Domain contracts, Ollama provider and creative draft generation are verified. Milestone 1 technical gate passed: real Ollama generation, reviewed storyboard, continuous Remotion MP4 export and automatic FFprobe verification. Local media storage, Kokoro speech synthesis, FFmpeg utilities and Whisper captions are verified; audio-first timeline and narrated rendering verified. M2 gate passed with a 61.6-second local educational video. PostgreSQL persistence verified across restart. Project revision lifecycle verified. Durable job queue verified including worker crash recovery. Real production workflow and isolated render retry verified. Artifact caching, active render cancellation, crash recovery, verified export publication and Ollama model release are verified. Application database migrated through 008. Local application API verified with actual HTTP-driven AI generation, narration, rendering, file integrity, playback and restart persistence. M3 gate passed; M4 Creator Studio in progress with verified project creation, persistent project library, diagnostics and responsive Tailwind shell, real browser-driven Ollama storyboard generation with persisted cancellation and retry, persistent storyboard editing, reviewed single-scene AI replacement, explicit approval and isolated revision forks. Studio media preparation, caption editing, interactive preview, both 1080p formats, export history/cancellation/retry, container deployment, duration review and semantic visual planning with chart provenance and trusted character actions are now production verified. 415 tests across 49 files passed (maintainer verification of candidate-based narration rewrites at bf5dece, including all four correction API checks). FP-050 workspace consolidation passed native browser acceptance and container deployment smoke checks. FP-049 measured-duration-assisted narration correction is implemented and production tested: all three representative projects improved, two reached tolerance; exact duration and factual accuracy are not guaranteed. FP-030 formal M4 MVP validation is in progress. See [todo.md](todo.md) for authoritative progress.
+## Project status
+
+**MVP verified — M4 gate passed on 2026-12-01.** FramePilot supports a real local-first topic-to-video workflow: schema-validated Ollama generation, storyboard editing and selective AI proposals, immutable approval, Kokoro narration, Whisper captions, measured Remotion preview and verified MP4/SRT/VTT export in 1080p landscape and portrait. PostgreSQL persistence, durable jobs, retries, cancellation, restart recovery, asset reuse and historical exports are verified. Docker Studio and worker deployment is verified with native Ollama on macOS ARM64.
+
+The formal MVP acceptance gate passed 415/415 Vitest tests across 49 files, 24/24 Chromium browser tests, workspace lint/typecheck/build and all API smoke checks. Three real exports passed independent HTTP byte verification (9/9 MP4/SRT/VTT hashes and sizes), FFprobe checks and full decoding. The maintainer confirmed complete narrated playback and subtitle synchronization in both orientations. Unchanged scenes retained their audio IDs and captions across revisions. See [MVP acceptance evidence](docs/mvp-acceptance.md) and [todo.md](todo.md).
+
+**Next: M5 quality and release readiness.** This is a usable local single-user MVP, not a release-certified product. Duration targeting and factual accuracy remain best-effort; longer-video performance, clean setup/CI, security, accessibility and third-party licensing review are still pending. No mandatory paid cloud AI API is required for the verified workflow.
 
 ## Contents
 
@@ -378,7 +384,7 @@ A creator can enter a topic, generate and edit a valid storyboard, synthesize na
 
 ## Getting started
 
-The PostgreSQL Compose configuration, TypeScript workspace and runtime health dashboard are available and verified. Local CLI/worker video generation and database migrations are implemented and verified; studio/worker container images and the creator UI remain planned. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
+The PostgreSQL Compose configuration, TypeScript workspace, runtime health dashboard, creator UI and Studio/worker container deployment are implemented and verified. For the current local deployment procedure and model prerequisites, follow [container deployment](docs/container-deployment.md); clean-clone release verification remains M5 work. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
 
 For early experimentation with the underlying tools:
 
@@ -412,7 +418,7 @@ pnpm dev:worker
 pnpm dev
 ```
 
-Open http://127.0.0.1:3000 to see the studio and runtime diagnostics. The worker command prints a smoke message and exits; it is not a persistent job processor yet. Stop the studio with Ctrl+C. Commit the generated pnpm-lock.yaml after successful checks. See [todo.md](todo.md) for completion criteria.
+Run the Studio and worker commands in separate terminals after preparing the database, migrations and local models. The worker is a persistent job processor. Do not start a native worker or Studio alongside its Docker replacement. Open http://127.0.0.1:3000 to see the Studio and runtime diagnostics; stop native processes with Ctrl+C. See [container deployment](docs/container-deployment.md) and [todo.md](todo.md) for prerequisites and verification.
 
 ### Local database in Docker
 
@@ -435,28 +441,28 @@ docker compose exec db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -h 127.0.0.1 
 | Connection | Address |
 | --- | --- |
 | Host development | 127.0.0.1:5433 (default) |
-| Future studio / worker containers | db:5432 |
+| Studio / worker containers | db:5432 |
 | Database / role | framepilot / framepilot |
 | Storage | postgres_data named volume |
 
 Stop with `docker compose down`; the volume persists. **Do not use `docker compose down -v` unless you intend to delete database data.** PostgreSQL initialization variables apply only when the volume is first initialized; changing the environment password later does not rotate an existing role password.
 
-### Planned container topology
+### Verified container topology
 
 ```mermaid
 flowchart LR
-    Browser["Creator browser"] --> Studio["Studio container (planned)"]
+    Browser["Creator browser"] --> Studio["Studio container"]
     subgraph Compose["Docker Compose network"]
         Studio --> DB[("PostgreSQL db:5432")]
-        Worker["Worker container (planned)"] --> DB
-        Studio --> Media[("Shared media volume (planned)")]
+        Worker["Worker container"] --> DB
+        Studio --> Media[("Shared local media directory")]
         Worker --> Media
         Worker --> Renderer["Remotion / Chromium / FFmpeg"]
     end
     Worker --> Ollama["Native Ollama on host"]
 ```
 
-Only the database service is configured today. Studio and worker Dockerfiles will be introduced once executable code exists. Both will use service DNS and a shared media volume. The worker will include compatible Chromium and FFmpeg dependencies and must pass a real rendering test.
+Studio and worker services are opt-in Compose profiles, use service DNS and share local media storage. The worker includes Chromium, FFmpeg, Kokoro and Whisper runtimes. Real production rendering in both orientations has passed on the maintainer environment. See [container deployment](docs/container-deployment.md) for startup and model setup.
 
 On macOS, prefer native Ollama for Metal acceleration. Host applications use http://127.0.0.1:11434; container applications can use http://host.docker.internal:11434 when reachable. Linux may require host-gateway configuration and a suitable bind address. Do not expose Ollama to an untrusted network. A containerized Ollama option is deferred.
 
@@ -487,7 +493,7 @@ From a separate terminal:
 curl -sS http://127.0.0.1:3000/api/health | python3 -m json.tool
 ```
 
-The report is ready when all checks pass, degraded when an optional or required service is unavailable, and invalid (HTTP 503) when settings fail validation. Individual failures do not stop unrelated checks. The configured concurrency limits will be enforced by the future worker; memory figures are OS readings, not a forecast of model or rendering capacity.
+The report is ready when all checks pass, degraded when an optional or required service is unavailable, and invalid (HTTP 503) when settings fail validation. Individual failures do not stop unrelated checks. The worker uses configured concurrency limits; memory figures are OS readings, not a forecast of model or rendering capacity.
 
 ### Ollama provider (FP-004 verified)
 
