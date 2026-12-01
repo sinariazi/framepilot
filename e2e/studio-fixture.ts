@@ -2,6 +2,8 @@ import { expect, test as base, type Route } from "@playwright/test";
 import {
   ApiErrorSchema,
   CancelJobRequestSchema,
+  ExportDetailResponseSchema,
+  RenderHistoryEntrySchema,
   NarrationSettingsSchema,
   DEFAULT_NARRATION_SETTINGS,
   CaptionEditRequestSchema,
@@ -35,12 +37,14 @@ import {
   ProjectListResponseSchema,
   ProjectSchema,
   RenderHistoryResponseSchema,
+  type RenderHistoryResponse,
   RevisionDetailResponseSchema,
   type CreateProjectRequest,
   type Project,
   type RevisionDetailResponse,
 } from "../packages/schemas/src/index";
 import { E2E_ORIGIN } from "./origin";
+import { exportFixture } from "./export-fixture";
 import {
   frozenFixture,
   preparedFixture,
@@ -90,6 +94,81 @@ function fixtureStoryboard(state: RevisionDetailResponse) {
 
 export class StudioFixture {
   private projects = new Map<string, FixtureProject>();
+  private renders = new Map<string, RenderHistoryResponse["entries"][number]>();
+  private exports = new Map<string, ReturnType<typeof exportFixture>>();
+  private mismatchedExports = new Set<string>();
+  readonly renderRequests: { revisionId: string; expectedManifestId: string | undefined }[] = [];
+
+  renderHistory(projectId: string) {
+    return structuredClone([...this.renders.values()].filter(entry => entry.job.projectId === projectId).reverse());
+  }
+
+  exportSnapshot(id: string) {
+    const value = this.exports.get(id);
+    if (!value) throw Error("Unknown fixture export");
+    return structuredClone(value.detail);
+  }
+
+  setExportIdentityMismatch(id: string, mismatch: boolean) {
+    if (!this.exports.has(id)) throw Error("Unknown fixture export");
+    if (mismatch) this.mismatchedExports.add(id);
+    else this.mismatchedExports.delete(id);
+  }
+
+  private async submitRender(route: Route, item: FixtureProject) {
+    const input = SubmitJobRequestSchema.safeParse(route.request().postDataJSON());
+    const state = item.revision;
+    if (!input.success || input.data.kind !== "render") {
+      await this.fail(route, "Invalid fixture render payload");
+      return;
+    }
+    this.renderRequests.push({ revisionId: state.revision.id, expectedManifestId: input.data.expectedManifestId });
+    if (state.revision.status !== "approved" || state.media?.status !== "completed" ||
+      !state.manifestId || input.data.expectedManifestId !== state.manifestId ||
+      state.exportId || (state.render && !["failed", "cancelled"].includes(state.render.status))) {
+      await this.conflict(route, "Render snapshot changed or already locked.");
+      return;
+    }
+    const stage = JobStageSchema.parse({ id: "e2e-render-" + this.nextJobId++, status: "queued", attempt: 0, maxAttempts: 3, progress: 0 });
+    const history = RenderHistoryEntrySchema.parse({
+      job: { ...stage, projectId: item.project.id, revisionId: state.revision.id,
+        kind: "render", createdAt: timestamp, updatedAt: timestamp, availableAt: timestamp },
+      revisionNumber: state.revision.revisionNumber,
+      manifestId: state.manifestId, exportId: null, output: null,
+    });
+    item.revision = RevisionDetailResponseSchema.parse({ ...state, render: stage });
+    this.renders.set(stage.id, history);
+    await this.respond(route, SubmitJobResponseSchema.parse({ jobId: stage.id, revisionId: state.revision.id, kind: "render" }), 202);
+  }
+
+  advanceRender(revisionId: string, next: "running" | "failed" | "completed") {
+    const item = this.projectForRevision(revisionId);
+    const state = item?.revision;
+    const stage = state?.render;
+    if (!item || !state || !stage) throw Error("No fixture render job");
+    const record = this.renders.get(stage.id);
+    if (!record || record.manifestId !== state.manifestId) throw Error("Unknown or changed render snapshot");
+    let render: GenerationStage;
+    let exportId = record.exportId;
+    let output = record.output;
+    if (next === "running" && stage.status === "queued") {
+      render = JobStageSchema.parse({ ...stage, status: "running", attempt: 1, progress: 50 });
+    } else if (next === "failed" && stage.status === "running") {
+      render = JobStageSchema.parse({ ...stage, status: "failed", errorCode: "HANDLER_FAILED", finishedAt: timestamp });
+    } else if (next === "completed" && stage.status === "running") {
+      render = JobStageSchema.parse({ ...stage, status: "completed", progress: 100, finishedAt: timestamp });
+      exportId = "e2e-export-" + stage.id;
+      const fixture = exportFixture(this.manifestSnapshot(record.manifestId), stage.id, exportId, timestamp);
+      const artifacts = fixture.detail.artifacts!;
+      output = { width: artifacts.video.width, height: artifacts.video.height, durationSec: artifacts.video.durationSec, sizeBytes: artifacts.files["video.mp4"]!.sizeBytes };
+      this.exports.set(exportId, fixture);
+    } else throw Error("Invalid fixture render transition");
+    const history = RenderHistoryEntrySchema.parse({
+      ...record, job: { ...record.job, ...render }, exportId, output,
+    });
+    item.revision = RevisionDetailResponseSchema.parse({ ...state, render, exportId });
+    this.renders.set(stage.id, history);
+  }
   private manifests = new Map<string, VideoManifest>();
   private audio = new Map<string, Buffer>();
   private mediaJobs = new Map<
@@ -975,6 +1054,8 @@ export class StudioFixture {
           );
           if (input.success && input.data.kind === "prepare-media")
             await this.submitMedia(route, item);
+          else if (input.success && input.data.kind === "render")
+            await this.submitRender(route, item);
           else await this.submitGeneration(route, item);
           return;
         }
@@ -986,6 +1067,25 @@ export class StudioFixture {
       }
     }
     if (method === "GET" || method === "HEAD") {
+      const file = /^\/api\/v1\/exports\/([^/]+)\/files\/([^/]+)$/.exec(path);
+      const fixture = file && this.exports.get(file[1]!);
+      if (fixture && file) {
+        const name = file[2]!;
+        if (name === "captions.srt" || name === "captions.vtt") {
+          const bytes = fixture.sidecars[name];
+          await route.fulfill({ status: 200, headers: {
+            "Content-Type": name === "captions.vtt" ? "text/vtt" : "application/x-subrip",
+            "Content-Disposition": 'attachment; filename="' + name + '"',
+            "Content-Length": String(bytes.length), "Cache-Control": "no-store",
+          }, body: method === "HEAD" ? undefined : bytes });
+          return;
+        }
+        if (name === "video.mp4") {
+          // The browser can display its playback error. No fake MP4 is served.
+          await route.fulfill({ status: 503, contentType: "text/plain", body: "MP4 not materialized in browser fixture" });
+          return;
+        }
+      }
       const asset = /^\/api\/v1\/assets\/([^/]+)\/content$/.exec(path);
       const bytes = asset && this.audio.get(asset[1]!);
       if (bytes) {
@@ -994,6 +1094,14 @@ export class StudioFixture {
       }
     }
     if (method === "GET") {
+      const exportPath = /^\/api\/v1\/exports\/([^/]+)$/.exec(path);
+      const fixture = exportPath && this.exports.get(exportPath[1]!);
+      if (fixture) {
+        const value = fixture.detail;
+        await this.respond(route, ExportDetailResponseSchema.parse(this.mismatchedExports.has(value.id)
+          ? { ...value, jobId: "e2e-mismatched-job" } : value));
+        return;
+      }
       const manifest = /^\/api\/v1\/revisions\/([^/]+)\/manifest$/.exec(path);
       if (manifest) {
         const state = this.projectForRevision(manifest[1]!)?.revision;
@@ -1043,7 +1151,7 @@ export class StudioFixture {
             await this.respond(
               route,
               RenderHistoryResponseSchema.parse({
-                entries: [],
+                entries: this.renderHistory(item.project.id),
                 nextCursor: null,
               }),
             );
