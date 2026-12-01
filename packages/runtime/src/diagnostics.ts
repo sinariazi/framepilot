@@ -51,6 +51,48 @@ async function database(config: RuntimeConfig): Promise<HealthCheck> {
   );
 }
 
+const MAX_DISCOVERY_BYTES = 2 * 1024 * 1024;
+const MAX_MODELS = 1000;
+
+// Health probes need the same bounded response discipline as inference.
+export async function readDiagnosticModels(response: Response): Promise<string[]> {
+  const declared = response.headers.get("content-length");
+  if (
+    !response.ok || !response.body ||
+    (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_DISCOVERY_BYTES))
+  ) {
+    await response.body?.cancel().catch(() => undefined);
+    throw Error("Invalid model discovery response.");
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let bytes = 0, text = "";
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      bytes += chunk.value.byteLength;
+      if (bytes > MAX_DISCOVERY_BYTES) throw Error("Model discovery response too large.");
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    text += decoder.decode();
+    const payload: unknown = JSON.parse(text);
+    if (
+      !payload || typeof payload !== "object" || !("models" in payload) ||
+      !Array.isArray(payload.models) || payload.models.length > MAX_MODELS
+    ) throw Error("Invalid model list.");
+    return (payload.models as unknown[]).flatMap((entry) => {
+      if (!entry || typeof entry !== "object" || !("name" in entry)) return [];
+      return typeof entry.name === "string" && entry.name.length <= 200 ? [entry.name] : [];
+    });
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 async function ollama(config: RuntimeConfig): Promise<HealthCheck[]> {
   let names: string[] = [];
   const server = await safeCheck(
@@ -63,20 +105,7 @@ async function ollama(config: RuntimeConfig): Promise<HealthCheck[]> {
         cache: "no-store",
         redirect: "error",
       });
-      if (!response.ok) throw Error();
-      const payload: unknown = await response.json();
-      if (
-        !payload ||
-        typeof payload !== "object" ||
-        !("models" in payload) ||
-        !Array.isArray(payload.models)
-      )
-        throw Error();
-      names = (payload.models as unknown[]).flatMap((entry) => {
-        if (!entry || typeof entry !== "object") return [];
-        const name = "name" in entry ? entry.name : undefined;
-        return typeof name === "string" ? [name] : [];
-      });
+      names = await readDiagnosticModels(response);
       return "Model discovery API is reachable.";
     },
   );

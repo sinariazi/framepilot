@@ -91,12 +91,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M5 — Quality, security and release readiness
 
-#### [ ] FP-032 — Security and privacy review
-- Depends on: FP-030.
-- Review untrusted LLM output, asset path traversal, subprocess arguments, remote access, local API origin protections, dependency vulnerabilities, resource abuse and logs.
-- Document local-only defaults, data storage/deletion and optional provider consent. Prevent arbitrary generated code from reaching executable render paths.
-- Acceptance: relevant negative tests pass; material findings are fixed or explicitly tracked with severity and mitigations.
-
 #### [ ] FP-033 — Performance and hardware benchmarking
 - Depends on: FP-030.
 - Benchmark generation, synthesis and rendering on the actual target machine with a short fixture and an 8–12 minute project. Measure wall time, peak memory, storage and failure behavior.
@@ -175,7 +169,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-032 — Security and privacy review
+- Depends on: FP-030.
+- Review untrusted LLM output, asset path traversal, subprocess arguments, remote access, local API origin protections, dependency vulnerabilities, resource abuse and logs.
+- Document local-only defaults, data storage/deletion and optional provider consent. Prevent arbitrary generated code from reaching executable render paths.
+- Acceptance: relevant negative tests pass; material findings are fixed or explicitly tracked with severity and mitigations.
+- Started: 2026-12-01.
+- Baseline: FP-031 completed at 475cd26; 462 Vitest, 24 Playwright, five comparator tests, 18 visual comparisons, isolated DB/API and clean clone build verified.
+- Slice 1: shared loopback origin guard for local API and health endpoint; coalesce concurrent diagnostic probes, sanitize unexpected failures, cap model discovery at 2 MiB and 1000 entries with UTF-8 validation. Nine new targeted tests; expected 471 Vitest across 53 files. Source audit found health endpoint previously lacked the local origin guard and bounded diagnostic response parsing. Existing Compose exception preserved.
+- Remaining verification: focused/static/full/browser/API tests and real container health acceptance; audit remote provider consent and local-only defaults, generated contracts/subprocess and file boundaries, storage/deletion/logging, dependency advisories and resource limits. See docs/security-review.md. Do not close until material findings resolved or explicitly tracked.
 
 
 When starting a task, move its full entry here and add:

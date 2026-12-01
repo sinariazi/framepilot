@@ -110,3 +110,7 @@ Verified at [16fb17e](https://github.com/sinariazi/framepilot/commit/16fb17e23bb
 | Model release              | not-loaded                                                       |
 
 Independent verification: workflow --test export-info rechecked eight files; historical FP-020 checksum list eight OK; manual playback confirmed audible narration, synchronized captions, correct animations and complete playback. Final format:check, lint, typecheck, test and build all passed, 232 tests in 25 files. Build output was partially collapsed; no warning-free claim. No new migrations. M3 gate passed with FP-021 crash-recovery evidence. The application API is verified, not a network authentication boundary; full-file checksum cost and local filesystem trust limitations remain as described above. Acceptance passed across resumed runs, not one uninterrupted run.
+
+## FP-032 diagnostics boundary
+
+The separate /api/health endpoint uses the same local-origin predicate as the versioned API. Unauthorized origin or authority is rejected before probes. Concurrent accepted diagnostics share active work; later refreshes execute new probes. See [security review](security-review.md) for limitations and acceptance. These checks do not replace authentication or loopback network binding.

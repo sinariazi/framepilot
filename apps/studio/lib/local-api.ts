@@ -43,6 +43,7 @@ import {
 } from "@framepilot/storage";
 
 import { loadRuntimeConfig } from "@framepilot/runtime";
+import { isLocalRequest } from "./local-origin.ts";
 import { AssetError, LocalAssetStore } from "@framepilot/media";
 import { isDeepStrictEqual } from "node:util";
 import {
@@ -137,33 +138,6 @@ function json(data: unknown, status = 200) {
   });
 }
 
-function loopback(authority: string) {
-  return /^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/i.test(
-    authority,
-  );
-}
-function guard(request: Request) {
-  const url = new URL(request.url);
-  const host = request.headers.get("host") ?? url.host;
-  // Next.js may construct the internal URL from its wildcard bind address.
-  // Only permit that exact internal authority in the explicit Compose mode;
-  // the original Host must still be loopback and Origin must match it.
-  const internalBind =
-    process.env.FRAMEPILOT_CONTAINER_STUDIO === "1" &&
-    request.headers.has("host") &&
-    url.host === "0.0.0.0:3000";
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (
-    !loopback(host) ||
-    (!loopback(url.host) && !internalBind) ||
-    url.protocol !== "http:" ||
-    fetchSite === "cross-site" ||
-    fetchSite === "same-site"
-  )
-    throw forbidden();
-  const origin = request.headers.get("origin");
-  if (origin !== null && origin !== `http://${host}`) throw forbidden();
-}
 function id(value: unknown) {
   const result = IdSchema.safeParse(value);
   if (!result.success) throw invalid();
@@ -244,7 +218,7 @@ export function createLocalApi(
     segments: readonly string[],
   ): Promise<Response> => {
     try {
-      guard(request);
+      if (!isLocalRequest(request)) throw forbidden();
       const [resource, rawId, action, filename] = segments;
       const list = resource === "projects" && segments.length === 1;
       const detail = resource === "projects" && segments.length === 2;

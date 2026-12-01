@@ -1,12 +1,11 @@
 import { getDiagnostics } from "@framepilot/runtime";
+import { createHealthHandler } from "../../../lib/health-api.ts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET() {
-  const report = await getDiagnostics();
-  return Response.json(report, {
-    status: report.status === "invalid" ? 503 : 200,
-    headers: { "Cache-Control": "no-store" },
-  });
+const handle = createHealthHandler(getDiagnostics);
+
+export async function GET(request: Request) {
+  return handle(request);
 }
