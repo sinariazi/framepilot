@@ -80,7 +80,6 @@ Four additional browser cases exercise failed media preparation and explicit ret
 
 Four further cases cover declined render confirmation, versioned snapshot submission, running state recovery, failed render and explicit retry on the same frozen snapshot, subtitle editing lock after render submission, completed output recovery, download link attributes and browser HTTP response/header/byte integrity checks for synthetic SRT/VTT sidecars, two-tab stale snapshot preflight rejection, mismatched export job identity rejection and refresh, and historical export navigation from a forked draft without changing the approved parent. The fixture uses public render history/export schemas and explicit worker transitions. Export metadata is simulated; only subtitle sidecar bytes are materialized, and MP4 requests explicitly return 503 rather than fake video. Actual render verification, playable MP4, speech/caption synchronization and production file integrity remain real acceptance requirements. Initial focused run at d975356: formatting passed after a second targeted Prettier pass; 1/4 export cases passed (mismatched identity/recovery). Two history tests timed out because the relative `filter({ has })` locator included the outer history region. Use an unscoped heading locator relative to the candidate list item. The stale snapshot test timed out waiting for the actionable message: source inspection shows the local preflight throws an ordinary Error, which errorMessage() replaces with generic service guidance. Keep the preflight guard and reconciliation, but set the fixed user-facing message directly before returning; do not expose arbitrary exception messages. Strengthen the test to assert the original visible manifest before submission and zero render requests after reconciliation. Maintainer reran b5da220: formatting passed and 3/4 export tests passed (stale preflight warning with zero render submissions, mismatched identity/recovery, historical export isolation). The remaining render retry case passed lifecycle, snapshot and history assertions; the native download event had the expected filename but download.path() reported canceled. No production transfer was involved. The exact reason for cancellation has not been established. Replace the native download transfer assertion with Chromium fetch of each visible link target through the isolated fixture, asserting status, attachment filename, content type, content length, cue text and global time offsets, actual byte count and SHA-256. Retain all link identity/download attributes and other workflow assertions. Native download completion is no longer claimed by the fixture suite and must be verified against the real endpoint in FP-030.4. Maintainer verified corrected retry/sidecar case (1/1, 13.9s) and consolidated gate at a9b4865 with local formatting: Prettier, workspace ESLint and TypeScript, 415/415 Vitest across 49 files (3.96s), 24/24 Chromium cases (2.0m), production build and all api:verify flags passed on framepilot_test with no migrations applied. Formatted sources synchronized at 4dc2796. Workspace recursive lint/typecheck does not independently cover root e2e files. Studio rebuilt and recreated without restarting worker or database; image identity matched, Studio and DB healthy, worker running, health ready at 2026-12-01T11:32:56.714Z, qwen3:4b installed, all ten diagnostic checks ok, no queued/running managed jobs before deployment. Kokoro/Whisper prerequisite checks do not execute synthesis/alignment.
 
-
 ## Slice 3 and 4: deployed application acceptance protocol
 
 Run in the existing local Docker deployment with the native Ollama provider and one worker. Use new projects; do not reset volumes, mutate approved revisions directly, alter provider configuration during active jobs, or run the separate native acceptance harness concurrently. Keep one production job active at a time. Save IDs and actual observations rather than interpreting health as a successful render.
@@ -108,31 +107,29 @@ Run in the existing local Docker deployment with the native Ollama provider and 
 
 For each real export, preserve metadata and download bytes for hash comparison, verify video/audio stream dimensions/codecs/duration/frame count, and record human playback and caption synchronization observations. Native browser download completion and real media quality remain open. This protocol defines test inputs and sequencing, not completed execution.
 
-
 ### Observed landscape acceptance — 2026-12-01
 
 Project: `6a19a1a0-7d30-4c45-a1c9-67029bdc1284` (MVP acceptance — Landscape). Real Studio screenshots show generation completed on attempt 1/3 using qwen3:4b, storyboard prompt 1.6.0, three scenes, 30s estimated target, generated draft version 2, approved version 3. Media completed 3/3 caption checkpoints on attempt 1/3 using af_sarah at 1x; measured narration 29.66s, timeline 30.20s (906 frames, 1920 × 1080 at 30fps), within ±3s tolerance. Preview screenshot shows active playback with a caption and measured timeline. Render completed on attempt 1/3; Studio reports verified output, H.264/AAC, 1.67 MiB. Full playback and independent downloaded file checks are still pending.
 
 Revision lineage, confirmed by read-only deployed API requests:
 
-| Revision | ID | Source | Approved version | Frozen manifest | Export |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 53804435-b46a-4dd2-a3c5-d2bf6d32c254 | None | 3 | ec6ad500-ecf9-421b-820e-aaaf3fc2ea56 | b0dd3aa6-d39f-4459-89cc-19cec6588713 |
-| 2 | aee5a20d-eeb0-4cf0-9eb0-2d1a1848b232 | Revision 1 | 3 | None | None |
-| 3 | a3c81698-7d73-4d81-b6fa-806d3b9bc2d1 | Revision 2 | 3 | 6aed15b0-f45c-40d4-9c19-0c0a0b33ed89 | None at observation |
+| Revision | ID                                   | Source     | Approved version | Frozen manifest                      | Export                               |
+| -------- | ------------------------------------ | ---------- | ---------------- | ------------------------------------ | ------------------------------------ |
+| 1        | 53804435-b46a-4dd2-a3c5-d2bf6d32c254 | None       | 3                | ec6ad500-ecf9-421b-820e-aaaf3fc2ea56 | b0dd3aa6-d39f-4459-89cc-19cec6588713 |
+| 2        | aee5a20d-eeb0-4cf0-9eb0-2d1a1848b232 | Revision 1 | 3                | None                                 | None                                 |
+| 3        | a3c81698-7d73-4d81-b6fa-806d3b9bc2d1 | Revision 2 | 3                | 6aed15b0-f45c-40d4-9c19-0c0a0b33ed89 | None at observation                  |
 
 All three use af_sarah at speed 1. The actual changed scene is intro, rather than the originally planned second scene. Screenshots show the real scene proposal (qwen3:4b, scene-1.3.0, one inference attempt) replacing typography with a three-node horizontal diagram (Close notes → Recall from memory → Check answer), explicit acceptance, and manual narration editing/saving. The final prepared revision shows the edited script. The intermediate approved revision has no media. The current revision is outside the duration tolerance; no further correction is required for the isolation test. The direct-parent-only measured comparison correctly has no prepared parent snapshot for revision 3.
 
 The maintainer compared scene objects, audio asset IDs and caption arrays from the deployed revision 1 and 3 frozen-manifest endpoints:
 
-| Scene | Storyboard equality | Audio identity equality | Caption equality | Original audio ID | Current audio ID |
-| --- | --- | --- | --- | --- | --- |
-| intro | False | False | False | 4ca010e1-25fa-446d-88bc-c3e3b4652e34 | c6882cc6-37d5-48d9-a812-fd398cbc7248 |
-| how | True | True | True | 515c98a8-80d7-4736-86bc-307227dd0d0c | 515c98a8-80d7-4736-86bc-307227dd0d0c |
-| conclusion | True | True | True | d7b4913b-f0d4-4b77-9bab-57019e4fe1dd | d7b4913b-f0d4-4b77-9bab-57019e4fe1dd |
+| Scene      | Storyboard equality | Audio identity equality | Caption equality | Original audio ID                    | Current audio ID                     |
+| ---------- | ------------------- | ----------------------- | ---------------- | ------------------------------------ | ------------------------------------ |
+| intro      | False               | False                   | False            | 4ca010e1-25fa-446d-88bc-c3e3b4652e34 | c6882cc6-37d5-48d9-a812-fd398cbc7248 |
+| how        | True                | True                    | True             | 515c98a8-80d7-4736-86bc-307227dd0d0c | 515c98a8-80d7-4736-86bc-307227dd0d0c |
+| conclusion | True                | True                    | True             | d7b4913b-f0d4-4b77-9bab-57019e4fe1dd | d7b4913b-f0d4-4b77-9bab-57019e4fe1dd |
 
 Unchanged-scene reuse acceptance is satisfied (2/2 identical audio identities and caption arrays; modified scene has new audio and captions), including across an unprepared intermediate revision. This is direct API evidence of asset reuse, not a claim that worker cache logs were inspected. The original revision still reports its original manifest and export IDs. Remaining: render revision 3 and inspect historical export availability; fresh portrait workflow; controlled real failed-stage recovery; native downloads, independent checksums/FFprobe and human audiovisual review. No destructive fault injection or additional duration correction.
-
 
 ### Observed portrait and landscape history acceptance — 2026-12-01
 
@@ -142,50 +139,48 @@ Fresh portrait project `fdb52784-030c-4a07-845a-000913c7e1ba` (MVP acceptance �
 
 Maintainer reports downloads working. This is positive native download evidence but the specific files, byte counts, checksums, complete playback and synchronization are not yet independently established. Some supplied screenshots are black and provide no evidence. Next: read-only deployed API confirmation of terminal render states and export IDs for landscape revision 3 and portrait revision 1, independent downloaded-file hashes and FFprobe, and real failed-stage recovery evidence. Investigate existing durable failure/retry history before choosing a safe isolated fault-injection procedure; do not damage stored files, change shared provider settings or interrupt active production jobs.
 
-
 ### Manual audiovisual acceptance — 2026-12-01
 
 The maintainer explicitly reports six passing manual checks on downloaded landscape and portrait videos: complete playback with narration in each orientation, subtitles matching spoken words, appropriate subtitle timing, uninterrupted narration across scene transitions, and no visible clipping or missing visual elements. This establishes human playback and synchronization acceptance for the reviewed videos and confirms native MP4 download completion in both orientations. The precise landscape revision reviewed and the downloaded SRT/VTT identities are not specified; do not infer that every revision or sidecar was individually checked. Independent file fingerprint and FFprobe evidence, terminal API export identities for landscape revision 3 and portrait revision 1, and durable real failed-stage recovery evidence remain open.
-
 
 ### Terminal export and historical recovery evidence — 2026-12-01
 
 The maintainer's deployed API diagnostic confirms the two fresh baseline renders are completed at 100%, attempt 1/3, with verified artifact metadata. Landscape revision 3 is still prepared with no render or export; revision 2 has no media. No output is claimed for either of those revisions yet.
 
-| Field | Landscape revision 1 | Portrait revision 1 |
-| --- | --- | --- |
-| Revision ID | 53804435-b46a-4dd2-a3c5-d2bf6d32c254 | 9e380df9-2e8b-46ca-b7be-b02e04ac37e9 |
-| Manifest ID | ec6ad500-ecf9-421b-820e-aaaf3fc2ea56 | 47edf859-35d6-4f27-92a3-eeab31ee8080 |
-| Render job ID | 3456414e-f6ae-4f41-94bb-635ca6bf4cd1 | f40544c0-56db-4fe6-ada0-82fb71748181 |
-| Export ID | b0dd3aa6-d39f-4459-89cc-19cec6588713 | 73a3d33e-e21c-4863-b84a-55ad9c3107c3 |
-| Finished UTC | 2026-12-01T11:45:07.081Z | 2026-12-01T12:11:57.934Z |
-| Video | H.264, 1920 × 1080, 30fps, 906 frames | H.264, 1080 × 1920, 30fps, 328 frames |
-| Video duration | 30.2s | 10.933333s |
-| Audio | AAC, 48kHz, 2 channels, 30.208s | AAC, 48kHz, 2 channels, 10.944s |
-| Container duration | 30.208s | 10.944s |
+| Field              | Landscape revision 1                  | Portrait revision 1                   |
+| ------------------ | ------------------------------------- | ------------------------------------- |
+| Revision ID        | 53804435-b46a-4dd2-a3c5-d2bf6d32c254  | 9e380df9-2e8b-46ca-b7be-b02e04ac37e9  |
+| Manifest ID        | ec6ad500-ecf9-421b-820e-aaaf3fc2ea56  | 47edf859-35d6-4f27-92a3-eeab31ee8080  |
+| Render job ID      | 3456414e-f6ae-4f41-94bb-635ca6bf4cd1  | f40544c0-56db-4fe6-ada0-82fb71748181  |
+| Export ID          | b0dd3aa6-d39f-4459-89cc-19cec6588713  | 73a3d33e-e21c-4863-b84a-55ad9c3107c3  |
+| Finished UTC       | 2026-12-01T11:45:07.081Z              | 2026-12-01T12:11:57.934Z              |
+| Video              | H.264, 1920 × 1080, 30fps, 906 frames | H.264, 1080 × 1920, 30fps, 328 frames |
+| Video duration     | 30.2s                                 | 10.933333s                            |
+| Audio              | AAC, 48kHz, 2 channels, 30.208s       | AAC, 48kHz, 2 channels, 10.944s       |
+| Container duration | 30.208s                               | 10.944s                               |
 
 Expected fingerprints from verified export metadata (not yet independently measured on downloaded bytes):
 
-| Export | File | Bytes | SHA-256 |
-| --- | --- | ---: | --- |
-| Landscape 1 | video.mp4 | 1750759 | 3ad25af232f46676c53301e148e0a3e3534695b1502054d7a86c33cd46cc987d |
-| Landscape 1 | captions.srt | 935 | 1426dc2fb1db27b88688c6da80d1b4fecd21c65b53572a41ba5d0a94531db262 |
-| Landscape 1 | captions.vtt | 913 | 27e19102d6c3f11402f7a9fca78e458bfcaa75cdc059d89958a19cbdcdc68fde |
-| Portrait 1 | video.mp4 | 681430 | 6a823cae880967be6393ec243692fdd301a2115d7ede900bec0027cb03ee0e36 |
-| Portrait 1 | captions.srt | 311 | 61843621e8334436eb50d8dafe6f1e832994b4d385ef6a1319bcb8b619e3f7c0 |
-| Portrait 1 | captions.vtt | 311 | de038d9dfba1eb5b076982193943a6861b1909ecb5536ce0f5e91347dc2045e0 |
+| Export      | File         |   Bytes | SHA-256                                                          |
+| ----------- | ------------ | ------: | ---------------------------------------------------------------- |
+| Landscape 1 | video.mp4    | 1750759 | 3ad25af232f46676c53301e148e0a3e3534695b1502054d7a86c33cd46cc987d |
+| Landscape 1 | captions.srt |     935 | 1426dc2fb1db27b88688c6da80d1b4fecd21c65b53572a41ba5d0a94531db262 |
+| Landscape 1 | captions.vtt |     913 | 27e19102d6c3f11402f7a9fca78e458bfcaa75cdc059d89958a19cbdcdc68fde |
+| Portrait 1  | video.mp4    |  681430 | 6a823cae880967be6393ec243692fdd301a2115d7ede900bec0027cb03ee0e36 |
+| Portrait 1  | captions.srt |     311 | 61843621e8334436eb50d8dafe6f1e832994b4d385ef6a1319bcb8b619e3f7c0 |
+| Portrait 1  | captions.vtt |     311 | de038d9dfba1eb5b076982193943a6861b1909ecb5536ce0f5e91347dc2045e0 |
 
 Read-only SQL in the deployed framepilot database joined failed jobs to later completed jobs of the same revision and kind. Seven pairs, five distinct completed jobs, four stage kinds:
 
-| Revision ID | Stage | Failed job ID | Later completed job ID |
-| --- | --- | --- | --- |
-| d8178eff-228f-43b7-a591-24a598d7fb73 | regenerate-scene | 0f1d69d0-caad-4ae4-90d4-b5fb82972159 | cf89370a-121d-45f3-b60f-31e467e78096 |
-| 9cb859c6-5f1f-428b-8293-7889466e0693 | regenerate-scene | 29497b75-0e66-41f0-af84-38cf4ff73883 | 5c9e30db-ec95-46f1-a667-87f2c2102c69 |
-| 9cb859c6-5f1f-428b-8293-7889466e0693 | regenerate-scene | bb336fb9-cebb-4cb8-b161-dbe592a44426 | 5c9e30db-ec95-46f1-a667-87f2c2102c69 |
-| ee930840-3cac-455d-be2e-7b410a5a9f2e | prepare-media | 5cd39813-70cc-41b4-bd4d-295aebaf220e | 21b508bf-9b25-4f90-8f81-671e9d89c1e3 |
-| ee930840-3cac-455d-be2e-7b410a5a9f2e | prepare-media | 9a83558f-2282-4460-8277-91881cf3c037 | 21b508bf-9b25-4f90-8f81-671e9d89c1e3 |
+| Revision ID                          | Stage               | Failed job ID                        | Later completed job ID               |
+| ------------------------------------ | ------------------- | ------------------------------------ | ------------------------------------ |
+| d8178eff-228f-43b7-a591-24a598d7fb73 | regenerate-scene    | 0f1d69d0-caad-4ae4-90d4-b5fb82972159 | cf89370a-121d-45f3-b60f-31e467e78096 |
+| 9cb859c6-5f1f-428b-8293-7889466e0693 | regenerate-scene    | 29497b75-0e66-41f0-af84-38cf4ff73883 | 5c9e30db-ec95-46f1-a667-87f2c2102c69 |
+| 9cb859c6-5f1f-428b-8293-7889466e0693 | regenerate-scene    | bb336fb9-cebb-4cb8-b161-dbe592a44426 | 5c9e30db-ec95-46f1-a667-87f2c2102c69 |
+| ee930840-3cac-455d-be2e-7b410a5a9f2e | prepare-media       | 5cd39813-70cc-41b4-bd4d-295aebaf220e | 21b508bf-9b25-4f90-8f81-671e9d89c1e3 |
+| ee930840-3cac-455d-be2e-7b410a5a9f2e | prepare-media       | 9a83558f-2282-4460-8277-91881cf3c037 | 21b508bf-9b25-4f90-8f81-671e9d89c1e3 |
 | e3f0e4aa-b084-46e7-82fc-44b53571d52d | generate-storyboard | 24e9aff4-f817-47c3-9a46-fb7286f65b03 | 0a38c717-0174-4c2e-a415-8101c72cc6ed |
-| ec7e5b62-963c-4d73-b871-03fe6ec10901 | voice-preview | 2babf6fd-1f1b-4c32-90fd-b3b5b847cb22 | aa9df4a0-ffb2-4cbe-94fa-e09d8ac736d0 |
+| ec7e5b62-963c-4d73-b871-03fe6ec10901 | voice-preview       | 2babf6fd-1f1b-4c32-90fd-b3b5b847cb22 | aa9df4a0-ffb2-4cbe-94fa-e09d8ac736d0 |
 
 These are historical real failures and subsequent stage completions, not failures injected during FP-030. The SQL does not establish identical request inputs, error reasons, or whether each later completion was a direct retry; the previously exercised real media/scene recovery and deterministic browser retry coverage supplement this evidence. Use these existing recovery records for the MVP gate instead of deliberately disrupting working production services. Remaining acceptance: render landscape revision 3, check its immutable export identity, and independently retrieve and verify all three exports' MP4/SRT/VTT bytes and video/audio stream properties. Baseline human audiovisual acceptance already passed. Do not claim file-level verification until actual results are returned.
 
@@ -193,19 +188,19 @@ These are historical real failures and subsequent stage completions, not failure
 
 The maintainer completed the final read-only HTTP retrieval and native FFprobe/FFmpeg diagnostic against the deployed Studio. It asserted that all three render jobs were completed, each export ID/job ID/manifest ID matched the revision, and each MP4/SRT/VTT response matched its published byte count and SHA-256. FFprobe counted decoded frames and verified H.264/AAC, expected dimensions, 30fps, audio sample rate/channels and duration within the diagnostic tolerances (one video frame and 50ms audio). FFmpeg decoded the entire video and audio streams with `-xerror` and no failures for each export. All nine files were retained in a separate temporary acceptance directory on the maintainer machine; no runtime files are committed.
 
-| Export | Resolution | Frames | Video duration (s) | Audio duration (s) | Full decode |
-| --- | --- | ---: | ---: | ---: | --- |
-| Landscape revision 1 | 1920 × 1080 | 906 | 30.2 | 30.208 | Pass |
-| Landscape revision 3 | 1920 × 1080 | 790 | 26.333333 | 26.347 | Pass |
-| Portrait revision 1 | 1080 × 1920 | 328 | 10.933333 | 10.944 | Pass |
+| Export               | Resolution  | Frames | Video duration (s) | Audio duration (s) | Full decode |
+| -------------------- | ----------- | -----: | -----------------: | -----------------: | ----------- |
+| Landscape revision 1 | 1920 × 1080 |    906 |               30.2 |             30.208 | Pass        |
+| Landscape revision 3 | 1920 × 1080 |    790 |          26.333333 |             26.347 | Pass        |
+| Portrait revision 1  | 1080 × 1920 |    328 |          10.933333 |             10.944 | Pass        |
 
 Revision 3 final render: revision `a3c81698-7d73-4d81-b6fa-806d3b9bc2d1`, manifest `6aed15b0-f45c-40d4-9c19-0c0a0b33ed89`, render job `0aa07892-bee6-4cd8-b524-dbccf4448edb`, export `fbd1efcd-07e8-4fba-baaa-57dda744c64a`. Both baseline export identities and all six original baseline fingerprints match the preceding terminal API evidence. The independently measured revision 3 fingerprints are:
 
-| File | Bytes | SHA-256 |
-| --- | ---: | --- |
-| video.mp4 | 1530194 | e2d560936b1c347c845cd538265dad4622a83e076680848f079b2cc8af3b08e3 |
-| captions.srt | 838 | 90cddbb293f6a2ecc0fa2f8483abc80cbc53ee5dc3bd82615af57d058e942589 |
-| captions.vtt | 819 | 828ace6f39e88c52fce63641b901e514d1f2987d5030b0b7bad940be6902a553 |
+| File         |   Bytes | SHA-256                                                          |
+| ------------ | ------: | ---------------------------------------------------------------- |
+| video.mp4    | 1530194 | e2d560936b1c347c845cd538265dad4622a83e076680848f079b2cc8af3b08e3 |
+| captions.srt |     838 | 90cddbb293f6a2ecc0fa2f8483abc80cbc53ee5dc3bd82615af57d058e942589 |
+| captions.vtt |     819 | 828ace6f39e88c52fce63641b901e514d1f2987d5030b0b7bad940be6902a553 |
 
 ### Gate verdict
 
