@@ -62,7 +62,9 @@ describe("export artifact fencing", () => {
       await mkdir(outside);
       await symlink(outside, resolve(workspace, "data"), "dir");
       const p = attemptPaths(workspace, resolve(root, "media"), id);
-      await expect(prepareAttempt(p)).rejects.toThrow("Unsafe artifact directory");
+      await expect(prepareAttempt(p)).rejects.toThrow(
+        "Unsafe artifact directory",
+      );
       await expect(stat(resolve(outside, "cli"))).rejects.toThrow();
       await expect(stat(p.exports)).rejects.toThrow();
     }));
@@ -75,8 +77,12 @@ describe("export artifact fencing", () => {
       await output(externalAttempt);
       await symlink(outside, resolve(workspace, "data"), "dir");
       const p = attemptPaths(workspace, resolve(root, "media"), id);
-      await expect(cleanAttempt(p, false)).rejects.toThrow("Unsafe artifact directory");
-      expect((await stat(resolve(externalAttempt, "video.mp4"))).isFile()).toBe(true);
+      await expect(cleanAttempt(p, false)).rejects.toThrow(
+        "Unsafe artifact directory",
+      );
+      expect((await stat(resolve(externalAttempt, "video.mp4"))).isFile()).toBe(
+        true,
+      );
     }));
   it("rejects a symlinked CLI directory before preparation or cleanup", async () =>
     fixture(async (root) => {
@@ -86,9 +92,15 @@ describe("export artifact fencing", () => {
       await mkdir(p.workspaceData);
       await output(externalAttempt);
       await symlink(outside, p.cli, "dir");
-      await expect(prepareAttempt(p)).rejects.toThrow("Unsafe artifact directory");
-      await expect(cleanAttempt(p, false)).rejects.toThrow("Unsafe artifact directory");
-      expect((await stat(resolve(externalAttempt, "video.mp4"))).isFile()).toBe(true);
+      await expect(prepareAttempt(p)).rejects.toThrow(
+        "Unsafe artifact directory",
+      );
+      await expect(cleanAttempt(p, false)).rejects.toThrow(
+        "Unsafe artifact directory",
+      );
+      expect((await stat(resolve(externalAttempt, "video.mp4"))).isFile()).toBe(
+        true,
+      );
     }));
   it("validates the export parent before removing a CLI attempt", async () =>
     fixture(async (root) => {
@@ -99,10 +111,18 @@ describe("export artifact fencing", () => {
       await mkdir(p.dataRoot);
       await output(externalAttempt);
       await symlink(outside, p.exports, "dir");
-      await expect(prepareAttempt(p)).rejects.toThrow("Unsafe artifact directory");
-      await expect(cleanAttempt(p, false)).rejects.toThrow("Unsafe artifact directory");
-      expect((await stat(resolve(p.directory, "video.mp4"))).isFile()).toBe(true);
-      expect((await stat(resolve(externalAttempt, "video.mp4"))).isFile()).toBe(true);
+      await expect(prepareAttempt(p)).rejects.toThrow(
+        "Unsafe artifact directory",
+      );
+      await expect(cleanAttempt(p, false)).rejects.toThrow(
+        "Unsafe artifact directory",
+      );
+      expect((await stat(resolve(p.directory, "video.mp4"))).isFile()).toBe(
+        true,
+      );
+      expect((await stat(resolve(externalAttempt, "video.mp4"))).isFile()).toBe(
+        true,
+      );
     }));
   it("treats absent managed directories as already cleaned", async () =>
     fixture(async (root) => {
