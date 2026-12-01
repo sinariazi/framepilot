@@ -12,6 +12,7 @@ import {
 } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
+import { MAX_RENDER_ELAPSED_MS } from "./render-limits.ts";
 import { AssetSchema, NarrationSettingsSchema } from "./media.ts";
 import {
   SceneProposalRequestSchema,
@@ -310,7 +311,7 @@ export const ExportArtifactMetadataSchema = z
       audioDurationSec: z.number().positive(),
       containerDurationSec: z.number().positive(),
     }),
-    renderElapsedMs: z.number().int().min(0).max(1100000),
+    renderElapsedMs: z.number().int().min(0).max(MAX_RENDER_ELAPSED_MS),
     decodedPeakDbfs: z.number().min(-60).max(0),
     modelRelease: z
       .enum(["not-loaded", "released", "unconfirmed", "unavailable"])

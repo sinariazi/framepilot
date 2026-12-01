@@ -10,7 +10,11 @@ import {
 } from "node:fs/promises";
 import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { IdSchema, type VideoManifest } from "@framepilot/schemas";
+import {
+  IdSchema,
+  narratedRenderDeadlines,
+  type VideoManifest,
+} from "@framepilot/schemas";
 import {
   AssetError,
   LocalAssetStore,
@@ -195,6 +199,7 @@ export async function renderNarrated(
     runId,
     expected,
   );
+  const deadlines = narratedRenderDeadlines(manifest.durationInFrames);
   const exportsDir = resolve(dir, "narrated-exports");
   await mkdir(exportsDir, { recursive: true, mode: 0o700 });
   const info = await lstat(exportsDir);
@@ -310,7 +315,7 @@ export async function renderNarrated(
           ? ["--browser-executable=" + process.env.REMOTION_BROWSER_EXECUTABLE]
           : []),
       ],
-      { cwd: root, stdio: "inherit", timeout: 900000, killSignal: "SIGKILL" },
+      { cwd: root, stdio: "inherit", timeout: deadlines.renderMs, killSignal: "SIGKILL" },
     );
     if (render.error || render.status !== 0)
       throw new CliError(
@@ -356,7 +361,7 @@ export async function renderNarrated(
         "null",
         "-",
       ],
-      { encoding: "utf8", timeout: 120000, maxBuffer: 2 * 1024 * 1024 },
+      { encoding: "utf8", timeout: deadlines.decodeMs, maxBuffer: 2 * 1024 * 1024 },
     );
     const peak = /max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/.exec(
       decode.stderr ?? "",

@@ -1,3 +1,4 @@
+import { narratedRenderDeadlines } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
@@ -643,7 +644,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           {
             cwd: resolve(root, "apps", "worker"),
             signal,
-            timeoutMs: 1100000,
+            timeoutMs: narratedRenderDeadlines(manifest.durationInFrames).supervisorMs,
           },
         );
         signal.throwIfAborted();

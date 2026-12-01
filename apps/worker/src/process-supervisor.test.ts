@@ -1,3 +1,4 @@
+import { MAX_RENDER_SUPERVISION_MS } from "@framepilot/schemas";
 import { describe, expect, it } from "vitest";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -31,6 +32,32 @@ describe.skipIf(!supported)("render watchdog", () => {
     await expect(
       runSupervised(process.execPath, ["-e", "process.exit(7)"], config()),
     ).rejects.toThrow("Supervised render failed");
+  });
+  it("keeps the supervisor and independent watchdog hard caps aligned", async () => {
+    await runSupervised(
+      process.execPath,
+      ["-e", "process.exit(0)"],
+      config(undefined, MAX_RENDER_SUPERVISION_MS),
+    );
+    await expect(
+      runSupervised(
+        process.execPath,
+        ["-e", "process.exit(0)"],
+        config(undefined, MAX_RENDER_SUPERVISION_MS + 1),
+      ),
+    ).rejects.toThrow("Unsupported process supervision configuration");
+    const direct = spawn(process.execPath, [
+      supervisorPath,
+      String(MAX_RENDER_SUPERVISION_MS + 1),
+      process.execPath,
+      "-e",
+      "process.exit(0)",
+    ]);
+    const code = await new Promise<number | null>((resolve, reject) => {
+      direct.once("error", reject);
+      direct.once("close", resolve);
+    });
+    expect(code).toBe(2);
   });
   it("bounds execution time", async () => {
     await expect(

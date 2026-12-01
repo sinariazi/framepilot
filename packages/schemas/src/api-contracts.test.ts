@@ -1,3 +1,4 @@
+import { MAX_RENDER_ELAPSED_MS } from "./render-limits.ts";
 import { describe, expect, it } from "vitest";
 import {
   ApproveRevisionRequestSchema,
@@ -371,7 +372,7 @@ describe("export metadata contracts", () => {
     const value = metadata();
     for (const patch of [
       { renderElapsedMs: -1 },
-      { renderElapsedMs: 1100001 },
+      { renderElapsedMs: MAX_RENDER_ELAPSED_MS + 1 },
       { decodedPeakDbfs: -61 },
       { decodedPeakDbfs: 0.1 },
       { manifestSha256: "invalid" },

@@ -1,3 +1,4 @@
+import { MAX_RENDER_SUPERVISION_MS } from "@framepilot/schemas";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -15,7 +16,7 @@ export async function runSupervised(
     !["darwin", "linux"].includes(process.platform) ||
     !Number.isSafeInteger(options.timeoutMs) ||
     options.timeoutMs < 1 ||
-    options.timeoutMs > 1200000
+    options.timeoutMs > MAX_RENDER_SUPERVISION_MS
   )
     throw new Error("Unsupported process supervision configuration.");
   await new Promise<void>((resolve, reject) => {

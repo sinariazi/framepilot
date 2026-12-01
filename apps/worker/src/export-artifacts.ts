@@ -4,7 +4,12 @@ import { lstat, mkdir, open, readdir, rm, statfs } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { VideoManifestSchema, type VideoManifest } from "@framepilot/schemas";
+import {
+  VideoManifestSchema,
+  MAX_RENDER_ELAPSED_MS,
+  narratedRenderDeadlines,
+  type VideoManifest,
+} from "@framepilot/schemas";
 import { localMediaInputOptions } from "@framepilot/media";
 import { MIN_RENDER_FREE_BYTES } from "@framepilot/runtime";
 import {
@@ -282,7 +287,7 @@ export async function verifyExport(
       "null",
       "-",
     ],
-    { cwd: path, signal, timeoutMs: 120000 },
+    { cwd: path, signal, timeoutMs: narratedRenderDeadlines(manifest.durationInFrames).decodeMs },
   );
   const reportMetadata = capturedJson(metadata, "verification.json");
   if (
@@ -301,7 +306,7 @@ export async function verifyExport(
     typeof elapsed !== "number" ||
     !Number.isSafeInteger(elapsed) ||
     elapsed < 0 ||
-    elapsed > 1100000 ||
+    elapsed > MAX_RENDER_ELAPSED_MS ||
     typeof peak !== "number" ||
     !Number.isFinite(peak) ||
     peak <= -60 ||

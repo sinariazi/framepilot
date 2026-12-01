@@ -173,3 +173,11 @@ benchmark or isolated virtualization measurement.
 
 Production row count comparison passed.
 Retain concurrency 1 and prefer native long-form trials.
+
+## Slice 3a — Bounded long-form render deadlines
+
+The controlled pilot (maintainer commit 927e8ed) verifies both output sets and unchanged production counts. The current short-input renderer rate suggests a 10-minute 30fps native render could exceed the old 900s ceiling, and the previous 1100s supervisor/1200s watchdog/1100s export metadata cap would also constrain long exports. Extrapolation is not a long-video measurement.
+
+Use a shared pure frame-based policy in the schema package. Renderer budget: min(3600000, max(900000, 120000 + frames * 120)) ms. Each decode: min(600000, max(120000, frames * 20)) ms. Supervised renderer: render budget + audio decode budget + 80000 ms overhead (4280000 ms maximum). Worker full audio/video decode has its own separate budget. Keep FFprobe at 15s, silent rendering unchanged, byte/scene/duration limits unchanged, and queue lease/heartbeat and cancellation unchanged. The frame count must be an integer within schema limits; the absolute independent watchdog ceiling is synchronized and tested. Existing metadata stays readable, and new metadata remains bounded by the maximum supervision budget. No new dependencies or migrations. A 10-minute 18000-frame input gets 38 minutes render, 6 minutes decode, and 45m20s supervised child budget; these are protective deadlines, not performance estimates. A 30-minute/60fps project can still exceed the cap; no promise of support until measured.
+
+Five policy tests and one direct watchdog cap regression added. The existing metadata boundary test is updated to use the new shared ceiling. Full static/regression verification and a short real replay using the new production renderer remain required before the long-form test. This changes runtime code; a container image rebuild and security scan/real regression will be required before deploying these runtime changes. Do not mix the old image with the new long deadline policy by selectively mounting production code.

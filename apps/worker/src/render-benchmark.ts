@@ -3,7 +3,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { IdSchema, VideoManifestSchema } from "@framepilot/schemas";
+import {
+  IdSchema,
+  VideoManifestSchema,
+  narratedRenderDeadlines,
+} from "@framepilot/schemas";
 import {
   createPool,
   manifestHash,
@@ -139,7 +143,7 @@ async function main() {
       {
         cwd: resolve(root, "apps", "worker"),
         signal: controller.signal,
-        timeoutMs: 1100000,
+        timeoutMs: narratedRenderDeadlines(record.manifest.durationInFrames).supervisorMs,
       },
     );
     stage = "verify render";
