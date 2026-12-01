@@ -72,7 +72,7 @@ test("render failure and retry preserve snapshot and publish export controls and
   await page.reload();
   await expectDownloadControls(panel, exportId);
   const history = page.getByRole("region", { name: "Render history" });
-  const failed = history.getByRole("listitem").filter({ has: history.getByRole("heading", { name: "Revision 1 · failed" }) });
+  const failed = history.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Revision 1 · failed", exact: true }) });
   await expect(failed).toContainText("Earlier submission · selected revision");
   await expect(failed.getByRole("link")).toHaveCount(0);
   expect(api.exportSnapshot(exportId).manifest).toEqual(manifest);
@@ -105,6 +105,8 @@ test("render preflight refuses a snapshot replaced by subtitle editing in anothe
   await expect(media.getByRole("button", { name: "Edit subtitles only" })).toBeEnabled();
   const updated = api.revisionSnapshot(revisionId).manifestId!;
   expect(updated).not.toBe(manifest.id);
+  await expect(panel.getByText(manifest.id, { exact: true })).toBeVisible();
+  expect(api.renderRequests).toHaveLength(0);
   page.once("dialog", dialog => dialog.accept());
   await panel.getByRole("button", { name: "Render MP4", exact: true }).click();
   await expect(panel.getByRole("alert").filter({ hasText: "The reviewed snapshot changed" })).toBeVisible();
@@ -113,6 +115,8 @@ test("render preflight refuses a snapshot replaced by subtitle editing in anothe
   expect(api.manifestSnapshot(manifest.id)).toEqual(manifest);
   await expect(panel.getByText(updated, { exact: true })).toBeVisible();
   await expect(panel.getByRole("button", { name: "Render MP4" })).toBeEnabled();
+  expect(api.renderRequests).toHaveLength(0);
+  expect(api.revisionSnapshot(revisionId).render).toBeNull();
   await other.close();
 });
 
@@ -150,7 +154,7 @@ test("historical export remains accessible while editing a forked revision", asy
   await expect(page.getByText("Select an approved revision to render a new export.", { exact: false })).toBeVisible();
   await expect(panel).toHaveCount(0);
   const history = page.getByRole("region", { name: "Render history" });
-  const previous = history.getByRole("listitem").filter({ has: history.getByRole("heading", { name: "Revision 1 · completed" }) });
+  const previous = history.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Revision 1 · completed", exact: true }) });
   await expect(previous).toContainText("Other revision");
   await expect(previous.getByRole("link", { name: "MP4", exact: true })).toHaveAttribute("href", "/api/v1/exports/" + exportId + "/files/video.mp4");
   await previous.getByRole("button", { name: "Open revision in Export" }).click();

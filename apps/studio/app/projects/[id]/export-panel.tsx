@@ -118,10 +118,16 @@ export function ExportPanel({
       if (signal.aborted) return;
       onUpdate(current);
       if (action === "submit") {
-        if (!canSubmitSnapshot(current, manifest, blockedReason))
-          throw new Error(
+        if (!canSubmitSnapshot(current, manifest, blockedReason)) {
+          // This is an expected local preflight rejection, not a transport
+          // failure. Keep its actionable message instead of sanitizing it
+          // through the generic unknown-error handler.
+          setError(
             "The reviewed snapshot changed. Review the current media before exporting.",
           );
+          setReconcile(true);
+          return;
+        }
         const result = await submitRender(id, manifest.id);
         if (result.revisionId !== id || result.kind !== "render")
           throw new Error("Unexpected render submission.");
