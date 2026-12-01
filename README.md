@@ -19,7 +19,7 @@ The creator remains in control of the narrative, visual identity, and final outp
 
 The formal MVP acceptance gate passed 415/415 Vitest tests across 49 files, 24/24 Chromium browser tests, workspace lint/typecheck/build and all API smoke checks. Three real exports passed independent HTTP byte verification (9/9 MP4/SRT/VTT hashes and sizes), FFprobe checks and full decoding. The maintainer confirmed complete narrated playback and subtitle synchronization in both orientations. Unchanged scenes retained their audio IDs and captions across revisions. See [MVP acceptance evidence](docs/mvp-acceptance.md) and [todo.md](todo.md).
 
-**Next: M5 quality and release readiness.** This is a usable local single-user MVP, not a release-certified product. Duration targeting and factual accuracy remain best-effort; longer-video performance, clean setup/CI, security, accessibility and third-party licensing review are still pending. No mandatory paid cloud AI API is required for the verified workflow.
+**M5 quality and release readiness — FP-031 verified on 2026-12-01.** Clean-checkout acceptance passed with 462 Vitest tests, 24 Playwright tests, five comparator self-tests, 18 pixel-identical rendered frame comparisons, workspace builds and isolated PostgreSQL/API integration checks. See [test strategy](docs/test-strategy.md). This is a usable local single-user MVP, not a release-certified product. Duration targeting and factual accuracy remain best-effort; longer-video performance, fresh-machine setup/CI, security, accessibility and third-party licensing review remain pending. Next: FP-032 security and privacy review. No mandatory paid cloud AI API is required for the verified workflow.
 
 ## Contents
 
@@ -384,7 +384,7 @@ A creator can enter a topic, generate and edit a valid storyboard, synthesize na
 
 ## Getting started
 
-The PostgreSQL Compose configuration, TypeScript workspace, runtime health dashboard, creator UI and Studio/worker container deployment are implemented and verified. For the current local deployment procedure and model prerequisites, follow [container deployment](docs/container-deployment.md); clean-clone release verification remains M5 work. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
+The PostgreSQL Compose configuration, TypeScript workspace, runtime health dashboard, creator UI and Studio/worker container deployment are implemented and verified. For the current local deployment procedure and model prerequisites, follow [container deployment](docs/container-deployment.md); clean-checkout test acceptance is verified; fresh-machine setup and release qualification remain M5 work. The PostgreSQL container, authenticated SQL connection and persistent volume have been verified on macOS with Docker 29.7.2 / Compose v5.5.0; see [todo.md](todo.md) (FP-045).
 
 For early experimentation with the underlying tools:
 
