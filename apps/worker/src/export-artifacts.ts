@@ -287,7 +287,11 @@ export async function verifyExport(
       "null",
       "-",
     ],
-    { cwd: path, signal, timeoutMs: narratedRenderDeadlines(manifest.durationInFrames).decodeMs },
+    {
+      cwd: path,
+      signal,
+      timeoutMs: narratedRenderDeadlines(manifest.durationInFrames).decodeMs,
+    },
   );
   const reportMetadata = capturedJson(metadata, "verification.json");
   if (

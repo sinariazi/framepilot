@@ -143,7 +143,8 @@ async function main() {
       {
         cwd: resolve(root, "apps", "worker"),
         signal: controller.signal,
-        timeoutMs: narratedRenderDeadlines(record.manifest.durationInFrames).supervisorMs,
+        timeoutMs: narratedRenderDeadlines(record.manifest.durationInFrames)
+          .supervisorMs,
       },
     );
     stage = "verify render";

@@ -181,3 +181,44 @@ The controlled pilot (maintainer commit 927e8ed) verifies both output sets and u
 Use a shared pure frame-based policy in the schema package. Renderer budget: min(3600000, max(900000, 120000 + frames * 120)) ms. Each decode: min(600000, max(120000, frames * 20)) ms. Supervised renderer: render budget + audio decode budget + 80000 ms overhead (4280000 ms maximum). Worker full audio/video decode has its own separate budget. Keep FFprobe at 15s, silent rendering unchanged, byte/scene/duration limits unchanged, and queue lease/heartbeat and cancellation unchanged. The frame count must be an integer within schema limits; the absolute independent watchdog ceiling is synchronized and tested. Existing metadata stays readable, and new metadata remains bounded by the maximum supervision budget. No new dependencies or migrations. A 10-minute 18000-frame input gets 38 minutes render, 6 minutes decode, and 45m20s supervised child budget; these are protective deadlines, not performance estimates. A 30-minute/60fps project can still exceed the cap; no promise of support until measured.
 
 Five policy tests and one direct watchdog cap regression added. The existing metadata boundary test is updated to use the new shared ceiling. Full static/regression verification and a short real replay using the new production renderer remain required before the long-form test. This changes runtime code; a container image rebuild and security scan/real regression will be required before deploying these runtime changes. Do not mix the old image with the new long deadline policy by selectively mounting production code.
+
+### Slice 3a — Verified deadline regression
+
+Maintainer verified at c0c7f05 on 2026-12-01.
+
+- Focused tests: 49/49 across five files (4.08s).
+- Full regression: 526/526 Vitest across 55 files (4.16s).
+- Formatting, lint, typecheck, builds and diff checks passed.
+- Watchdog deadline, cancellation, descendant termination
+  and worker-kill regression tests passed.
+- Real native acceptance completed in framepilot_test.
+- All three workflow jobs completed on attempt one.
+- Three fresh speech and caption cache misses.
+- Generation: 39.864s submission to completion.
+- Media preparation: 8.787s submission to completion.
+- Render job: 37.504s submission to completion.
+- Renderer elapsed: 36.878s.
+- Total workflow: 88.890s.
+- Output: 639 frames, 1920x1080, 30 fps,
+  21.3s H.264 video, stereo AAC at 48 kHz.
+- Render throughput: approximately 17.33 fps.
+- Resource samples: 87, zero failed samples.
+- Peak process-tree RSS: 1951186944 bytes.
+- Peak detected Ollama RSS: 3300163584 bytes.
+- Peak simultaneous combined RSS: 3566944256 bytes.
+- All eight export fingerprints verified.
+- HTTP range requests and restart persistence verified.
+- Export reconciliation and production count comparison passed.
+
+Export ID: b3a01723-6c59-4a34-9eda-a7bc231cef66
+
+Canonical manifest SHA-256:
+d5391de31a334f7822f56ab9b6d033d66dc4adbf2eb3e70cb50573a0dcbd3cbb
+
+MP4 SHA-256:
+09e7596e723426a05a4513d520e9d4cd326f36e16e347ec7924b79df490dbf20
+
+Short-video behavior remains verified. Extended
+long-form deadlines have not yet been exercised.
+Container rebuild and real container regression remain
+required before deploying the updated runtime.

@@ -644,7 +644,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           {
             cwd: resolve(root, "apps", "worker"),
             signal,
-            timeoutMs: narratedRenderDeadlines(manifest.durationInFrames).supervisorMs,
+            timeoutMs: narratedRenderDeadlines(manifest.durationInFrames)
+              .supervisorMs,
           },
         );
         signal.throwIfAborted();

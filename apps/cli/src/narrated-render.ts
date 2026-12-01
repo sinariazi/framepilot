@@ -315,7 +315,12 @@ export async function renderNarrated(
           ? ["--browser-executable=" + process.env.REMOTION_BROWSER_EXECUTABLE]
           : []),
       ],
-      { cwd: root, stdio: "inherit", timeout: deadlines.renderMs, killSignal: "SIGKILL" },
+      {
+        cwd: root,
+        stdio: "inherit",
+        timeout: deadlines.renderMs,
+        killSignal: "SIGKILL",
+      },
     );
     if (render.error || render.status !== 0)
       throw new CliError(
@@ -361,7 +366,11 @@ export async function renderNarrated(
         "null",
         "-",
       ],
-      { encoding: "utf8", timeout: deadlines.decodeMs, maxBuffer: 2 * 1024 * 1024 },
+      {
+        encoding: "utf8",
+        timeout: deadlines.decodeMs,
+        maxBuffer: 2 * 1024 * 1024,
+      },
     );
     const peak = /max_volume:\s*(-?\d+(?:\.\d+)?)\s*dB/.exec(
       decode.stderr ?? "",
