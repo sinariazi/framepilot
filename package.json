@@ -10,18 +10,24 @@
     "dev": "pnpm --filter @framepilot/studio dev",
     "dev:worker": "pnpm --filter @framepilot/worker dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck && pnpm typecheck:e2e",
+    "lint": "pnpm -r lint && pnpm lint:e2e",
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "framepilot": "pnpm --filter @framepilot/cli cli",
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium"
+    "test:e2e:install": "playwright install chromium",
+    "lint:e2e": "eslint --max-warnings 0 e2e playwright.config.ts",
+    "typecheck:e2e": "tsc --project tsconfig.e2e.json"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.39.0",
     "prettier": "^3.6.0",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0",
     "vitest": "^4.0.0"
   }
 }

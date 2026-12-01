@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M5 — Quality, security and release readiness (M4 gate passed)
-- **Next task:** FP-031 — Expand automated test coverage. FP-030 completed on 2026-12-01: 415/415 Vitest, 24/24 Playwright, all API checks, 3/3 real exports independently decoded, 9/9 artifact fingerprints, 6/6 manual audiovisual checks. FP-049 remains best-effort measured correction (2/3 representative projects within tolerance, all three improved).
+- **Next task:** FP-031 — Expand automated test coverage (in progress). FP-030 completed on 2026-12-01: 415/415 Vitest, 24/24 Playwright, all API checks, 3/3 real exports independently decoded, 9/9 artifact fingerprints, 6/6 manual audiovisual checks. FP-049 remains best-effort measured correction (2/3 representative projects within tolerance, all three improved).
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied. FP-026 through FP-029 and FP-046 through FP-050 verified; FP-030 formal M4 acceptance passed, including fresh real production in both orientations, manual edits and AI scene proposals, unrelated asset reuse across revisions, historical recovery, native playback and independent HTTP artifact verification.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -90,12 +90,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 ### M5 — Quality, security and release readiness
-
-#### [ ] FP-031 — Expand automated test coverage
-- Depends on: FP-030.
-- Cover schemas, prompts/adapter contracts, timeline arithmetic, transitions, cache invalidation, PostgreSQL, job recovery and API errors.
-- Add representative visual regression fixtures, deterministic render inputs and end-to-end smoke tests. Use tolerances for platform-dependent rendering.
-- Acceptance: documented test commands pass from a clean checkout; real provider checks are clearly separated from mocked CI tests.
 
 #### [ ] FP-032 — Security and privacy review
 - Depends on: FP-030.
@@ -181,7 +175,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-031 — Expand automated test coverage
+- Depends on: FP-030.
+- Cover schemas, prompts/adapter contracts, timeline arithmetic, transitions, cache invalidation, PostgreSQL, job recovery and API errors.
+- Add representative visual regression fixtures, deterministic render inputs and end-to-end smoke tests. Use tolerances for platform-dependent rendering.
+- Acceptance: documented test commands pass from a clean checkout; real provider checks are clearly separated from mocked CI tests.
+- Started: 2026-12-01.
+- Baseline: M4 closed, synchronized ef44f84; 415 Vitest, 24 Playwright, full API/build/lint/typecheck and real artifact acceptance verified. Root browser harness lacked independent static analysis.
+- Slice 1: add root TypeScript and ESLint checks for all e2e TypeScript and Playwright config, using existing workspace dependency ranges and lockfile resolutions from apps/cli (no new package versions). Root lint/typecheck include these checks; package lint configs unchanged. Frozen install and static checks pending. See docs/test-strategy.md.
+- Remaining verification: resolve any static-check findings, rerun browser regression, audit uncovered contracts/API/recovery, add representative deterministic visual regression, verify documented commands from isolated clean checkout. No production code changes.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
