@@ -197,7 +197,8 @@ async function storage(config: RuntimeConfig): Promise<HealthCheck> {
       id: "storage",
       label: "Local storage",
       status: "unavailable",
-      detail: "The configured data directory is not writable or storage cannot be inspected.",
+      detail:
+        "The configured data directory is not writable or storage cannot be inspected.",
     };
   }
 }

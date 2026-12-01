@@ -4,14 +4,14 @@ FramePilot is a single-user local workstation application. Local storage is not 
 
 ## Persistent data inventory
 
-| Location | Data and retention |
-| --- | --- |
-| PostgreSQL database (Compose named postgres_data volume by default) | Project titles, briefs, storyboards, revisions, job inputs/results/events, frozen manifests, export metadata and cache pointers. Persistent until an explicitly managed removal. |
-| Configured FRAMEPILOT_DATA_DIR/assets | Immutable media bytes and metadata, including narration and voice previews; potentially shared by cached or historical revisions. No automatic asset garbage collection. |
-| Configured FRAMEPILOT_DATA_DIR/exports | Published MP4, captions, manifest, approval and verification metadata. Published historical exports are preserved. |
-| Workspace data/cli | Standalone CLI draft and render artifacts, scripts, event logs and worker render-attempt staging. Registered retired worker attempts are reconciled after a grace period; standalone CLI history is not automatically removed. |
-| Local OS temporary directory and .pending-* directories | Media provider intermediate files, staged assets and exports. Normal cleanup uses finally; hard crashes may leave unregistered leftovers. Do not assume every pending directory is orphaned. |
-| Workspace .env, model files, backups, container/native logs | Credentials, local model artifacts, copied content and operational metadata. Native terminal and backup retention is operator-managed. |
+| Location                                                            | Data and retention                                                                                                                                                                                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PostgreSQL database (Compose named postgres_data volume by default) | Project titles, briefs, storyboards, revisions, job inputs/results/events, frozen manifests, export metadata and cache pointers. Persistent until an explicitly managed removal.                                               |
+| Configured FRAMEPILOT_DATA_DIR/assets                               | Immutable media bytes and metadata, including narration and voice previews; potentially shared by cached or historical revisions. No automatic asset garbage collection.                                                       |
+| Configured FRAMEPILOT_DATA_DIR/exports                              | Published MP4, captions, manifest, approval and verification metadata. Published historical exports are preserved.                                                                                                             |
+| Workspace data/cli                                                  | Standalone CLI draft and render artifacts, scripts, event logs and worker render-attempt staging. Registered retired worker attempts are reconciled after a grace period; standalone CLI history is not automatically removed. |
+| Local OS temporary directory and .pending-* directories             | Media provider intermediate files, staged assets and exports. Normal cleanup uses finally; hard crashes may leave unregistered leftovers. Do not assume every pending directory is orphaned.                                   |
+| Workspace .env, model files, backups, container/native logs         | Credentials, local model artifacts, copied content and operational metadata. Native terminal and backup retention is operator-managed.                                                                                         |
 
 Native and container installations can share the database and bind-mounted data. The default repository data, backups, models and environment files are gitignored. Custom data locations must also be kept private and excluded from source control. Some integration tests use a separate database but may leave local fixtures; a database label alone is not proof that a filesystem artifact can be deleted.
 

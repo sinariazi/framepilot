@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { safeCheck, readDiagnosticModels, storageCapacityCheck, MIN_RENDER_FREE_BYTES } from "./diagnostics.ts";
+import {
+  safeCheck,
+  readDiagnosticModels,
+  storageCapacityCheck,
+  MIN_RENDER_FREE_BYTES,
+} from "./diagnostics.ts";
 
 describe("diagnostic isolation", () => {
   it("reports successful checks", async () => {
@@ -86,7 +91,8 @@ describe("bounded diagnostic model discovery", () => {
 describe("storage capacity diagnostics", () => {
   it("warns below the minimum even when rounded free space reads 1.0 GiB", () => {
     expect(storageCapacityCheck(MIN_RENDER_FREE_BYTES - 1)).toMatchObject({
-      id: "storage", status: "warning",
+      id: "storage",
+      status: "warning",
       detail: expect.stringContaining("below the 1 GiB render minimum"),
     });
     expect(storageCapacityCheck(0).status).toBe("warning");
@@ -94,11 +100,14 @@ describe("storage capacity diagnostics", () => {
   it("preserves ready status at and above the worker's minimum", () => {
     expect(storageCapacityCheck(MIN_RENDER_FREE_BYTES).status).toBe("ok");
     expect(storageCapacityCheck(2 * MIN_RENDER_FREE_BYTES)).toMatchObject({
-      status: "ok", detail: "2.0 GiB free; data directory is writable.",
+      status: "ok",
+      detail: "2.0 GiB free; data directory is writable.",
     });
   });
   it("rejects invalid capacity readings instead of reporting readiness", () => {
     for (const bytes of [-1, NaN, Infinity])
-      expect(() => storageCapacityCheck(bytes)).toThrow("Invalid storage capacity");
+      expect(() => storageCapacityCheck(bytes)).toThrow(
+        "Invalid storage capacity",
+      );
   });
 });
