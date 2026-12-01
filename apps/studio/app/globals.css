@@ -574,7 +574,7 @@ p {
 .field textarea,
 .field select {
   background: #12151f;
-  border: 1px solid #41495d;
+  border: 1px solid #737e96;
   color: var(--text);
   border-radius: 8px;
   padding: 11px 12px;
