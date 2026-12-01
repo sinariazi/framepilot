@@ -333,6 +333,7 @@ async function main() {
     await blocked.body?.cancel();
     let projectId: string, revisionId: string;
     let cancelledJobId: string, generationJobId: string, mediaJobId: string;
+    let priorFailedRenderJobId: string | undefined;
     if (resume) {
       stage = "resume prepared revision";
       const saved = RevisionDetailResponseSchema.parse(
@@ -365,9 +366,18 @@ async function main() {
         "Resume requires frozen narrated storyboard",
       );
       assert.ok(
-        !saved.render && !saved.exportId,
-        "Resume requires rendering not yet submitted",
+        !saved.exportId && (!saved.render || saved.render.status === "failed"),
+        "Resume requires no export and either no render or a failed render",
       );
+      if (saved.render) {
+        const prior = JobDetailResponseSchema.parse(
+          await json("jobs/" + saved.render.id),
+        );
+        assert.equal(prior.status, "failed", "Prior render must be terminal");
+        assert.equal(prior.revisionId, saved.revision.id);
+        assert.equal(prior.kind, "render");
+        priorFailedRenderJobId = prior.id;
+      }
       projectId = saved.revision.projectId;
       revisionId = saved.revision.id;
       generationJobId = saved.generation!.id;
@@ -403,6 +413,7 @@ async function main() {
         cancelledJobId,
         generationJobId,
         mediaJobId,
+        priorFailedRenderJobId,
       });
     } else {
       const created = CreateProjectResponseSchema.parse(
@@ -567,7 +578,15 @@ async function main() {
     stage = "real render";
     if (!worker) startWorker(projectId);
     const render = await submit("render");
+    if (priorFailedRenderJobId)
+      assert.notEqual(render.jobId, priorFailedRenderJobId);
     await waitJob(render.jobId);
+    if (priorFailedRenderJobId) {
+      const prior = JobDetailResponseSchema.parse(
+        await json("jobs/" + priorFailedRenderJobId),
+      );
+      assert.equal(prior.status, "failed", "Prior failed render changed");
+    }
     const completed = await getRevision();
     assert.ok(completed.exportId);
     const exportId = completed.exportId;
@@ -648,6 +667,7 @@ async function main() {
       mediaJobId,
       renderJobId: render.jobId,
       resumedPrepared: !!resume,
+      priorFailedRenderJobId,
       manifestId: frozen.manifest.id,
       manifestSha256: frozen.sha256,
       exportId,
