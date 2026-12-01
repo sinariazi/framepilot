@@ -11,7 +11,7 @@ import {
 import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { IdSchema, type VideoManifest } from "@framepilot/schemas";
-import { AssetError, LocalAssetStore, inspectPcmWav } from "@framepilot/media";
+import { AssetError, LocalAssetStore, inspectPcmWav, localMediaInputOptions } from "@framepilot/media";
 import {
   COMPOSITION_ID,
   narrationFileName,
@@ -319,6 +319,7 @@ export async function renderNarrated(
       [
         "-v",
         "error",
+        ...localMediaInputOptions("mov"),
         "-show_entries",
         "stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration,start_time,sample_rate,channels:format=duration",
         "-of",
@@ -339,6 +340,7 @@ export async function renderNarrated(
         "-v",
         "info",
         "-xerror",
+        ...localMediaInputOptions("mov"),
         "-i",
         pending,
         "-map",

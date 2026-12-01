@@ -32,6 +32,27 @@ describe("render foundation", () => {
       durationInFrames: 48,
     });
   });
+  it("rejects injected scene execution fields and unregistered components at the render boundary", () => {
+    const value = fixture();
+    const entry = value.scenes[0]!;
+    for (const scene of [
+      { ...entry.scene, props: { ...entry.scene.props, code: "arbitrary()" } },
+      { ...entry.scene, type: "custom-component" },
+    ]) {
+      expect(() => validateRenderManifest({
+        ...value, scenes: [{ ...entry, scene }, ...value.scenes.slice(1)],
+      })).toThrow("Invalid render manifest");
+    }
+  });
+  it("rejects arbitrary CSS and remote font tokens at the render boundary", () => {
+    const value = fixture();
+    for (const theme of [
+      { ...value.theme, background: "url(https://example.invalid/image)" },
+      { ...value.theme, font: "https://example.invalid/font" },
+    ]) {
+      expect(() => validateRenderManifest({ ...value, theme })).toThrow("Invalid render manifest");
+    }
+  });
   it("rejects invalid frame totals", () => {
     expect(() =>
       validateRenderManifest({ ...fixture(), durationInFrames: 89 }),

@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { AssetSchema, LIMITS, type Caption } from "@framepilot/schemas";
 import { MAX_ASSET_BYTES } from "./store.ts";
 import { inspectPcmWav } from "./wav.ts";
+import { localMediaInputOptions } from "./ffmpeg.ts";
 import { CaptionError, parseWhisperCaptions } from "./captions.ts";
 import type { AlignmentRequest, CaptionProvider } from "./types.ts";
 
@@ -136,10 +137,7 @@ export class WhisperCaptionProvider implements CaptionProvider {
           "error",
           "-xerror",
           "-n",
-          "-protocol_whitelist",
-          "file",
-          "-f",
-          "wav",
+          ...localMediaInputOptions("wav"),
           "-i",
           input,
           "-map",

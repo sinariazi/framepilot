@@ -21,6 +21,7 @@ import {
   loadRuntimeConfig,
 } from "@framepilot/runtime";
 import { TimelineError } from "@framepilot/timeline";
+import { localMediaInputOptions } from "@framepilot/media";
 import { COMPOSITION_ID } from "@framepilot/video/contracts";
 import {
   checkedInputs,
@@ -244,7 +245,7 @@ async function main() {
         "--disallow-parallel-encoding",
         "--muted",
       ],
-      { cwd: root, stdio: "inherit" },
+      { cwd: root, stdio: "inherit", timeout: 900000, killSignal: "SIGKILL" },
     );
     if (render.error || render.status !== 0)
       throw new CliError(
@@ -258,6 +259,7 @@ async function main() {
       [
         "-v",
         "error",
+        ...localMediaInputOptions("mov"),
         "-show_entries",
         "stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames:format=duration",
         "-of",

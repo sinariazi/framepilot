@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { VideoManifestSchema, type VideoManifest } from "@framepilot/schemas";
+import { localMediaInputOptions } from "@framepilot/media";
 import {
   manifestHash,
   renderAttemptId,
@@ -245,6 +246,7 @@ export async function verifyExport(
     [
       "-v",
       "error",
+      ...localMediaInputOptions("mov"),
       "-show_entries",
       "stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration,start_time,sample_rate,channels:format=duration",
       "-of",
@@ -268,6 +270,7 @@ export async function verifyExport(
       "-v",
       "error",
       "-xerror",
+      ...localMediaInputOptions("mov"),
       "-i",
       resolve(path, "video.mp4"),
       "-map",

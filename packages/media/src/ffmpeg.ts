@@ -22,6 +22,19 @@ const formats = {
   "video/mp4": "mov",
 } as const;
 export type ProbeMime = keyof typeof formats;
+type LocalMediaFormat = (typeof formats)[ProbeMime];
+
+// Inputs are repository-created local paths. Force a supported demuxer and
+// explicitly disable MOV/MP4 external track references, including local aliases.
+export function localMediaInputOptions(format: LocalMediaFormat): string[] {
+  if (!Object.values(formats).includes(format))
+    throw new MediaProcessError("INVALID_INPUT", "Unsupported local media format.");
+  return [
+    "-protocol_whitelist", "file",
+    "-f", format,
+    ...(format === "mov" ? ["-enable_drefs", "0", "-use_absolute_path", "0"] : []),
+  ];
+}
 
 export class MediaProcessError extends Error {
   constructor(
@@ -245,10 +258,7 @@ export class FFmpegMediaProcessor {
       [
         "-v",
         "error",
-        "-protocol_whitelist",
-        "file",
-        "-f",
-        formats[mime],
+        ...localMediaInputOptions(formats[mime]),
         "-show_entries",
         "stream=codec_type,codec_name,sample_rate,channels,width,height,avg_frame_rate:format=duration",
         "-of",
@@ -384,8 +394,6 @@ export class FFmpegMediaProcessor {
         "error",
         "-xerror",
         "-n",
-        "-protocol_whitelist",
-        "file",
       ];
       await this.execute(
         this.options.ffmpegPath,
@@ -393,8 +401,7 @@ export class FFmpegMediaProcessor {
           ...base,
           "-err_detect",
           "explode",
-          "-f",
-          formats[mime],
+          ...localMediaInputOptions(formats[mime]),
           "-i",
           source,
           "-map",
@@ -415,8 +422,7 @@ export class FFmpegMediaProcessor {
         this.options.ffmpegPath,
         [
           ...base,
-          "-f",
-          "wav",
+          ...localMediaInputOptions("wav"),
           "-i",
           first,
           "-map",
@@ -497,7 +503,7 @@ export class FFmpegMediaProcessor {
       for (const [index, bytes] of copies.entries()) {
         const path = join(dir, "input-" + index + ".wav");
         await writeFile(path, bytes, { mode: 0o600, flag: "wx" });
-        args.push("-protocol_whitelist", "file", "-f", "wav", "-i", path);
+        args.push(...localMediaInputOptions("wav"), "-i", path);
       }
       const output = join(dir, "joined.wav");
       if (copies.length === 1) args.push("-map", "0:a:0");
