@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 1,
+  "platform": "darwin-arm64",
+  "osRelease": "27.2.0",
+  "node": "v22.15.1",
+  "remotion": "4.0.547",
+  "browser": "remotion-managed",
+  "ffmpeg": "ffmpeg version 9.1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "inputHashes": {
+    "landscape": "30cbd601f554785ca04129b5f75758bd38caf37b9b0f48308c6c050c7047f8b1",
+    "portrait": "337fe3b3369b32e2175a1f0a6f80180760faea3edf0fd37e60c5196dee97745e"
+  },
+  "cases": [
+    {
+      "name": "landscape-caption-before.png",
+      "orientation": "landscape",
+      "frame": 29,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-caption-after.png",
+      "orientation": "landscape",
+      "frame": 30,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-typography-end.png",
+      "orientation": "landscape",
+      "frame": 59,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-fade-start.png",
+      "orientation": "landscape",
+      "frame": 60,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-fade-mid.png",
+      "orientation": "landscape",
+      "frame": 65,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-figure-end.png",
+      "orientation": "landscape",
+      "frame": 119,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-diagram-end.png",
+      "orientation": "landscape",
+      "frame": 179,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-line-end.png",
+      "orientation": "landscape",
+      "frame": 239,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "landscape-bar-end.png",
+      "orientation": "landscape",
+      "frame": 299,
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    {
+      "name": "portrait-caption-before.png",
+      "orientation": "portrait",
+      "frame": 29,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-caption-after.png",
+      "orientation": "portrait",
+      "frame": 30,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-typography-end.png",
+      "orientation": "portrait",
+      "frame": 59,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-fade-start.png",
+      "orientation": "portrait",
+      "frame": 60,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-fade-mid.png",
+      "orientation": "portrait",
+      "frame": 65,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-figure-end.png",
+      "orientation": "portrait",
+      "frame": 119,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-diagram-end.png",
+      "orientation": "portrait",
+      "frame": 179,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-line-end.png",
+      "orientation": "portrait",
+      "frame": 239,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    },
+    {
+      "name": "portrait-bar-end.png",
+      "orientation": "portrait",
+      "frame": 299,
+      "width": 1080,
+      "height": 1920,
+      "fps": 30
+    }
+  ],
+  "files": {
+    "landscape-caption-before.png": "e9c50383196a1bd2eba15fb1e04d78ef1d1dba0c7732ae9fba2a0e9f457e2257",
+    "landscape-caption-after.png": "c73b7b5392d00fcd6d80c6474cceacb18656fa1fdec92bc660c5759ccccc445a",
+    "landscape-typography-end.png": "c73b7b5392d00fcd6d80c6474cceacb18656fa1fdec92bc660c5759ccccc445a",
+    "landscape-fade-start.png": "91e8464e3cd7ce3a438ca6928def0cc36eca6d04b66f72fb8a708166077034a3",
+    "landscape-fade-mid.png": "9bd4e9c23790f42ae572d691e5d7e53bf2a9ec7ca41fb03f7f6c4f2509f7e520",
+    "landscape-figure-end.png": "0d5bfe4082ad7d1ed3dfe36851d32e5057d5bfea097dea4a4f89c476ef313bfc",
+    "landscape-diagram-end.png": "96e9e4b994de677ada042c5dab53dcb7161ee4b32a77a195c57457314a25331d",
+    "landscape-line-end.png": "cd2c847a56fbd44acf13670cb4302c356b11073ab98908886ce26ef8c8e5e52f",
+    "landscape-bar-end.png": "9702b0785e721ecfaed3917ca687428f79c547d7b6c5016de2aaf9e96465344a",
+    "portrait-caption-before.png": "580cbdc476d1e153f9822ce47d5a21ee6e6cc36549121ebca5b3bf443ac0497f",
+    "portrait-caption-after.png": "62a7f1ab317e613b5a43a83067ed801bc3cd9cc920a199c9cab713f7239842de",
+    "portrait-typography-end.png": "62a7f1ab317e613b5a43a83067ed801bc3cd9cc920a199c9cab713f7239842de",
+    "portrait-fade-start.png": "16688eb5a1ec210701976a9ba64e79a84fc248e0f1b33ade2a93b49931d22fab",
+    "portrait-fade-mid.png": "1d18ae28e3c5278fe13a31dd2d645a1ab7ad36025ec29aee5e22632c3f0e8818",
+    "portrait-figure-end.png": "c68abccbe37d881ad28f39ea8dee34d4c66e033363ecbf697c091768ca0b7574",
+    "portrait-diagram-end.png": "17afe5b1529755b929e875b7c5490cd62cbf9ba3f134acacb73d0f4ab14aa64e",
+    "portrait-line-end.png": "4ff84b6472f8e9d2aebb7eefadac002c26a2a804fe8d8225e29bcae268e45c3d",
+    "portrait-bar-end.png": "835ac08d5cb91e420ad90171e6ad39a0e8c1377a9d3a864eef35c211e9247262"
+  }
+}
