@@ -192,7 +192,8 @@ async function readJson(
     chunks = 0,
     content = "";
   const deadline = performance.now() + jsonReadTimeoutMs;
-  const timeout = () => new HttpError(408, "REQUEST_TIMEOUT", "Request body read timed out.");
+  const timeout = () =>
+    new HttpError(408, "REQUEST_TIMEOUT", "Request body read timed out.");
   let stopped: HttpError | undefined;
   // Cancellation resolves pending reads without waiting for an untrusted
   // underlying source's cancel callback to finish.

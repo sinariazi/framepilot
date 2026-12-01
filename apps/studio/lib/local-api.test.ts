@@ -171,7 +171,12 @@ describe("local HTTP boundary without live database", () => {
     vi.useFakeTimers();
     const cancel = vi.fn(() => new Promise<void>(() => {}));
     const body = new ReadableStream<Uint8Array>({ cancel });
-    const result = isolatedApi().reject("projects", 408, "REQUEST_TIMEOUT", streamed(body));
+    const result = isolatedApi().reject(
+      "projects",
+      408,
+      "REQUEST_TIMEOUT",
+      streamed(body),
+    );
     await vi.advanceTimersByTimeAsync(10000);
     await result;
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -183,9 +188,16 @@ describe("local HTTP boundary without live database", () => {
     vi.useFakeTimers();
     let source!: ReadableStreamDefaultController<Uint8Array>;
     const body = new ReadableStream<Uint8Array>({
-      start(controller) { source = controller; },
+      start(controller) {
+        source = controller;
+      },
     });
-    const result = isolatedApi().reject("projects", 408, "REQUEST_TIMEOUT", streamed(body));
+    const result = isolatedApi().reject(
+      "projects",
+      408,
+      "REQUEST_TIMEOUT",
+      streamed(body),
+    );
     await vi.advanceTimersByTimeAsync(9000);
     source.enqueue(new TextEncoder().encode("{"));
     await vi.advanceTimersByTimeAsync(1000);
@@ -199,7 +211,12 @@ describe("local HTTP boundary without live database", () => {
     const controller = new AbortController();
     const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({ cancel });
-    const result = isolatedApi().reject("projects", 400, "INVALID_REQUEST", streamed(body, controller.signal));
+    const result = isolatedApi().reject(
+      "projects",
+      400,
+      "INVALID_REQUEST",
+      streamed(body, controller.signal),
+    );
     controller.abort();
     await result;
     expect(cancel).toHaveBeenCalledTimes(1);
@@ -210,10 +227,17 @@ describe("local HTTP boundary without live database", () => {
   it("rejects an oversized chunk without waiting for source cancellation", async () => {
     const cancel = vi.fn(() => new Promise<void>(() => {}));
     const body = new ReadableStream<Uint8Array>({
-      start(controller) { controller.enqueue(new Uint8Array(65537)); },
+      start(controller) {
+        controller.enqueue(new Uint8Array(65537));
+      },
       cancel,
     });
-    await isolatedApi().reject("projects", 413, "PAYLOAD_TOO_LARGE", streamed(body));
+    await isolatedApi().reject(
+      "projects",
+      413,
+      "PAYLOAD_TOO_LARGE",
+      streamed(body),
+    );
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(body.locked).toBe(false);
   });
@@ -221,10 +245,17 @@ describe("local HTTP boundary without live database", () => {
   it("bounds excessive tiny and empty chunks independently of total bytes", async () => {
     const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({
-      pull(controller) { controller.enqueue(new Uint8Array(0)); },
+      pull(controller) {
+        controller.enqueue(new Uint8Array(0));
+      },
       cancel,
     });
-    await isolatedApi().reject("projects", 413, "PAYLOAD_TOO_LARGE", streamed(body));
+    await isolatedApi().reject(
+      "projects",
+      413,
+      "PAYLOAD_TOO_LARGE",
+      streamed(body),
+    );
     expect(cancel).toHaveBeenCalledTimes(1);
     expect(body.locked).toBe(false);
   });
