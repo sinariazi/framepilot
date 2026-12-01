@@ -14,15 +14,15 @@ Maintainer verified frozen-lockfile installation (pnpm 11.29.0, 730 supply-chain
 
 ## Verification boundaries
 
-| Command | Scope | External prerequisites |
-| --- | --- | --- |
-| `pnpm format:check` | Repository formatting | Installed dependencies |
-| `pnpm lint` / `pnpm typecheck` | Workspace and root browser harness | Installed dependencies |
-| `pnpm test` | Vitest unit and isolated integration tests | Node |
-| `pnpm test:e2e` | Real Studio UI with deterministic intercepted API fixtures | Installed Playwright Chromium, free loopback port 3101 |
-| `pnpm build` | Workspace production builds | Installed dependencies |
-| `pnpm --filter @framepilot/studio api:verify` | Local HTTP/DB contract integration | Configured PostgreSQL, isolated test database |
-| `pnpm --filter @framepilot/studio api:acceptance` | Real generation, preparation and rendering | Local models, TTS, Whisper, FFmpeg, PostgreSQL, render browser |
+| Command                                           | Scope                                                      | External prerequisites                                         |
+| ------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------- |
+| `pnpm format:check`                               | Repository formatting                                      | Installed dependencies                                         |
+| `pnpm lint` / `pnpm typecheck`                    | Workspace and root browser harness                         | Installed dependencies                                         |
+| `pnpm test`                                       | Vitest unit and isolated integration tests                 | Node                                                           |
+| `pnpm test:e2e`                                   | Real Studio UI with deterministic intercepted API fixtures | Installed Playwright Chromium, free loopback port 3101         |
+| `pnpm build`                                      | Workspace production builds                                | Installed dependencies                                         |
+| `pnpm --filter @framepilot/studio api:verify`     | Local HTTP/DB contract integration                         | Configured PostgreSQL, isolated test database                  |
+| `pnpm --filter @framepilot/studio api:acceptance` | Real generation, preparation and rendering                 | Local models, TTS, Whisper, FFmpeg, PostgreSQL, render browser |
 
 Playwright does not require live database access or model execution. Its server refuses reuse, uses isolated loopback port 3101 and routes API calls through per-test fixtures. Do not run another native Next development server in the same checkout during that suite. The separate real API acceptance harness uses a test database and managed child processes; do not run it concurrently with the production worker on the target machine.
 
