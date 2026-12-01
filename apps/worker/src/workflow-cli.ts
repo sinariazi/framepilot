@@ -35,7 +35,13 @@ async function main() {
   const [command, ...values] = args;
   const url = loadRuntimeConfig().databaseUrl;
   if (!url) throw new Error("DATABASE_URL missing.");
-  const pool = createPool(test ? testDatabaseUrl(url) : url);
+  const pool = createPool(
+    test
+      ? testDatabaseUrl(url, {
+          allowCompose: process.env.FRAMEPILOT_ALLOW_COMPOSE_TEST_DB === "1",
+        })
+      : url,
+  );
   try {
     if (test) {
       const db = await pool.query<{ name: string }>(

@@ -20,7 +20,14 @@ async function main() {
     throw new Error("Invalid worker arguments.");
   const url = loadRuntimeConfig().databaseUrl;
   if (!url) throw new Error("DATABASE_URL missing.");
-  const pool = createPool(smoke || test ? testDatabaseUrl(url) : url);
+  const pool = createPool(
+    smoke || test
+      ? testDatabaseUrl(url, {
+          allowCompose:
+            test && process.env.FRAMEPILOT_ALLOW_COMPOSE_TEST_DB === "1",
+        })
+      : url,
+  );
   const shutdown = new AbortController();
   const stop = () => shutdown.abort();
   process.once("SIGINT", stop);

@@ -47,17 +47,27 @@ export async function transaction<T>(
   }
 }
 
-export function testDatabaseUrl(connectionString: string): string {
+export function testDatabaseUrl(
+  connectionString: string,
+  options: { allowCompose?: boolean } = {},
+): string {
   const url = new URL(connectionString);
+  const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+  // Only explicitly authorized test processes may use the Compose service
+  // endpoint. This is an operator-controlled hostname, not network isolation.
+  const compose =
+    options.allowCompose === true &&
+    url.hostname === "db" &&
+    url.port === "5432";
   if (
     !["postgres:", "postgresql:"].includes(url.protocol) ||
     url.pathname !== "/framepilot" ||
-    !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
+    (!loopback && !compose) ||
     url.search ||
     url.hash
   )
     throw new Error(
-      "Test database requires a local framepilot DATABASE_URL without query options.",
+      "Test database requires a loopback or explicitly allowed Compose framepilot DATABASE_URL without query options.",
     );
   url.pathname = "/framepilot_test";
   return url.toString();

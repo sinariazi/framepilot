@@ -155,7 +155,9 @@ async function main() {
   const root = findWorkspaceRoot(),
     config = loadRuntimeConfig();
   if (!config.databaseUrl) throw new Error("Missing database configuration.");
-  const testUrl = testDatabaseUrl(config.databaseUrl);
+  const testUrl = testDatabaseUrl(config.databaseUrl, {
+    allowCompose: process.env.FRAMEPILOT_ALLOW_COMPOSE_TEST_DB === "1",
+  });
   const pool = createPool(testUrl);
   let studio: ManagedChild | undefined, worker: ManagedChild | undefined;
   try {
