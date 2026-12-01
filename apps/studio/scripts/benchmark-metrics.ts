@@ -169,7 +169,10 @@ export function addSample(peak: Peak, usage: Usage, freeBytes: number): Peak {
       usage.ollamaCpuPercent,
     ),
     maxTreeProcesses: Math.max(peak.maxTreeProcesses, usage.treeProcesses),
-    maxOllamaProcesses: Math.max(peak.maxOllamaProcesses, usage.ollamaProcesses),
+    maxOllamaProcesses: Math.max(
+      peak.maxOllamaProcesses,
+      usage.ollamaProcesses,
+    ),
     minReportedFreeMemoryBytes: Math.min(
       peak.minReportedFreeMemoryBytes ?? freeBytes,
       freeBytes,
@@ -214,15 +217,29 @@ export async function startBenchmark(
   };
   let overall = emptyPeak();
   let failedSamples = 0;
-  const jobs: Record<string, NonNullable<ReturnType<typeof completedJobTiming>>> =
-    {};
+  const jobs: Record<
+    string,
+    NonNullable<ReturnType<typeof completedJobTiming>>
+  > = {};
   const poll = (async () => {
     while (!stop.signal.aborted) {
       const phase = benchmarkPhase(currentStage());
       try {
         const { stdout } = await run(
           "ps",
-          ["-ax", "-o", "pid=", "-o", "ppid=", "-o", "rss=", "-o", "pcpu=", "-o", "comm="],
+          [
+            "-ax",
+            "-o",
+            "pid=",
+            "-o",
+            "ppid=",
+            "-o",
+            "rss=",
+            "-o",
+            "pcpu=",
+            "-o",
+            "comm=",
+          ],
           {
             encoding: "utf8",
             timeout: 2000,
@@ -231,7 +248,10 @@ export async function startBenchmark(
             env: { ...process.env, LC_ALL: "C" },
           },
         );
-        const usage = summarizeProcesses(parseProcessTable(stdout), process.pid);
+        const usage = summarizeProcesses(
+          parseProcessTable(stdout),
+          process.pid,
+        );
         const freeBytes = freemem();
         phases[phase] = addSample(phases[phase], usage, freeBytes);
         overall = addSample(overall, usage, freeBytes);
@@ -259,8 +279,8 @@ export async function startBenchmark(
         status:
           workflowVerified &&
           failedSamples === 0 &&
-          ["generate-storyboard", "prepare-media", "render"].every(
-            (kind) => Object.hasOwn(jobs, kind),
+          ["generate-storyboard", "prepare-media", "render"].every((kind) =>
+            Object.hasOwn(jobs, kind),
           ) &&
           phases.generation.samples > 0 &&
           phases.media.samples > 0 &&

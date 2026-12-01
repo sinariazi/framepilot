@@ -162,7 +162,8 @@ async function main() {
     allowCompose: process.env.FRAMEPILOT_ALLOW_COMPOSE_TEST_DB === "1",
   });
   if (process.env.FRAMEPILOT_BENCHMARK === "1") {
-    if (resume) throw new Error("Benchmark requires a fresh acceptance project.");
+    if (resume)
+      throw new Error("Benchmark requires a fresh acceptance project.");
     benchmark = await startBenchmark(config.dataDir, () => stage);
   }
   const pool = createPool(testUrl);

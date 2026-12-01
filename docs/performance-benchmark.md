@@ -54,3 +54,53 @@ A successful run must contain api.acceptance status verified, benchmark.artifact
 4. Evaluate concurrency/cache tuning using repeated comparable trials. Document realistic supported hardware limits, failure behavior and operational recommendations.
 
 FP-033 remains in progress until actual measurements and long-form acceptance or a documented blocker/remediation are recorded.
+
+## Slice 1 — Verified native short benchmark
+
+Maintainer verified at ab0a3ae on 2026-12-01.
+
+- Hardware: Apple M4, 10 CPU cores, 16 GiB unified memory,
+  macOS 27.2.1 ARM64.
+- Runtime: Node 22.15.1, pnpm 11.29.0, Ollama 0.40.19,
+  qwen3:4b (359d7dd4bcda), FFmpeg 9.1.
+- Docker VM: 10 CPUs, approximately 7.75 GiB RAM.
+- Verification: seven focused tests, 517/517 Vitest
+  across 54 files (4.03s), formatting, lint, typecheck,
+  workspace builds and diff checks passed.
+- Real acceptance: framepilot_test, fresh project,
+  all reported assertions passed, no pending migrations.
+- Generation: 35.631s submission to completion.
+- Media preparation: 9.035s submission to completion.
+- Render job: 36.606s submission to completion.
+- Renderer elapsed: 35.639s.
+- Total workflow: 84.893s.
+- All three jobs completed on attempt one.
+- Three speech and caption cache misses.
+- Output: 619 frames, 1920x1080, 30 fps,
+  20.633333s H.264 video, stereo AAC at 48 kHz.
+- Render throughput: approximately 17.37 fps.
+- Resource samples: 83, zero failed samples.
+- Peak process-tree RSS: 2110177280 bytes.
+- Peak detected Ollama RSS: 3296952320 bytes.
+- Peak simultaneous combined RSS: 3533029376 bytes.
+- Minimum OS-reported free memory: 70811648 bytes.
+  Not a measurement of memory pressure or exhaustion.
+- Audio assets: 966018 bytes.
+- Export package: 1152128 bytes.
+- MP4: 1139276 bytes.
+- Workspace data increased from 92836 to 94948 KiB.
+- Host free disk decreased by approximately 3.00 GiB;
+  this cannot be attributed solely to the workflow.
+- Target 30s; actual 20.633333s. Duration targeting
+  remains best-effort.
+
+Frozen manifest SHA-256:
+bdd674469b0ad31d1c5fc2394e41f8d643eba211a8aaf8ba7e8f32d7d6477df6
+
+MP4 SHA-256:
+cf914ece7abb27aa4b67bce1d67a20b00fb19ba0eb73ccb752ec0c10235496bf
+
+The short native baseline passed. These measurements do
+not establish total physical memory consumption,
+cross-platform equivalence or long-form capacity.
+Retain existing concurrency pending controlled benchmarks.

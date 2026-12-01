@@ -85,13 +85,19 @@ describe("acceptance benchmark metrics", () => {
     expect(
       completedJobTiming([
         { event: "queued", createdAt: new Date(0).toISOString(), attempt: 0 },
-        { event: "failed", createdAt: new Date(1000).toISOString(), attempt: 1 },
+        {
+          event: "failed",
+          createdAt: new Date(1000).toISOString(),
+          attempt: 1,
+        },
       ]),
     ).toBeNull();
   });
   it("uses fixed phases instead of per-artifact identifiers", () => {
     expect(benchmarkPhase("real generation")).toBe("generation");
-    expect(benchmarkPhase("restart worker and prepare real media")).toBe("media");
+    expect(benchmarkPhase("restart worker and prepare real media")).toBe(
+      "media",
+    );
     expect(benchmarkPhase("real render")).toBe("render");
     expect(benchmarkPhase("asset HTTP bytes example")).toBe("other");
   });

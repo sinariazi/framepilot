@@ -176,8 +176,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: publish reproducible benchmark steps and actual measurements; long exports either succeed or have documented blockers and remediation.
 - Started: 2026-12-01.
 - Baseline: FP-032 complete at ffa6c9e; 510 Vitest, 24 Playwright, native/container real workflows and deployed security verified. Prior native 639-frame render 37.132 s and container 704-frame render 66.073 s are different generated inputs, not a controlled comparison.
-- Slice 1: opt-in real acceptance timing and bounded process/RSS sampling, hardware/storage observations, fixed phase aggregation and seven unit tests. No production runtime changes. Expected 517 Vitest across 54 files. See docs/performance-benchmark.md. Local static/regression checks and first actual measured baseline pending.
-- Remaining verification: real short baseline, comparable deterministic fixtures, long 8–12 minute project, repeated resource/concurrency/cache experiments and final hardware guidance.
+- Slice 1: opt-in real acceptance timing and bounded process/RSS sampling, hardware/storage observations, fixed phase aggregation and seven unit tests. No production runtime changes. Expected 517 Vitest across 54 files. See docs/performance-benchmark.md. Maintainer verified at ab0a3ae: 7/7 focused, 517/517 Vitest (54 files, 4.03s), static checks and builds passed. Real native acceptance measured 84.893s total, 35.639s render, 619 frames, 20.633333s video, 83 resource samples with zero failures. Slice 1 verified.
+- Remaining verification: comparable deterministic fixtures, long 8–12 minute project, repeated resource/concurrency/cache experiments and final hardware guidance.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
