@@ -29,9 +29,13 @@ const MAX_OTHER_BYTES = 2 * 1024 * 1024;
 
 export function attemptPaths(root: string, dataDir: string, id: string) {
   const safe = renderAttemptId(id);
-  const cli = resolve(root, "data", "cli"),
-    exports = resolve(dataDir, "exports");
+  const workspaceData = resolve(root, "data"),
+    dataRoot = resolve(dataDir),
+    cli = resolve(workspaceData, "cli"),
+    exports = resolve(dataRoot, "exports");
   return {
+    workspaceData,
+    dataRoot,
     cli,
     exports,
     directory: resolve(cli, safe),
@@ -53,10 +57,37 @@ async function optionalDirectory(path: string) {
     throw error;
   }
 }
+// Check each application-managed directory before descending into it.
+// The repository root and configured data root are trusted operator inputs.
+async function managedDirectory(path: string, create: boolean) {
+  if (create) {
+    try {
+      await mkdir(path, { mode: 0o700 });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+  }
+  return optionalDirectory(path);
+}
+
+async function attemptParents(
+  paths: ReturnType<typeof attemptPaths>,
+  create: boolean,
+) {
+  const cli =
+    (await managedDirectory(paths.workspaceData, create)) &&
+    (await managedDirectory(paths.cli, create));
+  // Only the operator-configured root may be created recursively.
+  if (create) await mkdir(paths.dataRoot, { recursive: true, mode: 0o700 });
+  const exports = await managedDirectory(paths.exports, create);
+  return { cli, exports };
+}
+
 export async function prepareAttempt(paths: ReturnType<typeof attemptPaths>) {
+  const parents = await attemptParents(paths, true);
+  if (!parents.cli || !parents.exports)
+    throw new Error("Missing artifact directory.");
   for (const parent of [paths.cli, paths.exports]) {
-    await mkdir(parent, { recursive: true, mode: 0o700 });
-    await directory(parent);
     const space = await statfs(parent);
     if (space.bavail * space.bsize < 1024 ** 3)
       throw new Error("Insufficient render disk space.");
@@ -71,9 +102,10 @@ export async function cleanAttempt(
   paths: ReturnType<typeof attemptPaths>,
   published: boolean,
 ) {
-  if (await optionalDirectory(paths.cli))
-    await removeDirectory(paths.directory);
-  if (await optionalDirectory(paths.exports)) {
+  // Validate both parent chains before deleting anything.
+  const parents = await attemptParents(paths, false);
+  if (parents.cli) await removeDirectory(paths.directory);
+  if (parents.exports) {
     await removeDirectory(paths.pending);
     if (!published) await removeDirectory(paths.target);
   }
