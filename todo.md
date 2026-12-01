@@ -189,7 +189,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - **M4 gate:** Usable creator studio MVP with the complete topic-to-video workflow.
 - Started: 2026-12-01.
 - Current progress: M4 feature implementation and FP-049 representative acceptance complete. 415 tests across 49 files, four correction API flags, deployed worker prompt 1.2.0 and real corrected renders verified. Existing API acceptance script and earlier manual browser evidence are useful foundations but do not replace FP-030's Playwright smoke and fresh topic-to-video gate.
-- Remaining verification: add isolated browser fixtures/Playwright smoke, run fresh real local workflow in both orientations, confirm edit/regeneration and failed-stage recovery, verify downloaded artifacts and narration/caption synchronization. Record actual results before marking M4 complete.
+- Slice 1: root Playwright config (dedicated loopback 3101, no server reuse, disabled live DB, blocked service workers, per-test route fixtures validated with public API schemas), four foundation cases (empty library, read recovery, landscape/portrait create/reload), ignored artifacts and docs/mvp-acceptance.md. Dependency install/lockfile generation and browser execution pending on maintainer machine because implementation environment lacks npm registry access. Root scripts are intentionally opt-in until the generated dependency and lockfile are committed; Vitest remains independent.
+- Remaining verification: install/lock Playwright, run foundation tests, extend browser lifecycle smoke, run fresh real local workflow in both orientations, confirm edit/regeneration and failed-stage recovery, verify downloaded artifacts and narration/caption synchronization. Record actual results before marking M4 complete.
 
 
 

@@ -1,0 +1,37 @@
+import { defineConfig, devices } from "@playwright/test";
+import { E2E_ORIGIN } from "./e2e/origin";
+
+export default defineConfig({
+  testDir: "./e2e",
+  testMatch: "**/*.spec.ts",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  timeout: 60_000,
+  expect: { timeout: 15_000 },
+  reporter: "list",
+  outputDir: "test-results",
+  use: {
+    baseURL: E2E_ORIGIN,
+    serviceWorkers: "block",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+  ],
+  webServer: {
+    command: "pnpm --filter @framepilot/studio exec next dev --hostname 127.0.0.1 --port 3101",
+    url: E2E_ORIGIN + "/projects",
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      // Fail closed if a browser request escapes the fixture. The runtime
+      // merges explicit process environment values over workspace .env.
+      DATABASE_URL: "",
+      OLLAMA_BASE_URL: "http://127.0.0.1:1",
+      FRAMEPILOT_DATA_DIR: "tmp/playwright-data",
+      NEXT_TELEMETRY_DISABLED: "1",
+    },
+  },
+});

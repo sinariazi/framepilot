@@ -12,3 +12,6 @@ backups
 tmp
 **/.DS_Store
 **/*.pem
+
+playwright-report
+test-results

@@ -15,7 +15,9 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "framepilot": "pnpm --filter @framepilot/cli cli"
+    "framepilot": "pnpm --filter @framepilot/cli cli",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium"
   },
   "devDependencies": {
     "prettier": "^3.6.0",

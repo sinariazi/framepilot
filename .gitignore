@@ -61,3 +61,7 @@ next-env.d.ts
 **/*.tsbuildinfo
 /tmp/
 /models/
+
+# Browser acceptance artifacts
+/playwright-report/
+/test-results/
