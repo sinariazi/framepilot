@@ -36,7 +36,14 @@ test("media failure and retry recover saved settings and publish a frozen snapsh
   expect(jobs[1]!.settings).toEqual(jobs[0]!.settings);
   expect(jobs[1]!.stage.id).not.toBe(jobs[0]!.stage.id);
   api.advanceMedia(revisionId, "running");
+  await expect(progress).toHaveAttribute("value", "40");
   api.advanceMedia(revisionId, "completed");
+  // After reload there is no explicit stage override: completion changes the
+  // default stage from Media to Preview. Verify that transition before
+  // returning to the media panel to inspect the prepared snapshot.
+  const stages = page.getByRole("navigation", { name: "Production stages" });
+  await expect(stages.getByRole("button", { name: /^preview/i })).toHaveAttribute("aria-current", "step");
+  await stages.getByRole("button", { name: /^media/i }).click();
   await expect(media.getByRole("heading", { name: "Prepared scene media" })).toBeVisible();
   await expect(progress).toHaveAttribute("value", "100");
   const saved = api.revisionSnapshot(revisionId);
@@ -46,7 +53,6 @@ test("media failure and retry recover saved settings and publish a frozen snapsh
   expect(manifest.scenes.map(entry => entry.scene)).toEqual(approved.storyboard!.scenes);
   expect(manifest.durationInFrames).toBe(450);
   await page.reload();
-  const stages = page.getByRole("navigation", { name: "Production stages" });
   await expect(stages.getByRole("button", { name: /^preview/i })).toHaveAttribute("aria-current", "step");
   await stages.getByRole("button", { name: /^media/i }).click();
   await expect(media.getByRole("heading", { name: "Prepared scene media" })).toBeVisible();
