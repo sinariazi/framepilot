@@ -11,6 +11,11 @@ function narrationField(editor: Locator) {
   return editor.locator("label").filter({ hasText: /^Narration/ }).locator("textarea");
 }
 
+// Nested option text may also participate in label matching.
+function animationField(editor: Locator) {
+  return editor.locator("label").filter({ hasText: /^Animation/ }).locator("select");
+}
+
 async function generatedDraft(page: Page, api: StudioFixture) {
   await page.goto("/projects/new");
   await page.getByLabel("Project name").fill("Storyboard editing fixture");
@@ -36,7 +41,7 @@ test("scene edits survive stage navigation, declined refresh and saved reload", 
   const narration = "Practice a small skill every day and track your progress.";
   await narrationField(editor).fill(narration);
   await editor.getByLabel("Headline", { exact: true }).fill("Build a daily habit");
-  await editor.getByLabel("Animation", { exact: true }).selectOption("typewriter");
+  await animationField(editor).selectOption("typewriter");
   await expect(editor.getByText("Unsaved changes", { exact: true })).toBeVisible();
   await expect(editor.getByRole("button", { name: "Approve saved version 2" })).toBeDisabled();
   expect(api.storyboardSaves).toHaveLength(0);
@@ -68,7 +73,7 @@ test("scene edits survive stage navigation, declined refresh and saved reload", 
   await page.reload();
   await expect(narrationField(editor)).toHaveValue(narration);
   await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("Build a daily habit");
-  await expect(editor.getByLabel("Animation", { exact: true })).toHaveValue("typewriter");
+  await expect(animationField(editor)).toHaveValue("typewriter");
   await expect(editor.getByRole("button", { name: "Save changes" })).toBeDisabled();
 });
 
