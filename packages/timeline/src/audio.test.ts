@@ -230,7 +230,6 @@ describe("audio-first timeline", () => {
   });
 });
 
-
 describe("audio timeline boundary invariants", () => {
   it.each([24, 30, 60] as const)(
     "preserves contiguous speech and pause bounds for mixed timings at %i fps",
@@ -247,8 +246,12 @@ describe("audio timeline boundary invariants", () => {
         const timing = timings[index]!;
         const ideal = timing.audioDurationMs + timing.pauseAfterMs;
         expect(range.startFrame).toBe(end);
-        expect(range.durationInFrames * 1000).toBeGreaterThanOrEqual(timing.audioDurationMs * fps);
-        expect(range.durationInFrames * 1000).toBeGreaterThan(ideal * fps - 1000);
+        expect(range.durationInFrames * 1000).toBeGreaterThanOrEqual(
+          timing.audioDurationMs * fps,
+        );
+        expect(range.durationInFrames * 1000).toBeGreaterThan(
+          ideal * fps - 1000,
+        );
         end += range.durationInFrames;
         idealMs += ideal;
         expect(end * 1000).toBeGreaterThanOrEqual(idealMs * fps);
@@ -266,7 +269,12 @@ describe("audio timeline boundary invariants", () => {
         pauseAfterMs: 250,
       }));
       expect(total(allocateAudioFrameRanges(timings, fps))).toBe(1800 * fps);
-      expect(() => allocateAudioFrameRanges([...timings, { audioDurationMs: 1, pauseAfterMs: 0 }], fps)).toThrow("duration limit");
+      expect(() =>
+        allocateAudioFrameRanges(
+          [...timings, { audioDurationMs: 1, pauseAfterMs: 0 }],
+          fps,
+        ),
+      ).toThrow("duration limit");
     },
   );
 
@@ -278,7 +286,10 @@ describe("audio timeline boundary invariants", () => {
     };
     const m = compileAudioTimeline(story(), theme, input, options);
     expect(m.assets).toHaveLength(1);
-    expect(m.scenes.map((entry) => entry.audioAssetId)).toEqual([input[0]!.asset.id, input[0]!.asset.id]);
+    expect(m.scenes.map((entry) => entry.audioAssetId)).toEqual([
+      input[0]!.asset.id,
+      input[0]!.asset.id,
+    ]);
     expect(m.scenes[1]?.startFrame).toBe(m.scenes[0]?.durationInFrames);
     expect(VideoManifestSchema.parse(m)).toEqual(m);
   });
@@ -291,17 +302,27 @@ describe("audio timeline boundary invariants", () => {
       { [sceneId]: { type: "fade" as const, durationFrames: 0 } },
       { [sceneId]: { type: "fade" as const, durationFrames: 121 } },
     ]) {
-      expect(() => compileAudioTimeline(story(), theme, input, { ...options, transitions })).toThrow("transition");
+      expect(() =>
+        compileAudioTimeline(story(), theme, input, {
+          ...options,
+          transitions,
+        }),
+      ).toThrow("transition");
     }
     const short = source(sceneId, 1000, 0);
-    expect(() => compileAudioTimeline(story(), theme, [short, input[1]!], {
-      ...options, transitions: { [sceneId]: { type: "fade", durationFrames: 31 } },
-    })).toThrow("Fade exceeds scene duration");
+    expect(() =>
+      compileAudioTimeline(story(), theme, [short, input[1]!], {
+        ...options,
+        transitions: { [sceneId]: { type: "fade", durationFrames: 31 } },
+      }),
+    ).toThrow("Fade exceeds scene duration");
   });
 
   it("rejects a cue that has no visible frame even within valid audio bounds", () => {
     const input = sources();
     input[0]!.captions = [{ id: "tiny", startMs: 1, endMs: 2, text: "Tiny" }];
-    expect(() => compileAudioTimeline(story(), theme, input, options)).toThrow("too short");
+    expect(() => compileAudioTimeline(story(), theme, input, options)).toThrow(
+      "too short",
+    );
   });
 });

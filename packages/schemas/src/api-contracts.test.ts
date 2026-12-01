@@ -110,12 +110,21 @@ describe("proposal lifecycle contracts", () => {
   it("accepts pending, accepted and rejected records with matching versions", () => {
     const pending = record();
     expect(SceneProposalRecordSchema.parse(pending)).toEqual(pending);
-    expect(SceneProposalRecordSchema.safeParse({
-      ...pending, decision: "accepted", decidedAt: timestamp, acceptedVersion: 4,
-    }).success).toBe(true);
-    expect(SceneProposalRecordSchema.safeParse({
-      ...pending, decision: "rejected", decidedAt: timestamp,
-    }).success).toBe(true);
+    expect(
+      SceneProposalRecordSchema.safeParse({
+        ...pending,
+        decision: "accepted",
+        decidedAt: timestamp,
+        acceptedVersion: 4,
+      }).success,
+    ).toBe(true);
+    expect(
+      SceneProposalRecordSchema.safeParse({
+        ...pending,
+        decision: "rejected",
+        decidedAt: timestamp,
+      }).success,
+    ).toBe(true);
   });
 
   it("rejects inconsistent decision timestamps and acceptance versions", () => {
@@ -130,7 +139,10 @@ describe("proposal lifecycle contracts", () => {
       { decision: "rejected" },
       { decision: "rejected", decidedAt: timestamp, acceptedVersion: 4 },
     ]) {
-      expect(SceneProposalRecordSchema.safeParse({ ...pending, ...patch }).success, JSON.stringify(patch)).toBe(false);
+      expect(
+        SceneProposalRecordSchema.safeParse({ ...pending, ...patch }).success,
+        JSON.stringify(patch),
+      ).toBe(false);
     }
   });
 
@@ -141,11 +153,17 @@ describe("proposal lifecycle contracts", () => {
       { estimatedDurationSec: 6 },
       { narration: "   " },
     ]) {
-      expect(SceneProposalRecordSchema.safeParse({
-        ...value, proposed: { ...value.proposed, ...patch },
-      }).success).toBe(false);
+      expect(
+        SceneProposalRecordSchema.safeParse({
+          ...value,
+          proposed: { ...value.proposed, ...patch },
+        }).success,
+      ).toBe(false);
     }
-    expect(SceneProposalRecordSchema.safeParse({ ...value, sceneId: "other" }).success).toBe(false);
+    expect(
+      SceneProposalRecordSchema.safeParse({ ...value, sceneId: "other" })
+        .success,
+    ).toBe(false);
   });
 
   it("binds measured correction to direction, word bounds and unchanged visual fields", () => {
@@ -164,37 +182,68 @@ describe("proposal lifecycle contracts", () => {
       { narration: original.narration + " Eleven twelve." },
       { props: { ...proposed.props, headline: "Changed visual" } },
     ]) {
-      expect(SceneProposalResultSchema.safeParse({
-        ...value, proposed: { ...proposed, ...patch },
-      }).success).toBe(false);
+      expect(
+        SceneProposalResultSchema.safeParse({
+          ...value,
+          proposed: { ...proposed, ...patch },
+        }).success,
+      ).toBe(false);
     }
     for (const targetWords of [5, 10, 16]) {
-      expect(SceneProposalResultSchema.safeParse({
-        ...value, correction: { ...value.correction, targetWords },
-      }).success).toBe(false);
+      expect(
+        SceneProposalResultSchema.safeParse({
+          ...value,
+          correction: { ...value.correction, targetWords },
+        }).success,
+      ).toBe(false);
     }
   });
 
   it("requires completed proposal jobs to carry a result and noncompleted jobs not to", () => {
     const value = proposalJob();
-    expect(SceneProposalJobSchema.safeParse({ ...value, proposal: null }).success).toBe(false);
+    expect(
+      SceneProposalJobSchema.safeParse({ ...value, proposal: null }).success,
+    ).toBe(false);
     for (const status of ["queued", "running", "failed", "cancelled"]) {
       const active = { ...value, job: { ...value.job, status } };
       expect(SceneProposalJobSchema.safeParse(active).success).toBe(false);
-      expect(SceneProposalJobSchema.safeParse({ ...active, proposal: null }).success).toBe(true);
+      expect(
+        SceneProposalJobSchema.safeParse({ ...active, proposal: null }).success,
+      ).toBe(true);
     }
-    expect(SceneProposalJobSchema.safeParse({
-      ...value, job: { ...value.job, kind: "render" },
-    }).success).toBe(false);
+    expect(
+      SceneProposalJobSchema.safeParse({
+        ...value,
+        job: { ...value.job, kind: "render" },
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects individually mismatched job, project, revision, request and correction identities", () => {
     const value = proposalJob();
-    for (const patch of [{ id: "other" }, { projectId: "other" }, { revisionId: "other" }]) {
-      expect(SceneProposalJobSchema.safeParse({ ...value, job: { ...value.job, ...patch } }).success).toBe(false);
+    for (const patch of [
+      { id: "other" },
+      { projectId: "other" },
+      { revisionId: "other" },
+    ]) {
+      expect(
+        SceneProposalJobSchema.safeParse({
+          ...value,
+          job: { ...value.job, ...patch },
+        }).success,
+      ).toBe(false);
     }
-    for (const patch of [{ sceneId: "other" }, { expectedVersion: 4 }, { instructions: "Different instructions" }]) {
-      expect(SceneProposalJobSchema.safeParse({ ...value, request: { ...value.request, ...patch } }).success).toBe(false);
+    for (const patch of [
+      { sceneId: "other" },
+      { expectedVersion: 4 },
+      { instructions: "Different instructions" },
+    ]) {
+      expect(
+        SceneProposalJobSchema.safeParse({
+          ...value,
+          request: { ...value.request, ...patch },
+        }).success,
+      ).toBe(false);
     }
     const correction = { sourceManifestId: "manifest-1", targetWords: 8 };
     const corrected = {
@@ -203,21 +252,37 @@ describe("proposal lifecycle contracts", () => {
       proposal: { ...record(), correction },
     };
     expect(SceneProposalJobSchema.safeParse(corrected).success).toBe(true);
-    for (const changed of [undefined, { ...correction, sourceManifestId: "other" }, { ...correction, targetWords: 7 }]) {
-      expect(SceneProposalJobSchema.safeParse({
-        ...corrected, request: { ...corrected.request, correction: changed },
-      }).success).toBe(false);
+    for (const changed of [
+      undefined,
+      { ...correction, sourceManifestId: "other" },
+      { ...correction, targetWords: 7 },
+    ]) {
+      expect(
+        SceneProposalJobSchema.safeParse({
+          ...corrected,
+          request: { ...corrected.request, correction: changed },
+        }).success,
+      ).toBe(false);
     }
   });
 
   it("bounds optimistic approval versions and rejects extra fields", () => {
     for (const expectedVersion of [1, 2147483647]) {
-      expect(ApproveRevisionRequestSchema.parse({ expectedVersion })).toEqual({ expectedVersion });
+      expect(ApproveRevisionRequestSchema.parse({ expectedVersion })).toEqual({
+        expectedVersion,
+      });
     }
     for (const expectedVersion of [0, -1, 1.5, 2147483648, "3"]) {
-      expect(ApproveRevisionRequestSchema.safeParse({ expectedVersion }).success).toBe(false);
+      expect(
+        ApproveRevisionRequestSchema.safeParse({ expectedVersion }).success,
+      ).toBe(false);
     }
-    expect(ApproveRevisionRequestSchema.safeParse({ expectedVersion: 3, force: true }).success).toBe(false);
+    expect(
+      ApproveRevisionRequestSchema.safeParse({
+        expectedVersion: 3,
+        force: true,
+      }).success,
+    ).toBe(false);
   });
 
   it("only publishes voice preview asset identity for completed preview jobs", () => {
@@ -227,28 +292,44 @@ describe("proposal lifecycle contracts", () => {
       assetId: "asset-1",
     };
     expect(VoicePreviewResponseSchema.safeParse(value).success).toBe(true);
-    expect(VoicePreviewResponseSchema.safeParse({ ...value, assetId: null }).success).toBe(false);
+    expect(
+      VoicePreviewResponseSchema.safeParse({ ...value, assetId: null }).success,
+    ).toBe(false);
     for (const status of ["queued", "running", "failed", "cancelled"]) {
       const active = { ...value, job: { ...value.job, status } };
       expect(VoicePreviewResponseSchema.safeParse(active).success).toBe(false);
-      expect(VoicePreviewResponseSchema.safeParse({ ...active, assetId: null }).success).toBe(true);
+      expect(
+        VoicePreviewResponseSchema.safeParse({ ...active, assetId: null })
+          .success,
+      ).toBe(true);
     }
-    expect(VoicePreviewResponseSchema.safeParse({
-      ...value, job: { ...value.job, kind: "prepare-media" },
-    }).success).toBe(false);
+    expect(
+      VoicePreviewResponseSchema.safeParse({
+        ...value,
+        job: { ...value.job, kind: "prepare-media" },
+      }).success,
+    ).toBe(false);
   });
 });
 
 describe("export metadata contracts", () => {
   it("requires the exact eight artifact fingerprints", () => {
     const value = metadata();
-    expect(Object.keys(value.files).sort()).toEqual([...ExportFileNameSchema.options].sort());
+    expect(Object.keys(value.files).sort()).toEqual(
+      [...ExportFileNameSchema.options].sort(),
+    );
     const { ["captions.vtt"]: omitted, ...incomplete } = value.files;
     expect(omitted.sizeBytes).toBe(1024);
-    expect(ExportArtifactMetadataSchema.safeParse({ ...value, files: incomplete }).success).toBe(false);
-    expect(ExportArtifactMetadataSchema.safeParse({
-      ...value, files: { ...value.files, "extra.json": value.files["manifest.json"] },
-    }).success).toBe(false);
+    expect(
+      ExportArtifactMetadataSchema.safeParse({ ...value, files: incomplete })
+        .success,
+    ).toBe(false);
+    expect(
+      ExportArtifactMetadataSchema.safeParse({
+        ...value,
+        files: { ...value.files, "extra.json": value.files["manifest.json"] },
+      }).success,
+    ).toBe(false);
   });
 
   it("enforces artifact-specific byte limits including exact boundaries", () => {
@@ -256,21 +337,34 @@ describe("export metadata contracts", () => {
     for (const name of ExportFileNameSchema.options) {
       const limit = name === "video.mp4" ? 512 * 1024 * 1024 : 2 * 1024 * 1024;
       const withSize = (sizeBytes: number) => ({
-        ...value, files: { ...value.files, [name]: { sha256: hash, sizeBytes } },
+        ...value,
+        files: { ...value.files, [name]: { sha256: hash, sizeBytes } },
       });
-      expect(ExportArtifactMetadataSchema.safeParse(withSize(limit)).success, name).toBe(true);
-      expect(ExportArtifactMetadataSchema.safeParse(withSize(limit + 1)).success, name).toBe(false);
+      expect(
+        ExportArtifactMetadataSchema.safeParse(withSize(limit)).success,
+        name,
+      ).toBe(true);
+      expect(
+        ExportArtifactMetadataSchema.safeParse(withSize(limit + 1)).success,
+        name,
+      ).toBe(false);
     }
   });
 
   it("rejects malformed fingerprints and nonpositive or fractional file sizes", () => {
     for (const sha256 of ["", "a".repeat(63), "A".repeat(64), "g".repeat(64)]) {
-      expect(FileFingerprintSchema.safeParse({ sizeBytes: 1, sha256 }).success).toBe(false);
+      expect(
+        FileFingerprintSchema.safeParse({ sizeBytes: 1, sha256 }).success,
+      ).toBe(false);
     }
     for (const sizeBytes of [0, -1, 1.5, NaN]) {
-      expect(FileFingerprintSchema.safeParse({ sizeBytes, sha256: hash }).success).toBe(false);
+      expect(
+        FileFingerprintSchema.safeParse({ sizeBytes, sha256: hash }).success,
+      ).toBe(false);
     }
-    expect(FileFingerprintSchema.safeParse({ sizeBytes: 1, sha256: hash }).success).toBe(true);
+    expect(
+      FileFingerprintSchema.safeParse({ sizeBytes: 1, sha256: hash }).success,
+    ).toBe(true);
   });
 
   it("bounds render measurements without equating schema validity with media verification", () => {
@@ -283,23 +377,50 @@ describe("export metadata contracts", () => {
       { manifestSha256: "invalid" },
       { modelRelease: "unknown" },
     ]) {
-      expect(ExportArtifactMetadataSchema.safeParse({ ...value, ...patch }).success).toBe(false);
+      expect(
+        ExportArtifactMetadataSchema.safeParse({ ...value, ...patch }).success,
+      ).toBe(false);
     }
-    for (const patch of [{ frames: 0 }, { fps: 0 }, { audioDurationSec: 0 }, { audioChannels: 1.5 }]) {
-      expect(ExportArtifactMetadataSchema.safeParse({ ...value, video: { ...value.video, ...patch } }).success).toBe(false);
+    for (const patch of [
+      { frames: 0 },
+      { fps: 0 },
+      { audioDurationSec: 0 },
+      { audioChannels: 1.5 },
+    ]) {
+      expect(
+        ExportArtifactMetadataSchema.safeParse({
+          ...value,
+          video: { ...value.video, ...patch },
+        }).success,
+      ).toBe(false);
     }
   });
 
   it("requires render history output to belong to a completed render export", () => {
     const value = history();
-    expect(RenderHistoryEntrySchema.safeParse({ ...value, exportId: null }).success).toBe(false);
-    expect(RenderHistoryEntrySchema.safeParse({ ...value, job: { ...value.job, kind: "prepare-media" } }).success).toBe(false);
+    expect(
+      RenderHistoryEntrySchema.safeParse({ ...value, exportId: null }).success,
+    ).toBe(false);
+    expect(
+      RenderHistoryEntrySchema.safeParse({
+        ...value,
+        job: { ...value.job, kind: "prepare-media" },
+      }).success,
+    ).toBe(false);
     for (const status of ["queued", "running", "failed", "cancelled"]) {
       const active = { ...value, job: { ...value.job, status } };
       expect(RenderHistoryEntrySchema.safeParse(active).success).toBe(false);
-      expect(RenderHistoryEntrySchema.safeParse({ ...active, exportId: null, output: null }).success).toBe(true);
+      expect(
+        RenderHistoryEntrySchema.safeParse({
+          ...active,
+          exportId: null,
+          output: null,
+        }).success,
+      ).toBe(true);
     }
     // Historical completed rows may predate verified metadata.
-    expect(RenderHistoryEntrySchema.safeParse({ ...value, output: null }).success).toBe(true);
+    expect(
+      RenderHistoryEntrySchema.safeParse({ ...value, output: null }).success,
+    ).toBe(true);
   });
 });
