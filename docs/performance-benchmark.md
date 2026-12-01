@@ -431,3 +431,41 @@ general cache performance guarantee.
 
 Retain the existing cache architecture.
 Proceed to controlled rendering concurrency experiments.
+
+### Slices 4b–4e — Verified concurrency experiments
+
+Maintainer verified on 2026-12-01 at 1df88e0. Native Apple M4, 10 logical CPUs, ARM64, 16 GiB unified memory, Node 22.15.1. Same verified 619-frame source export 71b0b91e-ac82-46be-bbd9-4aa018101239, canonical manifest hash bdd674469b0ad31d1c5fc2394e41f8d643eba211a8aaf8ba7e8f32d7d6477df6, H.264 1080p30, AAC stereo 48 kHz. Production Studio and Worker stopped; PostgreSQL healthy; Ollama model unloaded. Sequential unique nonpublished replay directories, no cache deletion or worker-job concurrency changes.
+
+Initial host state after 7.5 days uptime:
+
+- Concurrency one renderer elapsed: 35.792, 35.562, 35.658s; median 35.658s. Verified elapsed: 36.291, 36.095, 36.144s. Observed peak tree RSS 1.412, 1.279, 1.295 GiB. 108 samples, zero failures, zero additional swap-outs.
+- Concurrency two first trial: 20.329s render, 20.828s verified elapsed, 1.435 GiB sampled peak tree RSS; 21 samples, zero failures. Output verified and identical to source. Host swap used 9131.88 MiB before and 9246.00 MiB after. Additional 282.125 MiB host swap-outs exceeded the experimental 256 MiB per-trial safeguard. Stopped the series before escalation; this was not an application failure.
+- Restarted macOS to clear accumulated swap. Docker restarted with healthy PostgreSQL, production application services stopped and Ollama unloaded. Host swap and cumulative swap-ins/outs were zero. Disk availability increased to 56 GiB. Do not attribute host-wide swap activity or reclaimed disk solely to FramePilot.
+
+Post-restart series 1, 2, 2, 1, 1, 2 (10-second intervals):
+
+- Concurrency one render seconds: 35.852, 35.244, 35.214. Median 35.244s, range 35.214–35.852s; 17.56 fps. Median verified elapsed 35.729s. Median observed peak tree RSS 1.571 GiB, maximum 1.573 GiB.
+- Concurrency two render seconds: 19.871, 20.028, 19.451. Median 19.871s, range 19.451–20.028s; 31.15 fps. Median verified elapsed 20.347s. Median observed peak tree RSS 1.774 GiB, maximum 1.800 GiB.
+- 167 resource samples, zero failures, zero additional host swap-ins or swap-outs. Concurrency two reduced median render time by 43.62% (1.774x throughput).
+
+Post-restart series 4, 2, 4, 2, 4 (10-second intervals):
+
+- Concurrency four render seconds: 12.358, 12.159, 12.106. Median 12.159s, range 12.106–12.358s; 50.91 fps. Median verified elapsed 12.634s. Median observed peak tree RSS 2.180 GiB, maximum 2.186 GiB.
+- Interleaved concurrency-two controls: 19.832 and 19.798s, median 19.815s, median verified elapsed 20.2905s, median observed peak tree RSS 1.788 GiB.
+- 79 resource samples, zero failures, zero additional host swap-ins or swap-outs. Concurrency four reduced median render time by 38.64% versus the interleaved two controls (1.630x throughput), and 65.50% versus the earlier post-restart concurrency-one median (2.899x throughput).
+
+All 15 short trials including the interrupted series' completed trial passed full export verification, deterministic manifest/props/caption fingerprints and source fingerprint checks. Each replay MP4 was byte-identical to the source (1139276 bytes, SHA-256 cf914ece7abb27aa4b67bce1d67a20b00fb19ba0eb73ccb752ec0c10235496bf). The independent safeguard stopped after a completed render. It is an experimental stop threshold, not a production limit or guarantee of memory safety. Post-restart series were interleaved but not randomized or thermally controlled; the earlier host memory incident is not proof of causal attribution.
+
+#### Sustained native long-form replay
+
+Source export 53d7ba7e-72a7-4b5f-9cb7-960893befdbf, canonical manifest SHA-256 fa7c1eafc63f4ec34d187dba13ab815cc968b7e552e08c0d8e33fbb577877d99. Replay trial 4e72057e-8e90-4879-a7fa-95adc83e10bb, concurrency four.
+
+- 15458 frames, 26 scenes, 515.266667s video, H.264 1920x1080 at 30 fps, stereo AAC 48 kHz 515.285s.
+- Renderer elapsed 251982ms; sampled elapsed including verification 256138ms; throughput 61.35 fps.
+- Historical concurrency-one renderer elapsed 822771ms; observed 3.265x speedup and 69.37% lower renderer time. Different host state and durable-worker versus replay execution mean this is not a fully controlled sustained scaling comparison.
+- 250 resource samples (247 render, three other), zero failures. Peak sampled tree RSS 2075607040 bytes (1.933 GiB); simultaneous combined RSS 2146680832 bytes (1.999 GiB). Peak sampled tree CPU 819.5% overall, 797.1% during render phase; maximum 16 tree processes.
+- Host swap allocation, swap-ins and swap-outs remained zero. Reported system-wide memory free percentage 54% before and after. Workspace data increased from 170196 to 199528 KiB (28.64 MiB).
+- Verified output: 29763589-byte MP4, 29944814-byte package, decoded peak -5.4 dBFS. MP4 byte-identical to source (SHA-256 793a0a502e67716a8cd474c0b5adde3c9f1fc5d837836b30acef66eb37da1cc1).
+- Full decode passed; both original eight-file export fingerprints independently rechecked; production database row counts unchanged. No new registered replay export.
+
+Recommend native concurrency four as an opt-in on the measured M4/16 GiB setup with adequate memory headroom. Fall back to two or one if resource pressure arises. Keep the universal default at one and retain a single heavy-workload slot. These results cover the tested fixtures, not arbitrary videos or simultaneous workloads; one sustained higher-concurrency replay is not a universal capacity guarantee. Updated container verification remains pending. No runtime, schema or dependency changes in Slices 4b–4e.
