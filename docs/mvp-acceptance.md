@@ -146,3 +146,45 @@ Maintainer reports downloads working. This is positive native download evidence 
 ### Manual audiovisual acceptance — 2026-12-01
 
 The maintainer explicitly reports six passing manual checks on downloaded landscape and portrait videos: complete playback with narration in each orientation, subtitles matching spoken words, appropriate subtitle timing, uninterrupted narration across scene transitions, and no visible clipping or missing visual elements. This establishes human playback and synchronization acceptance for the reviewed videos and confirms native MP4 download completion in both orientations. The precise landscape revision reviewed and the downloaded SRT/VTT identities are not specified; do not infer that every revision or sidecar was individually checked. Independent file fingerprint and FFprobe evidence, terminal API export identities for landscape revision 3 and portrait revision 1, and durable real failed-stage recovery evidence remain open.
+
+
+### Terminal export and historical recovery evidence — 2026-12-01
+
+The maintainer's deployed API diagnostic confirms the two fresh baseline renders are completed at 100%, attempt 1/3, with verified artifact metadata. Landscape revision 3 is still prepared with no render or export; revision 2 has no media. No output is claimed for either of those revisions yet.
+
+| Field | Landscape revision 1 | Portrait revision 1 |
+| --- | --- | --- |
+| Revision ID | 53804435-b46a-4dd2-a3c5-d2bf6d32c254 | 9e380df9-2e8b-46ca-b7be-b02e04ac37e9 |
+| Manifest ID | ec6ad500-ecf9-421b-820e-aaaf3fc2ea56 | 47edf859-35d6-4f27-92a3-eeab31ee8080 |
+| Render job ID | 3456414e-f6ae-4f41-94bb-635ca6bf4cd1 | f40544c0-56db-4fe6-ada0-82fb71748181 |
+| Export ID | b0dd3aa6-d39f-4459-89cc-19cec6588713 | 73a3d33e-e21c-4863-b84a-55ad9c3107c3 |
+| Finished UTC | 2026-12-01T11:45:07.081Z | 2026-12-01T12:11:57.934Z |
+| Video | H.264, 1920 × 1080, 30fps, 906 frames | H.264, 1080 × 1920, 30fps, 328 frames |
+| Video duration | 30.2s | 10.933333s |
+| Audio | AAC, 48kHz, 2 channels, 30.208s | AAC, 48kHz, 2 channels, 10.944s |
+| Container duration | 30.208s | 10.944s |
+
+Expected fingerprints from verified export metadata (not yet independently measured on downloaded bytes):
+
+| Export | File | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| Landscape 1 | video.mp4 | 1750759 | 3ad25af232f46676c53301e148e0a3e3534695b1502054d7a86c33cd46cc987d |
+| Landscape 1 | captions.srt | 935 | 1426dc2fb1db27b88688c6da80d1b4fecd21c65b53572a41ba5d0a94531db262 |
+| Landscape 1 | captions.vtt | 913 | 27e19102d6c3f11402f7a9fca78e458bfcaa75cdc059d89958a19cbdcdc68fde |
+| Portrait 1 | video.mp4 | 681430 | 6a823cae880967be6393ec243692fdd301a2115d7ede900bec0027cb03ee0e36 |
+| Portrait 1 | captions.srt | 311 | 61843621e8334436eb50d8dafe6f1e832994b4d385ef6a1319bcb8b619e3f7c0 |
+| Portrait 1 | captions.vtt | 311 | de038d9dfba1eb5b076982193943a6861b1909ecb5536ce0f5e91347dc2045e0 |
+
+Read-only SQL in the deployed framepilot database joined failed jobs to later completed jobs of the same revision and kind. Seven pairs, five distinct completed jobs, four stage kinds:
+
+| Revision ID | Stage | Failed job ID | Later completed job ID |
+| --- | --- | --- | --- |
+| d8178eff-228f-43b7-a591-24a598d7fb73 | regenerate-scene | 0f1d69d0-caad-4ae4-90d4-b5fb82972159 | cf89370a-121d-45f3-b60f-31e467e78096 |
+| 9cb859c6-5f1f-428b-8293-7889466e0693 | regenerate-scene | 29497b75-0e66-41f0-af84-38cf4ff73883 | 5c9e30db-ec95-46f1-a667-87f2c2102c69 |
+| 9cb859c6-5f1f-428b-8293-7889466e0693 | regenerate-scene | bb336fb9-cebb-4cb8-b161-dbe592a44426 | 5c9e30db-ec95-46f1-a667-87f2c2102c69 |
+| ee930840-3cac-455d-be2e-7b410a5a9f2e | prepare-media | 5cd39813-70cc-41b4-bd4d-295aebaf220e | 21b508bf-9b25-4f90-8f81-671e9d89c1e3 |
+| ee930840-3cac-455d-be2e-7b410a5a9f2e | prepare-media | 9a83558f-2282-4460-8277-91881cf3c037 | 21b508bf-9b25-4f90-8f81-671e9d89c1e3 |
+| e3f0e4aa-b084-46e7-82fc-44b53571d52d | generate-storyboard | 24e9aff4-f817-47c3-9a46-fb7286f65b03 | 0a38c717-0174-4c2e-a415-8101c72cc6ed |
+| ec7e5b62-963c-4d73-b871-03fe6ec10901 | voice-preview | 2babf6fd-1f1b-4c32-90fd-b3b5b847cb22 | aa9df4a0-ffb2-4cbe-94fa-e09d8ac736d0 |
+
+These are historical real failures and subsequent stage completions, not failures injected during FP-030. The SQL does not establish identical request inputs, error reasons, or whether each later completion was a direct retry; the previously exercised real media/scene recovery and deterministic browser retry coverage supplement this evidence. Use these existing recovery records for the MVP gate instead of deliberately disrupting working production services. Remaining acceptance: render landscape revision 3, check its immutable export identity, and independently retrieve and verify all three exports' MP4/SRT/VTT bytes and video/audio stream properties. Baseline human audiovisual acceptance already passed. Do not claim file-level verification until actual results are returned.
