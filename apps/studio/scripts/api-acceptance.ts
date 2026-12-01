@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { startBenchmark } from "./benchmark-metrics.ts";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
   createPool,
@@ -38,6 +39,8 @@ type ManagedChild = {
 };
 const children = new Set<ManagedChild>();
 let stage = "preflight";
+let benchmark: Awaited<ReturnType<typeof startBenchmark>> | undefined;
+let acceptanceVerified = false;
 function log(event: string, fields: Record<string, unknown> = {}) {
   console.log(JSON.stringify({ event, ...fields }));
 }
@@ -158,6 +161,10 @@ async function main() {
   const testUrl = testDatabaseUrl(config.databaseUrl, {
     allowCompose: process.env.FRAMEPILOT_ALLOW_COMPOSE_TEST_DB === "1",
   });
+  if (process.env.FRAMEPILOT_BENCHMARK === "1") {
+    if (resume) throw new Error("Benchmark requires a fresh acceptance project.");
+    benchmark = await startBenchmark(config.dataDir, () => stage);
+  }
   const pool = createPool(testUrl);
   let studio: ManagedChild | undefined, worker: ManagedChild | undefined;
   try {
@@ -298,6 +305,7 @@ async function main() {
           );
           assert.equal(events.events[0]?.event, "queued");
           assert.equal(events.events.at(-1)?.event, "completed");
+          benchmark?.recordJob(job.kind, events.events);
           return job;
         }
         if (job.status === "cancelled" || job.status === "failed")
@@ -656,6 +664,22 @@ async function main() {
       await request(videoPath, 200),
       artifacts.files["video.mp4"],
     );
+    if (benchmark)
+      log("benchmark.artifacts", {
+        audioAssetBytes: frozen.manifest.assets.reduce(
+          (sum, asset) => sum + asset.sizeBytes,
+          0,
+        ),
+        exportBytes: Object.values(artifacts.files).reduce(
+          (sum, file) => sum + file.sizeBytes,
+          0,
+        ),
+        scenes: frozen.manifest.scenes.length,
+        durationSec: artifacts.video.durationSec,
+        frames: artifacts.video.frames,
+        renderElapsedMs: artifacts.renderElapsedMs,
+      });
+    acceptanceVerified = true;
     log("api.acceptance", {
       status: "verified",
       database: "framepilot_test",
@@ -741,6 +765,11 @@ main()
       await stop(child).catch(() => {
         process.exitCode = 1;
       });
+    if (benchmark)
+      log(
+        "benchmark.summary",
+        await benchmark.finish(acceptanceVerified && !process.exitCode),
+      );
     process.removeListener("SIGINT", interrupt);
     process.removeListener("SIGTERM", interrupt);
   });

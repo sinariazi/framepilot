@@ -1,0 +1,56 @@
+# FP-033 — Performance and hardware benchmarking
+
+## Scope and measurement protocol
+
+Started 2026-12-01 after FP-032 local security acceptance. The target is a trusted local creator workstation. Do not treat successful short exports as proof of long-form performance. Keep the existing single heavy-workload slot and default render concurrency until measurements justify a change.
+
+Slice 1 adds opt-in telemetry to the real HTTP acceptance harness. It uses a fresh dedicated project in framepilot_test, verifies the database sentinel before mutations, runs the actual generation/media/render workflow, and preserves the existing acceptance checks. No new dependency, schema migration or production runtime setting. A resumed prepared revision is rejected in benchmark mode because generation and media would not be measured in the same run.
+
+### Metrics and limits
+
+- Job timings come from persisted queue events: submission to first claim, first claim to completion (includes retries and backoff), submission to completion and attempt count.
+- Overall elapsed time uses the monotonic process clock from telemetry startup through acceptance cleanup. The renderer's own elapsed measurement is recorded separately.
+- A bounded, sequential ps snapshot approximately every second samples the acceptance process and descendants, including detached descendants still linked by parent PID. Recognizable local Ollama processes and their descendants are counted separately without double counting. No process names, command lines or arguments are emitted by the sampler.
+- Sampled sums of RSS are not physical memory usage: shared pages may be counted multiple times, short-lived or reparented children can be missed, and GPU/unified memory and external services are not fully represented. A container cannot see the host Ollama process; zero identified processes is not proof of zero usage. CPU percentages are ps-reported values (platform-dependent, may exceed 100), not integrated CPU time or total host utilization. Reported free memory is an OS observation, not available memory or a cgroup limit.
+- Peaks are observed samples, not exact maxima. Combined RSS uses simultaneous samples, not the sum of separate peaks. Sampling phase is assigned at snapshot start. Sampling errors are counted and yield a partial report; a successful application acceptance is distinct from a measured benchmark.
+- Record total verified asset and export bytes, free disk before/after, measured duration and frame count. Free disk change includes other activity and is not project disk usage. Record workspace data size separately with du -sk data. Cache hit/miss counts remain available in the existing worker media.cache events.
+- Short workflow uses examples/creative-brief.json and examples/theme.json, currently a 30-second target and qwen3:4b. Generated content and measured duration vary. This is a real workflow baseline, not a deterministic cross-platform render comparison.
+
+## Native short baseline
+
+Run from the repository root with native Ollama and PostgreSQL running, installed verified models, an existing framepilot_test database, and a built Studio. Verify no queued or running production jobs before stopping only Studio and worker; no native worker or Studio dev server should be running. Do not stop or remove the database volume. Keep the Mac awake, on power if possible, with lid open. Use a private, ignored log directory. Do not commit raw logs or generated artifacts.
+
+```bash
+(
+  set -e
+  set -o pipefail
+  umask 077
+  mkdir -p tmp/benchmarks
+  log_dir=$(mktemp -d tmp/benchmarks/short-native-XXXXXXXX)
+
+  pnpm build
+  du -sk data
+  caffeinate -i env FRAMEPILOT_BENCHMARK=1 \
+    OLLAMA_BASE_URL=http://127.0.0.1:11434 \
+    OLLAMA_MODEL=qwen3:4b \
+    FRAMEPILOT_ALLOW_HOST_OLLAMA=0 \
+    FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0 \
+    pnpm --filter @framepilot/studio api:acceptance \
+    2>&1 | tee "$log_dir/acceptance.log"
+  du -sk data
+  printf 'Private benchmark log: %s\n' "$log_dir"
+)
+```
+
+On Linux omit caffeinate and ensure the machine stays awake. Do not use the test database concurrently with other test workers. Do not enable Ollama cloud for local-only tests; FramePilot endpoint selection alone does not enforce Ollama server egress policy.
+
+A successful run must contain api.acceptance status verified, benchmark.artifacts and benchmark.summary status measured. Partial reports retain diagnostic value but must not be reported as complete measurements. Capture hardware, runtime/model versions, cache events, output size and actual video duration along with the report. Compare production counts against the verified idle baseline; row counts are not full data equivalence.
+
+## Planned subsequent slices
+
+1. Verify sampler unit tests and the first real native short baseline. Record measured evidence and any sampling limitations.
+2. Add deterministic reviewed short/long fixture strategy with explicit cache and snapshot identity, then measure comparable native and container workloads. Collect Docker resource limits/host observations separately.
+3. Exercise an 8–12 minute prepared project with actual measured narration duration, full export validation and bounded failure handling. Record long-generation limitations rather than silently relaxing existing contracts.
+4. Evaluate concurrency/cache tuning using repeated comparable trials. Document realistic supported hardware limits, failure behavior and operational recommendations.
+
+FP-033 remains in progress until actual measurements and long-form acceptance or a documented blocker/remediation are recorded.
