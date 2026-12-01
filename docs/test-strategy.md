@@ -10,7 +10,7 @@ The root e2e directory and playwright.config.ts were outside recursive package t
 - `pnpm lint:e2e`: ESLint recommended TypeScript rules on e2e and Playwright config, no warnings permitted.
 - `pnpm typecheck` and `pnpm lint`: include these checks after recursive package commands.
 
-Frozen-lockfile install and local static verification are pending. Fix actual findings rather than weakening strict compiler options, ignoring errors or skipping fixtures.
+Maintainer verified frozen-lockfile installation (pnpm 11.29.0, 730 supply-chain policy entries, existing resolved dependency versions), formatting and root browser ESLint at 33bc23e. The initial browser typecheck reported 34 TS5097 errors in nine imported schema files; no other diagnostics were reported. Enable allowImportingTsExtensions alongside noEmit, consistent with the existing schema and Studio configurations. Strict type checks remain enabled. Corrected typecheck and integrated regression pending.
 
 ## Verification boundaries
 
