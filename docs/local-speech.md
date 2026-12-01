@@ -17,7 +17,7 @@ models/kokoro/.venv/bin/python -c 'import kokoro_onnx; print("Kokoro import OK")
 shasum -a 256 models/kokoro/kokoro-v1.0.onnx models/kokoro/voices-v1.0.bin
 ```
 
-Downloads are explicit upstream release assets; the printed hashes identify the local copies, not independently authenticated checksums. Python direct dependency is pinned; transitive dependencies are not yet lockfile-pinned. Model files and virtual environment stay in ignored models/. Do not commit them. Synthesis does not download model files or send narration to a service. Initial installation requires internet. If a dependency tries to download other resources, resolve that setup requirement before claiming offline operation.
+Downloads are explicit upstream release assets. On 2026-12-01 the installed Kokoro model and voices SHA-256 values matched the named assets in the [upstream model-files-v1.1 release metadata](https://github.com/thewh1teagle/kokoro-onnx/releases/expanded_assets/model-files-v1.1). From the repository root, run `shasum -a 256 -c docs/model-checksums.sha256` once all three media models are installed; stop on any mismatch. This compares publisher-hosted metadata, not an independent signature or proof that the publisher is uncompromised. Python direct dependency is pinned; transitive dependencies are not yet lockfile-pinned. Model files and virtual environment stay in ignored models/. Do not commit them. Synthesis does not download model files or send narration to a service. Initial installation requires internet. If a dependency tries to download other resources, resolve that setup requirement before claiming offline operation.
 
 ## Per-scene narration
 

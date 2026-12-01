@@ -8,11 +8,11 @@ From repository root on macOS:
 brew install whisper.cpp
 command -v whisper-cli
 mkdir -p models/whisper
-curl --fail --location --output models/whisper/ggml-base.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+curl --fail --location --output models/whisper/ggml-base.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/0b364b566045a405be7225ee1e415a073e04da77/ggml-base.en.bin
 shasum -a 256 models/whisper/ggml-base.en.bin
 ```
 
-Model files stay in ignored models/. The printed hash records the local file, not an independently authenticated checksum. Homebrew version is not pinned yet. The default executable is whisper-cli; an operator may override WHISPER_PATH in the shell. Default upstream acceleration is allowed (Metal on supported systems). Keep Ollama unloaded. The adapter uses FFmpeg to convert verified non-silent PCM audio to 16 kHz mono PCM, verifies duration and invokes Whisper using argument arrays, four threads, maximum segment length 64 and split-on-word. No text/paths from AI become CLI arguments. Processes have a 120 s timeout and support AbortSignal; temp files are cleaned on normal completion/handled failures. Audio size remains bounded by the asset store.
+Model files stay in ignored models/. On 2026-12-01 the installed file SHA-256 matched the [upstream revision metadata](https://huggingface.co/ggerganov/whisper.cpp/blob/0b364b566045a405be7225ee1e415a073e04da77/ggml-base.en.bin). From the repository root run `shasum -a 256 -c docs/model-checksums.sha256` once all three models are installed; this checks publisher-hosted metadata, not an independent signature. Homebrew version is not pinned yet. The default executable is whisper-cli; an operator may override WHISPER_PATH in the shell. Default upstream acceleration is allowed (Metal on supported systems). Keep Ollama unloaded. The adapter uses FFmpeg to convert verified non-silent PCM audio to 16 kHz mono PCM, verifies duration and invokes Whisper using argument arrays, four threads, maximum segment length 64 and split-on-word. No text/paths from AI become CLI arguments. Processes have a 120 s timeout and support AbortSignal; temp files are cleaned on normal completion/handled failures. Audio size remains bounded by the asset store.
 
 ## Generate and export
 
