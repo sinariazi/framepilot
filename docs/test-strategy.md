@@ -56,4 +56,78 @@ The prior layout/semantic still scripts required manual review only. Add a separ
 
 Run `pnpm --filter @framepilot/video verify:visual-metrics` for five Node comparator self-tests (separate from Vitest). Run `pnpm --filter @framepilot/video visual:capture` to render candidate PNGs and validate dimensions, nonblank scene/caption bands, fade start and adjacent cue change. Inspect all 18 PNGs in the printed data/fp031-visual run directory for readable text, clipping, overlaps, transitions and chart disclosures. Only after review, run `pnpm --filter @framepilot/video visual:record <run-directory>`. This explicitly copies the reviewed reference images and fingerprints to examples/visual-regression/<platform>-<arch>, refusing overwrite. Commit approved reference PNGs and reference.json, not generated data or WAV files. Then run `pnpm --filter @framepilot/video visual:verify` to render fresh images and compare against those approved references. Missing, changed or incompatible reference metadata fails closed; a fresh capture never updates the baseline.
 
-Compare decoded RGB images at native resolution: mean absolute channel error <=2, fraction of pixels with a channel error >32 <=2%, and maximum 8x8-grid tile mean <=12 and changed fraction <=15%. The tile limit guards small local regressions. Initial thresholds are engineering defaults pending actual repeat-run evidence, not a calibrated cross-platform guarantee. References are platform/architecture scoped, with recorded Node, OS, Remotion, browser configuration and FFmpeg metadata; exact managed Chromium/font versions are not independently pinned here. Keep environment consistent and review differences instead of widening thresholds automatically. This harness is separate from deterministic browser/API fixtures and is not yet a CI release gate. Candidate rendering, review, reference approval and repeat comparison are pending. See FP-031.4 for final clean-checkout verification.
+Compare decoded RGB images at native resolution: mean absolute channel error <=2, fraction of pixels with a channel error >32 <=2%, and maximum 8x8-grid tile mean <=12 and changed fraction <=15%. The tile limit guards small local regressions. Initial thresholds are engineering defaults pending actual repeat-run evidence, not a calibrated cross-platform guarantee. References are platform/architecture scoped, with recorded Node, OS, Remotion, browser configuration and FFmpeg metadata; exact managed Chromium/font versions are not independently pinned here. Keep environment consistent and review differences instead of widening thresholds automatically. This harness is separate from deterministic browser/API fixtures and is not yet a CI release gate. Maintainer reviewed all 18 candidate PNGs and passed six manual visual checks. Recorded run-xFzJRi and independently rendered run-vQ99t7; all 18 comparisons passed with zero mean, changed fraction, maximum tile mean and tile changed fraction. Both fade-start frames had zero scene foreground and visible captions; adjacent cue changes passed. Formatting, integrated lint/typecheck, 462/462 Vitest (52 files, 3.96s) and all five Node comparator self-tests passed. Approved reference PNGs and metadata synchronized at 0fb87e9. Reference environment: darwin-arm64, Darwin 27.2.0, Node v22.15.1, Remotion 4.0.547, managed browser, FFmpeg 9.1. Slice 3 verified on that environment; not a cross-platform guarantee.
+
+## Slice 4 — Clean-checkout acceptance
+
+Use the same macOS ARM64 host and managed Remotion browser as the approved reference. Run from a synchronized, clean main checkout. Keep production Compose services and volumes as they are; do not copy models, data, node_modules, .next, or .env into the new checkout. A local clone with no hardlinks is sufficient to prove tracked-source and frozen-install reproducibility; it intentionally reuses the host pnpm store and browser caches, so it is not a fresh-machine or offline-install claim. Playwright must have loopback port 3101 available.
+
+```sh
+(
+  set -eu
+  SOURCE="$(pwd -P)"
+  test -z "$(git status --porcelain)"
+  ACCEPTANCE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/framepilot-fp031.XXXXXX")"
+  echo "Acceptance directory: $ACCEPTANCE_DIR"
+  git clone --no-hardlinks --branch main "$SOURCE" "$ACCEPTANCE_DIR/checkout"
+  cd "$ACCEPTANCE_DIR/checkout"
+  test "$(git rev-parse HEAD)" = "$(git -C "$SOURCE" rev-parse HEAD)"
+  test -z "$(git status --porcelain)"
+  test ! -e node_modules
+  test ! -e .env
+  test ! -e data
+  test ! -e apps/studio/.next
+  git log -1 --oneline
+  node --version
+  pnpm --version
+
+  export DATABASE_URL=""
+  export OLLAMA_BASE_URL="http://127.0.0.1:1"
+  export FRAMEPILOT_DATA_DIR="$PWD/data"
+  export NEXT_TELEMETRY_DISABLED=1
+  unset REMOTION_BROWSER_EXECUTABLE FFMPEG_PATH FFPROBE_PATH
+
+  pnpm install --frozen-lockfile
+  pnpm format:check
+  pnpm lint
+  pnpm typecheck
+  pnpm test
+  pnpm --filter @framepilot/video verify:visual-metrics
+  pnpm test:e2e:install
+  pnpm test:e2e
+  pnpm build
+  pnpm --filter @framepilot/video visual:verify
+
+  echo "CLEAN CHECKOUT: STATIC, UNIT, BROWSER, BUILD AND VISUAL CHECKS PASSED"
+  git status --short
+
+  # Read only the existing local DB URL without copying or printing secrets.
+  # Both scripts transform /framepilot into /framepilot_test and assert the
+  # actual connected database before migration or writes.
+  export DATABASE_URL="$(node -e '
+    const {readFileSync} = require("node:fs");
+    const {parseEnv} = require("node:util");
+    const raw = parseEnv(readFileSync(process.argv[1], "utf8")).DATABASE_URL;
+    if (!raw) throw Error("Missing local DATABASE_URL");
+    const url = new URL(raw);
+    if (!["postgres:", "postgresql:"].includes(url.protocol) ||
+        !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
+        url.pathname !== "/framepilot" || url.search || url.hash ||
+        !url.username || !url.password)
+      throw Error("Expected local framepilot database configuration");
+    process.stdout.write(raw);
+  ' "$SOURCE/.env")"
+  test -n "$DATABASE_URL"
+  pnpm --filter @framepilot/worker verify:queue
+  pnpm --filter @framepilot/studio api:verify
+  unset DATABASE_URL
+
+  echo "FP-031 CLEAN CHECKOUT ACCEPTANCE PASSED"
+  git status --short
+  echo "Retained acceptance checkout: $PWD"
+)
+```
+
+Do not run with shell tracing enabled. If a step fails, retain the printed checkout and report the first failing step; do not update approved references to bypass a comparison failure. The subshell leaves the primary working directory and its environment unchanged. Next can modify its tracked next-env.d.ts during dev/build; inspect the resulting diff in the acceptance clone and do not commit generated changes. The database smoke commands run sequentially against the existing dedicated framepilot_test database, which may retain synthetic rows; this is not a fresh-database migration test. They do not run real inference or production handlers. Actual topic-to-video provider verification remains the M4 evidence in docs/mvp-acceptance.md; fresh-machine setup, CI automation and release qualification are FP-035. Keep temporary clone for diagnostics until acceptance is recorded.
+
+Expected: 462 Vitest cases across 52 files, five Node comparator self-tests, 24 Playwright cases, production build, 18 visual comparisons, all 16 queue checkpoints and all API flags. Actual clean-checkout execution pending.
