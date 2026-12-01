@@ -61,9 +61,10 @@ async function main() {
     );
     const { brief, theme, storyboard } = longFormFixture();
     assert.equal(source.revision.brief.themeId, theme.id);
-    const warmSource = warmHash && source.manifestId
-      ? await service.lifecycle.getFrozen(source.manifestId)
-      : undefined;
+    const warmSource =
+      warmHash && source.manifestId
+        ? await service.lifecycle.getFrozen(source.manifestId)
+        : undefined;
     if (warmHash) {
       assert.ok(warmSource, "Warm-cache source manifest missing.");
       assert.equal(source.provenance.promptVersion, "fp033-long-fixture-v1");
@@ -71,7 +72,10 @@ async function main() {
       assert.deepEqual(source.revision.brief, brief);
       assert.deepEqual(source.revision.storyboard, storyboard);
       assert.deepEqual(source.theme, theme);
-      assert.deepEqual(source.narrationSettings, { voiceId: "af_sarah", speed: 1 });
+      assert.deepEqual(source.narrationSettings, {
+        voiceId: "af_sarah",
+        speed: 1,
+      });
       assert.equal(warmSource.sha256, warmHash);
       assert.equal(manifestHash(warmSource.manifest), warmHash);
       assert.equal(warmSource.manifest.revisionId, sourceId);
@@ -187,10 +191,16 @@ async function main() {
       assert.notEqual(manifest.id, warmSource.manifest.id);
       assert.notEqual(manifest.revisionId, warmSource.manifest.revisionId);
       assert.deepEqual(
-        { ...manifest, id: warmSource.manifest.id, revisionId: warmSource.manifest.revisionId },
+        {
+          ...manifest,
+          id: warmSource.manifest.id,
+          revisionId: warmSource.manifest.revisionId,
+        },
         warmSource.manifest,
       );
-      const original = await service.lifecycle.getFrozen(warmSource.manifest.id);
+      const original = await service.lifecycle.getFrozen(
+        warmSource.manifest.id,
+      );
       assert.equal(original?.sha256, warmHash);
       assert.deepEqual(original?.manifest, warmSource.manifest);
       log("benchmark.long.warm-cache", {

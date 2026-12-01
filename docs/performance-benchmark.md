@@ -380,3 +380,54 @@ The existing preparation runner now accepts the optional explicit arguments --wa
 ## Slice 4b — Controlled concurrency protocol
 
 Reuse the existing render-benchmark runner and 619-frame source export 71b0b91e-ac82-46be-bbd9-4aa018101239. It creates private nonpublished trial directories and verifies all output files and original source fingerprints. Set FRAMEPILOT_RENDER_CONCURRENCY per trial (1, 2, 4), keep other settings fixed and run sequentially, with production application services stopped and Ollama unloaded. This changes browser rendering concurrency, not worker-job concurrency. Collect three complete measured trials per tested level, interleaved when practical to reduce order effects; stop escalation if errors, significant host memory pressure or sustained swap activity arise. Compare medians and ranges of renderer elapsed time, verified elapsed time and observed RSS, along with host vm_stat/swap and memory pressure observations. Check decoded outputs and deterministic sidecar fingerprints; record MP4 checksum differences rather than assuming byte identity. No performance recommendation from one fast trial. Confirm a candidate on the long source export only if short trials justify the cost. Retain concurrency 1 unless a verified improvement without unacceptable resource pressure supports changing it. Container runtime rebuild and verification remain separate.
+
+### Slice 4a — Verified warm-cache benchmark
+
+Maintainer verified at 99b7952 on 2026-12-01.
+
+- Full regression: 530/530 Vitest across 56 files (4.15s).
+- Formatting, lint, typecheck, builds and diff checks passed.
+- Identical 26-scene long-form fixture and narration settings.
+- Speech cache hits: 26/26.
+- Caption cache hits: 26/26.
+- All 26 original audio assets reused.
+- Media job completed on attempt one.
+- Queue wait: 7ms.
+- Media submission to completion: 985ms.
+- Sampled elapsed: 1035ms.
+- Cold reference: 141256ms.
+- Media preparation speedup: approximately 143.4x.
+- Processing time reduction: approximately 99.30%.
+- Peak sampled process-tree RSS: 157433856 bytes.
+- Peak simultaneous combined RSS: 178864128 bytes.
+- Two resource samples, zero sampling failures.
+- Workspace data remained unchanged at 153596 KiB.
+- Host swap usage unchanged at 9773.19 MiB.
+- No additional host swap-outs.
+- Identical narration duration, 15458 timeline frames,
+  195 caption cues and 24431024 bytes of audio assets.
+- Manifest content identical except revision and manifest IDs.
+- Original frozen manifest preserved.
+- Original eight export fingerprints verified.
+- Production database row counts unchanged.
+- No render job submitted.
+
+Warm-cache revision ID:
+9b20cea7-35bc-4cab-ad75-797f42c72a7e
+
+Media job ID:
+688e94d4-3750-48af-9c10-5ee6e127d5cc
+
+Frozen manifest ID:
+c549bac2-f7ac-4fb1-8b68-0ba7fb57d9a2
+
+Canonical manifest SHA-256:
+5403aebc91b4bd6f54b68bb7d65bf2f1bb17d42e86559d9a734b7dbf5a9f6aed
+
+Full warm-cache reuse verified. Only two resource samples
+were collected, so the sampled RSS peak is not an exact
+maximum. This is a single full-hit comparison, not a
+general cache performance guarantee.
+
+Retain the existing cache architecture.
+Proceed to controlled rendering concurrency experiments.
