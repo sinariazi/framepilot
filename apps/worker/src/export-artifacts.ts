@@ -132,8 +132,14 @@ async function inspectArtifact(
 ) {
   signal?.throwIfAborted();
   const before = await lstat(file);
-  if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 ||
-      !Number.isSafeInteger(before.size) || before.size <= 0 || before.size > limit)
+  if (
+    !before.isFile() ||
+    before.isSymbolicLink() ||
+    before.nlink !== 1 ||
+    !Number.isSafeInteger(before.size) ||
+    before.size <= 0 ||
+    before.size > limit
+  )
     throw new Error("Invalid export artifact.");
   const handle = await open(
     file,
@@ -150,7 +156,10 @@ async function inspectArtifact(
     while (offset < before.size) {
       signal?.throwIfAborted();
       const { bytesRead } = await handle.read(
-        chunk, 0, Math.min(chunk.length, before.size - offset), offset,
+        chunk,
+        0,
+        Math.min(chunk.length, before.size - offset),
+        offset,
       );
       if (!bytesRead) throw new Error("Export changed while hashing.");
       const bytes = chunk.subarray(0, bytesRead);
@@ -159,22 +168,33 @@ async function inspectArtifact(
       offset += bytesRead;
     }
     signal?.throwIfAborted();
-    if (!sameFile(before, await handle.stat()) ||
-        !sameFile(before, await lstat(file)))
+    if (
+      !sameFile(before, await handle.stat()) ||
+      !sameFile(before, await lstat(file))
+    )
       throw new Error("Export changed while hashing.");
-    return { fingerprint: { sizeBytes: offset, sha256: hash.digest("hex") }, content };
+    return {
+      fingerprint: { sizeBytes: offset, sha256: hash.digest("hex") },
+      content,
+    };
   } finally {
     await handle.close();
   }
 }
 
-async function inspectExport(path: string, signal?: AbortSignal, captureMetadata = false) {
+async function inspectExport(
+  path: string,
+  signal?: AbortSignal,
+  captureMetadata = false,
+) {
   // The configured data root is trusted, but its exports child is not.
   await directory(dirname(path));
   await directory(path);
   const names = (await readdir(path)).sort();
-  if (names.length !== EXPORT_FILES.length ||
-      names.some((name, index) => name !== EXPORT_FILES[index]))
+  if (
+    names.length !== EXPORT_FILES.length ||
+    names.some((name, index) => name !== EXPORT_FILES[index])
+  )
     throw new Error("Unexpected export files.");
   const files: ExportArtifactMetadata["files"] = {};
   const metadata = new Map<string, Buffer>();
@@ -183,7 +203,8 @@ async function inspectExport(path: string, signal?: AbortSignal, captureMetadata
       resolve(path, name),
       name === "video.mp4" ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES,
       signal,
-      captureMetadata && (name === "manifest.json" || name === "verification.json"),
+      captureMetadata &&
+        (name === "manifest.json" || name === "verification.json"),
     );
     files[name] = result.fingerprint;
     if (result.content) metadata.set(name, result.content);
@@ -211,7 +232,9 @@ export async function verifyExport(
   signal: AbortSignal,
 ): Promise<ExportArtifactMetadata> {
   const { files, metadata } = await inspectExport(path, signal, true);
-  const stored = VideoManifestSchema.parse(capturedJson(metadata, "manifest.json"));
+  const stored = VideoManifestSchema.parse(
+    capturedJson(metadata, "manifest.json"),
+  );
   if (
     manifestHash(stored) !== expectedHash ||
     manifestHash(manifest) !== expectedHash
@@ -258,9 +281,16 @@ export async function verifyExport(
     { cwd: path, signal, timeoutMs: 120000 },
   );
   const reportMetadata = capturedJson(metadata, "verification.json");
-  if (!reportMetadata || typeof reportMetadata !== "object" || Array.isArray(reportMetadata))
+  if (
+    !reportMetadata ||
+    typeof reportMetadata !== "object" ||
+    Array.isArray(reportMetadata)
+  )
     throw new Error("Invalid render verification metadata.");
-  const info = reportMetadata as { renderElapsedMs?: unknown; decodedPeakDbfs?: unknown };
+  const info = reportMetadata as {
+    renderElapsedMs?: unknown;
+    decodedPeakDbfs?: unknown;
+  };
   const elapsed = info.renderElapsedMs,
     peak = info.decodedPeakDbfs;
   if (
