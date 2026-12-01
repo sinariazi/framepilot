@@ -230,3 +230,66 @@ The short deadline regression passed and was recorded at f713d9e. The fixed, loc
 The test-only native preparation runner uses the existing 120-second-limited workflow's fork operation on a dedicated, completed HTTP acceptance revision in framepilot_test. It edits the new draft through the existing lifecycle with the fixed 600-second brief and storyboard, records explicit fixture provenance (no model), approves via WorkflowService, submits a real prepare-media job with one attempt, and runs the normal project-scoped durable worker. It refuses a non-idle test database and uses the existing native test database guard (no Compose opt-in). The production create/AI brief cap remains unchanged. This intentionally tests the longer downstream pipeline, not user-facing long-generation support. Do not run competing test workers.
 
 The media-only sampler records actual completed queue timing and phase resource samples. The runner validates the frozen manifest, scene identity and stored assets and reports measured narration, timeline frames, cue count, bytes and derived deadlines. It does not submit a render. If measured duration is outside 480–720 seconds it reports duration-out-of-range, retains the approved prepared revision, and exits nonzero. No padding or silent truncation to meet the benchmark target. Inspect the result before rendering; a subsequent test-only render runner will use the actual frozen identity. The 30-minute media-runner abort budget and single attempt bound this experiment. Keep host awake, production services stopped, and test DB idle. Source acceptance revision f838e79c-4c45-4618-9286-ac7902009527 (verified export b3a01723-6c59-4a34-9eda-a7bc231cef66). Native verification pending; container images remain on previous verified runtime.
+
+### Slices 3b–3d — Verified long-form media preparation
+
+Maintainer verified at b91617e on 2026-12-01.
+
+- Focused tests: 14/14 across two files (236ms).
+- Full regression: 530/530 Vitest across 56 files (4.17s).
+- Formatting, lint, typecheck, builds and diff checks passed.
+- Fixed educational fixture: 1343 words, 26 scenes,
+  600-second planned duration, 1080p at 30 fps.
+- Kokoro af_sarah, speed 1, real Whisper alignment.
+- All 26 speech and caption cache accesses were misses.
+- Media job completed on attempt one.
+- Queue wait: 11ms.
+- Media submission to completion: 141.256s.
+- Sampled elapsed: 141.312s.
+- Actual narration: 508963ms.
+- Frozen timeline: 15458 frames, 515.266667s.
+- Duration within the required 480–720 second range.
+- 26 verified audio assets, 24431024 bytes.
+- 195 caption cues.
+- 138 resource samples, zero sampling failures.
+- Peak process-tree RSS: 1193377792 bytes.
+- Peak simultaneous combined RSS: 1226784768 bytes.
+- Peak sampled process CPU: 493.2%.
+- Workspace data increased from 99528 to 123536 KiB.
+- Host swap used decreased from 10752 to 10664 MiB.
+- No additional host swap-outs during preparation.
+- Production row count comparison passed.
+
+Project ID:
+7f70b252-a4cb-4cbf-96b1-1c13817943e8
+
+Prepared revision ID:
+732723d2-2252-4098-a5ba-65b2c98140f5
+
+Media job ID:
+e7081933-5f96-4462-90dc-4495453883fe
+
+Frozen manifest ID:
+97feb282-0b5a-4f3d-97c7-d348368b8060
+
+Fixture SHA-256:
+eeba4716125a9f72eed59b7cdbc8d056f6d84ed5f313b91e151ad4c7601c9c8d
+
+Canonical manifest SHA-256:
+fa7c1eafc63f4ec34d187dba13ab815cc968b7e552e08c0d8e33fbb577877d99
+
+Derived deadlines:
+
+- Render: 1974960ms.
+- Decode: 309160ms.
+- Supervised renderer: 2364120ms.
+
+Duration gate passed without padding, truncation or
+speech-speed adjustments. Preserve the approved
+revision, manifest and original media assets.
+No render job submitted yet.
+
+This verifies real long-form media preparation,
+not long-form AI generation or completed video
+rendering. Production generation remains capped
+at 120 seconds.

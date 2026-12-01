@@ -154,8 +154,17 @@ describe("benchmark completeness by scope", () => {
 });
 
 it("requires media samples and completed media timing in media-only scope", () => {
-  const phases = { generation: { samples: 0 }, media: { samples: 3 }, render: { samples: 0 }, other: { samples: 0 } };
-  expect(benchmarkStatus("media-only", true, 0, { "prepare-media": {} }, phases)).toBe("measured");
+  const phases = {
+    generation: { samples: 0 },
+    media: { samples: 3 },
+    render: { samples: 0 },
+    other: { samples: 0 },
+  };
+  expect(
+    benchmarkStatus("media-only", true, 0, { "prepare-media": {} }, phases),
+  ).toBe("measured");
   expect(benchmarkStatus("media-only", true, 0, {}, phases)).toBe("partial");
-  expect(benchmarkStatus("media-only", true, 1, { "prepare-media": {} }, phases)).toBe("partial");
+  expect(
+    benchmarkStatus("media-only", true, 1, { "prepare-media": {} }, phases),
+  ).toBe("partial");
 });
