@@ -291,15 +291,21 @@ describe("Ollama response stream boundary", () => {
       },
       cancel,
     });
-    const mock = vi.fn<typeof fetch>().mockResolvedValue(new Response(stream, {
-      headers: { "content-length": "1" },
-    }));
-    await expect(setup(mock).listModels()).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(stream, {
+        headers: { "content-length": "1" },
+      }),
+    );
+    await expect(setup(mock).listModels()).rejects.toMatchObject({
+      code: "INVALID_RESPONSE",
+    });
     expect(cancel).toHaveBeenCalledTimes(1);
   });
 
   it("preserves Unicode split across HTTP response chunks and disallows redirects", async () => {
-    const bytes = new TextEncoder().encode(JSON.stringify(envelope('{"answer":"café"}')));
+    const bytes = new TextEncoder().encode(
+      JSON.stringify(envelope('{"answer":"café"}')),
+    );
     const split = bytes.indexOf(0xc3) + 1;
     expect(split).toBeGreaterThan(0);
     const stream = new ReadableStream<Uint8Array>({
@@ -310,7 +316,9 @@ describe("Ollama response stream boundary", () => {
       },
     });
     const mock = vi.fn<typeof fetch>().mockResolvedValue(new Response(stream));
-    expect((await setup(mock).generate(input)).data).toEqual({ answer: "café" });
+    expect((await setup(mock).generate(input)).data).toEqual({
+      answer: "café",
+    });
     expect(mock.mock.calls[0]?.[1]?.redirect).toBe("error");
   });
 });

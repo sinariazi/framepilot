@@ -121,10 +121,10 @@ async function main() {
     await assert.rejects(
       q.complete(token, async (client, job) => {
         assert.equal(job.status, "completed");
-        await client.query(
-          "UPDATE projects SET title=$2 WHERE id=$1",
-          [project.id, "Uncommitted publication"],
-        );
+        await client.query("UPDATE projects SET title=$2 WHERE id=$1", [
+          project.id,
+          "Uncommitted publication",
+        ]);
         throw publicationError;
       }),
       (error: unknown) => error === publicationError,
@@ -133,11 +133,20 @@ async function main() {
     assert.equal(rolledBack?.status, "running");
     assert.equal(rolledBack?.progress, 40);
     assert.equal(rolledBack?.leaseToken, token.token);
-    assert.equal((await repositories(otherPool).projects.get(project.id))?.title, "Queue smoke");
+    assert.equal(
+      (await repositories(otherPool).projects.get(project.id))?.title,
+      "Queue smoke",
+    );
     await q.complete(token, async (client) => {
-      await client.query("UPDATE projects SET title=$2 WHERE id=$1", [project.id, "Committed publication"]);
+      await client.query("UPDATE projects SET title=$2 WHERE id=$1", [
+        project.id,
+        "Committed publication",
+      ]);
     });
-    assert.equal((await repositories(otherPool).projects.get(project.id))?.title, "Committed publication");
+    assert.equal(
+      (await repositories(otherPool).projects.get(project.id))?.title,
+      "Committed publication",
+    );
     await assert.rejects(q.complete(token), LeaseLostError);
     assert.equal((await other.get(active.id))?.progress, 100);
     assert.equal((await q.cancelQueued(remaining.id)).status, "cancelled");
