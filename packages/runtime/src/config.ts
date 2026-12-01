@@ -6,6 +6,8 @@ export interface RuntimeConfig {
   databaseUrl?: string;
   ollamaBaseUrl: string;
   ollamaModel: string;
+  ollamaAccess: OllamaAccessPolicy;
+  ollamaScope: "loopback" | "host-bridge" | "remote";
   dataDir: string;
   ffmpegPath: string;
   ffprobePath: string;
@@ -66,6 +68,47 @@ function nonempty(value: string, key: string): string {
   return value.trim();
 }
 
+export interface OllamaAccessPolicy {
+  allowRemote?: boolean;
+  allowHostBridge?: boolean;
+}
+
+function flag(env: Record<string, string | undefined>, key: string): boolean {
+  const value = env[key] ?? "0";
+  if (value !== "0" && value !== "1")
+    throw new ConfigError(key + " must be 0 or 1.");
+  return value === "1";
+}
+
+// Validate the configured destination, not the behavior of its server.
+export function validateOllamaOrigin(value: string, policy: OllamaAccessPolicy = {}): {
+  origin: string;
+  scope: RuntimeConfig["ollamaScope"];
+} {
+  const endpoint = url(value, "OLLAMA_BASE_URL", ["http:", "https:"]);
+  if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== "/")
+    throw new ConfigError("OLLAMA_BASE_URL must be a server origin without credentials, path or query.");
+  const host = endpoint.hostname;
+  if (["localhost", "127.0.0.1", "[::1]"].includes(host))
+    return { origin: endpoint.origin, scope: "loopback" };
+  if (host === "host.docker.internal" && policy.allowHostBridge === true)
+    return { origin: endpoint.origin, scope: "host-bridge" };
+  if (policy.allowRemote !== true)
+    throw new ConfigError("Remote Ollama requires FRAMEPILOT_ALLOW_REMOTE_OLLAMA=1.");
+  if (endpoint.protocol !== "https:")
+    throw new ConfigError("Remote Ollama requires HTTPS.");
+  return { origin: endpoint.origin, scope: "remote" };
+}
+
+export function validateOllamaModel(value: string, policy: OllamaAccessPolicy = {}): string {
+  if (!value.trim() || value.length > 200 || /\s/.test(value))
+    throw new ConfigError("Select a valid Ollama model name.");
+  // Model aliases and upstream forwarding cannot be inferred from a name.
+  if (/(?:-cloud(?::[^/]+)?|:cloud)$/i.test(value) && policy.allowRemote !== true)
+    throw new ConfigError("Cloud model selection requires FRAMEPILOT_ALLOW_REMOTE_OLLAMA=1.");
+  return value;
+}
+
 export function parseRuntimeConfig(
   env: Record<string, string | undefined>,
   root: string,
@@ -84,26 +127,18 @@ export function parseRuntimeConfig(
       );
     }
   }
-  const ollama = url(
-    env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434",
-    "OLLAMA_BASE_URL",
-    ["http:", "https:"],
-  );
-  if (
-    ollama.username ||
-    ollama.password ||
-    ollama.search ||
-    ollama.hash ||
-    ollama.pathname !== "/"
-  ) {
-    throw new ConfigError(
-      "OLLAMA_BASE_URL must be a server origin without credentials, path or query.",
-    );
-  }
+  const ollamaAccess = {
+    allowRemote: flag(env, "FRAMEPILOT_ALLOW_REMOTE_OLLAMA"),
+    allowHostBridge: flag(env, "FRAMEPILOT_ALLOW_HOST_OLLAMA"),
+  };
+  const ollama = validateOllamaOrigin(env.OLLAMA_BASE_URL ?? "http://127.0.0.1:11434", ollamaAccess);
+  const ollamaModel = validateOllamaModel(env.OLLAMA_MODEL ?? "qwen3:4b", ollamaAccess);
   return {
     databaseUrl,
     ollamaBaseUrl: ollama.origin,
-    ollamaModel: nonempty(env.OLLAMA_MODEL ?? "qwen3:4b", "OLLAMA_MODEL"),
+    ollamaScope: ollama.scope,
+    ollamaAccess,
+    ollamaModel,
     dataDir: resolve(
       root,
       nonempty(env.FRAMEPILOT_DATA_DIR ?? "data", "FRAMEPILOT_DATA_DIR"),

@@ -95,6 +95,7 @@ async function main() {
       log(dir, "generation.started", { model: config.ollamaModel });
       const provider = new OllamaProvider({
         baseUrl: config.ollamaBaseUrl,
+        access: config.ollamaAccess,
         model: config.ollamaModel,
         timeoutMs: config.inferenceTimeoutMs,
         discoveryTimeoutMs: config.diagnosticTimeoutMs,

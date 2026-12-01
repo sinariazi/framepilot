@@ -6,6 +6,7 @@ async function main() {
   const config = loadRuntimeConfig();
   const provider = new OllamaProvider({
     baseUrl: config.ollamaBaseUrl,
+    access: config.ollamaAccess,
     model: config.ollamaModel,
     timeoutMs: config.inferenceTimeoutMs,
     discoveryTimeoutMs: config.diagnosticTimeoutMs,

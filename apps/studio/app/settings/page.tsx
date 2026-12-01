@@ -32,7 +32,8 @@ export default function ConfigurationPage() {
           <div>
             <dt>Model service</dt>
             <dd>
-              <code>OLLAMA_BASE_URL</code>, <code>OLLAMA_MODEL</code>
+              <code>OLLAMA_BASE_URL</code>, <code>OLLAMA_MODEL</code>,{" "}
+              <code>FRAMEPILOT_ALLOW_REMOTE_OLLAMA</code>
             </dd>
           </div>
           <div>
@@ -66,6 +67,11 @@ export default function ConfigurationPage() {
         <p className="muted">
           The durable queue currently uses one global execution slot.
           Configuration limits alone do not increase that capacity.
+        </p>
+        <p className="muted">
+          Remote model endpoints and recognizable cloud model names are disabled by default.
+          Explicitly enabling remote inference can transmit topics, scripts and scene instructions outside this machine.
+          For local-only inference, disable cloud features in Ollama itself; a local endpoint alone does not prove local execution.
         </p>
         <Link className="button secondary" href="/diagnostics">
           Open diagnostics

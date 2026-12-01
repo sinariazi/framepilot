@@ -18,6 +18,7 @@ async function main() {
   const brief: unknown = JSON.parse(readFileSync(briefPath, "utf8"));
   const provider = new OllamaProvider({
     baseUrl: config.ollamaBaseUrl,
+    access: config.ollamaAccess,
     model: config.ollamaModel,
     timeoutMs: config.inferenceTimeoutMs,
     discoveryTimeoutMs: config.diagnosticTimeoutMs,

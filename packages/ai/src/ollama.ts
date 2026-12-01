@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ConfigError, validateOllamaOrigin, validateOllamaModel, type OllamaAccessPolicy } from "@framepilot/runtime";
 import {
   AiError,
   type AiProvider,
@@ -42,6 +43,7 @@ export interface OllamaOptions {
   timeoutMs?: number;
   discoveryTimeoutMs?: number;
   fetchImpl?: typeof fetch;
+  access?: OllamaAccessPolicy;
 }
 
 function integer(
@@ -57,10 +59,12 @@ function integer(
     );
   return value;
 }
-function modelName(value: string): string {
-  if (!value.trim() || value.length > 200 || /\s/.test(value))
-    throw new AiError("INVALID_REQUEST", "Select a valid local model name.");
-  return value;
+function modelName(value: string, policy: OllamaAccessPolicy): string {
+  try {
+    return validateOllamaModel(value, policy);
+  } catch (error) {
+    throw new AiError("INVALID_REQUEST", error instanceof ConfigError ? error.message : "Invalid Ollama model.");
+  }
 }
 
 export function parseStructuredContent(content: string): {
@@ -145,27 +149,19 @@ export class OllamaProvider implements AiProvider {
   private readonly timeoutMs: number;
   private readonly discoveryTimeoutMs: number;
   private readonly fetchImpl: typeof fetch;
+  private readonly access: OllamaAccessPolicy;
 
   constructor(options: OllamaOptions) {
+    this.access = {
+      allowRemote: options.access?.allowRemote === true,
+      allowHostBridge: options.access?.allowHostBridge === true,
+    };
     try {
-      const url = new URL(options.baseUrl);
-      if (
-        !["http:", "https:"].includes(url.protocol) ||
-        url.username ||
-        url.password ||
-        url.pathname !== "/" ||
-        url.search ||
-        url.hash
-      )
-        throw Error();
-      this.baseUrl = url.origin;
-    } catch {
-      throw new AiError(
-        "INVALID_REQUEST",
-        "Ollama URL must be an HTTP(S) origin without credentials or a path.",
-      );
+      this.baseUrl = validateOllamaOrigin(options.baseUrl, this.access).origin;
+    } catch (error) {
+      throw new AiError("INVALID_REQUEST", error instanceof ConfigError ? error.message : "Invalid Ollama origin.");
     }
-    this.model = modelName(options.model);
+    this.model = modelName(options.model, this.access);
     this.timeoutMs = integer(
       options.timeoutMs ?? 120000,
       1,
@@ -293,7 +289,7 @@ export class OllamaProvider implements AiProvider {
   async generate<T>(
     request: GenerationRequest<T>,
   ): Promise<GenerationResult<T>> {
-    const model = modelName(request.model ?? this.model);
+    const model = modelName(request.model ?? this.model, this.access);
     const timeout = integer(
       request.timeoutMs ?? this.timeoutMs,
       1,
@@ -409,7 +405,7 @@ export class OllamaProvider implements AiProvider {
   async unload(model = this.model, signal?: AbortSignal): Promise<void> {
     const result = await this.request(
       "/api/generate",
-      { model: modelName(model), prompt: "", stream: false, keep_alive: 0 },
+      { model: modelName(model, this.access), prompt: "", stream: false, keep_alive: 0 },
       this.timeoutMs,
       signal,
     );

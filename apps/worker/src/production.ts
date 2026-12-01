@@ -229,6 +229,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         await progress(5);
         const provider = new OllamaProvider({
           baseUrl: config.ollamaBaseUrl,
+          access: config.ollamaAccess,
           model: config.ollamaModel,
           timeoutMs: config.inferenceTimeoutMs,
           discoveryTimeoutMs: config.diagnosticTimeoutMs,
@@ -274,6 +275,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         await progress(5);
         const provider = new OllamaProvider({
           baseUrl: config.ollamaBaseUrl,
+          access: config.ollamaAccess,
           model: config.ollamaModel,
           timeoutMs: config.inferenceTimeoutMs,
           discoveryTimeoutMs: config.diagnosticTimeoutMs,
@@ -592,6 +594,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         try {
           const provider = new OllamaProvider({
             baseUrl: config.ollamaBaseUrl,
+            access: config.ollamaAccess,
             model: config.ollamaModel,
             timeoutMs: config.diagnosticTimeoutMs,
             discoveryTimeoutMs: config.diagnosticTimeoutMs,

@@ -118,7 +118,11 @@ async function ollama(config: RuntimeConfig): Promise<HealthCheck[]> {
         redirect: "error",
       });
       names = await readDiagnosticModels(response);
-      return "Model discovery API is reachable.";
+      return config.ollamaScope === "remote"
+        ? "Remote model service explicitly enabled; prompts may leave this machine."
+        : config.ollamaAccess.allowRemote
+          ? "Model service reachable; cloud model selection explicitly enabled."
+          : "Configured local model endpoint is reachable.";
     },
   );
   const installed =
@@ -131,7 +135,7 @@ async function ollama(config: RuntimeConfig): Promise<HealthCheck[]> {
       label: "AI model",
       status: installed ? "ok" : "unavailable",
       detail: installed
-        ? `${config.ollamaModel} is installed locally.`
+        ? `${config.ollamaModel} is listed by the configured model service.`
         : server.status !== "ok"
           ? "Model availability cannot be checked until Ollama is reachable."
           : "Configured model is not installed. Check OLLAMA_MODEL and ollama list.",
