@@ -19,7 +19,7 @@ The creator remains in control of the narrative, visual identity, and final outp
 
 The formal MVP acceptance gate passed 415/415 Vitest tests across 49 files, 24/24 Chromium browser tests, workspace lint/typecheck/build and all API smoke checks. Three real exports passed independent HTTP byte verification (9/9 MP4/SRT/VTT hashes and sizes), FFprobe checks and full decoding. The maintainer confirmed complete narrated playback and subtitle synchronization in both orientations. Unchanged scenes retained their audio IDs and captions across revisions. See [MVP acceptance evidence](docs/mvp-acceptance.md) and [todo.md](todo.md).
 
-**M5 quality and release readiness — FP-031 and FP-032 verified on 2026-12-01.** Clean-checkout test coverage and visual regression are verified (see [test strategy](docs/test-strategy.md)). Security acceptance reached 510 Vitest and 24 Playwright tests, real native and container rendering, backup restoration, deployed HTTP guards and persistent historical export readback. See [security review](docs/security-review.md) for verified controls, residual upstream vulnerabilities and scope restrictions. This is a usable trusted single-user local MVP, not a release-certified product or a public/untrusted-media service. Duration targeting and factual accuracy remain best-effort; longer-video performance, fresh-machine setup/CI, residual release security risks, accessibility and licensing review remain pending. Next: FP-033 performance and hardware benchmarking. No mandatory paid cloud AI API is required for the verified workflow.
+**M5 quality and release readiness — FP-031 through FP-033 verified on 2026-12-01.** Clean-checkout and visual regression, security controls, native/container workflows and a prepared 8m35s long-form project are verified (530 Vitest in the latest source regression; earlier 24 Playwright). See [test strategy](docs/test-strategy.md), [security review](docs/security-review.md) and [performance benchmarks](docs/performance-benchmark.md). On the tested Apple M4 with 16 GiB unified memory, native render concurrency four is an opt-in: the 15458-frame fixture rendered in 251.982s versus the historical concurrency-one 822.771s; Docker concurrency one rendered it in 1086.213s. Different host states and execution paths limit comparison. Universal default remains one; retain one heavy workload at a time. A usable trusted single-user local MVP, not a release-certified product or public/untrusted-media service. Duration targeting and factual accuracy remain best-effort; release security, licensing, accessibility, container diagnostic clarity and fresh-machine setup/CI remain pending. Next: FP-034. No mandatory paid cloud AI API is required for the verified workflow.
 
 ## Contents
 
@@ -376,7 +376,7 @@ This section is a high-level roadmap; [todo.md](todo.md) is the authoritative ta
 - [ ] Integrate optional ComfyUI image generation.
 - [ ] Add multilingual narration and caption export.
 - [ ] Support thumbnails, short-form adaptations and reusable brand presets.
-- [ ] Evaluate hardware performance and production quality on real 8–12 minute videos.
+- [x] Benchmark a real prepared 8–12 minute video on native and container runtimes (FP-033; see measured scope and limitations).
 
 ### MVP acceptance criteria
 

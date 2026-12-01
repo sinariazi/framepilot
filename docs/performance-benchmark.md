@@ -53,7 +53,7 @@ A successful run must contain api.acceptance status verified, benchmark.artifact
 3. Exercise an 8–12 minute prepared project with actual measured narration duration, full export validation and bounded failure handling. Record long-generation limitations rather than silently relaxing existing contracts.
 4. Evaluate concurrency/cache tuning using repeated comparable trials. Document realistic supported hardware limits, failure behavior and operational recommendations.
 
-FP-033 remains in progress until actual measurements and long-form acceptance or a documented blocker/remediation are recorded.
+FP-033 completed on 2026-12-01; the verified evidence, configuration guidance and remaining limitations are recorded below.
 
 ## Slice 1 — Verified native short benchmark
 
@@ -468,4 +468,88 @@ Source export 53d7ba7e-72a7-4b5f-9cb7-960893befdbf, canonical manifest SHA-256 f
 - Verified output: 29763589-byte MP4, 29944814-byte package, decoded peak -5.4 dBFS. MP4 byte-identical to source (SHA-256 793a0a502e67716a8cd474c0b5adde3c9f1fc5d837836b30acef66eb37da1cc1).
 - Full decode passed; both original eight-file export fingerprints independently rechecked; production database row counts unchanged. No new registered replay export.
 
-Recommend native concurrency four as an opt-in on the measured M4/16 GiB setup with adequate memory headroom. Fall back to two or one if resource pressure arises. Keep the universal default at one and retain a single heavy-workload slot. These results cover the tested fixtures, not arbitrary videos or simultaneous workloads; one sustained higher-concurrency replay is not a universal capacity guarantee. Updated container verification remains pending. No runtime, schema or dependency changes in Slices 4b–4e.
+Recommend native concurrency four as an opt-in on the measured M4/16 GiB setup with adequate memory headroom. Fall back to two or one if resource pressure arises. Keep the universal default at one and retain a single heavy-workload slot. These results cover the tested fixtures, not arbitrary videos or simultaneous workloads; one sustained higher-concurrency replay is not a universal capacity guarantee. Updated container verification is recorded in Slice 5 below. No runtime, schema or dependency changes in Slices 4b–4e.
+
+## Slice 5 — Rebuilt container and deployed runtime acceptance
+
+Maintainer verified at 308110a on 2026-12-01. Docker engine 29.10.1; ARM64 Linux VM 10 logical CPUs and 8319438848 bytes reported RAM. Node 22.23.5, pnpm 11.29.0, Debian 12, Chromium 156.0.8078.114, FFmpeg 5.1.9. Studio and Worker non-root, npm/npx and Kokoro virtualenv pip removed. Python dependency check and Kokoro import passed. Transitive Python packages not fully pinned. Three nonfatal Turbopack tracing warnings persist.
+
+- Studio image index sha256:1a26013dba2ff2f3571c42fbd558502637cd4a55ea40b077c7944dc0d09fdd39; platform config sha256:d2b9d328486d81c542a940b4a3dc470a54e48e8344de6c65976fdeba82624d55.
+- Worker image index sha256:8e0bca93110e011a23f98eb9405d16d93b7fcee84b495157f2a5f3ac8f36a26b; platform config sha256:f2fd5afa4cf3ff67694f15c1862369fd1c0791d0f1b0cfe325049f5c19f34944.
+- Scout 1.28.0 reports zero fixable critical/high on each; unfiltered 4 critical/95 high Studio, 4 critical/96 high Worker, both B 78%, 5/7 policies. Licensing and required attestation policy failures remain. FP-053 remains open.
+
+### Long-form container replay
+
+Use the already verified long source export and hash from Slice 4e. Run only on a trusted local machine with no active production jobs, application services stopped, existing healthy PostgreSQL, model files installed, native Ollama unloaded, test database initialized and sufficient host memory/disk. No read-write code mounts or published ports; do not persist the Compose test opt-in.
+
+```bash
+(
+  set -e
+  set -o pipefail
+  umask 077
+  mkdir -p tmp/benchmarks
+  log_dir=$(mktemp -d tmp/benchmarks/long-container-XXXXXXXX)
+  { vm_stat; sysctl vm.swapusage; memory_pressure -Q; df -h data; du -sk data; } > "$log_dir/before.txt"
+  caffeinate -i docker compose --profile worker run --rm --no-deps -T \
+    -e FRAMEPILOT_ALLOW_COMPOSE_TEST_DB=1 \
+    -e FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0 \
+    -e FRAMEPILOT_RENDER_CONCURRENCY=1 \
+    worker sh -ec '
+      status=0
+      node --import tsx src/render-benchmark.ts \
+        53d7ba7e-72a7-4b5f-9cb7-960893befdbf \
+        fa7c1eafc63f4ec34d187dba13ab815cc968b7e552e08c0d8e33fbb577877d99 \
+        || status=$?
+      for name in memory.max memory.current memory.peak memory.events; do
+        if test -r "/sys/fs/cgroup/$name"; then
+          echo "$name"
+          cat "/sys/fs/cgroup/$name"
+        fi
+      done
+      exit "$status"
+    ' 2>&1 | tee "$log_dir/render.log"
+  { vm_stat; sysctl vm.swapusage; memory_pressure -Q; df -h data; du -sk data; } > "$log_dir/after.txt"
+)
+```
+
+Actual trial e74a3269-7372-48a0-b368-fc2439c89656:
+
+- Renderer 1086213ms (14.23 fps), sampled elapsed 1091785ms; 15458 frames, H.264 1080p30, 515.266667s video, AAC stereo 48 kHz 515.285s. Actual render exceeded old 900000ms budget; updated limits 1974960ms render, 309160ms decode, 2364120ms supervisor confirmed by runtime import. This validates extended renderer time through the replay path, not a long durable container queue lease test.
+- 1082 samples (1078 render, four other), zero failures. Peak sampled tree RSS 3241721856 bytes (3.019 GiB); cgroup peak 3269373952 bytes (3.045 GiB) of 6442450944 bytes (6 GiB); all reported memory.events counters zero.
+- Host swap used 6982.81 to 3772.62 MiB; swap-outs increased 51107 pages (798.55 MiB), swap-ins increased 248311 pages (3879.86 MiB), 16 KiB pages. Memory free percentage 52% to 43%. Host-wide, not attributable solely to FramePilot; falling allocated swap does not mean no swapping. The short-series experimental swap threshold would have been exceeded; do not escalate Docker concurrency.
+- Workspace data 199528 to 228824 KiB (+28.61 MiB); host available disk 36 to 38 GiB. Container virtual filesystem disk metrics are not host free space.
+- MP4 29727757 bytes, SHA-256 34afdc7dbe3164d37c6155d98dc9c859f6bfe656eba52b211ec26b519f2abea4, package 29909001 bytes, decoded peak -5.4 dBFS. Manifest, props and captions matched original; MP4 differs across runtime environments. Independent host checksum and restricted-format full decode passed; maintainer passed all six manual playback checks. Both original eight-file fingerprint sets and production row counts verified.
+- Historical native C1 822.771s, native C4 251.982s, container C1 1086.213s. Not a controlled runtime-overhead estimate.
+
+### Fresh integrated container workflow
+
+Build Studio inside the disposable Worker (the separate production Studio image contains compiled output). Use the same preflight as above with the host model endpoint reachable. Run with `caffeinate -i docker compose --profile worker run --rm --no-deps -T -e FRAMEPILOT_ALLOW_COMPOSE_TEST_DB=1 -e FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0 -e FRAMEPILOT_RENDER_CONCURRENCY=1 -e FRAMEPILOT_INFERENCE_CONCURRENCY=1 -e FRAMEPILOT_BENCHMARK=1 worker sh -ec 'cd /app; pnpm --filter @framepilot/studio build; pnpm --filter @framepilot/studio api:acceptance'`; capture cgroup metrics before removal and private logs as in the replay protocol.
+
+- Fresh test project 61a07ec6-3635-450b-9dd5-6d3651a0f448, revision 0753cc18-b16c-4e4e-9698-d3c77a5db9c5, manifest 00aba636-687d-4099-8c7c-14566429bdf2, canonical hash 11b2c368bbd41f7710e7d16b5624298c92da401f436ae3815466d9395c2953b7.
+- Generation 33907ms (273 queue, 33634 claim); media 11275ms (181 queue, 11094 claim); render job 48387ms (137 queue, 48250 claim). All attempt one. Three speech and three caption misses; 900290 bytes audio. Measured workflow 96757ms (excludes Studio build), 96 samples, zero failures.
+- Peak sampled tree RSS 3473403904 bytes; cgroup peak 3502112768 bytes (3.262 GiB, includes build), limit 6 GiB, memory events all zero. Host Ollama not visible to container sampler.
+- Export 977a960f-3689-4deb-b877-5bc50bc076a1; 578 frames, 19.266667s video, H.264 1080p30, AAC stereo 48 kHz 19.285s; renderer 47592ms. MP4 1082827 bytes, SHA-256 c1b1be0445a6fdca30b5928e1848981b88f93e9cad64a3cd19766770555f6ca5; decoded peak -6.3 dBFS; package 1095399 bytes.
+- All HTTP acceptance assertions passed including cancellation, invalid requests, stale edits, immutability, worker/Studio restart, three assets, eight files and range readback. Independent host decode passed, reconciliation cleaned one retired attempt, all eight published file fingerprints reverified. Production counts unchanged.
+
+### Deployed local runtime
+
+No active production jobs; recreated Studio and Worker with no build and no dependency recreation. PostgreSQL container identity preserved. Both new image IDs verified, non-root, Studio 2 GiB and Worker 6 GiB, json-file logging 10m/3 files, concurrency one, remote Ollama/test DB opt-ins off, local port 3000 and PostgreSQL port 5433 only, worker ready. Health HTTP 200 ready with ten checks; local project listing 200, foreign Origin/Host and cross-site 403, isolated test export 404. Historical production export c81c0db9-cf96-4531-b74e-605134301504 MP4/SRT/VTT matched HTTP bytes, registered hashes, local bytes and pre-recreation checksums (2002581/965/943 bytes). Production row counts matched baseline, clean working tree. Counts do not prove complete field equality.
+
+## Final hardware and operating guidance
+
+| Workload / environment | Measured result |
+| --- | --- |
+| Native short workflow, qwen3:4b | 84.893s, 619 frames, 3.29 GiB simultaneous sampled tree/Ollama RSS |
+| Native short replay, concurrency 1/2/4 | Median 35.244/19.871/12.159s after restart |
+| Native prepared long media, cold / warm | 141.256s / 0.985s, 26 scenes, full cache hit on warm run |
+| Native long render, C1 / C4 | 822.771s / 251.982s, historical comparison |
+| Docker long replay, C1 | 1086.213s, 3.045 GiB cgroup peak, no OOM |
+| Docker fresh short workflow, C1 | 96.757s, 578 frames, no OOM |
+
+Tested workstation: Apple M4, 16 GiB unified memory. Native is preferred for creator rendering on this machine; opt in per process using FRAMEPILOT_RENDER_CONCURRENCY=4 only with sufficient memory headroom. Fall back to two or one under pressure. Keep default one and one heavy job at a time; retain Compose 2 GiB Studio, 6 GiB Worker, 1 GiB shared memory and inference concurrency one. Do not extrapolate Docker concurrency four from native results. Larger memory configurations may provide additional headroom but were not benchmarked; minimum supported RAM, other CPU architectures, GPU acceleration and arbitrary larger models are not certified.
+
+Keep host awake, monitor Activity Monitor, host swap and host df/du rather than relying solely on container diagnostics. Do not interpret low OS free memory alone as exhaustion. The deployed Studio reported 10555.8 GiB virtual filesystem free and 7.7 GiB VM memory, not physical host capacity. FP-054 tracks clearer diagnostics. Host storage must accommodate models, container layers, immutable source assets, backups and trial outputs; no measured universal disk minimum or automatic retention guarantee. Stop escalation on sustained pressure, preserve diagnostic evidence and use explicit normal retry/reconciliation rather than resetting data or weakening queue leases.
+
+Long-form acceptance used a fixed reviewed 26-scene fixture; it does not demonstrate one-shot 8–12 minute AI generation, arbitrary scene complexity or editorial accuracy. The production generation duration cap remains 120 seconds. Cache gains represent one complete-hit workload, not partial invalidation performance. No exact physical peak memory or thermal control; cross-platform MP4 equality not required. The initial completed C2 run breached the experimental host swap guard and the subsequent restart removed that observed issue in short native trials. All measured long outputs passed; longer container replay validated the new deadline, while the actual durable container workflow was short. Maintain local trusted-user scope and resolve FP-034, FP-053, FP-054 and FP-035 before release qualification.
+
+FP-033 completed on 2026-12-01. Last source regression 530/530 Vitest across 56 files, format/lint/typecheck/build passed; later work was measurements and documentation. No production default, schema or dependency changes after Slice 3 deadline policy. Final documentation review remains the maintainer's local format/diff gate.
