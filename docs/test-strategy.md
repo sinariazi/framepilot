@@ -10,7 +10,7 @@ The root e2e directory and playwright.config.ts were outside recursive package t
 - `pnpm lint:e2e`: ESLint recommended TypeScript rules on e2e and Playwright config, no warnings permitted.
 - `pnpm typecheck` and `pnpm lint`: include these checks after recursive package commands.
 
-Maintainer verified frozen-lockfile installation (pnpm 11.29.0, 730 supply-chain policy entries, existing resolved dependency versions), formatting and root browser ESLint at 33bc23e. The initial browser typecheck reported 34 TS5097 errors in nine imported schema files; no other diagnostics were reported. Enable allowImportingTsExtensions alongside noEmit, consistent with the existing schema and Studio configurations. Strict type checks remain enabled. Corrected typecheck and integrated regression pending.
+Maintainer verified frozen-lockfile installation (pnpm 11.29.0, 730 supply-chain policy entries, existing resolved dependency versions), formatting and root browser ESLint at 33bc23e. The initial browser typecheck reported 34 TS5097 errors in nine imported schema files; no other diagnostics were reported. Enable allowImportingTsExtensions alongside noEmit, consistent with the existing schema and Studio configurations. Strict type checks remain enabled. Maintainer verified corrected focused TypeScript and ESLint checks, integrated workspace/root lint and typecheck, 415/415 Vitest (49 files, 3.94s), 24/24 Playwright (2.0m) and formatting at 05a5367. Synchronized documentation formatting at 9eccb8b. Slice 1 verified.
 
 ## Verification boundaries
 
@@ -33,3 +33,9 @@ Playwright does not require live database access or model execution. Its server 
 4. Run documented static, unit and browser checks from an isolated clean checkout, then applicable database/provider checks separately. Record commands, counts and results before closing FP-031. CI/release automation is FP-035.
 
 No new test results are claimed until the maintainer executes the checks.
+
+## Slice 2a — HTTP boundary and verified media responses
+
+Source audit: the existing client tests cover successful schema parsing, sanitized API errors, malformed success responses and project page merging; real API smoke covers database-backed workflows and selected HTTP guards. Worker export-artifact tests cover publication fingerprints and fencing. No focused Vitest file covered the actual Studio media response streaming functions or early local HTTP guard/validation paths. Add 18 cases in two new files, exercising range grammar and clipping, If-Range, 416, security headers, complete and multi-chunk range streaming, wrong bytes/size, symlink/hard-link and path rejection, MP4 signature rejection, abort/cancel, local origin and explicit container authority, route/method/query/ID rejection, malformed JSON/UTF-8/content type and declared/actual body limits. The request-boundary tests use a database and storage accessor that fail if called. Export response tests use temporary directories and deterministic synthetic bytes; they do not claim real media playback. No production code changes. Focused execution and integrated verification pending (expected 433 Vitest across 51 files, 24 browser cases unchanged).
+
+Further audit remains for cross-field proposal/export contracts, timeline edge cases and provider/cache/queue recovery. PostgreSQL transaction behavior must be checked in isolated real database smoke, not inferred from mocks. FP-032 owns the broader security review.
