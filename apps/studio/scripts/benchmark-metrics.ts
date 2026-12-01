@@ -327,7 +327,8 @@ export async function startBenchmark(
         status: benchmarkStatus(scope, verified, failedSamples, jobs, phases),
         workflowVerified: scope === "workflow" ? verified : undefined,
         renderVerified: scope === "render-only" ? verified : undefined,
-        sampleMethod: process.platform === "linux" ? "procfs-lifetime-cpu" : "ps",
+        sampleMethod:
+          process.platform === "linux" ? "procfs-lifetime-cpu" : "ps",
         elapsedMs,
         sampleIntervalMs,
         failedSamples,

@@ -116,3 +116,60 @@ Use the same concurrency (initially 1), same source export and runtime versions 
 Linux sampling uses the installed Python 3 standard library to read procfs RSS and lifetime-average CPU; it does not require installing procps in the scanned image. Per-process races or inaccessible processes may be skipped. macOS retains the existing ps sampling. The render-only summary requires successful verification, render samples and zero failed snapshots, not generation/media job timings. Neither sampling method measures GPU memory or precise physical memory, and CPU observations are not directly comparable across OSes. Container cgroup memory.max, memory.peak and memory.events (when exposed) are separate measurements that include container-wide accounting; they are not equivalent to RSS. Report missing values as unavailable.
 
 For the pilot reuse the existing hardened Worker image and mount only the new render-benchmark entry point and updated benchmark-metrics module read-only; the production renderer and verification code are unchanged. Record the image ID, Node/Chromium/FFmpeg versions and actual commands. On native macOS capture vm_stat and sysctl vm.swapusage before and after each trial; these host-wide observations are not workload-exclusive peak pressure. Store logs privately under tmp/benchmarks. See the tracker for remaining verification; no results are assumed before execution.
+
+### Slice 2 — Verified controlled render pilot
+
+Maintainer verified at b499f40 on 2026-12-01.
+
+- Focused tests: 10/10 (171ms).
+- Full regression: 520/520 Vitest across 54 files (3.97s).
+- Formatting, lint, typecheck, builds and diff checks passed.
+- Identical frozen manifest, narration assets and concurrency 1.
+- Native trial: cd56316b-85a2-4de7-a9b3-efc4ba9f61fe.
+- Container trial: d7fad54a-638b-4783-a6fc-4e5257076576.
+- Worker image: 64fbf35fac54.
+
+| Metric                        |     Native |  Container |
+| ----------------------------- | ---------: | ---------: |
+| Renderer elapsed (ms)         |      35724 |      58020 |
+| Sampled elapsed (ms)          |      36217 |      58911 |
+| Frames                        |        619 |        619 |
+| Render FPS                    |      17.33 |      10.67 |
+| Peak process-tree RSS (bytes) | 1701462016 | 3306897408 |
+| Maximum process count         |         14 |         17 |
+| MP4 bytes                     |    1139276 |    1144269 |
+| Samples                       |         36 |         59 |
+| Failed samples                |          0 |          0 |
+
+Both outputs passed full audiovisual decoding.
+Manifest, render props and SRT/VTT fingerprints matched.
+Source export fingerprints remained unchanged.
+Native MP4 was byte-identical to the original.
+
+Native MP4 SHA-256:
+cf914ece7abb27aa4b67bce1d67a20b00fb19ba0eb73ccb752ec0c10235496bf
+
+Container MP4 SHA-256:
+92becac73c5e84bd4ed458ca9b6d33fc761d74f475d9fe71001064e41926f800
+
+Container cgroup memory peak: 2704580608 bytes
+against a 6442450944-byte limit (42%).
+No memory-limit events, OOM events or OOM kills.
+
+Host swap was already approximately 11 GiB before
+the trials. Native swap-out counter remained unchanged.
+Container trial overlapped approximately 791 MiB of
+host swap-outs and 2953 MiB of swap-ins.
+These are host-wide measurements, not exclusive
+FramePilot resource attribution.
+
+Container filesystem free-space observations do not
+represent physical macOS disk capacity.
+
+Native throughput was 1.62 times container throughput.
+This is one trial per environment with different
+runtime/browser/encoder versions, not a statistical
+benchmark or isolated virtualization measurement.
+
+Production row count comparison passed.
+Retain concurrency 1 and prefer native long-form trials.

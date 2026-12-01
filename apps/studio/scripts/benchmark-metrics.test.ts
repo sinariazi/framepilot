@@ -115,16 +115,28 @@ describe("benchmark completeness by scope", () => {
     expect(benchmarkStatus("render-only", true, 0, {}, renderOnly)).toBe(
       "measured",
     );
-    expect(benchmarkStatus("workflow", true, 0, {}, renderOnly)).toBe("partial");
+    expect(benchmarkStatus("workflow", true, 0, {}, renderOnly)).toBe(
+      "partial",
+    );
   });
   it("requires successful verification, render samples and no sampling errors", () => {
-    expect(benchmarkStatus("render-only", false, 0, {}, renderOnly)).toBe("partial");
-    expect(benchmarkStatus("render-only", true, 1, {}, renderOnly)).toBe("partial");
+    expect(benchmarkStatus("render-only", false, 0, {}, renderOnly)).toBe(
+      "partial",
+    );
+    expect(benchmarkStatus("render-only", true, 1, {}, renderOnly)).toBe(
+      "partial",
+    );
     expect(
-      benchmarkStatus("render-only", true, 0, {}, {
-        ...renderOnly,
-        render: { samples: 0 },
-      }),
+      benchmarkStatus(
+        "render-only",
+        true,
+        0,
+        {},
+        {
+          ...renderOnly,
+          render: { samples: 0 },
+        },
+      ),
     ).toBe("partial");
   });
   it("requires all three completed job timings and measured workflow phases", () => {

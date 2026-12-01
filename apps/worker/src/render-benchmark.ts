@@ -190,7 +190,8 @@ main()
   .catch(() => {
     log("benchmark.render.failed", {
       status: "failed",
-      reason: "Check preflight, available resources and prior benchmark events.",
+      reason:
+        "Check preflight, available resources and prior benchmark events.",
     });
     process.exitCode = 1;
   })
