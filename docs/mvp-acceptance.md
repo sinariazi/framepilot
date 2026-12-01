@@ -107,3 +107,28 @@ Run in the existing local Docker deployment with the native Ollama provider and 
 ### Evidence still required
 
 For each real export, preserve metadata and download bytes for hash comparison, verify video/audio stream dimensions/codecs/duration/frame count, and record human playback and caption synchronization observations. Native browser download completion and real media quality remain open. This protocol defines test inputs and sequencing, not completed execution.
+
+
+### Observed landscape acceptance — 2026-12-01
+
+Project: `6a19a1a0-7d30-4c45-a1c9-67029bdc1284` (MVP acceptance — Landscape). Real Studio screenshots show generation completed on attempt 1/3 using qwen3:4b, storyboard prompt 1.6.0, three scenes, 30s estimated target, generated draft version 2, approved version 3. Media completed 3/3 caption checkpoints on attempt 1/3 using af_sarah at 1x; measured narration 29.66s, timeline 30.20s (906 frames, 1920 × 1080 at 30fps), within ±3s tolerance. Preview screenshot shows active playback with a caption and measured timeline. Render completed on attempt 1/3; Studio reports verified output, H.264/AAC, 1.67 MiB. Full playback and independent downloaded file checks are still pending.
+
+Revision lineage, confirmed by read-only deployed API requests:
+
+| Revision | ID | Source | Approved version | Frozen manifest | Export |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 53804435-b46a-4dd2-a3c5-d2bf6d32c254 | None | 3 | ec6ad500-ecf9-421b-820e-aaaf3fc2ea56 | b0dd3aa6-d39f-4459-89cc-19cec6588713 |
+| 2 | aee5a20d-eeb0-4cf0-9eb0-2d1a1848b232 | Revision 1 | 3 | None | None |
+| 3 | a3c81698-7d73-4d81-b6fa-806d3b9bc2d1 | Revision 2 | 3 | 6aed15b0-f45c-40d4-9c19-0c0a0b33ed89 | None at observation |
+
+All three use af_sarah at speed 1. The actual changed scene is intro, rather than the originally planned second scene. Screenshots show the real scene proposal (qwen3:4b, scene-1.3.0, one inference attempt) replacing typography with a three-node horizontal diagram (Close notes → Recall from memory → Check answer), explicit acceptance, and manual narration editing/saving. The final prepared revision shows the edited script. The intermediate approved revision has no media. The current revision is outside the duration tolerance; no further correction is required for the isolation test. The direct-parent-only measured comparison correctly has no prepared parent snapshot for revision 3.
+
+The maintainer compared scene objects, audio asset IDs and caption arrays from the deployed revision 1 and 3 frozen-manifest endpoints:
+
+| Scene | Storyboard equality | Audio identity equality | Caption equality | Original audio ID | Current audio ID |
+| --- | --- | --- | --- | --- | --- |
+| intro | False | False | False | 4ca010e1-25fa-446d-88bc-c3e3b4652e34 | c6882cc6-37d5-48d9-a812-fd398cbc7248 |
+| how | True | True | True | 515c98a8-80d7-4736-86bc-307227dd0d0c | 515c98a8-80d7-4736-86bc-307227dd0d0c |
+| conclusion | True | True | True | d7b4913b-f0d4-4b77-9bab-57019e4fe1dd | d7b4913b-f0d4-4b77-9bab-57019e4fe1dd |
+
+Unchanged-scene reuse acceptance is satisfied (2/2 identical audio identities and caption arrays; modified scene has new audio and captions), including across an unprepared intermediate revision. This is direct API evidence of asset reuse, not a claim that worker cache logs were inspected. The original revision still reports its original manifest and export IDs. Remaining: render revision 3 and inspect historical export availability; fresh portrait workflow; controlled real failed-stage recovery; native downloads, independent checksums/FFprobe and human audiovisual review. No destructive fault injection or additional duration correction.
