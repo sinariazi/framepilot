@@ -1,8 +1,15 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test, type StudioFixture } from "./studio-fixture";
 
 const revisionId = "e2e-revision-1";
 const projectPath = "/projects/e2e-project-1";
+
+// A populated nested textarea can contribute its initial text to the label
+// text used by Playwright. Scope to the narration label and its textarea,
+// independently of the current narration value or the proposal instructions.
+function narrationField(editor: Locator) {
+  return editor.locator("label").filter({ hasText: /^Narration/ }).locator("textarea");
+}
 
 async function generatedDraft(page: Page, api: StudioFixture) {
   await page.goto("/projects/new");
@@ -27,7 +34,7 @@ test("scene edits survive stage navigation, declined refresh and saved reload", 
   const editor = await generatedDraft(page, api);
   const initial = api.revisionSnapshot(revisionId).revision.storyboard!;
   const narration = "Practice a small skill every day and track your progress.";
-  await editor.getByLabel("Narration", { exact: true }).fill(narration);
+  await narrationField(editor).fill(narration);
   await editor.getByLabel("Headline", { exact: true }).fill("Build a daily habit");
   await editor.getByLabel("Animation", { exact: true }).selectOption("typewriter");
   await expect(editor.getByText("Unsaved changes", { exact: true })).toBeVisible();
@@ -38,7 +45,7 @@ test("scene edits survive stage navigation, declined refresh and saved reload", 
   const stages = page.getByRole("navigation", { name: "Production stages" });
   await stages.getByRole("button", { name: /^media/i }).click();
   await stages.getByRole("button", { name: /^script/i }).click();
-  await expect(editor.getByLabel("Narration", { exact: true })).toHaveValue(narration);
+  await expect(narrationField(editor)).toHaveValue(narration);
   let refreshPrompt = "";
   page.once("dialog", async (dialog) => {
     refreshPrompt = dialog.message();
@@ -59,7 +66,7 @@ test("scene edits survive stage navigation, declined refresh and saved reload", 
   });
   expect(saved.revision.storyboard!.scenes[1]).toEqual(initial.scenes[1]);
   await page.reload();
-  await expect(editor.getByLabel("Narration", { exact: true })).toHaveValue(narration);
+  await expect(narrationField(editor)).toHaveValue(narration);
   await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("Build a daily habit");
   await expect(editor.getByLabel("Animation", { exact: true })).toHaveValue("typewriter");
   await expect(editor.getByRole("button", { name: "Save changes" })).toBeDisabled();
@@ -85,7 +92,7 @@ test("scene duplication, reordering, deletion and insertion preserve original sc
   await editor.getByRole("button", { name: /^1\. typography/ }).click();
   await editor.getByRole("button", { name: "Add scene", exact: true }).click();
   const narration = "Review your progress at the end of each week.";
-  await editor.getByLabel("Narration", { exact: true }).fill(narration);
+  await narrationField(editor).fill(narration);
   await editor.getByLabel("Headline", { exact: true }).fill("Review progress");
   await editor.getByRole("button", { name: "Move down", exact: true }).click();
   await editor.getByRole("button", { name: "Save changes" }).click();
@@ -99,7 +106,7 @@ test("scene duplication, reordering, deletion and insertion preserve original sc
   expect(api.storyboardSaves.map(input => input.expectedVersion)).toEqual([2, 3]);
   await page.reload();
   await editor.getByRole("button", { name: /^3\. typography/ }).click();
-  await expect(editor.getByLabel("Narration", { exact: true })).toHaveValue(narration);
+  await expect(narrationField(editor)).toHaveValue(narration);
   await expect(editor.getByLabel("Headline", { exact: true })).toHaveValue("Review progress");
 });
 
@@ -145,7 +152,7 @@ test("approval review is blocked by unsaved or blank narration", async ({ page, 
   await expect(approve).toBeDisabled();
   await review.check();
   await expect(approve).toBeEnabled();
-  await editor.getByLabel("Narration", { exact: true }).fill("");
+  await narrationField(editor).fill("");
   await expect(review).not.toBeChecked();
   await expect(review).toBeDisabled();
   await expect(approve).toBeDisabled();
@@ -155,7 +162,7 @@ test("approval review is blocked by unsaved or blank narration", async ({ page, 
   await expect(review).toBeDisabled();
   await expect(approve).toBeDisabled();
   expect(api.revisionSnapshot(revisionId).revision.storyboard!.scenes[0]!.narration).toBe("");
-  await editor.getByLabel("Narration", { exact: true }).fill("Practice regularly to improve a skill.");
+  await narrationField(editor).fill("Practice regularly to improve a skill.");
   await editor.getByRole("button", { name: "Save changes" }).click();
   await expect(editor.getByRole("status").filter({ hasText: /^Saved version 4\.$/ })).toBeVisible();
   await expect(review).toBeEnabled();
