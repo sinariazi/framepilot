@@ -28,11 +28,18 @@ type LocalMediaFormat = (typeof formats)[ProbeMime];
 // explicitly disable MOV/MP4 external track references, including local aliases.
 export function localMediaInputOptions(format: LocalMediaFormat): string[] {
   if (!Object.values(formats).includes(format))
-    throw new MediaProcessError("INVALID_INPUT", "Unsupported local media format.");
+    throw new MediaProcessError(
+      "INVALID_INPUT",
+      "Unsupported local media format.",
+    );
   return [
-    "-protocol_whitelist", "file",
-    "-f", format,
-    ...(format === "mov" ? ["-enable_drefs", "0", "-use_absolute_path", "0"] : []),
+    "-protocol_whitelist",
+    "file",
+    "-f",
+    format,
+    ...(format === "mov"
+      ? ["-enable_drefs", "0", "-use_absolute_path", "0"]
+      : []),
   ];
 }
 
@@ -387,14 +394,7 @@ export class FFmpegMediaProcessor {
           "INVALID_INPUT",
           "Audio is too long for bounded PCM output.",
         );
-      const base = [
-        "-nostdin",
-        "-hide_banner",
-        "-v",
-        "error",
-        "-xerror",
-        "-n",
-      ];
+      const base = ["-nostdin", "-hide_banner", "-v", "error", "-xerror", "-n"];
       await this.execute(
         this.options.ffmpegPath,
         [

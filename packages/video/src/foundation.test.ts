@@ -39,9 +39,12 @@ describe("render foundation", () => {
       { ...entry.scene, props: { ...entry.scene.props, code: "arbitrary()" } },
       { ...entry.scene, type: "custom-component" },
     ]) {
-      expect(() => validateRenderManifest({
-        ...value, scenes: [{ ...entry, scene }, ...value.scenes.slice(1)],
-      })).toThrow("Invalid render manifest");
+      expect(() =>
+        validateRenderManifest({
+          ...value,
+          scenes: [{ ...entry, scene }, ...value.scenes.slice(1)],
+        }),
+      ).toThrow("Invalid render manifest");
     }
   });
   it("rejects arbitrary CSS and remote font tokens at the render boundary", () => {
@@ -50,7 +53,9 @@ describe("render foundation", () => {
       { ...value.theme, background: "url(https://example.invalid/image)" },
       { ...value.theme, font: "https://example.invalid/font" },
     ]) {
-      expect(() => validateRenderManifest({ ...value, theme })).toThrow("Invalid render manifest");
+      expect(() => validateRenderManifest({ ...value, theme })).toThrow(
+        "Invalid render manifest",
+      );
     }
   });
   it("rejects invalid frame totals", () => {

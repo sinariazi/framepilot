@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { fixtureWav } from "./fixture.ts";
-import { FFmpegMediaProcessor, localMediaInputOptions, parseMediaProbe, peakGainDb } from "./ffmpeg.ts";
+import {
+  FFmpegMediaProcessor,
+  localMediaInputOptions,
+  parseMediaProbe,
+  peakGainDb,
+} from "./ffmpeg.ts";
 
 const audio = {
   streams: [
@@ -33,19 +38,32 @@ const missing = new FFmpegMediaProcessor({
 describe("FFmpeg media utilities", () => {
   it("forces local-only MOV input and disables external track references", () => {
     expect(localMediaInputOptions("mov")).toEqual([
-      "-protocol_whitelist", "file", "-f", "mov",
-      "-enable_drefs", "0", "-use_absolute_path", "0",
+      "-protocol_whitelist",
+      "file",
+      "-f",
+      "mov",
+      "-enable_drefs",
+      "0",
+      "-use_absolute_path",
+      "0",
     ]);
   });
   it("forces local-only input for each supported non-MOV demuxer", () => {
     for (const format of ["wav", "mp3", "ogg"] as const)
-      expect(localMediaInputOptions(format)).toEqual(["-protocol_whitelist", "file", "-f", format]);
+      expect(localMediaInputOptions(format)).toEqual([
+        "-protocol_whitelist",
+        "file",
+        "-f",
+        format,
+      ]);
   });
   it("returns independent input options and rejects unsupported formats", () => {
     const first = localMediaInputOptions("mov");
     first[1] = "http";
     expect(localMediaInputOptions("mov")[1]).toBe("file");
-    expect(() => localMediaInputOptions("concat" as never)).toThrow("Unsupported local media format");
+    expect(() => localMediaInputOptions("concat" as never)).toThrow(
+      "Unsupported local media format",
+    );
   });
   it("parses and rounds measured audio duration conservatively", () => {
     expect(parseMediaProbe(audio, "audio/wav")).toEqual({

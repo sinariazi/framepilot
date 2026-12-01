@@ -11,7 +11,12 @@ import {
 import { resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { IdSchema, type VideoManifest } from "@framepilot/schemas";
-import { AssetError, LocalAssetStore, inspectPcmWav, localMediaInputOptions } from "@framepilot/media";
+import {
+  AssetError,
+  LocalAssetStore,
+  inspectPcmWav,
+  localMediaInputOptions,
+} from "@framepilot/media";
 import {
   COMPOSITION_ID,
   narrationFileName,
