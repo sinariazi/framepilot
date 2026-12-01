@@ -2,6 +2,14 @@ import { expect, test as base, type Route } from "@playwright/test";
 import {
   ApiErrorSchema,
   CancelJobRequestSchema,
+  NarrationSettingsSchema,
+  DEFAULT_NARRATION_SETTINGS,
+  CaptionEditRequestSchema,
+  replaceSceneCaptions,
+  MediaRegenerationResponseSchema,
+  type NarrationSettings,
+  type VideoManifest,
+  type CaptionEditRequest,
   ApproveRevisionRequestSchema,
   ForkRevisionRequestSchema,
   ForkRevisionResponseSchema,
@@ -33,6 +41,7 @@ import {
   type RevisionDetailResponse,
 } from "../packages/schemas/src/index";
 import { E2E_ORIGIN } from "./origin";
+import { frozenFixture, preparedFixture, serveFixtureAudio } from "./media-fixture";
 import type { HealthReport } from "../packages/runtime/src/types";
 
 const timestamp = "2026-01-01T12:00:00.000Z";
@@ -77,6 +86,89 @@ function fixtureStoryboard(state: RevisionDetailResponse) {
 
 export class StudioFixture {
   private projects = new Map<string, FixtureProject>();
+  private manifests = new Map<string, VideoManifest>();
+  private audio = new Map<string, Buffer>();
+  private mediaJobs = new Map<string, { revisionId: string; settings: NarrationSettings; stage: GenerationStage }>();
+  private nextManifestId = 1;
+  readonly captionEdits: CaptionEditRequest[] = [];
+
+  mediaHistory(revisionId: string) {
+    return structuredClone([...this.mediaJobs.values()].filter(job => job.revisionId === revisionId));
+  }
+
+  manifestSnapshot(id: string) {
+    const manifest = this.manifests.get(id);
+    if (!manifest) throw Error("Unknown fixture manifest");
+    return structuredClone(manifest);
+  }
+
+  private async submitMedia(route: Route, item: FixtureProject) {
+    const input = SubmitJobRequestSchema.safeParse(route.request().postDataJSON());
+    const state = item.revision;
+    if (!input.success || input.data.kind !== "prepare-media" ||
+      state.revision.status !== "approved" || !state.revision.storyboard ||
+      state.revision.storyboard.scenes.some(scene => !scene.narration.trim()) ||
+      (state.generation?.status !== "completed" && !state.sourceRevisionId) ||
+      state.manifestId || (state.media && !["failed", "cancelled"].includes(state.media.status))) {
+      await this.fail(route, "Invalid or duplicate fixture media submission");
+      return;
+    }
+    const settings = NarrationSettingsSchema.parse(input.data.narrationSettings ?? state.narrationSettings ?? DEFAULT_NARRATION_SETTINGS);
+    const stage = JobStageSchema.parse({ id: "e2e-media-" + this.nextJobId++, status: "queued", attempt: 0, maxAttempts: 3, progress: 0 });
+    item.revision = RevisionDetailResponseSchema.parse({ ...state, media: stage, narrationSettings: settings, preparedScenes: 0 });
+    this.mediaJobs.set(stage.id, { revisionId: state.revision.id, settings, stage });
+    await this.respond(route, SubmitJobResponseSchema.parse({ jobId: stage.id, revisionId: state.revision.id, kind: "prepare-media" }), 202);
+  }
+
+  advanceMedia(revisionId: string, next: "running" | "failed" | "completed") {
+    const item = this.projectForRevision(revisionId);
+    const state = item?.revision;
+    const current = state?.media;
+    if (!item || !state || !current) throw Error("No fixture media job");
+    const record = this.mediaJobs.get(current.id);
+    if (!record) throw Error("Unknown fixture media job");
+    let stage: GenerationStage;
+    let manifestId = state.manifestId;
+    let preparedScenes = state.preparedScenes;
+    if (next === "running" && current.status === "queued") {
+      stage = JobStageSchema.parse({ ...current, status: "running", attempt: 1, progress: 40 });
+      preparedScenes = 1;
+    } else if (next === "failed" && current.status === "running") {
+      stage = JobStageSchema.parse({ ...current, status: "failed", errorCode: "HANDLER_FAILED", finishedAt: timestamp });
+    } else if (next === "completed" && current.status === "running") {
+      stage = JobStageSchema.parse({ ...current, status: "completed", progress: 100, finishedAt: timestamp });
+      const prepared = preparedFixture(state, "e2e-manifest-" + this.nextManifestId++, timestamp);
+      manifestId = prepared.manifest.id;
+      preparedScenes = prepared.manifest.scenes.length;
+      this.manifests.set(manifestId, prepared.manifest);
+      for (const [id, bytes] of prepared.audio) this.audio.set(id, bytes);
+    } else {
+      throw Error("Invalid fixture media transition");
+    }
+    item.revision = RevisionDetailResponseSchema.parse({ ...state, media: stage, manifestId, preparedScenes });
+    this.mediaJobs.set(stage.id, { ...record, stage });
+  }
+
+  private async editCaptions(route: Route, item: FixtureProject) {
+    const input = CaptionEditRequestSchema.safeParse(route.request().postDataJSON());
+    const state = item.revision;
+    if (!input.success) {
+      await this.fail(route, "Invalid fixture captions payload");
+      return;
+    }
+    this.captionEdits.push(input.data);
+    if (state.revision.status !== "approved" || state.media?.status !== "completed" ||
+      state.render || state.exportId || state.manifestId !== input.data.expectedManifestId) {
+      await this.conflict(route, "Caption snapshot changed or locked.");
+      return;
+    }
+    const source = this.manifests.get(input.data.expectedManifestId);
+    if (!source) throw Error("Missing fixture source manifest");
+    const updated = replaceSceneCaptions(source, input.data, "e2e-manifest-" + this.nextManifestId++);
+    this.manifests.set(updated.id, updated);
+    item.revision = RevisionDetailResponseSchema.parse({ ...state, manifestId: updated.id });
+    await this.respond(route, frozenFixture(updated, timestamp));
+  }
   private revisions = new Map<string, FixtureProject>();
   private proposals = new Map<string, SceneProposalJob>();
   readonly approvalRequests: number[] = [];
@@ -761,6 +853,12 @@ export class StudioFixture {
       }
     }
     if (method === "POST") {
+      const captions = /^\/api\/v1\/revisions\/([^/]+)\/captions$/.exec(path);
+      const target = captions && this.projectForRevision(captions[1]!);
+      if (target) {
+        await this.editCaptions(route, target);
+        return;
+      }
       const action =
         /^\/api\/v1\/revisions\/([^/]+)\/(scene-proposals|approve|fork)$/.exec(
           path,
@@ -787,7 +885,9 @@ export class StudioFixture {
       if (submission) {
         const item = this.projectForRevision(submission[1]!);
         if (item) {
-          await this.submitGeneration(route, item);
+          const input = SubmitJobRequestSchema.safeParse(request.postDataJSON());
+          if (input.success && input.data.kind === "prepare-media") await this.submitMedia(route, item);
+          else await this.submitGeneration(route, item);
           return;
         }
       }
@@ -797,7 +897,29 @@ export class StudioFixture {
         return;
       }
     }
+    if (method === "GET" || method === "HEAD") {
+      const asset = /^\/api\/v1\/assets\/([^/]+)\/content$/.exec(path);
+      const bytes = asset && this.audio.get(asset[1]!);
+      if (bytes) {
+        await serveFixtureAudio(route, bytes);
+        return;
+      }
+    }
     if (method === "GET") {
+      const manifest = /^\/api\/v1\/revisions\/([^/]+)\/manifest$/.exec(path);
+      if (manifest) {
+        const state = this.projectForRevision(manifest[1]!)?.revision;
+        const snapshot = state?.manifestId && this.manifests.get(state.manifestId);
+        if (snapshot) {
+          await this.respond(route, frozenFixture(snapshot, timestamp));
+          return;
+        }
+      }
+      const regeneration = /^\/api\/v1\/revisions\/([^/]+)\/media-regeneration$/.exec(path);
+      if (regeneration && this.projectForRevision(regeneration[1]!)) {
+        await this.respond(route, MediaRegenerationResponseSchema.nullable().parse(null));
+        return;
+      }
       const proposals = /^\/api\/v1\/revisions\/([^/]+)\/scene-proposals$/.exec(
         path,
       );
