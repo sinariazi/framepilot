@@ -83,79 +83,155 @@ export class StudioFixture {
   forkRequests = 0;
 
   proposalHistory(revisionId: string) {
-    return structuredClone([...this.proposals.values()].filter(
-      entry => entry.job.revisionId === revisionId,
-    ));
+    return structuredClone(
+      [...this.proposals.values()].filter(
+        (entry) => entry.job.revisionId === revisionId,
+      ),
+    );
   }
 
   private projectRevisions(projectId: string) {
-    return [...this.revisions.values()].filter(item => item.project.id === projectId);
+    return [...this.revisions.values()].filter(
+      (item) => item.project.id === projectId,
+    );
   }
 
   private setDraftPointer(item: FixtureProject, id?: string) {
     const project = ProjectSchema.parse({
-      ...item.project, currentDraftRevisionId: id,
+      ...item.project,
+      currentDraftRevisionId: id,
     });
-    for (const revision of this.projectRevisions(project.id)) revision.project = project;
+    for (const revision of this.projectRevisions(project.id))
+      revision.project = project;
   }
 
   private async conflict(route: Route, message: string) {
-    await this.respond(route, ApiErrorSchema.parse({ error: { code: "CONFLICT", message } }), 409);
+    await this.respond(
+      route,
+      ApiErrorSchema.parse({ error: { code: "CONFLICT", message } }),
+      409,
+    );
   }
 
   private async submitProposal(route: Route, item: FixtureProject) {
-    const input = SceneProposalRequestSchema.safeParse(route.request().postDataJSON());
+    const input = SceneProposalRequestSchema.safeParse(
+      route.request().postDataJSON(),
+    );
     const state = item.revision;
-    if (!input.success || input.data.correction || state.revision.status !== "draft" ||
-        state.editVersion !== input.data.expectedVersion ||
-        !state.revision.storyboard?.scenes.some(scene => scene.id === input.data.sceneId) ||
-        this.proposalHistory(state.revision.id).some(entry => ["queued", "running"].includes(entry.job.status))) {
-      await this.fail(route, "Invalid or duplicate fixture scene proposal submission");
+    if (
+      !input.success ||
+      input.data.correction ||
+      state.revision.status !== "draft" ||
+      state.editVersion !== input.data.expectedVersion ||
+      !state.revision.storyboard?.scenes.some(
+        (scene) => scene.id === input.data.sceneId,
+      ) ||
+      this.proposalHistory(state.revision.id).some((entry) =>
+        ["queued", "running"].includes(entry.job.status),
+      )
+    ) {
+      await this.fail(
+        route,
+        "Invalid or duplicate fixture scene proposal submission",
+      );
       return;
     }
     const id = "e2e-proposal-" + this.nextJobId++;
     const entry = SceneProposalJobSchema.parse({
-      job: { id, projectId: item.project.id, revisionId: state.revision.id,
-        kind: "regenerate-scene", status: "queued", attempt: 0, maxAttempts: 3, progress: 0,
-        createdAt: timestamp, updatedAt: timestamp, availableAt: timestamp },
-      request: input.data, proposal: null,
+      job: {
+        id,
+        projectId: item.project.id,
+        revisionId: state.revision.id,
+        kind: "regenerate-scene",
+        status: "queued",
+        attempt: 0,
+        maxAttempts: 3,
+        progress: 0,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        availableAt: timestamp,
+      },
+      request: input.data,
+      proposal: null,
     });
     this.proposals.set(id, entry);
-    await this.respond(route, SubmitJobResponseSchema.parse({
-      jobId: id, revisionId: state.revision.id, kind: "regenerate-scene",
-    }), 202);
+    await this.respond(
+      route,
+      SubmitJobResponseSchema.parse({
+        jobId: id,
+        revisionId: state.revision.id,
+        kind: "regenerate-scene",
+      }),
+      202,
+    );
   }
 
   advanceProposal(jobId: string, next: "running" | "completed") {
     const entry = this.proposals.get(jobId);
     if (!entry) throw Error("Unknown fixture proposal");
     if (next === "running" && entry.job.status === "queued") {
-      this.proposals.set(jobId, SceneProposalJobSchema.parse({
-        ...entry, job: { ...entry.job, status: "running", attempt: 1, progress: 40 },
-      }));
+      this.proposals.set(
+        jobId,
+        SceneProposalJobSchema.parse({
+          ...entry,
+          job: { ...entry.job, status: "running", attempt: 1, progress: 40 },
+        }),
+      );
       return;
     }
     const state = this.revisionSnapshot(entry.job.revisionId);
-    const original = state.revision.storyboard?.scenes.find(scene => scene.id === entry.request.sceneId);
-    if (next !== "completed" || entry.job.status !== "running" ||
-        !original || state.revision.status !== "draft" || state.editVersion !== entry.request.expectedVersion) {
+    const original = state.revision.storyboard?.scenes.find(
+      (scene) => scene.id === entry.request.sceneId,
+    );
+    if (
+      next !== "completed" ||
+      entry.job.status !== "running" ||
+      !original ||
+      state.revision.status !== "draft" ||
+      state.editVersion !== entry.request.expectedVersion
+    ) {
       throw Error("Invalid fixture proposal publication");
     }
-    const proposed = { ...original, type: "typography", narration: "Repeat one achievable task each day and review what you learned.",
-      props: { headline: "Make practice repeatable", animation: "typewriter" } };
-    this.proposals.set(jobId, SceneProposalJobSchema.parse({
-      ...entry,
-      job: { ...entry.job, status: "completed", progress: 100, finishedAt: timestamp },
-      proposal: SceneProposalRecordSchema.parse({
-        ...entry.request, jobId, projectId: entry.job.projectId, revisionId: entry.job.revisionId,
-        original, proposed, model: "browser-fixture", promptVersion: "fixture-1", attempts: 1,
-        decision: "pending", acceptedVersion: null, createdAt: timestamp, decidedAt: null,
+    const proposed = {
+      ...original,
+      type: "typography",
+      narration:
+        "Repeat one achievable task each day and review what you learned.",
+      props: { headline: "Make practice repeatable", animation: "typewriter" },
+    };
+    this.proposals.set(
+      jobId,
+      SceneProposalJobSchema.parse({
+        ...entry,
+        job: {
+          ...entry.job,
+          status: "completed",
+          progress: 100,
+          finishedAt: timestamp,
+        },
+        proposal: SceneProposalRecordSchema.parse({
+          ...entry.request,
+          jobId,
+          projectId: entry.job.projectId,
+          revisionId: entry.job.revisionId,
+          original,
+          proposed,
+          model: "browser-fixture",
+          promptVersion: "fixture-1",
+          attempts: 1,
+          decision: "pending",
+          acceptedVersion: null,
+          createdAt: timestamp,
+          decidedAt: null,
+        }),
       }),
-    }));
+    );
   }
 
   private async decideProposal(route: Route, jobId: string) {
-    const input = SceneProposalDecisionRequestSchema.safeParse(route.request().postDataJSON());
+    const input = SceneProposalDecisionRequestSchema.safeParse(
+      route.request().postDataJSON(),
+    );
     const entry = this.proposals.get(jobId);
     const proposal = entry?.proposal;
     const item = entry && this.projectForRevision(entry.job.revisionId);
@@ -166,31 +242,54 @@ export class StudioFixture {
     const state = item.revision;
     const accept = input.data.decision === "accept";
     const board = state.revision.storyboard;
-    if (proposal.decision !== "pending" ||
-        (accept && (state.revision.status !== "draft" || state.editVersion !== proposal.expectedVersion ||
-        !board || JSON.stringify(board.scenes.find(scene => scene.id === proposal.sceneId)) !== JSON.stringify(proposal.original)))) {
+    if (
+      proposal.decision !== "pending" ||
+      (accept &&
+        (state.revision.status !== "draft" ||
+          state.editVersion !== proposal.expectedVersion ||
+          !board ||
+          JSON.stringify(
+            board.scenes.find((scene) => scene.id === proposal.sceneId),
+          ) !== JSON.stringify(proposal.original)))
+    ) {
       await this.conflict(route, "Proposal is no longer current.");
       return;
     }
     const decided = SceneProposalRecordSchema.parse({
-      ...proposal, decision: accept ? "accepted" : "rejected",
-      acceptedVersion: accept ? state.editVersion + 1 : null, decidedAt: timestamp,
+      ...proposal,
+      decision: accept ? "accepted" : "rejected",
+      acceptedVersion: accept ? state.editVersion + 1 : null,
+      decidedAt: timestamp,
     });
-    const saved = accept && board ? RevisionDetailResponseSchema.parse({
-      ...state,
-      revision: { ...state.revision, storyboard: { ...board,
-        scenes: board.scenes.map(scene => scene.id === proposal.sceneId ? proposal.proposed : scene),
-      }},
-      editVersion: state.editVersion + 1,
-    }) : state;
-    const updated = SceneProposalJobSchema.parse({ ...entry, proposal: decided });
+    const saved =
+      accept && board
+        ? RevisionDetailResponseSchema.parse({
+            ...state,
+            revision: {
+              ...state.revision,
+              storyboard: {
+                ...board,
+                scenes: board.scenes.map((scene) =>
+                  scene.id === proposal.sceneId ? proposal.proposed : scene,
+                ),
+              },
+            },
+            editVersion: state.editVersion + 1,
+          })
+        : state;
+    const updated = SceneProposalJobSchema.parse({
+      ...entry,
+      proposal: decided,
+    });
     item.revision = saved;
     this.proposals.set(jobId, updated);
     await this.respond(route, decided);
   }
 
   private async approveStoryboard(route: Route, item: FixtureProject) {
-    const input = ApproveRevisionRequestSchema.safeParse(route.request().postDataJSON());
+    const input = ApproveRevisionRequestSchema.safeParse(
+      route.request().postDataJSON(),
+    );
     if (!input.success) {
       await this.fail(route, "Invalid fixture approval payload");
       return;
@@ -198,18 +297,36 @@ export class StudioFixture {
     this.approvalRequests.push(input.data.expectedVersion);
     const state = item.revision;
     const jobs = this.proposalHistory(state.revision.id);
-    if (state.revision.status !== "draft" || item.project.currentDraftRevisionId !== state.revision.id ||
-        state.editVersion !== input.data.expectedVersion ||
-        !state.revision.storyboard || state.revision.storyboard.scenes.some(scene => !scene.narration.trim()) ||
-        (state.generation?.status !== "completed" && !state.sourceRevisionId) ||
-        jobs.some(entry => ["queued", "running"].includes(entry.job.status) ||
-          (entry.proposal?.decision === "pending" && entry.request.expectedVersion === state.editVersion))) {
-      await this.conflict(route, "Approval requires the reviewed current draft.");
+    if (
+      state.revision.status !== "draft" ||
+      item.project.currentDraftRevisionId !== state.revision.id ||
+      state.editVersion !== input.data.expectedVersion ||
+      !state.revision.storyboard ||
+      state.revision.storyboard.scenes.some(
+        (scene) => !scene.narration.trim(),
+      ) ||
+      (state.generation?.status !== "completed" && !state.sourceRevisionId) ||
+      jobs.some(
+        (entry) =>
+          ["queued", "running"].includes(entry.job.status) ||
+          (entry.proposal?.decision === "pending" &&
+            entry.request.expectedVersion === state.editVersion),
+      )
+    ) {
+      await this.conflict(
+        route,
+        "Approval requires the reviewed current draft.",
+      );
       return;
     }
     const saved = RevisionStateResponseSchema.parse({
-      revision: { ...state.revision, status: "approved", approvedAt: timestamp },
-      editVersion: state.editVersion + 1, provenance: state.provenance,
+      revision: {
+        ...state.revision,
+        status: "approved",
+        approvedAt: timestamp,
+      },
+      editVersion: state.editVersion + 1,
+      provenance: state.provenance,
     });
     item.revision = RevisionDetailResponseSchema.parse({ ...state, ...saved });
     this.setDraftPointer(item);
@@ -218,25 +335,58 @@ export class StudioFixture {
 
   private async forkStoryboard(route: Route, item: FixtureProject) {
     this.forkRequests++;
-    const input = ForkRevisionRequestSchema.safeParse(route.request().postDataJSON());
+    const input = ForkRevisionRequestSchema.safeParse(
+      route.request().postDataJSON(),
+    );
     const state = item.revision;
-    if (!input.success || input.data.theme || state.revision.status !== "approved" || item.project.currentDraftRevisionId) {
+    if (
+      !input.success ||
+      input.data.theme ||
+      state.revision.status !== "approved" ||
+      item.project.currentDraftRevisionId
+    ) {
       await this.fail(route, "Invalid fixture fork submission");
       return;
     }
-    const revisionNumber = Math.max(...this.projectRevisions(item.project.id).map(entry => entry.revision.revision.revisionNumber)) + 1;
+    const revisionNumber =
+      Math.max(
+        ...this.projectRevisions(item.project.id).map(
+          (entry) => entry.revision.revision.revisionNumber,
+        ),
+      ) + 1;
     const id = item.project.id + "-revision-" + revisionNumber;
     const revision = RevisionDetailResponseSchema.parse({
-      revision: { ...state.revision, id, revisionNumber, status: "draft", approvedAt: undefined, createdAt: timestamp },
-      editVersion: 1, provenance: state.provenance, theme: state.theme,
-      sourceRevisionId: state.revision.id, generation: null, media: null, render: null,
-      manifestId: null, exportId: null, preparedScenes: 0,
+      revision: {
+        ...state.revision,
+        id,
+        revisionNumber,
+        status: "draft",
+        approvedAt: undefined,
+        createdAt: timestamp,
+      },
+      editVersion: 1,
+      provenance: state.provenance,
+      theme: state.theme,
+      sourceRevisionId: state.revision.id,
+      generation: null,
+      media: null,
+      render: null,
+      manifestId: null,
+      exportId: null,
+      preparedScenes: 0,
     });
     this.revisions.set(id, { project: item.project, revision });
     this.setDraftPointer(item, id);
-    await this.respond(route, ForkRevisionResponseSchema.parse({
-      projectId: item.project.id, revisionId: id, sourceRevisionId: state.revision.id, editVersion: 1,
-    }), 201);
+    await this.respond(
+      route,
+      ForkRevisionResponseSchema.parse({
+        projectId: item.project.id,
+        revisionId: id,
+        sourceRevisionId: state.revision.id,
+        editVersion: 1,
+      }),
+      201,
+    );
   }
   private nextId = 1;
   private generations = new Map<string, FixtureGeneration>();
@@ -554,9 +704,13 @@ export class StudioFixture {
     if (method === "GET" && path === "/api/health") {
       // This fixture cannot certify provider readiness. No real diagnostics run.
       const report: HealthReport = {
-        checkedAt: timestamp, status: "degraded",
-        checks: ["kokoro", "whisper"].map(id => ({
-          id, label: id, status: "unavailable", detail: "Not exercised by browser fixture",
+        checkedAt: timestamp,
+        status: "degraded",
+        checks: ["kokoro", "whisper"].map((id) => ({
+          id,
+          label: id,
+          status: "unavailable",
+          detail: "Not exercised by browser fixture",
         })),
       };
       await this.respond(route, report);
@@ -607,17 +761,24 @@ export class StudioFixture {
       }
     }
     if (method === "POST") {
-      const action = /^\/api\/v1\/revisions\/([^/]+)\/(scene-proposals|approve|fork)$/.exec(path);
+      const action =
+        /^\/api\/v1\/revisions\/([^/]+)\/(scene-proposals|approve|fork)$/.exec(
+          path,
+        );
       if (action) {
         const item = this.projectForRevision(action[1]!);
         if (item) {
-          if (action[2] === "scene-proposals") await this.submitProposal(route, item);
-          else if (action[2] === "approve") await this.approveStoryboard(route, item);
+          if (action[2] === "scene-proposals")
+            await this.submitProposal(route, item);
+          else if (action[2] === "approve")
+            await this.approveStoryboard(route, item);
           else await this.forkStoryboard(route, item);
           return;
         }
       }
-      const decision = /^\/api\/v1\/jobs\/([^/]+)\/proposal-decision$/.exec(path);
+      const decision = /^\/api\/v1\/jobs\/([^/]+)\/proposal-decision$/.exec(
+        path,
+      );
       if (decision) {
         await this.decideProposal(route, decision[1]!);
         return;
@@ -644,14 +805,18 @@ export class StudioFixture {
         await this.respond(
           route,
           SceneProposalListResponseSchema.parse({
-            jobs: this.proposalHistory(proposals[1]!).reverse(), hasMore: false,
+            jobs: this.proposalHistory(proposals[1]!).reverse(),
+            hasMore: false,
           }),
         );
         return;
       }
       const voice = /^\/api\/v1\/revisions\/([^/]+)\/voice-preview$/.exec(path);
       if (voice && this.projectForRevision(voice[1]!)) {
-        await this.respond(route, VoicePreviewResponseSchema.nullable().parse(null));
+        await this.respond(
+          route,
+          VoicePreviewResponseSchema.nullable().parse(null),
+        );
         return;
       }
       const projectPath =
@@ -674,8 +839,11 @@ export class StudioFixture {
                 project: item.project,
                 revisions: this.projectRevisions(item.project.id)
                   .map(({ revision: { revision } }) => ({
-                    id: revision.id, revisionNumber: revision.revisionNumber, status: revision.status,
-                  })).sort((a, b) => b.revisionNumber - a.revisionNumber),
+                    id: revision.id,
+                    revisionNumber: revision.revisionNumber,
+                    status: revision.status,
+                  }))
+                  .sort((a, b) => b.revisionNumber - a.revisionNumber),
                 nextCursor: null,
               }),
             );

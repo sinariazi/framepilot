@@ -20,7 +20,6 @@ function animationField(editor: Locator) {
     .locator("select");
 }
 
-
 test("scene edits survive stage navigation, declined refresh and saved reload", async ({
   page,
   api,
