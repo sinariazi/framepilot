@@ -8,7 +8,11 @@ import {
   checkedSpeech,
   checkedCaption,
 } from "./artifact-cache.ts";
-import type { AssetStore } from "@framepilot/media";
+import { createHash } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { LocalAssetStore, type AssetStore, type CaptionRecord, type SceneSpeechRecord } from "@framepilot/media";
 import { SceneSchema } from "@framepilot/schemas";
 const speech = {
   sceneId: "a",
@@ -134,4 +138,129 @@ describe("artifact cache", () => {
     };
     expect(checkedCaption({}, source, "whisper")).toBeUndefined();
   });
+});
+
+async function cachedFixture(
+  run: (fixture: {
+    store: LocalAssetStore;
+    scene: ReturnType<typeof SceneSchema.parse>;
+    record: SceneSpeechRecord;
+    bytes: Buffer;
+  }) => Promise<void>,
+) {
+  const root = await mkdtemp(join(tmpdir(), "framepilot-cache-hit-"));
+  try {
+    const store = await LocalAssetStore.create(root);
+    const scene = SceneSchema.parse({
+      id: "a", estimatedDurationSec: 1, narration: speech.narration,
+      type: "typography", props: { headline: "Test", animation: "fade-up" },
+    });
+    const bytes = Buffer.alloc(44 + 48000);
+    bytes.write("RIFF", 0);
+    bytes.writeUInt32LE(bytes.length - 8, 4);
+    bytes.write("WAVEfmt ", 8);
+    bytes.writeUInt32LE(16, 16);
+    bytes.writeUInt16LE(1, 20);
+    bytes.writeUInt16LE(1, 22);
+    bytes.writeUInt32LE(24000, 24);
+    bytes.writeUInt32LE(48000, 28);
+    bytes.writeUInt16LE(2, 32);
+    bytes.writeUInt16LE(16, 34);
+    bytes.write("data", 36);
+    bytes.writeUInt32LE(48000, 40);
+    bytes.writeInt16LE(1234, 44);
+    const asset = await store.put(bytes, {
+      kind: "audio", mimeType: "audio/wav", durationMs: 1000,
+      provenance: { source: "generated", provider: "kokoro" },
+    });
+    if (asset.kind !== "audio") throw new Error("Expected audio fixture");
+    const record: SceneSpeechRecord = {
+      schemaVersion: 1,
+      sceneId: scene.id,
+      narrationHash: createHash("sha256").update(scene.narration).digest("hex"),
+      language: "en",
+      provider: "kokoro",
+      voiceId: "af_sarah",
+      speed: 1,
+      asset,
+      elapsedMs: 1,
+    };
+    await run({ store, scene, record, bytes });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+describe("cache hits backed by verified local assets", () => {
+  it("returns matching speech and preview assets without writing new files", async () =>
+    cachedFixture(async ({ store, scene, record }) => {
+      const source = await checkedSpeech(record, scene, "en", "kokoro", "af_sarah", 1, store);
+      expect(source).toEqual({
+        sceneId: scene.id, narrationHash: record.narrationHash,
+        language: "en", asset: record.asset, transcript: scene.narration,
+      });
+      expect(await checkedVoicePreview(record.asset.id, store, "kokoro")).toEqual(record.asset);
+    }));
+
+  it("invalidates cached speech on changed scene, text, language, voice, speed or provider", async () =>
+    cachedFixture(async ({ store, scene, record }) => {
+      expect(await checkedSpeech(record, { ...scene, id: "other" }, "en", "kokoro", "af_sarah", 1, store)).toBeUndefined();
+      expect(await checkedSpeech(record, { ...scene, narration: "Changed narration." }, "en", "kokoro", "af_sarah", 1, store)).toBeUndefined();
+      expect(await checkedSpeech(record, scene, "en-us", "kokoro", "af_sarah", 1, store)).toBeUndefined();
+      expect(await checkedSpeech(record, scene, "en", "kokoro", "af_heart", 1, store)).toBeUndefined();
+      expect(await checkedSpeech(record, scene, "en", "kokoro", "af_sarah", 1.1, store)).toBeUndefined();
+      expect(await checkedSpeech(record, scene, "en", "other", "af_sarah", 1, store)).toBeUndefined();
+      expect(await checkedVoicePreview(record.asset.id, store, "other")).toBeUndefined();
+    }));
+
+  it("rejects same-size corrupted bytes in both speech and preview cache paths", async () =>
+    cachedFixture(async ({ store, scene, record, bytes }) => {
+      const { path } = await store.resolve(record.asset.id);
+      bytes.writeInt16LE(2345, 44);
+      await writeFile(path, bytes);
+      expect(await checkedSpeech(record, scene, "en", "kokoro", "af_sarah", 1, store)).toBeUndefined();
+      expect(await checkedVoicePreview(record.asset.id, store, "kokoro")).toBeUndefined();
+    }));
+
+  it("rejects silent, wrong-rate and duration-mismatched WAV assets despite valid stored hashes", async () =>
+    cachedFixture(async ({ store, scene, record, bytes }) => {
+      const silent = Buffer.from(bytes);
+      silent.writeInt16LE(0, 44);
+      const wrongRate = Buffer.from(bytes);
+      wrongRate.writeUInt32LE(16000, 24);
+      wrongRate.writeUInt32LE(32000, 28);
+      for (const input of [
+        { bytes: silent, durationMs: 1000 },
+        { bytes: wrongRate, durationMs: 1500 },
+        { bytes, durationMs: 999 },
+      ]) {
+        const asset = await store.put(input.bytes, {
+          kind: "audio", mimeType: "audio/wav", durationMs: input.durationMs,
+          provenance: { source: "generated", provider: "kokoro" },
+        });
+        expect(await checkedSpeech({ ...record, asset }, scene, "en", "kokoro", "af_sarah", 1, store)).toBeUndefined();
+        expect(await checkedVoicePreview(asset.id, store, "kokoro")).toBeUndefined();
+      }
+    }));
+
+  it("reuses captions only with matching source, provider and valid cue boundaries", async () =>
+    cachedFixture(async ({ store, scene, record }) => {
+      const source = await checkedSpeech(record, scene, "en", "kokoro", "af_sarah", 1, store);
+      expect(source).toBeDefined();
+      if (!source) throw new Error("Expected verified speech source");
+      const captions: CaptionRecord = {
+        schemaVersion: 1, sceneId: source.sceneId, narrationHash: source.narrationHash,
+        language: source.language, audioAssetId: source.asset.id,
+        audioSha256: source.asset.sha256, audioDurationMs: source.asset.durationMs,
+        provider: "whisper", cues: [{ id: "cue-1", startMs: 0, endMs: 1000, text: scene.narration }],
+      };
+      expect(checkedCaption(captions, source, "whisper")).toEqual(captions);
+      for (const patch of [
+        { sceneId: "other" }, { narrationHash: "b".repeat(64) },
+        { language: "en-us" }, { audioAssetId: "other" },
+        { audioSha256: "b".repeat(64) }, { audioDurationMs: 999 },
+        { provider: "other" },
+        { cues: [{ ...captions.cues[0]!, endMs: 1001 }] },
+      ]) expect(checkedCaption({ ...captions, ...patch }, source, "whisper")).toBeUndefined();
+    }));
 });

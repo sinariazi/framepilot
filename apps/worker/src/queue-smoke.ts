@@ -114,8 +114,30 @@ async function main() {
     await assert.rejects(
       repositories(pool).jobs.updateStatus(active.id, "running", "completed"),
     );
-    await q.heartbeat(token, 1000);
-    await q.complete(token);
+    // A publication error must roll back both the completion and its writes.
+    // Extend only this isolated test lease to avoid a timing-sensitive failure.
+    await q.heartbeat(token, 10000);
+    const publicationError = new Error("Intentional test publication failure");
+    await assert.rejects(
+      q.complete(token, async (client, job) => {
+        assert.equal(job.status, "completed");
+        await client.query(
+          "UPDATE projects SET title=$2 WHERE id=$1",
+          [project.id, "Uncommitted publication"],
+        );
+        throw publicationError;
+      }),
+      (error: unknown) => error === publicationError,
+    );
+    const rolledBack = await other.get(active.id);
+    assert.equal(rolledBack?.status, "running");
+    assert.equal(rolledBack?.progress, 40);
+    assert.equal(rolledBack?.leaseToken, token.token);
+    assert.equal((await repositories(otherPool).projects.get(project.id))?.title, "Queue smoke");
+    await q.complete(token, async (client) => {
+      await client.query("UPDATE projects SET title=$2 WHERE id=$1", [project.id, "Committed publication"]);
+    });
+    assert.equal((await repositories(otherPool).projects.get(project.id))?.title, "Committed publication");
     await assert.rejects(q.complete(token), LeaseLostError);
     assert.equal((await other.get(active.id))?.progress, 100);
     assert.equal((await q.cancelQueued(remaining.id)).status, "cancelled");
@@ -251,6 +273,8 @@ async function main() {
           globalSlot: true,
           heartbeat: true,
           staleTokenRejected: true,
+          publicationRollback: true,
+          atomicPublication: true,
           retryExhaustion: true,
           expiredFinalAttempt: true,
           queuedCancellation: true,
