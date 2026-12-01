@@ -18,26 +18,18 @@ native Studio using the same checkout while Playwright owns the Next dev server.
 
 ### One-time dependency setup (maintainer)
 
-The existing workspace has no Playwright package or resolved lockfile entry.
-This environment cannot reach the npm registry; do not hand-edit dependency
-integrity hashes. From the clean repo root, use the existing pnpm toolchain:
+Playwright 1.65.1 is pinned in the root package and generated lockfile,
+verified on macOS ARM64 at 3f83cbe. From a clean checkout:
 
 ```bash
-pnpm add -Dw -E @playwright/test
-pnpm test:e2e:install
 pnpm install --frozen-lockfile
-pnpm format
-pnpm format:check
+pnpm test:e2e:install
 pnpm test:e2e
 ```
 
-Commit the generated root package.json and pnpm-lock.yaml together with any
-formatting-only changes after verification. The exact package version is
-recorded by pnpm, not assumed by the implementation. Subsequent checkouts
-use the committed lockfile and `pnpm test:e2e:install` once per machine/browser
-version. Chromium installation requires network access (and possibly OS
-dependencies on Linux). No additional browser engines are needed for the first
-local smoke baseline.
+Install Chromium once per machine/browser version. Installation requires
+network access (and possibly OS dependencies on Linux). No additional browser
+engines are needed for the first local smoke baseline.
 
 ### Foundation cases
 
@@ -66,4 +58,8 @@ audio synchronization or successful video rendering.
 4. Record actual results and remaining limitations in todo.md; close M4 only
    after the formal FP-030 criteria pass.
 
-Maintainer installed Playwright 1.65.1 and Chromium, verified frozen-lockfile installation and formatting, and ran the four foundation tests on 2026-12-01. Three passed; error recovery failed because the global alert locator resolved the Next route announcer and the intended application alert was absent. Development-mode effect replay can consume a one-shot failure; the fixture now holds the outage until the test restores service and scopes alerts to the project library region. The revised suite, dependency/lockfile synchronization and full regression verification remain pending.
+Maintainer installed Playwright 1.65.1 and Chromium, verified frozen-lockfile installation and formatting, and ran the four foundation tests on 2026-12-01. Three passed; error recovery failed because the global alert locator resolved the Next route announcer and the intended application alert was absent. Development-mode effect replay can consume a one-shot failure; the fixture now holds the outage until the test restores service and scopes alerts to the project library region. The revised foundation suite passed 4/4 in 5.9s; frozen lockfile, formatting, lint, typecheck, 415/415 Vitest tests across 49 files, build and API smoke all passed. Maintainer synchronized dependency/lockfile and formatting in 3f83cbe.
+
+## Slice 2a: generation lifecycle
+
+Four additional Playwright cases exercise queued/running status, progress and stage navigation, reload while active, successful storyboard publication at version 2, durable-style failed state and explicit retry with a distinct job ID, immediate queued cancellation and running cancellation awaiting acknowledgement across reload. The fixture validates submissions/cancellation responses with public schemas, keeps previous generation records, and requires explicit worker-like transitions controlled by the test; GET/poll counts do not advance state. Repeated/invalid submissions fail the fixture. Scene-proposal listing returns an empty schema-valid response so the real editor can mount after completion. These are browser simulations, not evidence of actual queue persistence, provider output or cancellation of a real process. Expected browser suite: eight tests; execution pending. No production code, dependency or database change.

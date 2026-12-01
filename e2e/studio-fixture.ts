@@ -1,6 +1,13 @@
 import { expect, test as base, type Route } from "@playwright/test";
 import {
   ApiErrorSchema,
+  CancelJobRequestSchema,
+  JobDetailResponseSchema,
+  JobStageSchema,
+  SceneProposalListResponseSchema,
+  StoryboardSchema,
+  SubmitJobRequestSchema,
+  SubmitJobResponseSchema,
   CreateProjectRequestSchema,
   CreateProjectResponseSchema,
   ProjectDetailResponseSchema,
@@ -21,9 +28,140 @@ type FixtureProject = {
   revision: RevisionDetailResponse;
 };
 
+type GenerationStage = NonNullable<RevisionDetailResponse["generation"]>;
+type FixtureGeneration = {
+  projectId: string;
+  revisionId: string;
+  stage: GenerationStage;
+};
+
+function fixtureStoryboard(state: RevisionDetailResponse) {
+  const brief = state.revision.brief;
+  return StoryboardSchema.parse({
+    schemaVersion: 1,
+    title: "Practice builds skills",
+    format: brief.format,
+    themeId: brief.themeId,
+    scenes: [
+      {
+        id: "intro",
+        type: "typography",
+        estimatedDurationSec: brief.targetDurationSec / 2,
+        narration: "Daily practice builds useful skills one step at a time.",
+        props: { headline: "Practice regularly", animation: "fade-up" },
+      },
+      {
+        id: "next",
+        type: "typography",
+        estimatedDurationSec: brief.targetDurationSec / 2,
+        narration: "Start with a small goal and repeat it consistently.",
+        props: { headline: "Start small", animation: "fade-up" },
+      },
+    ],
+  });
+}
+
 export class StudioFixture {
   private projects = new Map<string, FixtureProject>();
   private nextId = 1;
+  private generations = new Map<string, FixtureGeneration>();
+  private nextJobId = 1;
+  generationRequests = 0;
+  cancellationRequests = 0;
+
+  generationHistory() {
+    return structuredClone([...this.generations.values()]);
+  }
+
+  private projectForRevision(revisionId: string) {
+    return [...this.projects.values()].find(
+      (value) => value.revision.revision.id === revisionId,
+    );
+  }
+
+  revisionSnapshot(revisionId: string) {
+    const item = this.projectForRevision(revisionId);
+    if (!item) throw Error("Unknown fixture revision");
+    return structuredClone(item.revision);
+  }
+
+  private writeGeneration(item: FixtureProject, stage: GenerationStage) {
+    const current = JobStageSchema.parse(stage);
+    const revision = item.revision;
+    const completed = current.status === "completed";
+    item.revision = RevisionDetailResponseSchema.parse({
+      ...revision,
+      generation: current,
+      ...(completed ? {
+        revision: { ...revision.revision, storyboard: fixtureStoryboard(revision) },
+        editVersion: revision.editVersion + 1,
+        provenance: { model: "browser-fixture", promptVersion: "fixture-1" },
+      } : {}),
+    });
+    this.generations.set(current.id, {
+      projectId: item.project.id,
+      revisionId: revision.revision.id,
+      stage: current,
+    });
+  }
+
+  // Explicit worker checkpoints, independent of GET count, polling or timing.
+  // The test controls when work advances; reads never change the fixture.
+  advanceGeneration(revisionId: string, next: "running" | "failed" | "completed" | "cancelled") {
+    const item = this.projectForRevision(revisionId);
+    const stage = item?.revision.generation;
+    if (!item || !stage) throw Error("No generation to advance");
+    if (next === "running" && stage.status === "queued") {
+      this.writeGeneration(item, { ...stage, status: "running", attempt: 1, progress: 40 });
+    } else if (next === "cancelled" && stage.status === "running" && stage.cancelRequestedAt) {
+      this.writeGeneration(item, { ...stage, status: "cancelled", finishedAt: timestamp });
+    } else if (stage.status === "running" && !stage.cancelRequestedAt && next === "failed") {
+      this.writeGeneration(item, { ...stage, status: "failed", errorCode: "PERMANENT_FAILURE", finishedAt: timestamp });
+    } else if (stage.status === "running" && !stage.cancelRequestedAt && next === "completed") {
+      this.writeGeneration(item, { ...stage, status: "completed", progress: 100, finishedAt: timestamp });
+    } else {
+      throw Error("Invalid fixture generation transition");
+    }
+  }
+
+  private async submitGeneration(route: Route, item: FixtureProject) {
+    this.generationRequests++;
+    const input = SubmitJobRequestSchema.safeParse(route.request().postDataJSON());
+    const { revision, generation } = item.revision;
+    if (!input.success || input.data.kind !== "generate-storyboard" ||
+        revision.status !== "draft" || revision.storyboard ||
+        (generation && !["failed", "cancelled"].includes(generation.status))) {
+      await this.fail(route, "Invalid or duplicate fixture generation submission");
+      return;
+    }
+    const id = "e2e-generation-" + this.nextJobId++;
+    this.writeGeneration(item, { id, status: "queued", attempt: 0, maxAttempts: 3, progress: 0 });
+    await this.respond(route, SubmitJobResponseSchema.parse({
+      jobId: id, revisionId: revision.id, kind: "generate-storyboard",
+    }), 202);
+  }
+
+  private async cancelGeneration(route: Route, jobId: string) {
+    this.cancellationRequests++;
+    const input = CancelJobRequestSchema.safeParse(route.request().postDataJSON());
+    const job = this.generations.get(jobId);
+    const item = job && this.projectForRevision(job.revisionId);
+    const stage = item?.revision.generation;
+    if (!input.success || !job || !item || !stage || stage.id !== jobId ||
+        !["queued", "running"].includes(stage.status) || stage.cancelRequestedAt) {
+      await this.fail(route, "Invalid fixture generation cancellation");
+      return;
+    }
+    const next: GenerationStage = stage.status === "queued"
+      ? { ...stage, status: "cancelled", finishedAt: timestamp }
+      : { ...stage, cancelRequestedAt: timestamp };
+    this.writeGeneration(item, next);
+    await this.respond(route, JobDetailResponseSchema.parse({
+      ...next, projectId: job.projectId, revisionId: job.revisionId,
+      kind: "generate-storyboard", createdAt: timestamp, updatedAt: timestamp,
+      availableAt: timestamp,
+    }), next.status === "running" ? 202 : 200);
+  }
   private projectListUnavailable = false;
   readonly unexpected: string[] = [];
   readonly created: CreateProjectRequest[] = [];
@@ -148,7 +286,27 @@ export class StudioFixture {
         return;
       }
     }
+    if (method === "POST") {
+      const submission = /^\/api\/v1\/revisions\/([^/]+)\/jobs$/.exec(path);
+      if (submission) {
+        const item = this.projectForRevision(submission[1]!);
+        if (item) {
+          await this.submitGeneration(route, item);
+          return;
+        }
+      }
+      const cancellation = /^\/api\/v1\/jobs\/([^/]+)\/cancel$/.exec(path);
+      if (cancellation) {
+        await this.cancelGeneration(route, cancellation[1]!);
+        return;
+      }
+    }
     if (method === "GET") {
+      const proposals = /^\/api\/v1\/revisions\/([^/]+)\/scene-proposals$/.exec(path);
+      if (proposals && this.projectForRevision(proposals[1]!)) {
+        await this.respond(route, SceneProposalListResponseSchema.parse({ jobs: [], hasMore: false }));
+        return;
+      }
       const projectPath =
         /^\/api\/v1\/projects\/([^/]+)(\/render-history)?$/.exec(path);
       if (projectPath) {
