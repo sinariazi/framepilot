@@ -83,9 +83,16 @@ export class StudioFixture {
 
   private async fail(route: Route, label: string) {
     this.unexpected.push(label);
-    await this.respond(route, ApiErrorSchema.parse({
-      error: { code: "INTERNAL_ERROR", message: "Unexpected browser fixture request." },
-    }), 500);
+    await this.respond(
+      route,
+      ApiErrorSchema.parse({
+        error: {
+          code: "INTERNAL_ERROR",
+          message: "Unexpected browser fixture request.",
+        },
+      }),
+      500,
+    );
   }
 
   async handle(route: Route) {
@@ -108,15 +115,25 @@ export class StudioFixture {
     if (path === "/api/v1/projects") {
       if (method === "GET") {
         if (this.projectListUnavailable) {
-          await this.respond(route, ApiErrorSchema.parse({
-            error: { code: "INTERNAL_ERROR", message: "Fixture project list unavailable." },
-          }), 503);
+          await this.respond(
+            route,
+            ApiErrorSchema.parse({
+              error: {
+                code: "INTERNAL_ERROR",
+                message: "Fixture project list unavailable.",
+              },
+            }),
+            503,
+          );
           return;
         }
-        await this.respond(route, ProjectListResponseSchema.parse({
-          projects: [...this.projects.values()].map(item => item.project),
-          nextCursor: null,
-        }));
+        await this.respond(
+          route,
+          ProjectListResponseSchema.parse({
+            projects: [...this.projects.values()].map((item) => item.project),
+            nextCursor: null,
+          }),
+        );
         return;
       }
       if (method === "POST") {
@@ -132,29 +149,43 @@ export class StudioFixture {
       }
     }
     if (method === "GET") {
-      const projectPath = /^\/api\/v1\/projects\/([^/]+)(\/render-history)?$/.exec(path);
+      const projectPath =
+        /^\/api\/v1\/projects\/([^/]+)(\/render-history)?$/.exec(path);
       if (projectPath) {
         const item = this.projects.get(projectPath[1]!);
         if (item) {
           if (projectPath[2]) {
-            await this.respond(route, RenderHistoryResponseSchema.parse({ entries: [], nextCursor: null }));
+            await this.respond(
+              route,
+              RenderHistoryResponseSchema.parse({
+                entries: [],
+                nextCursor: null,
+              }),
+            );
           } else {
-            await this.respond(route, ProjectDetailResponseSchema.parse({
-              project: item.project,
-              revisions: [{
-                id: item.revision.revision.id,
-                revisionNumber: item.revision.revision.revisionNumber,
-                status: item.revision.revision.status,
-              }],
-              nextCursor: null,
-            }));
+            await this.respond(
+              route,
+              ProjectDetailResponseSchema.parse({
+                project: item.project,
+                revisions: [
+                  {
+                    id: item.revision.revision.id,
+                    revisionNumber: item.revision.revision.revisionNumber,
+                    status: item.revision.revision.status,
+                  },
+                ],
+                nextCursor: null,
+              }),
+            );
           }
           return;
         }
       }
       const revisionPath = /^\/api\/v1\/revisions\/([^/]+)$/.exec(path);
       if (revisionPath) {
-        const item = [...this.projects.values()].find(value => value.revision.revision.id === revisionPath[1]);
+        const item = [...this.projects.values()].find(
+          (value) => value.revision.revision.id === revisionPath[1],
+        );
         if (item) {
           await this.respond(route, item.revision);
           return;
@@ -166,14 +197,17 @@ export class StudioFixture {
 }
 
 export const test = base.extend<{ api: StudioFixture }>({
-  api: [async ({ context, baseURL }, use) => {
-    expect(baseURL).toBe(E2E_ORIGIN);
-    const api = new StudioFixture();
-    await context.route("**/*", route => api.handle(route));
-    await use(api);
-    // Unknown API requests fail the test even if a UI assertion happened to pass.
-    expect(api.unexpected, "Unexpected network requests").toEqual([]);
-  }, { auto: true }],
+  api: [
+    async ({ context, baseURL }, use) => {
+      expect(baseURL).toBe(E2E_ORIGIN);
+      const api = new StudioFixture();
+      await context.route("**/*", (route) => api.handle(route));
+      await use(api);
+      // Unknown API requests fail the test even if a UI assertion happened to pass.
+      expect(api.unexpected, "Unexpected network requests").toEqual([]);
+    },
+    { auto: true },
+  ],
 });
 
 export { expect };
