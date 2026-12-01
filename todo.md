@@ -175,7 +175,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: record reviewed licenses and accessible workflow checks; no unreviewed commercial-use claims.
 - Started: 2026-12-01.
 - Slice 1a: scoped source and publisher-license review recorded in docs/licensing-review.md at baseline fb0e838. Distinguish original MIT code, individual commercial creator use, third-party software redistribution and generated-media rights. Remotion 4.0.547 exact installed terms, converted voice-pack provenance, Debian font versions and full dependency/codec distribution obligations require additional evidence; no blanket commercial or release clearance. No runtime changes.
-- Remaining verification: collect installed license evidence, document distribution decision and unresolved restrictions; accessibility and editorial workflow audits and relevant checks.
+- Slice 1b: maintainer supplied partial component log and complete native license JSON at 6de7071; 541 grouped package entries, 569 name/version entries, 14 license categories. Container GPL-2+ FFmpeg, exact Debian font notices, phonemizer GPL v3 text and MPL/LGPL Node dependencies recorded. All 11 Unknown Node entries are Remotion 4.0.547; excerpt supports eligible individual commercial video creation but omits package header. Two Python license metadata gaps. Earlier model/native FFmpeg checks omitted from supplied excerpt; targeted confirmation pending. No license clearance for bundled redistribution.
+- Remaining verification: targeted installed evidence and scoped distribution disposition, accessibility and editorial workflow audits and relevant checks.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
