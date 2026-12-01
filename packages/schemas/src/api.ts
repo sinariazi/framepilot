@@ -240,6 +240,7 @@ export const ApiErrorCodeSchema = z.enum([
   "NOT_FOUND",
   "METHOD_NOT_ALLOWED",
   "PAYLOAD_TOO_LARGE",
+  "REQUEST_TIMEOUT",
   "UNSUPPORTED_MEDIA_TYPE",
   "CONFLICT",
   "INTERNAL_ERROR",

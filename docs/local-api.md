@@ -114,3 +114,7 @@ Independent verification: workflow --test export-info rechecked eight files; his
 ## FP-032 diagnostics boundary
 
 The separate /api/health endpoint uses the same local-origin predicate as the versioned API. Unauthorized origin or authority is rejected before probes. Concurrent accepted diagnostics share active work; later refreshes execute new probes. See [security review](security-review.md) for limitations and acceptance. These checks do not replace authentication or loopback network binding.
+
+## FP-032 — JSON request resource limits
+
+Existing 64 KiB and 2 MiB JSON body limits are supplemented by a 10-second total body-read deadline and a 16,384-chunk cap, including empty chunks. A stalled body returns HTTP 408 (REQUEST_TIMEOUT); exceeding byte or chunk limits returns 413; caller cancellation returns sanitized 400 when a response can still be delivered. The deadline starts when the handler begins reading, not when the underlying HTTP socket opens. Cancel rejected streams without awaiting their underlying cancellation callback, release the reader lock, and remove abort listeners and timers. These are per-request application safeguards, not socket-level slowloris protection, process-wide concurrency quotas or global rate limits. Some existing revision routes perform bounded database lookups before reading their bodies. No new public network exposure is supported.

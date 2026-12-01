@@ -55,6 +55,8 @@ import {
 type Database = ConstructorParameters<typeof WorkflowService>[0];
 const maxJsonBytes = 64 * 1024;
 const maxStoryboardBytes = 2 * 1024 * 1024;
+const jsonReadTimeoutMs = 10000;
+const maxJsonChunks = 16384;
 class HttpError extends Error {
   constructor(
     readonly status: number,
@@ -187,24 +189,45 @@ async function readJson(
   const reader = request.body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let bytes = 0,
+    chunks = 0,
     content = "";
+  const deadline = performance.now() + jsonReadTimeoutMs;
+  const timeout = () => new HttpError(408, "REQUEST_TIMEOUT", "Request body read timed out.");
+  let stopped: HttpError | undefined;
+  // Cancellation resolves pending reads without waiting for an untrusted
+  // underlying source's cancel callback to finish.
+  function stop(error: HttpError) {
+    if (stopped) return;
+    stopped = error;
+    void reader.cancel().catch(() => {});
+  }
+  const abort = () => stop(invalid());
+  const timer = setTimeout(() => stop(timeout()), jsonReadTimeoutMs);
+  request.signal.addEventListener("abort", abort, { once: true });
+  function check() {
+    if (request.signal.aborted) abort();
+    if (performance.now() >= deadline) stop(timeout());
+    if (stopped) throw stopped;
+  }
   try {
     for (;;) {
+      check();
       const { done, value } = await reader.read();
+      check();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > maxBytes) {
-        await reader.cancel().catch(() => {});
-        throw tooLarge();
-      }
+      if (bytes > maxBytes || ++chunks > maxJsonChunks) throw tooLarge();
       content += decoder.decode(value, { stream: true });
     }
     content += decoder.decode();
     return JSON.parse(content) as unknown;
   } catch (error) {
-    if (error instanceof HttpError) throw error;
-    throw invalid();
+    const failure = stopped ?? (error instanceof HttpError ? error : invalid());
+    stop(failure);
+    throw failure;
   } finally {
+    clearTimeout(timer);
+    request.signal.removeEventListener("abort", abort);
     reader.releaseLock();
   }
 }

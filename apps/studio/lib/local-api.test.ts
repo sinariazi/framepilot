@@ -4,7 +4,20 @@ import { createLocalApi } from "./local-api.ts";
 
 const origin = "http://127.0.0.1:3000";
 const prefix = "/api/v1/";
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
+
+function streamed(body: ReadableStream<Uint8Array>, signal?: AbortSignal) {
+  return {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+    signal,
+    duplex: "half",
+  } satisfies RequestInit & { duplex: "half" };
+}
 
 function isolatedApi() {
   const database = vi.fn((): never => {
@@ -152,6 +165,68 @@ describe("local HTTP boundary without live database", () => {
         body,
       });
     }
+  });
+
+  it("times out a stalled JSON stream even if cancellation never settles", async () => {
+    vi.useFakeTimers();
+    const cancel = vi.fn(() => new Promise<void>(() => {}));
+    const body = new ReadableStream<Uint8Array>({ cancel });
+    const result = isolatedApi().reject("projects", 408, "REQUEST_TIMEOUT", streamed(body));
+    await vi.advanceTimersByTimeAsync(10000);
+    await result;
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("does not extend the total deadline as JSON chunks arrive", async () => {
+    vi.useFakeTimers();
+    let source!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) { source = controller; },
+    });
+    const result = isolatedApi().reject("projects", 408, "REQUEST_TIMEOUT", streamed(body));
+    await vi.advanceTimersByTimeAsync(9000);
+    source.enqueue(new TextEncoder().encode("{"));
+    await vi.advanceTimersByTimeAsync(1000);
+    await result;
+    expect(body.locked).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("cancels a pending read when the caller aborts", async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({ cancel });
+    const result = isolatedApi().reject("projects", 400, "INVALID_REQUEST", streamed(body, controller.signal));
+    controller.abort();
+    await result;
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("rejects an oversized chunk without waiting for source cancellation", async () => {
+    const cancel = vi.fn(() => new Promise<void>(() => {}));
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(new Uint8Array(65537)); },
+      cancel,
+    });
+    await isolatedApi().reject("projects", 413, "PAYLOAD_TOO_LARGE", streamed(body));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+  });
+
+  it("bounds excessive tiny and empty chunks independently of total bytes", async () => {
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) { controller.enqueue(new Uint8Array(0)); },
+      cancel,
+    });
+    await isolatedApi().reject("projects", 413, "PAYLOAD_TOO_LARGE", streamed(body));
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
   });
 
   it("rejects oversized declared lengths and actual bodies independently", async () => {
