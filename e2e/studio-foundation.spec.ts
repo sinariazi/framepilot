@@ -8,12 +8,17 @@ test("empty project library loads without a live service", async ({ page }) => {
 });
 
 test("project library recovers from a read failure", async ({ page, api }) => {
-  api.failNextProjectList();
+  api.setProjectListUnavailable(true);
   await page.goto("/projects");
-  await expect(page.getByRole("alert")).toContainText("Fixture project list unavailable.");
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: "No projects yet" })).toBeVisible();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  const library = page.getByRole("region", { name: "Project library" });
+  const alert = library.getByRole("alert");
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText("Fixture project list unavailable.");
+  await expect(library.getByRole("heading", { name: "No projects yet" })).toHaveCount(0);
+  api.setProjectListUnavailable(false);
+  await library.getByRole("button", { name: "Try again" }).click();
+  await expect(library.getByRole("heading", { name: "No projects yet" })).toBeVisible();
+  await expect(alert).toHaveCount(0);
 });
 
 for (const orientation of ["landscape", "portrait"] as const) {

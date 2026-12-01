@@ -66,4 +66,4 @@ audio synchronization or successful video rendering.
 4. Record actual results and remaining limitations in todo.md; close M4 only
    after the formal FP-030 criteria pass.
 
-Local dependency resolution and browser execution are pending.
+Maintainer installed Playwright 1.65.1 and Chromium, verified frozen-lockfile installation and formatting, and ran the four foundation tests on 2026-12-01. Three passed; error recovery failed because the global alert locator resolved the Next route announcer and the intended application alert was absent. Development-mode effect replay can consume a one-shot failure; the fixture now holds the outage until the test restores service and scopes alerts to the project library region. The revised suite, dependency/lockfile synchronization and full regression verification remain pending.

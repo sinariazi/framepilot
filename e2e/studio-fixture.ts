@@ -24,12 +24,14 @@ type FixtureProject = {
 export class StudioFixture {
   private projects = new Map<string, FixtureProject>();
   private nextId = 1;
-  private listFailures = 0;
+  private projectListUnavailable = false;
   readonly unexpected: string[] = [];
   readonly created: CreateProjectRequest[] = [];
 
-  failNextProjectList() {
-    this.listFailures++;
+  // Keep the outage active until the test explicitly restores service.
+  // React dev-mode effect replay may abort and repeat an initial GET.
+  setProjectListUnavailable(unavailable: boolean) {
+    this.projectListUnavailable = unavailable;
   }
 
   private create(input: unknown) {
@@ -105,8 +107,7 @@ export class StudioFixture {
     // There is intentionally no fallback to the real Next API or live database.
     if (path === "/api/v1/projects") {
       if (method === "GET") {
-        if (this.listFailures > 0) {
-          this.listFailures--;
+        if (this.projectListUnavailable) {
           await this.respond(route, ApiErrorSchema.parse({
             error: { code: "INTERNAL_ERROR", message: "Fixture project list unavailable." },
           }), 503);
