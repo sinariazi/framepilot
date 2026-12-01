@@ -537,14 +537,14 @@ No active production jobs; recreated Studio and Worker with no build and no depe
 
 ## Final hardware and operating guidance
 
-| Workload / environment | Measured result |
-| --- | --- |
-| Native short workflow, qwen3:4b | 84.893s, 619 frames, 3.29 GiB simultaneous sampled tree/Ollama RSS |
-| Native short replay, concurrency 1/2/4 | Median 35.244/19.871/12.159s after restart |
-| Native prepared long media, cold / warm | 141.256s / 0.985s, 26 scenes, full cache hit on warm run |
-| Native long render, C1 / C4 | 822.771s / 251.982s, historical comparison |
-| Docker long replay, C1 | 1086.213s, 3.045 GiB cgroup peak, no OOM |
-| Docker fresh short workflow, C1 | 96.757s, 578 frames, no OOM |
+| Workload / environment                  | Measured result                                                    |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| Native short workflow, qwen3:4b         | 84.893s, 619 frames, 3.29 GiB simultaneous sampled tree/Ollama RSS |
+| Native short replay, concurrency 1/2/4  | Median 35.244/19.871/12.159s after restart                         |
+| Native prepared long media, cold / warm | 141.256s / 0.985s, 26 scenes, full cache hit on warm run           |
+| Native long render, C1 / C4             | 822.771s / 251.982s, historical comparison                         |
+| Docker long replay, C1                  | 1086.213s, 3.045 GiB cgroup peak, no OOM                           |
+| Docker fresh short workflow, C1         | 96.757s, 578 frames, no OOM                                        |
 
 Tested workstation: Apple M4, 16 GiB unified memory. Native is preferred for creator rendering on this machine; opt in per process using FRAMEPILOT_RENDER_CONCURRENCY=4 only with sufficient memory headroom. Fall back to two or one under pressure. Keep default one and one heavy job at a time; retain Compose 2 GiB Studio, 6 GiB Worker, 1 GiB shared memory and inference concurrency one. Do not extrapolate Docker concurrency four from native results. Larger memory configurations may provide additional headroom but were not benchmarked; minimum supported RAM, other CPU architectures, GPU acceleration and arbitrary larger models are not certified.
 
