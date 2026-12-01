@@ -69,9 +69,11 @@ export default function ConfigurationPage() {
           Configuration limits alone do not increase that capacity.
         </p>
         <p className="muted">
-          Remote model endpoints and recognizable cloud model names are disabled by default.
-          Explicitly enabling remote inference can transmit topics, scripts and scene instructions outside this machine.
-          For local-only inference, disable cloud features in Ollama itself; a local endpoint alone does not prove local execution.
+          Remote model endpoints and recognizable cloud model names are disabled
+          by default. Explicitly enabling remote inference can transmit topics,
+          scripts and scene instructions outside this machine. For local-only
+          inference, disable cloud features in Ollama itself; a local endpoint
+          alone does not prove local execution.
         </p>
         <Link className="button secondary" href="/diagnostics">
           Open diagnostics

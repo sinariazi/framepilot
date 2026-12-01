@@ -326,46 +326,78 @@ describe("Ollama response stream boundary", () => {
 describe("Ollama privacy boundary", () => {
   it("rejects remote destinations before fetch even if a caller bypasses runtime config", () => {
     const fetchImpl = vi.fn<typeof fetch>();
-    for (const baseUrl of ["https://remote.example", "http://192.168.1.20:11434", "http://host.docker.internal:11434"]) {
-      expect(() => new OllamaProvider({ baseUrl, model: "qwen3:4b", fetchImpl })).toThrow("FRAMEPILOT_ALLOW_REMOTE_OLLAMA=1");
+    for (const baseUrl of [
+      "https://remote.example",
+      "http://192.168.1.20:11434",
+      "http://host.docker.internal:11434",
+    ]) {
+      expect(
+        () => new OllamaProvider({ baseUrl, model: "qwen3:4b", fetchImpl }),
+      ).toThrow("FRAMEPILOT_ALLOW_REMOTE_OLLAMA=1");
     }
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it("accepts the exact host bridge only with permission and refuses remote cleartext", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ models: [] }));
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(response({ models: [] }));
     const provider = new OllamaProvider({
       baseUrl: "http://host.docker.internal:11434",
-      model: "qwen3:4b", access: { allowHostBridge: true }, fetchImpl,
+      model: "qwen3:4b",
+      access: { allowHostBridge: true },
+      fetchImpl,
     });
     await provider.listModels();
-    expect(fetchImpl.mock.calls[0]?.[0]).toBe("http://host.docker.internal:11434/api/tags");
-    expect(() => new OllamaProvider({
-      baseUrl: "http://remote.example", model: "qwen3:4b",
-      access: { allowRemote: true }, fetchImpl,
-    })).toThrow("requires HTTPS");
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(
+      "http://host.docker.internal:11434/api/tags",
+    );
+    expect(
+      () =>
+        new OllamaProvider({
+          baseUrl: "http://remote.example",
+          model: "qwen3:4b",
+          access: { allowRemote: true },
+          fetchImpl,
+        }),
+    ).toThrow("requires HTTPS");
   });
 
   it("sends explicitly consented HTTPS inference to the configured origin only", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(response(envelope()));
     const provider = new OllamaProvider({
-      baseUrl: "https://remote.example", model: "qwen3:4b",
-      access: { allowRemote: true }, fetchImpl,
+      baseUrl: "https://remote.example",
+      model: "qwen3:4b",
+      access: { allowRemote: true },
+      fetchImpl,
     });
     expect((await provider.generate(input)).data).toEqual({ answer: "yes" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(fetchImpl.mock.calls[0]?.[0]).toBe("https://remote.example/api/chat");
+    expect(fetchImpl.mock.calls[0]?.[0]).toBe(
+      "https://remote.example/api/chat",
+    );
     expect(fetchImpl.mock.calls[0]?.[1]?.redirect).toBe("error");
   });
 
   it("blocks cloud configuration and per-request overrides including explicit release", async () => {
     const fetchImpl = vi.fn<typeof fetch>();
-    expect(() => new OllamaProvider({
-      baseUrl: "http://127.0.0.1:11434", model: "example:cloud", fetchImpl,
-    })).toThrow("Cloud model selection requires");
+    expect(
+      () =>
+        new OllamaProvider({
+          baseUrl: "http://127.0.0.1:11434",
+          model: "example:cloud",
+          fetchImpl,
+        }),
+    ).toThrow("Cloud model selection requires");
     const provider = setup(fetchImpl);
-    await expect(provider.generate({ ...input, model: "example:cloud" })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
-    await expect(provider.unload("example-cloud:latest")).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      provider.generate({ ...input, model: "example:cloud" }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(provider.unload("example-cloud:latest")).rejects.toMatchObject(
+      { code: "INVALID_REQUEST" },
+    );
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -373,10 +405,15 @@ describe("Ollama privacy boundary", () => {
     const access = { allowRemote: false };
     const fetchImpl = vi.fn<typeof fetch>();
     const provider = new OllamaProvider({
-      baseUrl: "http://localhost:11434", model: "qwen3:4b", access, fetchImpl,
+      baseUrl: "http://localhost:11434",
+      model: "qwen3:4b",
+      access,
+      fetchImpl,
     });
     access.allowRemote = true;
-    await expect(provider.generate({ ...input, model: "example:cloud" })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      provider.generate({ ...input, model: "example:cloud" }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

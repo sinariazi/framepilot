@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { ConfigError, validateOllamaOrigin, validateOllamaModel, type OllamaAccessPolicy } from "@framepilot/runtime";
+import {
+  ConfigError,
+  validateOllamaOrigin,
+  validateOllamaModel,
+  type OllamaAccessPolicy,
+} from "@framepilot/runtime";
 import {
   AiError,
   type AiProvider,
@@ -63,7 +68,10 @@ function modelName(value: string, policy: OllamaAccessPolicy): string {
   try {
     return validateOllamaModel(value, policy);
   } catch (error) {
-    throw new AiError("INVALID_REQUEST", error instanceof ConfigError ? error.message : "Invalid Ollama model.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      error instanceof ConfigError ? error.message : "Invalid Ollama model.",
+    );
   }
 }
 
@@ -159,7 +167,10 @@ export class OllamaProvider implements AiProvider {
     try {
       this.baseUrl = validateOllamaOrigin(options.baseUrl, this.access).origin;
     } catch (error) {
-      throw new AiError("INVALID_REQUEST", error instanceof ConfigError ? error.message : "Invalid Ollama origin.");
+      throw new AiError(
+        "INVALID_REQUEST",
+        error instanceof ConfigError ? error.message : "Invalid Ollama origin.",
+      );
     }
     this.model = modelName(options.model, this.access);
     this.timeoutMs = integer(
@@ -405,7 +416,12 @@ export class OllamaProvider implements AiProvider {
   async unload(model = this.model, signal?: AbortSignal): Promise<void> {
     const result = await this.request(
       "/api/generate",
-      { model: modelName(model, this.access), prompt: "", stream: false, keep_alive: 0 },
+      {
+        model: modelName(model, this.access),
+        prompt: "",
+        stream: false,
+        keep_alive: 0,
+      },
       this.timeoutMs,
       signal,
     );
