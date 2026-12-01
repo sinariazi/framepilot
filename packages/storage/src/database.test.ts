@@ -11,9 +11,7 @@ describe("isolated persistence tests", () => {
   it("requires explicit opt-in for the exact Compose database endpoint", () => {
     const source = "postgresql://u:p@db:5432/framepilot";
     expect(() => testDatabaseUrl(source)).toThrow();
-    expect(() =>
-      testDatabaseUrl(source, { allowCompose: false }),
-    ).toThrow();
+    expect(() => testDatabaseUrl(source, { allowCompose: false })).toThrow();
     const result = new URL(testDatabaseUrl(source, { allowCompose: true }));
     expect(result.hostname).toBe("db");
     expect(result.port).toBe("5432");
