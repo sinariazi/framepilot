@@ -11,6 +11,21 @@ import type { HealthCheck, HealthReport } from "./types.ts";
 
 const exec = promisify(execFile);
 const gib = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
+export const MIN_RENDER_FREE_BYTES = 1024 ** 3;
+
+export function storageCapacityCheck(freeBytes: number): HealthCheck {
+  if (!Number.isFinite(freeBytes) || freeBytes < 0)
+    throw new Error("Invalid storage capacity.");
+  const low = freeBytes < MIN_RENDER_FREE_BYTES;
+  return {
+    id: "storage",
+    label: "Local storage",
+    status: low ? "warning" : "ok",
+    detail: low
+      ? `${gib(freeBytes)} GiB free; data directory is writable, but free space is below the 1 GiB render minimum.`
+      : `${gib(freeBytes)} GiB free; data directory is writable.`,
+  };
+}
 
 export async function safeCheck(
   id: string,
@@ -168,21 +183,23 @@ function mediaTool(
 }
 
 async function storage(config: RuntimeConfig): Promise<HealthCheck> {
-  return safeCheck(
-    "storage",
-    "Local storage",
-    "The configured data directory is not writable or storage cannot be inspected.",
-    async () => {
-      await mkdir(config.dataDir, { recursive: true, mode: 0o700 });
-      const scratch = await mkdtemp(join(config.dataDir, ".health-"));
-      try {
-        const stats = await statfs(config.dataDir);
-        return `${gib(stats.bavail * stats.bsize)} GiB free; data directory is writable.`;
-      } finally {
-        await rm(scratch, { recursive: true, force: true });
-      }
-    },
-  );
+  try {
+    await mkdir(config.dataDir, { recursive: true, mode: 0o700 });
+    const scratch = await mkdtemp(join(config.dataDir, ".health-"));
+    try {
+      const stats = await statfs(config.dataDir);
+      return storageCapacityCheck(stats.bavail * stats.bsize);
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  } catch {
+    return {
+      id: "storage",
+      label: "Local storage",
+      status: "unavailable",
+      detail: "The configured data directory is not writable or storage cannot be inspected.",
+    };
+  }
 }
 
 export async function getDiagnostics(): Promise<HealthReport> {

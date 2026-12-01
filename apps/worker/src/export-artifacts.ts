@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { VideoManifestSchema, type VideoManifest } from "@framepilot/schemas";
 import { localMediaInputOptions } from "@framepilot/media";
+import { MIN_RENDER_FREE_BYTES } from "@framepilot/runtime";
 import {
   manifestHash,
   renderAttemptId,
@@ -90,7 +91,7 @@ export async function prepareAttempt(paths: ReturnType<typeof attemptPaths>) {
     throw new Error("Missing artifact directory.");
   for (const parent of [paths.cli, paths.exports]) {
     const space = await statfs(parent);
-    if (space.bavail * space.bsize < 1024 ** 3)
+    if (space.bavail * space.bsize < MIN_RENDER_FREE_BYTES)
       throw new Error("Insufficient render disk space.");
   }
   await mkdir(paths.directory, { mode: 0o700 });

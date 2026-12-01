@@ -1,7 +1,14 @@
 name: framepilot
 
+x-local-logging: &local_logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
+    logging: *local_logging
     image: postgres:16
     restart: unless-stopped
     environment:
@@ -20,6 +27,7 @@ services:
       start_period: 10s
 
   studio:
+    logging: *local_logging
     profiles: ["app"]
     build:
       context: .
@@ -61,6 +69,7 @@ services:
       start_period: 30s
 
   worker:
+    logging: *local_logging
     profiles: ["worker"]
     build:
       context: .

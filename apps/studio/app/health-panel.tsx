@@ -65,7 +65,7 @@ export function HealthPanel() {
               ? "All available runtime checks passed"
               : report.status === "invalid"
                 ? "Configuration requires attention"
-                : "Some local services are unavailable"}
+                : "Some local checks require attention"}
           </p>
           <ul className="health-list">
             {report.checks.map((check) => (

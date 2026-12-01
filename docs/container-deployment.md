@@ -75,3 +75,7 @@ At 762a8e9, all 306 tests and API regression checks passed. Linux ARM64 provider
 ### Routine lifecycle
 
 With native Ollama running, use `docker compose --profile app --profile worker up -d --wait` to start and `docker compose --profile app --profile worker stop` to stop. The full recreation test used `down` without `-v`, then `up -d --wait`. Never remove the production database volume. All services restarted and diagnostics returned ready; the worker logged Workflow worker ready.
+
+## FP-032 — Local log retention
+
+All three Compose services explicitly use the json-file logging driver with max-size 10m and max-file 3. This limits rotated container log files to approximately 30 MB per container, not a quota on database data, native logs or all Docker disk use. Docker applies logging configuration when containers are created; validate with config --quiet and inspect the running containers after the planned recreation, without printing resolved environment settings. Keep existing bind mounts and named database volume. Do not recreate services during active jobs. See [local data lifecycle](data-lifecycle.md).

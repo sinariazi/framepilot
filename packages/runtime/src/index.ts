@@ -7,5 +7,5 @@ export {
   validateOllamaModel,
 } from "./config.ts";
 export type { RuntimeConfig, OllamaAccessPolicy } from "./config.ts";
-export { getDiagnostics } from "./diagnostics.ts";
+export { getDiagnostics, MIN_RENDER_FREE_BYTES } from "./diagnostics.ts";
 export type { HealthReport, HealthCheck } from "./types.ts";

@@ -469,11 +469,19 @@ On macOS, prefer native Ollama for Metal acceleration. Host applications use htt
 ### Local database backup
 
 ```bash
-mkdir -p backups
-docker compose exec -T db pg_dump -U framepilot -d framepilot > backups/framepilot.sql
+(
+  set -e
+  umask 077
+  mkdir -p backups
+  backup_dir=$(mktemp -d backups/framepilot-XXXXXXXX)
+  docker compose exec -T db pg_dump -Fc -U framepilot -d framepilot \
+    > "$backup_dir/framepilot.dump.partial"
+  mv "$backup_dir/framepilot.dump.partial" "$backup_dir/framepilot.dump"
+  printf 'Database backup: %s\n' "$backup_dir/framepilot.dump"
+)
 ```
 
-Back up media separately. Do not commit backups or private media.
+Use a private, trusted backup location. Pause workflow activity for a coordinated database and media backup, retain the associated media separately, and verify restoration to an isolated environment before relying on a backup. A failed dump can leave a partial file, not a completed backup. Do not commit backups or private media. See [local data lifecycle and privacy](docs/data-lifecycle.md).
 
 ### Runtime diagnostics (FP-002 verified)
 
@@ -493,7 +501,7 @@ From a separate terminal:
 curl -sS http://127.0.0.1:3000/api/health | python3 -m json.tool
 ```
 
-The report is ready when all checks pass, degraded when an optional or required service is unavailable, and invalid (HTTP 503) when settings fail validation. Individual failures do not stop unrelated checks. The worker uses configured concurrency limits; memory figures are OS readings, not a forecast of model or rendering capacity.
+The report is ready when all checks pass, degraded when an optional or required service is unavailable or a check reports a warning, and invalid (HTTP 503) when settings fail validation. Individual failures do not stop unrelated checks. The worker uses configured concurrency limits; memory figures are OS readings, not a forecast of model or rendering capacity.
 
 ### Ollama provider (FP-004 verified)
 
