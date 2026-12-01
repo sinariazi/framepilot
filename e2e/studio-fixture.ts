@@ -97,10 +97,17 @@ export class StudioFixture {
   private renders = new Map<string, RenderHistoryResponse["entries"][number]>();
   private exports = new Map<string, ReturnType<typeof exportFixture>>();
   private mismatchedExports = new Set<string>();
-  readonly renderRequests: { revisionId: string; expectedManifestId: string | undefined }[] = [];
+  readonly renderRequests: {
+    revisionId: string;
+    expectedManifestId: string | undefined;
+  }[] = [];
 
   renderHistory(projectId: string) {
-    return structuredClone([...this.renders.values()].filter(entry => entry.job.projectId === projectId).reverse());
+    return structuredClone(
+      [...this.renders.values()]
+        .filter((entry) => entry.job.projectId === projectId)
+        .reverse(),
+    );
   }
 
   exportSnapshot(id: string) {
@@ -116,29 +123,65 @@ export class StudioFixture {
   }
 
   private async submitRender(route: Route, item: FixtureProject) {
-    const input = SubmitJobRequestSchema.safeParse(route.request().postDataJSON());
+    const input = SubmitJobRequestSchema.safeParse(
+      route.request().postDataJSON(),
+    );
     const state = item.revision;
     if (!input.success || input.data.kind !== "render") {
       await this.fail(route, "Invalid fixture render payload");
       return;
     }
-    this.renderRequests.push({ revisionId: state.revision.id, expectedManifestId: input.data.expectedManifestId });
-    if (state.revision.status !== "approved" || state.media?.status !== "completed" ||
-      !state.manifestId || input.data.expectedManifestId !== state.manifestId ||
-      state.exportId || (state.render && !["failed", "cancelled"].includes(state.render.status))) {
+    this.renderRequests.push({
+      revisionId: state.revision.id,
+      expectedManifestId: input.data.expectedManifestId,
+    });
+    if (
+      state.revision.status !== "approved" ||
+      state.media?.status !== "completed" ||
+      !state.manifestId ||
+      input.data.expectedManifestId !== state.manifestId ||
+      state.exportId ||
+      (state.render && !["failed", "cancelled"].includes(state.render.status))
+    ) {
       await this.conflict(route, "Render snapshot changed or already locked.");
       return;
     }
-    const stage = JobStageSchema.parse({ id: "e2e-render-" + this.nextJobId++, status: "queued", attempt: 0, maxAttempts: 3, progress: 0 });
-    const history = RenderHistoryEntrySchema.parse({
-      job: { ...stage, projectId: item.project.id, revisionId: state.revision.id,
-        kind: "render", createdAt: timestamp, updatedAt: timestamp, availableAt: timestamp },
-      revisionNumber: state.revision.revisionNumber,
-      manifestId: state.manifestId, exportId: null, output: null,
+    const stage = JobStageSchema.parse({
+      id: "e2e-render-" + this.nextJobId++,
+      status: "queued",
+      attempt: 0,
+      maxAttempts: 3,
+      progress: 0,
     });
-    item.revision = RevisionDetailResponseSchema.parse({ ...state, render: stage });
+    const history = RenderHistoryEntrySchema.parse({
+      job: {
+        ...stage,
+        projectId: item.project.id,
+        revisionId: state.revision.id,
+        kind: "render",
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        availableAt: timestamp,
+      },
+      revisionNumber: state.revision.revisionNumber,
+      manifestId: state.manifestId,
+      exportId: null,
+      output: null,
+    });
+    item.revision = RevisionDetailResponseSchema.parse({
+      ...state,
+      render: stage,
+    });
     this.renders.set(stage.id, history);
-    await this.respond(route, SubmitJobResponseSchema.parse({ jobId: stage.id, revisionId: state.revision.id, kind: "render" }), 202);
+    await this.respond(
+      route,
+      SubmitJobResponseSchema.parse({
+        jobId: stage.id,
+        revisionId: state.revision.id,
+        kind: "render",
+      }),
+      202,
+    );
   }
 
   advanceRender(revisionId: string, next: "running" | "failed" | "completed") {
@@ -147,26 +190,59 @@ export class StudioFixture {
     const stage = state?.render;
     if (!item || !state || !stage) throw Error("No fixture render job");
     const record = this.renders.get(stage.id);
-    if (!record || record.manifestId !== state.manifestId) throw Error("Unknown or changed render snapshot");
+    if (!record || record.manifestId !== state.manifestId)
+      throw Error("Unknown or changed render snapshot");
     let render: GenerationStage;
     let exportId = record.exportId;
     let output = record.output;
     if (next === "running" && stage.status === "queued") {
-      render = JobStageSchema.parse({ ...stage, status: "running", attempt: 1, progress: 50 });
+      render = JobStageSchema.parse({
+        ...stage,
+        status: "running",
+        attempt: 1,
+        progress: 50,
+      });
     } else if (next === "failed" && stage.status === "running") {
-      render = JobStageSchema.parse({ ...stage, status: "failed", errorCode: "HANDLER_FAILED", finishedAt: timestamp });
+      render = JobStageSchema.parse({
+        ...stage,
+        status: "failed",
+        errorCode: "HANDLER_FAILED",
+        finishedAt: timestamp,
+      });
     } else if (next === "completed" && stage.status === "running") {
-      render = JobStageSchema.parse({ ...stage, status: "completed", progress: 100, finishedAt: timestamp });
+      render = JobStageSchema.parse({
+        ...stage,
+        status: "completed",
+        progress: 100,
+        finishedAt: timestamp,
+      });
       exportId = "e2e-export-" + stage.id;
-      const fixture = exportFixture(this.manifestSnapshot(record.manifestId), stage.id, exportId, timestamp);
+      const fixture = exportFixture(
+        this.manifestSnapshot(record.manifestId),
+        stage.id,
+        exportId,
+        timestamp,
+      );
       const artifacts = fixture.detail.artifacts!;
-      output = { width: artifacts.video.width, height: artifacts.video.height, durationSec: artifacts.video.durationSec, sizeBytes: artifacts.files["video.mp4"]!.sizeBytes };
+      output = {
+        width: artifacts.video.width,
+        height: artifacts.video.height,
+        durationSec: artifacts.video.durationSec,
+        sizeBytes: artifacts.files["video.mp4"]!.sizeBytes,
+      };
       this.exports.set(exportId, fixture);
     } else throw Error("Invalid fixture render transition");
     const history = RenderHistoryEntrySchema.parse({
-      ...record, job: { ...record.job, ...render }, exportId, output,
+      ...record,
+      job: { ...record.job, ...render },
+      exportId,
+      output,
     });
-    item.revision = RevisionDetailResponseSchema.parse({ ...state, render, exportId });
+    item.revision = RevisionDetailResponseSchema.parse({
+      ...state,
+      render,
+      exportId,
+    });
     this.renders.set(stage.id, history);
   }
   private manifests = new Map<string, VideoManifest>();
@@ -1073,16 +1149,26 @@ export class StudioFixture {
         const name = file[2]!;
         if (name === "captions.srt" || name === "captions.vtt") {
           const bytes = fixture.sidecars[name];
-          await route.fulfill({ status: 200, headers: {
-            "Content-Type": name === "captions.vtt" ? "text/vtt" : "application/x-subrip",
-            "Content-Disposition": 'attachment; filename="' + name + '"',
-            "Content-Length": String(bytes.length), "Cache-Control": "no-store",
-          }, body: method === "HEAD" ? undefined : bytes });
+          await route.fulfill({
+            status: 200,
+            headers: {
+              "Content-Type":
+                name === "captions.vtt" ? "text/vtt" : "application/x-subrip",
+              "Content-Disposition": 'attachment; filename="' + name + '"',
+              "Content-Length": String(bytes.length),
+              "Cache-Control": "no-store",
+            },
+            body: method === "HEAD" ? undefined : bytes,
+          });
           return;
         }
         if (name === "video.mp4") {
           // The browser can display its playback error. No fake MP4 is served.
-          await route.fulfill({ status: 503, contentType: "text/plain", body: "MP4 not materialized in browser fixture" });
+          await route.fulfill({
+            status: 503,
+            contentType: "text/plain",
+            body: "MP4 not materialized in browser fixture",
+          });
           return;
         }
       }
@@ -1098,8 +1184,14 @@ export class StudioFixture {
       const fixture = exportPath && this.exports.get(exportPath[1]!);
       if (fixture) {
         const value = fixture.detail;
-        await this.respond(route, ExportDetailResponseSchema.parse(this.mismatchedExports.has(value.id)
-          ? { ...value, jobId: "e2e-mismatched-job" } : value));
+        await this.respond(
+          route,
+          ExportDetailResponseSchema.parse(
+            this.mismatchedExports.has(value.id)
+              ? { ...value, jobId: "e2e-mismatched-job" }
+              : value,
+          ),
+        );
         return;
       }
       const manifest = /^\/api\/v1\/revisions\/([^/]+)\/manifest$/.exec(path);
