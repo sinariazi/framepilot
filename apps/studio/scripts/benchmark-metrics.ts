@@ -217,16 +217,19 @@ for pid in os.listdir("/proc"):
 `;
 
 export function benchmarkStatus(
-  scope: "workflow" | "render-only",
+  scope: "workflow" | "render-only" | "media-only",
   verified: boolean,
   failedSamples: number,
   jobs: Record<string, unknown>,
   samples: Record<Phase, { samples: number }>,
 ) {
   const requiredJobs = ["generate-storyboard", "prepare-media", "render"];
-  return verified &&
-    failedSamples === 0 &&
-    samples.render.samples > 0 &&
+  if (!verified || failedSamples !== 0) return "partial";
+  if (scope === "media-only")
+    return samples.media.samples > 0 && Object.hasOwn(jobs, "prepare-media")
+      ? "measured"
+      : "partial";
+  return samples.render.samples > 0 &&
     (scope === "render-only" ||
       (requiredJobs.every((kind) => Object.hasOwn(jobs, kind)) &&
         samples.generation.samples > 0 &&
@@ -247,7 +250,7 @@ async function availableBytes(dataDir: string) {
 export async function startBenchmark(
   dataDir: string,
   currentStage: () => string,
-  scope: "workflow" | "render-only" = "workflow",
+  scope: "workflow" | "render-only" | "media-only" = "workflow",
 ) {
   if (!["darwin", "linux"].includes(process.platform))
     throw new Error("Benchmark sampling requires macOS or Linux.");
@@ -327,6 +330,7 @@ export async function startBenchmark(
         status: benchmarkStatus(scope, verified, failedSamples, jobs, phases),
         workflowVerified: scope === "workflow" ? verified : undefined,
         renderVerified: scope === "render-only" ? verified : undefined,
+        mediaVerified: scope === "media-only" ? verified : undefined,
         sampleMethod:
           process.platform === "linux" ? "procfs-lifetime-cpu" : "ps",
         elapsedMs,

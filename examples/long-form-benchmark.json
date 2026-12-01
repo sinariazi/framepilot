@@ -1,0 +1,547 @@
+{
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "Designing a reliable local video workflow",
+    "audience": "Creators learning reproducible local video production",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 600,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "minimal-ink",
+    "instructions": "Fixed editorial benchmark fixture; no LLM generation."
+  },
+  "theme": {
+    "schemaVersion": 1,
+    "id": "minimal-ink",
+    "name": "Minimal Ink",
+    "background": "#F5F2EA",
+    "foreground": "#202020",
+    "accent": "#285C75",
+    "font": "sans"
+  },
+  "storyboard": {
+    "schemaVersion": 1,
+    "title": "Designing a reliable local video workflow",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "minimal-ink",
+    "scenes": [
+      {
+        "id": "fp033-long-01",
+        "estimatedDurationSec": 23,
+        "narration": "Before choosing a tool, decide what the finished video should accomplish. Write a single sentence that describes what the viewer should understand or be able to do. Use that sentence to decide which ideas belong in the video. A clear outcome helps you remove material that distracts from the central explanation.",
+        "type": "typography",
+        "props": {
+          "headline": "Start with the outcome",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-02",
+        "estimatedDurationSec": 23,
+        "narration": "Imagine explaining the topic to one person who has never used your workflow. Consider which terms they already know, which steps they might misunderstand, and what they need to see before trying the process. Write for that person rather than for an imaginary audience that understands every technical detail without explanation.",
+        "type": "diagram",
+        "props": {
+          "title": "Know your audience",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-03",
+        "estimatedDurationSec": 23,
+        "narration": "Break the main idea into small sections. Each section should answer a different question, introduce a useful distinction, or demonstrate an action. Put the sections in an order that makes sense to a beginner. If two sections explain the same thing, combine them or give each one a more specific purpose.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Divide the explanation"
+        }
+      },
+      {
+        "id": "fp033-long-04",
+        "estimatedDurationSec": 23,
+        "narration": "A repeatable process begins with known inputs. Record the topic, the intended format, the selected language, and the style of presentation. Keep these decisions together so they can be reviewed before production begins. When something changes later, you can identify the changed input instead of guessing why the output looks different.",
+        "type": "typography",
+        "props": {
+          "headline": "Define the inputs",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-05",
+        "estimatedDurationSec": 23,
+        "narration": "Write sentences that sound natural when spoken aloud. Prefer a direct explanation over a dense paragraph full of unfamiliar abbreviations. Read each section aloud and listen for awkward phrasing. A script that reads well on paper may still need editing before it can become comfortable and understandable narration for a viewer.",
+        "type": "diagram",
+        "props": {
+          "title": "Draft the narration",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-06",
+        "estimatedDurationSec": 23,
+        "narration": "Choose visuals that reinforce the spoken explanation. A short heading can introduce a new concept, a diagram can show a relationship, and a simple character can demonstrate an action. Avoid adding visual elements merely because they are available. Each scene should help the viewer follow the current part of the narration.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Plan the visual sequence"
+        }
+      },
+      {
+        "id": "fp033-long-07",
+        "estimatedDurationSec": 23,
+        "narration": "Make the most important text easy to find. Leave enough room around headings and captions, and avoid filling the entire screen with small labels. Review the composition at the size where the audience will actually watch. A layout that looks clear on a large monitor may become crowded on a small display.",
+        "type": "typography",
+        "props": {
+          "headline": "Keep text readable",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-08",
+        "estimatedDurationSec": 23,
+        "narration": "A planned duration is a useful starting point, but it is not the final running time. Speech varies with wording, punctuation, and voice settings. Measure the actual narration before setting the final scene boundaries. This lets the visual timeline follow the recorded audio instead of forcing the audio to match a guess.",
+        "type": "diagram",
+        "props": {
+          "title": "Separate plans from measurements",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-09",
+        "estimatedDurationSec": 23,
+        "narration": "Treat approval as a deliberate checkpoint. Check the narration, visual instructions, and overall structure before recording an approved version. If you discover a problem, edit the draft and review it again. Keep the approved version distinct from unfinished work so you know exactly which material is ready for the next production step.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Review before approval"
+        }
+      },
+      {
+        "id": "fp033-long-10",
+        "estimatedDurationSec": 23,
+        "narration": "Select a voice and speaking speed that suit the subject. Listen to a sample before preparing the whole video. A consistent voice helps the audience follow the presentation across scene boundaries. When you change the voice or speed, treat the existing audio as something that may need to be prepared again.",
+        "type": "typography",
+        "props": {
+          "headline": "Choose a consistent voice",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-11",
+        "estimatedDurationSec": 23,
+        "narration": "Produce narration in manageable sections rather than treating the entire script as one recording. Each section can then be checked against its own text. If one recording fails, you can investigate that section without discarding every successful recording. Keep the relationship between the scene, its text, and its audio clear throughout production.",
+        "type": "diagram",
+        "props": {
+          "title": "Prepare scene audio",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-12",
+        "estimatedDurationSec": 23,
+        "narration": "Do not rely only on a successful command to judge speech quality. Listen for missing words, unusual pronunciations, distracting pauses, and abrupt endings. Compare the recording with the approved script. A technically valid sound file can still contain an editorial problem, so listening remains part of the quality review before publication.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Listen to the result"
+        }
+      },
+      {
+        "id": "fp033-long-13",
+        "estimatedDurationSec": 23,
+        "narration": "Captions should follow the spoken words at a comfortable reading pace. Use the actual recording to establish their timing. Check that the text appears when the relevant words are spoken and disappears at an appropriate point. Review punctuation and spelling, because an automatically generated caption is not necessarily a correct transcription.",
+        "type": "typography",
+        "props": {
+          "headline": "Align the captions",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-14",
+        "estimatedDurationSec": 23,
+        "narration": "Place the scenes in the approved order. Use measured narration lengths to determine how much time each scene needs, and allow suitable pauses between ideas. Check that the beginning of each scene follows the end of the previous one. The timeline should provide a consistent account of how the finished video unfolds.",
+        "type": "diagram",
+        "props": {
+          "title": "Build the timeline",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-15",
+        "estimatedDurationSec": 23,
+        "narration": "Once the media and timeline have been checked, preserve the exact inputs used for rendering. Include the approved content, visual settings, timing, and references to the required audio. A saved snapshot helps you repeat a render later without accidentally using an edited version of the script or a different set of recordings.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Preserve the snapshot"
+        }
+      },
+      {
+        "id": "fp033-long-16",
+        "estimatedDurationSec": 23,
+        "narration": "Before rendering, confirm that the required files are available and that the machine has enough storage for temporary work and the final output. Consider other applications using memory or processing power. Do not assume that a successful short test establishes the capacity needed for a substantially longer video on the same machine.",
+        "type": "typography",
+        "props": {
+          "headline": "Check the resources",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-17",
+        "estimatedDurationSec": 23,
+        "narration": "Keep a rendering attempt separate from other attempts. Write temporary output into its own working area and avoid overwriting a previously verified video. If the attempt fails, inspect the evidence before deciding whether to retry. Isolation makes it easier to distinguish an unfinished artifact from a completed result that is safe to use.",
+        "type": "diagram",
+        "props": {
+          "title": "Render in isolation",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-18",
+        "estimatedDurationSec": 23,
+        "narration": "Long operations should provide a way to stop when the user changes their mind or when a required resource becomes unavailable. A cancellation request should prevent incomplete work from becoming a published result. Keep enough information about the attempt to understand what happened and to decide whether another attempt is appropriate.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Keep work interruptible"
+        }
+      },
+      {
+        "id": "fp033-long-19",
+        "estimatedDurationSec": 23,
+        "narration": "After rendering, inspect the video and audio streams. Confirm that the resolution, frame rate, and duration agree with the intended timeline. Decode the finished file to detect problems that may not be apparent from its metadata. Structural verification is valuable, but it does not replace watching and listening to the actual presentation.",
+        "type": "typography",
+        "props": {
+          "headline": "Check the finished streams",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-20",
+        "estimatedDurationSec": 23,
+        "narration": "A finished video may be accompanied by captions and records of the inputs used to create it. Keep the required files together and check their integrity. If you need to repeat a comparison later, a recorded fingerprint can help establish whether the file has changed since the earlier verification was performed.",
+        "type": "diagram",
+        "props": {
+          "title": "Verify the complete package",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-21",
+        "estimatedDurationSec": 23,
+        "narration": "Review the video from the beginning to the end. Pay attention to scene transitions, the relationship between narration and visuals, and the readability of captions. Check the ending as carefully as the opening. The final review should evaluate whether the audience can understand the explanation, not merely whether the file opens successfully.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Watch the presentation"
+        }
+      },
+      {
+        "id": "fp033-long-22",
+        "estimatedDurationSec": 23,
+        "narration": "Record how long the main production steps take, and identify which workload was running during each measurement. Note the machine and software versions used for the test. Measurements are useful only when their scope is clear. A number without its input conditions can be misleading when someone tries to reproduce the result.",
+        "type": "typography",
+        "props": {
+          "headline": "Measure the process",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-23",
+        "estimatedDurationSec": 23,
+        "narration": "When comparing two rendering environments, use the same approved input whenever possible. Keep the resolution, frame count, and rendering settings consistent. Record differences in runtime versions and resource limits. A comparison based on different scripts may reveal useful observations, but it cannot isolate the effect of the rendering environment by itself.",
+        "type": "diagram",
+        "props": {
+          "title": "Compare like with like",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "fp033-long-24",
+        "estimatedDurationSec": 23,
+        "narration": "Change one relevant setting at a time when investigating performance. Keep the input fixed and repeat the measurement so you can distinguish a consistent improvement from an unusually fast run. Check the output again after the change. A faster process is not an improvement if it makes the finished video unreliable.",
+        "type": "stick-figure",
+        "props": {
+          "character": "guide",
+          "pose": "standing",
+          "emotion": "neutral",
+          "animation": "gesture",
+          "label": "Improve one variable"
+        }
+      },
+      {
+        "id": "fp033-long-25",
+        "estimatedDurationSec": 23,
+        "narration": "Write down the workload that was actually tested, the conditions under which it succeeded, and the constraints that remain. Distinguish observed results from estimates about larger projects. If a test fails, record the failure and the next useful investigation. This makes the benchmark more informative than a simple declaration that the software works.",
+        "type": "typography",
+        "props": {
+          "headline": "Document the limits",
+          "animation": "fade-up"
+        }
+      },
+      {
+        "id": "fp033-long-26",
+        "estimatedDurationSec": 25,
+        "narration": "Return to the original outcome and ask whether the finished explanation achieves it. Preserve the reviewed inputs and the verified output so another attempt can be compared with the first. Use the measurements to guide the next improvement. A reliable local workflow depends on clear decisions, careful checks, and evidence that can be revisited.",
+        "type": "diagram",
+        "props": {
+          "title": "Repeat with confidence",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "Input"
+            },
+            {
+              "id": "review",
+              "label": "Review"
+            },
+            {
+              "id": "result",
+              "label": "Result"
+            }
+          ],
+          "edges": [
+            {
+              "from": "input",
+              "to": "review"
+            },
+            {
+              "from": "review",
+              "to": "result"
+            }
+          ],
+          "animation": "flow"
+        }
+      }
+    ]
+  }
+}
