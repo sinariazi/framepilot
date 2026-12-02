@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { wordCount } from "@framepilot/ai";
 import { narrationCorrectionBounds } from "@framepilot/schemas";
-import { benchmarkCases, benchmarkInput } from "./narration-benchmark-fixtures.ts";
+import {
+  benchmarkCases,
+  benchmarkInput,
+} from "./narration-benchmark-fixtures.ts";
 
 describe("narration benchmark fixtures", () => {
   it("uses unique cases with both requested directions", () => {
     expect(new Set(benchmarkCases.map((fixture) => fixture.id)).size).toBe(
       benchmarkCases.length,
     );
-    expect(benchmarkCases.filter((fixture) => fixture.direction === "shorten")).toHaveLength(2);
-    expect(benchmarkCases.filter((fixture) => fixture.direction === "expand")).toHaveLength(2);
+    expect(
+      benchmarkCases.filter((fixture) => fixture.direction === "shorten"),
+    ).toHaveLength(2);
+    expect(
+      benchmarkCases.filter((fixture) => fixture.direction === "expand"),
+    ).toHaveLength(2);
   });
 
   for (const fixture of benchmarkCases) {

@@ -10,13 +10,22 @@ import {
 } from "@framepilot/ai";
 import { KokoroSpeechProvider, inspectPcmWav } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
-import { benchmarkCases, benchmarkInput } from "./narration-benchmark-fixtures.ts";
+import {
+  benchmarkCases,
+  benchmarkInput,
+} from "./narration-benchmark-fixtures.ts";
 
 // Deliberately independent of .env, production storage, queue and worker startup.
 async function main() {
   const models = process.argv.slice(2);
-  if (!models.length || models.length > 3 || new Set(models).size !== models.length)
-    throw new Error("Supply one to three distinct installed local Ollama model tags.");
+  if (
+    !models.length ||
+    models.length > 3 ||
+    new Set(models).size !== models.length
+  )
+    throw new Error(
+      "Supply one to three distinct installed local Ollama model tags.",
+    );
   const root = findWorkspaceRoot();
   const modelDir = resolve(root, "models/kokoro");
   const speech = new KokoroSpeechProvider({
@@ -44,22 +53,30 @@ async function main() {
     const installed = await discovery.listModels(signal);
     const identities = models.map((name) => {
       const model = installed.find((entry) => entry.name === name);
-      if (!model?.digest) throw new Error("Requested model is absent or has no reported digest: " + name);
+      if (!model?.digest)
+        throw new Error(
+          "Requested model is absent or has no reported digest: " + name,
+        );
       return model;
     });
     if ((await discovery.listRunningModels(signal)).length)
-      throw new Error("Stop other inference and allow all Ollama models to unload before benchmarking.");
+      throw new Error(
+        "Stop other inference and allow all Ollama models to unload before benchmarking.",
+      );
     for (const fixture of benchmarkCases) {
       signal.throwIfAborted();
       const originalAudio = inspectPcmWav(
-        (await speech.synthesize({ ...voice, text: fixture.narration, signal })).bytes,
+        (await speech.synthesize({ ...voice, text: fixture.narration, signal }))
+          .bytes,
       );
       const input = benchmarkInput(fixture, originalAudio.durationMs);
       for (const [index, provider] of providers.entries()) {
         signal.throwIfAborted();
         const model = identities[index]!;
         if ((await discovery.listRunningModels(signal)).length)
-          throw new Error("A model is already loaded; stop competing inference before continuing.");
+          throw new Error(
+            "A model is already loaded; stop competing inference before continuing.",
+          );
         console.error("Benchmark:", fixture.id, model.name);
         const attempts: NarrationRewriteAttempt[] = [];
         const started = performance.now();
@@ -70,22 +87,33 @@ async function main() {
         const sampling = new AbortController();
         const sampler = (async () => {
           while (!sampling.signal.aborted) {
-            peakNodeRssBytes = Math.max(peakNodeRssBytes, process.memoryUsage().rss);
+            peakNodeRssBytes = Math.max(
+              peakNodeRssBytes,
+              process.memoryUsage().rss,
+            );
             try {
               const running = await provider.listRunningModels(
                 AbortSignal.any([signal, sampling.signal]),
               );
-              const selected = running.find((entry) => entry.name === model.name);
+              const selected = running.find(
+                (entry) => entry.name === model.name,
+              );
               if (selected?.sizeBytes !== undefined)
-                peakReportedModelBytes = Math.max(peakReportedModelBytes ?? 0, selected.sizeBytes);
+                peakReportedModelBytes = Math.max(
+                  peakReportedModelBytes ?? 0,
+                  selected.sizeBytes,
+                );
               samples++;
             } catch {
               if (!sampling.signal.aborted && !signal.aborted) samplingErrors++;
             }
-            await sleep(500, undefined, { signal: sampling.signal }).catch(() => undefined);
+            await sleep(500, undefined, { signal: sampling.signal }).catch(
+              () => undefined,
+            );
           }
         })();
-        let rewrite: Awaited<ReturnType<typeof proposeNarrationRewrite>> | undefined;
+        let rewrite:
+          Awaited<ReturnType<typeof proposeNarrationRewrite>> | undefined;
         let failureCode: string | null = null;
         try {
           rewrite = await proposeNarrationRewrite(provider, input, {
@@ -94,7 +122,12 @@ async function main() {
             onAttempt: (event) => attempts.push(event),
           });
         } catch (error) {
-          if (!(error instanceof AiError) || signal.aborted || error.code === "ABORTED") throw error;
+          if (
+            !(error instanceof AiError) ||
+            signal.aborted ||
+            error.code === "ABORTED"
+          )
+            throw error;
           failureCode = error.code;
         } finally {
           sampling.abort();
@@ -103,8 +136,13 @@ async function main() {
         const rewriteMs = Math.round(performance.now() - started);
         // Keep the normal provider release policy; do not unload unrelated models.
         const release = await provider.releaseIfRunning(signal);
-        if (release === "unconfirmed" || (await discovery.listRunningModels(signal)).length)
-          throw new Error("Model release not confirmed; stop before synthesis or the next model.");
+        if (
+          release === "unconfirmed" ||
+          (await discovery.listRunningModels(signal)).length
+        )
+          throw new Error(
+            "Model release not confirmed; stop before synthesis or the next model.",
+          );
         const common = {
           fixture: fixture.id,
           model,
@@ -116,7 +154,12 @@ async function main() {
           originalAudioMs: originalAudio.durationMs,
           rewriteMs,
           attempts,
-          memory: { peakNodeRssBytes, peakReportedModelBytes, samples, samplingErrors },
+          memory: {
+            peakNodeRssBytes,
+            peakReportedModelBytes,
+            samples,
+            samplingErrors,
+          },
           release,
         };
         if (!rewrite) {
@@ -124,7 +167,13 @@ async function main() {
           continue;
         }
         const proposedAudio = inspectPcmWav(
-          (await speech.synthesize({ ...voice, text: rewrite.proposed.narration, signal })).bytes,
+          (
+            await speech.synthesize({
+              ...voice,
+              text: rewrite.proposed.narration,
+              signal,
+            })
+          ).bytes,
         );
         results.push({
           ...common,
@@ -141,16 +190,22 @@ async function main() {
         });
       }
     }
-    console.log(JSON.stringify({
-      status: "collected",
-      promptVersion: NARRATION_REWRITE_PROMPT_VERSION,
-      platform: process.platform,
-      architecture: process.arch,
-      node: process.version,
-      voice,
-      models: identities,
-      results,
-    }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          status: "collected",
+          promptVersion: NARRATION_REWRITE_PROMPT_VERSION,
+          platform: process.platform,
+          architecture: process.arch,
+          node: process.version,
+          voice,
+          models: identities,
+          results,
+        },
+        null,
+        2,
+      ),
+    );
   } finally {
     process.removeListener("SIGINT", cancel);
     process.removeListener("SIGTERM", cancel);

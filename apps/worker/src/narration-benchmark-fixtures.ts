@@ -58,7 +58,8 @@ export function benchmarkInput(
     targetDurationSec: 30,
     format,
     themeId: "minimal-ink",
-    instructions: "Preserve the stated facts and qualifiers. Do not invent claims.",
+    instructions:
+      "Preserve the stated facts and qualifiers. Do not invent claims.",
   });
   const storyboard = StoryboardSchema.parse({
     schemaVersion: 1,
