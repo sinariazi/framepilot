@@ -106,12 +106,12 @@ Exact running image indexes: Studio sha256:1a26013dba2ff2f3571c42fbd558502637cd4
 
 The supplied report starts partway through the Worker critical/high output, so the complete Studio total, full native audit, runtime versions and tar location remain missing. Worker 4C/115H (119 findings in 16 packages); PostgreSQL 4C/30H (34 in one package). Studio and Worker each report 19 fixable high findings in three packages, no fixable critical. PostgreSQL reports all 34 as having upstream fixes in Go stdlib, not necessarily an available fixed official image. Counts across images overlap; not unique CVE totals.
 
-| Component | Observed version | Scout fixed version | Initial disposition |
-| --- | --- | --- | --- |
-| tar (npm) | 7.5.23 | 8.0.0, 8.0.2, one 7.5.24 | 17 high per app image; locate embedded owner before changing anything. |
-| ws | 8.21.0 | 8.23.0 | 1 high per app image; inspect compatible renderer resolution. |
-| http-proxy-middleware | 4.2.0 | 4.2.2 | 1 high per app image; vendored under @rspack/core 2.3.0 compiled directory. |
-| Go stdlib in gosu | 1.24.6 | multiple, up to 1.26.9 | 4 critical/30 high; check official candidate and actual binary symbol applicability. |
+| Component             | Observed version | Scout fixed version      | Initial disposition                                                                  |
+| --------------------- | ---------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| tar (npm)             | 7.5.23           | 8.0.0, 8.0.2, one 7.5.24 | 17 high per app image; locate embedded owner before changing anything.               |
+| ws                    | 8.21.0           | 8.23.0                   | 1 high per app image; inspect compatible renderer resolution.                        |
+| http-proxy-middleware | 4.2.0            | 4.2.2                    | 1 high per app image; vendored under @rspack/core 2.3.0 compiled directory.          |
+| Go stdlib in gosu     | 1.24.6           | multiple, up to 1.26.9   | 4 critical/30 high; check official candidate and actual binary symbol applicability. |
 
 Upstream references reviewed December 2: [ws CVE-2026-140009](https://github.com/websockets/ws/security/advisories/GHSA-37g9-w4hg-h9qr), [tar CVE-2026-140240](https://github.com/isaacs/node-tar/security/advisories/GHSA-7c32-79xj-j3jp), [proxy CVE-2026-140102](https://github.com/chimurai/http-proxy-middleware/security/advisories/GHSA-hvp5-3mrg-q5hg), [gosu security policy](https://github.com/tianon/gosu/security) and [official Postgres discussion](https://github.com/docker-library/postgres/issues/1324). These support investigating the reported fixes and actual binary reachability; they do not prove all findings exploitable or fixed in FramePilot.
 
