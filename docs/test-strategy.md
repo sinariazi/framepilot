@@ -147,3 +147,7 @@ Maintainer verified at 2c91195 using a separate no-hardlinks clone without copie
 ### Initial CI execution — verified 2026-12-02
 
 [Run 46900823967](https://github.com/sinariazi/framepilot/actions/runs/46900823967) on source 2c91195 completed successfully. Job 143529581232 logs reviewed: Node 22.23.5; pinned pnpm install, frozen dependencies and unchanged lockfile, Prettier, lint, typecheck, 540/540 Vitest in 56 files (6.85 s), 5/5 visual metric tests, Chromium installation, 34/34 fixture browser tests (2.8 min), production workspace build (Studio compile 6.7 s) and tracked-source integrity passed. This is GitHub-hosted Linux source/fixture verification, not real provider or cross-platform rendering verification. Subsequent documentation-only commits trigger the same workflow; final-head result pending at this checkpoint.
+
+### Final private qualification CI — 2026-12-02
+
+Runs 46901806167 at af7fe80 and [46902760022](https://github.com/sinariazi/framepilot/actions/runs/46902760022) at 93964be completed successfully. Final job 143536569702 logs inspected: Node 22.23.5, 540/540 Vitest in 56 files, five comparator tests, 34/34 Chromium (2.9 min), Studio compilation 6.5 s and all remaining steps passed. Maintainer synchronized the documentation and verified the running local stack with nine OK diagnostic checks and the expected storage warning. FP-035 private scope accepted; see [local operation](local-operation.md). Closure documentation commit triggers a separate CI run.
