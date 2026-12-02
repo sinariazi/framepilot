@@ -7,7 +7,7 @@ FROM patched-base AS workspace
 WORKDIR /app
 ENV PNPM_HOME=/opt/pnpm
 ENV PATH=/opt/pnpm:$PATH
-RUN npm install --global pnpm@11.29.0
+RUN npm install --global --ignore-scripts pnpm@12.25.1
 COPY . .
 RUN pnpm install --frozen-lockfile
 

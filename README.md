@@ -403,10 +403,10 @@ curl http://localhost:11434/api/tags
 
 ### Workspace setup (FP-001 verified)
 
-Use Node.js 22 LTS (minimum 22.13) and pnpm 11.29.0. The initial workspace and lockfile were verified on macOS ARM64. FP-002 runtime dependencies and diagnostics are verified. FP-003 Zod contracts are verified. FP-004 local provider tests and real model integration passed. FP-005 creative draft generation passed local verification. FP-006 introduces Remotion preview and fixture rendering.
+Use Node.js 22 LTS (minimum 22.13) and pnpm 12.25.1. The initial workspace and lockfile were verified on macOS ARM64. FP-002 runtime dependencies and diagnostics are verified. FP-003 Zod contracts are verified. FP-004 local provider tests and real model integration passed. FP-005 creative draft generation passed local verification. FP-006 introduces Remotion preview and fixture rendering.
 
 ```bash
-npm install -g pnpm@11.29.0
+npm install -g --ignore-scripts pnpm@12.25.1
 pnpm install
 pnpm install --frozen-lockfile
 pnpm format:check
