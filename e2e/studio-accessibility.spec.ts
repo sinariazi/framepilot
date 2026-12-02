@@ -12,9 +12,7 @@ function luminance(color: string) {
   if (!match) throw new Error("Expected opaque sRGB: " + color);
   const [r, g, b] = match.slice(1).map((part) => {
     const value = Number(part) / 255;
-    return value <= 0.04045
-      ? value / 12.92
-      : ((value + 0.055) / 1.055) ** 2.4;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
@@ -29,37 +27,58 @@ for (const viewport of [
   { width: 1280, height: 800 },
   { width: 390, height: 844 },
 ]) {
-  test("keyboard bypass and focus at width " + viewport.width, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/projects");
-    const main = page.getByRole("main");
-    const skip = page.getByRole("link", { name: "Skip to content" });
-    await expect(main.getByRole("heading", { name: "Project library" })).toBeVisible();
-    await expect(
-      page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Projects" }),
-    ).toHaveAttribute("aria-current", "page");
-    await tabTo(page, skip);
-    await expect(skip).toBeInViewport();
-    await expect(skip).toHaveCSS("outline-style", "solid");
-    await page.keyboard.press("Enter");
-    await expect(main).toBeFocused();
-    await expect(page).toHaveURL(/#studio-main$/);
-    await page.keyboard.press("Tab");
-    await expect.poll(() => main.evaluate((element) => element.contains(document.activeElement) && document.activeElement !== element)).toBe(true);
-  });
+  test(
+    "keyboard bypass and focus at width " + viewport.width,
+    async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/projects");
+      const main = page.getByRole("main");
+      const skip = page.getByRole("link", { name: "Skip to content" });
+      await expect(
+        main.getByRole("heading", { name: "Project library" }),
+      ).toBeVisible();
+      await expect(
+        page
+          .getByRole("navigation", { name: "Main navigation" })
+          .getByRole("link", { name: "Projects" }),
+      ).toHaveAttribute("aria-current", "page");
+      await tabTo(page, skip);
+      await expect(skip).toBeInViewport();
+      await expect(skip).toHaveCSS("outline-style", "solid");
+      await page.keyboard.press("Enter");
+      await expect(main).toBeFocused();
+      await expect(page).toHaveURL(/#studio-main$/);
+      await page.keyboard.press("Tab");
+      await expect
+        .poll(() =>
+          main.evaluate(
+            (element) =>
+              element.contains(document.activeElement) &&
+              document.activeElement !== element,
+          ),
+        )
+        .toBe(true);
+    },
+  );
 }
 
-test("keyboard creation and visible field boundaries", async ({ page, api }) => {
+test("keyboard creation and visible field boundaries", async ({
+  page,
+  api,
+}) => {
   await page.goto("/projects/new");
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Define your video" })).toBeVisible();
+  await expect(
+    main.getByRole("heading", { name: "Define your video" }),
+  ).toBeVisible();
 
   await tabTo(page, page.getByRole("link", { name: "Skip to content" }));
   await page.keyboard.press("Enter");
   await expect(main).toBeFocused();
-  await tabTo(page, main.getByRole("link", { name: "← Projects", exact: true }));
+  await tabTo(
+    page,
+    main.getByRole("link", { name: "← Projects", exact: true }),
+  );
 
   const title = main.getByLabel("Project name");
   await tabTo(page, title);
@@ -96,12 +115,20 @@ test("keyboard creation and visible field boundaries", async ({ page, api }) => 
   await tabTo(page, main.getByRole("combobox", { name: /^Visual theme/ }));
   await tabTo(page, main.getByLabel(/^Additional instructions/));
   await tabTo(page, main.getByRole("link", { name: "Back to projects" }));
-  const submit = main.getByRole("button", { name: "Create project", exact: true });
+  const submit = main.getByRole("button", {
+    name: "Create project",
+    exact: true,
+  });
   await tabTo(page, submit);
   await expect(submit).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/\/projects\/e2e-project-1$/);
-  await expect(main.getByRole("heading", { name: "Keyboard accessibility fixture", exact: true })).toBeVisible();
+  await expect(
+    main.getByRole("heading", {
+      name: "Keyboard accessibility fixture",
+      exact: true,
+    }),
+  ).toBeVisible();
   expect(api.created).toHaveLength(1);
 });
