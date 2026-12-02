@@ -48,3 +48,44 @@ For a full installation retirement, stop all native/container writers, identify 
 ## Backups
 
 Use the private, uniquely named dump procedure in the README. Coordinate database and filesystem copies with jobs stopped; a database dump does not contain media bytes. Preserve relevant configuration securely and verify a restore in an isolated database and media location before relying on it. Existing backup permissions must be checked separately; restrictive defaults for new files do not repair old files. Rotate private backups according to the operator's chosen retention policy.
+
+## Coordinated recovery procedure (FP-035)
+
+### Create a consistent backup
+
+Use the actual configured media root and database, not assumed paths when overrides exist. For the verified default Compose layout, close creator sessions, wait until all jobs are terminal (inspect the jobs table and UI), stop native writers and stop only the application services. Confirm there are no other database client connections before copying. Keep the database running for the logical dump. Never copy a live PostgreSQL volume as a substitute for a logical backup. Record deployed image IDs and the source revision, configuration location, database/media fingerprints and at least one known export's metadata and byte hashes. Preserve the environment file and model acquisition information separately in private encrypted storage; do not print credentials.
+
+From the repository root, after those checks, use a private unique backup directory. The following default-layout example deliberately does not automatically resume writers if a command fails. Review storage capacity first and stop if a symlink, special file or alternate data root needs separate handling.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  mkdir -p backups
+  backup_dir="$(mktemp -d backups/framepilot-XXXXXXXX)"
+  printf 'Private backup: %s\n' "$backup_dir"
+  docker compose stop studio worker
+  test "$(docker compose exec -T db psql -X -U framepilot -d framepilot -Atqc "SELECT count(*) FROM jobs WHERE status IN ('queued','running')")" = 0
+  test "$(docker compose exec -T db psql -X -U framepilot -d framepilot -Atqc "SELECT count(*) FROM pg_stat_activity WHERE datname='framepilot' AND pid<>pg_backend_pid() AND backend_type='client backend'")" = 0
+  test -d data && test ! -L data
+  test -z "$(find data ! -type d ! -type f -print -quit)"
+  docker compose exec -T db pg_dump -Fc -U framepilot -d framepilot > "$backup_dir/framepilot.dump.partial"
+  mv "$backup_dir/framepilot.dump.partial" "$backup_dir/framepilot.dump"
+  tar -cf "$backup_dir/data.tar.partial" data
+  mv "$backup_dir/data.tar.partial" "$backup_dir/data.tar"
+  (cd "$backup_dir" && shasum -a 256 framepilot.dump data.tar > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
+)
+```
+
+This is the documented core backup sequence, not a fully automated backup/restore utility. Record independent database and media manifests while writers are still stopped, then resume the same qualified containers with `docker compose start studio worker` and check readiness. If a step fails, retain partial evidence and investigate; do not treat a partial backup as recoverable. Keep backup copies off the workstation on trusted encrypted storage if protection from device loss is required. No off-device backup verified here.
+
+### Recover without overwriting production
+
+1. Verify dump/archive checksums against trusted saved manifests. Create a new private recovery directory; validate every archive entry before extracting: only expected relative paths below data/, regular files/directories, unique normalized names, no traversal, symlinks, hardlinks or special files. Match expected regular-file sizes and SHA-256 after extraction. Do not extract into the production workspace data root.
+2. Start a uniquely named disposable PostgreSQL instance from the exact approved compatible image, new storage, new credentials and an isolated internal network. Publish no ports and mount no production volumes. Use temporary storage only for a test; a permanent recovery requires separate durable storage and capacity planning. Wait for readiness and restore the custom-format dump to the empty database using pg_restore --exit-on-error --no-owner --no-privileges. This assumes a newly initialized compatible role; recover any separately required privileges/configuration explicitly.
+3. Compare restored table fingerprints with the backup's baseline. Start the qualified Studio image on the isolated network with a fresh DATABASE_URL targeting only the restored database. Mount the recovered data directory read-only, publish no ports, start no Worker and disable external Ollama access. Verify project list and historical export metadata, file bytes, range behavior and local-origin guards. Health will have additional warnings without writable data and models; do not treat this readback sandbox as render-ready.
+4. Recheck database and media fingerprints after readback. Remove only the uniquely identified disposable containers/network; retain private evidence and verify production identities unchanged. A real cutover to recovered durable data is a separate operator-approved procedure, not an automatic overwrite or volume reset. Revalidate all relevant app/database/model settings and perform functional checks before resuming creation.
+
+### Verified recovery evidence — 2026-12-02
+
+Maintainer verified at af7fe80 using existing coordinated backup backups/fp053-migration-lZoS15ac. Both archive checksums passed; paths, types, uniqueness and sizes validated before extraction; all 807 regular-file hashes matched. Internal network, disposable exact approved PostgreSQL index ce8115080264... with tmpfs and no published ports; restored five-table fingerprints matched. Exact approved Studio index 53c8aa321794... used non-root runtime, only recovered read-only media bind mount and no published ports. Historical export c81c0db9-cf96-4531-b74e-605134301504 MP4/SRT/VTT (2002581/965/943 bytes) matched registered and backup fingerprints; project listing, range 206/416 and foreign-Origin guard passed. Recovered database and media unchanged after readback; disposable containers/network removed and production identities unchanged. Private evidence tmp/verification/fp035-recovery-dnboggad. No production restore or whole-machine disaster recovery performed. This demonstrates recovery of the tested snapshot, not ongoing validity of later backups. The documented core backup example above is a consolidation of the verified approach, not a separately executed new backup in this slice.
