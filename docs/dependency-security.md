@@ -311,7 +311,7 @@ Both candidates contain libexpat1:arm64 2.9.0-1~deb13u1 and libspeex1:arm64 1.2.
 
 Both FFmpeg and FFprobe have transitive dynamic linkage to both libraries. Python 3.13.5, Fontconfig and Worker Chromium link Expat; Python's built-in pyexpat uses the installed Expat 2.9.0 library as confirmed by process mappings. Node and whisper-cli did not show either library in ldd, not proof of total absence of other static or dynamically loaded code. Installed dependency metadata identifies libavcodec61 as a Speex dependent; Expat dependents include Python, Fontconfig, Mesa and GBM, with additional Worker Chromium and D-Bus packages. Do not remove these libraries independently. Local apt-cache output reflects installed dpkg status only, not current repository metadata.
 
-Initial Studio probe stopped because pyexpat lacks __file__; corrected built-in-module detection and both image probes completed. Preserve original failed output. Both benign XML parser smokes passed. FFmpeg 7.1.5-0+deb13u1 offers native and external Speex decoders and the external encoder. Both candidates ran non-root in disposable network-disabled read-only containers with dropped capabilities, no production mounts.
+Initial Studio probe stopped because pyexpat lacks **file**; corrected built-in-module detection and both image probes completed. Preserve original failed output. Both benign XML parser smokes passed. FFmpeg 7.1.5-0+deb13u1 offers native and external Speex decoders and the external encoder. Both candidates ran non-root in disposable network-disabled read-only containers with dropped capabilities, no production mounts.
 
 ### Targeted runtime verification
 
