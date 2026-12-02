@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import {
   LIMITS,
   type RevisionDetailResponse,
@@ -32,6 +32,17 @@ import { resolveSceneId } from "../../../lib/workspace-scene";
 import { reviewStoryboard } from "../../../lib/visual-review";
 import { SceneProposalPanel } from "./scene-proposal-panel";
 
+function focusSceneButton(list: HTMLOListElement | null, id: string) {
+  const button = Array.from(
+    list?.querySelectorAll<HTMLButtonElement>("button[data-scene-id]") ?? [],
+  ).find((item) => item.dataset.sceneId === id);
+  if (!button || button.matches(":disabled")) return;
+  button.focus({ preventScroll: true });
+  if (document.activeElement === button) {
+    button.scrollIntoView({ block: "center", inline: "nearest" });
+  }
+}
+
 export function StoryboardEditor({
   state,
   initial,
@@ -60,6 +71,11 @@ export function StoryboardEditor({
   const [error, setError] = useState("");
   const locked = useRef(false);
   const alive = useRef(true);
+  const sceneList = useRef<HTMLOListElement>(null);
+  const pendingSceneFocus = useRef<string | undefined>(undefined);
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const actionFocus = useRef<HTMLButtonElement | null>(null);
   const dirty = JSON.stringify(board) !== JSON.stringify(baseline);
   const externalChange =
     state.editVersion !== version || state.revision.status !== "draft";
@@ -70,6 +86,25 @@ export function StoryboardEditor({
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const index = board.scenes.findIndex((scene) => scene.id === selectedId);
   const selected = board.scenes[index];
+  useLayoutEffect(() => {
+    const id = pendingSceneFocus.current;
+    if (id === undefined) return;
+    pendingSceneFocus.current = undefined;
+    if (id === selectedId) focusSceneButton(sceneList.current, id);
+  }, [board, selectedId]);
+  useLayoutEffect(() => {
+    if (pending || !actionFocus.current) return;
+    const trigger = actionFocus.current;
+    actionFocus.current = null;
+    // Do not steal focus if the creator moved elsewhere during the request.
+    if (document.activeElement !== document.body && document.activeElement !== trigger)
+      return;
+    if (!trigger.isConnected) return;
+    if (trigger.matches(":disabled") || document.activeElement === document.body) {
+      const target = error ? errorRef.current : message ? statusRef.current : trigger;
+      target?.focus();
+    }
+  }, [pending, error, message]);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -118,11 +153,44 @@ export function StoryboardEditor({
         : insertScene(board, newScene(id), selected?.id);
     if (next !== board) {
       update(next);
+      pendingSceneFocus.current = id;
       setSelectedId(id);
+      setMessage(
+        (duplicate ? "Duplicated" : "Added") + " scene " +
+          (next.scenes.findIndex((scene) => scene.id === id) + 1) +
+          " of " + next.scenes.length + ".",
+      );
     }
   }
-  async function save() {
+  function reorder(offset: -1 | 1) {
+    if (!selected) return;
+    const next = moveScene(board, selected.id, offset);
+    if (next === board) return;
+    update(next);
+    pendingSceneFocus.current = selected.id;
+    setMessage(
+      "Moved scene to position " + (index + offset + 1) +
+        " of " + next.scenes.length + ".",
+    );
+  }
+  function deleteSelected() {
+    if (!selected || board.scenes.length <= 1) return;
+    if (!window.confirm("Delete this scene from the draft?")) return;
+    const next = removeScene(board, selected.id);
+    if (next === board) return;
+    const nextIndex = Math.min(index, next.scenes.length - 1);
+    const id = next.scenes[nextIndex]?.id;
+    update(next);
+    pendingSceneFocus.current = id;
+    setSelectedId(id);
+    setMessage(
+      "Deleted scene " + (index + 1) + ". Selected scene " +
+        (nextIndex + 1) + " of " + next.scenes.length + ".",
+    );
+  }
+  async function save(trigger: HTMLButtonElement) {
     if (locked.current || blocked || !dirty || issues.length) return;
+    actionFocus.current = document.activeElement === trigger ? trigger : null;
     locked.current = true;
     setPending(true);
     setError("");
@@ -217,13 +285,14 @@ export function StoryboardEditor({
       if (alive.current) setPending(false);
     }
   }
-  async function reload() {
+  async function reload(trigger: HTMLButtonElement) {
     if (locked.current || proposalBusy) return;
     if (
       dirty &&
       !window.confirm("Discard unsaved edits and load the saved storyboard?")
     )
       return;
+    actionFocus.current = document.activeElement === trigger ? trigger : null;
     locked.current = true;
     setPending(true);
     setError("");
@@ -274,15 +343,13 @@ export function StoryboardEditor({
         </div>
       )}
       {error && (
-        <div className="notice error" role="alert">
+        <div ref={errorRef} tabIndex={-1} className="notice error" role="alert">
           {error}
         </div>
       )}
-      {message && (
-        <p className="muted" role="status">
-          {message}
-        </p>
-      )}
+      <p ref={statusRef} tabIndex={-1} className="muted editor-status" role="status">
+        {message}
+      </p>
       <fieldset disabled={blocked} className="editor-fieldset">
         <label className="field">
           Storyboard title
@@ -295,7 +362,7 @@ export function StoryboardEditor({
         <div className="editor-layout">
           <div className="editor-scenes">
             <h3>Scenes</h3>
-            <ol className="revision-list">
+            <ol ref={sceneList} className="revision-list" aria-label="Storyboard scenes">
               {board.scenes.map((scene, i) => (
                 <li key={scene.id}>
                   <button
@@ -305,6 +372,7 @@ export function StoryboardEditor({
                         ? "revision-button selected"
                         : "revision-button"
                     }
+                    data-scene-id={scene.id}
                     aria-pressed={scene.id === selectedId}
                     onClick={() => setSelectedId(scene.id)}
                   >
@@ -344,7 +412,7 @@ export function StoryboardEditor({
                     type="button"
                     className="button secondary"
                     disabled={index === 0}
-                    onClick={() => update(moveScene(board, selected.id, -1))}
+                    onClick={() => reorder(-1)}
                   >
                     Move up
                   </button>
@@ -352,7 +420,7 @@ export function StoryboardEditor({
                     type="button"
                     className="button secondary"
                     disabled={index === board.scenes.length - 1}
-                    onClick={() => update(moveScene(board, selected.id, 1))}
+                    onClick={() => reorder(1)}
                   >
                     Move down
                   </button>
@@ -360,16 +428,7 @@ export function StoryboardEditor({
                     type="button"
                     className="button secondary"
                     disabled={board.scenes.length <= 1}
-                    onClick={() => {
-                      if (window.confirm("Delete this scene from the draft?")) {
-                        const next = removeScene(board, selected.id);
-                        update(next);
-                        setSelectedId(
-                          next.scenes[Math.min(index, next.scenes.length - 1)]
-                            ?.id,
-                        );
-                      }
-                    }}
+                    onClick={deleteSelected}
                   >
                     Delete
                   </button>
@@ -467,7 +526,7 @@ export function StoryboardEditor({
           type="button"
           className="button secondary"
           disabled={pending || proposalBusy}
-          onClick={() => void reload()}
+          onClick={(event) => void reload(event.currentTarget)}
         >
           Reload saved storyboard
         </button>
@@ -475,7 +534,7 @@ export function StoryboardEditor({
           type="button"
           className="button primary"
           disabled={!dirty || blocked || issues.length > 0}
-          onClick={() => void save()}
+          onClick={(event) => void save(event.currentTarget)}
         >
           {pending ? "Working…" : "Save changes"}
         </button>
@@ -545,10 +604,9 @@ export function StoryboardEditor({
                       className="button secondary"
                       disabled={blocked}
                       onClick={() => {
+                        if (!finding.sceneId) return;
                         setSelectedId(finding.sceneId);
-                        document
-                          .getElementById("editor-heading")
-                          ?.scrollIntoView({ block: "start" });
+                        focusSceneButton(sceneList.current, finding.sceneId);
                       }}
                     >
                       Scene{" "}
