@@ -1,6 +1,6 @@
 # FP-034 — Accessibility review
 
-Status: scoped shell, storyboard and media keyboard browser checks verified 2026-12-02; manual accessibility and audiovisual review pending. Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as the reference for scoped checks, not a conformance claim. The Studio editing interface and the exported audiovisual content have distinct accessibility requirements. Prior functional and manual playback acceptance is useful evidence but not a full accessibility audit.
+Status: scoped automated and maintainer-reported manual accessibility checks passed on 2026-12-02. Not a WCAG conformance certification. Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as the reference for scoped checks, not a conformance claim. The Studio editing interface and the exported audiovisual content have distinct accessibility requirements. Prior functional and manual playback acceptance is useful evidence but not a full accessibility audit.
 
 ## Slice 2a — Shell, keyboard entry and control boundaries
 
@@ -151,11 +151,17 @@ Use PASS, FAIL, or NOT RUN per item and a short observation for failures and unt
 
 Prior automatic caption alignment remains approximate. These representative samples do not certify every video, arbitrary custom themes, caption reading speeds, flashing content, audio description, or full WCAG 2.2 conformance. Manual proposal acceptance/rejection, async conflicts, voice sample generation and any not safely exercisable controls remain documented limitations unless independently checked. Retain all private copies under ignored tmp/; no raw output or personal data in Git.
 
-## Remaining audit
+### Observed manual acceptance — 2026-12-02
 
-- Manually inspect keyboard order, focus clipping and screen-reader status announcements. Extend audit to proposal acceptance/rejection, async conflicts and cancelled approval; the scoped browser cases do not prove every editor path.
-- Complete the Slice 2d manual review and document any untested voice preview, player boundary actions, long timeline focus/scroll, export history, zoom, focus clipping/obscuration and reduced-motion behavior. Avoid asserting screen-reader compatibility without manual evidence.
-- Check normal/small text, meaningful status and controls for contrast. CaptionLayer uses white on opaque #191919 (calculated 17.58:1), a dedicated subtitle band and deterministic font fitting with overflow hidden. This is a source-level contrast observation, not a readability or clipping guarantee for arbitrary captions. Verify real landscape and portrait playback, cue timing, readable length/speed, labels and non-speech information where relevant. Review source narration and transcript; captions are approximate transcription requiring creator correction.
-- Document editorial review checklist, factual claims, illustrative charts and publication rights. FP-052 retains broader factual checking scope. No accessibility certification until the actual audit evidence is recorded.
+At documentation commit bf839e4, the maintainer explicitly submitted PASS for all eleven items: A1 keyboard navigation, A2 zoom and layout, A3 VoiceOver, A4 media inspection, A5 preview playback, A6 reduced motion, A7 export controls, C1 landscape captions, C2 portrait captions, C3 caption synchronization and C4 caption sidecars. No additional observations were supplied. This is human-reported acceptance of the stated checks, not independent instrumentation. The supplied results do not identify the exact browser/OS versions, test project or downloaded export identities, checksum command output, individual screen-reader announcements or whether any mutation-only subpaths were exercised. Earlier FP-030 byte verification remains separate. Do not infer new fingerprint evidence or comprehensive assistive technology coverage.
 
-The initial source observations are not a completed FP-034 accessibility gate.
+The scoped accessibility acceptance is satisfied by the 530 passing Vitest cases, 33 passing Chromium cases and eleven reported manual checks. No change to render output was required for the keyboard remediation.
+
+## Residual limitations
+
+- Broader assistive-technology/browser compatibility, detailed proposal acceptance/rejection and asynchronous error announcements, voice sample generation, long timeline focus/scroll and arbitrary zoom/layout combinations remain outside independently established coverage.
+- CaptionLayer uses white on opaque #191919 (calculated 17.58:1). Reviewed samples do not certify every caption length, reading speed, theme, flashing-content threshold or audio description requirement.
+- Automatic alignment is approximate; review text, timing and meaningful non-speech cues for each publication. See [editorial review](editorial-review.md).
+- No full WCAG 2.2 AA conformance claim, automated factual verification or packaged distribution clearance follows from this result.
+
+Slice 2d is complete within the documented local creator scope. FP-034 final disposition remains dependent on the editorial review and the maintainer's licensing/provenance decision.

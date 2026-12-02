@@ -83,4 +83,4 @@ For a packaged release, obtain a documented distribution decision and any necess
 
 ## Acceptance and next work
 
-Source and installed evidence collection is complete for the scoped initial licensing inventory, with the explicit remaining restrictions above. FP-034 is still in progress: maintainer distribution/provenance confirmation, keyboard/focus/contrast/caption checks and editorial workflow review remain. No runtime code, dependency or schema changes in Slice 1. No packaged release clearance.
+Source and installed evidence collection is complete for the scoped initial licensing inventory, with the explicit remaining restrictions above. Scoped automated and maintainer-reported manual accessibility checks are recorded in [accessibility review](accessibility-review.md). The [editorial review](editorial-review.md) defines a separate per-publication rights and factual review. Maintainer distribution/provenance confirmation remains pending. No runtime code, dependency or schema changes in Slice 1. No packaged release clearance.
