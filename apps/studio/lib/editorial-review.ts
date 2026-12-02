@@ -19,7 +19,9 @@ function hundredths(value: string) {
 }
 
 function formatHundredths(value: bigint) {
-  return (value / 100n).toString() + "." + (value % 100n).toString().padStart(2, "0");
+  return (
+    (value / 100n).toString() + "." + (value % 100n).toString().padStart(2, "0")
+  );
 }
 
 const numberHint =
@@ -39,7 +41,8 @@ export function reviewNarration(narration: string): EditorialFinding[] {
       const numerator = initial * (10000n + rateBasisPoints) ** BigInt(periods);
       const denominator = 10000n ** BigInt(periods);
       const expected = (numerator * 2n + denominator) / (denominator * 2n);
-      const calculated = formatHundredths(expected) + " " + units!.toLowerCase();
+      const calculated =
+        formatHundredths(expected) + " " + units!.toLowerCase();
       if (expected !== hundredths(claimed!))
         return [
           {
@@ -65,7 +68,10 @@ export function reviewNarration(narration: string): EditorialFinding[] {
       ];
     }
   }
-  if (/\bcompound(?:ed|ing)?\b/i.test(text) && /\b(?:interest|rate|returns?)\b/i.test(text))
+  if (
+    /\bcompound(?:ed|ing)?\b/i.test(text) &&
+    /\b(?:interest|rate|returns?)\b/i.test(text)
+  )
     return [
       {
         code: "compound-unsupported",
@@ -84,7 +90,10 @@ export function reviewNarration(narration: string): EditorialFinding[] {
   return [];
 }
 
-export function reviewNarrationReplacement(original: string, proposed: string): EditorialFinding[] {
+export function reviewNarrationReplacement(
+  original: string,
+  proposed: string,
+): EditorialFinding[] {
   // Review both versions independently. A preserved number or claim is not
   // evidence that it is correct; equivalence is not inferred.
   return [
