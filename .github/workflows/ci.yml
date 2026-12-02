@@ -1,0 +1,74 @@
+name: Source checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Linux source and browser checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      DATABASE_URL: ""
+      OLLAMA_BASE_URL: http://127.0.0.1:1
+      FRAMEPILOT_ALLOW_REMOTE_OLLAMA: "0"
+      FRAMEPILOT_DATA_DIR: tmp/ci-data
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Install pinned pnpm
+        run: |
+          npm install --global --ignore-scripts pnpm@12.25.1
+          node --version
+          test "$(pnpm --version)" = "12.25.1"
+
+      - name: Frozen dependency installation
+        run: |
+          pnpm install --frozen-lockfile
+          git diff --exit-code -- pnpm-lock.yaml
+
+      - name: Formatting
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: TypeScript
+        run: pnpm typecheck
+
+      - name: Vitest
+        run: pnpm test
+
+      - name: Visual metric self-tests
+        run: pnpm --filter @framepilot/video verify:visual-metrics
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser regression
+        run: pnpm test:e2e
+
+      - name: Workspace build
+        run: pnpm build
+
+      - name: Check tracked source integrity
+        run: |
+          git diff --check
+          git diff --exit-code -- . ':(exclude)apps/studio/next-env.d.ts'
