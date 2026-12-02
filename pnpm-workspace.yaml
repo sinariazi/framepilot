@@ -8,3 +8,4 @@ allowBuilds:
 
 overrides:
   "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
+  "@remotion/renderer@4.0.547>ws": 8.23.0
