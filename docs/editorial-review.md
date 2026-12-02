@@ -1,6 +1,6 @@
 # FP-034 — Editorial and publication review
 
-Status: documented procedure and source review, 2026-12-02. Maintainer adoption and final scoped disposition pending.
+Status: documented procedure and source review, adopted by the maintainer on 2026-12-02.
 
 FramePilot generates candidate educational narration, visual properties and captions. It does not establish that the claims are true, that rights are cleared, or that a rendered video is suitable for publication. Structural validation, technical storyboard approval and verified export metadata are production controls, not publication approval. The creator remains responsible for each publication. This procedure is manual; FramePilot does not enforce or persist a separate publication approval.
 
@@ -70,4 +70,4 @@ Issues and corrective action:
 Decision: HOLD / PUBLISH
 ```
 
-This procedure completes the documented editorial workflow review, subject to maintainer adoption. It is not a report of a new publication assessment or a claim that the example exports are factually verified. No automated publication gate, new provider, schema migration or renderer change. FP-052 remains open; source-based local creator scope and unresolved rights restrictions remain in the licensing review.
+This procedure completes the documented editorial workflow review; maintainer adoption confirmed on 2026-12-02. It is not a report of a new publication assessment or a claim that the example exports are factually verified. No automated publication gate, new provider, schema migration or renderer change. FP-052 remains open; source-based local creator scope and unresolved rights restrictions remain in the licensing review.

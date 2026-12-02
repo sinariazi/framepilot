@@ -164,4 +164,4 @@ The scoped accessibility acceptance is satisfied by the 530 passing Vitest cases
 - Automatic alignment is approximate; review text, timing and meaningful non-speech cues for each publication. See [editorial review](editorial-review.md).
 - No full WCAG 2.2 AA conformance claim, automated factual verification or packaged distribution clearance follows from this result.
 
-Slice 2d is complete within the documented local creator scope. FP-034 final disposition remains dependent on the editorial review and the maintainer's licensing/provenance decision.
+Slice 2d is complete within the documented local creator scope. FP-034 review acceptance is complete on 2026-12-02; the maintainer adopted the editorial checklist and confirmed repository asset rights. Public packaged distribution is planned but blocked by FP-055. The review does not certify accessibility of future installers or other platform builds.
