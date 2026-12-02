@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M5 — Quality, security and release readiness (M4 gate passed)
-- **Next task:** FP-053 — Residual dependency security and release risk disposition. FP-031 through FP-034 review acceptance complete; 530/530 Vitest, 33/33 Playwright and eleven maintainer-reported manual accessibility checks. Real native/container workflows, prepared long-form benchmarks and deployed persistence verified. Public packaged distribution planned; FP-055 is a mandatory additional compliance gate before FP-035. Container diagnostics tracked in FP-054; FP-049 remains best-effort measured correction.
+- **Next task:** FP-054 — Clarify container storage and memory diagnostics. FP-031 through FP-034 and FP-053 accepted within tested scope; 530/530 Vitest, 33/33 Playwright and eleven maintainer-reported manual accessibility checks. Exact qualified Trixie application images deployed with bounded maintainer-approved residual risk, existing database and media preserved. FP-054 and public packaged-distribution compliance FP-055 are mandatory before FP-035; reassess security before release. FP-049 remains best-effort measured correction.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied. FP-026 through FP-029 and FP-046 through FP-050 verified; FP-030 formal M4 acceptance passed, including fresh real production in both orientations, manual edits and AI scene proposals, unrelated asset reuse across revisions, historical recovery, native playback and independent HTTP artifact verification.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -170,7 +170,27 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-053 — Residual dependency security and release risk disposition
+No tasks currently in progress.
+
+When starting a task, move its full entry here and add:
+- Started: YYYY-MM-DD
+- Branch / PR (if applicable):
+- Current progress:
+- Remaining verification:
+
+## Blocked
+
+No blocked tasks currently recorded.
+
+For blocked tasks, move the full entry here and add:
+- Blocker:
+- Required action / dependency:
+- Last checked:
+- Resume condition:
+
+## Implemented
+
+#### [x] FP-053 — Residual dependency security and release risk disposition
 - Depends on: FP-032.
 - High priority: reassess the reported critical/high Debian (including FFmpeg and TIFF) and PostgreSQL gosu findings against maintained upstream fixes and actual runtime applicability. Evaluate a maintained compatible media runtime without weakening the local media boundary or replacing privileged entrypoints ad hoc. Preserve raw scanner results; no blanket false-positive suppression.
 - Review dependency provenance, complete transitive pinning and image/build attestation gaps alongside FP-035; retain explicit trusted-local scope and operator mitigations in docs/security-review.md.
@@ -200,25 +220,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Exact attested Studio regression verified on 2026-12-02 at c7bff51: default packaged startup, test-only DB/media, no published host ports, health 10/10 before and after restart, page routes and API readback, 16/16 verified export downloads, 206/416 range handling, invalid pagination/unknown file and local-origin guards, production export isolation, identical restart results and unchanged isolated artifacts. Temporary container removed, original deployed identities and ready health preserved, 20 GiB host free, clean tree. Initial sentinel interruption diagnosed and corrected with closed subprocess stdin; private evidence tmp/security/fp053-attested-66JoRbeg/studio-regression-corrected-3bsv_kw7.
 - Consolidated bounded maintainer disposition explicitly approved on 2026-12-02 after assessment commit 719d0ee, limited to exact attested Studio/Worker and existing PostgreSQL identities, 34 gosu findings, four assessed application CVEs per image and ten additional Expat advisories. All raw findings and failed policies retained; trusted single-user Linux ARM64 local operation only, mandatory reassessment on relevant changes and before release, no public hosting/untrusted workloads/distribution/release authorization. Exact approval and identities recorded in docs/dependency-security.md.
 - Migration preflight verified on 2026-12-02 at e4aa110: approved indexes and six attestation checksums match, two rollback tags retained, production mounts and historical MP4/SRT/VTT verified, idle services paused, fresh private DB/media backup and isolated restore matched five-table fingerprints, 807 archived regular file fingerprints, both checksums verified, originals restored with identities preserved. Backup evidence backups/fp053-migration-lZoS15ac; host 17 GiB free. Dockerfile default pinned to assessed Trixie base, Compose requests SBOM/provenance for both targets; no rebuild or deployed configuration changes yet.
-- Remaining verification: local build-configuration validation, controlled exact-image migration, deployed persistence/security and historical export regression, final security closure, FP-054/FP-055 and release qualification.
-
-When starting a task, move its full entry here and add:
-- Started: YYYY-MM-DD
-- Branch / PR (if applicable):
-- Current progress:
-- Remaining verification:
-
-## Blocked
-
-No blocked tasks currently recorded.
-
-For blocked tasks, move the full entry here and add:
-- Blocker:
-- Required action / dependency:
-- Last checked:
-- Resume condition:
-
-## Implemented
+- Controlled migration verified on 2026-12-02 at 4460fe5: clean fast-forward, formatting/diff and Compose validation passed. Backup checksums and all approved/rollback image identities matched; idle original services paused, five-table database and 807 regular media fingerprints matched before cutover, after Studio and after Worker. Exact approved application indexes deployed through local aliases without rebuild/pull; original PostgreSQL container/image/volume preserved. Studio ready 10/10, Worker readiness observed; runtime user, mounts, loopback bindings, memory limits, remote/test settings and log rotation verified. Deployed page/API requests, local-origin guards, invalid pagination, test export isolation, historical MP4/SRT/VTT integrity and 206/416 range checks passed. Original rollback tags retained. Host 19 GiB free; clean tree. Private evidence tmp/security/fp053-attested-66JoRbeg/production-migration-gcdzw71s.
+- Completed: 2026-12-02. FP-053 accepted for the exact trusted single-user Linux ARM64 local deployment only. Original 271 critical/high image findings reduced to 42 reported findings with explicit bounded disposition; five additional Expat advisories absent from Scout retained in review, no findings or failed policies suppressed. See docs/dependency-security.md and docs/container-deployment.md. New image builds, relevant changes and release qualification require reassessment. Complete transitive locking, authenticated provenance and all-platform/distribution coverage are not established. FP-054, FP-055 and FP-035 remain mandatory; no final release or public hosting approval.
 
 #### [x] FP-034 — Licensing, accessibility and editorial review
 - Depends on: FP-030.
