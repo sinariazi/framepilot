@@ -97,11 +97,21 @@ export function StoryboardEditor({
     const trigger = actionFocus.current;
     actionFocus.current = null;
     // Do not steal focus if the creator moved elsewhere during the request.
-    if (document.activeElement !== document.body && document.activeElement !== trigger)
+    if (
+      document.activeElement !== document.body &&
+      document.activeElement !== trigger
+    )
       return;
     if (!trigger.isConnected) return;
-    if (trigger.matches(":disabled") || document.activeElement === document.body) {
-      const target = error ? errorRef.current : message ? statusRef.current : trigger;
+    if (
+      trigger.matches(":disabled") ||
+      document.activeElement === document.body
+    ) {
+      const target = error
+        ? errorRef.current
+        : message
+          ? statusRef.current
+          : trigger;
       target?.focus();
     }
   }, [pending, error, message]);
@@ -156,9 +166,12 @@ export function StoryboardEditor({
       pendingSceneFocus.current = id;
       setSelectedId(id);
       setMessage(
-        (duplicate ? "Duplicated" : "Added") + " scene " +
+        (duplicate ? "Duplicated" : "Added") +
+          " scene " +
           (next.scenes.findIndex((scene) => scene.id === id) + 1) +
-          " of " + next.scenes.length + ".",
+          " of " +
+          next.scenes.length +
+          ".",
       );
     }
   }
@@ -169,8 +182,11 @@ export function StoryboardEditor({
     update(next);
     pendingSceneFocus.current = selected.id;
     setMessage(
-      "Moved scene to position " + (index + offset + 1) +
-        " of " + next.scenes.length + ".",
+      "Moved scene to position " +
+        (index + offset + 1) +
+        " of " +
+        next.scenes.length +
+        ".",
     );
   }
   function deleteSelected() {
@@ -184,8 +200,13 @@ export function StoryboardEditor({
     pendingSceneFocus.current = id;
     setSelectedId(id);
     setMessage(
-      "Deleted scene " + (index + 1) + ". Selected scene " +
-        (nextIndex + 1) + " of " + next.scenes.length + ".",
+      "Deleted scene " +
+        (index + 1) +
+        ". Selected scene " +
+        (nextIndex + 1) +
+        " of " +
+        next.scenes.length +
+        ".",
     );
   }
   async function save(trigger: HTMLButtonElement) {
@@ -347,7 +368,12 @@ export function StoryboardEditor({
           {error}
         </div>
       )}
-      <p ref={statusRef} tabIndex={-1} className="muted editor-status" role="status">
+      <p
+        ref={statusRef}
+        tabIndex={-1}
+        className="muted editor-status"
+        role="status"
+      >
         {message}
       </p>
       <fieldset disabled={blocked} className="editor-fieldset">
@@ -362,7 +388,11 @@ export function StoryboardEditor({
         <div className="editor-layout">
           <div className="editor-scenes">
             <h3>Scenes</h3>
-            <ol ref={sceneList} className="revision-list" aria-label="Storyboard scenes">
+            <ol
+              ref={sceneList}
+              className="revision-list"
+              aria-label="Storyboard scenes"
+            >
               {board.scenes.map((scene, i) => (
                 <li key={scene.id}>
                   <button
