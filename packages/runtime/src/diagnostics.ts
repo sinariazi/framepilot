@@ -19,7 +19,8 @@ type ResourceScope = "native" | "container";
 
 export function resourceScope(
   containerFlag = process.env.FRAMEPILOT_CONTAINER_STUDIO,
-  containerMarker = existsSync("/.dockerenv") || existsSync("/run/.containerenv"),
+  containerMarker = existsSync("/.dockerenv") ||
+    existsSync("/run/.containerenv"),
 ): ResourceScope {
   return containerFlag === "1" || containerMarker ? "container" : "native";
 }
@@ -27,15 +28,13 @@ export function resourceScope(
 const HOST_STORAGE_GUIDANCE =
   "Physical host capacity is not verified. On the host, run df -h . from the workspace and docker system df; check Docker Desktop disk image settings if applicable.";
 
-const validBytes = (bytes: number) =>
-  Number.isSafeInteger(bytes) && bytes >= 0;
+const validBytes = (bytes: number) => Number.isSafeInteger(bytes) && bytes >= 0;
 
 export function storageCapacityCheck(
   freeBytes: number,
   scope: ResourceScope = "native",
 ): HealthCheck {
-  if (!validBytes(freeBytes))
-    throw new Error("Invalid storage capacity.");
+  if (!validBytes(freeBytes)) throw new Error("Invalid storage capacity.");
   const low = freeBytes < MIN_RENDER_FREE_BYTES;
   const container = scope === "container";
   const detail = `${gib(freeBytes)} GiB free reported by the ${container ? "container-visible" : "runtime-visible"} data filesystem; data directory is writable.`;
@@ -49,7 +48,9 @@ export function storageCapacityCheck(
       container
         ? HOST_STORAGE_GUIDANCE
         : "This is a filesystem reading, not a guarantee of physical disk capacity or sufficient space for a render.",
-    ].filter(Boolean).join(" "),
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 }
 
@@ -69,7 +70,8 @@ export function memoryCapacityCheck(
     id: "memory",
     label,
     status: "unavailable",
-    detail: "Runtime memory measurements are unavailable. Check memory on the host.",
+    detail:
+      "Runtime memory measurements are unavailable. Check memory on the host.",
   };
   if (
     !validBytes(totalBytes) ||
@@ -85,18 +87,31 @@ export function memoryCapacityCheck(
     : "Not a guarantee of available physical RAM or render capacity.";
 
   if (!validBytes(constraintBytes) || !validBytes(availableBytes))
-    return { ...failure, detail: osReading + " Process memory measurements unavailable. " + guidance };
+    return {
+      ...failure,
+      detail:
+        osReading + " Process memory measurements unavailable. " + guidance,
+    };
 
   if (constraintBytes === 0 && container)
     return {
       id: "memory",
       label,
       status: "warning",
-      detail: osReading + " Process memory constraint is unknown or unlimited. " + guidance,
+      detail:
+        osReading +
+        " Process memory constraint is unknown or unlimited. " +
+        guidance,
     };
 
   if (constraintBytes > 0 && availableBytes > constraintBytes)
-    return { ...failure, detail: osReading + " Process memory measurements are inconsistent. " + guidance };
+    return {
+      ...failure,
+      detail:
+        osReading +
+        " Process memory measurements are inconsistent. " +
+        guidance,
+    };
 
   const low = availableBytes < LOW_AVAILABLE_MEMORY_BYTES;
   const processReading =
@@ -110,9 +125,13 @@ export function memoryCapacityCheck(
     detail: [
       osReading,
       processReading,
-      low ? "Reported process memory is below the 256 MiB advisory threshold." : "",
+      low
+        ? "Reported process memory is below the 256 MiB advisory threshold."
+        : "",
       guidance,
-    ].filter(Boolean).join(" "),
+    ]
+      .filter(Boolean)
+      .join(" "),
   };
 }
 
@@ -128,9 +147,11 @@ function memory(scope: ResourceScope): HealthCheck {
   } catch {
     return {
       id: "memory",
-      label: scope === "container" ? "Container process memory" : "Runtime memory",
+      label:
+        scope === "container" ? "Container process memory" : "Runtime memory",
       status: "unavailable",
-      detail: "Runtime memory measurements are unavailable. Check memory on the host.",
+      detail:
+        "Runtime memory measurements are unavailable. Check memory on the host.",
     };
   }
 }
@@ -290,7 +311,10 @@ function mediaTool(
   );
 }
 
-async function storage(config: RuntimeConfig, scope: ResourceScope): Promise<HealthCheck> {
+async function storage(
+  config: RuntimeConfig,
+  scope: ResourceScope,
+): Promise<HealthCheck> {
   try {
     await mkdir(config.dataDir, { recursive: true, mode: 0o700 });
     const scratch = await mkdtemp(join(config.dataDir, ".health-"));
@@ -303,7 +327,8 @@ async function storage(config: RuntimeConfig, scope: ResourceScope): Promise<Hea
   } catch {
     return {
       id: "storage",
-      label: scope === "container" ? "Container-visible storage" : "Data filesystem",
+      label:
+        scope === "container" ? "Container-visible storage" : "Data filesystem",
       status: "unavailable",
       detail:
         "The configured data directory is not writable or storage cannot be inspected." +

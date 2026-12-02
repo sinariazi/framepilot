@@ -104,7 +104,9 @@ describe("storage capacity diagnostics", () => {
     expect(storageCapacityCheck(MIN_RENDER_FREE_BYTES).status).toBe("ok");
     expect(storageCapacityCheck(2 * MIN_RENDER_FREE_BYTES)).toMatchObject({
       status: "ok",
-      detail: expect.stringContaining("2.0 GiB free reported by the runtime-visible data filesystem"),
+      detail: expect.stringContaining(
+        "2.0 GiB free reported by the runtime-visible data filesystem",
+      ),
     });
   });
   it("rejects invalid capacity readings instead of reporting readiness", () => {
@@ -123,10 +125,15 @@ describe("resource measurement scope", () => {
   });
 
   it("does not claim host readiness from very large container filesystem readings", () => {
-    const check = storageCapacityCheck(5005 * MIN_RENDER_FREE_BYTES, "container");
+    const check = storageCapacityCheck(
+      5005 * MIN_RENDER_FREE_BYTES,
+      "container",
+    );
     expect(check.status).toBe("warning");
     expect(check.label).toBe("Container-visible storage");
-    expect(check.detail).toContain("5005.0 GiB free reported by the container-visible");
+    expect(check.detail).toContain(
+      "5005.0 GiB free reported by the container-visible",
+    );
     expect(check.detail).toContain("Physical host capacity is not verified");
     expect(check.detail).toContain("df -h .");
     expect(check.detail).toContain("docker system df");
@@ -151,16 +158,30 @@ describe("resource measurement scope", () => {
 describe("memory capacity diagnostics", () => {
   const gib = 1024 ** 3;
   it("separates OS/VM memory from the process constraint and available memory", () => {
-    const check = memoryCapacityCheck("container", 8 * gib, 6 * gib, 2 * gib, gib);
+    const check = memoryCapacityCheck(
+      "container",
+      8 * gib,
+      6 * gib,
+      2 * gib,
+      gib,
+    );
     expect(check.status).toBe("ok");
     expect(check.detail).toContain("8.0 GiB total and 6.0 GiB free");
     expect(check.detail).toContain("2.0 GiB process memory constraint");
     expect(check.detail).toContain("1.0 GiB available to the process");
-    expect(check.detail).toContain("Not physical host memory or the Worker budget");
+    expect(check.detail).toContain(
+      "Not physical host memory or the Worker budget",
+    );
   });
 
   it("warns when the container constraint is unknown or unlimited", () => {
-    const check = memoryCapacityCheck("container", 8 * gib, 6 * gib, 0, 6 * gib);
+    const check = memoryCapacityCheck(
+      "container",
+      8 * gib,
+      6 * gib,
+      0,
+      6 * gib,
+    );
     expect(check.status).toBe("warning");
     expect(check.detail).toContain("unknown or unlimited");
     expect(check.detail).not.toContain("0.0 GiB process memory constraint");
@@ -175,8 +196,19 @@ describe("memory capacity diagnostics", () => {
 
   it("honors the advisory threshold and warns on zero available memory", () => {
     for (const available of [0, LOW_AVAILABLE_MEMORY_BYTES - 1])
-      expect(memoryCapacityCheck("container", 8 * gib, 6 * gib, 2 * gib, available).status).toBe("warning");
-    expect(memoryCapacityCheck("container", 8 * gib, 6 * gib, 2 * gib, LOW_AVAILABLE_MEMORY_BYTES).status).toBe("ok");
+      expect(
+        memoryCapacityCheck("container", 8 * gib, 6 * gib, 2 * gib, available)
+          .status,
+      ).toBe("warning");
+    expect(
+      memoryCapacityCheck(
+        "container",
+        8 * gib,
+        6 * gib,
+        2 * gib,
+        LOW_AVAILABLE_MEMORY_BYTES,
+      ).status,
+    ).toBe("ok");
   });
 
   it("rejects invalid and inconsistent memory observations without exposing raw values", () => {

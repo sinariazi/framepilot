@@ -93,8 +93,8 @@ export function HealthPanel() {
             </p>
           )}
           <p className="health-footnote">
-            Resource readings apply to the reporting runtime, not necessarily the
-            physical host or Worker. Container storage warnings require a
+            Resource readings apply to the reporting runtime, not necessarily
+            the physical host or Worker. Container storage warnings require a
             separate host capacity check, even when the reported filesystem has
             ample space. Speech and caption checks inspect prerequisites only;
             worker status and actual synthesis are not tested by this report.

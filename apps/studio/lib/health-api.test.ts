@@ -113,7 +113,14 @@ describe("local health endpoint", () => {
     const scoped: HealthReport = {
       ...report,
       status: "degraded",
-      checks: [{ id: "storage", label: "Container-visible storage", status: "warning", detail: "Physical host capacity is not verified." }],
+      checks: [
+        {
+          id: "storage",
+          label: "Container-visible storage",
+          status: "warning",
+          detail: "Physical host capacity is not verified.",
+        },
+      ],
     };
     const response = await createHealthHandler(async () => scoped)(request());
     expect(response.status).toBe(200);
