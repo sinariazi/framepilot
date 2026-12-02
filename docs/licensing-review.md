@@ -84,3 +84,7 @@ For a packaged release, obtain a documented distribution decision and any necess
 ## Acceptance and next work
 
 Source and installed evidence collection is complete for the scoped initial licensing inventory, with the explicit remaining restrictions above. Scoped automated and maintainer-reported manual accessibility checks are recorded in [accessibility review](accessibility-review.md). The [editorial review](editorial-review.md) defines a separate per-publication rights and factual review. The maintainer confirmed the planned packaged scope, repository asset rights and adoption of the editorial checklist on 2026-12-02. FP-034 review is complete; FP-055 is a mandatory public packaged-distribution compliance gate and prerequisite for FP-035 release qualification. No runtime code, dependency or schema changes in Slice 1. No packaged release clearance.
+
+## FP-055 follow-up — 2026-12-02
+
+See [distribution compliance](distribution-compliance.md) for the next gate, version-specific Remotion review, provisional artifact scope and vendor questions. This does not expand the previously verified scope or clear any distributable. Retain the original MIT notice and distinguish third-party license terms.

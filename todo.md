@@ -91,14 +91,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M5 — Quality, security and release readiness
 
-#### [ ] FP-055 — Public packaged-distribution compliance
-- Depends on: FP-034, FP-053.
-- Maintainer decision 2026-12-02: plan public packaged distribution (prebuilt installers and Docker images), not merely local user-built installation. Keep the application local-first, single-user; packaged distribution is not authorization for public hosted access or untrusted media.
-- Define intended release artifacts/platforms and commercial/distribution model before choosing packaging. Resolve whether Remotion permits the exact packaged/redistributed use; obtain vendor clarification or appropriate written license where required, or evaluate a compliant alternative and verify rendering regressions. Do not equate individual commercial video creation eligibility with redistribution permission.
-- Inventory actual shipped files per platform/image, including native libraries, dependencies, fonts, media codecs and model/voice data. Produce artifact-specific SBOMs and complete license/attribution notices; document copyleft analysis and any applicable corresponding-source, modification and delivery obligations, codec/patent restrictions, converted Kokoro model/voice rights and eSpeak loader provenance. Decide which models and third-party components are downloaded by users versus shipped; verify rights for each method. Retain maintainer-confirmed icon/fixture rights evidence and obtain appropriate expert/vendor review where unresolved.
-- Coordinate signed or otherwise verifiable release artifacts, build provenance and supply-chain review with FP-053 and FP-035; no claim of clearance based solely on metadata or scanner output.
-- Acceptance: artifact-specific distribution permissions and applicable obligations are documented and fulfilled, evidence reviewed by the maintainer with qualified advice where necessary, and any unresolved blocking restriction prevents distribution. If an artifact cannot be cleared, exclude it or replace the component and reverify; no public installer/image publication or release qualification until the gate passes. No legal certification or unrestricted output-rights claim.
-
 #### [ ] FP-035 — Setup, CI and release documentation
 - Depends on: FP-031, FP-032, FP-033, FP-034, FP-053, FP-054, FP-055.
 - Add reproducible installation instructions, model setup, diagnostics, example project, troubleshooting, architecture updates and CI for lint/typecheck/tests/build.
@@ -165,7 +157,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-055 — Public packaged-distribution compliance
+- Depends on: FP-034, FP-053.
+- Maintainer decision 2026-12-02: plan public packaged distribution (prebuilt installers and Docker images), not merely local user-built installation. Keep the application local-first, single-user; packaged distribution is not authorization for public hosted access or untrusted media.
+- Define intended release artifacts/platforms and commercial/distribution model before choosing packaging. Resolve whether Remotion permits the exact packaged/redistributed use; obtain vendor clarification or appropriate written license where required, or evaluate a compliant alternative and verify rendering regressions. Do not equate individual commercial video creation eligibility with redistribution permission.
+- Inventory actual shipped files per platform/image, including native libraries, dependencies, fonts, media codecs and model/voice data. Produce artifact-specific SBOMs and complete license/attribution notices; document copyleft analysis and any applicable corresponding-source, modification and delivery obligations, codec/patent restrictions, converted Kokoro model/voice rights and eSpeak loader provenance. Decide which models and third-party components are downloaded by users versus shipped; verify rights for each method. Retain maintainer-confirmed icon/fixture rights evidence and obtain appropriate expert/vendor review where unresolved.
+- Coordinate signed or otherwise verifiable release artifacts, build provenance and supply-chain review with FP-053 and FP-035; no claim of clearance based solely on metadata or scanner output.
+- Acceptance: artifact-specific distribution permissions and applicable obligations are documented and fulfilled, evidence reviewed by the maintainer with qualified advice where necessary, and any unresolved blocking restriction prevents distribution. If an artifact cannot be cleared, exclude it or replace the component and reverify; no public installer/image publication or release qualification until the gate passes. No legal certification or unrestricted output-rights claim.
+- Started: 2026-12-02.
+- Slice 1: reviewed README, tracker, FP-034 installed evidence, package manifests, Remotion v4.0.547 tagged LICENSE.md, published v4 terms, current FAQ/pricing and explicitly upcoming v5 terms. Recorded provisional release artifact scope, distribution decision matrix and written vendor questions in docs/distribution-compliance.md. Actual maintainer platform/commercial-model selection, artifact-specific clearance, vendor answer and remaining component review pending. No installer/image publication, license purchase, vendor contact or dependency/runtime change authorized or performed.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
