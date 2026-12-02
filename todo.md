@@ -91,12 +91,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M5 — Quality, security and release readiness
 
-#### [ ] FP-053 — Residual dependency security and release risk disposition
-- Depends on: FP-032.
-- High priority: reassess the reported critical/high Debian (including FFmpeg and TIFF) and PostgreSQL gosu findings against maintained upstream fixes and actual runtime applicability. Evaluate a maintained compatible media runtime without weakening the local media boundary or replacing privileged entrypoints ad hoc. Preserve raw scanner results; no blanket false-positive suppression.
-- Review dependency provenance, complete transitive pinning and image/build attestation gaps alongside FP-035; retain explicit trusted-local scope and operator mitigations in docs/security-review.md.
-- Acceptance: record dated image identifiers, current scans, fix availability, applicability/limitations and verified remediation or explicit maintainer-approved scoped risk disposition for unresolved findings before tagging a release. Real media/render regression required for runtime changes; no public/untrusted-media approval implied.
-
 #### [ ] FP-054 — Clarify container storage and memory diagnostics
 - Depends on: FP-033.
 - Docker Desktop reported 10555.8 GiB filesystem free in deployed Studio while host observations during the same benchmark session were tens of GiB. VM/filesystem readings are not verified host capacity; label scope and limitations, prevent misleading ready/low-space claims, and provide actionable host disk guidance without exposing credentials or adding privileged host mounts.
@@ -176,7 +170,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-053 — Residual dependency security and release risk disposition
+- Depends on: FP-032.
+- High priority: reassess the reported critical/high Debian (including FFmpeg and TIFF) and PostgreSQL gosu findings against maintained upstream fixes and actual runtime applicability. Evaluate a maintained compatible media runtime without weakening the local media boundary or replacing privileged entrypoints ad hoc. Preserve raw scanner results; no blanket false-positive suppression.
+- Review dependency provenance, complete transitive pinning and image/build attestation gaps alongside FP-035; retain explicit trusted-local scope and operator mitigations in docs/security-review.md.
+- Acceptance: record dated image identifiers, current scans, fix availability, applicability/limitations and verified remediation or explicit maintainer-approved scoped risk disposition for unresolved findings before tagging a release. Real media/render regression required for runtime changes; no public/untrusted-media approval implied.
+- Started: 2026-12-02.
+- Baseline: FP-034 closed at 100df67; 530 Vitest, 33 Playwright and eleven maintainer-reported accessibility checks passed. Latest deployed runtime evidence is from FP-033, not the current source checkout. Public packaged distribution planned; FP-055 remains mandatory before release.
+- Slice 1: baseline inventory and unfiltered/critical-high/fixable scans of exact deployed local images, private SBOM and native dependency audit. Source and prior security evidence reviewed; fresh scanner results pending. See docs/dependency-security.md. No runtime change or risk acceptance.
+- Remaining verification: identify actual CVEs and upstream fixed versions/applicability, compare compatible candidate images, verify any remediation with real media/render checks, document maintainer-approved risk disposition and supply-chain gaps.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

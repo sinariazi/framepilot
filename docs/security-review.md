@@ -155,3 +155,7 @@ FP-032 completed for the existing trusted local MVP on 2026-12-01. Negative test
 ## FP-033 rebuilt image regression — 2026-12-01
 
 Studio index 1a26013dba2f and Worker index 8e0bca93110e, built at 308110a, ARM64. Scout 1.28.0 again reported zero fixable critical/high, unfiltered 4C/95H Studio and 4C/96H Worker, both 5/7 policies and B (78%). Copyleft and missing required attestations remain; no release approval or closure of RR-01/RR-03/FP-053. PostgreSQL container preserved, not rescanned in this stage. Python transitive pinning and three tracing warnings persist. Rebuilt Worker long render, full independent decode, manual playback, fresh integrated HTTP workflow, source and historical export integrity and production row counts passed. Recreated Studio/Worker non-root with 2/6 GiB limits, bounded logging, remote/test opt-ins off; deployed health and selected origin/host/cross-site/isolation controls reverified. Container filesystem capacity and VM memory readings are not physical host measurements (FP-054); retain host monitoring. See performance-benchmark.md for exact measured evidence and scope. No new security certification.
+
+## FP-053 follow-up — 2026-12-02
+
+Residual security and dependency provenance review started at 100df67; see [dependency security](dependency-security.md) for the deployed-image baseline procedure. FP-034 review is complete, public packaged distribution planned but not cleared (FP-055). Previous scanner results remain historical, not a current clean scan. No runtime changes or risk disposition yet.

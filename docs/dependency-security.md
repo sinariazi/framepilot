@@ -1,0 +1,106 @@
+# FP-053 — Residual dependency security and release risk disposition
+
+Status: baseline collection started 2026-12-02 at 100df67. No new remediation or release approval.
+
+## Scope and known evidence
+
+FP-032 and FP-033 established a trusted local single-user workflow, not security certification. The most recent recorded ARM64 Studio/Worker image indexes are 1a26013dba2f and 8e0bca93110e (built from 308110a). The December 1 Scout 1.28.0 reports recorded 4 critical/95 high Studio, 4 critical/96 high Worker, zero fixable critical/high according to the scanner, and missing attestation and copyleft policy failures. The previous PostgreSQL scan reported 4 critical/30 high findings attributed to gosu; exact currently running database image and findings require new measurement. See [security review](security-review.md) and [performance benchmark](performance-benchmark.md). Do not carry those totals forward as current facts.
+
+Source review: Dockerfile builds on node:22-bookworm-slim, upgrades Debian packages, installs FFmpeg, Python/venv, eSpeak NG and a source-built whisper.cpp v1.9.6; Worker adds Chromium/fonts. Both application runtimes retain the workspace installation, pnpm and Python speech runtime. The npm/npx and venv pip removals are already verified on the earlier images. Compose uses the official postgres:16 image, loopback ports and existing named volume. Python transitive packages are not fully locked; image tags are mutable. FP-034 subsequently changed Studio accessibility code without rebuilding the deployed images. Distinguish the deployed artifacts from the next candidate build. FP-055 must independently resolve packaged redistribution rights.
+
+## Slice 1 — Collect exact deployed-image evidence
+
+Run at repository root on the maintainer's trusted workstation with existing Docker services present. The commands below inspect the running container image identities, scan local images and run small non-networked version/inventory probes in disposable containers. No production service restart, image pull, build, database query, mount of private assets or package installation is requested. Docker Scout and pnpm audit can contact their advisory services; these scans are not an offline operation. Use only if that metadata disclosure is acceptable. Keep evidence in ignored tmp/ with restrictive permissions. Do not print .env, full container inspect (which contains secrets), or upload private media. Stop if a service is missing; do not start or recreate services just to satisfy this baseline without first checking current state.
+
+See Docker's [cves reference](https://docs.docker.com/reference/cli/docker/scout/cves/) and [sbom reference](https://docs.docker.com/reference/cli/docker/scout/sbom/) for local:// artifact selection, SARIF and SPDX output. Never use --ignore-suppressed, blanket exceptions or a severity-filtered scan as the only evidence. Record actual scan errors separately from vulnerabilities; a failed scan is not a clean result.
+
+```bash
+(
+  set -e
+  set -o pipefail
+  umask 077
+  mkdir -p tmp/security
+  log_dir=$(mktemp -d tmp/security/fp053-baseline-XXXXXXXX)
+
+  {
+    date -u
+    git rev-parse HEAD
+    git status --short
+    docker version --format '{{.Server.Version}}'
+    docker compose version
+    docker scout version
+    node --version
+    pnpm --version
+    df -h data
+  } | tee "$log_dir/context.txt"
+
+  capture() {
+    name=$1
+    shift
+    rc=0
+    "$@" > "$log_dir/$name" 2>&1 || rc=$?
+    printf '%s exit=%s\n' "$name" "$rc" | tee -a "$log_dir/command-status.txt"
+  }
+
+  for service in studio worker db; do
+    cid=$(docker compose --profile app --profile worker ps -q "$service")
+    test -n "$cid"
+    image=$(docker inspect --format '{{.Image}}' "$cid")
+    test -n "$image"
+
+    {
+      printf 'service=%s container=%s\n' "$service" "$cid"
+      docker inspect --format 'running={{.State.Running}} image={{.Image}}' "$cid"
+      docker image inspect --format 'id={{.Id}} os={{.Os}} arch={{.Architecture}} size={{.Size}} created={{.Created}} repoDigests={{json .RepoDigests}}' "$image"
+    } | tee "$log_dir/$service-image.txt"
+
+    capture "$service-cves.txt" docker scout cves "local://$image"
+    capture "$service-critical-high.txt" docker scout cves --only-severity critical,high --locations "local://$image"
+    capture "$service-fixable.txt" docker scout cves --only-severity critical,high --only-fixed "local://$image"
+    capture "$service-sarif-command.txt" docker scout cves --format sarif --output "$log_dir/$service.cves.sarif.json" "local://$image"
+    capture "$service-sbom-command.txt" docker scout sbom --format spdx --output "$log_dir/$service.sbom.spdx.json" "local://$image"
+    capture "$service-packages.txt" docker run --rm --network none --entrypoint sh "$image" -ec '
+      cat /etc/os-release
+      dpkg-query -W -f="${Package}\t${Version}\n"
+    '
+
+    if test "$service" = db; then
+      capture "$service-runtime.txt" docker run --rm --network none --entrypoint sh "$image" -ec '
+        postgres --version
+        gosu --version
+        command -v gosu
+        sha256sum "$(command -v gosu)"
+      '
+    else
+      capture "$service-runtime.txt" docker run --rm --network none --entrypoint sh "$image" -ec '
+        id
+        node --version
+        pnpm --version
+        ffmpeg -version
+        whisper-cli --help 2>&1 | head -n 8
+        /opt/kokoro/bin/python --version
+        /opt/kokoro/bin/python -c "import importlib.metadata as m; print(*sorted((d.metadata.get(\"Name\", \"unknown\"), d.version) for d in m.distributions()), sep=\"\\n\")"
+        if command -v chromium >/dev/null; then chromium --version; fi
+      '
+    fi
+  done
+
+  capture native-audit-all.json pnpm audit --json
+  capture native-audit-production.json pnpm audit --prod --json
+
+  echo "Evidence: $log_dir"
+  cat "$log_dir/command-status.txt"
+  ls -lh "$log_dir"
+)
+```
+
+All commands and files are baseline evidence, not automatic acceptance. A scan might return nonzero or produce no SARIF/SBOM file; retain command diagnostics and investigate rather than substituting a zero count. If Docker Desktop cannot resolve a local image ID with Scout, use a unique local temporary tag pointing to that exact ID, verify the ID again, and record the fallback. Do not scan a mutable remote tag in place of the deployed artifact. Compare exact platform and image identity before interpreting results.
+
+Return context, image identity, command status, runtime, critical/high and fixable text reports for the three services. Preserve unfiltered reports and JSON locally; supply relevant files if needed for package-level analysis. No need to upload entire SBOMs initially. A current scan is required before researching specific upstream fixes.
+
+## Subsequent slices
+
+1. Reconcile package/version-specific findings with Debian security tracker, official image sources, upstream advisories and fix availability. Distinguish Debian backports, package presence, actual runtime reachability, and unknown applicability; do not infer non-exploitability solely from local binding or restricted media inputs.
+2. Compare candidate maintained runtimes, including official PostgreSQL updates and compatible application base options. No privileged entrypoint replacement or unsupported repositories. Prefer the smallest evidence-supported change; pin reviewed candidate identities for repeatability. Coordinate transitive locks and attestations with release packaging.
+3. For any runtime change, run workspace checks, isolated real speech/alignment/render/export acceptance and existing published artifact readback before replacing production services. Retain backups and rollback paths; database upgrades require their own migration and restore plan.
+4. Record unresolved CVEs individually or in justified package/advisory groups with dates, severity, applicability, fix status, mitigations and explicit maintainer disposition. Do not suppress raw results. FP-053 closure requires this evidence and actual verified remediation or approved bounded risk disposition; FP-055 licensing and FP-035 release qualification remain separate gates.
