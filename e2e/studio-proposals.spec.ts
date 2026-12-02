@@ -313,18 +313,32 @@ test("editorial comparison flags the same wrong calculation in both proposal ver
     panel.getByRole("progressbar", { name: "Regeneration progress" }),
   ).toHaveAttribute("value", "40");
   api.advanceProposal(jobId, "completed", wrong);
-  const originalWarning = panel.getByText(/^Original: Possible arithmetic inconsistency/);
-  const proposedWarning = panel.getByText(/^Proposed: Possible arithmetic inconsistency/);
-  await expect(originalWarning).toContainText("1610.51 euros, not 1500.00 euros");
-  await expect(proposedWarning).toContainText("1610.51 euros, not 1500.00 euros");
+  const originalWarning = panel.getByText(
+    /^Original: Possible arithmetic inconsistency/,
+  );
+  const proposedWarning = panel.getByText(
+    /^Proposed: Possible arithmetic inconsistency/,
+  );
+  await expect(originalWarning).toContainText(
+    "1610.51 euros, not 1500.00 euros",
+  );
+  await expect(proposedWarning).toContainText(
+    "1610.51 euros, not 1500.00 euros",
+  );
   await expect(panel).toContainText("Even unchanged claims may be incorrect");
   expect(api.revisionSnapshot(revisionId)).toEqual(before);
   await page.reload();
   await expect(originalWarning).toBeVisible();
   await expect(proposedWarning).toBeVisible();
   await panel.getByRole("button", { name: "Reject proposal" }).click();
-  await expect(panel.getByText("Proposal rejected. Storyboard unchanged.", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText("Proposal rejected. Storyboard unchanged.", {
+      exact: true,
+    }),
+  ).toBeVisible();
   expect(api.revisionSnapshot(revisionId)).toEqual(before);
-  expect(api.proposalHistory(revisionId)[0]!.proposal!.decision).toBe("rejected");
+  expect(api.proposalHistory(revisionId)[0]!.proposal!.decision).toBe(
+    "rejected",
+  );
   expect(api.storyboardSaves).toHaveLength(1);
 });

@@ -276,7 +276,9 @@ test("editorial arithmetic findings follow draft edits and saved reload without 
   await expect(narrationField(editor)).toHaveValue(wrong);
   await expect(review).toContainText("Findings reflect the saved storyboard.");
   await expect(review).toContainText("Possible arithmetic inconsistency");
-  await expect(review).toContainText("technical approval is not publication approval");
+  await expect(review).toContainText(
+    "technical approval is not publication approval",
+  );
   await expect(approve).toBeDisabled();
   // Advisories do not change the existing technical approval contract.
   await confirmation.check();
@@ -286,16 +288,26 @@ test("editorial arithmetic findings follow draft edits and saved reload without 
   await expect(confirmation).not.toBeChecked();
   await expect(approve).toBeDisabled();
   await expect(review).not.toContainText("Possible arithmetic inconsistency");
-  await expect(review).toContainText("The supported compound-interest calculation gives 1610.51 euros");
-  await expect(review).toContainText("does not verify the assumptions, real returns, or any other claim");
-  expect(api.revisionSnapshot(revisionId).revision.storyboard!.scenes[0]!.narration).toBe(wrong);
+  await expect(review).toContainText(
+    "The supported compound-interest calculation gives 1610.51 euros",
+  );
+  await expect(review).toContainText(
+    "does not verify the assumptions, real returns, or any other claim",
+  );
+  expect(
+    api.revisionSnapshot(revisionId).revision.storyboard!.scenes[0]!.narration,
+  ).toBe(wrong);
   await editor.getByRole("button", { name: "Save changes" }).click();
   await expect(editor).toContainText("Saved version 4");
   await page.reload();
   await expect(narrationField(editor)).toHaveValue(corrected);
-  await expect(review).toContainText("The supported compound-interest calculation gives 1610.51 euros");
+  await expect(review).toContainText(
+    "The supported compound-interest calculation gives 1610.51 euros",
+  );
   await expect(approve).toBeDisabled();
-  expect(api.revisionSnapshot(revisionId).revision.storyboard!.scenes[0]!.narration).toBe(corrected);
+  expect(
+    api.revisionSnapshot(revisionId).revision.storyboard!.scenes[0]!.narration,
+  ).toBe(corrected);
   expect(api.storyboardSaves).toHaveLength(2);
   expect(api.approvalRequests).toHaveLength(0);
 });
