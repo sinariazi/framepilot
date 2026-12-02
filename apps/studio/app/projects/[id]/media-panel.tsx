@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { MediaReadiness } from "./media-readiness";
 import { durationReview } from "../../../lib/duration-review";
@@ -54,7 +54,7 @@ function PreparedMedia({
 }: {
   manifest: VideoManifest;
   editable: boolean;
-  onSaved: () => Promise<void>;
+  onSaved: (manifestId: string, restoreFocus: boolean) => Promise<void>;
   onOpenScript: () => void;
   selectedSceneId: string | undefined;
   onSelectScene: (id: string | undefined) => void;
@@ -240,6 +240,9 @@ export function MediaPanel({
 }) {
   const id = state.revision.id;
   const mediaRoot = useRef<HTMLDivElement>(null);
+  const captionStatus = useRef<HTMLParagraphElement>(null);
+  const captionFocusRequest = useRef<string | null>(null);
+  const [captionSavedId, setCaptionSavedId] = useState<string | null>(null);
   const [regenerationLocked, setRegenerationLocked] = useState(true);
   useEffect(() => {
     const root = mediaRoot.current;
@@ -372,6 +375,19 @@ export function MediaPanel({
   const shown =
     manifest && matchesMediaManifest(state, manifest) ? manifest : null;
   const usableManifest = manifestError ? null : shown;
+  const usableManifestId = usableManifest?.id;
+  const captionSaveVerified =
+    !!usableManifestId && usableManifestId === captionSavedId;
+  useLayoutEffect(() => {
+    if (
+      !usableManifestId ||
+      captionFocusRequest.current !== usableManifestId
+    )
+      return;
+    captionFocusRequest.current = null;
+    if (stage === "media" && document.activeElement === document.body)
+      captionStatus.current?.focus();
+  }, [usableManifestId, stage]);
   const exportBlocked = captionEditing
     ? "Save or discard subtitle edits first."
     : busy || reconcile || pollError
@@ -434,6 +450,11 @@ export function MediaPanel({
             Refresh media status
           </button>
         </div>
+        <p ref={captionStatus} tabIndex={-1} role="status" className="muted editor-status">
+          {captionSaveVerified
+            ? "Subtitles saved. Updated prepared snapshot loaded."
+            : ""}
+        </p>
         <div className="generation-status">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <strong role="status">{mediaStatus(state)}</strong>
@@ -767,7 +788,9 @@ export function MediaPanel({
               !reconcile &&
               !pollError
             }
-            onSaved={async () => {
+            onSaved={async (savedManifestId, restoreFocus) => {
+              setCaptionSavedId(savedManifestId);
+              captionFocusRequest.current = restoreFocus ? savedManifestId : null;
               await act("refresh");
             }}
           />

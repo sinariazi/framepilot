@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   replaceSceneCaptions,
   FrozenManifestResponseSchema,
@@ -23,7 +23,7 @@ export function CaptionEditor({
 }: {
   manifest: VideoManifest;
   entry: ResolvedScene;
-  onSaved: () => Promise<void>;
+  onSaved: (manifestId: string, restoreFocus: boolean) => Promise<void>;
   onEditingChange: (editing: boolean) => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -32,6 +32,37 @@ export function CaptionEditor({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const lock = useRef(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const fields = useRef<HTMLFieldSetElement>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const focusRequest = useRef<
+    { target: "open" | "edit" } | { target: "cue"; id: string } | null
+  >(null);
+  const saveFocus = useRef(false);
+  useLayoutEffect(() => {
+    const request = focusRequest.current;
+    if (!request) return;
+    focusRequest.current = null;
+    if (request.target === "edit") {
+      editButton.current?.focus();
+      return;
+    }
+    const inputs = Array.from(
+      fields.current?.querySelectorAll<HTMLTextAreaElement>(
+        "textarea[data-cue-id]",
+      ) ?? [],
+    );
+    const target =
+      request.target === "cue"
+        ? inputs.find((element) => element.dataset.cueId === request.id)
+        : inputs[0];
+    (target ?? fields.current)?.focus();
+  }, [editing, cues]);
+  useLayoutEffect(() => {
+    if (busy || !error || !saveFocus.current) return;
+    saveFocus.current = false;
+    if (document.activeElement === document.body) errorRef.current?.focus();
+  }, [busy, error]);
   const protectedEdit = (editing && !saved) || busy;
   useEffect(() => {
     onEditingChange(protectedEdit);
@@ -85,8 +116,14 @@ export function CaptionEditor({
   const addition = valid
     ? addCaption(cues, entry.audioDurationMs ?? 0, fps)
     : undefined;
-  async function save() {
+  function replaceCues(next: Caption[] | undefined, id: string | undefined) {
+    if (!next) return;
+    focusRequest.current = id ? { target: "cue", id } : { target: "open" };
+    setCues(next);
+  }
+  async function save(trigger: HTMLButtonElement) {
     if (lock.current || !valid || saved) return;
+    saveFocus.current = document.activeElement === trigger;
     lock.current = true;
     setBusy(true);
     setError("");
@@ -105,8 +142,12 @@ export function CaptionEditor({
         result.manifest.id === manifest.id
       )
         throw Error("Unexpected caption snapshot.");
+      const restoreFocus =
+        saveFocus.current &&
+        (document.activeElement === trigger ||
+          document.activeElement === document.body);
       setSaved(true);
-      await onSaved();
+      await onSaved(result.manifest.id, restoreFocus);
     } catch (error) {
       setError(errorMessage(error));
     } finally {
@@ -119,13 +160,17 @@ export function CaptionEditor({
       <button
         className="button secondary"
         type="button"
-        onClick={() => setEditing(true)}
+        ref={editButton}
+        onClick={() => {
+          focusRequest.current = { target: "open" };
+          setEditing(true);
+        }}
       >
         Edit subtitles only
       </button>
     );
   return (
-    <fieldset className="editor-fieldset" disabled={busy || saved}>
+    <fieldset ref={fields} tabIndex={-1} className="editor-fieldset" disabled={busy || saved}>
       <legend>Edit on-screen subtitles</legend>
       <p className="notice">
         These edits affect only on-screen text and timing, not the script or
@@ -141,6 +186,7 @@ export function CaptionEditor({
           <label className="field">
             Caption {i + 1}
             <textarea
+              data-cue-id={cue.id}
               value={cue.text}
               maxLength={120}
               onChange={(e) => change(i, { text: e.target.value })}
@@ -175,7 +221,10 @@ export function CaptionEditor({
               type="button"
               className="button secondary"
               disabled={!valid || !splitCaption(cues, i, fps)}
-              onClick={() => setCues((old) => splitCaption(old, i, fps) ?? old)}
+              onClick={() => {
+                const next = splitCaption(cues, i, fps);
+                replaceCues(next, next?.[i + 1]?.id);
+              }}
             >
               Split cue
             </button>
@@ -183,7 +232,10 @@ export function CaptionEditor({
               type="button"
               className="button secondary"
               disabled={cues.length <= 1}
-              onClick={() => setCues((old) => removeCaption(old, i) ?? old)}
+              onClick={() => {
+                const next = removeCaption(cues, i);
+                replaceCues(next, next?.[Math.min(i, next.length - 1)]?.id);
+              }}
             >
               Delete cue
             </button>
@@ -195,7 +247,12 @@ export function CaptionEditor({
         className="button secondary"
         disabled={!addition}
         onClick={() => {
-          if (addition) setCues(addition);
+          if (addition) {
+            const added = addition.find(
+              (cue) => !cues.some((previous) => previous.id === cue.id),
+            );
+            replaceCues(addition, added?.id);
+          }
         }}
       >
         Add cue in gap
@@ -211,7 +268,7 @@ export function CaptionEditor({
         </p>
       )}
       {error && (
-        <p role="alert" className="notice error">
+        <p ref={errorRef} tabIndex={-1} role="alert" className="notice error">
           {error} Refresh media status before retrying if the snapshot changed.
         </p>
       )}
@@ -220,7 +277,7 @@ export function CaptionEditor({
           type="button"
           className="button primary"
           disabled={!valid || busy || saved}
-          onClick={() => void save()}
+          onClick={(event) => void save(event.currentTarget)}
         >
           {saved ? "Subtitles saved" : busy ? "Saving…" : "Save subtitles only"}
         </button>
@@ -228,6 +285,7 @@ export function CaptionEditor({
           type="button"
           className="button secondary"
           onClick={() => {
+            focusRequest.current = { target: "edit" };
             setCues(entry.captions);
             setEditing(false);
             setError("");
