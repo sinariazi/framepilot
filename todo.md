@@ -178,7 +178,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Started: 2026-12-02.
 - Baseline: FP-034 closed at 100df67; 530 Vitest, 33 Playwright and eleven maintainer-reported accessibility checks passed. Latest deployed runtime evidence is from FP-033, not the current source checkout. Public packaged distribution planned; FP-055 remains mandatory before release.
 - Slice 1: baseline inventory and unfiltered/critical-high/fixable scans of exact deployed local images, private SBOM and native dependency audit. Source and prior security evidence reviewed; fresh scanner results pending. See docs/dependency-security.md. No runtime change or risk acceptance.
-- Remaining verification: identify actual CVEs and upstream fixed versions/applicability, compare compatible candidate images, verify any remediation with real media/render checks, document maintainer-approved risk disposition and supply-chain gaps.
+- Slice 1 observed at bb212fd: all 21 deployed-image commands passed, SARIF/SPDX generated for three exact images. Worker 4C/115H, DB 4C/30H; each app image 19 fixable high (tar 17, ws 1, embedded Rspack proxy 1); DB 34 findings in gosu Go stdlib. Full native audit exit 1, production exit 0; JSON and complete Studio total missing from truncated excerpt. Private baseline tmp/security/fp053-baseline-cr22qzhK. Source lockfile confirms ws renderer dependency and absence of independent tar/proxy resolutions. Initial upstream advisory triage documented; no upgrades or exceptions.
+- Remaining verification: missing compact baseline details and package ownership, upstream fixed versions/applicability, compare compatible candidate images, verify any remediation with real media/render checks, document maintainer-approved risk disposition and supply-chain gaps.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

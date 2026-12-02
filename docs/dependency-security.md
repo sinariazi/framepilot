@@ -98,6 +98,27 @@ All commands and files are baseline evidence, not automatic acceptance. A scan m
 
 Return context, image identity, command status, runtime, critical/high and fixable text reports for the three services. Preserve unfiltered reports and JSON locally; supply relevant files if needed for package-level analysis. No need to upload entire SBOMs initially. A current scan is required before researching specific upstream fixes.
 
+## Slice 1 — Observed baseline and initial triage (2026-12-02)
+
+Maintainer executed baseline at bb212fd; private evidence tmp/security/fp053-baseline-cr22qzhK, Docker Engine 29.10.1, Compose 5.8.1, Scout 1.28.0, native Node 22.15.1 and pnpm 11.29.0, host 41 GiB available. All 21 image scan/inventory commands returned zero; all three SARIF and SPDX files were generated. Native full audit returned 1 and production audit returned 0; actual JSON was omitted from the supplied excerpt. No cause, severity or absence of production findings is inferred from exit status alone. No production service change reported.
+
+Exact running image indexes: Studio sha256:1a26013dba2ff2f3571c42fbd558502637cd4a55ea40b077c7944dc0d09fdd39, Worker sha256:8e0bca93110e011a23f98eb9405d16d93b7fcee84b495157f2a5f3ac8f36a26b, PostgreSQL sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a. All Linux ARM64. PostgreSQL platform digest prefix d0205a117858 is distinct from its image index. Application images remain from 308110a.
+
+The supplied report starts partway through the Worker critical/high output, so the complete Studio total, full native audit, runtime versions and tar location remain missing. Worker 4C/115H (119 findings in 16 packages); PostgreSQL 4C/30H (34 in one package). Studio and Worker each report 19 fixable high findings in three packages, no fixable critical. PostgreSQL reports all 34 as having upstream fixes in Go stdlib, not necessarily an available fixed official image. Counts across images overlap; not unique CVE totals.
+
+| Component | Observed version | Scout fixed version | Initial disposition |
+| --- | --- | --- | --- |
+| tar (npm) | 7.5.23 | 8.0.0, 8.0.2, one 7.5.24 | 17 high per app image; locate embedded owner before changing anything. |
+| ws | 8.21.0 | 8.23.0 | 1 high per app image; inspect compatible renderer resolution. |
+| http-proxy-middleware | 4.2.0 | 4.2.2 | 1 high per app image; vendored under @rspack/core 2.3.0 compiled directory. |
+| Go stdlib in gosu | 1.24.6 | multiple, up to 1.26.9 | 4 critical/30 high; check official candidate and actual binary symbol applicability. |
+
+Upstream references reviewed December 2: [ws CVE-2026-140009](https://github.com/websockets/ws/security/advisories/GHSA-37g9-w4hg-h9qr), [tar CVE-2026-140240](https://github.com/isaacs/node-tar/security/advisories/GHSA-7c32-79xj-j3jp), [proxy CVE-2026-140102](https://github.com/chimurai/http-proxy-middleware/security/advisories/GHSA-hvp5-3mrg-q5hg), [gosu security policy](https://github.com/tianon/gosu/security) and [official Postgres discussion](https://github.com/docker-library/postgres/issues/1324). These support investigating the reported fixes and actual binary reachability; they do not prove all findings exploitable or fixed in FramePilot.
+
+Current pnpm-lock.yaml resolves ws 8.21.0 under @remotion/renderer 4.0.547. There is no independent tar or http-proxy-middleware resolution in the lockfile. Do not add global overrides for vendored packages or manually alter compiled files. Determine tar ownership, inspect compatible parent versions and verify the actual installed artifact. A targeted ws override is a candidate subject to registry integrity, lockfile regeneration and real render regression. No fabricated integrity hashes or unverified lockfile edits. Do not modify the official database entrypoint or swap gosu ad hoc; a version-only Go scanner is not a symbol-level applicability assessment. All original findings remain open, including Debian media/library findings not fully supplied.
+
+Next collect a compact package summary, missing audit JSON and relevant locations from the existing private files, not another full scan. Resolve candidate registry metadata and official database image manifest without pulling/deploying it. Only then select the minimal dependency changes. No runtime remediation or risk acceptance in this slice.
+
 ## Subsequent slices
 
 1. Reconcile package/version-specific findings with Debian security tracker, official image sources, upstream advisories and fix availability. Distinguish Debian backports, package presence, actual runtime reachability, and unknown applicability; do not infer non-exploitability solely from local binding or restricted media inputs.
