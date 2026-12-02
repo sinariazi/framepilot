@@ -170,7 +170,12 @@ export function CaptionEditor({
       </button>
     );
   return (
-    <fieldset ref={fields} tabIndex={-1} className="editor-fieldset" disabled={busy || saved}>
+    <fieldset
+      ref={fields}
+      tabIndex={-1}
+      className="editor-fieldset"
+      disabled={busy || saved}
+    >
       <legend>Edit on-screen subtitles</legend>
       <p className="notice">
         These edits affect only on-screen text and timing, not the script or

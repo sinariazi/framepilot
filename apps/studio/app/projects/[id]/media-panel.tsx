@@ -379,10 +379,7 @@ export function MediaPanel({
   const captionSaveVerified =
     !!usableManifestId && usableManifestId === captionSavedId;
   useLayoutEffect(() => {
-    if (
-      !usableManifestId ||
-      captionFocusRequest.current !== usableManifestId
-    )
+    if (!usableManifestId || captionFocusRequest.current !== usableManifestId)
       return;
     captionFocusRequest.current = null;
     if (stage === "media" && document.activeElement === document.body)
@@ -450,7 +447,12 @@ export function MediaPanel({
             Refresh media status
           </button>
         </div>
-        <p ref={captionStatus} tabIndex={-1} role="status" className="muted editor-status">
+        <p
+          ref={captionStatus}
+          tabIndex={-1}
+          role="status"
+          className="muted editor-status"
+        >
           {captionSaveVerified
             ? "Subtitles saved. Updated prepared snapshot loaded."
             : ""}
@@ -790,7 +792,9 @@ export function MediaPanel({
             }
             onSaved={async (savedManifestId, restoreFocus) => {
               setCaptionSavedId(savedManifestId);
-              captionFocusRequest.current = restoreFocus ? savedManifestId : null;
+              captionFocusRequest.current = restoreFocus
+                ? savedManifestId
+                : null;
               await act("refresh");
             }}
           />

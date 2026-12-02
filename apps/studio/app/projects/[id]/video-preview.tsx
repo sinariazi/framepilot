@@ -245,10 +245,15 @@ function Playback({
               step={1}
               value={clampPreviewFrame(frame, manifest.durationInFrames)}
               aria-valuetext={
-                previewTime(frame, fps) + " of " +
+                previewTime(frame, fps) +
+                " of " +
                 previewTime(manifest.durationInFrames, fps) +
-                ", frame " + frame +
-                ", scene " + (sceneIndex + 1) + " of " + manifest.scenes.length
+                ", frame " +
+                frame +
+                ", scene " +
+                (sceneIndex + 1) +
+                " of " +
+                manifest.scenes.length
               }
               onChange={(e) => seek(e.target.valueAsNumber)}
             />
