@@ -32,6 +32,8 @@ services:
     build:
       context: .
       target: studio
+      sbom: true
+      provenance: mode=max
     init: true
     restart: unless-stopped
     depends_on:
@@ -74,6 +76,8 @@ services:
     build:
       context: .
       target: worker
+      sbom: true
+      provenance: mode=max
     init: true
     depends_on:
       db:
