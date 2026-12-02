@@ -22,6 +22,7 @@ import {
   recoverCorrectionPlan,
 } from "../../../lib/correction-review";
 import { matchesMediaManifest } from "../../../lib/media-state";
+import { reviewNarrationReplacement } from "../../../lib/editorial-review";
 import type { VideoManifest } from "@framepilot/schemas";
 
 const active = (item: SceneProposalJob) =>
@@ -318,6 +319,7 @@ export function SceneProposalPanel({
     }
   }
   const proposal = review?.proposal;
+  const editorialFindings = proposal ? reviewNarrationReplacement(proposal.original.narration, proposal.proposed.narration) : [];
   const failureGuidance = review ? correctionFailureGuidance(review) : null;
   const stale = !!review && review.request.expectedVersion !== version;
   const sourceUnavailable =
@@ -634,6 +636,20 @@ export function SceneProposalPanel({
                   scene={proposal.proposed}
                   title="Proposed replacement"
                 />
+              </div>
+              <div className="notice">
+                <strong>Editorial comparison</strong>
+                <p className="small">
+                  Compare facts, numerical values, qualifiers and assumptions with reliable sources.
+                  Even unchanged claims may be incorrect. These limited advisory checks do not establish factual accuracy or semantic equivalence.
+                </p>
+                {editorialFindings.length ? (
+                  <ul>
+                    {editorialFindings.map((finding, i) => <li key={i}>{finding.message}</li>)}
+                  </ul>
+                ) : (
+                  <p className="small">No matching numerical patterns. Claims remain unverified.</p>
+                )}
               </div>
               {wordReview && (
                 <div className="notice">

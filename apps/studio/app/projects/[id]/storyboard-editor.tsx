@@ -30,6 +30,7 @@ import {
 import { SceneProperties } from "./scene-properties";
 import { resolveSceneId } from "../../../lib/workspace-scene";
 import { reviewStoryboard } from "../../../lib/visual-review";
+import { reviewNarration } from "../../../lib/editorial-review";
 import { SceneProposalPanel } from "./scene-proposal-panel";
 
 function focusSceneButton(list: HTMLOListElement | null, id: string) {
@@ -83,6 +84,9 @@ export function StoryboardEditor({
   const issues = validateStoryboard(board);
   const approvalErrors = approvalIssues(board);
   const visualFindings = reviewStoryboard(board);
+  const editorialFindings = board.scenes.flatMap((scene, index) =>
+    reviewNarration(scene.narration).map((finding) => ({ ...finding, sceneId: scene.id, sceneNumber: index + 1 })),
+  );
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
   const index = board.scenes.findIndex((scene) => scene.id === selectedId);
   const selected = board.scenes[index];
@@ -650,6 +654,34 @@ export function StoryboardEditor({
               ))}
             </ul>
           )}
+        </div>
+        <div className="notice" aria-labelledby="editorial-review-heading">
+          <strong id="editorial-review-heading">Factual and editorial review</strong>
+          <p className="small">
+            Review all claims against reliable sources, including numbers, qualifiers and assumptions.
+            The limited English arithmetic and numerical hints below are advisory;
+            they do not certify facts, and technical approval is not publication approval.
+            {dirty ? " Findings reflect the unsaved draft." : " Findings reflect the saved storyboard."}
+          </p>
+          {editorialFindings.length === 0 ? (
+            <p className="small">No matching numerical patterns. Claims remain unverified.</p>
+          ) : (
+            <ul>
+              {editorialFindings.map((finding) => (
+                <li key={finding.sceneId + ":" + finding.code}>
+                  <button type="button" className="button secondary" disabled={blocked}
+                    onClick={() => {
+                      setSelectedId(finding.sceneId);
+                      focusSceneButton(sceneList.current, finding.sceneId);
+                    }}>
+                    Scene {finding.sceneNumber}
+                  </button>{" "}
+                  {finding.message}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="small">Resolve material factual errors before publication. Correct the script in a new draft if the revision is already approved.</p>
         </div>
         {dirty && <p className="notice">Save your changes before approval.</p>}
         {approvalErrors.length > 0 && (

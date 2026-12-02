@@ -91,11 +91,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M5 — Quality, security and release readiness
 
-#### [ ] FP-052 — Strengthen factual and editorial review
-- Depends on: FP-030, FP-049, FP-034.
-- Address observed incorrect compound-interest claim preserved across narration rewrite. Evaluate deterministic checks for supported numerical claims and explicit creator review of unverified facts, without suggesting that arbitrary claims are automatically verified.
-- Acceptance: representative factual-error fixtures, clear warnings and review semantics, no silent mutation of approved narration or fabricated verification.
-
 ### M6 — Advanced production (post-MVP)
 
 These tasks are intentionally deferred until the core workflow is useful and stable. Reprioritize them using actual video-production feedback.
@@ -144,7 +139,11 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-052 — Strengthen factual and editorial review
+- Depends on: FP-030, FP-049, FP-034.
+- Address observed incorrect compound-interest claim preserved across narration rewrite. Evaluate deterministic checks for supported numerical claims and explicit creator review of unverified facts, without suggesting that arbitrary claims are automatically verified.
+- Acceptance: representative factual-error fixtures, clear warnings and review semantics, no silent mutation of approved narration or fabricated verification.
+- Started: 2026-12-02 after FP-051 source acceptance. Slice 1: pure advisory English narration review with deliberately narrow full-scene compound-interest grammar, exact integer arithmetic with cent rounding, stated no-transaction/fee/tax assumptions, same monetary units, bounded inputs, explicit unsupported-claim prompts, and no inferred facts or source citations. Draft review and original/proposed comparison expose findings without changing approval/acceptance rules or saved data. Representative tests for correct and incorrect compound arithmetic, rounding, out-of-scope examples, and unchanged source text; local/CI and browser verification pending. Historical incorrect narration wording remains unknown; fixtures are synthetic.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
