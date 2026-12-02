@@ -196,6 +196,61 @@ Worker reused the Studio build's successful shared layers. Build evidence: Debia
 
 Next inspect exact built indexes without rebuilding: non-networked default-user runtime probes and full/critical-high/fixable scans with SARIF/SPDX outputs. Confirm active pnpm/tar, Remotion renderer ws, Rspack core/binding/compiled proxy and loaded Linux ARM64 native binary, and synthetic media encoding/full decoding. Preserve scanner results even when nonzero; confirm deployed service identities before/after. Evaluate the actual residual Debian and npm findings before choosing the base. No release risk disposition or production deployment yet.
 
+## Slice 3b–3c — Verified Trixie security and real runtime acceptance
+
+Maintainer verified on 2026-12-02 at documentation-only successor 0e4704e. Both Linux ARM64 candidates were built from 4237f71819183ad9f2165d95eb19af38767707e6; neither was rebuilt or deployed during this assessment.
+
+### Exact-image security assessment
+
+Docker Scout 1.28.0 completed all 14 scan and policy commands with exit code zero (collection success, not policy clearance).
+
+| Finding               | Studio baseline | Studio Trixie | Worker baseline | Worker Trixie |
+| --------------------- | --------------- | ------------- | --------------- | ------------- |
+| Critical              | 4               | 0             | 4               | 0             |
+| High                  | 114             | 4             | 115             | 4             |
+| Fixable critical/high | 19              | 0             | 19              | 0             |
+
+- Studio index: sha256:628e86853d617e2c4fd9102047c46d43174a94baae2453a0a197ab878dd0e70d.
+- Worker index: sha256:719402aaa4b5e7d53dc18526f5a54ef3485e5559d1c0a39e452bc56b0a2b632b.
+- Studio: 14 medium, 111 low and one unknown-severity finding. Worker: 25 medium, 124 low and one unknown-severity finding.
+- Both report B (78%) and five of seven policies met. Copyleft detection and missing attached SPDX SBOM attestation remain unresolved; standalone SPDX inventories do not satisfy the attached-attestation requirement.
+- SARIF and SPDX JSON reports retained privately. Report entries are not necessarily unique vulnerabilities.
+- Both candidates report the same four high CVEs: Expat CVE-2026-137992, CVE-2026-118370 and CVE-2026-117610; Speex CVE-2026-116741. Scout reports no fixed version for the installed Trixie packages. Upstream disposition and applicability remain open.
+- Previously reported critical findings are absent from candidate reports; scanner absence alone does not establish upstream remediation or non-applicability. PostgreSQL remains unchanged with its previously reported 4C/30H gosu findings.
+
+### Candidate runtime verification
+
+Both exact images passed non-networked default-user probes: Debian 13.8, Linux ARM64, UID/GID 1000, Node 22.23.5, pnpm 12.25.1, embedded tar 8.0.2, Python 3.13.5, kokoro-onnx 0.6.1, NumPy 2.5.5, ONNX Runtime 1.32.0, FFmpeg 7.1.5 and TIFF 4.7.0-3+deb13u3. npm/npx and Kokoro virtualenv pip absent; configured /opt/kokoro/bin/python imports kokoro_onnx successfully.
+
+Active Remotion CLI, renderer and bundler 4.0.547 resolve through workspace dependencies; renderer ws 8.23.0, Rspack 2.3.5, embedded http-proxy-middleware 4.2.2 and actual loaded Linux ARM64 GNU Rspack native binding 2.3.5 verified in both images. Worker Chromium 156.0.8078.114 and three-second 640x360 synthetic H.264/AAC encode/full decode passed. Optional pnpm executable inventory does not prove active execution implementation. Known optional WASM peer warnings remain unsuppressed; WASM unsupported/unverified.
+
+### Fresh integrated container workflow
+
+Exact Trixie Worker ran the existing HTTP acceptance harness with a disposable in-container Studio build, dedicated framepilot_test database, new isolated media directory and read-only model mounts. No published acceptance ports, image rebuild or production image replacement. Local qwen3:4b, inference/render concurrency one, remote Ollama disabled, trusted host bridge enabled, macOS caffeinate -i.
+
+- Project: 7c9f4e63-67d1-4934-b0ff-be9499f8c158; revision: 02d758d8-38c0-4f55-af67-e086a9bc9b72.
+- Generation job: 8bb6656b-3196-45dd-a1a4-9c216b2023b8; media job: a8ca0e10-a6e6-4c35-8396-389a9608de7d; render job: e6749730-d7b5-4638-bcf1-69746e92a924.
+- Manifest: 79a523d4-dae8-4e94-b86a-381265cce555; canonical SHA-256: 1f300be23b5925f443dc5f08b2aab4a3f7bfe29f3e139fd5ae0da161fbd6c042.
+- Export: 5952df71-be47-4392-b084-235c878b0cda.
+
+All three jobs completed on attempt one; three fresh speech and three caption cache misses, three verified audio assets, eight verified export files, no pending migrations. All reported HTTP acceptance assertions passed, including queued cancellation, invalid requests, stale edit rejection, approved immutability, worker/Studio restart and HTTP range verification. Exit zero.
+
+Generation 52168ms, media 15248ms, render job 57170ms; renderer 56302ms, complete measured workflow 126707ms excluding Studio build. 124 resource samples, zero failed samples; peak sampled tree RSS 3249172480 bytes; cgroup peak 3290427392 bytes against 6442450944-byte limit, all reported memory event counters zero. One fresh fixture, not a controlled Bookworm/Trixie performance comparison. Host Ollama outside container sampler; retain concurrency one.
+
+### Independent output verification
+
+All eight files independently matched acceptance-reported sizes and SHA-256 fingerprints. Host FFmpeg 9.1 independently verified H.264 1920x1080 at 30 fps, 641 frames, 21.366667s video, stereo AAC 48000Hz and 21.376000s audio. Restricted-input full video/audio decode passed. Mean volume -26.0 dBFS and sample peak -6.7 dBFS; not integrated loudness or true peak.
+
+MP4 1277063 bytes; SHA-256: e6edb6afc9790c2fb71d13f14a5f3370eaaedc196e2b8fa892161bcdcce53155. Maintainer confirmed six manual audiovisual checks: complete playback, audible narration, caption match, transitions, absence of unintended visual/audio defects and ending alignment.
+
+### Production integrity and remaining limitations
+
+Idle production Studio/Worker were temporarily stopped and restarted; original Studio, Worker and PostgreSQL container/image identities retained. PostgreSQL not stopped or recreated. All five selected production table counts and sorted row-content fingerprints matched before/after: 58 assets, 15 exports, 83 jobs, 10 projects, 26 revisions. Regular non-symlink production media paths and SHA-256 fingerprints matched. These checks do not prove equivalence outside measured scope. Restored production health ready with ten successful diagnostics; deployed runtime remains Bookworm.
+
+Acceptance export is in isolated private storage. Later reconciliation of its test records must use matching data root; do not globally reconcile the shared test database against a different root. Three existing Turbopack filesystem tracing warnings remain. Standalone Trixie Studio image still requires HTTP/deployment regression; long-form Trixie performance unverified. Host approximately 17 GiB free after acceptance versus several TiB container-visible capacity; FP-054 already tracks this diagnostic scope discrepancy.
+
+Private raw scans, SBOMs, runtime logs, resource measurements, acceptance artifacts and independent fingerprints retained under tmp/security/fp053-trixie-2JSvI9NU (acceptance-u9RiwNfa for the real workflow). Do not commit raw evidence or generated media. Trixie is preferred for the tested application workflow, not yet the adopted base. FP-053 remains open for residual CVEs, PostgreSQL gosu, supply-chain attestations, final image qualification and deployed regression. No residual risk exception or public distribution approval.
+
 ## Subsequent slices
 
 1. Reconcile package/version-specific findings with Debian security tracker, official image sources, upstream advisories and fix availability. Distinguish Debian backports, package presence, actual runtime reachability, and unknown applicability; do not infer non-exploitability solely from local binding or restricted media inputs.
