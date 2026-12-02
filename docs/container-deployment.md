@@ -123,3 +123,9 @@ docker stats --no-stream
 ```
 
 On macOS also inspect Activity Monitor memory pressure, swap via `sysctl vm.swapusage`, and Docker Desktop Settings > Resources (VM memory, disk usage limit and disk image location). Check the filesystem containing the Docker disk image as well as the actual data/backup filesystem, especially when they are on different drives. Use the OS-appropriate disk and memory tools on other hosts. These are operator checks, not values reported through the health API. Avoid broad pruning, volume removal or deleting backups/media to recover space. Existing approved images remain deployed until a new image has been qualified; fresh build identities require reassessment under FP-053.
+
+### FP-054 local verification — 2026-12-02
+
+Maintainer verified at 51f91a6: formatting, full workspace/E2E lint and typecheck, 540/540 Vitest (56 files, 4.18 s), production build and diff checks passed. Focused diagnostics Chromium and full 34/34 Chromium each passed twice. Browser test uses a simulated health response, not actual container metrics. Remotion notice retained; FP-055 remains mandatory. Generated Next declaration restored, formatting commit pushed, tree clean.
+
+Plan to qualify and replace Studio only; existing approved Worker and PostgreSQL identities remain unchanged. No new dependencies, rendering changes or database migrations. New Studio identity still requires FP-053 reassessment and explicit bounded disposition before deployment. Host capacity preflight: 19 GiB available, 91% utilization, 16 GiB RAM, 7479.75 MiB swap used of 8192 MiB allocated. Docker 11 images, three volumes and 72 cache records; shared 20.25 GB/private 1.466 GB. Do not equate total reclaimable cache with physical capacity gains. No cleanup or build performed; inspect actual host memory pressure and physical capacity before proceeding. Preserve qualified images, rollback tags, private evidence and backups.
