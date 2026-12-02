@@ -251,6 +251,51 @@ Acceptance export is in isolated private storage. Later reconciliation of its te
 
 Private raw scans, SBOMs, runtime logs, resource measurements, acceptance artifacts and independent fingerprints retained under tmp/security/fp053-trixie-2JSvI9NU (acceptance-u9RiwNfa for the real workflow). Do not commit raw evidence or generated media. Trixie is preferred for the tested application workflow, not yet the adopted base. FP-053 remains open for residual CVEs, PostgreSQL gosu, supply-chain attestations, final image qualification and deployed regression. No residual risk exception or public distribution approval.
 
+## Slice 4a — PostgreSQL gosu applicability assessment
+
+Maintainer verified on 2026-12-02 at ec97d7c. The deployed PostgreSQL 16.16 image already uses Debian 13.8 Trixie, Linux ARM64. Its index sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a matches the registry postgres:16 index at assessment; ARM64 manifest sha256:d0205a117858d3e6cb6b6a47fa4803c92cf14c393efd26dffb5d4f989ddd968c, official image source ac9627dcf544a8454f212a12ddeebfcdc0803d3e. Upstream latest stable gosu release was 1.20 (2026-10-25). No newer official replacement demonstrated. Preserve the official entrypoint; no custom privileged-component substitution.
+
+### Exact binary and analysis configuration
+
+The deployed /usr/local/bin/gosu is root:root, mode 0755, static Linux ARM64 ELF, reported not stripped, 1830902 bytes. Container and copied binary SHA-256 match: c216cb762520edb5ab0acb21cb9bc4bcc5f1544d365e8952a21514f04ea233ee. The official entrypoint invokes gosu postgres when initially root; observed running PostgreSQL UID/GID 999, CapEff zero. This does not establish absence of startup exposure. PostgreSQL was not changed or restarted during this assessment.
+
+Embedded metadata: gosu v1.20.0, Go 1.24.6, CGO disabled, Linux ARM64 v8.0, moby/sys/user v0.4.1 and golang.org/x/sys v0.1.0. Upstream tag 1.20 at commit 29b939aa5bd4dc588af765b8248f6e39150d2565 has matching module versions/checksums and compiler configuration. Metadata consistency is not byte-for-byte build reproduction or signed release verification.
+
+Isolated Darwin ARM64 Go 1.27.4 archive checksum 91a44a2b8a716600ad94a4f143e156116620db8828086a6e3602291be9bd0bb4 matched official download metadata; govulncheck v1.10.0 installed with public module checksum verification. Historical Go 1.24.6 archive checksum 4e29202c49573b953be7cc3500e1f8d9e66ddd12faa8cf0939a4951411e09a2a also matched official download metadata. Historical compiler used only for analysis, not replacement binaries. Source environment GOOS=linux, GOARCH=arm64, GOARM64=v8.0, CGO_ENABLED=0, GOTOOLCHAIN=local, GOFLAGS=-mod=readonly, GOWORK=off. go mod verify passed; exact source remained clean. Scanner source JSON confirmed go1.24.6. Both scans used https://vuln.go.dev, database last modified 2026-11-24T15:56:00Z, scanner v1.10.0; text and structured commands all exited zero. No upstream exclusion wrapper executed.
+
+### Reconciliation and proposed dispositions
+
+All 34 Scout critical/high findings map to Go advisories; all concern embedded stdlib 1.24.6. Raw Scout severity and fix metadata retained unchanged. Across all severities binary results were 56 module-only and three package-level IDs, source 57 module-only and four package-level IDs; both report zero symbol-level findings. For critical/high only:
+
+| Classification | Binary | Source |
+| -------------- | -----: | -----: |
+| Module only    |     32 |     32 |
+| Advisory only  |      1 |      0 |
+| Package level  |      1 |      2 |
+| Symbol level   |      0 |      0 |
+| Unmapped       |      0 |      0 |
+
+The 32 module-only CVEs in both analyses are:
+
+- Critical: CVE-2025-68121, CVE-2026-39821, CVE-2026-78663.
+- High: CVE-2025-58187, CVE-2025-58188, CVE-2025-61723, CVE-2025-61725, CVE-2025-61726, CVE-2025-61729, CVE-2026-25679, CVE-2026-32280, CVE-2026-32281, CVE-2026-32283, CVE-2026-33811, CVE-2026-33814, CVE-2026-33818, CVE-2026-39820, CVE-2026-39836, CVE-2026-42499, CVE-2026-42504, CVE-2026-56853, CVE-2026-56859, CVE-2026-56862, CVE-2026-56866, CVE-2026-78659, CVE-2026-78660, CVE-2026-78667, CVE-2026-78669, CVE-2026-94439, CVE-2026-94440, CVE-2026-97031 and CVE-2026-97032.
+
+Proposed scoped non-applicability for this group: affected packages/symbols not detected in either analysis, corroborated by the resolved Linux ARM64 dependency graph (no TLS, HTTP, DNS, mail, IDNA, PEM, ASN.1 or XML processing packages). Gosu main and SetupUser perform argument handling, user/group file lookup, credential changes and exec, not network protocol handling. Individual CVE-to-Go advisory mappings and Scout fixed-version metadata remain in the private reconciliation JSON.
+
+Focused package-level review against official Go advisories on 2026-12-02:
+
+- [GO-2026-6604 / CVE-2026-56857](https://pkg.go.dev/vuln/GO-2026-6604), critical 9.8: Windows junction handling in Root operations, fixed in Go 1.26.9 (also 1.27.2). Source package-level report despite Linux target; binary advisory-only. Proposed platform-based non-applicability to this Linux executable.
+- [GO-2026-4970 / CVE-2026-39822](https://pkg.go.dev/vuln/GO-2026-4970), high 7.8: affected OpenInRoot and Root file operations, fixed in Go 1.25.12 (also 1.26.5). Both scans package-level only; no affected symbol identified. Gosu does not directly invoke these APIs. Proposed scoped non-applicability, supported by matching source call analysis and exact binary.
+- [GO-2026-4864 / CVE-2026-32282](https://pkg.go.dev/vuln/GO-2026-4864), medium: Linux Root.Chmod/Fchmodat behavior, fixed in Go 1.25.9 (also 1.26.2). Both scans package-level only; no affected symbol identified. No direct Root.Chmod use. Same proposed scope.
+- [GO-2026-4602 / CVE-2026-27139](https://pkg.go.dev/vuln/GO-2026-4602), low: metadata boundary of Root-opened directories; affected OpenInRoot, Root.Open and Root.ReadFile, fixed in Go 1.25.8 (also 1.26.1). Both scans package-level only; no affected symbol identified. Same proposed scope.
+- Additional lower-severity CVE-2026-39824 in golang.org/x/sys v0.1.0 maps to GO-2026-5024, Windows-only Unicode string handling; source module-only, no vulnerable symbol. Fixed in v0.44.0 according to source scan. Proposed platform-based non-applicability only for Linux. Other lower-severity findings remain in raw inventories; no blanket disposition for PostgreSQL OS packages or unrelated Go advisories.
+
+### Limitations and maintainer gate
+
+Recommendation: retain the exact official PostgreSQL image for tested trusted-local Linux ARM64 use; no demonstrated applicable symbol-level vulnerability among these 34, not a patched compiler, vulnerability-free image or formal security certification. [govulncheck limitations](https://pkg.go.dev/golang.org/x/vuln@v1.10.0/cmd/govulncheck#hdr-Limitations) apply, including static analysis limitations. Both reports use the same dated advisory database; advisory coverage can change. No blanket suppression, VEX assertion, unconditional risk exception or distribution approval. Maintainer approval of the bounded disposition remains outstanding; re-evaluate on image/binary/platform/configuration changes, new advisories or before release qualification. Keep local-only binding, trusted operators and official entrypoint; prefer a reviewed supported upstream update if applicable. Any custom rebuild would require separate provenance, privilege-transition, initialization, persistence and recovery validation.
+
+Private evidence tmp/security/fp053-gosu-5vtUD1Jp includes original binary, exact-image metadata, postgres-findings.json, binary scan text/JSON, gosu-cve-reconciliation.json, upstream checkout and source-analysis-kBOafZP3/source-reconciliation.json plus full raw reports. Original copied binary checksum unchanged, all production services retained, clean repository. Isolated analysis tooling used about 564 MB plus 362 MB for historical analysis; host 17 GiB free afterward. Preserve evidence; defer targeted tool/cache cleanup to disk-capacity slice.
+
 ## Subsequent slices
 
 1. Reconcile package/version-specific findings with Debian security tracker, official image sources, upstream advisories and fix availability. Distinguish Debian backports, package presence, actual runtime reachability, and unknown applicability; do not infer non-exploitability solely from local binding or restricted media inputs.
