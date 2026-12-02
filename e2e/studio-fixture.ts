@@ -422,6 +422,40 @@ export class StudioFixture {
     );
   }
 
+  seedFailedCorrection(revisionId: string) {
+    const state = this.revisionSnapshot(revisionId);
+    const scene = state.revision.storyboard?.scenes[0];
+    if (state.revision.status !== "draft" || !scene)
+      throw Error("Expected a saved fixture draft.");
+    const id = "e2e-failed-correction";
+    const entry = SceneProposalJobSchema.parse({
+      job: {
+        id,
+        projectId: state.revision.projectId,
+        revisionId,
+        kind: "regenerate-scene",
+        status: "failed",
+        attempt: 1,
+        maxAttempts: 1,
+        progress: 5,
+        errorCode: "HANDLER_FAILED",
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        availableAt: timestamp,
+        finishedAt: timestamp,
+      },
+      request: {
+        expectedVersion: state.editVersion,
+        sceneId: scene.id,
+        instructions: "Measured duration correction",
+        correction: { sourceManifestId: "e2e-measured-source", targetWords: 6 },
+      },
+      proposal: null,
+    });
+    this.proposals.set(id, entry);
+    return id;
+  }
+
   private projectRevisions(projectId: string) {
     return [...this.revisions.values()].filter(
       (item) => item.project.id === projectId,

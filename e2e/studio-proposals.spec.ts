@@ -258,3 +258,31 @@ test("approval requires resolved proposals and forking preserves immutable paren
   );
   expect(api.revisionSnapshot(revisionId)).toEqual(approved);
 });
+
+test("failed narration correction guidance survives reload without changing the saved draft", async ({
+  page,
+  api,
+}) => {
+  const editor = await generatedDraft(page, api);
+  const panel = proposalPanel(editor);
+  const before = api.revisionSnapshot(revisionId);
+  const jobId = api.seedFailedCorrection(revisionId);
+  await panel.getByRole("button", { name: "Refresh proposals" }).click();
+  const failure = panel.getByRole("alert").filter({
+    hasText: "Narration correction failed (HANDLER_FAILED)",
+  });
+  await expect(failure).toBeVisible();
+  await expect(failure).toContainText(jobId);
+  await expect(failure).toContainText("does not identify whether");
+  await failure.getByText("Diagnose the correction failure", { exact: true }).click();
+  await expect(failure).toContainText("Rejected narration.rewrite.attempt");
+  await expect(failure).toContainText("MODEL_NOT_FOUND");
+  await expect(failure).toContainText("edit narration manually");
+  await expect(panel.getByRole("button", { name: "Accept narration correction" })).toHaveCount(0);
+  expect(api.revisionSnapshot(revisionId)).toEqual(before);
+  await page.reload();
+  await expect(failure).toBeVisible();
+  await expect(failure).toContainText(jobId);
+  expect(api.proposalHistory(revisionId)).toHaveLength(1);
+  expect(api.revisionSnapshot(revisionId)).toEqual(before);
+});
