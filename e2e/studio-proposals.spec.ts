@@ -290,3 +290,41 @@ test("failed narration correction guidance survives reload without changing the 
   expect(api.proposalHistory(revisionId)).toHaveLength(1);
   expect(api.revisionSnapshot(revisionId)).toEqual(before);
 });
+
+test("editorial comparison flags the same wrong calculation in both proposal versions", async ({
+  page,
+  api,
+}) => {
+  const editor = await generatedDraft(page, api);
+  const panel = proposalPanel(editor);
+  const wrong =
+    "An initial deposit of 1000 euros grows to 1500.00 euros after 5 years at 10% annual compound interest, with no further deposits, withdrawals, fees or taxes.";
+  await editor
+    .locator("label")
+    .filter({ hasText: /^Narration/ })
+    .locator("textarea")
+    .fill(wrong);
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(editor).toContainText("Saved version 3");
+  const before = api.revisionSnapshot(revisionId);
+  const jobId = await requestProposal(editor, api);
+  api.advanceProposal(jobId, "running");
+  await expect(
+    panel.getByRole("progressbar", { name: "Regeneration progress" }),
+  ).toHaveAttribute("value", "40");
+  api.advanceProposal(jobId, "completed", wrong);
+  const originalWarning = panel.getByText(/^Original: Possible arithmetic inconsistency/);
+  const proposedWarning = panel.getByText(/^Proposed: Possible arithmetic inconsistency/);
+  await expect(originalWarning).toContainText("1610.51 euros, not 1500.00 euros");
+  await expect(proposedWarning).toContainText("1610.51 euros, not 1500.00 euros");
+  await expect(panel).toContainText("Even unchanged claims may be incorrect");
+  expect(api.revisionSnapshot(revisionId)).toEqual(before);
+  await page.reload();
+  await expect(originalWarning).toBeVisible();
+  await expect(proposedWarning).toBeVisible();
+  await panel.getByRole("button", { name: "Reject proposal" }).click();
+  await expect(panel.getByText("Proposal rejected. Storyboard unchanged.", { exact: true })).toBeVisible();
+  expect(api.revisionSnapshot(revisionId)).toEqual(before);
+  expect(api.proposalHistory(revisionId)[0]!.proposal!.decision).toBe("rejected");
+  expect(api.storyboardSaves).toHaveLength(1);
+});

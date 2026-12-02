@@ -532,7 +532,11 @@ export class StudioFixture {
     );
   }
 
-  advanceProposal(jobId: string, next: "running" | "completed") {
+  advanceProposal(
+    jobId: string,
+    next: "running" | "completed",
+    narration = "Repeat one achievable task each day and review what you learned.",
+  ) {
     const entry = this.proposals.get(jobId);
     if (!entry) throw Error("Unknown fixture proposal");
     if (next === "running" && entry.job.status === "queued") {
@@ -561,8 +565,7 @@ export class StudioFixture {
     const proposed = {
       ...original,
       type: "typography",
-      narration:
-        "Repeat one achievable task each day and review what you learned.",
+      narration,
       props: { headline: "Make practice repeatable", animation: "typewriter" },
     };
     this.proposals.set(

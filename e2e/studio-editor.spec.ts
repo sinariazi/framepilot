@@ -246,3 +246,56 @@ test("approval review is blocked by unsaved or blank narration", async ({
   await expect(approve).toBeEnabled();
   expect(api.revisionSnapshot(revisionId).revision.status).toBe("draft");
 });
+
+test("editorial arithmetic findings follow draft edits and saved reload without changing narration", async ({
+  page,
+  api,
+}) => {
+  const editor = await generatedDraft(page, api);
+  const review = editor.getByRole("region", { name: "Approve storyboard" });
+  const confirmation = review.getByRole("checkbox", {
+    name: /I have reviewed this saved storyboard/,
+  });
+  const approve = review.getByRole("button", {
+    name: /^Approve saved version/,
+  });
+  const wrong =
+    "An initial deposit of 1000 euros grows to 1500.00 euros after 5 years at 10% annual compound interest, with no further deposits, withdrawals, fees or taxes.";
+  const corrected = wrong.replace("1500.00", "1610.51");
+  const before = api.revisionSnapshot(revisionId);
+  await narrationField(editor).fill(wrong);
+  await expect(review).toContainText("Findings reflect the unsaved draft.");
+  await expect(review).toContainText("Possible arithmetic inconsistency");
+  await expect(review).toContainText("1610.51 euros, not 1500.00 euros");
+  await expect(approve).toBeDisabled();
+  expect(api.revisionSnapshot(revisionId)).toEqual(before);
+  expect(api.storyboardSaves).toHaveLength(0);
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(editor).toContainText("Saved version 3");
+  await page.reload();
+  await expect(narrationField(editor)).toHaveValue(wrong);
+  await expect(review).toContainText("Findings reflect the saved storyboard.");
+  await expect(review).toContainText("Possible arithmetic inconsistency");
+  await expect(review).toContainText("technical approval is not publication approval");
+  await expect(approve).toBeDisabled();
+  // Advisories do not change the existing technical approval contract.
+  await confirmation.check();
+  await expect(approve).toBeEnabled();
+  expect(api.approvalRequests).toHaveLength(0);
+  await narrationField(editor).fill(corrected);
+  await expect(confirmation).not.toBeChecked();
+  await expect(approve).toBeDisabled();
+  await expect(review).not.toContainText("Possible arithmetic inconsistency");
+  await expect(review).toContainText("The supported compound-interest calculation gives 1610.51 euros");
+  await expect(review).toContainText("does not verify the assumptions, real returns, or any other claim");
+  expect(api.revisionSnapshot(revisionId).revision.storyboard!.scenes[0]!.narration).toBe(wrong);
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(editor).toContainText("Saved version 4");
+  await page.reload();
+  await expect(narrationField(editor)).toHaveValue(corrected);
+  await expect(review).toContainText("The supported compound-interest calculation gives 1610.51 euros");
+  await expect(approve).toBeDisabled();
+  expect(api.revisionSnapshot(revisionId).revision.storyboard!.scenes[0]!.narration).toBe(corrected);
+  expect(api.storyboardSaves).toHaveLength(2);
+  expect(api.approvalRequests).toHaveLength(0);
+});
