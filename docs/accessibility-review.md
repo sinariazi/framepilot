@@ -1,6 +1,6 @@
 # FP-034 — Accessibility review
 
-Status: shell and storyboard keyboard checks verified 2026-12-02; media keyboard remediation pending browser verification. Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as the reference for scoped checks, not a conformance claim. The Studio editing interface and the exported audiovisual content have distinct accessibility requirements. Prior functional and manual playback acceptance is useful evidence but not a full accessibility audit.
+Status: scoped shell, storyboard and media keyboard browser checks verified 2026-12-02; manual accessibility and audiovisual review pending. Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) as the reference for scoped checks, not a conformance claim. The Studio editing interface and the exported audiovisual content have distinct accessibility requirements. Prior functional and manual playback acceptance is useful evidence but not a full accessibility audit.
 
 ## Slice 2a — Shell, keyboard entry and control boundaries
 
@@ -44,12 +44,117 @@ Source review at e85d95e: media audio and export video have labelled native cont
 - Add three isolated Chromium tests for keyboard media submission and caption operations at 390px, portrait preview seek and disclosure with keyboard, explicit render confirmation and export-link tab order. Assert no saved mutation on discard, one caption edit with unchanged approved revision/audio/original snapshot, and one explicit render request. The fixture uses silent WAVs and does not serve a real MP4: these tests do not establish native attachment download, audiovisual readability or actual speech playback.
 - Initial maintainer verification at c3899a5 on 2026-12-02: format/lint/typecheck/build/diff passed; 530/530 Vitest across 56 files (4.16s). Focused Chromium 2/3 (34.2s): caption and export checks passed, preview restored frame 255 but lost disclosure-button focus after reopening. Full browser suite not run.
 - Root cause identified in the pinned Remotion v4.0.547 source: Player.tsx defaults spaceKeyToPlayOrPause to true; [PlayerControls.tsx](https://github.com/remotion-dev/remotion/blob/v4.0.547/packages/player/src/PlayerControls.tsx) focuses its internal play button in an effect depending on playing and that option, including on mount. Set spaceKeyToPlayOrPause=false to disable this automatic focus transfer. Keep built-in controls and Studio native Play/Pause buttons; Space and Enter activate a focused native button rather than relying on Remotion's automatic play-button focus. No timeout or repeated forced focus, no license acknowledgement change.
-- Preserve the failed disclosure focus assertion and extend the same case to check stage-button focus on initial mount and Space-based Studio Play/Pause with actual frame advancement and retained focus. Expected 530 Vitest, 33 Playwright. Focused command: pnpm exec playwright test e2e/studio-media-accessibility.spec.ts. Correction requires local verification.
+- Preserved the failed disclosure focus assertion and extended the same case to check stage-button focus on initial mount and Space-based Studio Play/Pause with actual frame advancement and retained focus. Maintainer verified the correction at 2778e95 and pushed formatting commit bf062cb on 2026-12-02: format/lint/typecheck/diff passed, focused 3/3 Chromium (18.7s), 530/530 Vitest in 56 files twice (4.14s and 4.16s), production builds passed twice, and 33/33 Playwright twice (2.3m each). Initial disclosure failure is resolved in the tested environment. Remotion notice retained. The clean working tree has seven pre-existing stashes; do not apply or delete them during this review.
+
+## Slice 2d — Manual accessibility and real caption review
+
+Use the verified native source at bf062cb or its documentation-only successor, existing local PostgreSQL, and a previously accepted test project. Do not rebuild containers, submit new jobs, alter production revisions, or regenerate existing exports solely for this review. A native Studio session on port 3102 may use the isolated framepilot_test database and the existing media store; run no additional worker. Production Studio on port 3000 remains separate and can serve read-only copies of the verified production exports. Keep both bound to loopback. If any prerequisite is unavailable, record NOT RUN rather than switching to production for editing. No new test database or migration is required if the earlier acceptance fixtures remain present.
+
+From the repository root, after the documentation format/diff gate, start the native Studio using its previously verified production build. Resolve the test database URL using the existing config and isolation helper and assert current_database before starting. Do not echo the connection string.
+
+```bash
+(
+  set -e
+  export FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0
+  export FRAMEPILOT_ALLOW_COMPOSE_TEST_DB=0
+  export FRAMEPILOT_CONTAINER_STUDIO=0
+  DATABASE_URL=$(pnpm --filter @framepilot/studio exec node --import tsx --input-type=module -e '
+    import { loadRuntimeConfig } from "@framepilot/runtime";
+    import { createPool, testDatabaseUrl } from "@framepilot/storage";
+    const config = loadRuntimeConfig();
+    if (!config.databaseUrl) throw Error("Database configuration missing");
+    const url = testDatabaseUrl(config.databaseUrl);
+    const pool = createPool(url);
+    try {
+      const result = await pool.query("SELECT current_database() AS name");
+      if (result.rows[0]?.name !== "framepilot_test")
+        throw Error("Wrong database");
+    } finally {
+      await pool.end();
+    }
+    process.stdout.write(url);
+  ')
+  export DATABASE_URL
+  pnpm --filter @framepilot/studio exec next start --hostname 127.0.0.1 --port 3102
+)
+```
+
+In another terminal, confirm the prior fresh test project is readable and the known production portrait project is absent from the native test session (HTTP 200 and 404 respectively), before opening the test Studio. Do not continue if these identities differ.
+
+```bash
+(
+  set -e
+  base=http://127.0.0.1:3102
+  test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$base/api/v1/projects/61a07ec6-3635-450b-9dd5-6d3651a0f448")" = 200
+  test "$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' "$base/api/v1/projects/fdb52784-030c-4a07-845a-000913c7e1ba")" = 404
+  echo "Isolated Studio identity checks passed."
+  open "$base/projects/61a07ec6-3635-450b-9dd5-6d3651a0f448"
+)
+```
+
+Use the completed short test project for Media/Preview/Export inspection, the New project form without submitting for field labels and keyboard order, and any existing test draft for unsaved editor inspection if available. Discard local edits; do not submit new jobs or save new snapshots during this read-only review. Do not expose credentials or private project contents in logs. Stop only the native manual-review Studio with Ctrl+C afterward.
+
+### Verified real output copies
+
+Use the already verified FP-030 baseline landscape export b0dd3aa6-d39f-4459-89cc-19cec6588713 (906 frames, 30.2s, 1920x1080) and portrait export 73a3d33e-e21c-4863-b84a-55ad9c3107c3 (328 frames, 10.933333s, 1080x1920). Their original fingerprints and earlier complete decode/manual playback evidence are in [MVP acceptance](mvp-acceptance.md). Retrieve copies via existing production Studio with GET only; compare all six fingerprints before playback. No live project mutation.
+
+```bash
+(
+  set -e
+  umask 077
+  mkdir -p tmp/accessibility
+  review_dir=$(mktemp -d tmp/accessibility/fp034-XXXXXXXX)
+  base=http://127.0.0.1:3000/api/v1/exports
+  for orientation in landscape portrait; do
+    case "$orientation" in
+      landscape) id=b0dd3aa6-d39f-4459-89cc-19cec6588713 ;;
+      portrait) id=73a3d33e-e21c-4863-b84a-55ad9c3107c3 ;;
+    esac
+    mkdir "$review_dir/$orientation"
+    for name in video.mp4 captions.srt captions.vtt; do
+      curl --fail --silent --show-error --max-time 30 \
+        "$base/$id/files/$name" \
+        --output "$review_dir/$orientation/$name"
+    done
+  done
+  cd "$review_dir"
+  shasum -a 256 -c <<'CHECKSUMS'
+3ad25af232f46676c53301e148e0a3e3534695b1502054d7a86c33cd46cc987d  landscape/video.mp4
+1426dc2fb1db27b88688c6da80d1b4fecd21c65b53572a41ba5d0a94531db262  landscape/captions.srt
+27e19102d6c3f11402f7a9fca78e458bfcaa75cdc059d89958a19cbdcdc68fde  landscape/captions.vtt
+6a823cae880967be6393ec243692fdd301a2115d7ede900bec0027cb03ee0e36  portrait/video.mp4
+61843621e8334436eb50d8dafe6f1e832994b4d385ef6a1319bcb8b619e3f7c0  portrait/captions.srt
+de038d9dfba1eb5b076982193943a6861b1909ecb5536ce0f5e91347dc2045e0  portrait/captions.vtt
+CHECKSUMS
+  echo "Verified private review copies: $PWD"
+  open .
+)
+```
+
+### Manual review record
+
+Use PASS, FAIL, or NOT RUN per item and a short observation for failures and untested paths. Record browser/OS, zoom, tested project/export IDs and screen-reader status. Do not infer accessibility from the earlier technical decode or automated tests.
+
+| ID  | Manual check |
+| --- | --- |
+| A1 | Tab/Shift+Tab/Enter/Space: bypass navigation, visible focus, meaningful labels, no trap, logical new-project form order without submission. |
+| A2 | At 200% browser zoom and narrow viewport: essential labels and controls remain reachable; focused controls are not obscured by sticky stages or clipped scroll regions. Distinguish intentional timeline scrolling from page overflow. |
+| A3 | VoiceOver: headings, landmarks, labels, selected/current states and preview slider time/frame/scene announced meaningfully. Check live status/error announcements where safely observable; mark unavailable mutation-only paths NOT RUN. |
+| A4 | Real prepared test project: keyboard select scene, inspect narration and subtitle table, operate native audio controls, move between Media and Preview without unintended audio overlap. |
+| A5 | Preview: keyboard play/pause, seek, scene/timeline navigation and close/reopen; focus visible, position restored and no autoplay. |
+| A6 | macOS Reduce Motion enabled: check UI transitions, no unexpected autoplay; deliberate video animations still follow the approved composition. Restore the original OS preference afterward. |
+| A7 | Export: native video controls, labelled MP4/SRT/VTT links and historical export navigation; keyboard access, no unintended render submission. |
+| C1 | Landscape: complete playback, readable high-contrast subtitles at normal and smaller viewing size, no clipping or covering essential visuals. |
+| C2 | Portrait: same checks, including safe margins at phone-sized viewing. |
+| C3 | Both: subtitle wording matches narration, sufficient reading time, natural cue changes and no misleading omissions or synchronization problems. |
+| C4 | Both: sidecars match the rendered subtitle content/timing and cue ordering; identify missing non-speech cues or visual-only information that needs description if present. |
+
+Prior automatic caption alignment remains approximate. These representative samples do not certify every video, arbitrary custom themes, caption reading speeds, flashing content, audio description, or full WCAG 2.2 conformance. Manual proposal acceptance/rejection, async conflicts, voice sample generation and any not safely exercisable controls remain documented limitations unless independently checked. Retain all private copies under ignored tmp/; no raw output or personal data in Git.
 
 ## Remaining audit
 
 - Manually inspect keyboard order, focus clipping and screen-reader status announcements. Extend audit to proposal acceptance/rejection, async conflicts and cancelled approval; the scoped browser cases do not prove every editor path.
-- Verify Slice 2c. Inspect voice preview, native playback controls, player boundary actions, long timeline focus/scroll, export history, zoom, focus clipping/obscuration and reduced-motion behavior. Test with VoiceOver. Record limitations; avoid asserting screen-reader compatibility without manual evidence.
+- Complete the Slice 2d manual review and document any untested voice preview, player boundary actions, long timeline focus/scroll, export history, zoom, focus clipping/obscuration and reduced-motion behavior. Avoid asserting screen-reader compatibility without manual evidence.
 - Check normal/small text, meaningful status and controls for contrast. CaptionLayer uses white on opaque #191919 (calculated 17.58:1), a dedicated subtitle band and deterministic font fitting with overflow hidden. This is a source-level contrast observation, not a readability or clipping guarantee for arbitrary captions. Verify real landscape and portrait playback, cue timing, readable length/speed, labels and non-speech information where relevant. Review source narration and transcript; captions are approximate transcription requiring creator correction.
 - Document editorial review checklist, factual claims, illustrative charts and publication rights. FP-052 retains broader factual checking scope. No accessibility certification until the actual audit evidence is recorded.
 
