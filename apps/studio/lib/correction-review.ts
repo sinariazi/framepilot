@@ -101,3 +101,18 @@ export function correctionWordReview(
     withinWordTarget: proposedWords >= min && proposedWords <= max,
   };
 }
+
+export function correctionFailureGuidance(item: SceneProposalJob) {
+  if (!item.request.correction || item.job.status !== "failed") return null;
+  const code = item.job.errorCode ?? "unknown";
+  const interrupted = code === "INTERRUPTED" || code === "LEASE_EXPIRED";
+  return {
+    summary: "Narration correction failed (" + code + "). No replacement was published by this failed request.",
+    nextStep: interrupted
+      ? "Check worker readiness, lease recovery and host resource pressure before submitting another request."
+      : code === "PERMANENT_FAILURE"
+        ? "Refresh proposals and verify the saved draft and measured parent are still current. Do not reuse stale measurements."
+        : "The saved failure code does not identify whether the model response, provider or workflow failed.",
+    jobId: item.job.id,
+  };
+}

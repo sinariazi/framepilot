@@ -16,6 +16,7 @@ import {
   errorMessage,
 } from "../../../lib/studio-client";
 import {
+  correctionFailureGuidance,
   correctionSceneStatus,
   correctionWordReview,
   recoverCorrectionPlan,
@@ -317,6 +318,7 @@ export function SceneProposalPanel({
     }
   }
   const proposal = review?.proposal;
+  const failureGuidance = review ? correctionFailureGuidance(review) : null;
   const stale = !!review && review.request.expectedVersion !== version;
   const sourceUnavailable =
     !!review?.request.correction &&
@@ -576,12 +578,54 @@ export function SceneProposalPanel({
               {review.request.correction.sourceManifestId}
             </p>
           )}
-          {review.job.status === "failed" && (
+          {failureGuidance ? (
+            <div className="notice error" role="alert">
+              <p>{failureGuidance.summary}</p>
+              <p>{failureGuidance.nextStep}</p>
+              <p className="wrap-text">Job ID: {failureGuidance.jobId}</p>
+              <details>
+                <summary>Diagnose the correction failure</summary>
+                <p>
+                  For Docker, inspect recent worker logs with{" "}
+                  <code>docker compose logs --tail=200 worker</code>; for a
+                  native worker, inspect its terminal. Match the job ID.
+                </p>
+                <ul>
+                  <li>
+                    Rejected narration.rewrite.attempt events with a
+                    proposedWords count outside the allowed range mean the
+                    candidate missed the word bounds. Do not relax the bounds.
+                  </li>
+                  <li>
+                    INVALID_JSON or SCHEMA_INVALID without a rejected word
+                    count may indicate an invalid structured response. Check
+                    the matching events before diagnosing.
+                  </li>
+                  <li>
+                    UNAVAILABLE, MODEL_NOT_FOUND, HTTP_ERROR or TIMEOUT indicate
+                    provider problems. Check Diagnostics, the local Ollama
+                    service and installed model before retrying.
+                  </li>
+                  <li>
+                    Context, validation or publication failures require checking
+                    the current saved draft and measured source.
+                  </li>
+                </ul>
+                <p>
+                  If logs are unavailable, the exact cause remains unknown.
+                  After repeated word-bound failures, edit narration manually,
+                  save and review it, approve the revision and prepare media
+                  again before using a new measured correction plan. A word
+                  target is not a guarantee of speech duration.
+                </p>
+              </details>
+            </div>
+          ) : review.job.status === "failed" ? (
             <p role="alert" className="notice error">
               Generation failed ({review.job.errorCode ?? "unknown"}). Check the
               worker and Ollama. Submit a new request to retry.
             </p>
-          )}
+          ) : null}
           {proposal && (
             <>
               <div className="proposal-comparison">

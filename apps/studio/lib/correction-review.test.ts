@@ -6,6 +6,7 @@ import type {
 } from "@framepilot/schemas";
 import { newScene } from "./storyboard-editor";
 import {
+  correctionFailureGuidance,
   correctionSceneStatus,
   correctionWordReview,
   recoverCorrectionPlan,
@@ -142,5 +143,36 @@ describe("correction review state", () => {
         6,
       ).withinWordTarget,
     ).toBe(false);
+  });
+});
+
+describe("correction failure guidance", () => {
+  function failed(code?: SceneProposalJob["job"]["errorCode"]) {
+    const item = job("failed");
+    return { ...item, job: { ...item.job, id: "failed-job", errorCode: code } };
+  }
+  it("does not claim a provider or word-bound cause from a generic failure", () => {
+    expect(correctionFailureGuidance(failed("HANDLER_FAILED"))).toMatchObject({
+      jobId: "failed-job",
+      nextStep: "The saved failure code does not identify whether the model response, provider or workflow failed.",
+    });
+  });
+  it("guides interrupted and expired jobs toward readiness and lease checks", () => {
+    for (const code of ["INTERRUPTED", "LEASE_EXPIRED"] as const) {
+      expect(correctionFailureGuidance(failed(code))?.nextStep).toContain("lease recovery");
+    }
+  });
+  it("guides permanent failures toward source and saved draft checks", () => {
+    expect(correctionFailureGuidance(failed("PERMANENT_FAILURE"))?.nextStep).toContain("measured parent");
+  });
+  it("does not invent a cause for legacy or unknown failures", () => {
+    expect(correctionFailureGuidance(failed())?.summary).toContain("(unknown)");
+  });
+  it("does not apply correction guidance to active, cancelled or ordinary scene requests", () => {
+    for (const status of ["queued", "running", "completed", "cancelled"]) {
+      expect(correctionFailureGuidance(job(status))).toBeNull();
+    }
+    const item = failed("HANDLER_FAILED");
+    expect(correctionFailureGuidance({ ...item, request: { ...item.request, correction: undefined } })).toBeNull();
   });
 });
