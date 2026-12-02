@@ -91,12 +91,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M5 — Quality, security and release readiness
 
-#### [ ] FP-051 — Benchmark narration correction models and improve failure guidance
-- Depends on: FP-030, FP-049.
-- Compare local model candidates on representative shortening/expansion fixtures with factual and semantic review, directional compliance, preferred-target hit rate, actual measured duration, latency and memory. Evaluate per-operation model configuration only if evidence warrants it; retain existing local default and bounded validation.
-- Improve actionable Studio failure guidance for rejected candidate batches, distinguishing provider failure from word-direction validation.
-- Acceptance: reproducible benchmark results, no automatic retry/bound relaxation, clear failure guidance, documented trade-offs and tested configuration if introduced.
-
 #### [ ] FP-052 — Strengthen factual and editorial review
 - Depends on: FP-030, FP-049, FP-034.
 - Address observed incorrect compound-interest claim preserved across narration rewrite. Evaluate deterministic checks for supported numerical claims and explicit creator review of unverified facts, without suggesting that arbitrary claims are automatically verified.
@@ -150,7 +144,12 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-051 — Benchmark narration correction models and improve failure guidance
+- Depends on: FP-030, FP-049.
+- Compare local model candidates on representative shortening/expansion fixtures with factual and semantic review, directional compliance, preferred-target hit rate, actual measured duration, latency and memory. Evaluate per-operation model configuration only if evidence warrants it; retain existing local default and bounded validation.
+- Improve actionable Studio failure guidance for rejected candidate batches, distinguishing provider failure from word-direction validation.
+- Acceptance: reproducible benchmark results, no automatic retry/bound relaxation, clear failure guidance, documented trade-offs and tested configuration if introduced.
+- Started: 2026-12-02 after FP-035 private qualification. Slice 1: isolated native benchmark harness with four synthetic cases (shorten/expand, numeric and conceptual/procedural), production rewrite function, unchanged word bounds and two-call budget, actual Kokoro original/proposed WAV durations with fixed Sarah/1.0x settings, installed local model identity/digest and timing, sampled Node RSS and Ollama reported loaded-model bytes (not host peak RAM), explicit semantic/factual review criteria. No database or production job writes, model downloads, default-model changes or deployment. Added deterministic fixture validation tests and run protocol in docs/narration-correction-benchmark.md. Local/CI checks, actual baseline/candidate measurements and Studio guidance remain pending.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
