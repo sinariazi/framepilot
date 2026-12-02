@@ -25,12 +25,12 @@ The benchmark does not test final timeline/render duration or compare arbitrary 
 
 Maintainer collected at df10ae0 on Darwin ARM64, Node 22.15.1, Ollama 0.40.19, qwen3:4b digest 359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7, installed size 2497293931 bytes. Prompt narration-rewrite-1.2.0, English, af_sarah, speed 1.0. All three media model checksums matched; no active production jobs before run, no loaded models before or after. Private evidence tmp/benchmarks/fp051-qwen3-PHILtEnW. Native source tests: 545/545 in 57 files, formatting/lint/typecheck/build passed, formatting commit df10ae0 pushed. Remote CI run 46905380118 was still in progress at review. No deployed image changed. Earlier preflight stopped before inference; exact cause unknown; corrected runner explicitly closes stdin for the Compose query.
 
-| Fixture | Original/target/selected words | Original/estimated/measured audio (ms) | Rewrite (ms) | Selected outcome |
-| --- | --- | --- | --- | --- |
-| compound-shorten | 28/17/19 | 10399/7056/9941 | 10988 | Bounded; correct direction |
-| procedure-shorten | 30/18/19 | 11689/7403/7744 | 6088 | Preferred; correct direction |
-| qualifier-expand | 13/19/14 | 6388/6879/6026 | 12201 | Bounded; wrong audio direction |
-| concept-expand | 15/22/19 | 5215/6606/8254 | 12076 | Bounded; correct direction |
+| Fixture           | Original/target/selected words | Original/estimated/measured audio (ms) | Rewrite (ms) | Selected outcome               |
+| ----------------- | ------------------------------ | -------------------------------------- | ------------ | ------------------------------ |
+| compound-shorten  | 28/17/19                       | 10399/7056/9941                        | 10988        | Bounded; correct direction     |
+| procedure-shorten | 30/18/19                       | 11689/7403/7744                        | 6088         | Preferred; correct direction   |
+| qualifier-expand  | 13/19/14                       | 6388/6879/6026                         | 12201        | Bounded; wrong audio direction |
+| concept-expand    | 15/22/19                       | 5215/6606/8254                         | 12076        | Bounded; correct direction     |
 
 Four of four selected outputs within hard directional word bounds; one preferred, three bounded, none rejected at request level. Of 17 actual candidates, 13 bounded or preferred and four rejected (all in qualifier-expand); seven provider calls, including one single-call preferred result. Mean rewrite latency 10338.25 ms, median 11532 ms, total 41353 ms; excludes speech synthesis. Three of four actual measured audio directions matched. Proportional estimates differ from measured durations by +2885, +341, -853, +1648 ms (measured minus estimated). Written numerals in compound-shorten plausibly contribute to the difference; no isolated numeral experiment performed. Word counts are not guarantees of spoken duration; keep actual remeasurement authoritative.
 
