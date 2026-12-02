@@ -144,6 +144,11 @@ function Playback({
               durationInFrames={manifest.durationInFrames}
               initialFrame={initialFrame}
               controls
+              // Remotion 4.0.547 focuses its internal play button on mount
+              // and play/pause changes when this option is enabled. Keep
+              // focus on the user's chosen control; native buttons still
+              // support Enter/Space, including our explicit Play/Pause.
+              spaceKeyToPlayOrPause={false}
               style={{ width: "100%", aspectRatio: width + " / " + height }}
               errorFallback={() => (
                 <div role="alert" className="notice error">

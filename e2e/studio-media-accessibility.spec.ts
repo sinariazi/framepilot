@@ -81,6 +81,7 @@ test("keyboard preview slider, timeline clips and disclosure", async ({ page, ap
   const preview = page.getByRole("region", { name: "Video preview" });
   const slider = preview.getByRole("slider", { name: "Timeline position", exact: true });
   await expect(slider).toHaveValue("0");
+  await expect(stages.getByRole("button", { name: /^preview/i })).toBeFocused();
   await expect(slider).toHaveAttribute("aria-valuetext", "00:00.000 of 00:15.000, frame 0, scene 1 of 2");
   await slider.focus();
   await page.keyboard.press("ArrowRight");
@@ -109,6 +110,21 @@ test("keyboard preview slider, timeline clips and disclosure", async ({ page, ap
   await page.keyboard.press("Enter");
   await expect(slider).toHaveValue("255");
   await expect(disclosure).toBeFocused();
+
+  // Disabling Remotion's automatic play-button focus must not remove
+  // keyboard playback via the Studio's native Play/Pause button.
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(slider).toHaveValue("0");
+  const play = preview.getByRole("button", { name: "Play", exact: true });
+  await expect(play).toBeEnabled();
+  await play.focus();
+  await page.keyboard.press("Space");
+  const pause = preview.getByRole("button", { name: "Pause", exact: true });
+  await expect(pause).toBeFocused();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(0);
+  await page.keyboard.press("Space");
+  await expect(play).toBeFocused();
   expect(api.manifestSnapshot(manifest.id)).toEqual(manifest);
 });
 
