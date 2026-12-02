@@ -298,6 +298,40 @@ Recommendation: retain the exact official PostgreSQL image for tested trusted-lo
 
 Private evidence tmp/security/fp053-gosu-5vtUD1Jp includes original binary, exact-image metadata, postgres-findings.json, binary scan text/JSON, gosu-cve-reconciliation.json, upstream checkout and source-analysis-kBOafZP3/source-reconciliation.json plus full raw reports. Original copied binary checksum unchanged, all production services retained, clean repository. Isolated analysis tooling used about 564 MB plus 362 MB for historical analysis; host 17 GiB free afterward. Preserve evidence; defer targeted tool/cache cleanup to disk-capacity slice.
 
+## Slice 4b — Residual application CVE assessment
+
+Maintainer verified on 2026-12-02 at c1fd94f. Scope: the exact Linux ARM64 Trixie Studio and Worker candidate indexes recorded in Slice 3b–3c (628e86853d61 and 719402aaa4b5). Both report the same four high findings; none has a demonstrated supported Trixie package fix as of this advisory review. Neither candidate was rebuilt or deployed.
+
+### Native runtime inventory
+
+Both candidates contain libexpat1:arm64 2.9.0-1~deb13u1 and libspeex1:arm64 1.2.1-3. Shared library SHA-256 fingerprints match across both images:
+
+- libexpat.so.1.13.0: 9852d754604063d671c14e66817b2d55d70883ac83208af3d85a8b847e66c522.
+- libspeex.so.1.5.2: a3e2fae4428292bc7565ae9eefe49d184317f93b738fbeb1aefa205b525158d3.
+
+Both FFmpeg and FFprobe have transitive dynamic linkage to both libraries. Python 3.13.5, Fontconfig and Worker Chromium link Expat; Python's built-in pyexpat uses the installed Expat 2.9.0 library as confirmed by process mappings. Node and whisper-cli did not show either library in ldd, not proof of total absence of other static or dynamically loaded code. Installed dependency metadata identifies libavcodec61 as a Speex dependent; Expat dependents include Python, Fontconfig, Mesa and GBM, with additional Worker Chromium and D-Bus packages. Do not remove these libraries independently. Local apt-cache output reflects installed dpkg status only, not current repository metadata.
+
+Initial Studio probe stopped because pyexpat lacks __file__; corrected built-in-module detection and both image probes completed. Preserve original failed output. Both benign XML parser smokes passed. FFmpeg 7.1.5-0+deb13u1 offers native and external Speex decoders and the external encoder. Both candidates ran non-root in disposable network-disabled read-only containers with dropped capabilities, no production mounts.
+
+### Targeted runtime verification
+
+Both exact images generated a benign one-second 16 kHz mono Ogg/Speex fixture, successfully probed it using the file-only protocol and forced Ogg demuxer, decoded it using the default native decoder and explicitly selected external libspeex decoder. Both modes completed normally. In all four commands (encode, probe, default decode, external decode), linker diagnostics observed libavcodec bindings to speex_bits_init and speex_bits_read_from; no binding to speex_bits_init_buffer, speex_bits_set_bit_buffer or speex_bits_read_whole_bytes was reported by the selected filter. Bindings even during native decode indicate that these are not function-call traces; no comprehensive symbol inventory (readelf unavailable). Upstream FFmpeg 7.1 [decoder](https://www.ffmpeg.org/doxygen/7.1/libspeexdec_8c_source.html) and [encoder](https://www.ffmpeg.org/doxygen/7.1/libspeexenc_8c_source.html) use owned-buffer initialization; exact Debian-patched source not independently verified. These tests are not malicious-input tests.
+
+Both Python parsers applied a benign internal DTD default attribute, and a newly created pyexpat parser had no external entity callback by default. Feature-list zero values are not proof that DTD or related features are disabled. Both fc-match invocations resolved DejaVu Sans and bound Fontconfig to XML_ParserCreate, XML_ParserFree and XML_ParseBuffer. Native XML processing is demonstrably present; no claim that affected functions are unreachable across all callers.
+
+### Individual proposed residual risk dispositions
+
+Debian security tracker checked on 2026-12-02:
+
+- [CVE-2026-137992](https://security-tracker.debian.org/tracker/CVE-2026-137992), high, Expat: CPU exhaustion in attribute declaration processing; Trixie vulnerable, no fixed Debian version listed. Internal DTD processing confirmed in both images. Retain residual risk; trusted configuration and input boundaries reduce exposure, not a proof of non-applicability.
+- [CVE-2026-118370](https://security-tracker.debian.org/tracker/CVE-2026-118370), high, Expat: attribute-count integer overflow and potential out-of-bounds writes. Trixie vulnerable; fixed in unstable starting 2.10.0-1. Exceptional document size prerequisites and bounded inputs/resources reduce exposure but are not universal limits on every native parser. Retain residual risk.
+- [CVE-2026-117610](https://security-tracker.debian.org/tracker/CVE-2026-117610), high, Expat: external entity subparser handling can crash. Trixie vulnerable; fixed in unstable starting 2.10.0-1. Default Python parser has no external entity callback, but other parser configurations and callers are unverified. Retain residual risk.
+- [CVE-2026-116741](https://security-tracker.debian.org/tracker/CVE-2026-116741), high, Speex: out-of-bounds write involving non-owned bit buffers in speex_bits_read_whole_bytes. Trixie vulnerable; fixed in unstable starting 1.2.1-4. Default native decoder and upstream external decoder/encoder owned-buffer usage support reduced exposure in tested paths, not comprehensive non-applicability. Ogg is allowed by FramePilot and codec inspection after probing is not a pre-parser security barrier. Retain residual risk.
+
+Recommendation: bounded acceptance of these four explicitly enumerated unresolved high CVEs (eight image findings) only for the exact assessed candidates and existing trusted single-user Linux ARM64 local deployment. Maintainer approval pending. Preserve raw scanner results. No public hosting, untrusted media/XML/configuration, other architectures, distribution or release approval. Existing controls include loopback-only exposure, trusted operators and local files/models/configuration, non-root application containers, fixed media demuxers, file-only protocols, disabled MOV external references, per-request/artifact limits and subprocess deadlines. They reduce exposure or impact, not patch vulnerabilities. Do not import Debian testing/unstable packages or replace shared libraries ad hoc. Prefer reviewed supported stable security updates and repeat qualification after changes. Recheck upstream fixes, all advisory coverage (including additional Expat advisories), exact final images and applicability before release; new/unreviewed findings require their own disposition.
+
+Private evidence: tmp/security/fp053-trixie-2JSvI9NU/residual-cves-mB7CGC0y, including runtime-probe-corrected.sh, studio-runtime-corrected.txt, worker-runtime-corrected.txt, targeted-runtime.sh, studio-targeted.txt, worker-targeted.txt and deployment identity snapshots. Both targeted probes completed; production and candidate identities matched, production services healthy/running and repository clean. Host free space was 17 GiB after inventory; no cleanup or new image build performed. Slice 4b technical investigation complete for the four recorded findings; approval and final refreshed qualification remain open.
+
 ## Subsequent slices
 
 1. Reconcile package/version-specific findings with Debian security tracker, official image sources, upstream advisories and fix availability. Distinguish Debian backports, package presence, actual runtime reachability, and unknown applicability; do not infer non-exploitability solely from local binding or restricted media inputs.
