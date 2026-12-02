@@ -274,11 +274,15 @@ test("failed narration correction guidance survives reload without changing the 
   await expect(failure).toBeVisible();
   await expect(failure).toContainText(jobId);
   await expect(failure).toContainText("does not identify whether");
-  await failure.getByText("Diagnose the correction failure", { exact: true }).click();
+  await failure
+    .getByText("Diagnose the correction failure", { exact: true })
+    .click();
   await expect(failure).toContainText("Rejected narration.rewrite.attempt");
   await expect(failure).toContainText("MODEL_NOT_FOUND");
   await expect(failure).toContainText("edit narration manually");
-  await expect(panel.getByRole("button", { name: "Accept narration correction" })).toHaveCount(0);
+  await expect(
+    panel.getByRole("button", { name: "Accept narration correction" }),
+  ).toHaveCount(0);
   expect(api.revisionSnapshot(revisionId)).toEqual(before);
   await page.reload();
   await expect(failure).toBeVisible();
