@@ -171,6 +171,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: tests for native and container diagnostic semantics, bounded safe probes, documented host-side checks and real deployed regression; no unsupported claim of exact physical host capacity.
 - Started: 2026-12-02.
 - Slice 1: label native/container filesystem observations, distinguish unverified host capacity from measured low storage, and report process memory constraint/available memory separately from OS/VM memory. Preserve ten check IDs, HTTP status semantics and existing render admission gate; container storage warning intentionally makes otherwise healthy reports degraded. Node built-in memory APIs, no new privileged access or dependencies. Added focused diagnostics, API and browser tests and host guidance. Local formatting, tests, build and real deployed regression pending. Existing qualified images unchanged; new image identity requires FP-053 reassessment before deployment.
+- Slice 1 initial verification at 3e47322 on 2026-12-02: focused 24/24 and full 540/540 Vitest (56 files, 4.18 s), formatting and integrated lint passed. Typecheck and build blocked by TS2556 in the memory diagnostic test's union-tuple spread. Corrected test to destructure and pass explicit arguments; runtime behavior and assertions unchanged. Local formatting, repeated typecheck/build/tests and browser acceptance pending.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

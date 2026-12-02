@@ -180,7 +180,7 @@ describe("memory capacity diagnostics", () => {
   });
 
   it("rejects invalid and inconsistent memory observations without exposing raw values", () => {
-    for (const values of [
+    for (const [total, free, constraint, available] of [
       [0, 0, 0, 0],
       [gib, 2 * gib, 0, 0],
       [gib, 0, NaN, 0],
@@ -188,7 +188,13 @@ describe("memory capacity diagnostics", () => {
       [gib, 0, gib, 2 * gib],
       [gib, 0, -1, 0],
     ] as const) {
-      const check = memoryCapacityCheck("container", ...values);
+      const check = memoryCapacityCheck(
+        "container",
+        total,
+        free,
+        constraint,
+        available,
+      );
       expect(check.status).toBe("unavailable");
       expect(check.detail).not.toMatch(/NaN|Infinity/);
     }
