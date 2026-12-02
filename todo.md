@@ -91,11 +91,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 ### M5 — Quality, security and release readiness
 
-#### [ ] FP-054 — Clarify container storage and memory diagnostics
-- Depends on: FP-033.
-- Docker Desktop reported 10555.8 GiB filesystem free in deployed Studio while host observations during the same benchmark session were tens of GiB. VM/filesystem readings are not verified host capacity; label scope and limitations, prevent misleading ready/low-space claims, and provide actionable host disk guidance without exposing credentials or adding privileged host mounts.
-- Acceptance: tests for native and container diagnostic semantics, bounded safe probes, documented host-side checks and real deployed regression; no unsupported claim of exact physical host capacity.
-
 #### [ ] FP-055 — Public packaged-distribution compliance
 - Depends on: FP-034, FP-053.
 - Maintainer decision 2026-12-02: plan public packaged distribution (prebuilt installers and Docker images), not merely local user-built installation. Keep the application local-first, single-user; packaged distribution is not authorization for public hosted access or untrusted media.
@@ -170,7 +165,12 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-No tasks currently in progress.
+#### [ ] FP-054 — Clarify container storage and memory diagnostics
+- Depends on: FP-033.
+- Docker Desktop reported 10555.8 GiB filesystem free in deployed Studio while host observations during the same benchmark session were tens of GiB. VM/filesystem readings are not verified host capacity; label scope and limitations, prevent misleading ready/low-space claims, and provide actionable host disk guidance without exposing credentials or adding privileged host mounts.
+- Acceptance: tests for native and container diagnostic semantics, bounded safe probes, documented host-side checks and real deployed regression; no unsupported claim of exact physical host capacity.
+- Started: 2026-12-02.
+- Slice 1: label native/container filesystem observations, distinguish unverified host capacity from measured low storage, and report process memory constraint/available memory separately from OS/VM memory. Preserve ten check IDs, HTTP status semantics and existing render admission gate; container storage warning intentionally makes otherwise healthy reports degraded. Node built-in memory APIs, no new privileged access or dependencies. Added focused diagnostics, API and browser tests and host guidance. Local formatting, tests, build and real deployed regression pending. Existing qualified images unchanged; new image identity requires FP-053 reassessment before deployment.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

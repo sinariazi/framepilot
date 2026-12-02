@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process";
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, statfs } from "node:fs/promises";
 import { mediaReadiness } from "./media-readiness.ts";
 import { freemem, totalmem } from "node:os";
 import { join } from "node:path";
+import { availableMemory, constrainedMemory } from "node:process";
 import { promisify } from "node:util";
 import pg from "pg";
 import { ConfigError, loadRuntimeConfig } from "./config.ts";
@@ -13,18 +15,124 @@ const exec = promisify(execFile);
 const gib = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
 export const MIN_RENDER_FREE_BYTES = 1024 ** 3;
 
-export function storageCapacityCheck(freeBytes: number): HealthCheck {
-  if (!Number.isFinite(freeBytes) || freeBytes < 0)
+type ResourceScope = "native" | "container";
+
+export function resourceScope(
+  containerFlag = process.env.FRAMEPILOT_CONTAINER_STUDIO,
+  containerMarker = existsSync("/.dockerenv") || existsSync("/run/.containerenv"),
+): ResourceScope {
+  return containerFlag === "1" || containerMarker ? "container" : "native";
+}
+
+const HOST_STORAGE_GUIDANCE =
+  "Physical host capacity is not verified. On the host, run df -h . from the workspace and docker system df; check Docker Desktop disk image settings if applicable.";
+
+const validBytes = (bytes: number) =>
+  Number.isSafeInteger(bytes) && bytes >= 0;
+
+export function storageCapacityCheck(
+  freeBytes: number,
+  scope: ResourceScope = "native",
+): HealthCheck {
+  if (!validBytes(freeBytes))
     throw new Error("Invalid storage capacity.");
   const low = freeBytes < MIN_RENDER_FREE_BYTES;
+  const container = scope === "container";
+  const detail = `${gib(freeBytes)} GiB free reported by the ${container ? "container-visible" : "runtime-visible"} data filesystem; data directory is writable.`;
   return {
     id: "storage",
-    label: "Local storage",
-    status: low ? "warning" : "ok",
-    detail: low
-      ? `${gib(freeBytes)} GiB free; data directory is writable, but free space is below the 1 GiB render minimum.`
-      : `${gib(freeBytes)} GiB free; data directory is writable.`,
+    label: container ? "Container-visible storage" : "Data filesystem",
+    status: low || container ? "warning" : "ok",
+    detail: [
+      detail,
+      low ? "Reported free space is below the 1 GiB render minimum." : "",
+      container
+        ? HOST_STORAGE_GUIDANCE
+        : "This is a filesystem reading, not a guarantee of physical disk capacity or sufficient space for a render.",
+    ].filter(Boolean).join(" "),
   };
+}
+
+// A small advisory threshold, not a measured render-memory requirement.
+export const LOW_AVAILABLE_MEMORY_BYTES = 256 * 1024 ** 2;
+
+export function memoryCapacityCheck(
+  scope: ResourceScope,
+  totalBytes: number,
+  freeBytes: number,
+  constraintBytes: number,
+  availableBytes: number,
+): HealthCheck {
+  const container = scope === "container";
+  const label = container ? "Container process memory" : "Runtime memory";
+  const failure: HealthCheck = {
+    id: "memory",
+    label,
+    status: "unavailable",
+    detail: "Runtime memory measurements are unavailable. Check memory on the host.",
+  };
+  if (
+    !validBytes(totalBytes) ||
+    totalBytes === 0 ||
+    !validBytes(freeBytes) ||
+    freeBytes > totalBytes
+  )
+    return failure;
+
+  const osReading = `Runtime OS/VM reports ${gib(totalBytes)} GiB total and ${gib(freeBytes)} GiB free.`;
+  const guidance = container
+    ? "Not physical host memory or the Worker budget. Check host memory pressure and docker stats --no-stream."
+    : "Not a guarantee of available physical RAM or render capacity.";
+
+  if (!validBytes(constraintBytes) || !validBytes(availableBytes))
+    return { ...failure, detail: osReading + " Process memory measurements unavailable. " + guidance };
+
+  if (constraintBytes === 0 && container)
+    return {
+      id: "memory",
+      label,
+      status: "warning",
+      detail: osReading + " Process memory constraint is unknown or unlimited. " + guidance,
+    };
+
+  if (constraintBytes > 0 && availableBytes > constraintBytes)
+    return { ...failure, detail: osReading + " Process memory measurements are inconsistent. " + guidance };
+
+  const low = availableBytes < LOW_AVAILABLE_MEMORY_BYTES;
+  const processReading =
+    constraintBytes > 0
+      ? `Node reports a ${gib(constraintBytes)} GiB process memory constraint and ${gib(availableBytes)} GiB available to the process.`
+      : `Node reports ${gib(availableBytes)} GiB available to the process; no finite constraint reported.`;
+  return {
+    id: "memory",
+    label,
+    status: low ? "warning" : "ok",
+    detail: [
+      osReading,
+      processReading,
+      low ? "Reported process memory is below the 256 MiB advisory threshold." : "",
+      guidance,
+    ].filter(Boolean).join(" "),
+  };
+}
+
+function memory(scope: ResourceScope): HealthCheck {
+  try {
+    return memoryCapacityCheck(
+      scope,
+      totalmem(),
+      freemem(),
+      constrainedMemory(),
+      availableMemory(),
+    );
+  } catch {
+    return {
+      id: "memory",
+      label: scope === "container" ? "Container process memory" : "Runtime memory",
+      status: "unavailable",
+      detail: "Runtime memory measurements are unavailable. Check memory on the host.",
+    };
+  }
 }
 
 export async function safeCheck(
@@ -182,23 +290,24 @@ function mediaTool(
   );
 }
 
-async function storage(config: RuntimeConfig): Promise<HealthCheck> {
+async function storage(config: RuntimeConfig, scope: ResourceScope): Promise<HealthCheck> {
   try {
     await mkdir(config.dataDir, { recursive: true, mode: 0o700 });
     const scratch = await mkdtemp(join(config.dataDir, ".health-"));
     try {
       const stats = await statfs(config.dataDir);
-      return storageCapacityCheck(stats.bavail * stats.bsize);
+      return storageCapacityCheck(stats.bavail * stats.bsize, scope);
     } finally {
       await rm(scratch, { recursive: true, force: true });
     }
   } catch {
     return {
       id: "storage",
-      label: "Local storage",
+      label: scope === "container" ? "Container-visible storage" : "Data filesystem",
       status: "unavailable",
       detail:
-        "The configured data directory is not writable or storage cannot be inspected.",
+        "The configured data directory is not writable or storage cannot be inspected." +
+        (scope === "container" ? " " + HOST_STORAGE_GUIDANCE : ""),
     };
   }
 }
@@ -225,6 +334,7 @@ export async function getDiagnostics(): Promise<HealthReport> {
       ],
     };
   }
+  const scope = resourceScope();
   const [db, ai, ffmpeg, ffprobe, disk, media] = await Promise.all([
     database(config),
     ollama(config),
@@ -240,7 +350,7 @@ export async function getDiagnostics(): Promise<HealthReport> {
       config.ffprobePath,
       config.diagnosticTimeoutMs,
     ),
-    storage(config),
+    storage(config, scope),
     mediaReadiness(),
   ]);
   const checks: HealthCheck[] = [
@@ -256,12 +366,7 @@ export async function getDiagnostics(): Promise<HealthReport> {
     ffprobe,
     disk,
     ...media,
-    {
-      id: "memory",
-      label: "System memory",
-      status: "ok",
-      detail: `${gib(totalmem())} GiB total; ${gib(freemem())} GiB currently reported free by the OS.`,
-    },
+    memory(scope),
   ];
   return {
     checkedAt,

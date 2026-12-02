@@ -17,9 +17,11 @@ export default function DiagnosticsPage() {
       <div className="notice">
         <strong>Readiness scope</strong>
         <p className="muted">
-          These checks do not verify a running workflow worker, Kokoro or
-          Whisper model files, or a successful render. A ready status is not a
-          guarantee that every production stage will succeed.
+          These checks inspect media prerequisites but do not test synthesis,
+          alignment, a running worker or a successful render. Container
+          filesystem capacity and process memory are not verified physical host
+          resources. Check available host storage and memory before long renders
+          or image builds.
         </p>
       </div>
     </>

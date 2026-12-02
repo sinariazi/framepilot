@@ -107,3 +107,19 @@ The ordinary Compose build commands above remain available for development/fresh
 ### Verified FP-053 local deployment — 2026-12-02
 
 Studio and Worker now use the qualified attested Trixie indexes 9148e4d0e75d and ad97645360c8 respectively; original PostgreSQL index ce8115080264, container and persistent volume unchanged. No new build/pull or migration. Fresh private database/media backup and isolated database restoration verified before cutover. Both Bookworm rollback tags retained. Studio health 10/10 and Worker readiness passed, runtime configuration and local-origin guards verified, historical MP4/SRT/VTT readback and range handling passed. Five-table database and 807 regular media fingerprints matched at all migration checkpoints. Full digests, scope, limitations and private evidence paths in [FP-053 verification](dependency-security.md). For routine startup of these exact local images use `docker compose --profile app --profile worker up -d --no-build --pull never --wait` only after verifying image aliases and existing database identity; for the qualified app-only replacement use the narrower procedure above. Do not rebuild or change image aliases without renewed qualification. FP-053 closed within bounded trusted-local scope, FP-054/FP-055/FP-035 pending.
+
+## FP-054 — Resource diagnostic scope (implementation pending verification)
+
+The data filesystem reading comes from statfs on the configured writable data directory. In Docker Desktop this can report VM, shared-filesystem or virtual capacity rather than actual physical host free space. In recognized container execution (existing Compose flag or common container marker), the storage check is always a warning: the host is not independently measured, even when the reported filesystem has ample space. A value below the existing 1 GiB worker minimum also produces a distinct low-space message; the worker's render gate is unchanged. Native execution labels its reading runtime-visible, not guaranteed physical capacity. Container detection is best effort outside the supported Compose configuration.
+
+Memory diagnostics report OS/VM total/free separately from Node process.constrainedMemory() and process.availableMemory() readings. A finite process constraint is not the Worker budget or host RAM; zero constraint means unknown or unlimited. Available memory is a process-visible estimate, not current cgroup usage or measured render headroom. Unknown container constraint, invalid/inconsistent observations and less than 256 MiB process-visible available memory are surfaced; the latter is an advisory threshold, not a render admission requirement. No privileged mounts, Docker socket, shell probes, extra dependency or host agent. The API retains HTTP 200 for degraded reports (including expected container host-resource warning) and 503 for invalid configuration/diagnostic failure; Compose's HTTP healthcheck still tests responsiveness, not proof of capacity. Do not equate degraded solely from an unverified host with an unavailable application.
+
+Check resources from the physical host, not docker exec:
+
+```bash
+df -h .
+docker system df
+docker stats --no-stream
+```
+
+On macOS also inspect Activity Monitor memory pressure, swap via `sysctl vm.swapusage`, and Docker Desktop Settings > Resources (VM memory, disk usage limit and disk image location). Check the filesystem containing the Docker disk image as well as the actual data/backup filesystem, especially when they are on different drives. Use the OS-appropriate disk and memory tools on other hosts. These are operator checks, not values reported through the health API. Avoid broad pruning, volume removal or deleting backups/media to recover space. Existing approved images remain deployed until a new image has been qualified; fresh build identities require reassessment under FP-053.

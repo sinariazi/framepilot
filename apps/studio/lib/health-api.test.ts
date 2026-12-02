@@ -104,6 +104,20 @@ describe("local health endpoint", () => {
         .mockResolvedValueOnce({ ...report, status: "degraded" }),
     );
     expect((await handle(request())).status).toBe(503);
-    expect((await handle(request())).status).toBe(200);
+    const degraded = await handle(request());
+    expect(degraded.status).toBe(200);
+    expect(await degraded.json()).toMatchObject({ status: "degraded" });
+  });
+
+  it("preserves resource-scope warnings without treating the endpoint as unavailable", async () => {
+    const scoped: HealthReport = {
+      ...report,
+      status: "degraded",
+      checks: [{ id: "storage", label: "Container-visible storage", status: "warning", detail: "Physical host capacity is not verified." }],
+    };
+    const response = await createHealthHandler(async () => scoped)(request());
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual(scoped);
   });
 });

@@ -62,7 +62,7 @@ export function HealthPanel() {
         <>
           <p className={`health-summary ${report.status}`} role="status">
             {report.status === "ready"
-              ? "All available runtime checks passed"
+              ? "Measured runtime checks passed"
               : report.status === "invalid"
                 ? "Configuration requires attention"
                 : "Some local checks require attention"}
@@ -93,8 +93,11 @@ export function HealthPanel() {
             </p>
           )}
           <p className="health-footnote">
-            Speech and caption checks inspect prerequisites only; worker status
-            and actual synthesis are not tested by this report.
+            Resource readings apply to the reporting runtime, not necessarily the
+            physical host or Worker. Container storage warnings require a
+            separate host capacity check, even when the reported filesystem has
+            ample space. Speech and caption checks inspect prerequisites only;
+            worker status and actual synthesis are not tested by this report.
           </p>
           <p className="health-footnote">
             Last checked: {new Date(report.checkedAt).toLocaleString()}
