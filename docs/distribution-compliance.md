@@ -6,12 +6,12 @@ Status: deferred by maintainer, 2026-12-02; public packaged distribution not cle
 
 The maintainer explicitly confirmed on 2026-12-02: platforms recommended (macOS Apple Silicon installer and Linux ARM64 Studio/Worker OCI images), commercial model free (free application with optional donations), rendering strategy conditional (retain Remotion only if redistribution terms are acceptable). Local-first, single-user scope retained. This is approval of the release strategy, not permission to distribute or a commitment to buy a license.
 
-| Artifact | Approved target scope | Status |
-| --- | --- | --- |
-| Source checkout | Existing original MIT code, operator obtains dependencies independently | Existing scoped workflow, not blanket clearance |
-| Prebuilt OCI images | Studio and Worker, Linux ARM64 first; official PostgreSQL obtained separately by operator | Pending distribution clearance and canonical release build |
-| Desktop installer | macOS Apple Silicon first, installer architecture undecided | Pending clearance, installer design and native regression |
-| Linux AMD64, Windows, Intel Mac and other native installers | Later, only after platform-specific qualification | Deferred beyond first release |
+| Artifact                                                    | Approved target scope                                                                     | Status                                                     |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Source checkout                                             | Existing original MIT code, operator obtains dependencies independently                   | Existing scoped workflow, not blanket clearance            |
+| Prebuilt OCI images                                         | Studio and Worker, Linux ARM64 first; official PostgreSQL obtained separately by operator | Pending distribution clearance and canonical release build |
+| Desktop installer                                           | macOS Apple Silicon first, installer architecture undecided                               | Pending clearance, installer design and native regression  |
+| Linux AMD64, Windows, Intel Mac and other native installers | Later, only after platform-specific qualification                                         | Deferred beyond first release                              |
 
 Do not bundle Ollama runtime, LLM weights, Kokoro/voice or Whisper model files in the first proposed artifacts; use explicit independently obtained downloads with verified versions/hashes, notices and acquisition terms. No automatic implication that downloads are permitted. Do not redistribute Docker Desktop or a mirrored PostgreSQL image in this proposal. Current Dockerfile is a development/local deployment build, not a minimized distributable inventory.
 
@@ -42,15 +42,15 @@ No vendor contact, purchase or written permission has yet been obtained. If perm
 
 ## Remaining release gates
 
-| Area | Required evidence |
-| --- | --- |
-| Actual artifact inventory | Canonical exact platform builds, filesystem manifest, package inventory and artifact-specific SBOM including all bundled native binaries and notices |
-| FFmpeg/codecs | Exact build flags/license and separate compositor inventory; corresponding-source delivery and patent analysis by jurisdiction and distribution model |
-| Speech runtime | Kokoro wrapper and phonemizer integration review, eSpeak loader 0.2.4 wheel provenance, embedded libraries/data and corresponding source/notices |
-| Models and voices | Exact acquisition and redistribution conditions, converted assets, attribution, checksums and user-facing instructions |
-| Fonts and visuals | Actual shipped font packages and exceptions; existing maintainer-confirmed original icon/fixture rights evidence |
-| Other dependencies | Debian, Node, Chromium, Python, JS, native libraries and copyleft/notice obligations; no reliance solely on scanner metadata |
-| Release integrity | Canonical build, artifact verification/signing, renewed security review and FP-035 release acceptance |
+| Area                      | Required evidence                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Actual artifact inventory | Canonical exact platform builds, filesystem manifest, package inventory and artifact-specific SBOM including all bundled native binaries and notices  |
+| FFmpeg/codecs             | Exact build flags/license and separate compositor inventory; corresponding-source delivery and patent analysis by jurisdiction and distribution model |
+| Speech runtime            | Kokoro wrapper and phonemizer integration review, eSpeak loader 0.2.4 wheel provenance, embedded libraries/data and corresponding source/notices      |
+| Models and voices         | Exact acquisition and redistribution conditions, converted assets, attribution, checksums and user-facing instructions                                |
+| Fonts and visuals         | Actual shipped font packages and exceptions; existing maintainer-confirmed original icon/fixture rights evidence                                      |
+| Other dependencies        | Debian, Node, Chromium, Python, JS, native libraries and copyleft/notice obligations; no reliance solely on scanner metadata                          |
+| Release integrity         | Canonical build, artifact verification/signing, renewed security review and FP-035 release acceptance                                                 |
 
 Current Scout SBOMs and installed native inventories are reference evidence, not final release artifact inventories. No new builds required for this initial documentation slice. No release authorization until blocking issues are resolved or affected artifacts excluded, and maintainer review with qualified advice where needed is complete.
 
