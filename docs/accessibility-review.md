@@ -135,19 +135,19 @@ CHECKSUMS
 
 Use PASS, FAIL, or NOT RUN per item and a short observation for failures and untested paths. Record browser/OS, zoom, tested project/export IDs and screen-reader status. Do not infer accessibility from the earlier technical decode or automated tests.
 
-| ID  | Manual check |
-| --- | --- |
-| A1 | Tab/Shift+Tab/Enter/Space: bypass navigation, visible focus, meaningful labels, no trap, logical new-project form order without submission. |
-| A2 | At 200% browser zoom and narrow viewport: essential labels and controls remain reachable; focused controls are not obscured by sticky stages or clipped scroll regions. Distinguish intentional timeline scrolling from page overflow. |
-| A3 | VoiceOver: headings, landmarks, labels, selected/current states and preview slider time/frame/scene announced meaningfully. Check live status/error announcements where safely observable; mark unavailable mutation-only paths NOT RUN. |
-| A4 | Real prepared test project: keyboard select scene, inspect narration and subtitle table, operate native audio controls, move between Media and Preview without unintended audio overlap. |
-| A5 | Preview: keyboard play/pause, seek, scene/timeline navigation and close/reopen; focus visible, position restored and no autoplay. |
-| A6 | macOS Reduce Motion enabled: check UI transitions, no unexpected autoplay; deliberate video animations still follow the approved composition. Restore the original OS preference afterward. |
-| A7 | Export: native video controls, labelled MP4/SRT/VTT links and historical export navigation; keyboard access, no unintended render submission. |
-| C1 | Landscape: complete playback, readable high-contrast subtitles at normal and smaller viewing size, no clipping or covering essential visuals. |
-| C2 | Portrait: same checks, including safe margins at phone-sized viewing. |
-| C3 | Both: subtitle wording matches narration, sufficient reading time, natural cue changes and no misleading omissions or synchronization problems. |
-| C4 | Both: sidecars match the rendered subtitle content/timing and cue ordering; identify missing non-speech cues or visual-only information that needs description if present. |
+| ID  | Manual check                                                                                                                                                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | Tab/Shift+Tab/Enter/Space: bypass navigation, visible focus, meaningful labels, no trap, logical new-project form order without submission.                                                                                              |
+| A2  | At 200% browser zoom and narrow viewport: essential labels and controls remain reachable; focused controls are not obscured by sticky stages or clipped scroll regions. Distinguish intentional timeline scrolling from page overflow.   |
+| A3  | VoiceOver: headings, landmarks, labels, selected/current states and preview slider time/frame/scene announced meaningfully. Check live status/error announcements where safely observable; mark unavailable mutation-only paths NOT RUN. |
+| A4  | Real prepared test project: keyboard select scene, inspect narration and subtitle table, operate native audio controls, move between Media and Preview without unintended audio overlap.                                                 |
+| A5  | Preview: keyboard play/pause, seek, scene/timeline navigation and close/reopen; focus visible, position restored and no autoplay.                                                                                                        |
+| A6  | macOS Reduce Motion enabled: check UI transitions, no unexpected autoplay; deliberate video animations still follow the approved composition. Restore the original OS preference afterward.                                              |
+| A7  | Export: native video controls, labelled MP4/SRT/VTT links and historical export navigation; keyboard access, no unintended render submission.                                                                                            |
+| C1  | Landscape: complete playback, readable high-contrast subtitles at normal and smaller viewing size, no clipping or covering essential visuals.                                                                                            |
+| C2  | Portrait: same checks, including safe margins at phone-sized viewing.                                                                                                                                                                    |
+| C3  | Both: subtitle wording matches narration, sufficient reading time, natural cue changes and no misleading omissions or synchronization problems.                                                                                          |
+| C4  | Both: sidecars match the rendered subtitle content/timing and cue ordering; identify missing non-speech cues or visual-only information that needs description if present.                                                               |
 
 Prior automatic caption alignment remains approximate. These representative samples do not certify every video, arbitrary custom themes, caption reading speeds, flashing content, audio description, or full WCAG 2.2 conformance. Manual proposal acceptance/rejection, async conflicts, voice sample generation and any not safely exercisable controls remain documented limitations unless independently checked. Retain all private copies under ignored tmp/; no raw output or personal data in Git.
 
