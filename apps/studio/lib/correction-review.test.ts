@@ -154,16 +154,21 @@ describe("correction failure guidance", () => {
   it("does not claim a provider or word-bound cause from a generic failure", () => {
     expect(correctionFailureGuidance(failed("HANDLER_FAILED"))).toMatchObject({
       jobId: "failed-job",
-      nextStep: "The saved failure code does not identify whether the model response, provider or workflow failed.",
+      nextStep:
+        "The saved failure code does not identify whether the model response, provider or workflow failed.",
     });
   });
   it("guides interrupted and expired jobs toward readiness and lease checks", () => {
     for (const code of ["INTERRUPTED", "LEASE_EXPIRED"] as const) {
-      expect(correctionFailureGuidance(failed(code))?.nextStep).toContain("lease recovery");
+      expect(correctionFailureGuidance(failed(code))?.nextStep).toContain(
+        "lease recovery",
+      );
     }
   });
   it("guides permanent failures toward source and saved draft checks", () => {
-    expect(correctionFailureGuidance(failed("PERMANENT_FAILURE"))?.nextStep).toContain("measured parent");
+    expect(
+      correctionFailureGuidance(failed("PERMANENT_FAILURE"))?.nextStep,
+    ).toContain("measured parent");
   });
   it("does not invent a cause for legacy or unknown failures", () => {
     expect(correctionFailureGuidance(failed())?.summary).toContain("(unknown)");
@@ -173,6 +178,11 @@ describe("correction failure guidance", () => {
       expect(correctionFailureGuidance(job(status))).toBeNull();
     }
     const item = failed("HANDLER_FAILED");
-    expect(correctionFailureGuidance({ ...item, request: { ...item.request, correction: undefined } })).toBeNull();
+    expect(
+      correctionFailureGuidance({
+        ...item,
+        request: { ...item.request, correction: undefined },
+      }),
+    ).toBeNull();
   });
 });

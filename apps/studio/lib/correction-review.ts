@@ -107,7 +107,10 @@ export function correctionFailureGuidance(item: SceneProposalJob) {
   const code = item.job.errorCode ?? "unknown";
   const interrupted = code === "INTERRUPTED" || code === "LEASE_EXPIRED";
   return {
-    summary: "Narration correction failed (" + code + "). No replacement was published by this failed request.",
+    summary:
+      "Narration correction failed (" +
+      code +
+      "). No replacement was published by this failed request.",
     nextStep: interrupted
       ? "Check worker readiness, lease recovery and host resource pressure before submitting another request."
       : code === "PERMANENT_FAILURE"

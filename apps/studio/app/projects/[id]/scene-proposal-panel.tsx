@@ -597,9 +597,9 @@ export function SceneProposalPanel({
                     candidate missed the word bounds. Do not relax the bounds.
                   </li>
                   <li>
-                    INVALID_JSON or SCHEMA_INVALID without a rejected word
-                    count may indicate an invalid structured response. Check
-                    the matching events before diagnosing.
+                    INVALID_JSON or SCHEMA_INVALID without a rejected word count
+                    may indicate an invalid structured response. Check the
+                    matching events before diagnosing.
                   </li>
                   <li>
                     UNAVAILABLE, MODEL_NOT_FOUND, HTTP_ERROR or TIMEOUT indicate
