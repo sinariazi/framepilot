@@ -2,20 +2,20 @@
 
 Status: in progress, 2026-12-02. Source baseline 6d768ed. Technical compliance planning, not legal certification or a license grant. Public packaging remains blocked pending artifact-specific permission and fulfillment of applicable obligations. Existing exact approved trusted-local deployment remains unchanged.
 
-## Distribution scope and proposed first release
+## Distribution scope and approved first release
 
-The maintainer selected prebuilt installers and Docker images on 2026-12-02, with local-first single-user operation. The following narrower release sequence is a proposal, not yet a maintainer decision:
+The maintainer explicitly confirmed on 2026-12-02: platforms recommended (macOS Apple Silicon installer and Linux ARM64 Studio/Worker OCI images), commercial model free (free application with optional donations), rendering strategy conditional (retain Remotion only if redistribution terms are acceptable). Local-first, single-user scope retained. This is approval of the release strategy, not permission to distribute or a commitment to buy a license.
 
-| Artifact | Proposed scope | Status |
+| Artifact | Approved target scope | Status |
 | --- | --- | --- |
 | Source checkout | Existing original MIT code, operator obtains dependencies independently | Existing scoped workflow, not blanket clearance |
 | Prebuilt OCI images | Studio and Worker, Linux ARM64 first; official PostgreSQL obtained separately by operator | Pending distribution clearance and canonical release build |
 | Desktop installer | macOS Apple Silicon first, installer architecture undecided | Pending clearance, installer design and native regression |
-| Linux AMD64, Windows, Intel Mac and other native installers | Later, only after platform-specific qualification | Not in proposed first release |
+| Linux AMD64, Windows, Intel Mac and other native installers | Later, only after platform-specific qualification | Deferred beyond first release |
 
 Do not bundle Ollama runtime, LLM weights, Kokoro/voice or Whisper model files in the first proposed artifacts; use explicit independently obtained downloads with verified versions/hashes, notices and acquisition terms. No automatic implication that downloads are permitted. Do not redistribute Docker Desktop or a mirrored PostgreSQL image in this proposal. Current Dockerfile is a development/local deployment build, not a minimized distributable inventory.
 
-Commercial model remains undecided. Recommend free downloadable application initially (optional donations considered separately), with commercial creator output subject to applicable terms; no paid installer, subscription, embedded license key or vendor fee commitment until maintainer decision and written rights clarification. Paid distribution, optional donations, operator licensing obligations and future monetization must be addressed explicitly rather than assumed. Existing MIT rights in original code remain unchanged.
+The approved commercial model is free download with optional donations, with creator output subject to applicable rights. No paid installer, subscription, embedded license key or vendor fee commitment. Confirm that the proposed donation mechanism and operator eligibility are compatible with all relevant licenses; free distribution is not an exemption from copyright, patent or license obligations. Existing MIT rights in original code remain unchanged. The separate-download boundary above remains a technical recommendation, not an independently approved final package manifest.
 
 ## Remotion version-specific review
 
@@ -28,7 +28,7 @@ Inspected 2026-12-02:
 
 Repository manifests use remotion, @remotion/player and @remotion/cli 4.0.547; CLI operationally required for rendering, despite devDependency declaration. Studio and Worker images contain workspace dependencies; actual shipped inventory must include the installed Remotion packages, compositor/native encoder and bundled browser dependencies. FramePilot exposes typed storyboard data and trusted React/SVG components, not arbitrary Remotion code upload; publicly available original source and container filesystem accessibility are distinct from an editor abstraction layer.
 
-## Vendor questions — not yet sent
+## Vendor questions — prepared, not yet sent
 
 Request a written response covering v4.0.547 and any recommended future license separately:
 
@@ -53,3 +53,23 @@ No vendor contact, purchase or written permission has yet been obtained. If perm
 | Release integrity | Canonical build, artifact verification/signing, renewed security review and FP-035 release acceptance |
 
 Current Scout SBOMs and installed native inventories are reference evidence, not final release artifact inventories. No new builds required for this initial documentation slice. No release authorization until blocking issues are resolved or affected artifacts excluded, and maintainer review with qualified advice where needed is complete.
+
+## Slice 2 — Evidence and decision workstream (2026-12-02)
+
+### Remotion vendor clarification
+
+Official [contact page](https://www.remotion.dev/contact) invites licensing-specific questions by email; the [license FAQ](https://www.remotion.dev/docs/license/faq) publishes hi@remotion.dev for license enquiries involving custom arrangements. The FAQ dated 2026-12-01 permits eligible free-license operators to automate rendering and identifies prompt-to-video applications as Automators where paid licensing is required. It distinguishes v4 server-side telemetry from planned v5 accountability requirements. The [v4 terms](https://www.remotion.dev/docs/terms-4-0) explicitly identify the v5 launch as a future replacement of those terms. The [upcoming v5 terms](https://www.remotion.dev/docs/terms) address desktop abstraction, end-user code access and continuing licensing requirements. Neither the free-license FAQ nor the later desktop clause settles the approved public OCI-image scope on its own. Obtain a written answer to the questions above for the approved free/donation model and both artifact types. No email sent, purchase authorized or permission received. Continue the independent component inventory while the vendor decision is pending; if terms are unsuitable, present a compliant alternative and cost/quality trade-offs before changing renderer.
+
+### FFmpeg and compositor evidence
+
+The [FFmpeg legal guidance](https://ffmpeg.org/legal.html) distinguishes LGPL builds from GPL-enabled builds and emphasizes exact corresponding source. Its LGPL checklist is not sufficient by itself for the observed GPL-enabled runtime. Remotion's [acknowledgements](https://www.remotion.dev/docs/acknowledgements) also identify its bundled FFmpeg as GPLv2+ and link source/build information; [binary-directory documentation](https://www.remotion.dev/docs/options/binaries-directory) describes platform compositor packages. Collect actual installed system FFmpeg/ffprobe versions, build configuration, license output and file fingerprints separately from the compositor's package version, file inventory and any bundled FFmpeg/native library evidence. The current published acknowledgements do not establish which exact source revision built the installed 4.0.547 binaries. Record exact Debian binary/source versions and copyright notices; map corresponding source including packaging patches/build inputs to each distributed binary. For final release, provide a compliant source delivery mechanism and accessible license/attribution notices beside downloadable binaries; review obligations of GPL/LGPL/MPL components and any combined works with qualified advice. Do not rely solely on upstream links or the Dockerfile. H.264/AAC patent permissions are separate from software licensing, including for no-charge distribution; territory and use-case assessment remains unresolved. No codec change or legal clearance claimed.
+
+### Speech and model evidence
+
+The [exact eSpeak loader 0.2.4 PyPI release](https://pypi.org/project/espeakng-loader/0.2.4/) describes native platform wheels and provides file hashes without published provenance attestations. GitHub matching tag refs inspected on 2026-12-02 returned v0.1.0, v1.51 and v1.52, but no v0.2.4 tag; this is a provenance gap, not proof the corresponding source is unavailable. The loader's repository-level MIT notice does not by itself cover the embedded eSpeak NG library or voice data; [eSpeak NG upstream](https://github.com/espeak-ng/espeak-ng#license-information) declares GPL-3.0-or-later with additional notices. Collect actual Python dist-info files, wheel inventory, loader-selected library/data paths, native binary hashes and installed notices in both qualified Linux ARM64 images and the native environment. Determine exact upstream source revision, modifications, data licenses and source availability. Compare against exact platform wheel hashes from PyPI, without installing or upgrading. If correspondence remains unestablished, obtain upstream clarification or assess a verifiable source-built/system speech dependency and requalify audio, captions and both target platforms. A separate process boundary alone does not resolve every copyleft question.
+
+Keep the three media model files as explicit upstream downloads for this proposed package design. Existing checksums in model-checksums.sha256 and acquisition instructions in local-speech.md/caption-alignment.md are the starting point; verify exact converted model and voice release terms, upstream attributions and acquisition rights before shipping instructions as part of a release. Ollama and its models remain independent installations; no automatic download, mirror or model bytes added to the package in this slice.
+
+### Evidence collection boundary
+
+Use read-only, network-disabled disposable containers of the exact approved Studio and Worker indexes from FP-054/FP-053, and native read-only package inspection. No production mounts, credentials, private media or model/font file bytes copied or published. Compare actual installed Remotion notices against the exact upstream tagged license bytes (retain hashes), inspect system and compositor FFmpeg, Debian source-package/version identifiers and copyright notices, Python metadata and loader-selected native library/data, and fonts. Private evidence belongs under ignored tmp/licensing. Record failures or unavailable fields instead of treating metadata gaps as permission. This is reference evidence only; final release artifacts still need their own complete inventories, notices and corresponding source, security reassessment and qualified review.
