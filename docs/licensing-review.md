@@ -88,3 +88,7 @@ Source and installed evidence collection is complete for the scoped initial lice
 ## FP-055 follow-up — 2026-12-02
 
 See [distribution compliance](distribution-compliance.md) for the next gate, version-specific Remotion review, provisional artifact scope and vendor questions. This does not expand the previously verified scope or clear any distributable. Retain the original MIT notice and distinguish third-party license terms.
+
+## Personal local scope update — 2026-12-02
+
+Maintainer has deferred sharing/distribution and accepted continued personal local use of the installed Remotion 4.0.547 under applicable eligible-individual terms. Eleven installed notices matched the tagged license SHA-256; thirteen other inspected package records require future review for distribution. See [distribution compliance](distribution-compliance.md). FP-055 deferred, not passed; FP-035 private local qualification may proceed, but public packaged-distribution qualification and publication remain blocked. No third-party redistribution, unrestricted commercial output assurance or legal certification.

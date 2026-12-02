@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M5 — Quality, security and release readiness (M4 gate passed)
-- **Next task:** FP-055 — Public packaged-distribution compliance. FP-031 through FP-034, FP-053 and FP-054 accepted within tested scope; 540/540 Vitest, 34/34 Playwright and eleven maintainer-reported manual accessibility checks. Exact approved incremental Studio deployed, Worker/PostgreSQL and production data preserved. FP-055 and FP-035 remain mandatory; reassess security before release. FP-049 remains best-effort measured correction.
+- **Next task:** FP-035 — Setup, CI and private local qualification. FP-031 through FP-034, FP-053 and FP-054 accepted within tested scope; 540/540 Vitest, 34/34 Playwright and eleven maintainer-reported manual accessibility checks. Exact approved incremental Studio deployed, Worker/PostgreSQL and production data preserved. FP-055 deferred by maintainer, still mandatory before public packaged distribution; no public release authorized. Reassess security before release. FP-049 remains best-effort measured correction.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied. FP-026 through FP-029 and FP-046 through FP-050 verified; FP-030 formal M4 acceptance passed, including fresh real production in both orientations, manual edits and AI scene proposals, unrelated asset reuse across revisions, historical recovery, native playback and independent HTTP artifact verification.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -90,13 +90,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 
 ### M5 — Quality, security and release readiness
-
-#### [ ] FP-035 — Setup, CI and release documentation
-- Depends on: FP-031, FP-032, FP-033, FP-034, FP-053, FP-054, FP-055.
-- Add reproducible installation instructions, model setup, diagnostics, example project, troubleshooting, architecture updates and CI for lint/typecheck/tests/build.
-- Document backup/restore of database and media volumes, Compose startup/shutdown, upgrade/migration behavior and supported environments based on actual tests.
-- Acceptance: fresh-clone setup succeeds on a documented environment; CI is green; release notes reflect actual implemented capabilities.
-- **M5 gate:** Verified, documented MVP release candidate. Tag/release only after actual verification and maintainer approval.
 
 #### [ ] FP-051 — Benchmark narration correction models and improve failure guidance
 - Depends on: FP-030, FP-049.
@@ -157,6 +150,24 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
+#### [ ] FP-035 — Setup, CI and release documentation
+- Depends on: FP-031, FP-032, FP-033, FP-034, FP-053, FP-054. FP-055 additionally mandatory before any public packaged-distribution qualification or release.
+- Add reproducible installation instructions, model setup, diagnostics, example project, troubleshooting, architecture updates and CI for lint/typecheck/tests/build.
+- Document backup/restore of database and media volumes, Compose startup/shutdown, upgrade/migration behavior and supported environments based on actual tests.
+- Acceptance: fresh-clone setup succeeds on a documented environment; CI is green; release notes reflect actual implemented capabilities.
+- **M5 gate:** Verified, documented MVP candidate for the maintainer's private local use. Public release qualification remains blocked by FP-055. Tag/release only after actual verification and separate maintainer approval; do not publish installers/images or imply public clearance.
+- Started: 2026-12-02.
+- Scope: maintainer has deferred public packaged distribution and accepted continued eligible personal local Remotion use. Preserve existing exact approved deployment, no paid license or runtime replacement. Complete local reproducible setup, CI for source checks, recovery documentation and private acceptance; no publication, hosted operation or public release clearance. Reassess security for new identities/relevant changes and before release. Do not treat FP-055 as implemented.
+- Slice 1 repository audit at 884c674: README contains workspace/database/model links and isolated DB dump procedure, but no tracked GitHub Actions workflow was found. FP-031 clean-checkout acceptance used the same host and existing test DB, not fresh-machine/fresh-DB qualification. FP-053 verified isolated database restoration and media archive fingerprints, not full media extraction/recovery. Inspect setup/migrations, test harness and workflow requirements; add reproducible clean setup and CI without production data/secrets, then verify actual outcomes.
+
+When starting a task, move its full entry here and add:
+- Started: YYYY-MM-DD
+- Branch / PR (if applicable):
+- Current progress:
+- Remaining verification:
+
+## Blocked
+
 #### [ ] FP-055 — Public packaged-distribution compliance
 - Depends on: FP-034, FP-053.
 - Maintainer decision 2026-12-02: plan public packaged distribution (prebuilt installers and Docker images), not merely local user-built installation. Keep the application local-first, single-user; packaged distribution is not authorization for public hosted access or untrusted media.
@@ -167,16 +178,12 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Started: 2026-12-02.
 - Slice 1: reviewed README, tracker, FP-034 installed evidence, package manifests, Remotion v4.0.547 tagged LICENSE.md, published v4 terms, current FAQ/pricing and explicitly upcoming v5 terms. Recorded provisional release artifact scope, distribution decision matrix and written vendor questions in docs/distribution-compliance.md. Actual maintainer platform/commercial-model selection, artifact-specific clearance, vendor answer and remaining component review pending. No installer/image publication, license purchase, vendor contact or dependency/runtime change authorized or performed.
 - Slice 2 maintainer decisions (2026-12-02): macOS Apple Silicon installer and Linux ARM64 Studio/Worker OCI images first; free application with optional donations; retain Remotion conditionally on acceptable redistribution terms. Other platforms and hosted operation deferred. No paid-license commitment. Record exact scope in docs/distribution-compliance.md. Vendor clarification prepared but unsent; current upstream v4/v5 terms, FAQ, FFmpeg legal/Remotion acknowledgements and eSpeak loader 0.2.4 PyPI release/tag evidence reviewed. Collect exact installed Remotion notice hashes, compositor/FFmpeg build and source evidence, speech wheel native-library/data provenance and actual font package notices from qualified images and native runtime. Final packaging boundary, source delivery, patent assessment and artifact-specific compliance remain pending.
-
-When starting a task, move its full entry here and add:
-- Started: YYYY-MM-DD
-- Branch / PR (if applicable):
-- Current progress:
-- Remaining verification:
-
-## Blocked
-
-No blocked tasks currently recorded.
+- Scope decision (2026-12-02): maintainer will use FramePilot personally and will not share the application for now; accepts continued local use of installed Remotion 4.0.547. Public installers/images and donation-enabled distribution deferred, not cleared or abandoned permanently. No vendor email or license purchase required for the currently scoped eligible individual use; preserve vendor questions for any future distribution. No public release, third-party access or bundled distribution approved. Existing original source repository is not changed in visibility or license.
+- Native notice comparison reported by maintainer: upstream v4.0.547 SHA-256 53e92b6560f26f9d913a8ac97e4861e013c99ee9164fa0b11c25d8a02672fc09; 24 installed package records, 11 LICENSE.md exact matches, 13 REVIEW (not resolved by this check). Private evidence tmp/licensing/fp055-remotion-o488vdlk. Container license runner did not report completion; no successful container inventory claimed. Local Prettier change prevented pull; formatting passed on earlier checkout but synchronization pending.
+- Blocker: public distribution intentionally deferred by maintainer; unresolved artifact-specific permissions and obligations remain.
+- Required action / dependency: resume vendor, speech/model, codec, source-delivery, actual shipped-file, notices and security qualification before any public packaged distribution.
+- Last checked: 2026-12-02.
+- Resume condition: explicit decision to distribute/share installers or images or materially expand use; reassess applicable license eligibility upon relevant changes.
 
 For blocked tasks, move the full entry here and add:
 - Blocker:
