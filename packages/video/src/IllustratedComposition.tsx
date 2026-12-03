@@ -38,7 +38,9 @@ function IllustratedScene({
     throw new Error("Invalid frozen illustration.");
   return (
     <AbsoluteFill style={{ backgroundColor: tokens.background, opacity }}>
-      {binding && asset?.kind === "image" && entry.scene.type === "typography" ? (
+      {binding &&
+      asset?.kind === "image" &&
+      entry.scene.type === "typography" ? (
         <IllustrationVisual
           entry={entry.scene.props}
           asset={asset}

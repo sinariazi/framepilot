@@ -19,7 +19,9 @@ export function validateIllustratedManifest(value: unknown): VideoManifest {
   const used = new Set<string>();
   for (const entry of manifest.scenes) {
     if (entry.audioAssetId !== undefined || entry.captions.length)
-      throw new Error("Illustration qualification supports silent scenes only.");
+      throw new Error(
+        "Illustration qualification supports silent scenes only.",
+      );
     if (entry.illustration) {
       used.add(entry.illustration.assetId);
     } else if (entry.assetIds.length) {

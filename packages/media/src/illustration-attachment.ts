@@ -31,7 +31,9 @@ export async function attachVerifiedIllustration(
         entry.illustration !== undefined,
     )
   )
-    throw new Error("An asset-free silent source and new manifest ID required.");
+    throw new Error(
+      "An asset-free silent source and new manifest ID required.",
+    );
   const scene = original.scenes.find((entry) => entry.scene.id === sceneId);
   if (!scene || scene.scene.type !== "typography")
     throw new Error("An existing typography fallback scene is required.");

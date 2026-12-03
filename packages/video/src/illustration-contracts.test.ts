@@ -7,7 +7,10 @@ import {
   illustrationLayout,
   validateIllustratedManifest,
 } from "./illustration-contracts.ts";
-import { validateRenderManifest, validateNarratedManifest } from "./contracts.ts";
+import {
+  validateRenderManifest,
+  validateNarratedManifest,
+} from "./contracts.ts";
 
 function fixture() {
   const value = VideoManifestSchema.parse(typography.manifest);

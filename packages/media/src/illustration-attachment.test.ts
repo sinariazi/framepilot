@@ -31,7 +31,11 @@ async function fixture() {
     mimeType: "image/png",
     width: 256,
     height: 256,
-    provenance: { source: "generated", provider: "comfyui", license: "Fixture" },
+    provenance: {
+      source: "generated",
+      provider: "comfyui",
+      license: "Fixture",
+    },
   });
   const evidence = {
     schemaVersion: 1 as const,
@@ -135,7 +139,9 @@ describe("verified illustration attachment and staging", () => {
         join(target, "illustrations", asset.id + ".png"),
       );
       expect(staged).toEqual(bytes);
-      expect(createHash("sha256").update(staged).digest("hex")).toBe(asset.sha256);
+      expect(createHash("sha256").update(staged).digest("hex")).toBe(
+        asset.sha256,
+      );
       await expect(
         stageVerifiedIllustrations(store, next, target, "unused"),
       ).rejects.toThrow();
