@@ -180,7 +180,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 4h3: explicit Apple Silicon native generation/receipt recovery CLI, checkpoint byte verification, fail-closed cooperating-runner lock, six unit cases. Default disabled; no unattended scheduling or deployment. Verification pending.
 - Slice 4h3 discovery: bounded registered image listing and capability-gated Studio picker, three unit cases and one browser case. Verification pending.
 - Slice 4h3 accepted locally at 078756b: 60/60 focused, 661/661 Vitest, static checks passed, 12/12 Chromium. Initial formatting failure evidence native-runner-verification-D4PwZAGg (8 checksums), successful retry native-runner-retry-enG4GzuX (10 checksums); 155 prior checksums passed, 165 cumulative. Nine production fingerprints and identities unchanged, queue idle, feature disabled, ComfyUI stopped. CI 47206963278 failed; final exact formatting correction included; generated next-env.d.ts excluded. Actual native execution not qualified.
-- Remaining verification: CI, actual native CLI and DB-backed discovery/publication/preview and queue completion, shared workload scheduling/automatic native requests, native security/licensing review and final qualification. Keep this task in progress until actual acceptance passes.
+- Slice 4h4: private real native CLI qualification harness with disposable PostgreSQL, actual MPS image, receipt/digest/PNG verification, repository discovery and recovery after stopping ComfyUI. Execution pending; no deployment.
+- Remaining verification: CI/source, actual native CLI execution, real HTTP discovery/publication/preview and queue completion, shared workload scheduling/automatic native requests, native security/licensing review and final qualification. Keep this task in progress until actual acceptance passes.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

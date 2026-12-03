@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+"""Private one-shot native CLI qualification, with disposable PostgreSQL."""
+
+import hashlib
+import json
+import os
+import re
+import secrets
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from fp036_listener import parse_listeners, verify_listener
+
+os.umask(0o077)
+ROOT = Path(__file__).resolve().parents[1]
+INSTALL = Path.home() / ".local/share/framepilot-comfyui/fp036-v0470"
+SOURCE = INSTALL / "ComfyUI"
+PYTHON = INSTALL / ".venv/bin/python"
+MODEL = "v1-5-pruned-emaonly-fp16.safetensors"
+MODEL_PATH = SOURCE / "models/checkpoints" / MODEL
+MODEL_HASH = "e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916"
+COMMIT = "4ff9e8438fef74e5953a852e9ce22b738f0c837a"
+ORIGIN = "http://127.0.0.1:8188"
+COMPOSE = ["docker", "compose", "--project-name", "framepilot",
+           "--profile", "app", "--profile", "worker"]
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def run(*args, cwd=ROOT, timeout=60):
+    return subprocess.run(
+        [str(arg) for arg in args], cwd=cwd, check=True, text=True,
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout,
+    ).stdout.strip()
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def save(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\n")
+
+
+def production():
+    result = {}
+    for service in ("studio", "worker", "db"):
+        cid = run(*COMPOSE, "ps", "-q", service)
+        require(cid and "\n" not in cid, f"Missing running {service}")
+        obj = json.loads(run("docker", "inspect", cid))[0]
+        require(obj["State"]["Running"], f"{service} stopped")
+        if service != "worker":
+            require(obj["State"]["Health"]["Status"] == "healthy",
+                    f"{service} is not healthy")
+        result[service] = [cid, obj["Image"]]
+        if service == "studio":
+            require("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT=1" not in obj["Config"]["Env"],
+                    "Production illustration mutation enabled")
+    result["aliases"] = {
+        tag: run("docker", "image", "inspect", tag, "--format", "{{.Id}}")
+        for tag in ("framepilot-studio:latest", "framepilot-worker:latest", "postgres:16")
+    }
+    sql = "BEGIN READ ONLY; "
+    for table in ("assets", "exports", "jobs", "projects", "revisions",
+                  "frozen_manifests", "workflow_runs", "render_attempts",
+                  "export_artifacts"):
+        sql += (
+            f"SELECT '{table}',count(*),md5(coalesce(string_agg("
+            "row_to_json(t)::text,chr(10) ORDER BY row_to_json(t)::text),'')) "
+            f"FROM public.{table} t; "
+        )
+    sql += ("SELECT 'active',count(*) FROM public.jobs WHERE status::text "
+            "NOT IN ('completed','failed','cancelled'); COMMIT;")
+    result["database"] = run(
+        *COMPOSE, "exec", "-T", "db", "psql", "-X", "-q", "-A", "-t",
+        "-U", "framepilot", "-d", "framepilot", "-v", "ON_ERROR_STOP=1",
+        "-c", sql,
+    )
+    require("active|0" in result["database"].splitlines(), "Production queue not idle")
+    return result
+
+
+def resources():
+    pressure = run("memory_pressure", timeout=15)
+    swap = run("sysctl", "vm.swapusage")
+    free = re.search(r"System-wide memory free percentage:\s*(\d+)%", pressure)
+    used = re.search(r"used\s*=\s*([\d.]+)\s*([MGT])", swap)
+    require(free and used, "Unable to interpret host resource diagnostics")
+    multiplier = {"M": 1, "G": 1024, "T": 1048576}[used.group(2)]
+    return {
+        "timestamp": time.time(),
+        "memoryFreePercent": int(free.group(1)),
+        "swapUsedMiB": float(used.group(1)) * multiplier,
+        "diskFreeGiB": round(shutil.disk_usage(ROOT).free / 2**30, 2),
+        "memoryPressure": pressure,
+        "swap": swap,
+    }
+
+
+def listener_output():
+    result = subprocess.run(
+        ["lsof", "-nP", "-iTCP:8188", "-sTCP:LISTEN", "-Fpfn"],
+        text=True, capture_output=True, timeout=10,
+    )
+    require(result.returncode in (0, 1) and not result.stderr.strip(),
+            f"Unable to inspect listener: {result.stderr.strip()}")
+    require((result.returncode == 0) == bool(result.stdout.strip()),
+            "Inconsistent listener command result")
+    return result.stdout
+
+
+def listeners():
+    return parse_listeners(listener_output())
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+opener = urllib.request.build_opener(
+    urllib.request.ProxyHandler({}), NoRedirect()
+)
+
+
+def get_json(path):
+    with opener.open(ORIGIN + path, timeout=5) as response:
+        payload = response.read(1024 * 1024 + 1)
+        require(len(payload) <= 1024 * 1024, "Oversized diagnostic response")
+        return json.loads(payload)
+
+
+def idle():
+    state = get_json("/queue")
+    require(state.get("queue_running") == [] and state.get("queue_pending") == [],
+            "Native ComfyUI queue is not idle")
+
+
+def stop(process):
+    if process is None:
+        return
+    # Signal only the process group created by this supervisor.
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    try:
+        process.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGKILL)
+        process.wait(timeout=10)
+
+
+def interrupt(signum, frame):
+    raise KeyboardInterrupt(f"Interrupted by signal {signum}")
+
+
+signal.signal(signal.SIGTERM, interrupt)
+signal.signal(signal.SIGINT, interrupt)
+
+require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
+require(run("git", "branch", "--show-current") == "main", "Expected main")
+require(not run("git", "status", "--short"), "Working tree not clean")
+require(run("git", "-C", SOURCE, "rev-parse", "HEAD") == COMMIT,
+        "ComfyUI source changed")
+require(not run("git", "-C", SOURCE, "status", "--porcelain", "--untracked-files=no"),
+        "ComfyUI tracked source changed")
+require(not (SOURCE / "extra_model_paths.yaml").exists(), "Unexpected model paths")
+require(not listeners(), "Port 8188 already occupied")
+require(run("ollama", "ps").splitlines()[1:] == [], "Ollama model loaded")
+require(digest(MODEL_PATH) == MODEL_HASH, "Checkpoint hash mismatch")
+print(run("shasum", "-a", "256", "-c", "SHA256SUMS", cwd=INSTALL, timeout=180))
+require(run("uv", "--no-config", "pip", "freeze", "--python", PYTHON)
+        == (INSTALL / "installed-packages.txt").read_text().strip(),
+        "Installed package inventory changed")
+ffmpeg = shutil.which("ffmpeg")
+require(ffmpeg, "FFmpeg missing")
+
+baseline = production()
+initial = resources()
+print("Host preflight:", {k: v for k, v in initial.items()
+                         if k not in ("memoryPressure", "swap")}, flush=True)
+require(initial["diskFreeGiB"] >= 18, "Insufficient disk space (18 GiB minimum)")
+require(initial["memoryFreePercent"] >= 25 and initial["swapUsedMiB"] <= 4096,
+        "Conservative memory gate failed; close applications or reboot, then retry")
+
+parent = ROOT / "tmp" / "fp036"
+parent.mkdir(parents=True, exist_ok=True)
+require(parent.resolve().is_relative_to(ROOT.resolve()), "Unsafe evidence root")
+out = Path(tempfile.mkdtemp(prefix="native-cli-verification-", dir=parent)).resolve()
+require(out.is_relative_to(ROOT.resolve()), "Unsafe evidence directory")
+print("Evidence directory:", out, flush=True)
+save(out / "production-before.json", baseline)
+save(out / "resources-before.json", initial)
+for name in ("output", "input", "user", "temp", "home", "cache"):
+    (out / name).mkdir()
+
+server = None
+client = None
+failure = None
+samples = []
+receipt = None
+nonce = secrets.token_hex(8)
+role = "fp036_" + nonce
+label = "framepilot.fp036.native-cli=" + nonce
+container = None
+registered = False
+recovered = False
+
+
+def database_cleanup():
+    ids = run("docker", "ps", "-aq", "--no-trunc", "--filter", "label=" + label)
+    if ids:
+        require(re.fullmatch(r"[a-f0-9]{64}", ids), "Unexpected disposable DB identity")
+        require(ids not in [baseline[k][0] for k in ("studio", "worker", "db")],
+                "Refusing production cleanup")
+        info = json.loads(run("docker", "inspect", ids))[0]
+        require(info["Config"]["Labels"].get("framepilot.fp036.native-cli") == nonce,
+                "Disposable DB ownership mismatch")
+        run("docker", "rm", "-f", "-v", ids, timeout=60)
+    require(not run("docker", "ps", "-aq", "--filter", "label=" + label),
+            "Disposable DB still present")
+
+
+try:
+    password = secrets.token_hex(24)
+    image = baseline["aliases"]["postgres:16"]
+    require(image == "sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+            "PostgreSQL image differs from approved baseline")
+    db_env = dict(os.environ, POSTGRES_PASSWORD=password)
+    container = subprocess.run(
+        ["docker", "run", "--detach", "--rm", "--pull=never",
+         "--name", "fp036-native-cli-" + nonce, "--label", label,
+         "--memory=512m", "--publish", "127.0.0.1::5432",
+         "--env", "POSTGRES_USER=" + role, "--env", "POSTGRES_DB=" + role,
+         "--env", "POSTGRES_PASSWORD", image],
+        env=db_env, stdin=subprocess.DEVNULL, capture_output=True,
+        text=True, check=True, timeout=60,
+    ).stdout.strip()
+    require(re.fullmatch(r"[a-f0-9]{64}", container), "Invalid disposable DB ID")
+    info = json.loads(run("docker", "inspect", container))[0]
+    require(info["Image"] == baseline["db"][1] and
+            info["Config"]["Labels"].get("framepilot.fp036.native-cli") == nonce,
+            "Disposable DB image or ownership differs")
+    binding = run("docker", "port", container, "5432/tcp")
+    match = re.fullmatch(r"127\.0\.0\.1:(\d+)", binding)
+    require(match and 1024 <= int(match[1]) <= 65535 and match[1] != "5433",
+            "Unsafe disposable DB listener")
+    (out / "database-binding.txt").write_text(binding + "\n")
+    deadline = time.monotonic() + 60
+    while True:
+        ready = subprocess.run(
+            ["docker", "exec", container, "pg_isready", "-h", "127.0.0.1",
+             "-U", role, "-d", role], stdin=subprocess.DEVNULL,
+            capture_output=True, timeout=10,
+        )
+        if ready.returncode == 0:
+            break
+        require(time.monotonic() < deadline, "Disposable DB startup timed out")
+        time.sleep(1)
+    (out / "data").mkdir()
+    request = {
+        "prompt": "A detailed editorial illustration of a lighthouse on a rocky coast, "
+                  "ocean waves, golden morning light, painted textures, no text",
+        "width": 512, "height": 512, "seed": 73,
+    }
+    save(out / "prompt.json", request)
+    client_env = {
+        "PATH": os.environ["PATH"],
+        "HOME": os.environ["HOME"],
+        "TMPDIR": str(out / "temp"),
+        "FP036_TARGET": str(out),
+        "FP036_DATABASE_NONCE": nonce,
+        "FP_NATIVE_ILLUSTRATION_ENABLED": "1",
+        "FP_NATIVE_DATABASE_URL":
+            f"postgresql://{role}:{password}@127.0.0.1:{match[1]}/{role}",
+        "FP_NATIVE_DATA_DIR": str(out / "data"),
+        "FP_NATIVE_COMFY_ORIGIN": ORIGIN,
+        "FP_NATIVE_CHECKPOINT_PATH": str(MODEL_PATH),
+        "FP_NATIVE_CHECKPOINT_SHA256": MODEL_HASH,
+        "FP_NATIVE_CHECKPOINT_LICENSE": "CreativeML Open RAIL-M",
+        "FP_NATIVE_FFMPEG_PATH": ffmpeg,
+    }
+    del password, db_env
+
+    def worker(script, *args, timeout=90):
+        result = subprocess.run(
+            ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
+             script, *args], cwd=ROOT, env=client_env,
+            stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            timeout=timeout,
+        )
+        require(result.returncode == 0,
+                f"Native qualification command failed: {script}")
+        return result.stdout.strip()
+
+    print(worker("src/native-cli-db-smoke.ts", "prepare"), flush=True)
+    require(not listeners(), "Unexpected ComfyUI listener before startup")
+    pre_generation = resources()
+    require(pre_generation["memoryFreePercent"] >= 25
+            and pre_generation["swapUsedMiB"] <= 4096,
+            "Memory gate failed after disposable DB startup")
+
+    # No inherited API keys, proxy settings or Python path overrides.
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(out / "home"),
+        "TMPDIR": str(out / "temp"),
+        "XDG_CACHE_HOME": str(out / "cache"),
+        "HF_HOME": str(out / "cache" / "huggingface"),
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "HF_HUB_DISABLE_TELEMETRY": "1",
+        "PYTHONNOUSERSITE": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "PYTHONUNBUFFERED": "1",
+    }
+    with (out / "comfyui.log").open("w") as log:
+        server = subprocess.Popen(
+            [str(PYTHON), "main.py", "--listen", "127.0.0.1", "--port", "8188",
+             "--disable-auto-launch", "--offline", "--disable-all-custom-nodes",
+             "--disable-metadata", "--output-directory", str(out / "output"),
+             "--input-directory", str(out / "input"),
+             "--temp-directory", str(out / "temp"),
+             "--user-directory", str(out / "user"),
+             "--database-url", "sqlite:///:memory:"],
+            cwd=SOURCE, env=env, stdout=log, stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        deadline = time.monotonic() + 180
+        while True:
+            require(server.poll() is None, "ComfyUI exited during startup")
+            require(time.monotonic() < deadline, "ComfyUI startup timed out")
+            try:
+                stats = get_json("/system_stats")
+                break
+            except (urllib.error.URLError, TimeoutError, OSError):
+                time.sleep(2)
+        raw_listener = listener_output()
+        (out / "listener-startup.txt").write_text(raw_listener)
+        print("Listener fields:", repr(raw_listener), flush=True)
+        verify_listener(raw_listener, server.pid)
+        require(stats["devices"][0]["type"] == "mps", "ComfyUI is not using MPS")
+        require(stats["system"]["comfyui_version"] == "0.47.0",
+                "Unexpected runtime version")
+        require(get_json("/models/checkpoints") == [MODEL],
+                "Unexpected checkpoint inventory")
+        idle()
+        save(out / "system-stats-before.json", stats)
+        print("PASS: native ComfyUI MPS, exact checkpoint, loopback and idle queue",
+              flush=True)
+        with (out / "native-cli.log").open("w") as client_log:
+            client = subprocess.Popen(
+                ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
+                 "src/native-illustration-cli.ts", "generate", str(out / "prompt.json")],
+                cwd=ROOT, env=client_env, stdin=subprocess.DEVNULL,
+                stdout=client_log, stderr=subprocess.STDOUT, start_new_session=True,
+            )
+            deadline = time.monotonic() + 420
+            while client.poll() is None:
+                require(server.poll() is None, "ComfyUI exited during generation")
+                require(time.monotonic() < deadline, "Provider supervisor deadline")
+                sample = resources()
+                samples.append(sample)
+                save(out / "resource-samples.json", samples)
+                print("Generation resource sample:",
+                      {k: v for k, v in sample.items()
+                       if k not in ("memoryPressure", "swap")}, flush=True)
+                require(sample["diskFreeGiB"] >= 18 and sample["memoryFreePercent"] >= 10,
+                        "Runtime resource guard triggered")
+                require(sample["swapUsedMiB"] <= initial["swapUsedMiB"] + 4096,
+                        "Swap growth guard triggered")
+                try:
+                    client.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    pass
+            require(client.returncode == 0, "Native CLI failed; see native-cli.log")
+        print((out / "native-cli.log").read_text(), flush=True)
+        idle()
+        save(out / "system-stats-after.json", get_json("/system_stats"))
+        records = [json.loads(line) for line in
+                   (out / "native-cli.log").read_text().splitlines()
+                   if line.startswith("{")]
+        require([r["status"] for r in records] == ["receipt-persisted", "registered"],
+                "Unexpected native CLI receipt/registration output")
+        asset_id = records[0]["assetId"]
+        require(re.fullmatch(r"[a-f0-9-]{36}", asset_id), "Invalid generated ID")
+        receipt = json.loads((out / "data/assets" / asset_id / "generation.json").read_text())
+        require(records[1]["asset"] == receipt["asset"] and
+                records[0]["sha256"] == receipt["asset"]["sha256"],
+                "Native CLI output differs from persisted receipt")
+        asset = receipt["asset"]
+        evidence = receipt["evidence"]
+        require(asset["kind"] == "image" and asset["width"] == asset["height"] == 512,
+                "Unexpected generated asset dimensions")
+        require(evidence["declaredCheckpointSha256"] == MODEL_HASH and
+                evidence["seed"] == request["seed"] and
+                evidence["promptSha256"] == hashlib.sha256(request["prompt"].encode()).hexdigest(),
+                "Unexpected generation evidence")
+        image = out / "data/assets" / asset["id"] / "content.png"
+        require(image.resolve().is_relative_to(out), "Unsafe asset path")
+        require(digest(image) == asset["sha256"] == evidence["imageSha256"],
+                "Sanitized image hash mismatch")
+        raw = list((out / "output").glob("framepilot_*.png"))
+        require(len(raw) == 1 and raw[0].is_file(), "Expected one real raw output")
+        require(digest(raw[0]) == evidence["sourceImageSha256"], "Raw output hash mismatch")
+        pixel_report = run(
+            PYTHON, "-c",
+            "from PIL import Image; import sys,json; "
+            "a=Image.open(sys.argv[1]).convert('RGB'); "
+            "b=Image.open(sys.argv[2]).convert('RGB'); "
+            "assert a.size==b.size==(512,512); "
+            "assert a.tobytes()==b.tobytes(); "
+            "e=a.getextrema(); assert any(hi>lo for lo,hi in e); "
+            "print(json.dumps({'dimensions':a.size,'extrema':e,'pixelMatch':True}))",
+            raw[0], image,
+        )
+        save(out / "pixel-verification.json", json.loads(pixel_report))
+        print("PASS: actual non-uniform image, raw and stored pixel equality", flush=True)
+        print("Verified illustration:", image, flush=True)
+        require(not (out / "data/.native-illustration.lock").exists(),
+                "Generation lock not released")
+        first = worker("src/native-cli-db-smoke.ts", "verify", asset_id)
+        save(out / "registration-before.json", json.loads(first))
+        registered = True
+        stop(server)
+        server = None
+        require(not listeners(), "ComfyUI not stopped before receipt recovery")
+        for key in ("FP_NATIVE_COMFY_ORIGIN", "FP_NATIVE_CHECKPOINT_PATH",
+                    "FP_NATIVE_CHECKPOINT_SHA256", "FP_NATIVE_CHECKPOINT_LICENSE"):
+            client_env.pop(key)
+        recovery = worker("src/native-illustration-cli.ts", "register",
+                          asset_id, asset["sha256"])
+        (out / "recovery.log").write_text(recovery + "\n")
+        require(json.loads(recovery) == records[1],
+                "Recovery returned different registered identity")
+        second = worker("src/native-cli-db-smoke.ts", "verify", asset_id)
+        save(out / "registration-after.json", json.loads(second))
+        require(json.loads(first) == json.loads(second),
+                "Registration recovery changed row or discovery")
+        require(not listeners(), "Unexpected native listener after recovery")
+        recovered = True
+        print("PASS: real discovery and unchanged registration recovery with ComfyUI stopped",
+              flush=True)
+except BaseException as error:
+    failure = error
+    print("BENCHMARK FAILED:", error, flush=True)
+finally:
+    cleanup = []
+    for process in (client, server):
+        try:
+            stop(process)
+        except BaseException as error:
+            cleanup.append(str(error))
+    try:
+        database_cleanup()
+    except BaseException as error:
+        cleanup.append(str(error))
+    try:
+        final_listener = listener_output()
+        (out / "listener-after.txt").write_text(final_listener)
+        require(not parse_listeners(final_listener), "Port 8188 still has a listener")
+        after = production()
+        save(out / "production-after.json", after)
+        require(after == baseline, "Production identity or database fingerprint changed")
+        require(digest(MODEL_PATH) == MODEL_HASH, "Checkpoint changed")
+        require(not run("git", "status", "--short"), "Working tree changed")
+        require(not run("git", "-C", SOURCE, "status", "--porcelain", "--untracked-files=no"),
+                "ComfyUI tracked source changed")
+        save(out / "resources-after.json", resources())
+    except BaseException as error:
+        cleanup.append(str(error))
+    save(out / "outcome.json", {
+        "passed": failure is None and not cleanup,
+        "failure": str(failure) if failure else None,
+        "cleanupErrors": cleanup,
+        "samples": len(samples),
+        "generationElapsedMs": receipt["evidence"]["elapsedMs"] if receipt else None,
+        "registeredAndDiscovered": registered,
+        "recoveredWithoutInference": recovered,
+        "livePublicationQualified": False,
+        "productionDeploymentAuthorized": False,
+    })
+    with (out / "SHA256SUMS").open("w") as manifest:
+        for path in sorted(out.rglob("*")):
+            if path.name != "SHA256SUMS" and path.is_file() and not path.is_symlink():
+                manifest.write(f"{digest(path)}  {path.relative_to(out)}\n")
+    print("Evidence directory:", out, flush=True)
+    if cleanup:
+        print("Cleanup/verification errors:", cleanup, flush=True)
+
+if failure is not None or cleanup:
+    raise SystemExit(1)
+print("FP-036 REAL NATIVE CLI GENERATION AND REGISTRATION VERIFIED")
+print("Production identities and nine-table fingerprints unchanged.")
+print("Native service stopped. No deployment authorized.")
