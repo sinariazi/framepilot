@@ -4,6 +4,9 @@ import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
   CaptionEditRequestSchema,
+  IllustrationEditRequestSchema,
+  replaceSceneIllustration,
+  type IllustrationEditRequest,
   RegenerateMediaRequestSchema,
   type RegenerateMediaRequest,
   replaceSceneCaptions,
@@ -832,6 +835,83 @@ export class WorkflowService {
         manifest,
         required(await repo.revisions.get(revisionId)),
       );
+      const sha256 = manifestHash(manifest);
+      const saved = await client.query<{ created_at: Date }>(
+        "INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5) RETURNING created_at",
+        [
+          manifest.id,
+          run.project_id,
+          revisionId,
+          JSON.stringify(manifest),
+          sha256,
+        ],
+      );
+      await client.query(
+        "UPDATE workflow_runs SET manifest_id=$2,updated_at=now() WHERE revision_id=$1",
+        [revisionId, manifest.id],
+      );
+      return {
+        manifest,
+        sha256,
+        createdAt: required(saved.rows[0]).created_at.toISOString(),
+      };
+    });
+  }
+  // Internal publication primitive. No HTTP or creator caller is enabled until
+  // illustrated Worker/export support is qualified. The caller must supply
+  // a trusted local byte and durable receipt verifier, never request metadata.
+  async editIllustration(
+    revisionId: string,
+    input: IllustrationEditRequest,
+    verifyAsset: (asset: Asset) => Promise<void>,
+  ) {
+    const request = IllustrationEditRequestSchema.parse(input);
+    return transaction(this.pool, async (client) => {
+      const run = await locked(client, revisionId);
+      await this.requireNoMediaRegeneration(client, revisionId);
+      const repo = repositories(client);
+      if (
+        run.manifest_id !== request.expectedManifestId ||
+        !run.media_job_id ||
+        run.render_job_id ||
+        run.export_id
+      )
+        throw new WorkflowError(
+          "Illustration edit requires current unrendered media.",
+        );
+      const media = await repo.jobs.get(run.media_job_id);
+      if (media?.status !== "completed" || media.input.kind !== "prepare-media")
+        throw new WorkflowError(
+          "Illustration edit requires current unrendered media.",
+        );
+      const row = required(
+        (
+          await client.query<{ manifest: unknown; sha256: string }>(
+            "SELECT manifest,sha256 FROM frozen_manifests WHERE id=$1 AND project_id=$2 AND revision_id=$3",
+            [run.manifest_id, run.project_id, revisionId],
+          )
+        ).rows[0],
+      );
+      const source = VideoManifestSchema.parse(row.manifest);
+      if (manifestHash(source) !== row.sha256)
+        throw Error("Frozen manifest checksum mismatch.");
+      const approved = required(await repo.revisions.get(revisionId));
+      matchApprovedManifest(source, approved);
+      const asset =
+        request.action === "attach"
+          ? required(await repo.assets.get(request.assetId))
+          : undefined;
+      const manifest = replaceSceneIllustration(
+        source,
+        request,
+        randomUUID(),
+        asset,
+      );
+      matchApprovedManifest(manifest, approved);
+      for (const entry of manifest.assets)
+        if (!isDeepStrictEqual(await repo.assets.get(entry.id), entry))
+          throw new WorkflowError("Missing frozen asset metadata.");
+      if (asset) await verifyAsset(asset);
       const sha256 = manifestHash(manifest);
       const saved = await client.query<{ created_at: Date }>(
         "INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5) RETURNING created_at",
