@@ -41,7 +41,10 @@ async function main() {
         "SELECT count(*) FROM pg_tables WHERE schemaname='public'",
       );
       assert.equal(empty.rows[0]?.count, "0");
-      assert.deepEqual(await migrate(pool), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+      assert.deepEqual(
+        await migrate(pool),
+        [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+      );
       assert.deepEqual(await migrate(pool), []);
       console.log("PASS: eleven migrations on disposable database.");
       return;
