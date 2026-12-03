@@ -12,11 +12,7 @@ const IMAGE_LIMIT = 8 * 1024 * 1024;
 const POLL_MS = 250;
 
 type FailureCode =
-  | "UNAVAILABLE"
-  | "REJECTED"
-  | "TIMEOUT"
-  | "ABORTED"
-  | "INVALID_RESPONSE";
+  "UNAVAILABLE" | "REJECTED" | "TIMEOUT" | "ABORTED" | "INVALID_RESPONSE";
 
 export class ComfyTransportError extends Error {
   constructor(
@@ -45,9 +41,7 @@ function promptId(value: unknown): string {
   const id = object(value).prompt_id;
   if (
     typeof id !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      id,
-    )
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
   )
     return invalid();
   return id;
@@ -98,8 +92,7 @@ async function boundedBody(
   const length = response.headers.get("content-length");
   if (
     contentType.split(";")[0]?.trim().toLowerCase() !== mime ||
-    (length !== null &&
-      (!/^\d+$/.test(length) || Number(length) > limit)) ||
+    (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) ||
     !response.body
   ) {
     await response.body?.cancel();
@@ -185,11 +178,7 @@ export class ComfyTransport {
     try {
       const id = promptId(
         await jsonBody(
-          await this.send(
-            "/prompt",
-            signal,
-            JSON.stringify({ prompt: graph }),
-          ),
+          await this.send("/prompt", signal, JSON.stringify({ prompt: graph })),
         ),
       );
       for (;;) {

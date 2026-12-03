@@ -14,7 +14,9 @@ const request = {
 const id = "b48f8f77-85ab-4b6c-8981-398df862fb1f";
 const filename = "framepilot_00001_.png";
 const submitted = () => Response.json({ prompt_id: id });
-const history = (image: unknown = { filename, subfolder: "", type: "output" }) =>
+const history = (
+  image: unknown = { filename, subfolder: "", type: "output" },
+) =>
   Response.json({
     [id]: {
       status: { completed: true, status_str: "success" },
