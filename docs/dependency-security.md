@@ -439,3 +439,38 @@ The approval applies only to the exact candidate index above; it does not transf
 ### FP-054 approved candidate deployed
 
 On 2026-12-02 at ec4af2f, maintainer verified Studio-only cutover to the approved index sha256:53c8aa321794536d0904d62edfdd9ea69b2790e568b74409a65e2254f9984493. Worker/PostgreSQL identities and storage preserved, existing verified backup matched current five-table and 807 regular media fingerprints, historical export readback and security boundary regression passed. Health HTTP 200 intentionally degraded solely for unverified physical host storage, Docker healthy. Immediate FP-053 Studio parent and original rollback tags preserved. See [container deployment](container-deployment.md) for exact evidence. No new vulnerability remediation or approval beyond the bounded disposition recorded above; all previous findings, failed policies and base-freshness limitations remain documented. FP-054 closed; full-build security and distribution/release qualification outstanding.
+
+## FP-051/FP-052 — Consolidated derived Studio reassessment (2026-12-03)
+
+Accepted source fc8689884fcca72a3d79a100e07585538a298925; exact candidate index sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd, tag framepilot-studio:fp051-fp052-incremental-fc86898. Immediate approved parent sha256:53c8aa321794536d0904d62edfdd9ea69b2790e568b74409a65e2254f9984493, tag framepilot-studio:fp054-incremental-366daa4. The recorded incremental maintenance qualification compares the exact derived Studio with its approved FP-054 parent. The existing Worker and PostgreSQL indexes remain unchanged.
+
+Recorded exact-image comparison: 130 vulnerability records, 0 critical, 4 high, 14 medium, 111 low and 1 unspecified. Zero reported fixable critical/high findings. No new or changed vulnerability records in the recorded comparison. These are retained scanner observations, not a fresh advisory lookup at documentation closure.
+
+The four reported high findings remain:
+
+- libexpat1: CVE-2026-137992.
+- libexpat1: CVE-2026-118370.
+- libexpat1: CVE-2026-117610.
+- libspeex1: CVE-2026-116741.
+
+Retain the previously tracked ten additional Expat advisories, including those absent from Scout, and the original applicability/fix-status limitations. No vulnerability suppression or blanket non-applicability decision. Recorded Scout policy result 6/7, A (94%); copyleft policy failure with 622 reported entries, underlying base-image freshness limitations, unsigned attestations and incomplete transitive locking remain unresolved. Immediate-parent policy results are not evidence of underlying base remediation or public distribution clearance.
+
+Private exact-image comparison evidence: `tmp/security/fp051-fp052-incremental-4Gk5kAym/security-comparison-0ze80u5m`; 24/24 checksums verified. The unchanged historical reports remain the basis of the recorded bounded disposition. No new online scan or independent advisory freshness review was conducted during this documentation closure.
+
+### Renewed exact-image maintainer disposition
+
+Explicitly approved 2026-12-03:
+
+> I approve the exact FP-051/FP-052 Studio candidate sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd for trusted private single-user local operation. I accept the documented residual security risks and authorize controlled Studio-only deployment, preserving PostgreSQL, Worker, production data and rollback images.
+
+Approval is restricted to this exact derived image on the trusted private single-user local Linux ARM64 deployment. Retain all original findings, failed policies, underlying base limitations and prior Worker/PostgreSQL dispositions. Reassessment remains mandatory on material dependency, deployment or operating-scope changes and before release. No authorization for public hosting, untrusted workloads, packaged distribution or final release. FP-055 remains mandatory before public packaged distribution.
+
+### Verified controlled deployment
+
+The exact approved candidate was activated without rebuilding or pulling during the cutover. Isolated API/export qualification passed 406/406; feature-browser qualification passed 36/36 with four compiled-image Chromium tests; controlled production deployment passed 198/198. All 120 historical HTTP artifact bytes and 120 range/If-Range assertions passed before and after deployment. Original Worker container/image and PostgreSQL container/image/volume preserved. Five-table database, 807 regular media and three model fingerprints remained unchanged. Expected container-scoped storage warning retained; nine other diagnostics OK, Studio and PostgreSQL Docker healthy, Worker ready.
+
+Fresh private backup `backups/fp051-fp052-predeploy-i7c41tqw` verified by checksum, database archive inventory and archived media fingerprints. Earlier restore-tested backup retained. No fresh restore of the new dump or full disaster-recovery exercise claimed.
+
+Exact immediate rollback remains framepilot-studio:fp054-incremental-366daa4, index sha256:53c8aa321794536d0904d62edfdd9ea69b2790e568b74409a65e2254f9984493. All existing rollback tags retained. Private deployment evidence `tmp/security/fp051-fp052-incremental-4Gk5kAym/production-deployment-rjk1br6m`, 53/53 checksums verified. See [container deployment](container-deployment.md).
+
+FP-051/FP-052 consolidated deployment qualification is complete within the approved bounded private local scope. No additional vulnerability remediation, canonical full-image equivalence, signed provenance, exhaustive advisory freshness or distribution clearance is claimed.

@@ -1,6 +1,6 @@
 # FramePilot — Private local operation
 
-Status: 2026-12-02, FP-035 documentation and verification checkpoint. Intended for the maintainer's own trusted local workstation. The current deployment is usable; public installer/image distribution remains blocked by FP-055. No public hosting, untrusted media, employer/client licensing assumption or distribution clearance.
+Status: 2026-12-03, FP-035 private local qualification retained; FP-051/FP-052 consolidated Studio deployment verified. Intended for the maintainer's own trusted local workstation. The current deployment is usable; public installer/image distribution remains blocked by FP-055. No public hosting, untrusted media, employer/client licensing assumption or distribution clearance.
 
 ## Supported and tested environment
 
@@ -27,7 +27,7 @@ docker system df
 
 Expected approved indexes:
 
-- Studio: sha256:53c8aa321794536d0904d62edfdd9ea69b2790e568b74409a65e2254f9984493
+- Studio: sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd
 - Worker: sha256:ad97645360c810c66b931d7f5c98936e160c4cccd53db4a5f43e1ea17240b36a
 - PostgreSQL: sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
 
@@ -40,7 +40,7 @@ curl -fsS http://127.0.0.1:3000/api/health | python3 -m json.tool
 docker compose logs --tail=40 worker
 ```
 
-Open http://127.0.0.1:3000. HTTP 200 with diagnostic degraded solely from the physical-host-storage-unverified warning is expected in the current containerized Studio; Docker healthy does not mean all dependency checks passed. Check the other nine diagnostics and Worker readiness. When done, allow jobs to finish and use `docker compose stop studio worker` (or stop db as well if no other local clients need it). Do not use down -v. Keep the approved images, parent rollback and database volume. See [container deployment](container-deployment.md) for exact identities and rollback procedure.
+Open http://127.0.0.1:3000. HTTP 200 with diagnostic degraded solely from the physical-host-storage-unverified warning is expected in the current containerized Studio; Docker healthy does not mean all dependency checks passed. Check the other nine diagnostics and Worker readiness. When done, allow jobs to finish and use `docker compose stop studio worker` (or stop db as well if no other local clients need it). Do not use down -v. Keep the approved images, immediate Studio rollback `framepilot-studio:fp054-incremental-366daa4` and database volume. See [container deployment](container-deployment.md) for exact identities and rollback procedure.
 
 ## 2. New source checkout: setup path
 
@@ -109,3 +109,13 @@ M4 real video workflows and M5 security/reliability/diagnostic tests passed with
 > I approve FramePilot's private local qualification within the documented tested scope. Retain the current approved deployment, security restrictions and known limitations. FP-055 remains deferred. No public release, installer distribution, image publication or release tag is authorized. Verify the latest CI result and close FP-035 when all remaining criteria pass.
 
 This qualification records the tested existing deployment and source baseline, not a new binary release. Further relevant changes require renewed qualification; FP-055 remains deferred. The documentation closure commit has its own subsequent CI execution.
+
+## FP-051/FP-052 maintenance checkpoint — 2026-12-03
+
+Current Studio is the exact locally approved derived image sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd. Original Worker and PostgreSQL remain unchanged. The previous FP-054 Studio image is retained as immediate rollback, not the current Studio alias.
+
+Controlled deployment passed 198/198 checks, with verified historical artifact readback, runtime diagnostic parity, local API boundaries and unchanged production database/media/model fingerprints. Studio and PostgreSQL Docker healthy, Worker ready; the expected container storage-scope warning remains. Fresh pre-deployment backup `backups/fp051-fp052-predeploy-i7c41tqw` and earlier restore-tested backup `backups/fp053-migration-lZoS15ac` retained. Evidence `tmp/security/fp051-fp052-incremental-4Gk5kAym/production-deployment-rjk1br6m`.
+
+Editorial arithmetic findings are deliberately limited advisories. Technical approval is not publication approval. Failed narration correction guidance supplies the job ID and documented diagnostic steps, not an automatic provider root-cause determination.
+
+Continue using the verified no-build/no-pull startup procedure above. Do not rebuild or retag images without renewed qualification. Next planned development task: FP-036, optional local illustration provider. Existing SVG-only production must remain usable without ComfyUI. FP-055 remains mandatory before any public packaged distribution.

@@ -167,3 +167,19 @@ The preceding risk-register scan results remain historical evidence. See [depend
 ### FP-054 closure — 2026-12-02
 
 Resource scope now explicitly distinguished in deployed Studio: container filesystem capacity is not physical host free space, Node process memory constraint is not host or Worker memory budget. Live independent 2 GiB cgroup check passed; HTTP 200 degraded solely from storage-scope warning is expected and Docker healthy. Host-side checks remain required. Exact derived Studio underwent delta security reconciliation and explicit renewed bounded approval; 130 compared vulnerability records unchanged excluding source attribution, immediate-base policy changed but no additional remediation. Worker/PostgreSQL unchanged; backup/current data, API boundaries and historical export integrity verified. See [container deployment](container-deployment.md) and [dependency security](dependency-security.md). FP-054 closed; FP-055/FP-035 mandatory, no distribution clearance.
+
+### FP-051/FP-052 consolidated deployment closure — 2026-12-03
+
+Exact approved Studio index sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd deployed after explicit renewed bounded maintainer risk acceptance. See [dependency security](dependency-security.md) for the residual findings and [container deployment](container-deployment.md) for current deployment and rollback identities.
+
+RR-01/RR-03: recorded exact-image security comparison found no new or changed vulnerability records against the approved FP-054 parent. Four reported high findings and all other original findings, additional Expat advisories, failed copyleft policy, unsigned provenance and base-freshness limitations remain documented. No fresh advisory scan or additional remediation claimed.
+
+RR-02: original PostgreSQL and persistent volume preserved without restart or migration. Previous bounded database risk disposition unchanged.
+
+RR-04/RR-05: Studio remains loopback-only, non-root, 2 GiB memory constrained, with bounded logging and three read-only speech model mounts. All tested local-origin guards passed before and after cutover. Fresh coordinated backup checksums, database archive inventory and 807 archived media fingerprints verified; previous restore-tested backup retained. Five-table database and production media/model fingerprints unchanged. All 120 historical HTTP artifacts and 120 range/If-Range assertions passed at each pre/post checkpoint.
+
+RR-06: failure guidance and narrow editorial arithmetic advisories verified in the compiled Studio candidate. Three synthetic browser exercises and one real isolated database-backed editing exercise passed. No automatic root-cause attribution, general factual verification, model change, automatic retry, relaxed word bounds, newly induced provider failure or fresh production render.
+
+RR-07: derived maintenance image qualification is not canonical full-build, fresh-machine or packaged-distribution qualification.
+
+Deployment acceptance 198/198; earlier API/export 406/406 and feature qualification 36/36 passed. Private evidence `tmp/security/fp051-fp052-incremental-4Gk5kAym/production-deployment-rjk1br6m`. Approved parent retained as immediate rollback. FP-051/FP-052 deployment closure applies only to trusted private single-user local operation. FP-055 remains deferred and mandatory before public packaged distribution. No public hosting, public release or untrusted-media clearance.
