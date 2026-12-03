@@ -7,6 +7,11 @@ import {
 import { fixtureProps } from "./fixture.ts";
 import { MasterComposition } from "./MasterComposition.tsx";
 import { IllustratedComposition } from "./IllustratedComposition.tsx";
+import { NarratedIllustratedComposition } from "./NarratedIllustratedComposition.tsx";
+import {
+  NARRATED_ILLUSTRATED_ID,
+  narratedIllustratedMetadata,
+} from "./narrated-illustration-contracts.ts";
 import {
   ILLUSTRATED_COMPOSITION_ID,
   illustratedMetadata,
@@ -41,6 +46,18 @@ export function RemotionRoot() {
         fps={fixtureProps.manifest.format.fps}
         durationInFrames={fixtureProps.manifest.durationInFrames}
         calculateMetadata={({ props }) => illustratedMetadata(props.manifest)}
+      />
+      <Composition
+        id={NARRATED_ILLUSTRATED_ID}
+        component={NarratedIllustratedComposition}
+        defaultProps={fixtureProps}
+        width={fixtureProps.manifest.format.width}
+        height={fixtureProps.manifest.format.height}
+        fps={fixtureProps.manifest.format.fps}
+        durationInFrames={fixtureProps.manifest.durationInFrames}
+        calculateMetadata={({ props }) =>
+          narratedIllustratedMetadata(props.manifest, props.captionMode)
+        }
       />
       <Composition
         id={TIMELINE_FIXTURE_ID}
