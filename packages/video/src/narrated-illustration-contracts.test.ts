@@ -57,7 +57,9 @@ describe("isolated narrated illustration contract", () => {
     expect(value).toEqual(snapshot);
     expect(split.manifest).toEqual(snapshot);
     expect(split.visuals.assets.map((asset) => asset.id)).toEqual(["image-1"]);
-    expect(split.narration.assets.map((asset) => asset.id)).toEqual(["audio-1"]);
+    expect(split.narration.assets.map((asset) => asset.id)).toEqual([
+      "audio-1",
+    ]);
     expect(split.visuals.scenes[0]?.scene).toEqual(value.scenes[0]?.scene);
     expect(split.narration.scenes[0]?.captions).toEqual(
       value.scenes[0]?.captions,
@@ -89,7 +91,8 @@ describe("isolated narrated illustration contract", () => {
     expect(() => splitIllustratedNarration(noCaptions, "burned-in")).toThrow();
     const wrongAudio = fixture();
     const audio = wrongAudio.assets[1];
-    if (!audio || audio.kind !== "audio") throw new Error("Missing fixture audio");
+    if (!audio || audio.kind !== "audio")
+      throw new Error("Missing fixture audio");
     wrongAudio.assets[1] = { ...audio, mimeType: "audio/mpeg" };
     expect(() => splitIllustratedNarration(wrongAudio, "burned-in")).toThrow();
   });
@@ -97,7 +100,9 @@ describe("isolated narrated illustration contract", () => {
   it("rejects unused assets and unsupported caption text", () => {
     const unused = fixture();
     unused.assets.push({ ...unused.assets[0]!, id: "unused" });
-    expect(() => splitIllustratedNarration(unused, "sidecar")).toThrow("unused");
+    expect(() => splitIllustratedNarration(unused, "sidecar")).toThrow(
+      "unused",
+    );
     const bad = fixture();
     bad.scenes[0]!.captions[0]!.text = "<script>";
     expect(() => splitIllustratedNarration(bad, "burned-in")).toThrow(

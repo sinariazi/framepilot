@@ -1,8 +1,5 @@
 import { VideoManifestSchema } from "@framepilot/schemas";
-import {
-  validateNarratedManifest,
-  type CaptionMode,
-} from "./contracts.ts";
+import { validateNarratedManifest, type CaptionMode } from "./contracts.ts";
 import {
   illustratedMetadata,
   validateIllustratedManifest,
