@@ -39,15 +39,14 @@ function fixture() {
       elapsedMs: 1,
     },
   });
-  const query =
-    vi.fn<
-      (
-        sql: string,
-        values: unknown[],
-      ) => Promise<{
-        rows: { metadata: unknown; id?: string; sha256?: string }[];
-      }>
-    >();
+  const query = vi.fn<
+    (
+      sql: string,
+      values: unknown[],
+    ) => Promise<{
+      rows: { metadata: unknown; id?: string; sha256?: string }[];
+    }>
+  >();
   const db = { query } as unknown as ConstructorParameters<
     typeof AssetRepository
   >[0];
