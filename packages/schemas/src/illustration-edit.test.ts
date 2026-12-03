@@ -63,7 +63,9 @@ describe("explicit illustration snapshot edits", () => {
       "shared",
       image,
     );
-    expect(shared.assets.filter((asset) => asset.id === image.id)).toHaveLength(1);
+    expect(shared.assets.filter((asset) => asset.id === image.id)).toHaveLength(
+      1,
+    );
     const removed = replaceSceneIllustration(
       shared,
       { action: "remove", expectedManifestId: "shared", sceneId: "intro" },
@@ -100,8 +102,12 @@ describe("explicit illustration snapshot edits", () => {
       { ...request, sceneId: "missing" },
       { ...request, sha256: "d".repeat(64) },
     ])
-      expect(() => replaceSceneIllustration(manifest, edit, "next", image)).toThrow();
-    expect(() => replaceSceneIllustration(manifest, request, manifest.id, image)).toThrow();
+      expect(() =>
+        replaceSceneIllustration(manifest, edit, "next", image),
+      ).toThrow();
+    expect(() =>
+      replaceSceneIllustration(manifest, request, manifest.id, image),
+    ).toThrow();
     expect(() => replaceSceneIllustration(manifest, request, "next")).toThrow();
     const attached = replaceSceneIllustration(manifest, request, "next", image);
     expect(() =>
@@ -118,7 +124,9 @@ describe("explicit illustration snapshot edits", () => {
     const { manifest, image, audio, request } = illustrationEditFixture();
     const unprepared = structuredClone(manifest);
     unprepared.scenes[0]!.captions = [];
-    expect(() => replaceSceneIllustration(unprepared, request, "next", image)).toThrow();
+    expect(() =>
+      replaceSceneIllustration(unprepared, request, "next", image),
+    ).toThrow();
     expect(() =>
       replaceSceneIllustration(
         manifest,

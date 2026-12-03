@@ -5,16 +5,18 @@ import brief from "../../../examples/creative-brief.json" with { type: "json" };
 import { manifestHash } from "./repositories.ts";
 import { WorkflowService } from "./workflow.ts";
 
-function fixture(options: {
-  activeRegeneration?: boolean;
-  renderJob?: boolean;
-  exported?: boolean;
-  stale?: boolean;
-  badHash?: boolean;
-  badAudio?: boolean;
-  incomplete?: boolean;
-  failInsert?: boolean;
-} = {}) {
+function fixture(
+  options: {
+    activeRegeneration?: boolean;
+    renderJob?: boolean;
+    exported?: boolean;
+    stale?: boolean;
+    badHash?: boolean;
+    badAudio?: boolean;
+    incomplete?: boolean;
+    failInsert?: boolean;
+  } = {},
+) {
   const { manifest, request, image, audio } = illustrationEditFixture();
   const now = new Date("2026-12-03T00:00:00Z");
   const run = {
@@ -28,8 +30,7 @@ function fixture(options: {
   const query = vi.fn(async (sql: string, params: unknown[] = []) => {
     if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK")
       return { rows: [] };
-    if (sql.startsWith("SELECT * FROM workflow_runs"))
-      return { rows: [run] };
+    if (sql.startsWith("SELECT * FROM workflow_runs")) return { rows: [run] };
     if (sql.startsWith("SELECT 1 FROM jobs"))
       return { rows: [], rowCount: options.activeRegeneration ? 1 : 0 };
     if (sql.startsWith("SELECT * FROM jobs"))
@@ -84,7 +85,10 @@ function fixture(options: {
         params[0] === image.id
           ? image
           : params[0] === audio.id
-            ? { ...audio, sha256: options.badAudio ? "f".repeat(64) : audio.sha256 }
+            ? {
+                ...audio,
+                sha256: options.badAudio ? "f".repeat(64) : audio.sha256,
+              }
             : undefined;
       return { rows: metadata ? [{ metadata }] : [] };
     }
