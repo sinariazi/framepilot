@@ -45,7 +45,9 @@ export function validateComfyOptions(options: ComfyWorkflowOptions) {
     !/^[a-zA-Z0-9][a-zA-Z0-9 _.-]*\.safetensors$/.test(checkpoint) ||
     checkpoint.includes("..")
   )
-    throw new ComfyInputError("Select an explicit local safetensors checkpoint.");
+    throw new ComfyInputError(
+      "Select an explicit local safetensors checkpoint.",
+    );
 
   const timeoutMs = options.timeoutMs ?? 300000;
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 900000)
