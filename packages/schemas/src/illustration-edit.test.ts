@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   IllustrationEditRequestSchema,
+  MAX_STAGED_ILLUSTRATION_BYTES,
   replaceSceneIllustration,
 } from "./illustration-edit.ts";
 import { illustrationEditFixture } from "./illustration-edit-fixture.ts";
@@ -73,6 +74,34 @@ describe("explicit illustration snapshot edits", () => {
     );
     expect(removed.assets).toContainEqual(image);
     expect(removed.scenes[1]).toEqual(shared.scenes[1]);
+  });
+
+  it("rejects an attachment exceeding the renderer aggregate image budget", () => {
+    const { manifest, image, request } = illustrationEditFixture();
+    const second = structuredClone(manifest.scenes[0]!);
+    second.scene.id = "second";
+    second.startFrame = manifest.durationInFrames;
+    manifest.scenes.push(second);
+    manifest.durationInFrames *= 2;
+    const first = replaceSceneIllustration(manifest, request, "first", {
+      ...image,
+      sizeBytes: MAX_STAGED_ILLUSTRATION_BYTES,
+    });
+    const replacement = { ...image, id: "image-2", sha256: "c".repeat(64) };
+    expect(() =>
+      replaceSceneIllustration(
+        first,
+        {
+          ...request,
+          expectedManifestId: first.id,
+          sceneId: "second",
+          assetId: replacement.id,
+          sha256: replacement.sha256,
+        },
+        "second",
+        replacement,
+      ),
+    ).toThrow("64 MiB");
   });
 
   it("replaces a selected image without retaining an unused old image", () => {

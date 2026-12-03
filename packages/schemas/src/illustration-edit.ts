@@ -3,6 +3,8 @@ import { AssetSchema, type Asset } from "./media.ts";
 import { IdSchema } from "./primitives.ts";
 import { VideoManifestSchema, type VideoManifest } from "./manifest.ts";
 
+export const MAX_STAGED_ILLUSTRATION_BYTES = 64 * 1024 * 1024;
+
 const target = { expectedManifestId: IdSchema, sceneId: IdSchema };
 export const IllustrationEditRequestSchema = z.discriminatedUnion("action", [
   z.strictObject({
@@ -74,6 +76,13 @@ export function replaceSceneIllustration(
   );
   if (asset && !assets.some((entry) => entry.id === asset?.id))
     assets.push(asset);
+  if (
+    assets.reduce(
+      (sum, entry) => sum + (entry.kind === "image" ? entry.sizeBytes : 0),
+      0,
+    ) > MAX_STAGED_ILLUSTRATION_BYTES
+  )
+    throw Error("Illustration staging size exceeds 64 MiB.");
   return VideoManifestSchema.parse({
     ...manifest,
     id: newId,

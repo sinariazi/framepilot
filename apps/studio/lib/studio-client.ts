@@ -7,6 +7,8 @@ import {
   SubmitJobRequestSchema,
   type NarrationSettings,
   FrozenManifestResponseSchema,
+  IllustrationEditRequestSchema,
+  type IllustrationEditRequest,
   ApproveRevisionRequestSchema,
   ForkRevisionRequestSchema,
   ForkRevisionResponseSchema,
@@ -230,6 +232,21 @@ export const getFrozenManifest = (revisionId: string, signal?: AbortSignal) =>
     "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/manifest",
     FrozenManifestResponseSchema,
     { signal },
+  );
+export const editIllustration = (
+  revisionId: string,
+  input: IllustrationEditRequest,
+) =>
+  apiRequest(
+    "revisions/" +
+      encodeURIComponent(IdSchema.parse(revisionId)) +
+      "/illustration",
+    FrozenManifestResponseSchema,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(IllustrationEditRequestSchema.parse(input)),
+    },
   );
 export const assetContentUrl = (assetId: string) =>
   "/api/v1/assets/" + encodeURIComponent(IdSchema.parse(assetId)) + "/content";

@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiErrorSchema, type ApiErrorCode } from "@framepilot/schemas";
 import { createLocalApi } from "./local-api.ts";
+import {
+  WorkflowService,
+  WorkflowError,
+  manifestHash,
+} from "@framepilot/storage";
+import { illustrationEditFixture } from "../../../packages/schemas/src/illustration-edit-fixture.ts";
+import { replaceSceneIllustration } from "@framepilot/schemas";
 
 const origin = "http://127.0.0.1:3000";
 const prefix = "/api/v1/";
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.useRealTimers();
 });
@@ -172,6 +180,92 @@ describe("local HTTP boundary without live database", () => {
     await api.reject("assets/a/illustration/" + hash, 403, "FORBIDDEN", {
       headers: { origin: "http://evil.example" },
     });
+  });
+
+  it("disables illustration mutation unless explicitly enabled on the server", async () => {
+    const api = isolatedApi();
+    for (const value of ["", "0", "true"]) {
+      vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", value);
+      await api.reject("revisions/r1/illustration", 404, "NOT_FOUND", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+    }
+  });
+
+  it("rejects malformed illustration edits and foreign origins before database access", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", "1");
+    const api = isolatedApi();
+    const path = "revisions/r1/illustration";
+    const { request } = illustrationEditFixture();
+    const post = (body: unknown) => ({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    await api.reject(path, 405, "METHOD_NOT_ALLOWED");
+    await api.reject(path + "?extra=1", 400, "INVALID_REQUEST", post(request));
+    await api.reject(
+      path,
+      400,
+      "INVALID_REQUEST",
+      post({ ...request, url: "http://example.com/image.png" }),
+    );
+    await api.reject(
+      path,
+      400,
+      "INVALID_REQUEST",
+      post({ ...request, sha256: "wrong" }),
+    );
+    await api.reject(path, 415, "UNSUPPORTED_MEDIA_TYPE", {
+      method: "POST",
+      body: "{}",
+    });
+    await api.reject(path, 403, "FORBIDDEN", {
+      ...post(request),
+      headers: {
+        origin: "http://evil.example",
+        "content-type": "application/json",
+      },
+    });
+  });
+
+  it("routes an explicit edit to the locked service and returns only a validated successor", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", "1");
+    const { manifest, request, image } = illustrationEditFixture();
+    const next = replaceSceneIllustration(manifest, request, "next", image);
+    const result = {
+      manifest: next,
+      sha256: manifestHash(next),
+      createdAt: "2026-12-03T00:00:00Z",
+    };
+    const edit = vi
+      .spyOn(WorkflowService.prototype, "editIllustration")
+      .mockResolvedValue(result);
+    const db = {} as ConstructorParameters<typeof WorkflowService>[0];
+    const handler = createLocalApi(() => db);
+    const path = ["revisions", manifest.revisionId, "illustration"];
+    const post = () =>
+      new Request(origin + prefix + path.join("/"), {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(request),
+      });
+    const response = await handler(post(), path);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual(result);
+    expect(edit).toHaveBeenCalledExactlyOnceWith(
+      manifest.revisionId,
+      request,
+      expect.any(Function),
+    );
+    edit.mockRejectedValueOnce(new WorkflowError("Invalid illustration edit."));
+    const conflict = await handler(post(), path);
+    expect(conflict.status).toBe(409);
+    expect(ApiErrorSchema.parse(await conflict.json()).error.code).toBe(
+      "CONFLICT",
+    );
   });
 
   it("rejects unsupported content types, malformed UTF-8 and invalid JSON", async () => {

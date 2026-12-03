@@ -9,6 +9,7 @@ import { LocalAssetStore } from "./store.ts";
 import {
   attachVerifiedIllustration,
   stageVerifiedIllustrations,
+  verifyStoredIllustration,
   MAX_STAGED_ILLUSTRATION_BYTES,
 } from "./illustration-attachment.ts";
 
@@ -146,6 +147,30 @@ describe("verified illustration attachment and staging", () => {
       await expect(
         stageVerifiedIllustrations(store, next, target, "unused"),
       ).rejects.toThrow();
+    });
+  });
+
+  it("shares receipt and exact byte verification with publication", async () => {
+    await exercise(async ({ store, asset, bytes, evidence }) => {
+      await expect(
+        verifyStoredIllustration(store, asset, "unused"),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await store.recordIllustration({ asset, evidence });
+      expect(await verifyStoredIllustration(store, asset, "unused")).toEqual(
+        bytes,
+      );
+      await expect(
+        verifyStoredIllustration(
+          store,
+          { ...asset, sha256: "d".repeat(64) },
+          "unused",
+        ),
+      ).rejects.toThrow("metadata mismatch");
+      const controller = new AbortController();
+      controller.abort();
+      await expect(
+        verifyStoredIllustration(store, asset, "unused", controller.signal),
+      ).rejects.toMatchObject({ name: "AbortError" });
     });
   });
 

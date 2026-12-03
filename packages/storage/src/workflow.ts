@@ -857,9 +857,8 @@ export class WorkflowService {
       };
     });
   }
-  // Internal publication primitive. No HTTP or creator caller is enabled until
-  // illustrated Worker/export support is qualified. The caller must supply
-  // a trusted local byte and durable receipt verifier, never request metadata.
+  // The caller must supply a trusted local byte and durable receipt verifier.
+  // HTTP publication is disabled by default until coordinated qualification.
   async editIllustration(
     revisionId: string,
     input: IllustrationEditRequest,
@@ -901,12 +900,17 @@ export class WorkflowService {
         request.action === "attach"
           ? required(await repo.assets.get(request.assetId))
           : undefined;
-      const manifest = replaceSceneIllustration(
-        source,
-        request,
-        randomUUID(),
-        asset,
-      );
+      let manifest: VideoManifest;
+      try {
+        manifest = replaceSceneIllustration(
+          source,
+          request,
+          randomUUID(),
+          asset,
+        );
+      } catch {
+        throw new WorkflowError("Invalid illustration edit.");
+      }
       matchApprovedManifest(manifest, approved);
       for (const entry of manifest.assets)
         if (!isDeepStrictEqual(await repo.assets.get(entry.id), entry))

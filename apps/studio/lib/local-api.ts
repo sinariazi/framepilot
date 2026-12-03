@@ -1,6 +1,7 @@
 import {
   ApiErrorSchema,
   CaptionEditRequestSchema,
+  IllustrationEditRequestSchema,
   RegenerateMediaRequestSchema,
   MediaRegenerationResponseSchema,
   NarrationSettingsSchema,
@@ -44,7 +45,11 @@ import {
 
 import { loadRuntimeConfig } from "@framepilot/runtime";
 import { isLocalRequest } from "./local-origin.ts";
-import { AssetError, LocalAssetStore } from "@framepilot/media";
+import {
+  AssetError,
+  LocalAssetStore,
+  verifyStoredIllustration,
+} from "@framepilot/media";
 import { isDeepStrictEqual } from "node:util";
 import { illustrationResponse } from "./illustration-response.ts";
 import {
@@ -96,6 +101,9 @@ const lifecycleConflicts = new Set([
   "Voice preview is already active.",
   "Voice preview requires approved revision.",
   "Caption edit requires current unrendered media.",
+  "Illustration edit requires current unrendered media.",
+  "Invalid illustration edit.",
+  "Missing frozen asset metadata.",
   "Media regeneration is already active.",
   "Regeneration requires current unrendered media.",
   "Resolve active scene regeneration and current-version proposals before approval.",
@@ -259,6 +267,7 @@ export function createLocalApi(
           action === "fork" ||
           action === "manifest" ||
           action === "captions" ||
+          action === "illustration" ||
           action === "media-regeneration" ||
           action === "jobs" ||
           action === "scene-proposals" ||
@@ -395,6 +404,43 @@ export function createLocalApi(
         (typeof filename !== "string" || !/^[a-f0-9]{64}$/.test(filename))
       )
         throw invalid();
+      if (revisionActionRoute && action === "illustration") {
+        // Explicit server-side opt-in; never accept enablement in request data.
+        if (process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT !== "1")
+          throw missing();
+        const parsed = IllustrationEditRequestSchema.safeParse(
+          await readJson(request),
+        );
+        if (!parsed.success) throw invalid();
+        const service = new WorkflowService(getDatabase());
+        try {
+          const result = await revisionAction(() =>
+            service.editIllustration(resourceId, parsed.data, async (asset) => {
+              const store = await LocalAssetStore.create(getDataDir());
+              const { ffmpegPath } = loadRuntimeConfig();
+              try {
+                await verifyStoredIllustration(
+                  store,
+                  asset,
+                  ffmpegPath,
+                  request.signal,
+                );
+                request.signal.throwIfAborted();
+              } catch {
+                throw new MediaIntegrityError();
+              }
+            }),
+          );
+          return json(FrozenManifestResponseSchema.parse(result), 201);
+        } catch (error) {
+          if (
+            error instanceof WorkflowError &&
+            error.message === "Required workflow record is missing."
+          )
+            throw missing();
+          throw error;
+        }
+      }
       const db = getDatabase();
       const service = new WorkflowService(db);
       if (assetRoute) {

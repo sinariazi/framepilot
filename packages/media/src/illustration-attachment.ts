@@ -3,7 +3,9 @@ import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import {
   IdSchema,
+  MAX_STAGED_ILLUSTRATION_BYTES,
   VideoManifestSchema,
+  type Asset,
   type VideoManifest,
 } from "@framepilot/schemas";
 import { LocalAssetStore } from "./store.ts";
@@ -54,7 +56,41 @@ export async function attachVerifiedIllustration(
   });
 }
 
-export const MAX_STAGED_ILLUSTRATION_BYTES = 64 * 1024 * 1024;
+export { MAX_STAGED_ILLUSTRATION_BYTES };
+
+// Shared publication and render-staging verifier. The expected asset is
+// registered metadata, not client-supplied media or decoder configuration.
+export async function verifyStoredIllustration(
+  store: LocalAssetStore,
+  asset: Asset,
+  ffmpegPath: string,
+  signal?: AbortSignal,
+): Promise<Buffer> {
+  if (
+    asset.kind !== "image" ||
+    asset.mimeType !== "image/png" ||
+    asset.provenance.source !== "generated" ||
+    asset.provenance.provider !== "comfyui"
+  )
+    throw new Error("Unexpected illustration asset.");
+  signal?.throwIfAborted();
+  const receipt = await store.readIllustration(asset.id);
+  const loaded = await store.read(asset.id);
+  if (
+    !isDeepStrictEqual(receipt.asset, asset) ||
+    !isDeepStrictEqual(loaded.asset, asset)
+  )
+    throw new Error("Frozen illustration metadata mismatch.");
+  const decoded = await decodeIllustrationPng(
+    loaded.bytes,
+    asset.width,
+    asset.height,
+    { ffmpegPath, signal },
+  );
+  if (!decoded.equals(Buffer.from(loaded.bytes)))
+    throw new Error("Stored illustration requires unexpected sanitization.");
+  return decoded;
+}
 
 // The caller owns a fresh private staging root inside an isolated render attempt.
 export async function stageVerifiedIllustrations(
@@ -82,21 +118,7 @@ export async function stageVerifiedIllustrations(
   for (const asset of manifest.assets) {
     if (!ids.has(asset.id) || asset.kind !== "image")
       throw new Error("Unexpected staging asset.");
-    const receipt = await store.readIllustration(asset.id);
-    const loaded = await store.read(asset.id);
-    if (
-      !isDeepStrictEqual(receipt.asset, asset) ||
-      !isDeepStrictEqual(loaded.asset, asset)
-    )
-      throw new Error("Frozen illustration metadata mismatch.");
-    const decoded = await decodeIllustrationPng(
-      loaded.bytes,
-      asset.width,
-      asset.height,
-      { ffmpegPath },
-    );
-    if (!decoded.equals(Buffer.from(loaded.bytes)))
-      throw new Error("Stored illustration requires unexpected sanitization.");
+    const decoded = await verifyStoredIllustration(store, asset, ffmpegPath);
     verified.push({ id: asset.id, bytes: decoded });
   }
   // No existing directory is reused, and no existing file is replaced.
