@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import {
+  link,
   lstat,
   mkdir,
   mkdtemp,
@@ -11,7 +12,14 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
-import { AssetSchema, IdSchema, type Asset } from "@framepilot/schemas";
+import { isDeepStrictEqual } from "node:util";
+import {
+  AssetSchema,
+  IdSchema,
+  StoredIllustrationSchema,
+  type Asset,
+  type StoredIllustrationReceipt,
+} from "@framepilot/schemas";
 import type { AssetDescription, AssetStore, ResolvedAsset } from "./types.ts";
 
 export const MAX_ASSET_BYTES = 64 * 1024 * 1024;
@@ -300,6 +308,60 @@ export class LocalAssetStore implements AssetStore {
         "Asset content does not match its metadata.",
       );
     return { asset, bytes, path };
+  }
+
+  // Explicitly record provenance for a previously verified local asset.
+  // Existing asset.json and content bytes remain unchanged.
+  async recordIllustration(
+    value: StoredIllustrationReceipt,
+  ): Promise<StoredIllustrationReceipt> {
+    const parsed = StoredIllustrationSchema.safeParse(value);
+    if (!parsed.success)
+      throw new AssetError("INVALID_ASSET", "Invalid illustration receipt.");
+    const receipt = parsed.data;
+    const { asset } = await this.load(receipt.asset.id);
+    if (!isDeepStrictEqual(asset, receipt.asset))
+      throw new AssetError("CORRUPT", "Illustration asset identity mismatch.");
+    const dir = join(this.root, asset.id);
+    await checkDirectory(dir, "NOT_FOUND");
+    const bytes = Buffer.from(JSON.stringify(receipt, null, 2) + "\n");
+    if (bytes.length > MAX_METADATA_BYTES)
+      throw new AssetError("INVALID_ASSET", "Illustration receipt too large.");
+    let stage: string | undefined;
+    try {
+      stage = await mkdtemp(join(dir, ".receipt-"));
+      const path = join(stage, "generation.json");
+      await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
+      // Same-filesystem hard link publishes a complete file without replacing
+      // any existing destination, including a symlink.
+      await link(path, join(dir, "generation.json"));
+    } catch {
+      throw new AssetError("IO", "Unable to publish illustration receipt.");
+    } finally {
+      if (stage) await rm(stage, { recursive: true, force: true });
+    }
+    const loaded = await this.readIllustration(asset.id);
+    if (!isDeepStrictEqual(loaded, receipt))
+      throw new AssetError("CORRUPT", "Illustration receipt readback mismatch.");
+    return loaded;
+  }
+
+  async readIllustration(id: string): Promise<StoredIllustrationReceipt> {
+    const { asset } = await this.load(id);
+    const raw = await readBounded(
+      join(this.root, id, "generation.json"),
+      MAX_METADATA_BYTES,
+    );
+    let value: unknown;
+    try {
+      value = JSON.parse(raw.toString("utf8")) as unknown;
+    } catch {
+      throw new AssetError("CORRUPT", "Invalid illustration receipt JSON.");
+    }
+    const parsed = StoredIllustrationSchema.safeParse(value);
+    if (!parsed.success || !isDeepStrictEqual(parsed.data.asset, asset))
+      throw new AssetError("CORRUPT", "Illustration receipt identity mismatch.");
+    return parsed.data;
   }
 
   async resolve(id: string): Promise<ResolvedAsset> {

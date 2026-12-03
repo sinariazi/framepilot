@@ -9,3 +9,4 @@ export * from "./api.ts";
 export * from "./scene-proposals.ts";
 export * from "./caption-edit.ts";
 export * from "./narration-correction.ts";
+export * from "./illustration-receipt.ts";
