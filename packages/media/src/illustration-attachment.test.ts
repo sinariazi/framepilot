@@ -178,7 +178,12 @@ describe("verified illustration attachment and staging", () => {
       });
       const read = vi.spyOn(store, "readIllustration");
       await expect(
-        stageVerifiedIllustrations(store, oversized, join(dir, "public"), "unused"),
+        stageVerifiedIllustrations(
+          store,
+          oversized,
+          join(dir, "public"),
+          "unused",
+        ),
       ).rejects.toThrow("64 MiB");
       expect(read).not.toHaveBeenCalled();
     });

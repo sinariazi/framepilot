@@ -18,7 +18,9 @@ describe("illustrated media regeneration compatibility", () => {
       "captions",
     );
     expect(next.assets).toEqual(source.assets);
-    expect(next.scenes[0]?.illustration).toEqual(source.scenes[0]?.illustration);
+    expect(next.scenes[0]?.illustration).toEqual(
+      source.scenes[0]?.illustration,
+    );
     expect(next.durationInFrames).toBe(source.durationInFrames);
     expect(selectNarratedRender(next, "burned-in").compositionId).toBe(
       "FramePilotNarratedIllustrated",
@@ -44,7 +46,9 @@ describe("illustrated media regeneration compatibility", () => {
       "narration",
     );
     expect(next.assets).toEqual([image, replacement]);
-    expect(next.scenes[0]?.illustration).toEqual(source.scenes[0]?.illustration);
+    expect(next.scenes[0]?.illustration).toEqual(
+      source.scenes[0]?.illustration,
+    );
     expect(next.scenes[0]?.scene).toEqual(source.scenes[0]?.scene);
     expect(next.durationInFrames).toBe(90);
     expect(selectNarratedRender(next, "burned-in").compositionId).toBe(

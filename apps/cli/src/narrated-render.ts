@@ -169,10 +169,7 @@ async function readManifest(
   const content = await readFile(path, "utf8");
   if (sha256(content) !== hash)
     throw new CliError("Manifest SHA-256 does not match approved snapshot.");
-  const selection = selectNarratedRender(
-    JSON.parse(content) as unknown,
-    mode,
-  );
+  const selection = selectNarratedRender(JSON.parse(content) as unknown, mode);
   const { manifest } = selection;
   if (
     expected
@@ -193,13 +190,14 @@ export async function renderNarrated(
   const root = findWorkspaceRoot();
   const dir = resolve(root, "data", "cli", runId);
   const config = loadRuntimeConfig();
-  const { content, manifest, compositionId, visuals, narration } = await readManifest(
-    resolve(dir, "audio-manifests", hash + ".json"),
-    hash,
-    captionMode,
-    runId,
-    expected,
-  );
+  const { content, manifest, compositionId, visuals, narration } =
+    await readManifest(
+      resolve(dir, "audio-manifests", hash + ".json"),
+      hash,
+      captionMode,
+      runId,
+      expected,
+    );
   const deadlines = narratedRenderDeadlines(manifest.durationInFrames);
   const exportsDir = resolve(dir, "narrated-exports");
   await mkdir(exportsDir, { recursive: true, mode: 0o700 });
@@ -231,7 +229,12 @@ export async function renderNarrated(
     const staging = resolve(temporary, "public");
     const store = await LocalAssetStore.create(config.dataDir);
     if (visuals)
-      await stageVerifiedIllustrations(store, visuals, staging, config.ffmpegPath);
+      await stageVerifiedIllustrations(
+        store,
+        visuals,
+        staging,
+        config.ffmpegPath,
+      );
     await mkdir(resolve(staging, "narration"), {
       recursive: true,
       mode: 0o700,
