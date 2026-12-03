@@ -80,7 +80,9 @@ try {
     mode: 0o600,
   });
   assert.deepEqual(JSON.parse(await readFile(receipt, "utf8")), record);
-  const loaded = await (await LocalAssetStore.create(dir)).read(record.asset.id);
+  const loaded = await (
+    await LocalAssetStore.create(dir)
+  ).read(record.asset.id);
   assert.deepEqual(loaded.asset, record.asset);
   assert.deepEqual(loaded.bytes, fixturePng({ width: 512, height: 512 }));
   assert.equal(
@@ -90,7 +92,9 @@ try {
   assert.equal(calls.length, 3);
   assert.equal(calls[0], "POST /prompt");
   assert.notEqual(record.evidence.sourceImageSha256, record.asset.sha256);
-  console.log(JSON.stringify({ ...record, httpRequests: calls.length }, null, 2));
+  console.log(
+    JSON.stringify({ ...record, httpRequests: calls.length }, null, 2),
+  );
   console.log("COMFY PROVIDER SYNTHETIC HTTP AND ASSET SMOKE VERIFIED");
 } finally {
   server.closeAllConnections();

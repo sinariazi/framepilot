@@ -55,7 +55,10 @@ const hash = (value: string | Uint8Array) =>
 
 function checkAbort(signal?: AbortSignal) {
   if (signal?.aborted)
-    throw new IllustrationError("ABORTED", "Illustration generation cancelled.");
+    throw new IllustrationError(
+      "ABORTED",
+      "Illustration generation cancelled.",
+    );
 }
 
 function integrityError(): never {

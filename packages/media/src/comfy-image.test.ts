@@ -26,7 +26,12 @@ const options = {
   license: "Synthetic fixture only",
   ffmpegPath: "/unused-mocked-ffmpeg",
 };
-const request = { prompt: "Private illustration", width: 256, height: 256, seed: 7 };
+const request = {
+  prompt: "Private illustration",
+  width: 256,
+  height: 256,
+  seed: 7,
+};
 const id = "b48f8f77-85ab-4b6c-8981-398df862fb1f";
 const digest = (bytes: string | Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -42,7 +47,11 @@ function responses(bytes = fixturePng({ metadata: true })) {
           outputs: {
             "7": {
               images: [
-                { filename: "framepilot_00001_.png", subfolder: "", type: "output" },
+                {
+                  filename: "framepilot_00001_.png",
+                  subfolder: "",
+                  type: "output",
+                },
               ],
             },
           },
@@ -66,8 +75,9 @@ describe("explicit ComfyUI image provider", () => {
       { ffmpegPath: "" },
       { decodeTimeoutMs: 0 },
     ])
-      expect(() => new ComfyImageProvider({ ...options, ...change }, fetcher))
-        .toThrow();
+      expect(
+        () => new ComfyImageProvider({ ...options, ...change }, fetcher),
+      ).toThrow();
     expect(fetcher).not.toHaveBeenCalled();
   });
 
@@ -137,8 +147,9 @@ describe("explicit ComfyUI image provider", () => {
         options,
         responses(Buffer.from("invalid")),
       );
-      await expect(provider.generateAndStore(store, request)).rejects
-        .toMatchObject({ code: "INVALID_IMAGE" });
+      await expect(
+        provider.generateAndStore(store, request),
+      ).rejects.toMatchObject({ code: "INVALID_IMAGE" });
       expect(await readdir(store.root)).toEqual([]);
     } finally {
       await rm(dir, { recursive: true, force: true });
