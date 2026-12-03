@@ -197,6 +197,7 @@ export function IllustrationEditor({
             }
             style={{
               maxWidth: "100%",
+              width: "auto",
               height: "auto",
               maxHeight: 240,
               objectFit: "contain",

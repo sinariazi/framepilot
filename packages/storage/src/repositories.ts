@@ -1,7 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import {
   AssetSchema,
+  StoredIllustrationSchema,
+  type StoredIllustrationReceipt,
   IdSchema,
   JobInputSchema,
   ProjectSchema,
@@ -219,6 +222,27 @@ export class AssetRepository {
       [v.id, v.sha256, v.kind, JSON.stringify(v), v.createdAt],
     );
     return AssetSchema.parse(required(r.rows[0]).metadata);
+  }
+  // Trusted caller has verified the local receipt and actual PNG bytes.
+  // Never update a registered identity, even after a retry or concurrent insert.
+  async registerIllustration(input: StoredIllustrationReceipt): Promise<Asset> {
+    const { asset } = StoredIllustrationSchema.parse(input);
+    const r = await this.db.query<{ metadata: unknown }>(
+      "INSERT INTO assets(id,sha256,kind,metadata,created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING RETURNING metadata",
+      [
+        asset.id,
+        asset.sha256,
+        asset.kind,
+        JSON.stringify(asset),
+        asset.createdAt,
+      ],
+    );
+    const registered = r.rows[0]
+      ? AssetSchema.parse(r.rows[0].metadata)
+      : await this.get(asset.id);
+    if (!isDeepStrictEqual(registered, asset))
+      throw new Error("Illustration registration identity conflict.");
+    return asset;
   }
   async get(id: string) {
     const r = await this.db.query<{ metadata: unknown }>(
