@@ -10,6 +10,10 @@ import {
   DEFAULT_NARRATION_SETTINGS,
   CaptionEditRequestSchema,
   replaceSceneCaptions,
+  IllustrationEditRequestSchema,
+  replaceSceneIllustration,
+  type Asset,
+  type IllustrationEditRequest,
   MediaRegenerationResponseSchema,
   type NarrationSettings,
   type VideoManifest,
@@ -252,6 +256,9 @@ export class StudioFixture {
   private manifests = new Map<string, VideoManifest>();
   private audio = new Map<string, Buffer>();
   private illustrations = new Map<string, Buffer>();
+  private illustrationAssets = new Map<string, Asset>();
+  illustrationEditsEnabled = false;
+  readonly illustrationEdits: IllustrationEditRequest[] = [];
   private mediaJobs = new Map<
     string,
     { revisionId: string; settings: NarrationSettings; stage: GenerationStage }
@@ -273,10 +280,32 @@ export class StudioFixture {
     if (!item || !item.revision.manifestId)
       throw Error("Prepared fixture manifest required");
     const original = this.manifestSnapshot(item.revision.manifestId);
+    const asset = this.registerIllustrationFixture();
+    const manifest = replaceSceneIllustration(
+      original,
+      {
+        action: "attach",
+        expectedManifestId: original.id,
+        sceneId: original.scenes[0]!.scene.id,
+        assetId: asset.id,
+        sha256: asset.sha256,
+      },
+      "e2e-manifest-" + this.nextManifestId++,
+      asset,
+    );
+    this.manifests.set(manifest.id, manifest);
+    item.revision = RevisionDetailResponseSchema.parse({
+      ...item.revision,
+      manifestId: manifest.id,
+    });
+    return { manifest, asset };
+  }
+
+  registerIllustrationFixture() {
     const bytes = fixturePng();
     const asset = AssetSchema.parse({
       schemaVersion: 1,
-      id: "e2e-illustration-" + this.nextManifestId,
+      id: "e2e-illustration-" + (this.illustrationAssets.size + 1),
       sha256: sha256(bytes),
       sizeBytes: bytes.length,
       createdAt: timestamp,
@@ -290,27 +319,9 @@ export class StudioFixture {
         license: "Synthetic fixture",
       },
     });
-    const manifest = VideoManifestSchema.parse({
-      ...original,
-      id: "e2e-manifest-" + this.nextManifestId++,
-      assets: [...original.assets, asset],
-      scenes: original.scenes.map((entry, index) =>
-        index === 0
-          ? {
-              ...entry,
-              assetIds: [asset.id],
-              illustration: { assetId: asset.id, fit: "contain" },
-            }
-          : entry,
-      ),
-    });
     this.illustrations.set(asset.id + "/" + asset.sha256, bytes);
-    this.manifests.set(manifest.id, manifest);
-    item.revision = RevisionDetailResponseSchema.parse({
-      ...item.revision,
-      manifestId: manifest.id,
-    });
-    return { manifest, asset };
+    this.illustrationAssets.set(asset.id, asset);
+    return asset;
   }
 
   manifestSnapshot(id: string) {
@@ -1135,6 +1146,42 @@ export class StudioFixture {
       };
       await this.respond(route, report);
       return;
+    }
+    if (method === "GET" && path === "/api/v1/capabilities/illustration-edit") {
+      await this.respond(route, { enabled: this.illustrationEditsEnabled });
+      return;
+    }
+    const assetPath = /^\/api\/v1\/assets\/([^/]+)$/.exec(path);
+    if (method === "GET" && assetPath) {
+      const asset = this.illustrationAssets.get(assetPath[1]!);
+      if (asset) {
+        await this.respond(route, asset);
+        return;
+      }
+    }
+    const editPath = /^\/api\/v1\/revisions\/([^/]+)\/illustration$/.exec(path);
+    if (method === "POST" && editPath && this.illustrationEditsEnabled) {
+      const item = this.projectForRevision(editPath[1]!);
+      if (item?.revision.manifestId) {
+        const input = IllustrationEditRequestSchema.parse(request.postDataJSON());
+        const source = this.manifestSnapshot(item.revision.manifestId);
+        const next = replaceSceneIllustration(
+          source,
+          input,
+          "e2e-manifest-" + this.nextManifestId++,
+          input.action === "attach"
+            ? this.illustrationAssets.get(input.assetId)
+            : undefined,
+        );
+        this.illustrationEdits.push(input);
+        this.manifests.set(next.id, next);
+        item.revision = RevisionDetailResponseSchema.parse({
+          ...item.revision,
+          manifestId: next.id,
+        });
+        await this.respond(route, frozenFixture(next, timestamp), 201);
+        return;
+      }
     }
     if (path === "/api/v1/projects") {
       if (method === "GET") {

@@ -8,6 +8,8 @@ import {
   type NarrationSettings,
   FrozenManifestResponseSchema,
   IllustrationEditRequestSchema,
+  IllustrationEditCapabilitySchema,
+  AssetDetailResponseSchema,
   type IllustrationEditRequest,
   ApproveRevisionRequestSchema,
   ForkRevisionRequestSchema,
@@ -231,6 +233,16 @@ export const getFrozenManifest = (revisionId: string, signal?: AbortSignal) =>
   apiRequest(
     "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/manifest",
     FrozenManifestResponseSchema,
+    { signal },
+  );
+export const getIllustrationCapability = (signal?: AbortSignal) =>
+  apiRequest("capabilities/illustration-edit", IllustrationEditCapabilitySchema, {
+    signal,
+  });
+export const getIllustrationAsset = (assetId: string, signal?: AbortSignal) =>
+  apiRequest(
+    "assets/" + encodeURIComponent(IdSchema.parse(assetId)),
+    AssetDetailResponseSchema,
     { signal },
   );
 export const editIllustration = (

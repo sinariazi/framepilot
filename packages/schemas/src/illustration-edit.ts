@@ -5,6 +5,10 @@ import { VideoManifestSchema, type VideoManifest } from "./manifest.ts";
 
 export const MAX_STAGED_ILLUSTRATION_BYTES = 64 * 1024 * 1024;
 
+export const IllustrationEditCapabilitySchema = z.strictObject({
+  enabled: z.boolean(),
+});
+
 const target = { expectedManifestId: IdSchema, sceneId: IdSchema };
 export const IllustrationEditRequestSchema = z.discriminatedUnion("action", [
   z.strictObject({

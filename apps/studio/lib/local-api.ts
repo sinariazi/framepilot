@@ -2,6 +2,7 @@ import {
   ApiErrorSchema,
   CaptionEditRequestSchema,
   IllustrationEditRequestSchema,
+  IllustrationEditCapabilitySchema,
   RegenerateMediaRequestSchema,
   MediaRegenerationResponseSchema,
   NarrationSettingsSchema,
@@ -252,6 +253,19 @@ export function createLocalApi(
   ): Promise<Response> => {
     try {
       if (!isLocalRequest(request)) throw forbidden();
+      if (
+        segments.length === 2 &&
+        segments[0] === "capabilities" &&
+        segments[1] === "illustration-edit"
+      ) {
+        if (request.method !== "GET") throw method();
+        noQuery(request);
+        return json(
+          IllustrationEditCapabilitySchema.parse({
+            enabled: process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT === "1",
+          }),
+        );
+      }
       const [resource, rawId, action, filename] = segments;
       const list = resource === "projects" && segments.length === 1;
       const detail = resource === "projects" && segments.length === 2;

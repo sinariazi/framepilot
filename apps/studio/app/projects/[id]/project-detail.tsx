@@ -38,6 +38,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [refresh, setRefresh] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
   const [captionEditing, setCaptionEditing] = useState(false);
+  const [illustrationEditing, setIllustrationEditing] = useState(false);
+  const mediaEditing = captionEditing || illustrationEditing;
   const [sceneChoice, setSceneChoice] =
     useState<WorkspaceSceneSelection | null>(null);
   const [stageChoice, setStageChoice] = useState<{
@@ -109,16 +111,20 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   );
   const selectScene = useCallback(
     (sceneId: string | undefined) => {
-      if (!revisionId || captionEditing) return;
+      if (!revisionId || mediaEditing) return;
       setSceneChoice((previous) =>
         previous?.revisionId === revisionId && previous.sceneId === sceneId
           ? previous
           : { revisionId, sceneId },
       );
     },
-    [revisionId, captionEditing],
+    [revisionId, mediaEditing],
   );
   function canLeaveCaptionEditor() {
+    if (illustrationEditing) {
+      window.alert("Illustration update is pending in Media.");
+      return false;
+    }
     if (!captionEditing) return true;
     window.alert("Save or discard subtitle edits in Media before continuing.");
     return false;
@@ -297,6 +303,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               {selected.revision.status} · {brief?.targetDurationSec}s target
               {editorDirty ? " · Unsaved edits or operation pending" : ""}
               {captionEditing ? " · Finish subtitle editing in Media" : ""}
+              {illustrationEditing ? " · Illustration update pending" : ""}
             </p>
           )}
         </div>
@@ -489,7 +496,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                 type="button"
                 data-stage={item}
                 aria-current={stage === item ? "step" : undefined}
-                disabled={captionEditing && stage !== item}
+                disabled={mediaEditing && stage !== item}
                 onClick={() => navigate(item)}
               >
                 <strong>{item}</strong>
@@ -626,6 +633,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             onSelectScene={selectScene}
             captionEditing={captionEditing}
             onCaptionEditingChange={setCaptionEditing}
+            illustrationEditing={illustrationEditing}
+            onIllustrationEditingChange={setIllustrationEditing}
             onOpenScript={() => navigate("script")}
             correctionActionLabel={
               data?.project.currentDraftRevisionId

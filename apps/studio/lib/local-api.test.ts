@@ -182,6 +182,29 @@ describe("local HTTP boundary without live database", () => {
     });
   });
 
+  it("reports illustration availability without accessing database or storage", async () => {
+    const database = vi.fn((): never => {
+      throw new Error("Unexpected database access");
+    });
+    const handler = createLocalApi(database, database);
+    const path = ["capabilities", "illustration-edit"];
+    for (const [value, enabled] of [["0", false], ["1", true]] as const) {
+      vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", value);
+      const response = await handler(
+        new Request(origin + prefix + path.join("/")),
+        path,
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ enabled });
+    }
+    expect(database).not.toHaveBeenCalled();
+    await isolatedApi().reject(
+      "capabilities/illustration-edit?enable=1",
+      400,
+      "INVALID_REQUEST",
+    );
+  });
+
   it("disables illustration mutation unless explicitly enabled on the server", async () => {
     const api = isolatedApi();
     for (const value of ["", "0", "true"]) {

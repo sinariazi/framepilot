@@ -7,6 +7,7 @@ import { durationCorrectionPlan } from "../../../lib/duration-correction";
 import { DurationComparison } from "./duration-comparison";
 import { VoicePreview } from "./voice-preview";
 import { CaptionEditor } from "./caption-editor";
+import { IllustrationEditor } from "./illustration-editor";
 import { MediaRegeneration } from "./media-regeneration";
 import { ExportPanel } from "./export-panel";
 import type { WorkspaceStage } from "../../../lib/workspace-stage";
@@ -23,6 +24,7 @@ import {
   submitMediaPreparation,
   cancelGeneration,
   getFrozenManifest,
+  getIllustrationCapability,
   assetContentUrl,
   errorMessage,
 } from "../../../lib/studio-client";
@@ -51,6 +53,10 @@ function PreparedMedia({
   onSelectScene,
   captionEditing,
   onCaptionEditingChange,
+  illustrationEnabled,
+  illustrationEditing,
+  onIllustrationEditingChange,
+  onIllustrationRefresh,
 }: {
   manifest: VideoManifest;
   editable: boolean;
@@ -60,6 +66,10 @@ function PreparedMedia({
   onSelectScene: (id: string | undefined) => void;
   captionEditing: boolean;
   onCaptionEditingChange: (editing: boolean) => void;
+  illustrationEnabled: boolean;
+  illustrationEditing: boolean;
+  onIllustrationEditingChange: (editing: boolean) => void;
+  onIllustrationRefresh: () => Promise<void>;
 }) {
   const audioRefs = useRef(new Map<string, HTMLAudioElement>());
   const [audioError, setAudioError] = useState<string[]>([]);
@@ -94,7 +104,7 @@ function PreparedMedia({
         Inspect prepared scene
         <select
           value={focusedId ?? ""}
-          disabled={captionEditing}
+          disabled={captionEditing || illustrationEditing}
           onChange={(event) => onSelectScene(event.target.value)}
         >
           {manifest.scenes.map((entry, index) => (
@@ -192,7 +202,16 @@ function PreparedMedia({
                     </tbody>
                   </table>
                 </details>
-                {editable && (
+                {illustrationEnabled && entry.scene.type === "typography" && (
+                  <IllustrationEditor
+                    manifest={manifest}
+                    entry={entry}
+                    disabled={!editable || captionEditing}
+                    onEditingChange={onIllustrationEditingChange}
+                    onRefresh={onIllustrationRefresh}
+                  />
+                )}
+                {editable && !illustrationEditing && (
                   <CaptionEditor
                     manifest={manifest}
                     entry={entry}
@@ -223,6 +242,8 @@ export function MediaPanel({
   onSelectScene,
   captionEditing,
   onCaptionEditingChange,
+  illustrationEditing,
+  onIllustrationEditingChange,
 }: {
   state: RevisionDetailResponse;
   onUpdate: (value: RevisionDetailResponse) => void;
@@ -237,8 +258,11 @@ export function MediaPanel({
   onSelectScene: (id: string | undefined) => void;
   captionEditing: boolean;
   onCaptionEditingChange: (editing: boolean) => void;
+  illustrationEditing: boolean;
+  onIllustrationEditingChange: (editing: boolean) => void;
 }) {
   const id = state.revision.id;
+  const [illustrationEnabled, setIllustrationEnabled] = useState(false);
   const mediaRoot = useRef<HTMLDivElement>(null);
   const captionStatus = useRef<HTMLParagraphElement>(null);
   const captionFocusRequest = useRef<string | null>(null);
@@ -301,6 +325,18 @@ export function MediaPanel({
   }, [id, active, busy, reconcile, onUpdate]);
   const manifestId = state.manifestId;
   const completed = state.media?.status === "completed";
+  useEffect(() => {
+    if (!completed) return;
+    const controller = new AbortController();
+    void getIllustrationCapability(controller.signal)
+      .then(({ enabled }) => {
+        if (!controller.signal.aborted) setIllustrationEnabled(enabled);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setIllustrationEnabled(false);
+      });
+    return () => controller.abort();
+  }, [completed, refresh]);
   useEffect(() => {
     if (!manifestId || !completed) return;
     const controller = new AbortController();
@@ -385,8 +421,10 @@ export function MediaPanel({
     if (stage === "media" && document.activeElement === document.body)
       captionStatus.current?.focus();
   }, [usableManifestId, stage]);
-  const exportBlocked = captionEditing
-    ? "Save or discard subtitle edits first."
+  const exportBlocked = captionEditing || illustrationEditing
+    ? illustrationEditing
+      ? "Illustration update pending. Review Media."
+      : "Save or discard subtitle edits first."
     : busy || reconcile || pollError
       ? "Media status is updating. Review or refresh Media."
       : !state.render && !state.exportId && regenerationLocked
@@ -441,7 +479,7 @@ export function MediaPanel({
           <button
             type="button"
             className="button secondary"
-            disabled={busy !== null || captionEditing}
+            disabled={busy !== null || captionEditing || illustrationEditing}
             onClick={() => void act("refresh")}
           >
             Refresh media status
@@ -766,7 +804,7 @@ export function MediaPanel({
             manifest={shown}
             selectedSceneId={selectedSceneId}
             onSelectScene={onSelectScene}
-            captionEditing={captionEditing}
+            captionEditing={captionEditing || illustrationEditing}
             onLockedChange={setRegenerationLocked}
             onRefresh={async () => {
               await act("refresh");
@@ -782,6 +820,10 @@ export function MediaPanel({
             onSelectScene={onSelectScene}
             captionEditing={captionEditing}
             onCaptionEditingChange={onCaptionEditingChange}
+            illustrationEnabled={illustrationEnabled}
+            illustrationEditing={illustrationEditing}
+            onIllustrationEditingChange={onIllustrationEditingChange}
+            onIllustrationRefresh={() => act("refresh")}
             editable={
               !state.render &&
               !state.exportId &&
