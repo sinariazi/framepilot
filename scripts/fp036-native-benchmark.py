@@ -14,6 +14,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from fp036_listener import parse_listeners, verify_listener
+
 os.umask(0o077)
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL = Path.home() / ".local/share/framepilot-comfyui/fp036-v0470"
@@ -99,13 +101,20 @@ def resources():
     }
 
 
-def listeners():
+def listener_output():
     result = subprocess.run(
-        ["lsof", "-nP", "-iTCP:8188", "-sTCP:LISTEN", "-Fpn"],
+        ["lsof", "-nP", "-iTCP:8188", "-sTCP:LISTEN", "-Fpfn"],
         text=True, capture_output=True, timeout=10,
     )
-    require(result.returncode in (0, 1), "Unable to inspect listener")
-    return result.stdout.splitlines()
+    require(result.returncode in (0, 1) and not result.stderr.strip(),
+            f"Unable to inspect listener: {result.stderr.strip()}")
+    require((result.returncode == 0) == bool(result.stdout.strip()),
+            "Inconsistent listener command result")
+    return result.stdout
+
+
+def listeners():
+    return parse_listeners(listener_output())
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -232,8 +241,10 @@ try:
                 break
             except (urllib.error.URLError, TimeoutError, OSError):
                 time.sleep(2)
-        require(listeners() == [f"p{server.pid}", "n127.0.0.1:8188"],
-                "Unexpected ComfyUI listener identity or exposure")
+        raw_listener = listener_output()
+        (out / "listener-startup.txt").write_text(raw_listener)
+        print("Listener fields:", repr(raw_listener), flush=True)
+        verify_listener(raw_listener, server.pid)
         require(stats["devices"][0]["type"] == "mps", "ComfyUI is not using MPS")
         require(stats["system"]["comfyui_version"] == "0.47.0",
                 "Unexpected runtime version")
@@ -316,7 +327,9 @@ finally:
         except BaseException as error:
             cleanup.append(str(error))
     try:
-        require(not listeners(), "Port 8188 still has a listener")
+        final_listener = listener_output()
+        (out / "listener-after.txt").write_text(final_listener)
+        require(not parse_listeners(final_listener), "Port 8188 still has a listener")
         after = production()
         save(out / "production-after.json", after)
         require(after == baseline, "Production identity or database fingerprint changed")
