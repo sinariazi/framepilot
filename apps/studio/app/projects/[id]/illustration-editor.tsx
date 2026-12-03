@@ -111,7 +111,19 @@ export function IllustrationEditor({
       event.preventDefault();
       event.returnValue = "";
     };
+    const guardLink = (event: MouseEvent) => {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (link) {
+        event.preventDefault();
+        event.stopPropagation();
+        window.alert("Illustration update is pending in Media.");
+      }
+    };
     window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", guardLink, true);
     try {
       const result = await editIllustration(manifest.revisionId, input);
       const expected = replaceSceneIllustration(
@@ -131,6 +143,7 @@ export function IllustrationEditor({
         await onRefresh();
       } finally {
         window.removeEventListener("beforeunload", warn);
+        document.removeEventListener("click", guardLink, true);
         lock.current = false;
         onEditingChange(false);
         if (!life.current?.signal.aborted) setBusy(false);
