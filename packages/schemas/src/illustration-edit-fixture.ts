@@ -1,5 +1,5 @@
 import { AssetSchema, VideoManifestSchema } from "./index.ts";
-import typography from "../../../examples/registry/typography.json";
+import typography from "../../../examples/registry/typography.json" with { type: "json" };
 
 export function illustrationEditFixture() {
   const manifest = VideoManifestSchema.parse(typography.manifest);
