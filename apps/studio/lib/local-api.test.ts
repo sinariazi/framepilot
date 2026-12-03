@@ -156,10 +156,19 @@ describe("local HTTP boundary without live database", () => {
     const api = isolatedApi();
     const hash = "a".repeat(64);
     await api.reject("assets/a/illustration/wrong", 400, "INVALID_REQUEST");
-    await api.reject("assets/a/illustration/" + hash + "?x=1", 400, "INVALID_REQUEST");
-    await api.reject("assets/a/illustration/" + hash, 405, "METHOD_NOT_ALLOWED", {
-      method: "POST",
-    });
+    await api.reject(
+      "assets/a/illustration/" + hash + "?x=1",
+      400,
+      "INVALID_REQUEST",
+    );
+    await api.reject(
+      "assets/a/illustration/" + hash,
+      405,
+      "METHOD_NOT_ALLOWED",
+      {
+        method: "POST",
+      },
+    );
     await api.reject("assets/a/illustration/" + hash, 403, "FORBIDDEN", {
       headers: { origin: "http://evil.example" },
     });

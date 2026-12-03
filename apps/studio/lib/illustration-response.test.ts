@@ -56,7 +56,12 @@ describe("digest-bound illustration response", () => {
   it("serves only exact receipt-bound bytes with existing media headers", async () => {
     await fixture(async ({ store, bytes, asset, evidence }) => {
       await store.recordIllustration({ asset, evidence });
-      const response = await illustrationResponse(request(), store, asset, asset.sha256);
+      const response = await illustrationResponse(
+        request(),
+        store,
+        asset,
+        asset.sha256,
+      );
       expect(response.status).toBe(200);
       expect(response.headers.get("etag")).toBe('"' + asset.sha256 + '"');
       expect(response.headers.get("content-type")).toBe("image/png");

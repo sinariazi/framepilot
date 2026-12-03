@@ -1268,10 +1268,10 @@ export class StudioFixture {
       }
     }
     if (method === "GET") {
-      const illustration = /^\/api\/v1\/assets\/([^/]+)\/illustration\/([a-f0-9]{64})$/.exec(
-        path,
-      );
-      const image = illustration &&
+      const illustration =
+        /^\/api\/v1\/assets\/([^/]+)\/illustration\/([a-f0-9]{64})$/.exec(path);
+      const image =
+        illustration &&
         this.illustrations.get(illustration[1] + "/" + illustration[2]);
       if (image) {
         await route.fulfill({
