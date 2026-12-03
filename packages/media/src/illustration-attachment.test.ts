@@ -9,6 +9,7 @@ import { LocalAssetStore } from "./store.ts";
 import {
   attachVerifiedIllustration,
   stageVerifiedIllustrations,
+  MAX_STAGED_ILLUSTRATION_BYTES,
 } from "./illustration-attachment.ts";
 
 vi.mock("./png-validation.ts", async (importOriginal) => {
@@ -145,6 +146,41 @@ describe("verified illustration attachment and staging", () => {
       await expect(
         stageVerifiedIllustrations(store, next, target, "unused"),
       ).rejects.toThrow();
+    });
+  });
+
+  it("bounds aggregate illustration staging before reading assets", async () => {
+    await exercise(async ({ dir, store, asset, manifest }) => {
+      const first = {
+        ...asset,
+        sizeBytes: MAX_STAGED_ILLUSTRATION_BYTES,
+      };
+      const second = { ...asset, id: "another-image" };
+      const entry = manifest.scenes[0]!;
+      const oversized = VideoManifestSchema.parse({
+        ...manifest,
+        assets: [first, second],
+        durationInFrames: manifest.durationInFrames * 2,
+        scenes: [
+          {
+            ...entry,
+            assetIds: [first.id],
+            illustration: { assetId: first.id, fit: "contain" },
+          },
+          {
+            ...entry,
+            scene: { ...entry.scene, id: "second" },
+            startFrame: manifest.durationInFrames,
+            assetIds: [second.id],
+            illustration: { assetId: second.id, fit: "contain" },
+          },
+        ],
+      });
+      const read = vi.spyOn(store, "readIllustration");
+      await expect(
+        stageVerifiedIllustrations(store, oversized, join(dir, "public"), "unused"),
+      ).rejects.toThrow("64 MiB");
+      expect(read).not.toHaveBeenCalled();
     });
   });
 

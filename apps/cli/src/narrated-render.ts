@@ -20,13 +20,13 @@ import {
   LocalAssetStore,
   inspectPcmWav,
   localMediaInputOptions,
+  stageVerifiedIllustrations,
 } from "@framepilot/media";
 import {
-  COMPOSITION_ID,
   narrationFileName,
-  validateNarratedManifest,
   type CaptionMode,
 } from "@framepilot/video/contracts";
+import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { CliError, sha256, verifyProbe } from "./workflow.ts";
 
 export function parseNarratedArgs(args: readonly string[]) {
@@ -64,7 +64,7 @@ function stamp(ms: number, separator: string) {
 }
 
 export function videoCaptions(manifest: VideoManifest) {
-  const checked = validateNarratedManifest(manifest, "sidecar");
+  const { narration: checked } = selectNarratedRender(manifest, "sidecar");
   const fps = checked.format.fps;
   const cues = checked.scenes.flatMap((entry) =>
     entry.captions.map((cue) => {
@@ -169,10 +169,11 @@ async function readManifest(
   const content = await readFile(path, "utf8");
   if (sha256(content) !== hash)
     throw new CliError("Manifest SHA-256 does not match approved snapshot.");
-  const manifest = validateNarratedManifest(
+  const selection = selectNarratedRender(
     JSON.parse(content) as unknown,
     mode,
   );
+  const { manifest } = selection;
   if (
     expected
       ? manifest.id !== expected.id ||
@@ -181,7 +182,7 @@ async function readManifest(
       : manifest.id !== runId || manifest.projectId !== runId
   )
     throw new CliError("Manifest belongs to another run.");
-  return { content, manifest };
+  return { content, ...selection };
 }
 
 export async function renderNarrated(
@@ -192,7 +193,7 @@ export async function renderNarrated(
   const root = findWorkspaceRoot();
   const dir = resolve(root, "data", "cli", runId);
   const config = loadRuntimeConfig();
-  const { content, manifest } = await readManifest(
+  const { content, manifest, compositionId, visuals, narration } = await readManifest(
     resolve(dir, "audio-manifests", hash + ".json"),
     hash,
     captionMode,
@@ -228,13 +229,15 @@ export async function renderNarrated(
     }
     temporary = await mkdtemp(resolve(exportsDir, ".pending-"));
     const staging = resolve(temporary, "public");
+    const store = await LocalAssetStore.create(config.dataDir);
+    if (visuals)
+      await stageVerifiedIllustrations(store, visuals, staging, config.ffmpegPath);
     await mkdir(resolve(staging, "narration"), {
       recursive: true,
       mode: 0o700,
     });
-    const store = await LocalAssetStore.create(config.dataDir);
     let stagedBytes = 0;
-    for (const asset of manifest.assets) {
+    for (const asset of narration.assets) {
       const loaded = await store.read(asset.id);
       if (
         loaded.asset.kind !== "audio" ||
@@ -302,7 +305,7 @@ export async function renderNarrated(
         "remotion",
         "render",
         "src/entry.ts",
-        COMPOSITION_ID,
+        compositionId,
         pending,
         "--props=" + propsPath,
         "--public-dir=" + staging,

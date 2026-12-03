@@ -8,3 +8,4 @@ export * from "./captions.ts";
 export * from "./whisper.ts";
 export * from "./caption-record.ts";
 export * from "./comfy-image.ts";
+export { stageVerifiedIllustrations } from "./illustration-attachment.ts";

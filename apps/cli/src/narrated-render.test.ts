@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { VideoManifestSchema } from "@framepilot/schemas";
 import fixture from "../../../examples/video-fixture-props.json" with { type: "json" };
+import { illustrationEditFixture } from "../../../packages/schemas/src/illustration-edit-fixture.ts";
+import { replaceSceneIllustration } from "@framepilot/schemas";
+import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import {
   parseNarratedArgs,
   videoCaptions,
@@ -136,5 +139,48 @@ describe("narrated render contracts", () => {
     const q = probe();
     q.streams[1]!.start_time = "0.2";
     expect(() => verifyNarratedProbe(q, manifest())).toThrow();
+  });
+});
+
+describe("illustrated export routing and sidecars", () => {
+  function illustrated() {
+    const { manifest, request, image } = illustrationEditFixture();
+    return {
+      original: manifest,
+      image,
+      bound: replaceSceneIllustration(manifest, request, "illustrated", image),
+    };
+  }
+
+  it("keeps historical audio exports on their original composition", () => {
+    const original = manifest();
+    const selected = selectNarratedRender(original, "burned-in");
+    expect(selected.compositionId).toBe("FramePilot");
+    expect(selected.manifest).toEqual(original);
+    expect(selected.visuals).toBeUndefined();
+    expect(selected.narration).toEqual(original);
+  });
+
+  it("routes explicit image attachments and preserves exact audio/caption content", () => {
+    const { original, bound, image } = illustrated();
+    for (const mode of ["burned-in", "sidecar"] as const) {
+      const selected = selectNarratedRender(bound, mode);
+      expect(selected.compositionId).toBe("FramePilotNarratedIllustrated");
+      expect(selected.manifest).toEqual(bound);
+      expect(selected.visuals?.assets).toEqual([image]);
+      expect(selected.narration.assets).toEqual(original.assets);
+      expect(selected.narration.scenes[0]?.captions).toEqual(
+        original.scenes[0]?.captions,
+      );
+    }
+    expect(videoCaptions(bound)).toEqual(videoCaptions(original));
+  });
+
+  it("rejects missing bound images and unbound assets without legacy fallback", () => {
+    const { original, bound, image } = illustrated();
+    bound.assets.pop();
+    expect(() => selectNarratedRender(bound, "burned-in")).toThrow();
+    original.assets.push(image);
+    expect(() => selectNarratedRender(original, "sidecar")).toThrow();
   });
 });

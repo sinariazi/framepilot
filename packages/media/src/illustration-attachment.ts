@@ -54,7 +54,9 @@ export async function attachVerifiedIllustration(
   });
 }
 
-// The caller owns a fresh private staging root. Never stage into production.
+export const MAX_STAGED_ILLUSTRATION_BYTES = 64 * 1024 * 1024;
+
+// The caller owns a fresh private staging root inside an isolated render attempt.
 export async function stageVerifiedIllustrations(
   store: LocalAssetStore,
   input: unknown,
@@ -71,6 +73,11 @@ export async function stageVerifiedIllustrations(
   );
   if (!ids.size || ids.size !== manifest.assets.length)
     throw new Error("Only explicitly bound illustration assets are supported.");
+  if (
+    manifest.assets.reduce((sum, asset) => sum + asset.sizeBytes, 0) >
+    MAX_STAGED_ILLUSTRATION_BYTES
+  )
+    throw new Error("Illustration staging size exceeds 64 MiB.");
   const verified = [];
   for (const asset of manifest.assets) {
     if (!ids.has(asset.id) || asset.kind !== "image")

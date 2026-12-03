@@ -37,6 +37,7 @@ import {
   COMPONENT_VERSION,
   validateNarratedManifest,
 } from "@framepilot/video/contracts";
+import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
@@ -137,7 +138,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           },
           signal,
         );
-        const result = validateNarratedManifest(
+        const { manifest: result } = selectNarratedRender(
           replaceRegeneratedScene(
             source,
             entry.scene.id,
@@ -581,7 +582,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
       try {
         await service.context(job);
         const snapshot = await service.lifecycle.manifestForJob(job.id);
-        const manifest = validateNarratedManifest(
+        const { manifest } = selectNarratedRender(
           snapshot.manifest,
           "burned-in",
         );

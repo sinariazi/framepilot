@@ -1,5 +1,9 @@
 import { VideoManifestSchema } from "@framepilot/schemas";
-import { validateNarratedManifest, type CaptionMode } from "./contracts.ts";
+import {
+  COMPOSITION_ID,
+  validateNarratedManifest,
+  type CaptionMode,
+} from "./contracts.ts";
 import {
   illustratedMetadata,
   validateIllustratedManifest,
@@ -45,5 +49,26 @@ export function narratedIllustratedMetadata(
   return {
     ...illustratedMetadata(visuals),
     props: { manifest, captionMode },
+  };
+}
+
+// Keep legacy exports on the original composition. Only an explicit binding
+// selects the illustrated path; invalid bindings never fall back silently.
+export function selectNarratedRender(input: unknown, mode: CaptionMode) {
+  const manifest = VideoManifestSchema.parse(input);
+  if (manifest.scenes.some((entry) => entry.illustration !== undefined)) {
+    const { visuals, narration } = splitIllustratedNarration(manifest, mode);
+    return {
+      manifest,
+      compositionId: NARRATED_ILLUSTRATED_ID,
+      visuals,
+      narration,
+    };
+  }
+  return {
+    manifest: validateNarratedManifest(manifest, mode),
+    compositionId: COMPOSITION_ID,
+    visuals: undefined,
+    narration: manifest,
   };
 }
