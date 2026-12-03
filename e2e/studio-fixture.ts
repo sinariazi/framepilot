@@ -2,7 +2,6 @@ import { expect, test as base, type Route } from "@playwright/test";
 import {
   ApiErrorSchema,
   AssetSchema,
-  VideoManifestSchema,
   CancelJobRequestSchema,
   ExportDetailResponseSchema,
   RenderHistoryEntrySchema,
