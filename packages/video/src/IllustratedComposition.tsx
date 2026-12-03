@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   AbsoluteFill,
   Img,
+  getRemotionEnvironment,
   Sequence,
   staticFile,
   useCurrentFrame,
@@ -13,6 +14,7 @@ import { fitText, themeTokens } from "./layout.ts";
 import {
   illustrationFileName,
   illustrationLayout,
+  previewIllustrationPath,
   validateIllustratedManifest,
 } from "./illustration-contracts.ts";
 
@@ -68,6 +70,8 @@ function IllustrationVisual({
   asset: Extract<VideoManifest["assets"][number], { kind: "image" }>;
   manifest: VideoManifest;
 }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) throw new Error("Verified illustration unavailable.");
   const { width, height } = manifest.format;
   const tokens = themeTokens(manifest.theme);
   const layout = illustrationLayout(width, height, asset.width, asset.height);
@@ -96,7 +100,13 @@ function IllustrationVisual({
         {entry.headline}
       </div>
       <Img
-        src={staticFile(illustrationFileName(asset.id))}
+        src={
+          getRemotionEnvironment().isPlayer
+            ? previewIllustrationPath(asset.id, asset.sha256)
+            : staticFile(illustrationFileName(asset.id))
+        }
+        alt="AI-generated illustration"
+        onError={() => setFailed(true)}
         style={{
           position: "absolute",
           left: layout.left,

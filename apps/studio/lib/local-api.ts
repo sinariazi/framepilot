@@ -46,6 +46,7 @@ import { loadRuntimeConfig } from "@framepilot/runtime";
 import { isLocalRequest } from "./local-origin.ts";
 import { AssetError, LocalAssetStore } from "@framepilot/media";
 import { isDeepStrictEqual } from "node:util";
+import { illustrationResponse } from "./illustration-response.ts";
 import {
   assetResponse,
   exportResponse,
@@ -271,10 +272,15 @@ export function createLocalApi(
           action === "proposal" ||
           action === "proposal-decision" ||
           action === "voice-preview");
+      const illustrationRoute =
+        resource === "assets" &&
+        segments.length === 4 &&
+        action === "illustration";
       const assetRoute =
         resource === "assets" &&
         (segments.length === 2 ||
-          (segments.length === 3 && action === "content"));
+          (segments.length === 3 && action === "content") ||
+          illustrationRoute);
       const exportRoute =
         resource === "exports" &&
         (segments.length === 2 ||
@@ -384,14 +390,21 @@ export function createLocalApi(
         );
       }
       noQuery(request);
+      if (
+        illustrationRoute &&
+        (typeof filename !== "string" || !/^[a-f0-9]{64}$/.test(filename))
+      )
+        throw invalid();
       const db = getDatabase();
       const service = new WorkflowService(db);
       if (assetRoute) {
         const asset = await repositories(db).assets.get(resourceId);
         if (!asset || asset.id !== resourceId) throw missing();
-        if (action !== "content")
+        if (action !== "content" && !illustrationRoute)
           return json(AssetDetailResponseSchema.parse(asset));
         const store = await LocalAssetStore.create(getDataDir());
+        if (illustrationRoute)
+          return await illustrationResponse(request, store, asset, filename!);
         const stored = await store.read(resourceId);
         if (!isDeepStrictEqual(asset, stored.asset))
           throw new MediaIntegrityError();

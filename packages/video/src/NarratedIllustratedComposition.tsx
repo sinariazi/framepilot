@@ -2,13 +2,18 @@ import { useMemo } from "react";
 import {
   AbsoluteFill,
   Html5Audio,
+  getRemotionEnvironment,
   Sequence,
   staticFile,
   useCurrentFrame,
 } from "remotion";
 import type { ResolvedScene, VideoManifest } from "@framepilot/schemas";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
-import { narrationFileName, type MasterProps } from "./contracts.ts";
+import {
+  narrationFileName,
+  previewNarrationPath,
+  type MasterProps,
+} from "./contracts.ts";
 import { IllustratedComposition } from "./IllustratedComposition.tsx";
 import { sceneScale } from "./layout.ts";
 import { splitIllustratedNarration } from "./narrated-illustration-contracts.ts";
@@ -29,13 +34,19 @@ function AudioAndCaption({
   if (!entry.audioAssetId) throw new Error("Missing verified narration.");
   return (
     <>
-      <Html5Audio src={staticFile(narrationFileName(entry.audioAssetId))} />
+      <Html5Audio
+        src={
+          getRemotionEnvironment().isPlayer
+            ? previewNarrationPath(entry.audioAssetId)
+            : staticFile(narrationFileName(entry.audioAssetId))
+        }
+      />
       {cue ? <CaptionLayer text={cue.text} format={manifest.format} /> : null}
     </>
   );
 }
 
-// This composition is for isolated renderer qualification, not Studio Player.
+// Shared illustrated preview and isolated renderer qualification composition.
 export function NarratedIllustratedComposition({
   manifest: input,
   captionMode,

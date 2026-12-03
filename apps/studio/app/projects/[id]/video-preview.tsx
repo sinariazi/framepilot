@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Player, type PlayerRef } from "@remotion/player";
 import {
   MasterComposition,
-  compositionMetadata,
+  NarratedIllustratedComposition,
+  previewCompositionKind,
+  type PreviewCompositionKind,
   type MasterProps,
 } from "@framepilot/video";
 import type { VideoManifest } from "@framepilot/schemas";
@@ -24,12 +26,14 @@ type PreviewProps = {
 };
 
 type PlaybackProps = Omit<PreviewProps, "selectedSceneId"> & {
+  kind: PreviewCompositionKind;
   startFrame: number;
   onPositionChange: (frame: number) => void;
 };
 
 function Playback({
   manifest,
+  kind,
   startFrame,
   onPositionChange,
   onSelectScene,
@@ -71,7 +75,7 @@ function Playback({
       instance.pause();
       setPlaying(false);
       setError(
-        "Preview playback failed. Check local audio availability, then reload the player.",
+        "Preview playback failed. Check local media availability, then reload the player.",
       );
     };
     instance.addEventListener("frameupdate", update);
@@ -136,7 +140,11 @@ function Playback({
             <Player
               key={reset}
               ref={player}
-              component={MasterComposition}
+              component={
+                kind === "illustrated"
+                  ? NarratedIllustratedComposition
+                  : MasterComposition
+              }
               inputProps={props}
               compositionWidth={width}
               compositionHeight={height}
@@ -316,6 +324,12 @@ function Playback({
                   <dt>Subtitles</dt>
                   <dd>{currentScene.captions.length} cues</dd>
                 </div>
+                {currentScene.illustration && (
+                  <div>
+                    <dt>Illustration</dt>
+                    <dd>Verified generated image required</dd>
+                  </div>
+                )}
               </dl>
               <details className="preview-script-details">
                 <summary>Approved narration script</summary>
@@ -367,14 +381,14 @@ export function VideoPreview({
     },
     [manifestId, revisionId],
   );
-  const valid = useMemo(() => {
+  const kind = useMemo(() => {
     try {
-      compositionMetadata(manifest, "burned-in");
-      return true;
+      return previewCompositionKind(manifest);
     } catch {
-      return false;
+      return null;
     }
   }, [manifest]);
+  const valid = kind !== null;
   return (
     <section className="workspace-video-review" aria-label="Video preview">
       <div className="section-heading">
@@ -403,8 +417,9 @@ export function VideoPreview({
           status before continuing.
         </p>
       )}
-      {active && open && valid && (
+      {active && open && kind !== null && (
         <Playback
+          kind={kind}
           manifest={manifest}
           startFrame={resumePreviewFrame(manifest, selectedSceneId, bookmark)}
           onPositionChange={remember}

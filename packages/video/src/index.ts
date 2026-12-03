@@ -8,3 +8,5 @@ export * from "./geometry.ts";
 export * from "./StickFigureScene.tsx";
 export * from "./DiagramScene.tsx";
 export * from "./ChartScene.tsx";
+export * from "./NarratedIllustratedComposition.tsx";
+export * from "./preview-composition.ts";

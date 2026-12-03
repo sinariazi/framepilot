@@ -1,6 +1,8 @@
 import { expect, test as base, type Route } from "@playwright/test";
 import {
   ApiErrorSchema,
+  AssetSchema,
+  VideoManifestSchema,
   CancelJobRequestSchema,
   ExportDetailResponseSchema,
   RenderHistoryEntrySchema,
@@ -49,8 +51,10 @@ import {
   frozenFixture,
   preparedFixture,
   serveFixtureAudio,
+  sha256,
 } from "./media-fixture";
 import type { HealthReport } from "../packages/runtime/src/types";
+import { fixturePng } from "../packages/media/src/png-fixture";
 
 const timestamp = "2026-01-01T12:00:00.000Z";
 
@@ -247,6 +251,7 @@ export class StudioFixture {
   }
   private manifests = new Map<string, VideoManifest>();
   private audio = new Map<string, Buffer>();
+  private illustrations = new Map<string, Buffer>();
   private mediaJobs = new Map<
     string,
     { revisionId: string; settings: NarrationSettings; stage: GenerationStage }
@@ -260,6 +265,52 @@ export class StudioFixture {
         (job) => job.revisionId === revisionId,
       ),
     );
+  }
+
+  // Explicit test-only successor; no real API mutation or generated model call.
+  attachIllustrationFixture(revisionId: string) {
+    const item = this.projectForRevision(revisionId);
+    if (!item || !item.revision.manifestId)
+      throw Error("Prepared fixture manifest required");
+    const original = this.manifestSnapshot(item.revision.manifestId);
+    const bytes = fixturePng();
+    const asset = AssetSchema.parse({
+      schemaVersion: 1,
+      id: "e2e-illustration-" + this.nextManifestId,
+      sha256: sha256(bytes),
+      sizeBytes: bytes.length,
+      createdAt: timestamp,
+      kind: "image",
+      mimeType: "image/png",
+      width: 256,
+      height: 256,
+      provenance: {
+        source: "generated",
+        provider: "comfyui",
+        license: "Synthetic fixture",
+      },
+    });
+    const manifest = VideoManifestSchema.parse({
+      ...original,
+      id: "e2e-manifest-" + this.nextManifestId++,
+      assets: [...original.assets, asset],
+      scenes: original.scenes.map((entry, index) =>
+        index === 0
+          ? {
+              ...entry,
+              assetIds: [asset.id],
+              illustration: { assetId: asset.id, fit: "contain" },
+            }
+          : entry,
+      ),
+    });
+    this.illustrations.set(asset.id + "/" + asset.sha256, bytes);
+    this.manifests.set(manifest.id, manifest);
+    item.revision = RevisionDetailResponseSchema.parse({
+      ...item.revision,
+      manifestId: manifest.id,
+    });
+    return { manifest, asset };
   }
 
   manifestSnapshot(id: string) {
@@ -1217,6 +1268,20 @@ export class StudioFixture {
       }
     }
     if (method === "GET") {
+      const illustration = /^\/api\/v1\/assets\/([^/]+)\/illustration\/([a-f0-9]{64})$/.exec(
+        path,
+      );
+      const image = illustration &&
+        this.illustrations.get(illustration[1] + "/" + illustration[2]);
+      if (image) {
+        await route.fulfill({
+          status: 200,
+          contentType: "image/png",
+          headers: { "Cache-Control": "no-store" },
+          body: image,
+        });
+        return;
+      }
       const exportPath = /^\/api\/v1\/exports\/([^/]+)$/.exec(path);
       const fixture = exportPath && this.exports.get(exportPath[1]!);
       if (fixture) {

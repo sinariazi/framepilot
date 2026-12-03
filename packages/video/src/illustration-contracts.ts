@@ -11,6 +11,14 @@ export function illustrationFileName(assetId: string) {
   return "illustrations/" + IdSchema.parse(assetId) + ".png";
 }
 
+// The frozen digest is part of the local preview URL, never an arbitrary URL.
+export function previewIllustrationPath(assetId: string, sha256: string) {
+  const id = IdSchema.parse(assetId);
+  if (!/^[a-f0-9]{64}$/.test(sha256))
+    throw new Error("Invalid illustration digest.");
+  return "/api/v1/assets/" + id + "/illustration/" + sha256;
+}
+
 // Separate silent qualification gate; existing production gates remain closed.
 export function validateIllustratedManifest(value: unknown): VideoManifest {
   const manifest = VideoManifestSchema.parse(value);
