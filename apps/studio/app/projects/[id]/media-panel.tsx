@@ -421,15 +421,16 @@ export function MediaPanel({
     if (stage === "media" && document.activeElement === document.body)
       captionStatus.current?.focus();
   }, [usableManifestId, stage]);
-  const exportBlocked = captionEditing || illustrationEditing
-    ? illustrationEditing
-      ? "Illustration update pending. Review Media."
-      : "Save or discard subtitle edits first."
-    : busy || reconcile || pollError
-      ? "Media status is updating. Review or refresh Media."
-      : !state.render && !state.exportId && regenerationLocked
-        ? "Media regeneration status is recovering, active or awaiting snapshot refresh."
-        : null;
+  const exportBlocked =
+    captionEditing || illustrationEditing
+      ? illustrationEditing
+        ? "Illustration update pending. Review Media."
+        : "Save or discard subtitle edits first."
+      : busy || reconcile || pollError
+        ? "Media status is updating. Review or refresh Media."
+        : !state.render && !state.exportId && regenerationLocked
+          ? "Media regeneration status is recovering, active or awaiting snapshot refresh."
+          : null;
   const timing =
     shown && !manifestError
       ? durationReview(state.revision.brief.targetDurationSec, shown)

@@ -1163,7 +1163,9 @@ export class StudioFixture {
     if (method === "POST" && editPath && this.illustrationEditsEnabled) {
       const item = this.projectForRevision(editPath[1]!);
       if (item?.revision.manifestId) {
-        const input = IllustrationEditRequestSchema.parse(request.postDataJSON());
+        const input = IllustrationEditRequestSchema.parse(
+          request.postDataJSON(),
+        );
         const source = this.manifestSnapshot(item.revision.manifestId);
         const next = replaceSceneIllustration(
           source,

@@ -236,9 +236,13 @@ export const getFrozenManifest = (revisionId: string, signal?: AbortSignal) =>
     { signal },
   );
 export const getIllustrationCapability = (signal?: AbortSignal) =>
-  apiRequest("capabilities/illustration-edit", IllustrationEditCapabilitySchema, {
-    signal,
-  });
+  apiRequest(
+    "capabilities/illustration-edit",
+    IllustrationEditCapabilitySchema,
+    {
+      signal,
+    },
+  );
 export const getIllustrationAsset = (assetId: string, signal?: AbortSignal) =>
   apiRequest(
     "assets/" + encodeURIComponent(IdSchema.parse(assetId)),

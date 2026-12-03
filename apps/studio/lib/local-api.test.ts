@@ -188,7 +188,10 @@ describe("local HTTP boundary without live database", () => {
     });
     const handler = createLocalApi(database, database);
     const path = ["capabilities", "illustration-edit"];
-    for (const [value, enabled] of [["0", false], ["1", true]] as const) {
+    for (const [value, enabled] of [
+      ["0", false],
+      ["1", true],
+    ] as const) {
       vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", value);
       const response = await handler(
         new Request(origin + prefix + path.join("/")),

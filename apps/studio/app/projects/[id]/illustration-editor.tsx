@@ -97,11 +97,13 @@ export function IllustrationEditor({
             sha256: candidate.sha256,
           }
         : { ...target, action: "remove" };
-    if (!window.confirm(
-      action === "remove"
-        ? "Remove this illustration and restore the original typography? Narration and subtitles stay unchanged."
-        : "Attach this illustration to the approved scene? Narration and subtitles stay unchanged.",
-    ))
+    if (
+      !window.confirm(
+        action === "remove"
+          ? "Remove this illustration and restore the original typography? Narration and subtitles stay unchanged."
+          : "Attach this illustration to the approved scene? Narration and subtitles stay unchanged.",
+      )
+    )
       return;
     lock.current = true;
     setBusy(true);
@@ -130,7 +132,7 @@ export function IllustrationEditor({
         manifest,
         input,
         result.manifest.id,
-        input.action === "attach" ? candidate ?? undefined : undefined,
+        input.action === "attach" ? (candidate ?? undefined) : undefined,
       );
       if (JSON.stringify(expected) !== JSON.stringify(result.manifest))
         throw new Error("Unexpected illustration successor.");
@@ -193,7 +195,12 @@ export function IllustrationEditor({
               "/illustration/" +
               candidate.sha256
             }
-            style={{ maxWidth: "100%", height: "auto", maxHeight: 240, objectFit: "contain" }}
+            style={{
+              maxWidth: "100%",
+              height: "auto",
+              maxHeight: 240,
+              objectFit: "contain",
+            }}
             onLoad={() => setLoaded(true)}
             onError={() => {
               setLoaded(false);
@@ -201,7 +208,8 @@ export function IllustrationEditor({
             }}
           />
           <p className="muted small wrap-text">
-            {candidate.width} × {candidate.height} · {candidate.provenance.license}
+            {candidate.width} × {candidate.height} ·{" "}
+            {candidate.provenance.license}
           </p>
           <p className="muted small wrap-text">SHA-256: {candidate.sha256}</p>
           <button
@@ -224,10 +232,15 @@ export function IllustrationEditor({
         </button>
       )}
       {busy && <p role="status">Checking or updating illustration…</p>}
-      {error && <p role="alert" className="notice error">{error}</p>}
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
       <p className="muted small">
         Only registered generated illustrations are supported. Each change
-        creates a new frozen snapshot. Existing audio and subtitles are retained.
+        creates a new frozen snapshot. Existing audio and subtitles are
+        retained.
       </p>
     </fieldset>
   );
