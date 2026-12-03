@@ -7,3 +7,4 @@ export * from "./ffmpeg.ts";
 export * from "./captions.ts";
 export * from "./whisper.ts";
 export * from "./caption-record.ts";
+export * from "./comfy-image.ts";

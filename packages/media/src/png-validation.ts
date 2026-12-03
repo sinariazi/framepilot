@@ -85,8 +85,7 @@ export function sanitizeIllustrationPng(
     const data = input.subarray(offset + 8, end - 4);
     if (
       !/^[A-Za-z]{2}[A-Z][A-Za-z]$/.test(type) ||
-      crc32(input.subarray(offset + 4, end - 4)) !==
-        input.readUInt32BE(end - 4)
+      crc32(input.subarray(offset + 4, end - 4)) !== input.readUInt32BE(end - 4)
     )
       return invalid();
 
@@ -117,7 +116,10 @@ export function sanitizeIllustrationPng(
     } else {
       // Reject animation, alternate transparency and unknown critical chunks.
       // Other ancillary chunks are discarded without decoding their contents.
-      if (/^[A-Z]/.test(type) || ["acTL", "fcTL", "fdAT", "tRNS"].includes(type))
+      if (
+        /^[A-Z]/.test(type) ||
+        ["acTL", "fcTL", "fdAT", "tRNS"].includes(type)
+      )
         return invalid();
       if (compressed.length) dataEnded = true;
     }
