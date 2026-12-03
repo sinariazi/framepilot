@@ -6,6 +6,11 @@ import {
 } from "./contracts.ts";
 import { fixtureProps } from "./fixture.ts";
 import { MasterComposition } from "./MasterComposition.tsx";
+import { IllustratedComposition } from "./IllustratedComposition.tsx";
+import {
+  ILLUSTRATED_COMPOSITION_ID,
+  illustratedMetadata,
+} from "./illustration-contracts.ts";
 import {
   TIMELINE_FIXTURE_ID,
   timelineFixtureProps,
@@ -26,6 +31,16 @@ export function RemotionRoot() {
         fps={fixtureProps.manifest.format.fps}
         durationInFrames={fixtureProps.manifest.durationInFrames}
         calculateMetadata={calculateMetadata}
+      />
+      <Composition
+        id={ILLUSTRATED_COMPOSITION_ID}
+        component={IllustratedComposition}
+        defaultProps={{ manifest: fixtureProps.manifest }}
+        width={fixtureProps.manifest.format.width}
+        height={fixtureProps.manifest.format.height}
+        fps={fixtureProps.manifest.format.fps}
+        durationInFrames={fixtureProps.manifest.durationInFrames}
+        calculateMetadata={({ props }) => illustratedMetadata(props.manifest)}
       />
       <Composition
         id={TIMELINE_FIXTURE_ID}

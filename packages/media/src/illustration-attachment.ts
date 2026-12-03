@@ -1,0 +1,104 @@
+import { isDeepStrictEqual } from "node:util";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { isAbsolute, join } from "node:path";
+import {
+  IdSchema,
+  VideoManifestSchema,
+  type VideoManifest,
+} from "@framepilot/schemas";
+import { LocalAssetStore } from "./store.ts";
+import { decodeIllustrationPng } from "./png-validation.ts";
+
+// Create an explicit successor of an asset-free silent manifest. This is
+// independent of production revision approval and publication.
+export async function attachVerifiedIllustration(
+  store: LocalAssetStore,
+  input: unknown,
+  options: { manifestId: string; sceneId: string; assetId: string },
+): Promise<VideoManifest> {
+  const original = VideoManifestSchema.parse(input);
+  const manifestId = IdSchema.parse(options.manifestId);
+  const sceneId = IdSchema.parse(options.sceneId);
+  const assetId = IdSchema.parse(options.assetId);
+  if (
+    manifestId === original.id ||
+    original.assets.length ||
+    original.scenes.some(
+      (entry) =>
+        entry.audioAssetId !== undefined ||
+        entry.assetIds.length ||
+        entry.captions.length ||
+        entry.illustration !== undefined,
+    )
+  )
+    throw new Error("An asset-free silent source and new manifest ID required.");
+  const scene = original.scenes.find((entry) => entry.scene.id === sceneId);
+  if (!scene || scene.scene.type !== "typography")
+    throw new Error("An existing typography fallback scene is required.");
+  const receipt = await store.readIllustration(assetId);
+  return VideoManifestSchema.parse({
+    ...original,
+    id: manifestId,
+    assets: [receipt.asset],
+    scenes: original.scenes.map((entry) =>
+      entry.scene.id === sceneId
+        ? {
+            ...entry,
+            assetIds: [assetId],
+            illustration: { assetId, fit: "contain" },
+          }
+        : entry,
+    ),
+  });
+}
+
+// The caller owns a fresh private staging root. Never stage into production.
+export async function stageVerifiedIllustrations(
+  store: LocalAssetStore,
+  input: unknown,
+  publicDirectory: string,
+  ffmpegPath: string,
+): Promise<void> {
+  const manifest = VideoManifestSchema.parse(input);
+  if (!isAbsolute(publicDirectory))
+    throw new Error("An absolute fresh staging directory is required.");
+  const ids = new Set(
+    manifest.scenes.flatMap((entry) =>
+      entry.illustration ? [entry.illustration.assetId] : [],
+    ),
+  );
+  if (!ids.size || ids.size !== manifest.assets.length)
+    throw new Error("Only explicitly bound illustration assets are supported.");
+  const verified = [];
+  for (const asset of manifest.assets) {
+    if (!ids.has(asset.id) || asset.kind !== "image")
+      throw new Error("Unexpected staging asset.");
+    const receipt = await store.readIllustration(asset.id);
+    const loaded = await store.read(asset.id);
+    if (
+      !isDeepStrictEqual(receipt.asset, asset) ||
+      !isDeepStrictEqual(loaded.asset, asset)
+    )
+      throw new Error("Frozen illustration metadata mismatch.");
+    const decoded = await decodeIllustrationPng(
+      loaded.bytes,
+      asset.width,
+      asset.height,
+      { ffmpegPath },
+    );
+    if (!decoded.equals(Buffer.from(loaded.bytes)))
+      throw new Error("Stored illustration requires unexpected sanitization.");
+    verified.push({ id: asset.id, bytes: decoded });
+  }
+  // No existing directory is reused, and no existing file is replaced.
+  await mkdir(publicDirectory, { mode: 0o700 });
+  const root = await realpath(publicDirectory);
+  const directory = join(root, "illustrations");
+  await mkdir(directory, { mode: 0o700 });
+  for (const { id, bytes } of verified) {
+    const path = join(directory, id + ".png");
+    await writeFile(path, bytes, { flag: "wx", mode: 0o600 });
+    if (!(await readFile(path)).equals(bytes))
+      throw new Error("Staged illustration readback mismatch.");
+  }
+}
