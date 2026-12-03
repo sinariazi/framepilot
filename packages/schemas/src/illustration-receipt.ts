@@ -49,3 +49,18 @@ export type IllustrationGenerationEvidence = z.infer<
 export type StoredIllustrationReceipt = z.infer<
   typeof StoredIllustrationSchema
 >;
+
+export const IllustrationGenerationRequestSchema = z.strictObject({
+  prompt: z
+    .string()
+    .min(1)
+    .max(2000)
+    .refine(
+      (value) =>
+        !!value.trim() &&
+        !/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(value),
+    ),
+  width: dimension,
+  height: dimension,
+  seed: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+});
