@@ -5,7 +5,11 @@ import {
   type ImageRequest,
   type LocalAssetStore,
 } from "@framepilot/media";
-import { IdSchema, type Asset, type StoredIllustrationReceipt } from "@framepilot/schemas";
+import {
+  IdSchema,
+  type Asset,
+  type StoredIllustrationReceipt,
+} from "@framepilot/schemas";
 import type { AssetRepository } from "@framepilot/storage";
 
 type RegistrationResult = {
@@ -53,7 +57,9 @@ export class NativeIllustrationService {
 
   // Persist the receipt before registration. A failed database write can
   // be recovered by registering the same ID/digest, without new inference.
-  async generateReceipt(request: ImageRequest): Promise<StoredIllustrationReceipt> {
+  async generateReceipt(
+    request: ImageRequest,
+  ): Promise<StoredIllustrationReceipt> {
     request.signal?.throwIfAborted();
     if (this.generating)
       throw new Error("Native illustration generation already active.");

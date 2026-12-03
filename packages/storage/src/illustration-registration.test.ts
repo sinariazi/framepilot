@@ -39,8 +39,16 @@ function fixture() {
       elapsedMs: 1,
     },
   });
-  const query = vi.fn<(sql: string, values: unknown[]) => Promise<{ rows: { metadata: unknown }[] }>>();
-  const db = { query } as unknown as ConstructorParameters<typeof AssetRepository>[0];
+  const query =
+    vi.fn<
+      (
+        sql: string,
+        values: unknown[],
+      ) => Promise<{ rows: { metadata: unknown }[] }>
+    >();
+  const db = { query } as unknown as ConstructorParameters<
+    typeof AssetRepository
+  >[0];
   return { asset, receipt, query, repo: new AssetRepository(db) };
 }
 
@@ -51,7 +59,13 @@ describe("immutable illustration asset registration", () => {
     expect(await repo.registerIllustration(receipt)).toEqual(asset);
     expect(query).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining("ON CONFLICT (id) DO NOTHING"),
-      [asset.id, asset.sha256, asset.kind, JSON.stringify(asset), asset.createdAt],
+      [
+        asset.id,
+        asset.sha256,
+        asset.kind,
+        JSON.stringify(asset),
+        asset.createdAt,
+      ],
     );
   });
 
@@ -73,7 +87,9 @@ describe("immutable illustration asset registration", () => {
     query.mockResolvedValueOnce({
       rows: [{ metadata: { ...asset, sha256: "f".repeat(64) } }],
     });
-    await expect(repo.registerIllustration(receipt)).rejects.toThrow("identity conflict");
+    await expect(repo.registerIllustration(receipt)).rejects.toThrow(
+      "identity conflict",
+    );
     expect(query).toHaveBeenCalledTimes(2);
   });
 
