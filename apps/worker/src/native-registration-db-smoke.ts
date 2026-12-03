@@ -128,10 +128,12 @@ async function main() {
       /identity conflict/,
     );
     assert.deepEqual(
-      (await otherPool.query(
-        "SELECT xmin::text AS version, metadata FROM assets WHERE id=$1",
-        [first.asset.id],
-      )).rows,
+      (
+        await otherPool.query(
+          "SELECT xmin::text AS version, metadata FROM assets WHERE id=$1",
+          [first.asset.id],
+        )
+      ).rows,
       before.rows,
     );
     console.log("PASS: concurrent registration, exact retry, no row update.");
@@ -215,6 +217,8 @@ async function main() {
 
 main().catch((error: unknown) => {
   // Do not expose connection URLs or credentials in qualification output.
-  console.error(error instanceof Error ? error.message : "Registration failed.");
+  console.error(
+    error instanceof Error ? error.message : "Registration failed.",
+  );
   process.exitCode = 1;
 });
