@@ -61,7 +61,9 @@ test("discovers registered illustrations without copying asset IDs", async ({
   await media
     .getByRole("button", { name: "Browse registered illustrations" })
     .click();
-  await media.getByLabel("Select registered illustration").selectOption(asset.id);
+  await media
+    .getByLabel("Select registered illustration")
+    .selectOption(asset.id);
   await media.getByRole("button", { name: "Inspect illustration" }).click();
   await expect(
     media.getByRole("img", { name: "Candidate illustration" }),

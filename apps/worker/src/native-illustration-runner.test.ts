@@ -102,9 +102,9 @@ describe("explicit native runner boundary", () => {
       const second = vi.fn(async () => "unexpected");
       await expect(
         withNativeGenerationLock(dir, async () => {
-          await expect(
-            withNativeGenerationLock(dir, second),
-          ).rejects.toThrow("lock unavailable");
+          await expect(withNativeGenerationLock(dir, second)).rejects.toThrow(
+            "lock unavailable",
+          );
           return "completed";
         }),
       ).resolves.toBe("completed");

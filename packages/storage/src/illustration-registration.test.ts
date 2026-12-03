@@ -44,7 +44,9 @@ function fixture() {
       (
         sql: string,
         values: unknown[],
-      ) => Promise<{ rows: { metadata: unknown; id?: string; sha256?: string }[] }>
+      ) => Promise<{
+        rows: { metadata: unknown; id?: string; sha256?: string }[];
+      }>
     >();
   const db = { query } as unknown as ConstructorParameters<
     typeof AssetRepository

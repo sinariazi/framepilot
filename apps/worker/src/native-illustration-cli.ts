@@ -70,7 +70,9 @@ async function main() {
     );
     if (command === "register") {
       const result = await service.register(args[0]!, args[1]!, signal);
-      console.log(JSON.stringify({ status: "registered", asset: result.asset }));
+      console.log(
+        JSON.stringify({ status: "registered", asset: result.asset }),
+      );
       return;
     }
     if (!model || !input) throw new Error("Missing generation configuration.");
