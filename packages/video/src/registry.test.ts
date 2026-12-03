@@ -38,6 +38,29 @@ describe("animation registry", () => {
     expect(result.scenes[0]?.startFrame).toBe(0);
     expect(result.scenes[0]?.durationInFrames).toBe(60);
   });
+  it("keeps illustration bindings behind the existing renderer capability gate", () => {
+    const value = VideoManifestSchema.parse(typography.manifest);
+    value.assets.push({
+      schemaVersion: 1,
+      id: "image-1",
+      sha256: "a".repeat(64),
+      sizeBytes: 1024,
+      createdAt: "2026-12-03T12:19:47Z",
+      kind: "image",
+      mimeType: "image/png",
+      width: 512,
+      height: 512,
+      provenance: {
+        source: "generated",
+        provider: "comfyui",
+        license: "Fixture only",
+      },
+    });
+    value.scenes[0]!.assetIds = ["image-1"];
+    value.scenes[0]!.illustration = { assetId: "image-1", fit: "contain" };
+    expect(VideoManifestSchema.safeParse(value).success).toBe(true);
+    expect(() => validateRenderManifest(value)).toThrow("asset-free");
+  });
   it("rejects unsupported scene types and arbitrary props at the render boundary", () => {
     const manifest = structuredClone(typography.manifest);
     expect(() =>

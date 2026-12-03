@@ -342,7 +342,10 @@ export class LocalAssetStore implements AssetStore {
     }
     const loaded = await this.readIllustration(asset.id);
     if (!isDeepStrictEqual(loaded, receipt))
-      throw new AssetError("CORRUPT", "Illustration receipt readback mismatch.");
+      throw new AssetError(
+        "CORRUPT",
+        "Illustration receipt readback mismatch.",
+      );
     return loaded;
   }
 
@@ -360,7 +363,10 @@ export class LocalAssetStore implements AssetStore {
     }
     const parsed = StoredIllustrationSchema.safeParse(value);
     if (!parsed.success || !isDeepStrictEqual(parsed.data.asset, asset))
-      throw new AssetError("CORRUPT", "Illustration receipt identity mismatch.");
+      throw new AssetError(
+        "CORRUPT",
+        "Illustration receipt identity mismatch.",
+      );
     return parsed.data;
   }
 

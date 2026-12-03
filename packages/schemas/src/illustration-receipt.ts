@@ -46,4 +46,6 @@ export const StoredIllustrationSchema = z
 export type IllustrationGenerationEvidence = z.infer<
   typeof IllustrationGenerationEvidenceSchema
 >;
-export type StoredIllustrationReceipt = z.infer<typeof StoredIllustrationSchema>;
+export type StoredIllustrationReceipt = z.infer<
+  typeof StoredIllustrationSchema
+>;

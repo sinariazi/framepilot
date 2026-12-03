@@ -21,6 +21,13 @@ export const TransitionSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+// An explicit, frozen visual attachment; the original scene remains intact.
+// Never add URLs, executable props or automatic generation instructions here.
+export const IllustrationBindingSchema = z.strictObject({
+  assetId: IdSchema,
+  fit: z.literal("contain"),
+});
+
 export const ResolvedSceneSchema = z.strictObject({
   scene: SceneSchema,
   startFrame: FrameIndexSchema,
@@ -28,6 +35,7 @@ export const ResolvedSceneSchema = z.strictObject({
   audioAssetId: IdSchema.optional(),
   audioDurationMs: MillisecondsSchema.min(1).optional(),
   assetIds: z.array(IdSchema).max(30),
+  illustration: IllustrationBindingSchema.optional(),
   captions: z.array(CaptionSchema).max(LIMITS.maxCaptionsPerScene),
   transition: TransitionSchema,
 });
@@ -81,6 +89,30 @@ export const VideoManifestSchema = z
           [...path, "assetIds"],
           "Asset references must be unique and resolve to known assets.",
         );
+      if (entry.illustration !== undefined) {
+        const image = assets.get(entry.illustration.assetId);
+        if (
+          entry.scene.type !== "typography" ||
+          entry.assetIds.length !== 1 ||
+          entry.assetIds[0] !== entry.illustration.assetId ||
+          !image ||
+          image.kind !== "image" ||
+          image.mimeType !== "image/png" ||
+          image.provenance.source !== "generated" ||
+          image.provenance.provider !== "comfyui" ||
+          !image.provenance.license?.trim() ||
+          image.width < 256 ||
+          image.width > 768 ||
+          image.width % 64 !== 0 ||
+          image.height < 256 ||
+          image.height > 768 ||
+          image.height % 64 !== 0
+        )
+          issue(
+            [...path, "illustration"],
+            "Illustrations require a typography fallback and one explicitly referenced generated ComfyUI PNG asset with bounded dimensions and declared license.",
+          );
+      }
       if (
         (entry.audioAssetId === undefined) !==
         (entry.audioDurationMs === undefined)
@@ -138,5 +170,6 @@ export const VideoManifestSchema = z
       );
   });
 
+export type IllustrationBinding = z.infer<typeof IllustrationBindingSchema>;
 export type ResolvedScene = z.infer<typeof ResolvedSceneSchema>;
 export type VideoManifest = z.infer<typeof VideoManifestSchema>;

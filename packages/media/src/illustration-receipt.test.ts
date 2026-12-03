@@ -7,7 +7,9 @@ import { fixturePng } from "./png-fixture.ts";
 import { LocalAssetStore } from "./store.ts";
 
 async function withFixture(
-  exercise: (fixture: Awaited<ReturnType<typeof createFixture>>) => Promise<void>,
+  exercise: (
+    fixture: Awaited<ReturnType<typeof createFixture>>,
+  ) => Promise<void>,
 ) {
   const dir = await mkdtemp(join(tmpdir(), "fp-illustration-receipt-"));
   try {
@@ -67,7 +69,9 @@ describe("durable illustration receipt", () => {
       const original = await readFile(metadata);
       expect(await store.recordIllustration(receipt)).toEqual(receipt);
       const reopened = await LocalAssetStore.create(dir);
-      expect(await reopened.readIllustration(receipt.asset.id)).toEqual(receipt);
+      expect(await reopened.readIllustration(receipt.asset.id)).toEqual(
+        receipt,
+      );
       expect(await readFile(metadata)).toEqual(original);
       expect((await reopened.read(receipt.asset.id)).bytes).toEqual(bytes);
     });
@@ -89,7 +93,9 @@ describe("durable illustration receipt", () => {
           }),
         ).rejects.toMatchObject({ code: "INVALID_ASSET" });
       }
-      await expect(store.readIllustration(receipt.asset.id)).rejects.toMatchObject({
+      await expect(
+        store.readIllustration(receipt.asset.id),
+      ).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
     });
@@ -119,12 +125,16 @@ describe("durable illustration receipt", () => {
           evidence: { ...receipt.evidence, imageSha256: "d".repeat(64) },
         }),
       );
-      await expect(store.readIllustration(receipt.asset.id)).rejects.toMatchObject({
+      await expect(
+        store.readIllustration(receipt.asset.id),
+      ).rejects.toMatchObject({
         code: "CORRUPT",
       });
       await writeFile(path, JSON.stringify(receipt));
       await writeFile(join(store.root, receipt.asset.id, "content.png"), "bad");
-      await expect(store.readIllustration(receipt.asset.id)).rejects.toMatchObject({
+      await expect(
+        store.readIllustration(receipt.asset.id),
+      ).rejects.toMatchObject({
         code: "CORRUPT",
       });
     });
@@ -138,7 +148,9 @@ describe("durable illustration receipt", () => {
       await expect(store.recordIllustration(receipt)).rejects.toMatchObject({
         code: "IO",
       });
-      await expect(store.readIllustration(receipt.asset.id)).rejects.toMatchObject({
+      await expect(
+        store.readIllustration(receipt.asset.id),
+      ).rejects.toMatchObject({
         code: "UNSAFE_PATH",
       });
       expect(await readFile(target, "utf8")).toBe("untouched");
