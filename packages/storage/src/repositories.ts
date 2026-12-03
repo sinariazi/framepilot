@@ -4,6 +4,7 @@ import type { Pool, PoolClient } from "pg";
 import {
   AssetSchema,
   StoredIllustrationSchema,
+  IllustrationAssetListResponseSchema,
   type StoredIllustrationReceipt,
   IdSchema,
   JobInputSchema,
@@ -243,6 +244,36 @@ export class AssetRepository {
     if (!isDeepStrictEqual(registered, asset))
       throw new Error("Illustration registration identity conflict.");
     return asset;
+  }
+  // Metadata discovery is not byte or receipt verification. The existing
+  // digest-bound preview and publication paths verify storage independently.
+  async listIllustrations(limit = 50, after?: string) {
+    const page = ListRequestSchema.parse({ limit, after });
+    const result = await this.db.query<{
+      id: string;
+      sha256: string;
+      metadata: unknown;
+    }>(
+      `SELECT id,sha256,metadata FROM assets
+      WHERE kind='image'
+      AND metadata->>'mimeType'='image/png'
+      AND metadata->'provenance'->>'source'='generated'
+      AND metadata->'provenance'->>'provider'='comfyui'
+      AND coalesce(metadata->'provenance'->>'license','')<>''
+      AND ($1::text IS NULL OR id COLLATE "C" > $1::text COLLATE "C")
+      ORDER BY id COLLATE "C" LIMIT $2`,
+      [page.after ?? null, page.limit + 1],
+    );
+    const assets = result.rows.slice(0, page.limit).map((row) => {
+      const asset = AssetSchema.parse(row.metadata);
+      if (asset.id !== row.id || asset.sha256 !== row.sha256)
+        throw new Error("Illustration registration identity mismatch.");
+      return asset;
+    });
+    return IllustrationAssetListResponseSchema.parse({
+      assets,
+      nextCursor: result.rows.length > page.limit ? assets.at(-1)!.id : null,
+    });
   }
   async get(id: string) {
     const r = await this.db.query<{ metadata: unknown }>(

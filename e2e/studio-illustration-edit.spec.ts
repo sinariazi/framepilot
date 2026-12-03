@@ -51,6 +51,27 @@ test("attaches, previews and removes a registered illustration", async ({
   expect(api.renderRequests).toHaveLength(0);
 });
 
+test("discovers registered illustrations without copying asset IDs", async ({
+  page,
+  api,
+}) => {
+  api.illustrationEditsEnabled = true;
+  const asset = api.registerIllustrationFixture();
+  const { media } = await preparedDraft(page, api);
+  await media
+    .getByRole("button", { name: "Browse registered illustrations" })
+    .click();
+  await media.getByLabel("Select registered illustration").selectOption(asset.id);
+  await media.getByRole("button", { name: "Inspect illustration" }).click();
+  await expect(
+    media.getByRole("img", { name: "Candidate illustration" }),
+  ).toBeVisible();
+  await expect(
+    media.getByRole("button", { name: "Attach illustration", exact: true }),
+  ).toBeEnabled();
+  expect(api.illustrationEdits).toHaveLength(0);
+});
+
 test("keeps illustration controls hidden when the server feature is disabled", async ({
   page,
   api,

@@ -44,7 +44,7 @@ function fixture() {
       (
         sql: string,
         values: unknown[],
-      ) => Promise<{ rows: { metadata: unknown }[] }>
+      ) => Promise<{ rows: { metadata: unknown; id?: string; sha256?: string }[] }>
     >();
   const db = { query } as unknown as ConstructorParameters<
     typeof AssetRepository
@@ -102,5 +102,46 @@ describe("immutable illustration asset registration", () => {
       }),
     ).rejects.toThrow();
     expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe("registered illustration discovery", () => {
+  it("uses a bounded stable page and checks the relational asset identity", async () => {
+    const { asset, query, repo } = fixture();
+    const next = { ...asset, id: "image-2" };
+    query.mockResolvedValueOnce({
+      rows: [
+        { id: asset.id, sha256: asset.sha256, metadata: asset },
+        { id: next.id, sha256: next.sha256, metadata: next },
+      ],
+    });
+    expect(await repo.listIllustrations(1, "image-0")).toEqual({
+      assets: [asset],
+      nextCursor: asset.id,
+    });
+    expect(query).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("metadata->'provenance'->>'provider'='comfyui'"),
+      ["image-0", 2],
+    );
+    query.mockResolvedValueOnce({
+      rows: [{ id: "other", sha256: asset.sha256, metadata: asset }],
+    });
+    await expect(repo.listIllustrations()).rejects.toThrow("identity mismatch");
+  });
+
+  it("rejects oversized pages and unsupported registered media", async () => {
+    const { asset, query, repo } = fixture();
+    await expect(repo.listIllustrations(101)).rejects.toThrow();
+    expect(query).not.toHaveBeenCalled();
+    query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: asset.id,
+          sha256: asset.sha256,
+          metadata: { ...asset, mimeType: "image/jpeg" },
+        },
+      ],
+    });
+    await expect(repo.listIllustrations()).rejects.toThrow();
   });
 });

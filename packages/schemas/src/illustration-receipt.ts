@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AssetSchema } from "./media.ts";
+import { IdSchema } from "./primitives.ts";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
 const dimension = z.number().int().min(256).max(768).multipleOf(64);
@@ -63,4 +64,20 @@ export const IllustrationGenerationRequestSchema = z.strictObject({
   width: dimension,
   height: dimension,
   seed: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+});
+
+export const IllustrationAssetSchema = AssetSchema.refine(
+  (asset) =>
+    asset.kind === "image" &&
+    asset.mimeType === "image/png" &&
+    dimension.safeParse(asset.width).success &&
+    dimension.safeParse(asset.height).success &&
+    asset.provenance.source === "generated" &&
+    asset.provenance.provider === "comfyui" &&
+    !!asset.provenance.license,
+);
+
+export const IllustrationAssetListResponseSchema = z.strictObject({
+  assets: z.array(IllustrationAssetSchema).max(100),
+  nextCursor: IdSchema.nullable(),
 });

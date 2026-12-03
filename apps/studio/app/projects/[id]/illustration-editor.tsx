@@ -14,6 +14,7 @@ import {
   editIllustration,
   errorMessage,
   getIllustrationAsset,
+  listIllustrations,
 } from "../../../lib/studio-client";
 
 type Illustration = Extract<Asset, { kind: "image" }>;
@@ -32,6 +33,8 @@ export function IllustrationEditor({
   onRefresh: () => Promise<void>;
 }) {
   const [assetId, setAssetId] = useState("");
+  const [available, setAvailable] = useState<Asset[] | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [candidate, setCandidate] = useState<Illustration | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -46,6 +49,31 @@ export function IllustrationEditor({
   const attached = manifest.assets.find(
     (asset) => asset.id === entry.illustration?.assetId,
   );
+  function choose(id: string) {
+    setAssetId(id);
+    setCandidate(null);
+    setLoaded(false);
+    setError("");
+  }
+  async function discover(after?: string) {
+    if (disabled || lock.current) return;
+    const signal = life.current?.signal;
+    if (!signal || signal.aborted) return;
+    lock.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const page = await listIllustrations(after, signal);
+      if (signal.aborted) return;
+      setAvailable(page.assets);
+      setNextCursor(page.nextCursor);
+    } catch (error) {
+      if (!signal.aborted) setError(errorMessage(error));
+    } finally {
+      lock.current = false;
+      if (!signal.aborted) setBusy(false);
+    }
+  }
   async function lookup() {
     if (disabled || lock.current || !IdSchema.safeParse(assetId).success)
       return;
@@ -160,17 +188,59 @@ export function IllustrationEditor({
           ? "Illustration attached. Remove it to restore typography."
           : "Original typography is used until a verified image is attached."}
       </p>
+      <button
+        type="button"
+        className="button secondary"
+        onClick={() => void discover()}
+      >
+        {available === null
+          ? "Browse registered illustrations"
+          : "Refresh illustrations"}
+      </button>
+      {available !== null && (
+        <>
+          {available.length ? (
+            <label className="field">
+              Select registered illustration
+              <select
+                value={
+                  available.some((asset) => asset.id === assetId) ? assetId : ""
+                }
+                onChange={(event) => choose(event.target.value)}
+              >
+                <option value="">Choose an illustration</option>
+                {available.map((asset) => (
+                  <option key={asset.id} value={asset.id}>
+                    {asset.kind === "image"
+                      ? asset.width + " × " + asset.height
+                      : ""}{" "}
+                    · {asset.createdAt.slice(0, 10)} · {asset.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p className="muted small">
+              No registered illustrations on this page.
+            </p>
+          )}
+          {nextCursor && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => void discover(nextCursor)}
+            >
+              Next illustrations
+            </button>
+          )}
+        </>
+      )}
       <label className="field">
         Registered illustration asset ID
         <input
           value={assetId}
           maxLength={128}
-          onChange={(event) => {
-            setAssetId(event.target.value);
-            setCandidate(null);
-            setLoaded(false);
-            setError("");
-          }}
+          onChange={(event) => choose(event.target.value)}
         />
       </label>
       <button

@@ -3,6 +3,7 @@ import { ApiErrorSchema, type ApiErrorCode } from "@framepilot/schemas";
 import { createLocalApi } from "./local-api.ts";
 import {
   WorkflowService,
+  AssetRepository,
   WorkflowError,
   manifestHash,
 } from "@framepilot/storage";
@@ -206,6 +207,34 @@ describe("local HTTP boundary without live database", () => {
       400,
       "INVALID_REQUEST",
     );
+  });
+
+  it("gates illustration discovery and validates the bounded page before database access", async () => {
+    const api = isolatedApi();
+    vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", "0");
+    await api.reject("illustrations", 404, "NOT_FOUND");
+    vi.stubEnv("FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT", "1");
+    await api.reject("illustrations", 405, "METHOD_NOT_ALLOWED", {
+      method: "POST",
+    });
+    await api.reject("illustrations?limit=101", 400, "INVALID_REQUEST");
+    await api.reject("illustrations?limit=1&limit=2", 400, "INVALID_REQUEST");
+    const { image } = illustrationEditFixture();
+    const list = vi
+      .spyOn(AssetRepository.prototype, "listIllustrations")
+      .mockResolvedValue({ assets: [image], nextCursor: null });
+    const db = {} as ConstructorParameters<typeof WorkflowService>[0];
+    const handler = createLocalApi(() => db);
+    const response = await handler(
+      new Request(origin + prefix + "illustrations?limit=1&after=image-0"),
+      ["illustrations"],
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      assets: [image],
+      nextCursor: null,
+    });
+    expect(list).toHaveBeenCalledExactlyOnceWith(1, "image-0");
   });
 
   it("disables illustration mutation unless explicitly enabled on the server", async () => {

@@ -1150,6 +1150,17 @@ export class StudioFixture {
       await this.respond(route, { enabled: this.illustrationEditsEnabled });
       return;
     }
+    if (
+      method === "GET" &&
+      path === "/api/v1/illustrations" &&
+      this.illustrationEditsEnabled
+    ) {
+      await this.respond(route, {
+        assets: [...this.illustrationAssets.values()],
+        nextCursor: null,
+      });
+      return;
+    }
     const assetPath = /^\/api\/v1\/assets\/([^/]+)$/.exec(path);
     if (method === "GET" && assetPath) {
       const asset = this.illustrationAssets.get(assetPath[1]!);

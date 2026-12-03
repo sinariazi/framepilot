@@ -3,6 +3,7 @@ import {
   CaptionEditRequestSchema,
   IllustrationEditRequestSchema,
   IllustrationEditCapabilitySchema,
+  IllustrationAssetListResponseSchema,
   RegenerateMediaRequestSchema,
   MediaRegenerationResponseSchema,
   NarrationSettingsSchema,
@@ -264,6 +265,20 @@ export function createLocalApi(
           IllustrationEditCapabilitySchema.parse({
             enabled: process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT === "1",
           }),
+        );
+      }
+      if (segments.length === 1 && segments[0] === "illustrations") {
+        if (request.method !== "GET") throw method();
+        if (process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT !== "1")
+          throw missing();
+        const { limit, after } = page(request);
+        return json(
+          IllustrationAssetListResponseSchema.parse(
+            await repositories(getDatabase()).assets.listIllustrations(
+              limit,
+              after,
+            ),
+          ),
         );
       }
       const [resource, rawId, action, filename] = segments;

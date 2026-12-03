@@ -9,6 +9,7 @@ import {
   FrozenManifestResponseSchema,
   IllustrationEditRequestSchema,
   IllustrationEditCapabilitySchema,
+  IllustrationAssetListResponseSchema,
   AssetDetailResponseSchema,
   type IllustrationEditRequest,
   ApproveRevisionRequestSchema,
@@ -242,6 +243,13 @@ export const getIllustrationCapability = (signal?: AbortSignal) =>
     {
       signal,
     },
+  );
+export const listIllustrations = (after?: string, signal?: AbortSignal) =>
+  apiRequest(
+    "illustrations?limit=50" +
+      (after ? "&after=" + encodeURIComponent(IdSchema.parse(after)) : ""),
+    IllustrationAssetListResponseSchema,
+    { signal },
   );
 export const getIllustrationAsset = (assetId: string, signal?: AbortSignal) =>
   apiRequest(
