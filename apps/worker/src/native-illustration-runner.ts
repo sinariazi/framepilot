@@ -158,11 +158,7 @@ export async function nativeGenerationLockStatus(
     const lock = await lstat(join(root, ".native-illustration.lock"));
     return lock.isDirectory() ? "present" : "unexpected";
   } catch (error) {
-    if (
-      error instanceof Error &&
-      "code" in error &&
-      error.code === "ENOENT"
-    )
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
       return "absent";
     throw error;
   }
