@@ -59,11 +59,7 @@ describe("brand-aware render attempt boundary", () => {
     const plan = fixture();
     expect(() => selectNarratedRender(plan, "burned-in")).toThrow();
     expect(() =>
-      checkedBrandExportPlan(
-        silentPlan,
-        artifactHash(silentPlan),
-        "burned-in",
-      ),
+      checkedBrandExportPlan(silentPlan, artifactHash(silentPlan), "burned-in"),
     ).toThrow();
     expect(() =>
       checkedBrandExportPlan(
