@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   nativeModelConfig,
+  nativeReservationToken,
   nativeRunnerConfig,
   readNativePrompt,
   verifyNativeCheckpoint,
@@ -43,6 +44,23 @@ describe("explicit native runner boundary", () => {
       expect(() =>
         nativeRunnerConfig({ ...env, FP_NATIVE_DATABASE_URL: url }),
       ).toThrow();
+  });
+
+  it("requires an explicit random UUID v4 workload token", () => {
+    const token = "21d3487b-9e85-4ce7-9c70-0f47e2cd82db";
+    const tokenEnv = { FP_NATIVE_WORKLOAD_TOKEN: token };
+    expect(nativeReservationToken(tokenEnv)).toBe(token);
+    for (const invalid of [
+      "",
+      "invalid",
+      token.toUpperCase(),
+      "21d3487b-9e85-1ce7-9c70-0f47e2cd82db",
+    ]) {
+      expect(() =>
+        nativeReservationToken({ FP_NATIVE_WORKLOAD_TOKEN: invalid }),
+      ).toThrow("reservation token");
+    }
+    expect(() => nativeReservationToken({})).toThrow("reservation token");
   });
 
   it("requires an explicit local model configuration and digest", () => {

@@ -13,6 +13,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import uuid
 from pathlib import Path
 
 from fp036_listener import parse_listeners, verify_listener
@@ -146,19 +147,33 @@ def idle():
             "Native ComfyUI queue is not idle")
 
 
+def group_exists(process):
+    if process is None:
+        return False
+    process.poll()  # Reap the owned group leader if it exited.
+    try:
+        os.killpg(process.pid, 0)
+    except ProcessLookupError:
+        return False
+    return True
+
+
 def stop(process):
     if process is None:
         return
-    # Signal only the process group created by this supervisor.
-    try:
-        os.killpg(process.pid, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
-    try:
-        process.wait(timeout=15)
-    except subprocess.TimeoutExpired:
-        os.killpg(process.pid, signal.SIGKILL)
-        process.wait(timeout=10)
+    # Signal only process groups created with start_new_session=True below.
+    for sig, timeout in ((signal.SIGTERM, 15), (signal.SIGKILL, 10)):
+        if not group_exists(process):
+            break
+        try:
+            os.killpg(process.pid, sig)
+        except ProcessLookupError:
+            pass
+        deadline = time.monotonic() + timeout
+        while group_exists(process) and time.monotonic() < deadline:
+            time.sleep(0.1)
+    process.wait(timeout=2)
+    require(not group_exists(process), "Owned native process group remains alive")
 
 
 def interrupt(signum, frame):
@@ -216,6 +231,9 @@ label = "framepilot.fp036.native-cli=" + nonce
 container = None
 registered = False
 recovered = False
+reservation_attempted = False
+reservation_acquired = False
+reservation_released = False
 
 
 def database_cleanup():
@@ -311,6 +329,19 @@ try:
             and pre_generation["swapUsedMiB"] <= 4096,
             "Memory gate failed after disposable DB startup")
 
+    # Persist ownership before attempting acquisition. Never disclose this
+    # token in console output; an ambiguous command must not be retried.
+    token = str(uuid.uuid4())
+    with (out / "reservation-token.txt").open("x") as token_file:
+        token_file.write(token + "\n")
+        token_file.flush()
+        os.fsync(token_file.fileno())
+    client_env["FP_NATIVE_WORKLOAD_TOKEN"] = token
+    reservation_attempted = True
+    print(worker("src/native-cli-db-smoke.ts", "reserve"), flush=True)
+    reservation_acquired = True
+    require(not listeners(), "Unexpected ComfyUI listener after reservation")
+
     # No inherited API keys, proxy settings or Python path overrides.
     env = {
         "PATH": os.environ["PATH"],
@@ -337,6 +368,7 @@ try:
             cwd=SOURCE, env=env, stdout=log, stderr=subprocess.STDOUT,
             start_new_session=True,
         )
+        save(out / "provider-process.json", {"processGroup": server.pid})
         deadline = time.monotonic() + 180
         while True:
             require(server.poll() is None, "ComfyUI exited during startup")
@@ -356,6 +388,7 @@ try:
         require(get_json("/models/checkpoints") == [MODEL],
                 "Unexpected checkpoint inventory")
         idle()
+        print(worker("src/native-cli-db-smoke.ts", "confirm-reservation"), flush=True)
         save(out / "system-stats-before.json", stats)
         print("PASS: native ComfyUI MPS, exact checkpoint, loopback and idle queue",
               flush=True)
@@ -366,6 +399,7 @@ try:
                 cwd=ROOT, env=client_env, stdin=subprocess.DEVNULL,
                 stdout=client_log, stderr=subprocess.STDOUT, start_new_session=True,
             )
+            save(out / "client-process.json", {"processGroup": client.pid})
             deadline = time.monotonic() + 420
             while client.poll() is None:
                 require(server.poll() is None, "ComfyUI exited during generation")
@@ -433,9 +467,22 @@ try:
         first = worker("src/native-cli-db-smoke.ts", "verify", asset_id)
         save(out / "registration-before.json", json.loads(first))
         registered = True
+        print(worker("src/native-cli-db-smoke.ts", "confirm-reservation"), flush=True)
+        stop(client)
         stop(server)
+        require(not group_exists(client) and not group_exists(server),
+                "Native process groups not stopped")
+        release_listener = listener_output()
+        (out / "listener-before-release.txt").write_text(release_listener)
+        require(not parse_listeners(release_listener),
+                "ComfyUI not stopped before reservation release")
+        client_env["FP036_NATIVE_SHUTDOWN_CONFIRMED"] = "1"
+        print(worker("src/native-cli-db-smoke.ts", "release"), flush=True)
+        reservation_released = True
+        client_env.pop("FP036_NATIVE_SHUTDOWN_CONFIRMED")
+        client_env.pop("FP_NATIVE_WORKLOAD_TOKEN")
         server = None
-        require(not listeners(), "ComfyUI not stopped before receipt recovery")
+        client = None
         for key in ("FP_NATIVE_COMFY_ORIGIN", "FP_NATIVE_CHECKPOINT_PATH",
                     "FP_NATIVE_CHECKPOINT_SHA256", "FP_NATIVE_CHECKPOINT_LICENSE"):
             client_env.pop(key)
@@ -462,10 +509,20 @@ finally:
             stop(process)
         except BaseException as error:
             cleanup.append(str(error))
-    try:
-        database_cleanup()
-    except BaseException as error:
-        cleanup.append(str(error))
+    if reservation_attempted and not reservation_released:
+        # Even if the owned processes appear stopped, never turn an ambiguous
+        # acquisition or execution into an implicit release. Keep the private
+        # database and evidence for explicit operator inspection.
+        cleanup.append("Unresolved native reservation; disposable database retained.")
+        save(out / "retained-database.json", {"container": container, "label": label})
+    elif not cleanup:
+        try:
+            database_cleanup()
+        except BaseException as error:
+            cleanup.append(str(error))
+    else:
+        cleanup.append("Disposable database retained after process cleanup failure.")
+        save(out / "retained-database.json", {"container": container, "label": label})
     try:
         final_listener = listener_output()
         (out / "listener-after.txt").write_text(final_listener)
@@ -488,6 +545,9 @@ finally:
         "generationElapsedMs": receipt["evidence"]["elapsedMs"] if receipt else None,
         "registeredAndDiscovered": registered,
         "recoveredWithoutInference": recovered,
+        "reservationAttempted": reservation_attempted,
+        "reservationAcquired": reservation_acquired,
+        "reservationReleasedAfterShutdown": reservation_released,
         "livePublicationQualified": False,
         "productionDeploymentAuthorized": False,
     })
@@ -503,4 +563,4 @@ if failure is not None or cleanup:
     raise SystemExit(1)
 print("FP-036 REAL NATIVE CLI GENERATION AND REGISTRATION VERIFIED")
 print("Production identities and nine-table fingerprints unchanged.")
-print("Native service stopped. No deployment authorized.")
+print("Native service stopped; private reservation released. No deployment authorized.")

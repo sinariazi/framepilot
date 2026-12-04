@@ -65,6 +65,7 @@ async function main() {
     const a = new NativeWorkloadReservation(first);
     const b = new NativeWorkloadReservation(second);
     const tokens = [randomUUID(), randomUUID()];
+    await assert.rejects(a.assertOwned(tokens[0]!), /ownership mismatch/);
     const acquired = await Promise.all([
       a.tryAcquire(tokens[0]!),
       b.tryAcquire(tokens[1]!),
@@ -83,6 +84,8 @@ async function main() {
     }
     const c = new NativeWorkloadReservation(third);
     assert.equal(await c.tryAcquire(owner), false);
+    await c.assertOwned(owner);
+    await assert.rejects(c.assertOwned(wrong), /ownership mismatch/);
     await assert.rejects(c.release(wrong), /ownership mismatch/);
     const service = new WorkflowService(third);
     const brief = CreativeBriefSchema.parse(
@@ -113,8 +116,10 @@ async function main() {
     const waiting = await service.queue.get(submitted.jobId);
     assert.equal(waiting?.status, "queued");
     assert.equal(waiting?.attempt, 0);
+    await c.assertOwned(owner);
     assert.equal(await c.tryAcquire(randomUUID()), false);
     await c.release(owner);
+    await assert.rejects(c.assertOwned(owner), /ownership mismatch/);
     await assert.rejects(c.release(owner), /ownership mismatch/);
     assert.equal(await c.tryAcquire(randomUUID()), false);
     const job = await service.queue.claim(claim);
@@ -149,6 +154,9 @@ async function main() {
           successfulReservations: 1,
           survivedSessionClose: true,
           wrongOwnerRejected: true,
+          ownershipAssertionVerified: true,
+          ownershipRetainedWithQueuedWork: true,
+          ownershipRejectedAfterRelease: true,
           deferredJobAttempt: 0,
           queuedAndRunningBlockNative: true,
           claimResumedAfterRelease: true,

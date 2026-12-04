@@ -4,8 +4,16 @@ import { basename, dirname, resolve } from "node:path";
 import { LocalAssetStore, verifyStoredIllustration } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import { IdSchema } from "@framepilot/schemas";
-import { AssetRepository, createPool, migrate } from "@framepilot/storage";
-import { nativeRunnerConfig } from "./native-illustration-runner.ts";
+import {
+  AssetRepository,
+  createPool,
+  migrate,
+  NativeWorkloadReservation,
+} from "@framepilot/storage";
+import {
+  nativeReservationToken,
+  nativeRunnerConfig,
+} from "./native-illustration-runner.ts";
 
 async function main() {
   const config = nativeRunnerConfig(process.env);
@@ -26,8 +34,13 @@ async function main() {
   assert.match(basename(target), /^native-cli-verification-[a-zA-Z0-9_-]+$/);
   assert.equal(await realpath(config.dataDir), resolve(target, "data"));
   const [command, id] = process.argv.slice(2);
+  const reservationCommand =
+    command === "reserve" ||
+    command === "confirm-reservation" ||
+    command === "release";
   assert(
-    (command === "prepare" && process.argv.length === 3) ||
+    ((command === "prepare" || reservationCommand) &&
+      process.argv.length === 3) ||
       (command === "verify" && process.argv.length === 4),
   );
   const pool = createPool(config.databaseUrl);
@@ -47,6 +60,23 @@ async function main() {
       );
       assert.deepEqual(await migrate(pool), []);
       console.log("PASS: twelve migrations on disposable database.");
+      return;
+    }
+    if (reservationCommand) {
+      const token = nativeReservationToken(process.env);
+      const reservation = new NativeWorkloadReservation(pool);
+      if (command === "reserve") {
+        assert.equal(await reservation.tryAcquire(token), true);
+        await reservation.assertOwned(token);
+        console.log("PASS: private native reservation acquired.");
+      } else if (command === "confirm-reservation") {
+        await reservation.assertOwned(token);
+        console.log("PASS: private native reservation retained.");
+      } else {
+        assert.equal(process.env.FP036_NATIVE_SHUTDOWN_CONFIRMED, "1");
+        await reservation.release(token);
+        console.log("PASS: private native reservation released.");
+      }
       return;
     }
     const assetId = IdSchema.parse(id);

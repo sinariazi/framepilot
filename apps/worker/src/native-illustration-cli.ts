@@ -1,10 +1,15 @@
 import { basename } from "node:path";
 import { ComfyImageProvider, LocalAssetStore } from "@framepilot/media";
 import { IdSchema } from "@framepilot/schemas";
-import { AssetRepository, createPool } from "@framepilot/storage";
+import {
+  AssetRepository,
+  createPool,
+  NativeWorkloadReservation,
+} from "@framepilot/storage";
 import { NativeIllustrationService } from "./native-illustration.ts";
 import {
   nativeModelConfig,
+  nativeReservationToken,
   nativeRunnerConfig,
   readNativePrompt,
   verifyNativeCheckpoint,
@@ -32,6 +37,8 @@ async function main() {
     throw new Error("Native runner requires Apple Silicon macOS.");
   const config = nativeRunnerConfig(process.env);
   const signal = controller.signal;
+  const token =
+    command === "generate" ? nativeReservationToken(process.env) : undefined;
   const input =
     command === "generate" ? await readNativePrompt(args[0]!) : undefined;
   const model =
@@ -51,6 +58,8 @@ async function main() {
       identity.rows[0]?.role !== config.databaseRole
     )
       throw new Error("Native database identity mismatch.");
+    const reservation = new NativeWorkloadReservation(pool);
+    if (token) await reservation.assertOwned(token);
     const store = await LocalAssetStore.create(config.dataDir);
     const repository = new AssetRepository(pool);
     const provider = model
@@ -75,23 +84,24 @@ async function main() {
       );
       return;
     }
-    if (!model || !input) throw new Error("Missing generation configuration.");
+    if (!model || !input || !token)
+      throw new Error("Missing generation configuration.");
     console.log("Verifying local checkpoint bytes.");
     await verifyNativeCheckpoint(
       model.checkpointPath,
       model.checkpointSha256,
       signal,
     );
-    const active = await pool.query<{ count: string }>(
-      "SELECT count(*) FROM jobs WHERE status IN ('queued','running')",
-    );
-    if (active.rows[0]?.count !== "0")
-      throw new Error("Existing workflow queue is not idle.");
+    // New submissions may queue while the supervisor owns the reservation.
+    // The cooperating managed Worker cannot claim them until release.
+    await reservation.assertOwned(token);
     signal.throwIfAborted();
     console.log(
       "Generating one illustration; ambiguous failure retains the generation lock.",
     );
     const receipt = await withNativeGenerationLock(config.dataDir, async () => {
+      await reservation.assertOwned(token);
+      signal.throwIfAborted();
       const saved = await service.generateReceipt({ ...input, signal });
       console.log(
         JSON.stringify({
@@ -102,6 +112,8 @@ async function main() {
       );
       return saved;
     });
+    // Do not release here: the provider may still be alive after the CLI exits.
+    await reservation.assertOwned(token);
     const result = await service.register(
       receipt.asset.id,
       receipt.asset.sha256,

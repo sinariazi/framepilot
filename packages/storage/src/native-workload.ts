@@ -47,6 +47,26 @@ export class NativeWorkloadReservation {
     });
   }
 
+  // A cooperating supervisor retains ownership until the native process and
+  // provider are confirmed stopped. This assertion is not a process lock.
+  async assertOwned(token: string): Promise<void> {
+    const owner = checkedToken(token);
+    await transaction(this.pool, async (client) => {
+      await lockWorkloadDecision(client);
+      const result = await client.query(
+        "SELECT 1 FROM native_workload_reservation WHERE singleton AND token=$1::uuid",
+        [owner],
+      );
+      if (result.rowCount !== 1)
+        throw new Error("Native workload reservation ownership mismatch.");
+      const running = await client.query(
+        "SELECT 1 FROM jobs WHERE status='running' LIMIT 1",
+      );
+      if (running.rowCount !== 0)
+        throw new Error("Unexpected running managed workload.");
+    });
+  }
+
   async release(token: string): Promise<void> {
     const owner = checkedToken(token);
     await transaction(this.pool, async (client) => {
