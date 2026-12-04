@@ -67,17 +67,22 @@ async function main() {
   const pool = createPool(connection);
   try {
     assert.deepEqual(
-      (await pool.query("SELECT current_database() AS name, current_user AS role")).rows,
+      (
+        await pool.query(
+          "SELECT current_database() AS name, current_user AS role",
+        )
+      ).rows,
       [{ name, role: name }],
     );
     assert.equal(
-      (await pool.query("SELECT count(*) FROM pg_tables WHERE schemaname='public'")).rows[0]?.count,
+      (
+        await pool.query(
+          "SELECT count(*) FROM pg_tables WHERE schemaname='public'",
+        )
+      ).rows[0]?.count,
       "0",
     );
-    assert.deepEqual(
-      await migrate(pool),
-      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
-    );
+    assert.deepEqual(await migrate(pool), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     assert.deepEqual(await migrate(pool), []);
     const store = await LocalAssetStore.create(data);
     const imageRoot = resolve(evidence, "native-cli-verification-zjekkulf");
@@ -106,7 +111,10 @@ async function main() {
         .manifest,
     );
     assert.equal(prior.scenes.length, 1);
-    assert.deepEqual(prior.assets.find((asset) => asset.id === audioId), audio.asset);
+    assert.deepEqual(
+      prior.assets.find((asset) => asset.id === audioId),
+      audio.asset,
+    );
     const sceneId = prior.scenes[0]!.scene.id;
     const fallback = replaceSceneIllustration(
       prior,
@@ -121,18 +129,27 @@ async function main() {
       scenes: fallback.scenes.map((entry) => entry.scene),
     });
     const brief = CreativeBriefSchema.parse({
-      ...JSON.parse(await readFile(resolve(root, "examples/creative-brief.json"), "utf8")),
+      ...JSON.parse(
+        await readFile(resolve(root, "examples/creative-brief.json"), "utf8"),
+      ),
       format: board.format,
       themeId: board.themeId,
     });
     const service = new WorkflowService(pool);
-    const handle = createLocalApi(() => pool, () => data);
+    const handle = createLocalApi(
+      () => pool,
+      () => data,
+    );
     const call = (path: string, init: RequestInit = {}) =>
       handle(
         new Request("http://127.0.0.1:3000/api/v1/" + path, init),
         path.split("?")[0]!.split("/"),
       );
-    async function checked(path: string, status: number, init: RequestInit = {}) {
+    async function checked(
+      path: string,
+      status: number,
+      init: RequestInit = {},
+    ) {
       const response = await call(path, init);
       assert.equal(response.status, status, path);
       assert.equal(response.headers.get("cache-control"), "no-store");
@@ -143,11 +160,19 @@ async function main() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-    const created = await service.create("FP-036 illustration qualification", brief, fallback.theme);
+    const created = await service.create(
+      "FP-036 illustration qualification",
+      brief,
+      fallback.theme,
+    );
     const { projectId, revisionId } = created;
     const path = "revisions/" + revisionId;
     const claim = { workerId: randomUUID(), projectId, workflowOnly: true };
-    const generated = await service.submit(revisionId, "generate-storyboard", 1);
+    const generated = await service.submit(
+      revisionId,
+      "generate-storyboard",
+      1,
+    );
     const generation = await service.queue.claim({
       ...claim,
       kinds: ["generate-storyboard"],
@@ -162,9 +187,15 @@ async function main() {
         { fixture: true },
       ),
     );
-    await service.approve(revisionId, (await service.get(revisionId)).editVersion);
+    await service.approve(
+      revisionId,
+      (await service.get(revisionId)).editVersion,
+    );
     const prepared = await service.submit(revisionId, "prepare-media", 1);
-    const media = await service.queue.claim({ ...claim, kinds: ["prepare-media"] });
+    const media = await service.queue.claim({
+      ...claim,
+      kinds: ["prepare-media"],
+    });
     assert(media && media.id === prepared.jobId);
     const original = VideoManifestSchema.parse({
       ...fallback,
@@ -210,12 +241,20 @@ async function main() {
     const response = await checked(preview, 200);
     assert.equal(response.headers.get("etag"), '"' + imageHash + '"');
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), image.bytes);
-    const range = await checked(preview, 206, { headers: { range: "bytes=0-31" } });
-    assert.deepEqual(Buffer.from(await range.arrayBuffer()), image.bytes.subarray(0, 32));
+    const range = await checked(preview, 206, {
+      headers: { range: "bytes=0-31" },
+    });
+    assert.deepEqual(
+      Buffer.from(await range.arrayBuffer()),
+      image.bytes.subarray(0, 32),
+    );
     await checked("assets/" + imageId + "/illustration/" + "f".repeat(64), 409);
     await checked(edit, 403, {
       ...post(attach),
-      headers: { "content-type": "application/json", origin: "http://evil.example" },
+      headers: {
+        "content-type": "application/json",
+        origin: "http://evil.example",
+      },
     });
     await checked(edit, 409, post({ ...attach, sha256: "f".repeat(64) }));
     const receiptPath = resolve(store.root, imageId, "generation.json");
@@ -228,55 +267,114 @@ async function main() {
       await rename(held, receiptPath);
     }
     assert.equal((await service.get(revisionId)).manifestId, original.id);
-    assert.equal((await pool.query("SELECT count(*) FROM frozen_manifests")).rows[0]?.count, "1");
-    const competing = await Promise.all([call(edit, post(attach)), call(edit, post(attach))]);
+    assert.equal(
+      (await pool.query("SELECT count(*) FROM frozen_manifests")).rows[0]
+        ?.count,
+      "1",
+    );
+    const competing = await Promise.all([
+      call(edit, post(attach)),
+      call(edit, post(attach)),
+    ]);
     assert.deepEqual(competing.map((item) => item.status).sort(), [201, 409]);
     const attached = FrozenManifestResponseSchema.parse(
       await competing.find((item) => item.status === 201)!.json(),
     );
-    assert.deepEqual(attached.manifest, replaceSceneIllustration(original, attach, attached.manifest.id, receipt.asset));
+    assert.deepEqual(
+      attached.manifest,
+      replaceSceneIllustration(
+        original,
+        attach,
+        attached.manifest.id,
+        receipt.asset,
+      ),
+    );
     await checked(edit, 409, post(attach));
     const removed = FrozenManifestResponseSchema.parse(
-      await (await checked(edit, 201, post({
-        action: "remove",
-        expectedManifestId: attached.manifest.id,
-        sceneId,
-      }))).json(),
+      await (
+        await checked(
+          edit,
+          201,
+          post({
+            action: "remove",
+            expectedManifestId: attached.manifest.id,
+            sceneId,
+          }),
+        )
+      ).json(),
     );
-    assert.deepEqual(removed.manifest, { ...original, id: removed.manifest.id });
+    assert.deepEqual(removed.manifest, {
+      ...original,
+      id: removed.manifest.id,
+    });
     const final = FrozenManifestResponseSchema.parse(
-      await (await checked(edit, 201, post({
-        ...attach,
-        expectedManifestId: removed.manifest.id,
-      }))).json(),
+      await (
+        await checked(
+          edit,
+          201,
+          post({
+            ...attach,
+            expectedManifestId: removed.manifest.id,
+          }),
+        )
+      ).json(),
     );
-    assert.deepEqual(final.manifest, { ...attached.manifest, id: final.manifest.id });
+    assert.deepEqual(final.manifest, {
+      ...attached.manifest,
+      id: final.manifest.id,
+    });
     assert.equal(final.sha256, manifestHash(final.manifest));
     assert.deepEqual(await service.lifecycle.getFrozen(original.id), frozen);
-    assert.deepEqual(await service.lifecycle.getFrozen(attached.manifest.id), attached);
-    assert.deepEqual(await service.lifecycle.getFrozen(removed.manifest.id), removed);
-    assert.deepEqual(videoCaptions(final.manifest), videoCaptions(original));
-    console.log("PASS: real API handler discovery, preview bytes, receipt rejection, competing edits, removal and immutable successors.");
-
-    await checked(path + "/jobs", 409, post({ kind: "render", expectedManifestId: original.id }));
-    const render = SubmitJobResponseSchema.parse(
-      await (await checked(path + "/jobs", 202, post({
-        kind: "render",
-        expectedManifestId: final.manifest.id,
-      }))).json(),
+    assert.deepEqual(
+      await service.lifecycle.getFrozen(attached.manifest.id),
+      attached,
     );
-    await checked(edit, 409, post({
-      action: "remove",
-      expectedManifestId: final.manifest.id,
-      sceneId,
-    }));
+    assert.deepEqual(
+      await service.lifecycle.getFrozen(removed.manifest.id),
+      removed,
+    );
+    assert.deepEqual(videoCaptions(final.manifest), videoCaptions(original));
+    console.log(
+      "PASS: real API handler discovery, preview bytes, receipt rejection, competing edits, removal and immutable successors.",
+    );
+
+    await checked(
+      path + "/jobs",
+      409,
+      post({ kind: "render", expectedManifestId: original.id }),
+    );
+    const render = SubmitJobResponseSchema.parse(
+      await (
+        await checked(
+          path + "/jobs",
+          202,
+          post({
+            kind: "render",
+            expectedManifestId: final.manifest.id,
+          }),
+        )
+      ).json(),
+    );
+    await checked(
+      edit,
+      409,
+      post({
+        action: "remove",
+        expectedManifestId: final.manifest.id,
+        sceneId,
+      }),
+    );
     const handler = productionHandlers(service).render;
     assert(handler);
-    await runWorker(service.queue, { render: handler }, {
-      ...claim,
-      once: true,
-      signal: controller.signal,
-    });
+    await runWorker(
+      service.queue,
+      { render: handler },
+      {
+        ...claim,
+        once: true,
+        signal: controller.signal,
+      },
+    );
     const state = await service.get(revisionId);
     assert.equal(state.render?.id, render.jobId);
     assert.equal(state.render?.status, "completed");
@@ -293,52 +391,86 @@ async function main() {
     assert.equal(Object.keys(details.artifacts.files).length, 8);
     const downloaded = new Map<string, Buffer>();
     for (const [file, fingerprint] of Object.entries(details.artifacts.files)) {
-      const bytes = Buffer.from(await (await checked(exportPath + "/files/" + file, 200)).arrayBuffer());
+      const bytes = Buffer.from(
+        await (await checked(exportPath + "/files/" + file, 200)).arrayBuffer(),
+      );
       assert.equal(bytes.length, fingerprint.sizeBytes);
       assert.equal(sha(bytes), fingerprint.sha256);
-      assert.deepEqual(bytes, await readFile(resolve(data, "exports", state.exportId, file)));
+      assert.deepEqual(
+        bytes,
+        await readFile(resolve(data, "exports", state.exportId, file)),
+      );
       downloaded.set(file, bytes);
     }
     const captions = videoCaptions(final.manifest);
-    assert.equal(downloaded.get("captions.srt")?.toString("utf8"), captions.srt);
-    assert.equal(downloaded.get("captions.vtt")?.toString("utf8"), captions.vtt);
+    assert.equal(
+      downloaded.get("captions.srt")?.toString("utf8"),
+      captions.srt,
+    );
+    assert.equal(
+      downloaded.get("captions.vtt")?.toString("utf8"),
+      captions.vtt,
+    );
     const video = downloaded.get("video.mp4")!;
     const partial = await checked(exportPath + "/files/video.mp4", 206, {
       headers: { range: "bytes=0-63" },
     });
-    assert.deepEqual(Buffer.from(await partial.arrayBuffer()), video.subarray(0, 64));
+    assert.deepEqual(
+      Buffer.from(await partial.arrayBuffer()),
+      video.subarray(0, 64),
+    );
     await checked(exportPath + "/files/video.mp4", 416, {
       headers: { range: "bytes=999999999-" },
     });
-    assert.deepEqual(await service.lifecycle.getFrozen(final.manifest.id), final);
-    assert.equal((await pool.query("SELECT count(*) FROM frozen_manifests")).rows[0]?.count, "4");
-    assert.equal((await pool.query("SELECT count(*) FROM jobs WHERE status IN ('queued','running')")).rows[0]?.count, "0");
+    assert.deepEqual(
+      await service.lifecycle.getFrozen(final.manifest.id),
+      final,
+    );
+    assert.equal(
+      (await pool.query("SELECT count(*) FROM frozen_manifests")).rows[0]
+        ?.count,
+      "4",
+    );
+    assert.equal(
+      (
+        await pool.query(
+          "SELECT count(*) FROM jobs WHERE status IN ('queued','running')",
+        )
+      ).rows[0]?.count,
+      "0",
+    );
     assert.deepEqual(await store.readIllustration(imageId), receipt);
     await writeFile(
       resolve(target, "publication-outcome.json"),
-      JSON.stringify({
-        passed: true,
-        projectId,
-        revisionId,
-        renderJobId: render.jobId,
-        exportId: state.exportId,
-        manifestId: final.manifest.id,
-        manifestSha256: final.sha256,
-        verifiedSnapshots: 4,
-        verifiedExportFiles: 8,
-        renderAttempts: 1,
-        imageId,
-        imageSha256: imageHash,
-        video: details.artifacts.video,
-        seededStoryboardAndNarration: true,
-        apiHandlerQualified: true,
-        browserQualified: false,
-        additionalInference: false,
-        deploymentAuthorized: false,
-      }, null, 2) + "\n",
+      JSON.stringify(
+        {
+          passed: true,
+          projectId,
+          revisionId,
+          renderJobId: render.jobId,
+          exportId: state.exportId,
+          manifestId: final.manifest.id,
+          manifestSha256: final.sha256,
+          verifiedSnapshots: 4,
+          verifiedExportFiles: 8,
+          renderAttempts: 1,
+          imageId,
+          imageSha256: imageHash,
+          video: details.artifacts.video,
+          seededStoryboardAndNarration: true,
+          apiHandlerQualified: true,
+          browserQualified: false,
+          additionalInference: false,
+          deploymentAuthorized: false,
+        },
+        null,
+        2,
+      ) + "\n",
       { flag: "wx", mode: 0o600 },
     );
-    console.log("PASS: real Worker queue completion, eight verified export downloads and range checks.");
+    console.log(
+      "PASS: real Worker queue completion, eight verified export downloads and range checks.",
+    );
   } finally {
     await pool.end();
   }
@@ -349,7 +481,11 @@ process.once("SIGTERM", abort);
 main()
   .catch((error: unknown) => {
     // Assertion text can contain local paths, not connection credentials.
-    console.error(error instanceof assert.AssertionError ? error.message : "Illustration workflow qualification failed.");
+    console.error(
+      error instanceof assert.AssertionError
+        ? error.message
+        : "Illustration workflow qualification failed.",
+    );
     process.exitCode = 1;
   })
   .finally(() => {
