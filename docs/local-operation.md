@@ -27,8 +27,8 @@ docker system df
 
 Expected approved indexes:
 
-- Studio: sha256:e9b37974b978dd1392a94ca92d23c660468c78aca3bdc22eb28188d65850459b
-- Worker: sha256:966bdf8f571c52fd344a7015ea3b0d21dcfe8d84a219f12839eba68258e26f8d
+- Studio: sha256:c5f6ed3fa80f0e1f6ca6ae22a44a7086de8f98468e2e38763f1aac8142164c88
+- Worker: sha256:cfc1a67ff2db33a147c8527496ee29809c7773265a4de97036ad039facb142da
 - PostgreSQL: sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
 
 Check existing database container/volume and data mounts against [container deployment](container-deployment.md). If anything differs, stop and investigate; do not retag an unknown image or automatically rebuild. Ensure no native Studio/Worker is running, then start the qualified local stack:
@@ -40,7 +40,7 @@ curl -fsS http://127.0.0.1:3000/api/health | python3 -m json.tool
 docker compose logs --tail=40 worker
 ```
 
-Open http://127.0.0.1:3000. HTTP 200 with diagnostic degraded solely from the physical-host-storage-unverified warning is expected in the current containerized Studio; Docker healthy does not mean all dependency checks passed. Check the other nine diagnostics and Worker readiness. When done, allow jobs to finish and use `docker compose stop studio worker` (or stop db as well if no other local clients need it). Do not use down -v. Keep the approved images, both previous application image tags and database volume. Migration 12 requires coordinated rollback planning; never simply restart the old Worker with native generation enabled. See [container deployment](container-deployment.md) for exact identities and rollback procedure.
+Open http://127.0.0.1:3000. HTTP 200 with diagnostic degraded solely from the physical-host-storage-unverified warning is expected in the current containerized Studio; Docker healthy does not mean all dependency checks passed. Check the other nine diagnostics and Worker readiness. When done, allow jobs to finish and use `docker compose stop studio worker` (or stop db as well if no other local clients need it). Do not use down -v. Keep the approved images, both previous application image tags and database volume. FP-037 introduced no database migration; migration 12 remains applied. Before reverting to FP-036, inspect compatibility with any new scene values and preserve newer production data; never automatically restore a stale backup or restart the old Worker with native generation enabled. See [container deployment](container-deployment.md) for exact identities and rollback procedure.
 
 ## 2. New source checkout: setup path
 
@@ -123,3 +123,7 @@ Continue using the verified no-build/no-pull startup procedure above. Do not reb
 ## FP-036 production checkpoint — 2026-12-04
 
 Exact deployed Studio sha256:e9b37974b978dd1392a94ca92d23c660468c78aca3bdc22eb28188d65850459b, Worker sha256:966bdf8f571c52fd344a7015ea3b0d21dcfe8d84a219f12839eba68258e26f8d, PostgreSQL sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a. Both app containers replaced together, existing database container and volume preserved. Migration 12 applied once, repeat no-op. Illustration editing disabled; native generation remains explicitly controlled and is not part of routine startup. Historical project/revision/export metadata, 120 files/ranges, 17 original tables (additive migration ledger entry only), one sequence, 807 media files, model and environment fingerprints verified. Evidence tmp/fp036/production-cutover-zq8t9_5r; original backup backups/fp036-predeploy-61kkkmnf and verified rehearsal backups/fp036-predeploy-su6g16wd retained. Old app tags framepilot-studio:fp051-fp052-incremental-fc86898 and framepilot-worker:fp053-attested-dfd8e77 retained. Do not mix old Worker with native reservation operation; schema rollback requires separate recovery planning and verified data preservation. The expected container storage warning remains. No public distribution or automatic native generation authorized. See [provider operation](comfyui-provider.md) and [deployment record](container-deployment.md).
+
+## FP-037 production checkpoint — 2026-12-04
+
+Current exact Studio sha256:c5f6ed3fa80f0e1f6ca6ae22a44a7086de8f98468e2e38763f1aac8142164c88, Worker sha256:cfc1a67ff2db33a147c8527496ee29809c7773265a4de97036ad039facb142da, PostgreSQL sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a. Both app containers replaced together without migration, existing database container and volume preserved. The bounded approval covers trusted private single-user Linux ARM64 only; illustration editing remains disabled. Verified fresh backup `backups/fp037-predeploy-3ki61pbx` and cutover `tmp/fp037/production-cutover-yf18x32b`. Immediate rollback tags framepilot-studio:fp036-candidate-637d5b42cb45 and framepilot-worker:fp036-candidate-637d5b42cb45. Do not rerun the cutover or automatically restore over current data. Use the no-build/no-pull daily workflow above. See [deployment record](container-deployment.md) and [dependency security](dependency-security.md). FP-036 and earlier checkpoints are historical, not current aliases.

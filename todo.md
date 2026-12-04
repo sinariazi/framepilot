@@ -1,6 +1,6 @@
 # FramePilot — Implementation Tracker
 
-> **Status:** M4 MVP verified; M5 private local qualification accepted; FP-036 deployed and qualified; M6 continues — see Current focus
+> **Status:** M4 MVP verified; M5 private local qualification accepted; FP-037 deployed and qualified; M6 continues — see Current focus
 > **Architecture:** [README.md](README.md)
 > **Purpose:** Single source of truth for implementation progress, task dependencies, acceptance criteria and verified completed work.
 
@@ -33,8 +33,8 @@ For documentation-only tasks, the verification is review of the committed docume
 
 ## Current focus
 
-- **Milestone:** M6 — Advanced production (post-MVP); FP-036 private local deployment complete
-- **Next task:** FP-037 — Character animation and scene library expansion (in progress). FP-036 completed with production migration 12 and exact approved images; illustration editing remains disabled. Preserve the approved deployment and SVG-only fallback. FP-055 remains deferred and mandatory before public packaged distribution. No release tag or publication authorized.
+- **Milestone:** M6 — Advanced production (post-MVP); FP-037 private local deployment complete
+- **Next task:** FP-038 — Themes and reusable brand presets. FP-037 completed and deployed with the exact approved security-patched images; production migration 12 unchanged. Illustration editing remains disabled. Preserve the approved deployment, historical data and SVG-only fallback. FP-055 remains deferred and mandatory before public packaged distribution. No release tag or publication authorized.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied. FP-026 through FP-029 and FP-046 through FP-050 verified; FP-030 formal M4 acceptance passed, including fresh real production in both orientations, manual edits and AI scene proposals, unrelated asset reuse across revisions, historical recovery, native playback and independent HTTP artifact verification.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -130,7 +130,40 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-037 — Character animation and scene library expansion
+When starting a task, move its full entry here and add:
+- Started: YYYY-MM-DD
+- Branch / PR (if applicable):
+- Current progress:
+- Remaining verification:
+
+## Blocked
+
+#### [ ] FP-055 — Public packaged-distribution compliance
+- Depends on: FP-034, FP-053.
+- Maintainer decision 2026-12-02: plan public packaged distribution (prebuilt installers and Docker images), not merely local user-built installation. Keep the application local-first, single-user; packaged distribution is not authorization for public hosted access or untrusted media.
+- Define intended release artifacts/platforms and commercial/distribution model before choosing packaging. Resolve whether Remotion permits the exact packaged/redistributed use; obtain vendor clarification or appropriate written license where required, or evaluate a compliant alternative and verify rendering regressions. Do not equate individual commercial video creation eligibility with redistribution permission.
+- Inventory actual shipped files per platform/image, including native libraries, dependencies, fonts, media codecs and model/voice data. Produce artifact-specific SBOMs and complete license/attribution notices; document copyleft analysis and any applicable corresponding-source, modification and delivery obligations, codec/patent restrictions, converted Kokoro model/voice rights and eSpeak loader provenance. Decide which models and third-party components are downloaded by users versus shipped; verify rights for each method. Retain maintainer-confirmed icon/fixture rights evidence and obtain appropriate expert/vendor review where unresolved.
+- Coordinate signed or otherwise verifiable release artifacts, build provenance and supply-chain review with FP-053 and FP-035; no claim of clearance based solely on metadata or scanner output.
+- Acceptance: artifact-specific distribution permissions and applicable obligations are documented and fulfilled, evidence reviewed by the maintainer with qualified advice where necessary, and any unresolved blocking restriction prevents distribution. If an artifact cannot be cleared, exclude it or replace the component and reverify; no public installer/image publication or release qualification until the gate passes. No legal certification or unrestricted output-rights claim.
+- Started: 2026-12-02.
+- Slice 1: reviewed README, tracker, FP-034 installed evidence, package manifests, Remotion v4.0.547 tagged LICENSE.md, published v4 terms, current FAQ/pricing and explicitly upcoming v5 terms. Recorded provisional release artifact scope, distribution decision matrix and written vendor questions in docs/distribution-compliance.md. Actual maintainer platform/commercial-model selection, artifact-specific clearance, vendor answer and remaining component review pending. No installer/image publication, license purchase, vendor contact or dependency/runtime change authorized or performed.
+- Slice 2 maintainer decisions (2026-12-02): macOS Apple Silicon installer and Linux ARM64 Studio/Worker OCI images first; free application with optional donations; retain Remotion conditionally on acceptable redistribution terms. Other platforms and hosted operation deferred. No paid-license commitment. Record exact scope in docs/distribution-compliance.md. Vendor clarification prepared but unsent; current upstream v4/v5 terms, FAQ, FFmpeg legal/Remotion acknowledgements and eSpeak loader 0.2.4 PyPI release/tag evidence reviewed. Collect exact installed Remotion notice hashes, compositor/FFmpeg build and source evidence, speech wheel native-library/data provenance and actual font package notices from qualified images and native runtime. Final packaging boundary, source delivery, patent assessment and artifact-specific compliance remain pending.
+- Scope decision (2026-12-02): maintainer will use FramePilot personally and will not share the application for now; accepts continued local use of installed Remotion 4.0.547. Public installers/images and donation-enabled distribution deferred, not cleared or abandoned permanently. No vendor email or license purchase required for the currently scoped eligible individual use; preserve vendor questions for any future distribution. No public release, third-party access or bundled distribution approved. Existing original source repository is not changed in visibility or license.
+- Native notice comparison reported by maintainer: upstream v4.0.547 SHA-256 53e92b6560f26f9d913a8ac97e4861e013c99ee9164fa0b11c25d8a02672fc09; 24 installed package records, 11 LICENSE.md exact matches, 13 REVIEW (not resolved by this check). Private evidence tmp/licensing/fp055-remotion-o488vdlk. Container license runner did not report completion; no successful container inventory claimed. Local Prettier change prevented pull; formatting passed on earlier checkout but synchronization pending.
+- Blocker: public distribution intentionally deferred by maintainer; unresolved artifact-specific permissions and obligations remain.
+- Required action / dependency: resume vendor, speech/model, codec, source-delivery, actual shipped-file, notices and security qualification before any public packaged distribution.
+- Last checked: 2026-12-02.
+- Resume condition: explicit decision to distribute/share installers or images or materially expand use; reassess applicable license eligibility upon relevant changes.
+
+For blocked tasks, move the full entry here and add:
+- Blocker:
+- Required action / dependency:
+- Last checked:
+- Resume condition:
+
+## Implemented
+
+#### [x] FP-037 — Character animation and scene library expansion
 - Depends on: FP-007, FP-035.
 - Add reusable character rigs, gestures, walk cycles, scene blocking, whiteboard drawing, comparisons, quotes and image camera motion.
 - Acceptance: new scenes are typed, previewable, tested in both formats and demonstrate meaningfully varied visual storytelling.
@@ -166,41 +199,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 8B4a2: exact parent/patched Worker silent illustration parity, absent motion and explicit static, both orientations, all 60 decoded RGB frame hashes per comparison must match; local verification pending. No cutover.
 - Slice 8B4a2 accepted at 7466ffc: six exact-image renders, 240 decoded RGB frame comparisons with zero differences, 37/37 evidence and 23/23 backup checksums, production unchanged. Evidence tmp/fp037/static-parity-maqmfj3v.
 - Slice 8B4b: approved exact-image coordinated Studio/Worker cutover without migration, reverify current backup and historical data, original DB and rollback images retained, post-deployment checks required. Local execution pending.
-- Slice 8B remaining: local controlled production cutover and final evidence review. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
-
-
-When starting a task, move its full entry here and add:
-- Started: YYYY-MM-DD
-- Branch / PR (if applicable):
-- Current progress:
-- Remaining verification:
-
-## Blocked
-
-#### [ ] FP-055 — Public packaged-distribution compliance
-- Depends on: FP-034, FP-053.
-- Maintainer decision 2026-12-02: plan public packaged distribution (prebuilt installers and Docker images), not merely local user-built installation. Keep the application local-first, single-user; packaged distribution is not authorization for public hosted access or untrusted media.
-- Define intended release artifacts/platforms and commercial/distribution model before choosing packaging. Resolve whether Remotion permits the exact packaged/redistributed use; obtain vendor clarification or appropriate written license where required, or evaluate a compliant alternative and verify rendering regressions. Do not equate individual commercial video creation eligibility with redistribution permission.
-- Inventory actual shipped files per platform/image, including native libraries, dependencies, fonts, media codecs and model/voice data. Produce artifact-specific SBOMs and complete license/attribution notices; document copyleft analysis and any applicable corresponding-source, modification and delivery obligations, codec/patent restrictions, converted Kokoro model/voice rights and eSpeak loader provenance. Decide which models and third-party components are downloaded by users versus shipped; verify rights for each method. Retain maintainer-confirmed icon/fixture rights evidence and obtain appropriate expert/vendor review where unresolved.
-- Coordinate signed or otherwise verifiable release artifacts, build provenance and supply-chain review with FP-053 and FP-035; no claim of clearance based solely on metadata or scanner output.
-- Acceptance: artifact-specific distribution permissions and applicable obligations are documented and fulfilled, evidence reviewed by the maintainer with qualified advice where necessary, and any unresolved blocking restriction prevents distribution. If an artifact cannot be cleared, exclude it or replace the component and reverify; no public installer/image publication or release qualification until the gate passes. No legal certification or unrestricted output-rights claim.
-- Started: 2026-12-02.
-- Slice 1: reviewed README, tracker, FP-034 installed evidence, package manifests, Remotion v4.0.547 tagged LICENSE.md, published v4 terms, current FAQ/pricing and explicitly upcoming v5 terms. Recorded provisional release artifact scope, distribution decision matrix and written vendor questions in docs/distribution-compliance.md. Actual maintainer platform/commercial-model selection, artifact-specific clearance, vendor answer and remaining component review pending. No installer/image publication, license purchase, vendor contact or dependency/runtime change authorized or performed.
-- Slice 2 maintainer decisions (2026-12-02): macOS Apple Silicon installer and Linux ARM64 Studio/Worker OCI images first; free application with optional donations; retain Remotion conditionally on acceptable redistribution terms. Other platforms and hosted operation deferred. No paid-license commitment. Record exact scope in docs/distribution-compliance.md. Vendor clarification prepared but unsent; current upstream v4/v5 terms, FAQ, FFmpeg legal/Remotion acknowledgements and eSpeak loader 0.2.4 PyPI release/tag evidence reviewed. Collect exact installed Remotion notice hashes, compositor/FFmpeg build and source evidence, speech wheel native-library/data provenance and actual font package notices from qualified images and native runtime. Final packaging boundary, source delivery, patent assessment and artifact-specific compliance remain pending.
-- Scope decision (2026-12-02): maintainer will use FramePilot personally and will not share the application for now; accepts continued local use of installed Remotion 4.0.547. Public installers/images and donation-enabled distribution deferred, not cleared or abandoned permanently. No vendor email or license purchase required for the currently scoped eligible individual use; preserve vendor questions for any future distribution. No public release, third-party access or bundled distribution approved. Existing original source repository is not changed in visibility or license.
-- Native notice comparison reported by maintainer: upstream v4.0.547 SHA-256 53e92b6560f26f9d913a8ac97e4861e013c99ee9164fa0b11c25d8a02672fc09; 24 installed package records, 11 LICENSE.md exact matches, 13 REVIEW (not resolved by this check). Private evidence tmp/licensing/fp055-remotion-o488vdlk. Container license runner did not report completion; no successful container inventory claimed. Local Prettier change prevented pull; formatting passed on earlier checkout but synchronization pending.
-- Blocker: public distribution intentionally deferred by maintainer; unresolved artifact-specific permissions and obligations remain.
-- Required action / dependency: resume vendor, speech/model, codec, source-delivery, actual shipped-file, notices and security qualification before any public packaged distribution.
-- Last checked: 2026-12-02.
-- Resume condition: explicit decision to distribute/share installers or images or materially expand use; reassess applicable license eligibility upon relevant changes.
-
-For blocked tasks, move the full entry here and add:
-- Blocker:
-- Required action / dependency:
-- Last checked:
-- Resume condition:
-
-## Implemented
+- Slice 8B4b accepted at 06c9988: controlled exact-image deployment passed, all 18 tables, one sequence, 807 media files, 120 historical artifact/range checks and additional range checks, 15/15 deployment checksums. Original DB and volume, unchanged migration 12 and rollback images retained. Evidence tmp/fp037/production-cutover-yf18x32b.
+- Completed: 2026-12-04.
+- Acceptance: 767/767 source tests, 44/44 full browser regression, 18/18 legacy reference comparisons, both exact compiled mixed-scene exports, 240/240 static RGB frame comparisons, verified backup/isolated restore and deployed regression. Private local scope only; mixed exports use synthetic audio, not real narration/editorial acceptance. No fresh production render, sustained throughput, canonical rebuild equivalence or distribution qualification. Illustration editing disabled; FP-055 remains deferred. See docs/animation-registry.md, docs/container-deployment.md and docs/dependency-security.md.
 
 #### [x] FP-036 — Optional ComfyUI illustration provider
 - Depends on: FP-010, FP-035.
