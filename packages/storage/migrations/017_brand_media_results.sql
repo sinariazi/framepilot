@@ -12,7 +12,7 @@ BEGIN
     OR NEW.input->'kind' IS DISTINCT FROM to_jsonb(NEW.kind)
     OR (NEW.input - ARRAY['schemaVersion','projectId','revisionId','kind','presetId','presetVersion','presetSha256','narrationSettings']) <> '{}'::jsonb
     OR jsonb_typeof(NEW.input->'narrationSettings') IS DISTINCT FROM 'object'
-    OR (NEW.input->'narrationSettings' - ARRAY['voiceId','speed']) <> '{}'::jsonb
+    OR ((NEW.input->'narrationSettings') - ARRAY['voiceId','speed']) <> '{}'::jsonb
     OR NEW.input->'narrationSettings'->'voiceId' IS NULL
     OR NEW.input->'narrationSettings'->'voiceId' NOT IN ('"af_sarah"'::jsonb,'"af_heart"'::jsonb)
     OR jsonb_typeof(NEW.input->'narrationSettings'->'speed') IS DISTINCT FROM 'number'
