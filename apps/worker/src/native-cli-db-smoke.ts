@@ -131,9 +131,10 @@ async function main() {
           ),
         ),
       );
-      const { project, draft } = await new ProjectLifecycle(
-        pool,
-      ).createProject("Private native reservation probe", brief);
+      const { project, draft } = await new ProjectLifecycle(pool).createProject(
+        "Private native reservation probe",
+        brief,
+      );
       const job = await queue.enqueue(
         {
           schemaVersion: 1,
@@ -200,10 +201,7 @@ async function main() {
           assert.equal(await reservationCount(), 0);
           const events = await queue.events(probeId);
           assert.equal(events.filter((e) => e.event === "claimed").length, 1);
-          assert.equal(
-            events.filter((e) => e.event === "completed").length,
-            1,
-          );
+          assert.equal(events.filter((e) => e.event === "completed").length, 1);
           console.log(
             JSON.stringify({
               jobId: probeId,
@@ -282,7 +280,9 @@ async function main() {
         "SELECT count(*) FROM " + table,
       );
       const expected =
-        probeId && ["projects", "revisions", "jobs"].includes(table) ? "1" : "0";
+        probeId && ["projects", "revisions", "jobs"].includes(table)
+          ? "1"
+          : "0";
       assert.equal(result.rows[0]?.count, expected);
     }
     console.log(JSON.stringify({ receipt, discovery, row: row.rows[0] }));
