@@ -448,10 +448,9 @@ async function main() {
     );
     await assert.rejects(svc.submit(revisionId, "render-brand"));
     const submitted = await brand.submit(content.id, saved.sha256, "sidecar");
-    await assert.rejects(
-      brand.submit(content.id, saved.sha256, "burned-in"),
-      { code: "23505" },
-    );
+    await assert.rejects(brand.submit(content.id, saved.sha256, "burned-in"), {
+      code: "23505",
+    });
     const options = {
       workerId: "brand-worker",
       kinds: ["render-brand"] as const,
