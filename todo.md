@@ -151,7 +151,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 7: typed walking-cycle and celebrating actions, deterministic articulated in-place gait and raised arm gesture, fixed limb lengths, existing Studio selector and AI plan/proposal validation, both-format fixture mode. Local verification pending; no deployment.
 - Slice 7 accepted at 3a43743: 767/767 tests, 83 files, four full-decode movement renders with 60 distinct frames each, 29/29 checksums, two uploaded MP4s independently decoded and visually accepted. Production unchanged, final swap 13.69 MiB. Evidence tmp/fp037/movement-fMFUI1.
 - Slice 8A: mixed-scene Studio editing/frozen preview browser regression in both formats with fixture APIs and silent media, camera publication/reset and immutable snapshots; existing approved FP-031 legacy visual reference verification in isolated tmp path. Local verification pending.
-- Slice 8B remaining: exact candidate images, isolated real PostgreSQL/Worker mixed render and preview, historical/static parity, security review and new explicit deployment approval. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
+- Slice 8A accepted at 0187ac6: 767/767 tests, 83 files, two expanded browser tests and 44/44 full browser regression, 18/18 legacy RGB comparisons with all differences zero, 41/41 integration evidence checksums. Production unchanged, swap 758.69 MiB. Evidence tmp/fp037/integration-wD2O182h. Exact pixel parity limited to tested reference samples.
+- Slice 8B1: build exact derived private Studio/Worker candidates from deployed FP-036 images, source-bound overlays including new registry examples, no dependency/migration changes, verify parent lineage and selected runtime inventory. Local build pending; no deployment.
+- Slice 8B remaining: exact-image security, isolated real PostgreSQL/Worker mixed render and preview, historical/static parity and new explicit deployment approval. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
 
 
 When starting a task, move its full entry here and add:
