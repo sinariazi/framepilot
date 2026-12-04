@@ -28,3 +28,9 @@ Only color/font selection and compatible character replacement are represented i
 - Qualify exact new compiled images, security disposition, backup/restore and controlled deployment independently of FP-037 approval.
 
 Slice 1 source verification pending. Production remains on the accepted FP-037 images and migration 12. Public distribution remains unauthorized.
+
+## Slice 1 acceptance and Slice 2a — Persistent version history
+
+Slice 1 accepted at 382d2c6: 37/37 focused, 778/778 source tests (84 files), five visual comparator tests, formatting/lint/typecheck and 9/9 evidence checksums passed; all production fingerprints unchanged. Evidence tmp/fp038-slice1-guSayXBt (maintainer transcript, not independently inspected local bytes).
+
+Migration 013 adds one append-only brand_preset_versions table. Stable identity is theme.id; version starts at 1 and increments exactly once per append. The primary key prevents duplicates; a per-ID transaction advisory lock serializes concurrent writers and a database trigger rejects gaps. Updates, deletes and truncation are rejected by the existing snapshot guard (not protection from a privileged operator dropping/disabling schema objects). JSON identity/version constraints protect row binding; complete validation and canonical SHA-256 verification happen in the repository. No mutable head table. Reads use exact ID/version, latest for explicit selection only, or bounded descending history pages. The repository exposes no deletion. This slice does not yet bind a preset version to a workflow or approved revision; no automatic theme updates or UI/API route. No changes to existing migrations or data. The fresh/upgrade smoke will verify against disposable PostgreSQL only. Do not apply migration 13 to production or send new values to the FP-037 runtime.

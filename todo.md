@@ -132,6 +132,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Started: 2026-12-04.
 - Branch: main.
 - Slice 1: bounded versioned BrandPreset contract, detached pure draft projection, compatible character selection, neutral example and focused tests. Legacy Theme and manifest contracts unchanged. No database/API/renderer integration or deployment. Local source verification pending; see docs/brand-presets.md.
+- Slice 1 accepted at 382d2c6: 37/37 focused, 778/778 full tests (84 files), 5/5 comparator tests, format/lint/typecheck passed, 9/9 evidence checksums, production unchanged. Evidence tmp/fp038-slice1-guSayXBt.
+- Slice 2a: additive migration 013, append-only version history with database mutation guards and serialized expected-version writes, exact version readback, bounded history pagination and canonical hash verification. Isolated fresh and restored migration-12 database smoke pending; no draft persistence/API/UI integration or production migration.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
