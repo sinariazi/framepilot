@@ -459,10 +459,7 @@ async function main() {
       projectId,
     };
     stage = "brand-claim";
-    assert.equal(
-      await q.claim({ ...options, kinds: ["render"] }),
-      undefined,
-    );
+    assert.equal(await q.claim({ ...options, kinds: ["render"] }), undefined);
     const active = await q.claim(options);
     assert(active);
     assert.equal(active.id, submitted.id);
@@ -608,6 +605,26 @@ async function main() {
       "cancelled",
     );
     assert.equal(await brand.getExport(running.id), undefined);
+    stage = "brand-expired-lease";
+    const expired = await brand.submit(content.id, saved.sha256, "sidecar");
+    const firstLease = await q.claim(options);
+    assert(firstLease);
+    assert.equal(firstLease.id, expired.id);
+    const expiredAttempt = randomUUID();
+    await brand.register(firstLease, expiredAttempt);
+    await pool.query(
+      "UPDATE jobs SET lease_expires_at=clock_timestamp()-interval '1 second' WHERE id=$1",
+      [firstLease.id],
+    );
+    const reclaimed = await q.claim(options);
+    assert(reclaimed);
+    assert.equal(reclaimed.id, expired.id);
+    assert.equal(reclaimed.attempt, 2);
+    await assert.rejects(q.complete(leaseFor(firstLease)));
+    await assert.rejects(brand.register(firstLease, randomUUID()));
+    await q.requestCancel(reclaimed.id);
+    await q.acknowledgeCancellation(leaseFor(reclaimed));
+    assert.equal(await brand.getExport(expired.id), undefined);
     stage = "brand-reconciliation";
     // Age only fixture attempt records, never production state. Verify
     // cleanup decisions without actually creating fake media files.
@@ -618,13 +635,14 @@ async function main() {
     const cleaned = await brand.reconcile(async (id, published) => {
       removed.set(id, published);
     });
-    assert.equal(cleaned.cleaned, 3);
+    assert.equal(cleaned.cleaned, 4);
     assert.deepEqual(
       removed,
       new Map([
         [attempt, false],
         [secondAttempt, true],
         [cancelledAttempt, false],
+        [expiredAttempt, false],
       ]),
     );
     assert.equal(
@@ -659,6 +677,7 @@ async function main() {
         nakedCompletionRejected: true,
         publicationRollbackVerified: true,
         staleAttemptRejected: true,
+        expiredLeaseReclaimed: true,
         retryPublicationVerified: true,
         cancellationFenced: true,
         immutableExportVerified: true,

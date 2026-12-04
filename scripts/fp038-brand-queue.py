@@ -186,7 +186,7 @@ def main():
                                    + ", line=" + str(diagnostic["line"]))
             payload = json.loads(proc.stdout)
             require(payload["status"] == "verified" and payload["mode"] == mode
-                    and payload["applied"] == (list(range(1,17) if mode == "fresh" else [13,14,15,16])
+                    and payload["applied"] == (list(range(1,17)) if mode == "fresh" else [13,14,15,16])
                     and payload["repeatMigration"] == [], "Incomplete migration result")
             if mode == "fresh":
                 require(all(payload[k] is True for k in ("exactHistoricalVersion",
@@ -200,17 +200,17 @@ def main():
                         "newerPresetDoesNotChangeSnapshot", "directForgedBindingRejected", "legacyRoutingBlocked",
                         "brandQueueBinding", "duplicateActiveRejected", "legacyClaimExcluded",
                         "leaseRegistrationVerified", "nakedCompletionRejected", "publicationRollbackVerified",
-                        "staleAttemptRejected", "retryPublicationVerified", "cancellationFenced",
+                        "staleAttemptRejected", "expiredLeaseReclaimed", "retryPublicationVerified", "cancellationFenced",
                         "immutableExportVerified", "reconciliationVerified", "legacyCleanupIsolated")),
                         "Incomplete binding smoke results")
             actual = r.database_inventory(cid, role)
             actual_ledger = r.ledger(cid, role)
-            require([entry["version"] for entry in actual_ledger] == list(range(1,17),
+            require([entry["version"] for entry in actual_ledger] == list(range(1,17)),
                     "Unexpected test migration ledger")
             if mode == "fresh":
                 require(actual["brand_preset_versions"]["rows"] == 3
                         and actual["frozen_brand_plans"]["rows"] == 1
-                        and actual["brand_render_attempts"]["rows"] == 3
+                        and actual["brand_render_attempts"]["rows"] == 4
                         and actual["brand_exports"]["rows"] == 1
                         and actual["revision_brand_presets"]["rows"] == 2
                         and actual["frozen_manifests"]["rows"] == 0

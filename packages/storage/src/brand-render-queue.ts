@@ -163,6 +163,12 @@ export class BrandRenderQueue {
       throw new Error("Frozen brand publication digest mismatch.");
     const checked = checkedBrandMetadata(metadata, plan, input);
     const id = renderAttemptId(attemptId);
+    const owned = await client.query(
+      "SELECT id FROM brand_render_attempts WHERE id=$1 AND job_id=$2 AND lease_token=$3 AND retired_at IS NULL AND cleaned_at IS NULL FOR UPDATE",
+      [id, job.id, leaseFor(job).token],
+    );
+    if (owned.rowCount !== 1)
+      throw new Error("Brand export attempt binding failed.");
     const result = await client.query(
       `INSERT INTO brand_exports
        (id,project_id,revision_id,job_id,brand_plan_id,brand_plan_sha256,caption_mode,relative_path,metadata)
