@@ -310,8 +310,20 @@ try:
                 and report["survivedSessionClose"] and report["wrongOwnerRejected"]
                 and report["deferredJobAttempt"] == 0 and report["queuedAndRunningBlockNative"]
                 and report["claimResumedAfterRelease"] and report["finalReservations"] == 0
+                and report["ownerCrashRecoveryVerified"]
                 and not report["additionalInference"] and not report["deploymentAuthorized"],
                 "Unexpected coordination report")
+        recovery = json.loads((out / "crash-recovery-outcome.json").read_text())
+        require(recovery["passed"] and recovery["ownerKilled"]
+                and recovery["survivedOwnerCrash"] and recovery["wrongOwnerRejected"]
+                and recovery["queueDeferredAfterCrash"]
+                and recovery["explicitReleaseAfterOwnedExit"]
+                and recovery["workerCompletedAfterRelease"]
+                and recovery["deferredAttempt"] == 0 and recovery["finalAttempt"] == 1
+                and recovery["handlerCalls"] == 1
+                and not recovery["additionalInference"]
+                and not recovery["productionDeploymentAuthorized"],
+                "Unexpected owner crash recovery report")
     else:
         report = json.loads((out / "publication-outcome.json").read_text())
         require(report["passed"] and report["apiHandlerQualified"] and

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFile, realpath, writeFile } from "node:fs/promises";
+import { readFile, realpath, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import { CreativeBriefSchema, ThemeSchema } from "@framepilot/schemas";
 import {
@@ -11,6 +14,7 @@ import {
   NativeWorkloadReservation,
   WorkflowService,
 } from "@framepilot/storage";
+import { runWorker } from "./worker.ts";
 
 async function main() {
   const root = findWorkspaceRoot();
@@ -32,6 +36,43 @@ async function main() {
   assert.match(url.password, /^[a-f0-9]{48}$/);
   assert(Number(url.port) >= 1024 && url.port !== "5433");
   assert(!url.search && !url.hash);
+
+  const args = process.argv.slice(2);
+  assert(
+    args.length === 0 ||
+      (args.length === 1 && args[0] === "--crash-owner"),
+  );
+  if (args[0] === "--crash-owner") {
+    const token = process.env.FP036_CRASH_OWNER_TOKEN;
+    assert(token && /^[a-f0-9-]{36}$/.test(token));
+    const pool = createPool(connection);
+    try {
+      assert.deepEqual(
+        (
+          await pool.query(
+            "SELECT current_database() AS name,current_user AS role",
+          )
+        ).rows,
+        [{ name, role: name }],
+      );
+      const reservation = new NativeWorkloadReservation(pool);
+      assert.equal(await reservation.tryAcquire(token), true);
+      await reservation.assertOwned(token);
+      const temporary = resolve(target, "crash-owner-ready.tmp");
+      await writeFile(
+        temporary,
+        JSON.stringify({ acquired: true, pid: process.pid }) + "\n",
+        { flag: "wx" },
+      );
+      await rename(temporary, resolve(target, "crash-owner-ready.json"));
+      // The parent deliberately terminates this owned process. No native
+      // provider or inference is started; never release in this branch.
+      await sleep(60_000);
+      throw new Error("Crash owner was not terminated by its supervisor.");
+    } finally {
+      await pool.end();
+    }
+  }
 
   const first = createPool(connection);
   const second = createPool(connection);
@@ -131,6 +172,142 @@ async function main() {
     assert.equal(await c.tryAcquire(final), true);
     assert.equal(await service.queue.claim(claim), undefined);
     await c.release(final);
+
+    // Separate owner process: prove a real abrupt exit leaves the durable
+    // reservation intact. Recovery here is private and deliberately bounded:
+    // the only owner process is our own child, and no provider was started.
+    const crashToken = randomUUID();
+    await writeFile(
+      resolve(target, "crash-owner-token.txt"),
+      crashToken + "\n",
+      { flag: "wx", mode: 0o600 },
+    );
+    const child = spawn(
+      process.execPath,
+      ["--import", "tsx", fileURLToPath(import.meta.url), "--crash-owner"],
+      {
+        env: { ...process.env, FP036_CRASH_OWNER_TOKEN: crashToken },
+        stdio: "ignore",
+      },
+    );
+    const exited = new Promise<{
+      code: number | null;
+      signal: NodeJS.Signals | null;
+    }>((done) => {
+      child.once("exit", (code, signal) => done({ code, signal }));
+      child.once("error", () => done({ code: null, signal: null }));
+    });
+    try {
+      const deadline = Date.now() + 15_000;
+      let ready: { acquired: boolean; pid: number } | undefined;
+      while (Date.now() < deadline) {
+        try {
+          ready = JSON.parse(
+            await readFile(resolve(target, "crash-owner-ready.json"), "utf8"),
+          );
+          break;
+        } catch (error) {
+          if (
+            !(error instanceof Error) ||
+            !("code" in error) ||
+            error.code !== "ENOENT"
+          )
+            throw error;
+          assert.equal(child.exitCode, null);
+          assert.equal(child.signalCode, null);
+          await sleep(50);
+        }
+      }
+      assert.deepEqual(ready, { acquired: true, pid: child.pid });
+      await c.assertOwned(crashToken);
+      const recoveryProject = await service.create(
+        "Private native owner crash qualification",
+        brief,
+        theme,
+      );
+      const recoveryJob = await service.submit(
+        recoveryProject.revisionId,
+        "generate-storyboard",
+        1,
+      );
+      const recoveryClaim = {
+        ...claim,
+        projectId: recoveryProject.projectId,
+      };
+      assert.equal(await service.queue.claim(recoveryClaim), undefined);
+      assert.equal((await service.queue.get(recoveryJob.jobId))?.attempt, 0);
+      assert.equal(child.kill("SIGKILL"), true);
+      const death = await exited;
+      assert.deepEqual(death, { code: null, signal: "SIGKILL" });
+      await c.assertOwned(crashToken);
+      await assert.rejects(c.release(randomUUID()), /ownership mismatch/);
+      assert.equal(await c.tryAcquire(randomUUID()), false);
+      assert.equal(await service.queue.claim(recoveryClaim), undefined);
+      const deferred = await service.queue.get(recoveryJob.jobId);
+      assert(deferred);
+      assert.equal(deferred.status, "queued");
+      assert.equal(deferred.attempt, 0);
+      // Explicit release only after observing our owned child's actual exit.
+      // No production recovery operation or arbitrary PID is accepted here.
+      await c.release(crashToken);
+      await assert.rejects(c.assertOwned(crashToken), /ownership mismatch/);
+      let calls = 0;
+      await runWorker(
+        service.queue,
+        {
+          "generate-storyboard": async ({ job, progress }) => {
+            assert.equal(job.id, recoveryJob.jobId);
+            assert.equal(job.attempt, 1);
+            calls++;
+            await progress(50);
+          },
+        },
+        {
+          workerId: randomUUID(),
+          projectId: recoveryProject.projectId,
+          workflowOnly: true,
+          once: true,
+          signal: new AbortController().signal,
+        },
+      );
+      const recovered = await service.queue.get(recoveryJob.jobId);
+      assert(recovered);
+      assert.equal(recovered.status, "completed");
+      assert.equal(recovered.attempt, 1);
+      assert.equal(recovered.progress, 100);
+      assert.equal(calls, 1);
+      const events = await service.queue.events(recoveryJob.jobId);
+      assert.equal(events.filter((e) => e.event === "claimed").length, 1);
+      assert.equal(events.filter((e) => e.event === "completed").length, 1);
+      await writeFile(
+        resolve(target, "crash-recovery-outcome.json"),
+        JSON.stringify(
+          {
+            passed: true,
+            ownerKilled: true,
+            survivedOwnerCrash: true,
+            wrongOwnerRejected: true,
+            queueDeferredAfterCrash: true,
+            explicitReleaseAfterOwnedExit: true,
+            workerCompletedAfterRelease: true,
+            deferredAttempt: deferred.attempt,
+            finalAttempt: recovered.attempt,
+            handlerCalls: calls,
+            additionalInference: false,
+            productionDeploymentAuthorized: false,
+          },
+          null,
+          2,
+        ) + "\n",
+        { flag: "wx" },
+      );
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGKILL");
+        await exited;
+      }
+    }
+
     assert.equal(
       (await third.query("SELECT count(*) FROM native_workload_reservation"))
         .rows[0]?.count,
@@ -161,6 +338,7 @@ async function main() {
           queuedAndRunningBlockNative: true,
           claimResumedAfterRelease: true,
           finalReservations: 0,
+          ownerCrashRecoveryVerified: true,
           additionalInference: false,
           deploymentAuthorized: false,
         },
