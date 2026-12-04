@@ -57,6 +57,8 @@ def main():
     for directory, count in ((BACKUP, 23), (ACCEPTED, 15), (PRIOR, 9), (PRIOR_SOURCE, 7)):
         require(old.compiled.verified_manifest(directory) == count, "Retained evidence mismatch")
         require(r.read(directory / "outcome.json")["passed"] is True, "Prior outcome not accepted")
+    require(r.digest(PRIOR / "SHA256SUMS") == r.read(PRIOR_SOURCE / "outcome.json")["databaseManifestSha256"],
+            "Prior database evidence binding mismatch")
     require(not run("git", "diff", "--name-only", "f43e555", head, "--",
                     "apps", "packages/video", "packages/timeline", "packages/schemas",
                     "Dockerfile", "compose.yaml", "package.json", "pnpm-lock.yaml"),

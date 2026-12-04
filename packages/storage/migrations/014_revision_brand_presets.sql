@@ -8,12 +8,13 @@ CREATE TABLE revision_brand_presets (
 -- A binding may change only while its owning revision is a draft. The
 -- application serializes changes with its normal workflow/project locks.
 CREATE FUNCTION guard_revision_brand_preset() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE target_id text;
-DECLARE target_status text;
-DECLARE brief_theme text;
-DECLARE board_theme text;
-DECLARE run_theme jsonb;
-DECLARE selected_theme jsonb;
+DECLARE
+  target_id text;
+  target_status text;
+  brief_theme text;
+  board_theme text;
+  run_theme jsonb;
+  selected_theme jsonb;
 BEGIN
   IF TG_OP='UPDATE' THEN
     RAISE EXCEPTION 'Replace a draft binding transactionally' USING ERRCODE='23514';

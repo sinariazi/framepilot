@@ -47,7 +47,12 @@ async function main() {
     assert.deepEqual(await migrate(pool), []);
     if (mode === "upgrade") {
       console.log(
-        JSON.stringify({ status: "verified", mode, applied, repeatMigration: [] }),
+        JSON.stringify({
+          status: "verified",
+          mode,
+          applied,
+          repeatMigration: [],
+        }),
       );
       return;
     }
@@ -206,7 +211,10 @@ async function main() {
     assert.deepEqual(await svc.getBrandPreset(fork.revisionId), second);
     const inherited = await svc.get(fork.revisionId);
     assert.deepEqual(inherited.theme, second.preset.theme);
-    assert.deepEqual(inherited.revision.storyboard, approved.revision.storyboard);
+    assert.deepEqual(
+      inherited.revision.storyboard,
+      approved.revision.storyboard,
+    );
     assert.equal(inherited.editVersion, 1);
     await svc.applyBrandPreset(fork.revisionId, 1, id, 1);
     assert.deepEqual(await svc.getBrandPreset(fork.revisionId), first);
@@ -216,8 +224,8 @@ async function main() {
       approved.revision,
     );
     assert.equal(
-      (await pool.query("SELECT count(*)::int AS n FROM frozen_manifests")).rows[0]
-        ?.n,
+      (await pool.query("SELECT count(*)::int AS n FROM frozen_manifests"))
+        .rows[0]?.n,
       0,
     );
     assert.equal(
