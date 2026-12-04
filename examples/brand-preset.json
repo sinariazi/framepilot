@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "theme": {
+    "schemaVersion": 1,
+    "id": "documentary-ink",
+    "name": "Documentary Ink",
+    "background": "#101820",
+    "foreground": "#F5F2EA",
+    "accent": "#75C6D9",
+    "font": "sans"
+  },
+  "character": "guide",
+  "transition": {
+    "type": "fade",
+    "durationMs": 400
+  },
+  "captions": {
+    "background": "#191919",
+    "foreground": "#FFFFFF",
+    "font": "sans",
+    "size": "standard"
+  },
+  "intro": {
+    "headline": "Documentary Ink"
+  },
+  "outro": {
+    "headline": "Thanks for watching"
+  }
+}
