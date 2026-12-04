@@ -14,8 +14,8 @@ import { narratedRenderDeadlines } from "@framepilot/schemas";
 import {
   BRAND_COMPOSITION_ID,
   brandCompositionInputs,
-  brandVideoCaptions,
-} from "@framepilot/video";
+} from "@framepilot/video/brand-composition-contracts";
+import { brandVideoCaptions } from "@framepilot/video/brand-captions";
 import {
   narrationFileName,
   type CaptionMode,

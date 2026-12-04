@@ -6,6 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./contracts": "./src/contracts.ts",
+    "./brand-composition-contracts": "./src/brand-composition-contracts.ts",
+    "./brand-captions": "./src/brand-captions.ts",
     "./narrated-illustration-contracts": "./src/narrated-illustration-contracts.ts"
   },
   "scripts": {

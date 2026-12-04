@@ -1,14 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { compileBrandRenderPlan } from "@framepilot/timeline";
 import { artifactHash } from "@framepilot/storage";
-import { brandFixtureProps } from "../../../packages/video/src/brand-fixture.ts";
+import preset from "../../../examples/brand-preset.json" with { type: "json" };
+import video from "../../../examples/video-fixture-props.json" with { type: "json" };
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { verifyNarratedProbe } from "../../cli/src/narrated-render.ts";
 import { checkedBrandExportPlan } from "./export-artifacts.ts";
 import { prepareBrandExport } from "./brand-render-attempt.ts";
 
+const silentPlan = compileBrandRenderPlan(
+  { ...video.manifest, theme: preset.theme },
+  preset,
+);
+
 function fixture() {
-  const { content, preset } = structuredClone(brandFixtureProps.plan);
+  const { content, preset } = structuredClone(silentPlan);
   content.assets = [
     {
       schemaVersion: 1,
@@ -54,8 +60,8 @@ describe("brand-aware render attempt boundary", () => {
     expect(() => selectNarratedRender(plan, "burned-in")).toThrow();
     expect(() =>
       checkedBrandExportPlan(
-        brandFixtureProps.plan,
-        artifactHash(brandFixtureProps.plan),
+        silentPlan,
+        artifactHash(silentPlan),
         "burned-in",
       ),
     ).toThrow();

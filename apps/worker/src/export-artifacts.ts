@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { brandVideoCaptions, brandCompositionInputs } from "@framepilot/video";
+import { brandVideoCaptions } from "@framepilot/video/brand-captions";
+import { brandCompositionInputs } from "@framepilot/video/brand-composition-contracts";
 import type { CaptionMode } from "@framepilot/video/contracts";
 import { constants, type Stats } from "node:fs";
 import { lstat, mkdir, open, readdir, rm, statfs } from "node:fs/promises";
