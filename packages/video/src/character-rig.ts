@@ -13,7 +13,12 @@ export function isGestureAction(action: FigureAction): action is GestureAction {
   return action === "waving" || action === "presenting";
 }
 
-function arm(shoulder: Point, elbow: Point, angle: number, length: number): Arm {
+function arm(
+  shoulder: Point,
+  elbow: Point,
+  angle: number,
+  length: number,
+): Arm {
   return {
     shoulder,
     elbow,
@@ -43,12 +48,7 @@ export function gestureRig(
   }
   const opening = 0.35 + 0.18 * Math.sin(time * Math.PI * 1.5);
   return {
-    left: arm(
-      shoulder,
-      { x: 211, y: shoulderY + 44 },
-      Math.PI + opening,
-      47,
-    ),
+    left: arm(shoulder, { x: 211, y: shoulderY + 44 }, Math.PI + opening, 47),
     right: arm(shoulder, { x: 289, y: shoulderY + 44 }, -opening, 47),
   };
 }

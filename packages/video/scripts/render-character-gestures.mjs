@@ -32,7 +32,10 @@ for (const action of ["waving", "presenting"]) {
   for (const portrait of [false, true]) {
     const name = action + "-" + (portrait ? "portrait" : "landscape");
     const props = JSON.parse(
-      readFileSync(resolve(root, "examples/registry/stick-figure.json"), "utf8"),
+      readFileSync(
+        resolve(root, "examples/registry/stick-figure.json"),
+        "utf8",
+      ),
     );
     const width = portrait ? 1080 : 1920;
     const height = portrait ? 1920 : 1080;
@@ -65,7 +68,13 @@ for (const action of ["waving", "presenting"]) {
     ]);
     const probe = JSON.parse(
       run("ffprobe", [
-        "-v", "error", "-show_streams", "-show_format", "-of", "json", video,
+        "-v",
+        "error",
+        "-show_streams",
+        "-show_format",
+        "-of",
+        "json",
+        video,
       ]),
     );
     const stream = probe.streams[0];
@@ -82,7 +91,13 @@ for (const action of ["waving", "presenting"]) {
     }
     run("ffmpeg", ["-v", "error", "-xerror", "-i", video, "-f", "null", "-"]);
     const frameHashes = run("ffmpeg", [
-      "-v", "error", "-i", video, "-f", "framemd5", "-",
+      "-v",
+      "error",
+      "-i",
+      video,
+      "-f",
+      "framemd5",
+      "-",
     ])
       .split("\n")
       .filter((line) => /^\s*\d+,/.test(line))
@@ -93,8 +108,15 @@ for (const action of ["waving", "presenting"]) {
     for (const frame of [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");
       run("ffmpeg", [
-        "-v", "error", "-i", video, "-vf", "select=eq(n\\," + frame + ")",
-        "-frames:v", "1", still,
+        "-v",
+        "error",
+        "-i",
+        video,
+        "-vf",
+        "select=eq(n\\," + frame + ")",
+        "-frames:v",
+        "1",
+        still,
       ]);
       files.push(still);
     }
@@ -102,7 +124,11 @@ for (const action of ["waving", "presenting"]) {
     writeFileSync(report, JSON.stringify(probe, null, 2) + "\n");
     files.push(input, video, report);
     reports.push({
-      action, width, height, fps: 30, frames: 60,
+      action,
+      width,
+      height,
+      fps: 30,
+      frames: 60,
       distinctDecodedFrames: new Set(frameHashes).size,
       fullDecodePassed: true,
     });
@@ -110,16 +136,31 @@ for (const action of ["waving", "presenting"]) {
   }
 }
 const result = resolve(out, "outcome.json");
-writeFileSync(result, JSON.stringify({
-  passed: true,
-  renders: reports,
-  visualReviewPending: true,
-  productionDeploymentPerformed: false,
-}, null, 2) + "\n");
+writeFileSync(
+  result,
+  JSON.stringify(
+    {
+      passed: true,
+      renders: reports,
+      visualReviewPending: true,
+      productionDeploymentPerformed: false,
+    },
+    null,
+    2,
+  ) + "\n",
+);
 files.push(result);
-writeFileSync(resolve(out, "SHA256SUMS"), files.sort().map((file) =>
-  createHash("sha256").update(readFileSync(file)).digest("hex") +
-  "  " + file.slice(out.length + 1)
-).join("\n") + "\n");
+writeFileSync(
+  resolve(out, "SHA256SUMS"),
+  files
+    .sort()
+    .map(
+      (file) =>
+        createHash("sha256").update(readFileSync(file)).digest("hex") +
+        "  " +
+        file.slice(out.length + 1),
+    )
+    .join("\n") + "\n",
+);
 console.log("Evidence directory:", out);
 console.log("Four motion renders verified; visual review still required.");
