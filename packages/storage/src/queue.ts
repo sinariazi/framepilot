@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { IdSchema, JobInputSchema, type JobInput } from "@framepilot/schemas";
 import { transaction } from "./database.ts";
+import { lockWorkloadDecision, nativeWorkloadReserved } from "./native-workload.ts";
 
 export const JOB_KINDS = [
   "generate-storyboard",
@@ -176,7 +177,8 @@ export class DurableJobQueue {
     const config = validateClaim(options);
     return transaction(this.pool, async (client) => {
       // Serialize the global slot check with claims across every worker/process.
-      await client.query("SELECT pg_advisory_xact_lock(741056018)");
+      await lockWorkloadDecision(client);
+      if (await nativeWorkloadReserved(client)) return undefined;
       await client.query(
         "UPDATE jobs SET status=CASE WHEN cancel_requested_at IS NOT NULL THEN 'cancelled' WHEN attempt>=max_attempts THEN 'failed' ELSE 'queued' END,progress=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN progress ELSE 0 END,available_at=clock_timestamp(),finished_at=CASE WHEN cancel_requested_at IS NOT NULL OR attempt>=max_attempts THEN clock_timestamp() ELSE NULL END,error_code=CASE WHEN cancel_requested_at IS NOT NULL THEN NULL ELSE 'LEASE_EXPIRED' END," +
           clearLease +

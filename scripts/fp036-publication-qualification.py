@@ -145,8 +145,9 @@ def interrupt(signum, frame):
 signal.signal(signal.SIGTERM, interrupt)
 signal.signal(signal.SIGINT, interrupt)
 
-require(sys.argv[1:] in ([], ["--browser"]), "Expected no arguments or --browser")
+require(sys.argv[1:] in ([], ["--browser"], ["--coordination"]), "Expected no arguments, --browser or --coordination")
 browser_mode = sys.argv[1:] == ["--browser"]
+coordination_mode = sys.argv[1:] == ["--coordination"]
 if browser_mode:
     browser_port_clear()
 require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
@@ -251,10 +252,12 @@ try:
     require(not listeners(), "Unexpected ComfyUI listener")
     if browser_mode:
         env["FP036_BROWSER_QUALIFICATION"] = "1"
+    if coordination_mode:
+        env["FP036_COORDINATION_QUALIFICATION"] = "1"
     with (out / "publication.log").open("w") as log:
         client = subprocess.Popen(
             ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
-             "src/illustration-workflow-smoke.ts",
+             "src/native-coordination-db-smoke.ts" if coordination_mode else "src/illustration-workflow-smoke.ts",
              *(["browser-seed"] if browser_mode else [])],
             cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
             stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
@@ -301,6 +304,14 @@ try:
                 report["verifiedSnapshots"] == 4 and report["verifiedExportFiles"] == 8
                 and report["renderAttempts"] == 1 and not report["additionalInference"]
                 and not report["deploymentAuthorized"], "Unexpected browser qualification report")
+    elif coordination_mode:
+        report = json.loads((out / "coordination-outcome.json").read_text())
+        require(report["passed"] and report["migrationsApplied"] == 12
+                and report["survivedSessionClose"] and report["wrongOwnerRejected"]
+                and report["deferredJobAttempt"] == 0 and report["queuedAndRunningBlockNative"]
+                and report["claimResumedAfterRelease"] and report["finalReservations"] == 0
+                and not report["additionalInference"] and not report["deploymentAuthorized"],
+                "Unexpected coordination report")
     else:
         report = json.loads((out / "publication-outcome.json").read_text())
         require(report["passed"] and report["apiHandlerQualified"] and
@@ -347,7 +358,8 @@ finally:
         "passed": qualified and failure is None and not cleanup,
         "failure": type(failure).__name__ if failure else None,
         "cleanupErrors": cleanup,
-        "apiHandlerAndRenderQualified": qualified,
+        "apiHandlerAndRenderQualified": qualified and not coordination_mode,
+        "coordinationQualified": qualified and coordination_mode,
         "browserQualified": qualified and browser_mode,
         "additionalInference": False,
         "productionDeploymentAuthorized": False,
@@ -361,7 +373,10 @@ finally:
         print("Cleanup/verification errors:", cleanup, flush=True)
 if not qualified or failure or cleanup:
     raise SystemExit(1)
-if browser_mode:
+if coordination_mode:
+    print("FP-036 REAL NATIVE WORKLOAD RESERVATION VERIFIED")
+    print("Production preserved; native execution integration not qualified.")
+elif browser_mode:
     print("FP-036 REAL STUDIO BROWSER AND WORKER QUEUE VERIFIED")
     print("Production preserved; deployment not qualified.")
 else:
