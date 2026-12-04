@@ -18,6 +18,7 @@ import { activeCaption } from "./CaptionLayer.tsx";
 import { IllustratedComposition } from "./IllustratedComposition.tsx";
 import {
   brandCompositionInputs,
+  isBrandFadeStart,
   type BrandCompositionProps,
 } from "./brand-composition-contracts.ts";
 import { narrationFileName, previewNarrationPath } from "./contracts.ts";
@@ -212,6 +213,7 @@ export function BrandComposition({
     () => brandCompositionInputs(input, captionMode),
     [input, captionMode],
   );
+  const frame = useCurrentFrame();
   const { theme, format } = plan.content;
   const burnedIn = captionMode === "burned-in";
   return (
@@ -243,6 +245,13 @@ export function BrandComposition({
           <IllustratedComposition manifest={visuals} />
         </AbsoluteFill>
       </Sequence>
+      {/* Cover the scaled visual surface at zero opacity to prevent
+          subpixel compositing seams. Keep asset loading and audio intact. */}
+      {isBrandFadeStart(plan, frame) ? (
+        <AbsoluteFill
+          style={{ backgroundColor: theme.background, pointerEvents: "none" }}
+        />
+      ) : null}
       {narration?.scenes.map((entry, index) => (
         <Sequence
           key={entry.scene.id}

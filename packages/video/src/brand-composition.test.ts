@@ -5,6 +5,7 @@ import { brandFixtureProps } from "./brand-fixture.ts";
 import {
   brandCompositionInputs,
   brandCompositionMetadata,
+  isBrandFadeStart,
 } from "./brand-composition-contracts.ts";
 import {
   BrandCaption,
@@ -52,6 +53,31 @@ describe("branded composition", () => {
     expect(narration).toBeUndefined();
     expect(brandCompositionMetadata(plan).durationInFrames).toBe(210);
     expect(plan).toEqual(before);
+  });
+
+  it("covers only global zero-opacity fade endpoints", () => {
+    const plan = fixture();
+    for (const frame of [0, 59, 61, 71, 149, 150, 209])
+      expect(isBrandFadeStart(plan, frame)).toBe(false);
+    expect(isBrandFadeStart(plan, 60)).toBe(true);
+    const { content, preset } = fixture();
+    const entry = content.scenes[0]!;
+    content.scenes.push({
+      ...entry,
+      scene: { ...entry.scene, id: "second" },
+      startFrame: 90,
+    });
+    content.durationInFrames = 180;
+    const multi = compileBrandRenderPlan(content, preset);
+    expect(isBrandFadeStart(multi, 150)).toBe(true);
+    expect(isBrandFadeStart(multi, 151)).toBe(false);
+    expect(isBrandFadeStart(multi, 240)).toBe(false);
+    const cut = compileBrandRenderPlan(content, {
+      ...preset,
+      transition: { type: "cut" },
+    });
+    expect(isBrandFadeStart(cut, 60)).toBe(false);
+    expect(isBrandFadeStart(cut, 150)).toBe(false);
   });
 
   it("preserves narration assets and cue timing", () => {
