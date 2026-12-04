@@ -1,9 +1,8 @@
 import { realpathSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = realpathSync(process.cwd());
 const target = realpathSync(process.env.FP036_TARGET ?? "");
 const nonce = process.env.FP036_DATABASE_NONCE ?? "";
 const url = new URL(process.env.DATABASE_URL ?? "");
@@ -32,7 +31,7 @@ const origin = "http://127.0.0.1:3102";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "fp036-live-browser.ts",
+  testMatch: "**/fp036-live-browser.ts",
   workers: 1,
   retries: 0,
   timeout: 180_000,

@@ -66,8 +66,16 @@ test("real Studio discovery, immutable publication, preview and Worker export", 
   const bytes = await page.request.get("/api/v1/assets/" + seed.imageId + "/illustration/" + seed.imageHash);
   expect(bytes.status()).toBe(200);
   expect(sha(await bytes.body())).toBe(seed.imageHash);
+  const position = preview.getByRole("slider", { name: "Timeline position", exact: true });
+  await expect(position).toHaveValue("0");
   await preview.getByRole("button", { name: "+1 frame", exact: true }).click();
+  await expect(position).toHaveValue("1");
   await expect(image).toBeVisible();
+  await preview.locator(".generation-actions").getByRole("button", { name: "Play", exact: true }).click();
+  await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(1);
+  await preview.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(position).toHaveValue("0");
+  await expect(preview.getByRole("alert")).toHaveCount(0);
   await page.screenshot({ path: resolve(target, "illustrated-preview.png") });
   await showMedia();
   page.once("dialog", (dialog) => dialog.accept());

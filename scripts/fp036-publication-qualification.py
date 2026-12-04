@@ -114,6 +114,15 @@ def listeners():
     return parse_listeners(listener_output())
 
 
+def browser_port_clear():
+    result = subprocess.run(
+        ["lsof", "-nP", "-iTCP:3102", "-sTCP:LISTEN"],
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10,
+    )
+    require(result.returncode == 1 and not result.stdout.strip()
+            and not result.stderr.strip(), "Browser qualification port 3102 not clear")
+
+
 def stop(process):
     if process is None:
         return
@@ -138,6 +147,8 @@ signal.signal(signal.SIGINT, interrupt)
 
 require(sys.argv[1:] in ([], ["--browser"]), "Expected no arguments or --browser")
 browser_mode = sys.argv[1:] == ["--browser"]
+if browser_mode:
+    browser_port_clear()
 require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
 require(run("git", "branch", "--show-current") == "main", "Expected main")
 require(not run("git", "status", "--short"), "Working tree not clean")
@@ -319,6 +330,7 @@ finally:
         save(out / "production-after.json", after)
         require(after == baseline, "Production changed")
         if browser_mode:
+            browser_port_clear()
             generated = "apps/studio/next-env.d.ts"
             changed = run("git", "status", "--porcelain")
             if changed == "M " + generated:
