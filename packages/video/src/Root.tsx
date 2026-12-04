@@ -6,6 +6,12 @@ import {
 } from "./contracts.ts";
 import { fixtureProps } from "./fixture.ts";
 import { MasterComposition } from "./MasterComposition.tsx";
+import { BrandComposition } from "./BrandComposition.tsx";
+import { brandFixtureProps } from "./brand-fixture.ts";
+import {
+  BRAND_COMPOSITION_ID,
+  brandCompositionMetadata,
+} from "./brand-composition-contracts.ts";
 import { IllustratedComposition } from "./IllustratedComposition.tsx";
 import { NarratedIllustratedComposition } from "./NarratedIllustratedComposition.tsx";
 import {
@@ -57,6 +63,18 @@ export function RemotionRoot() {
         durationInFrames={fixtureProps.manifest.durationInFrames}
         calculateMetadata={({ props }) =>
           narratedIllustratedMetadata(props.manifest, props.captionMode)
+        }
+      />
+      <Composition
+        id={BRAND_COMPOSITION_ID}
+        component={BrandComposition}
+        defaultProps={brandFixtureProps}
+        width={brandFixtureProps.plan.content.format.width}
+        height={brandFixtureProps.plan.content.format.height}
+        fps={brandFixtureProps.plan.content.format.fps}
+        durationInFrames={brandFixtureProps.plan.durationInFrames}
+        calculateMetadata={({ props }) =>
+          brandCompositionMetadata(props.plan, props.captionMode)
         }
       />
       <Composition

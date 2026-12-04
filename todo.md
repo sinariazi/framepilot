@@ -138,6 +138,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 2b: migration 014 and transactional reviewed-draft application with exact version, stale edit and active workflow guards; immutable approved binding, exact fork inheritance and theme drift protection. Branded media/freeze blocked pending renderer integration. Isolated qualification pending; no production migration.
 - Slice 2b accepted at 650bc25: 64/64 focused, 782/782 source tests (85 files), five comparator and five evidence tests, 8/8 source and 9/9 database checksums. Fresh 1–14 and restored 12–14 passed; ten binding checks, 17 historical application tables, 12 ledger entries and one sequence preserved. Production unchanged. Evidence tmp/fp038-slice2b-source-Lg2zdqzt and tmp/fp038-slice2b-1bs3oc__.
 - Slice 3a: strict detached branded render plan candidate snapshot with complete preset, unchanged content manifest, fixed silent title-card timing, frame-rate-adjusted fades and deterministic global offsets. No renderer or publication integration yet; local source qualification pending.
+- Slice 3a accepted at b584a4f: 90/90 focused, 793/793 full tests (86 files), five comparator and five evidence tests, format/lint/typecheck, 10/10 evidence checksums, production unchanged. Evidence tmp/fp038-slice3a-GD5qkVaw.
+- Slice 3b: separate brand-aware composition with exact title-card and content timing, transition projection, built-in caption styling and validated narration/illustration handling. Source and isolated still qualification pending. No workflow routing or publication yet.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

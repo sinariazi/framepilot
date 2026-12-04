@@ -10,3 +10,5 @@ export * from "./DiagramScene.tsx";
 export * from "./ChartScene.tsx";
 export * from "./NarratedIllustratedComposition.tsx";
 export * from "./preview-composition.ts";
+export * from "./brand-composition-contracts.ts";
+export * from "./BrandComposition.tsx";
