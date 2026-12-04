@@ -46,9 +46,7 @@ describe("stored brand preset integrity", () => {
 
   it("accepts reordered JSON keys with the same canonical hash", () => {
     const original = row();
-    const preset = Object.fromEntries(
-      Object.entries(original.preset).reverse(),
-    );
+    const preset = Object.fromEntries(Object.entries(original.preset).reverse());
     expect(decodeBrandPresetRow({ ...original, preset }).sha256).toBe(
       original.sha256,
     );

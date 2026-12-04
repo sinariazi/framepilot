@@ -24,11 +24,7 @@ export type StoredBrandPreset = {
 const columns = "preset_id,version,preset,sha256,created_at";
 
 function versionNumber(value: number, minimum = 1): number {
-  if (
-    !Number.isInteger(value) ||
-    value < minimum ||
-    value > 2147483647
-  )
+  if (!Number.isInteger(value) || value < minimum || value > 2147483647)
     throw new Error("Invalid brand preset version.");
   return value;
 }
