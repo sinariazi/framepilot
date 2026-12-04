@@ -9,6 +9,7 @@ import secrets
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -183,21 +184,27 @@ def interrupt(signum, frame):
 signal.signal(signal.SIGTERM, interrupt)
 signal.signal(signal.SIGINT, interrupt)
 
+require(sys.argv[1:] in ([], ["--retention-test"]), "Unexpected arguments")
+retention_test = sys.argv[1:] == ["--retention-test"]
+swap_limit = 6144 if retention_test else 4096
+
 require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
 require(run("git", "branch", "--show-current") == "main", "Expected main")
 require(not run("git", "status", "--short"), "Working tree not clean")
-require(run("git", "-C", SOURCE, "rev-parse", "HEAD") == COMMIT,
-        "ComfyUI source changed")
-require(not run("git", "-C", SOURCE, "status", "--porcelain", "--untracked-files=no"),
-        "ComfyUI tracked source changed")
-require(not (SOURCE / "extra_model_paths.yaml").exists(), "Unexpected model paths")
+if not retention_test:
+    require(run("git", "-C", SOURCE, "rev-parse", "HEAD") == COMMIT,
+            "ComfyUI source changed")
+    require(not run("git", "-C", SOURCE, "status", "--porcelain", "--untracked-files=no"),
+            "ComfyUI tracked source changed")
+    require(not (SOURCE / "extra_model_paths.yaml").exists(), "Unexpected model paths")
 require(not listeners(), "Port 8188 already occupied")
 require(run("ollama", "ps").splitlines()[1:] == [], "Ollama model loaded")
-require(digest(MODEL_PATH) == MODEL_HASH, "Checkpoint hash mismatch")
-print(run("shasum", "-a", "256", "-c", "SHA256SUMS", cwd=INSTALL, timeout=180))
-require(run("uv", "--no-config", "pip", "freeze", "--python", PYTHON)
-        == (INSTALL / "installed-packages.txt").read_text().strip(),
-        "Installed package inventory changed")
+if not retention_test:
+    require(digest(MODEL_PATH) == MODEL_HASH, "Checkpoint hash mismatch")
+    print(run("shasum", "-a", "256", "-c", "SHA256SUMS", cwd=INSTALL, timeout=180))
+    require(run("uv", "--no-config", "pip", "freeze", "--python", PYTHON)
+            == (INSTALL / "installed-packages.txt").read_text().strip(),
+            "Installed package inventory changed")
 ffmpeg = shutil.which("ffmpeg")
 require(ffmpeg, "FFmpeg missing")
 
@@ -206,7 +213,7 @@ initial = resources()
 print("Host preflight:", {k: v for k, v in initial.items()
                          if k not in ("memoryPressure", "swap")}, flush=True)
 require(initial["diskFreeGiB"] >= 18, "Insufficient disk space (18 GiB minimum)")
-require(initial["memoryFreePercent"] >= 25 and initial["swapUsedMiB"] <= 4096,
+require(initial["memoryFreePercent"] >= 25 and initial["swapUsedMiB"] <= swap_limit,
         "Conservative memory gate failed; close applications or reboot, then retry")
 
 parent = ROOT / "tmp" / "fp036"
@@ -238,6 +245,8 @@ reservation_released = False
 rejected_invalid_tokens = False
 managed_worker_deferred = False
 managed_worker_resumed = False
+synthetic_failure_injected = False
+owned_groups_stopped = False
 
 
 def database_cleanup():
@@ -330,7 +339,7 @@ try:
     require(not listeners(), "Unexpected ComfyUI listener before startup")
     pre_generation = resources()
     require(pre_generation["memoryFreePercent"] >= 25
-            and pre_generation["swapUsedMiB"] <= 4096,
+            and pre_generation["swapUsedMiB"] <= swap_limit,
             "Memory gate failed after disposable DB startup")
 
     # Persist ownership before attempting acquisition. Never disclose this
@@ -418,9 +427,35 @@ try:
           flush=True)
     pre_generation = resources()
     require(pre_generation["memoryFreePercent"] >= 25
-            and pre_generation["swapUsedMiB"] <= 4096
+            and pre_generation["swapUsedMiB"] <= swap_limit
             and pre_generation["diskFreeGiB"] >= 18,
             "Memory gate failed after managed worker startup")
+
+    if retention_test:
+        # A socket-only fixture, not ComfyUI or a model runtime. It accepts
+        # no application requests and serves no files. The actual supervisor
+        # owns its process group and exercises the normal failure cleanup.
+        with (out / "synthetic-provider.log").open("w") as log:
+            server = subprocess.Popen(
+                [sys.executable, "-I", "-B", "-c",
+                 "import socket,time; s=socket.socket(); "
+                 "s.bind(('127.0.0.1',8188)); s.listen(1); time.sleep(120)"],
+                cwd=out, env={"PATH": os.environ["PATH"]},
+                stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+        save(out / "provider-process.json", {"processGroup": server.pid})
+        deadline = time.monotonic() + 10
+        while not listeners():
+            require(server.poll() is None, "Synthetic listener exited")
+            require(time.monotonic() < deadline, "Synthetic listener startup timed out")
+            time.sleep(0.1)
+        raw_listener = listener_output()
+        verify_listener(raw_listener, server.pid)
+        (out / "listener-startup.txt").write_text(raw_listener)
+        save(out / "probe-before-injected-failure.json", assert_probe_deferred())
+        synthetic_failure_injected = True
+        raise RuntimeError("Intentional synthetic native supervisor failure.")
 
     # No inherited API keys, proxy settings or Python path overrides.
     env = {
@@ -614,6 +649,11 @@ finally:
             stop(process)
         except BaseException as error:
             cleanup.append(str(error))
+    try:
+        owned_groups_stopped = not any(group_exists(p) for p in (probe, client, server))
+        require(owned_groups_stopped, "Owned process group still alive")
+    except BaseException as error:
+        cleanup.append(str(error))
     if reservation_attempted and not reservation_released:
         # Even if the owned processes appear stopped, never turn an ambiguous
         # acquisition or execution into an implicit release. Keep the private
@@ -635,15 +675,19 @@ finally:
         after = production()
         save(out / "production-after.json", after)
         require(after == baseline, "Production identity or database fingerprint changed")
-        require(digest(MODEL_PATH) == MODEL_HASH, "Checkpoint changed")
+        if not retention_test:
+            require(digest(MODEL_PATH) == MODEL_HASH, "Checkpoint changed")
+            require(not run("git", "-C", SOURCE, "status", "--porcelain", "--untracked-files=no"),
+                    "ComfyUI tracked source changed")
         require(not run("git", "status", "--short"), "Working tree changed")
-        require(not run("git", "-C", SOURCE, "status", "--porcelain", "--untracked-files=no"),
-                "ComfyUI tracked source changed")
         save(out / "resources-after.json", resources())
     except BaseException as error:
         cleanup.append(str(error))
     save(out / "outcome.json", {
         "passed": failure is None and not cleanup,
+        "syntheticRetentionTest": retention_test,
+        "syntheticFailureInjected": synthetic_failure_injected,
+        "ownedProcessGroupsStopped": owned_groups_stopped,
         "failure": str(failure) if failure else None,
         "cleanupErrors": cleanup,
         "samples": len(samples),
@@ -667,6 +711,17 @@ finally:
     if cleanup:
         print("Cleanup/verification errors:", cleanup, flush=True)
 
+if retention_test:
+    # A passing retention exercise is still a failed native operation.
+    # Explicit fixture inspection/retirement is a separate operator action.
+    require(synthetic_failure_injected and reservation_acquired
+            and not reservation_released and managed_worker_deferred
+            and owned_groups_stopped and receipt is None
+            and cleanup == ["Unresolved native reservation; disposable database retained."]
+            and str(failure) == "Intentional synthetic native supervisor failure.",
+            "Unexpected retention exercise outcome")
+    print("FP-036 EXPECTED FAILURE RETAINED; INSPECT PRIVATE DATABASE", flush=True)
+    raise SystemExit(42)
 if failure is not None or cleanup:
     raise SystemExit(1)
 print("FP-036 REAL NATIVE CLI GENERATION AND REGISTRATION VERIFIED")
