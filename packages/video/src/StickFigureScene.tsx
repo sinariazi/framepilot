@@ -78,124 +78,124 @@ export function StickFigureVisual({
           ? "M238 123 Q247 116 262 125"
           : "M239 123 H261";
   const figure = (
-      <svg
-        viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`}
-        style={{
-          width: "100%",
-          height: "100%",
-          maxWidth: "100%",
-          maxHeight: "100%",
-        }}
-        aria-label={
-          action ? [action, label || character].join(": ") : label || character
-        }
-        role="img"
+    <svg
+      viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`}
+      style={{
+        width: "100%",
+        height: "100%",
+        maxWidth: "100%",
+        maxHeight: "100%",
+      }}
+      aria-label={
+        action ? [action, label || character].join(": ") : label || character
+      }
+      role="img"
+    >
+      <path
+        d="M88 351 H412"
+        stroke={tokens.foreground}
+        strokeOpacity={0.25}
+        strokeWidth={3}
+      />
+      <g
+        opacity={animation === "appear" ? enter : 1}
+        transform={`translate(${travel}, ${g.headY - 109})`}
       >
-        <path
-          d="M88 351 H412"
-          stroke={tokens.foreground}
-          strokeOpacity={0.25}
-          strokeWidth={3}
-        />
+        {g.seated ? (
+          <path
+            d="M215 242 H273 M215 242 V347 M273 242 V347 M215 242 V191"
+            stroke={tokens.accent}
+            strokeWidth={7}
+            fill="none"
+          />
+        ) : null}
         <g
-          opacity={animation === "appear" ? enter : 1}
-          transform={`translate(${travel}, ${g.headY - 109})`}
+          stroke={tokens.foreground}
+          strokeWidth={8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+          transform={`translate(0,${109 - g.headY})`}
         >
-          {g.seated ? (
+          <path d={`M250 ${g.headY + 35} V${g.hipY}`} />
+          <path d={arms.leftArm} />
+          <path d={arms.rightArm} />
+          <path d={g.legs} />
+          {character === "guide" ? (
             <path
-              d="M215 242 H273 M215 242 V347 M273 242 V347 M215 242 V191"
+              d={`M232 ${g.shoulderY + 8} L250 ${g.shoulderY + 24} L268 ${g.shoulderY + 8}`}
               stroke={tokens.accent}
               strokeWidth={7}
-              fill="none"
             />
           ) : null}
-          <g
-            stroke={tokens.foreground}
-            strokeWidth={8}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-            transform={`translate(0,${109 - g.headY})`}
-          >
-            <path d={`M250 ${g.headY + 35} V${g.hipY}`} />
-            <path d={arms.leftArm} />
-            <path d={arms.rightArm} />
-            <path d={g.legs} />
-            {character === "guide" ? (
-              <path
-                d={`M232 ${g.shoulderY + 8} L250 ${g.shoulderY + 24} L268 ${g.shoulderY + 8}`}
-                stroke={tokens.accent}
-                strokeWidth={7}
-              />
-            ) : null}
-          </g>
-          {action && (
-            <g transform={`translate(0,${109 - g.headY})`}>
-              <FigureActionProps
-                action={action}
-                frame={frame}
-                fps={format.fps}
-                tokens={tokens}
-              />
-            </g>
-          )}
-          <circle
-            cx={250}
-            cy={109}
-            r={35}
-            fill={tokens.background}
-            stroke={tokens.foreground}
-            strokeWidth={7}
-          />
-          <circle cx={239} cy={103} r={3.8} fill={tokens.foreground} />
-          <circle cx={261} cy={103} r={3.8} fill={tokens.foreground} />
-          {emotion === "determined" ? (
-            <path
-              d="M233 94 L243 97 M257 97 L267 94"
-              stroke={tokens.foreground}
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-          ) : null}
-          {emotion === "confused" ? (
-            <path
-              d="M232 94 L243 91 M257 96 L268 92"
-              stroke={tokens.foreground}
-              strokeWidth={3}
-              strokeLinecap="round"
-            />
-          ) : null}
-          <path
-            d={mouth}
-            stroke={tokens.foreground}
-            strokeWidth={3.5}
-            fill="none"
-            strokeLinecap="round"
-          />
         </g>
-        {label ? (
-          <foreignObject
-            x={viewport.x + 16}
-            y={365}
-            width={labelWidth}
-            height={60}
-          >
-            <div
-              style={{
-                textAlign: "center",
-                fontFamily: tokens.fontFamily,
-                fontWeight: 700,
-                fontSize: fitText(label, labelWidth, 60, 22, 1.15),
-                lineHeight: 1.15,
-                color: tokens.accent,
-                overflowWrap: "anywhere",
-              }}
-            >
-              {label}
-            </div>
-          </foreignObject>
+        {action && (
+          <g transform={`translate(0,${109 - g.headY})`}>
+            <FigureActionProps
+              action={action}
+              frame={frame}
+              fps={format.fps}
+              tokens={tokens}
+            />
+          </g>
+        )}
+        <circle
+          cx={250}
+          cy={109}
+          r={35}
+          fill={tokens.background}
+          stroke={tokens.foreground}
+          strokeWidth={7}
+        />
+        <circle cx={239} cy={103} r={3.8} fill={tokens.foreground} />
+        <circle cx={261} cy={103} r={3.8} fill={tokens.foreground} />
+        {emotion === "determined" ? (
+          <path
+            d="M233 94 L243 97 M257 97 L267 94"
+            stroke={tokens.foreground}
+            strokeWidth={3}
+            strokeLinecap="round"
+          />
         ) : null}
-      </svg>
+        {emotion === "confused" ? (
+          <path
+            d="M232 94 L243 91 M257 96 L268 92"
+            stroke={tokens.foreground}
+            strokeWidth={3}
+            strokeLinecap="round"
+          />
+        ) : null}
+        <path
+          d={mouth}
+          stroke={tokens.foreground}
+          strokeWidth={3.5}
+          fill="none"
+          strokeLinecap="round"
+        />
+      </g>
+      {label ? (
+        <foreignObject
+          x={viewport.x + 16}
+          y={365}
+          width={labelWidth}
+          height={60}
+        >
+          <div
+            style={{
+              textAlign: "center",
+              fontFamily: tokens.fontFamily,
+              fontWeight: 700,
+              fontSize: fitText(label, labelWidth, 60, 22, 1.15),
+              lineHeight: 1.15,
+              color: tokens.accent,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {label}
+          </div>
+        </foreignObject>
+      ) : null}
+    </svg>
   );
   return (
     <SceneCanvas theme={theme} format={format}>
@@ -208,7 +208,9 @@ export function StickFigureVisual({
           frame={frame}
           durationInFrames={durationInFrames}
         />
-      ) : figure}
+      ) : (
+        figure
+      )}
     </SceneCanvas>
   );
 }

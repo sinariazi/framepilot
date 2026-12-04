@@ -112,7 +112,8 @@ export function SceneProperties({
                     ? { action: undefined, presentation: undefined }
                     : {
                         action,
-                        presentation: action === "presenting" ? p.presentation : undefined,
+                        presentation:
+                          action === "presenting" ? p.presentation : undefined,
                         pose: FIGURE_ACTION_POSES[action],
                         animation: "idle",
                       },
@@ -129,7 +130,9 @@ export function SceneProperties({
                 "pointing",
                 "walking",
               ]}
-              onChange={(pose) => update({ pose, action: undefined, presentation: undefined })}
+              onChange={(pose) =>
+                update({ pose, action: undefined, presentation: undefined })
+              }
             />
             <Choice
               label="Emotion"
@@ -204,7 +207,9 @@ export function SceneProperties({
                           update({
                             presentation: {
                               ...p.presentation!,
-                              points: p.presentation!.points.filter((_, i) => i !== index),
+                              points: p.presentation!.points.filter(
+                                (_, i) => i !== index,
+                              ),
                             },
                           })
                         }

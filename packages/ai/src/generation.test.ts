@@ -405,7 +405,10 @@ describe("creative generation", () => {
     },
   );
   it("preserves a typed presentation board and original narration", async () => {
-    const presentation = { title: "Small steps", points: ["Start small", "Repeat"] };
+    const presentation = {
+      title: "Small steps",
+      points: ["Start small", "Repeat"],
+    };
     const presenter = {
       id: "example",
       type: "stick-figure",

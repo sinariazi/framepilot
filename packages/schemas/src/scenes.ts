@@ -38,8 +38,23 @@ export const FIGURE_ACTION_POSES = {
 } as const satisfies Record<FigureAction, "standing" | "sitting">;
 
 export const PresentationBoardSchema = z.strictObject({
-  title: z.string().min(1).max(80).regex(/^[^\r\n]+$/).regex(/\S/),
-  points: z.array(z.string().min(1).max(64).regex(/^[^\r\n]+$/).regex(/\S/)).min(1).max(3),
+  title: z
+    .string()
+    .min(1)
+    .max(80)
+    .regex(/^[^\r\n]+$/)
+    .regex(/\S/),
+  points: z
+    .array(
+      z
+        .string()
+        .min(1)
+        .max(64)
+        .regex(/^[^\r\n]+$/)
+        .regex(/\S/),
+    )
+    .min(1)
+    .max(3),
 });
 export type PresentationBoard = z.infer<typeof PresentationBoardSchema>;
 
