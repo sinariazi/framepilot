@@ -21,7 +21,13 @@ import {
   type BrandCompositionProps,
 } from "./brand-composition-contracts.ts";
 import { narrationFileName, previewNarrationPath } from "./contracts.ts";
-import { fitText, safeBounds, sceneScale, subtitleLayout, themeTokens } from "./layout.ts";
+import {
+  fitText,
+  safeBounds,
+  sceneScale,
+  subtitleLayout,
+  themeTokens,
+} from "./layout.ts";
 
 export function brandCaptionTokens(style: BrandCaptionStyle, theme: Theme) {
   return {
@@ -214,7 +220,11 @@ export function BrandComposition({
     >
       {plan.preset.intro && plan.introFrames > 0 ? (
         <Sequence from={0} durationInFrames={plan.introFrames}>
-          <BrandTitleCard card={plan.preset.intro} theme={theme} format={format} />
+          <BrandTitleCard
+            card={plan.preset.intro}
+            theme={theme}
+            format={format}
+          />
         </Sequence>
       ) : null}
       <Sequence
@@ -247,7 +257,11 @@ export function BrandComposition({
           from={plan.introFrames + plan.content.durationInFrames}
           durationInFrames={plan.outroFrames}
         >
-          <BrandTitleCard card={plan.preset.outro} theme={theme} format={format} />
+          <BrandTitleCard
+            card={plan.preset.outro}
+            theme={theme}
+            format={format}
+          />
         </Sequence>
       ) : null}
     </AbsoluteFill>

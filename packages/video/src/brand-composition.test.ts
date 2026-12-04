@@ -54,7 +54,7 @@ describe("branded composition", () => {
     expect(plan).toEqual(before);
   });
 
-  it("projects narrated content without changing measured audio or cue timing", () => {
+  it("preserves narration assets and cue timing", () => {
     const plan = fixture(true);
     for (const mode of ["burned-in", "sidecar"] as const) {
       const { visuals, narration } = brandCompositionInputs(plan, mode);
@@ -132,7 +132,7 @@ describe("branded composition", () => {
     }
   });
 
-  it("renders literal caption text and selected style in both orientations", () => {
+  it("renders styled literal captions in both orientations", () => {
     const { preset } = fixture();
     for (const format of [
       { width: 1920, height: 1080, fps: 30 },

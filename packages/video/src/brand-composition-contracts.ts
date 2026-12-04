@@ -31,10 +31,7 @@ export function brandCompositionInputs(
       visuals: validateIllustratedManifest(projected),
       narration: undefined,
     };
-  const { visuals, narration } = splitIllustratedNarration(
-    projected,
-    captionMode,
-  );
+  const { visuals, narration } = splitIllustratedNarration(projected, captionMode);
   return { plan, visuals, narration };
 }
 
