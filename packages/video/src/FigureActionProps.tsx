@@ -1,5 +1,6 @@
 import type { FigureAction } from "@framepilot/schemas";
 import type { themeTokens } from "./layout.ts";
+import { armPath, gestureRig, isGestureAction } from "./character-rig.ts";
 
 export function actionArms(
   action: FigureAction,
@@ -7,6 +8,10 @@ export function actionArms(
   frame: number,
   fps: number,
 ) {
+  if (isGestureAction(action)) {
+    const rig = gestureRig(action, shoulderY, frame, fps);
+    return { leftArm: armPath(rig.left), rightArm: armPath(rig.right) };
+  }
   const start = "M250 " + shoulderY;
   if (action === "reading")
     return {
@@ -38,6 +43,16 @@ export function FigureActionProps({
   tokens: ReturnType<typeof themeTokens>;
 }) {
   const { foreground, background, accent } = tokens;
+  if (isGestureAction(action)) {
+    const rig = gestureRig(action, 160, frame, fps);
+    return (
+      <g fill={accent} stroke={foreground} strokeWidth={3}>
+        {[rig.left, rig.right].map(({ hand }, index) => (
+          <circle key={index} cx={hand.x} cy={hand.y} r={7} />
+        ))}
+      </g>
+    );
+  }
   if (action === "reading")
     return (
       <g stroke={foreground} strokeWidth={4} strokeLinejoin="round">

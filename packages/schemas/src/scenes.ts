@@ -19,9 +19,23 @@ const TypographyPropsSchema = z.strictObject({
   subheadline: z.string().max(200).optional(),
   animation: z.enum(["fade-up", "typewriter", "scale-in"]),
 });
-export const FIGURE_ACTIONS = ["reading", "watering", "computer-work"] as const;
+export const FIGURE_ACTIONS = [
+  "reading",
+  "watering",
+  "computer-work",
+  "waving",
+  "presenting",
+] as const;
 export const FigureActionSchema = z.enum(FIGURE_ACTIONS);
 export type FigureAction = z.infer<typeof FigureActionSchema>;
+
+export const FIGURE_ACTION_POSES = {
+  reading: "sitting",
+  watering: "standing",
+  "computer-work": "sitting",
+  waving: "standing",
+  presenting: "standing",
+} as const satisfies Record<FigureAction, "standing" | "sitting">;
 
 const StickFigurePropsSchema = z.strictObject({
   action: FigureActionSchema.optional(),
@@ -94,14 +108,14 @@ export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
   if (scene.type === "stick-figure" && scene.props.action) {
     const { action, pose, animation } = scene.props;
     if (
-      pose !== (action === "watering" ? "standing" : "sitting") ||
+      pose !== FIGURE_ACTION_POSES[action] ||
       (animation !== "idle" && animation !== "appear")
     )
       ctx.addIssue({
         code: "custom",
         path: ["props", "action"],
         message:
-          "Reading and computer work require sitting; watering requires standing. Actions support idle or appear animation.",
+          "Reading and computer work require sitting; watering, waving and presenting require standing. Actions support idle or appear animation.",
       });
   }
   if (scene.type === "diagram") {

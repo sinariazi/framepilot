@@ -34,7 +34,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M6 — Advanced production (post-MVP); FP-036 private local deployment complete
-- **Next task:** FP-037 — Character animation and scene library expansion (planned). FP-036 completed with production migration 12 and exact approved images; illustration editing remains disabled. Preserve the approved deployment and SVG-only fallback. FP-055 remains deferred and mandatory before public packaged distribution. No release tag or publication authorized.
+- **Next task:** FP-037 — Character animation and scene library expansion (in progress). FP-036 completed with production migration 12 and exact approved images; illustration editing remains disabled. Preserve the approved deployment and SVG-only fallback. FP-055 remains deferred and mandatory before public packaged distribution. No release tag or publication authorized.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied. FP-026 through FP-029 and FP-046 through FP-050 verified; FP-030 formal M4 acceptance passed, including fresh real production in both orientations, manual edits and AI scene proposals, unrelated asset reuse across revisions, historical recovery, native playback and independent HTTP artifact verification.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -95,10 +95,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 
 These tasks are intentionally deferred until the core workflow is useful and stable. Reprioritize them using actual video-production feedback.
 
-#### [ ] FP-037 — Character animation and scene library expansion
-- Depends on: FP-007, FP-035.
-- Add reusable character rigs, gestures, walk cycles, scene blocking, whiteboard drawing, comparisons, quotes and image camera motion.
-- Acceptance: new scenes are typed, previewable, tested in both formats and demonstrate meaningfully varied visual storytelling.
 
 #### [ ] FP-038 — Themes and reusable brand presets
 - Depends on: FP-028, FP-035.
@@ -133,6 +129,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-037 — Character animation and scene library expansion
+- Depends on: FP-007, FP-035.
+- Add reusable character rigs, gestures, walk cycles, scene blocking, whiteboard drawing, comparisons, quotes and image camera motion.
+- Acceptance: new scenes are typed, previewable, tested in both formats and demonstrate meaningfully varied visual storytelling.
+- Started: 2026-12-04.
+- Branch: main.
+- Slice 1: add explicit waving and presenting actions to the existing typed stick-figure scene, fixed two-joint deterministic geometry with bounded hand movement, shared action/pose rules in schema and Studio, updated AI planning and proposal guidance, unit tests and isolated source visual verification. Preserve legacy actions and contracts. No migration, dependency or deployed image changes. Local verification pending.
+- Remaining verification: source checks, actual visual/motion verification in both formats, and remaining reusable character/scene expansion criteria. FP-037 stays in progress. Do not send new action values to the older deployed images.
 
 
 When starting a task, move its full entry here and add:

@@ -7,7 +7,7 @@ export const VISUAL_POLICY =
   "Diagram: use connected nodes for steps, causes, relationships or feedback loops; use short meaningful labels. " +
   "Line chart: use ordered quantitative change over time. Bar chart: use quantitative comparisons. " +
   "All AI-produced charts are illustrative, not verified measurements. Never claim their data are measured facts. Prefer diagrams if numbers are not needed. " +
-  "Stick figure supports standing, sitting, thinking, pointing and walking; optional action reading or computer-work requires sitting, watering requires standing. For actions use idle or appear animation. These actions depict a book, laptop or watering can and plant. A label alone cannot depict other actions. " +
+  "Stick figure supports standing, sitting, thinking, pointing and walking; optional action reading or computer-work requires sitting, watering, waving or presenting requires standing. For actions use idle or appear animation. Reading depicts a book, computer-work a laptop, watering a can and plant, waving a raised moving hand, presenting two open gesturing arms. Use waving for greeting or farewell and presenting for an explanatory gesture; neither depicts a specific object. A label alone cannot depict other actions. " +
   "Use a diagram or honest typography fallback for unsupported actions. Avoid decorative variety that contradicts the narration.";
 
 // Deliberately narrow heuristic: flag all-text explanations of recognizable

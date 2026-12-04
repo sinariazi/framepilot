@@ -1,5 +1,10 @@
 "use client";
-import { FIGURE_ACTIONS, LIMITS, type Scene } from "@framepilot/schemas";
+import {
+  FIGURE_ACTIONS,
+  FIGURE_ACTION_POSES,
+  LIMITS,
+  type Scene,
+} from "@framepilot/schemas";
 
 function TextField({
   label,
@@ -107,7 +112,7 @@ export function SceneProperties({
                     ? { action: undefined }
                     : {
                         action,
-                        pose: action === "watering" ? "standing" : "sitting",
+                        pose: FIGURE_ACTION_POSES[action],
                         animation: "idle",
                       },
                 )

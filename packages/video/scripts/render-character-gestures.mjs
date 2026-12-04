@@ -1,0 +1,125 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../../..", import.meta.url));
+const parent = resolve(root, "tmp/fp037");
+mkdirSync(parent, { recursive: true, mode: 0o700 });
+const out = mkdtempSync(resolve(parent, "gesture-"));
+console.log("Evidence directory:", out);
+
+function run(command, args) {
+  const result = spawnSync(command, args, {
+    cwd: resolve(root, "packages/video"),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    timeout: 240_000,
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  if (result.error || result.status !== 0) {
+    throw new Error(
+      command + " failed: " + (result.error?.message ?? result.stderr),
+    );
+  }
+  return result.stdout;
+}
+
+const files = [];
+const reports = [];
+for (const action of ["waving", "presenting"]) {
+  for (const portrait of [false, true]) {
+    const name = action + "-" + (portrait ? "portrait" : "landscape");
+    const props = JSON.parse(
+      readFileSync(resolve(root, "examples/registry/stick-figure.json"), "utf8"),
+    );
+    const width = portrait ? 1080 : 1920;
+    const height = portrait ? 1920 : 1080;
+    props.manifest.format = { width, height, fps: 30 };
+    Object.assign(props.manifest.scenes[0].scene.props, {
+      character: "guide",
+      pose: "standing",
+      animation: "idle",
+      emotion: "happy",
+      action,
+      label: action,
+    });
+    props.manifest.id = "fp037-" + name;
+    props.manifest.title = "Gesture fixture: " + name;
+    const input = resolve(out, name + ".json");
+    const video = resolve(out, name + ".mp4");
+    writeFileSync(input, JSON.stringify(props, null, 2) + "\n");
+    console.log("Rendering:", name);
+    run("remotion", [
+      "render",
+      "src/entry.ts",
+      "FramePilot",
+      video,
+      "--props=" + input,
+      "--codec=h264",
+      "--pixel-format=yuv420p",
+      "--concurrency=1",
+      "--disallow-parallel-encoding",
+      "--muted",
+    ]);
+    const probe = JSON.parse(
+      run("ffprobe", [
+        "-v", "error", "-show_streams", "-show_format", "-of", "json", video,
+      ]),
+    );
+    const stream = probe.streams[0];
+    if (
+      probe.streams.length !== 1 ||
+      stream.codec_name !== "h264" ||
+      stream.codec_type !== "video" ||
+      stream.width !== width ||
+      stream.height !== height ||
+      stream.avg_frame_rate !== "30/1" ||
+      Number(stream.nb_frames) !== 60
+    ) {
+      throw new Error("Unexpected video metadata: " + name);
+    }
+    run("ffmpeg", ["-v", "error", "-xerror", "-i", video, "-f", "null", "-"]);
+    const frameHashes = run("ffmpeg", [
+      "-v", "error", "-i", video, "-f", "framemd5", "-",
+    ])
+      .split("\n")
+      .filter((line) => /^\s*\d+,/.test(line))
+      .map((line) => line.split(",").at(-1).trim());
+    if (frameHashes.length !== 60 || new Set(frameHashes).size < 10) {
+      throw new Error("Insufficient decoded motion evidence: " + name);
+    }
+    for (const frame of [0, 5, 15, 25]) {
+      const still = resolve(out, name + "-frame-" + frame + ".png");
+      run("ffmpeg", [
+        "-v", "error", "-i", video, "-vf", "select=eq(n\\," + frame + ")",
+        "-frames:v", "1", still,
+      ]);
+      files.push(still);
+    }
+    const report = resolve(out, name + "-ffprobe.json");
+    writeFileSync(report, JSON.stringify(probe, null, 2) + "\n");
+    files.push(input, video, report);
+    reports.push({
+      action, width, height, fps: 30, frames: 60,
+      distinctDecodedFrames: new Set(frameHashes).size,
+      fullDecodePassed: true,
+    });
+    console.log(JSON.stringify(reports.at(-1)));
+  }
+}
+const result = resolve(out, "outcome.json");
+writeFileSync(result, JSON.stringify({
+  passed: true,
+  renders: reports,
+  visualReviewPending: true,
+  productionDeploymentPerformed: false,
+}, null, 2) + "\n");
+files.push(result);
+writeFileSync(resolve(out, "SHA256SUMS"), files.sort().map((file) =>
+  createHash("sha256").update(readFileSync(file)).digest("hex") +
+  "  " + file.slice(out.length + 1)
+).join("\n") + "\n");
+console.log("Evidence directory:", out);
+console.log("Four motion renders verified; visual review still required.");

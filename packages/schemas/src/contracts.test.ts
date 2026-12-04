@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   AssetSchema,
   CreativeBriefSchema,
+  FIGURE_ACTIONS,
+  FIGURE_ACTION_POSES,
   JobInputSchema,
   LIMITS,
   ProjectRevisionSchema,
@@ -174,14 +176,14 @@ describe("storyboard contract", () => {
       (item) => item.type === "stick-figure",
     )!;
     expect(SceneSchema.parse(figure)).toEqual(figure);
-    for (const action of ["reading", "watering", "computer-work"]) {
+    for (const action of FIGURE_ACTIONS) {
       expect(
         SceneSchema.safeParse({
           ...figure,
           props: {
             ...figure.props,
             action,
-            pose: action === "watering" ? "standing" : "sitting",
+            pose: FIGURE_ACTION_POSES[action],
             animation: "idle",
           },
         }).success,
@@ -196,6 +198,8 @@ describe("storyboard contract", () => {
       { action: "flying" },
       { action: "reading", pose: "standing", animation: "idle" },
       { action: "watering", pose: "standing", animation: "walk" },
+      { action: "waving", pose: "sitting", animation: "idle" },
+      { action: "presenting", pose: "standing", animation: "gesture" },
     ]) {
       expect(
         SceneSchema.safeParse({
