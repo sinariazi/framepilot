@@ -1,0 +1,261 @@
+import assert from "node:assert/strict";
+import {
+  BrandPresetSchema,
+  CreativeBriefSchema,
+  StoryboardSchema,
+  ThemeSchema,
+  VideoManifestSchema,
+  applyBrandPresetToDraft,
+} from "@framepilot/schemas";
+import fixture from "../../../examples/brand-preset.json" with { type: "json" };
+import briefInput from "../../../examples/creative-brief.json" with { type: "json" };
+import boardInput from "../../../examples/storyboard.json" with { type: "json" };
+import themeInput from "../../../examples/theme.json" with { type: "json" };
+import videoInput from "../../../examples/video-fixture-props.json" with { type: "json" };
+import {
+  BrandPresetRepository,
+  WorkflowService,
+  createPool,
+  leaseFor,
+  migrate,
+} from "./index.ts";
+
+async function main() {
+  const role = process.env.FP038_TEST_ROLE ?? "";
+  const mode = process.env.FP038_TEST_MODE;
+  const url = new URL(process.env.FP038_DATABASE_URL ?? "");
+  assert.match(role, /^fp038_[a-f0-9]{16}$/);
+  assert.ok(mode === "fresh" || mode === "upgrade");
+  assert.equal(url.protocol, "postgresql:");
+  assert.equal(url.hostname, "127.0.0.1");
+  assert.ok(Number(url.port) > 1024 && Number(url.port) !== 5433);
+  assert.equal(url.username, role);
+  assert.equal(url.pathname, "/" + role);
+  assert.match(url.password, /^[a-f0-9]{48}$/);
+  assert.equal(url.search + url.hash, "");
+  const pool = createPool(url.toString());
+  try {
+    const identity = await pool.query<{ name: string; role: string }>(
+      "SELECT current_database() AS name,current_user AS role",
+    );
+    assert.deepEqual(identity.rows, [{ name: role, role }]);
+    const applied = await migrate(pool);
+    assert.deepEqual(
+      applied,
+      mode === "fresh" ? Array.from({ length: 14 }, (_, i) => i + 1) : [13, 14],
+    );
+    assert.deepEqual(await migrate(pool), []);
+    if (mode === "upgrade") {
+      console.log(
+        JSON.stringify({ status: "verified", mode, applied, repeatMigration: [] }),
+      );
+      return;
+    }
+    const repo = new BrandPresetRepository(pool);
+    const svc = new WorkflowService(pool);
+    const preset = BrandPresetSchema.parse(fixture);
+    const id = preset.theme.id;
+    const first = await repo.create(preset);
+    const second = await repo.append(
+      {
+        ...preset,
+        revision: 2,
+        theme: { ...preset.theme, background: "#EEEEEE" },
+        character: "person",
+      },
+      1,
+    );
+    const brief = CreativeBriefSchema.parse(briefInput);
+    const board = StoryboardSchema.parse(boardInput);
+    const theme = ThemeSchema.parse(themeInput);
+    const { projectId, revisionId } = await svc.create(
+      "Brand binding fixture",
+      brief,
+      theme,
+    );
+    assert.equal(await svc.getBrandPreset(revisionId), undefined);
+    await assert.rejects(svc.applyBrandPreset(revisionId, 1, id, 1));
+    await svc.submit(revisionId, "generate-storyboard", 1);
+    const claim = (kind: "generate-storyboard" | "regenerate-scene") =>
+      svc.queue.claim({
+        workerId: "brand-binding-smoke",
+        projectId,
+        kinds: [kind],
+        workflowOnly: true,
+      });
+    const generation = await claim("generate-storyboard");
+    assert.ok(generation);
+    await svc.queue.complete(
+      leaseFor(generation),
+      svc.generationCompletion(
+        generation,
+        board,
+        { model: "fixture", promptVersion: "fixture" },
+        { fixture: true },
+      ),
+    );
+    const initial = await svc.get(revisionId);
+    assert.equal(initial.editVersion, 2);
+    await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 3));
+    const request = {
+      expectedVersion: 2,
+      sceneId: board.scenes[0]!.id,
+      instructions: "Change visual",
+    };
+    const pending = await svc.submitSceneProposal(revisionId, request, 1);
+    await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 1));
+    const proposal = await claim("regenerate-scene");
+    assert.ok(proposal);
+    assert.equal(proposal.id, pending.jobId);
+    await svc.queue.complete(
+      leaseFor(proposal),
+      svc.sceneProposalCompletion(proposal, {
+        original: board.scenes[0]!,
+        proposed: { ...board.scenes[0]!, narration: "Reviewed narration." },
+        model: "fixture",
+        promptVersion: "fixture",
+        attempts: 1,
+      }),
+    );
+    await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 1));
+    await svc.decideSceneProposal(pending.jobId, "reject");
+    const selected = await svc.applyBrandPreset(revisionId, 2, id, 1);
+    const expected = applyBrandPresetToDraft(initial.revision, preset);
+    assert.deepEqual(selected.binding, first);
+    assert.deepEqual(selected.revision, expected.revision);
+    assert.equal(selected.editVersion, 3);
+    const appliedState = await svc.get(revisionId);
+    assert.deepEqual(appliedState.revision, expected.revision);
+    assert.deepEqual(appliedState.theme, preset.theme);
+    assert.deepEqual(appliedState.provenance, initial.provenance);
+    assert.deepEqual(await svc.getBrandPreset(revisionId), first);
+    assert.deepEqual(await repo.latest(id), second);
+    await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 2));
+
+    // Deliberate last-step failure proves rollback of the draft, theme and binding.
+    await pool.query(`
+      CREATE FUNCTION fail_brand_fixture() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'fixture failure' USING ERRCODE='23514'; END; $$;
+      CREATE TRIGGER fail_brand_fixture BEFORE INSERT ON revision_brand_presets
+      FOR EACH ROW EXECUTE FUNCTION fail_brand_fixture();
+    `);
+    await assert.rejects(svc.applyBrandPreset(revisionId, 3, id, 2), {
+      code: "23514",
+    });
+    await pool.query(`
+      DROP TRIGGER fail_brand_fixture ON revision_brand_presets;
+      DROP FUNCTION fail_brand_fixture();
+    `);
+    assert.deepEqual(await svc.get(revisionId), appliedState);
+    assert.deepEqual(await svc.getBrandPreset(revisionId), first);
+    const contenders = await Promise.allSettled([
+      svc.applyBrandPreset(revisionId, 3, id, 2),
+      svc.applyBrandPreset(revisionId, 3, id, 2),
+    ]);
+    assert.equal(
+      contenders.filter((entry) => entry.status === "fulfilled").length,
+      1,
+    );
+    const changed = await svc.get(revisionId);
+    assert.equal(changed.editVersion, 4);
+    assert.deepEqual(changed.theme, second.preset.theme);
+    assert.deepEqual(await svc.getBrandPreset(revisionId), second);
+    await assert.rejects(
+      pool.query("UPDATE workflow_runs SET theme=$2 WHERE revision_id=$1", [
+        revisionId,
+        JSON.stringify(theme),
+      ]),
+      { code: "23514" },
+    );
+    await assert.rejects(
+      svc.lifecycle.editDraft(projectId, revisionId, 4, brief, board),
+      { code: "23514" },
+    );
+    assert.deepEqual(await svc.get(revisionId), changed);
+    const approved = await svc.approve(revisionId, 4);
+    assert.equal(approved.revision.status, "approved");
+    await assert.rejects(svc.applyBrandPreset(revisionId, 5, id, 1));
+    await assert.rejects(
+      pool.query("DELETE FROM revision_brand_presets WHERE revision_id=$1", [
+        revisionId,
+      ]),
+      { code: "23514" },
+    );
+    await assert.rejects(
+      pool.query(
+        "UPDATE revision_brand_presets SET version=1 WHERE revision_id=$1",
+        [revisionId],
+      ),
+      { code: "23514" },
+    );
+    await assert.rejects(pool.query("TRUNCATE revision_brand_presets"), {
+      code: "23514",
+    });
+    await assert.rejects(svc.submit(revisionId, "prepare-media"), /renderer/);
+    const manifest = VideoManifestSchema.parse({
+      ...videoInput.manifest,
+      projectId,
+      revisionId,
+    });
+    await assert.rejects(svc.lifecycle.freeze(manifest), /renderer/);
+    await assert.rejects(svc.lifecycle.forkDraft(projectId, revisionId));
+    await assert.rejects(
+      svc.fork(revisionId, { ...second.preset.theme, name: "Override" }),
+    );
+    const fork = await svc.fork(revisionId);
+    assert.deepEqual(await svc.getBrandPreset(fork.revisionId), second);
+    const inherited = await svc.get(fork.revisionId);
+    assert.deepEqual(inherited.theme, second.preset.theme);
+    assert.deepEqual(inherited.revision.storyboard, approved.revision.storyboard);
+    assert.equal(inherited.editVersion, 1);
+    await svc.applyBrandPreset(fork.revisionId, 1, id, 1);
+    assert.deepEqual(await svc.getBrandPreset(fork.revisionId), first);
+    assert.deepEqual(await svc.getBrandPreset(revisionId), second);
+    assert.deepEqual(
+      (await svc.lifecycle.getRevision(revisionId)).revision,
+      approved.revision,
+    );
+    assert.equal(
+      (await pool.query("SELECT count(*)::int AS n FROM frozen_manifests")).rows[0]
+        ?.n,
+      0,
+    );
+    assert.equal(
+      (await pool.query("SELECT count(*)::int AS n FROM workflow_scene_media"))
+        .rows[0]?.n,
+      0,
+    );
+    console.log(
+      JSON.stringify({
+        status: "verified",
+        mode,
+        applied,
+        repeatMigration: [],
+        exactHistoricalVersion: true,
+        activeAndPendingGuards: true,
+        optimisticConcurrency: true,
+        atomicRollback: true,
+        themeDriftRejected: true,
+        approvedBindingImmutable: true,
+        exactForkInheritance: true,
+        forkIsolation: true,
+        prematureMediaBlocked: true,
+        noMediaOrFrozenWrites: true,
+      }),
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+main().catch((error: unknown) => {
+  const code =
+    typeof error === "object" && error !== null && "code" in error
+      ? String(error.code)
+      : "";
+  console.error(
+    "Brand preset database verification failed." +
+      (/^[A-Z0-9_]{1,20}$/.test(code) ? " Code: " + code : ""),
+  );
+  process.exitCode = 1;
+});

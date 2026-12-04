@@ -287,9 +287,11 @@ export class ProjectLifecycle {
     });
   }
   async forkDraft(projectId: string, approvedRevisionId: string) {
-    return transaction(this.pool, (client) =>
-      forkDraftInTransaction(client, projectId, approvedRevisionId),
-    );
+    return transaction(this.pool, async (client) => {
+      if (await readBrandBinding(client, approvedRevisionId))
+        throw new Error("Bound brand revisions require a workflow fork.");
+      return forkDraftInTransaction(client, projectId, approvedRevisionId);
+    });
   }
   async freeze(input: VideoManifest) {
     const parsed = VideoManifestSchema.parse(input);
