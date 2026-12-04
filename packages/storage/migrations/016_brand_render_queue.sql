@@ -7,6 +7,9 @@ BEGIN
   IF NEW.kind='render-brand' AND (
     NOT NEW.queue_managed OR NEW.status<>'queued' OR NEW.attempt<>0
     OR NEW.input->'schemaVersion' IS DISTINCT FROM '1'::jsonb
+    OR NEW.input->>'projectId' IS DISTINCT FROM NEW.project_id
+    OR NEW.input->>'revisionId' IS DISTINCT FROM NEW.revision_id
+    OR NEW.input->>'kind' IS DISTINCT FROM NEW.kind
     OR (NEW.input - ARRAY['schemaVersion','projectId','revisionId','kind','brandPlanId','brandPlanSha256','captionMode']) <> '{}'::jsonb
     OR NEW.input->>'captionMode' IS NULL
     OR NEW.input->>'captionMode' NOT IN ('burned-in','sidecar')

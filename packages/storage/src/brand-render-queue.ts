@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import {
+  BrandRenderPlanSchema,
   ExportArtifactMetadataSchema,
   IdSchema,
   JobInputSchema,
@@ -7,6 +8,7 @@ import {
   type JobInput,
 } from "@framepilot/schemas";
 import { transaction } from "./database.ts";
+import { artifactHash } from "./cache.ts";
 import { FrozenBrandPlanRepository } from "./frozen-brand-plans.ts";
 import { DurableJobQueue, leaseFor, type QueueJob } from "./queue.ts";
 import {
@@ -140,7 +142,12 @@ export class BrandRenderQueue {
     metadata: unknown,
   ) {
     const input = inputFor(job);
-    if (completed.id !== job.id || completed.status !== "completed")
+    if (
+      completed.id !== job.id ||
+      completed.status !== "completed" ||
+      completed.attempt !== job.attempt ||
+      artifactHash(completed.input) !== artifactHash(input)
+    )
       throw new Error("Brand publication job mismatch.");
     const row = await client.query<{ plan: BrandRenderPlan }>(
       "SELECT plan FROM frozen_brand_plans WHERE id=$1 AND sha256=$2 AND project_id=$3 AND revision_id=$4",
@@ -151,8 +158,9 @@ export class BrandRenderQueue {
         input.revisionId,
       ],
     );
-    const plan = row.rows[0]?.plan;
-    if (!plan) throw new Error("Missing frozen brand publication plan.");
+    const plan = BrandRenderPlanSchema.parse(row.rows[0]?.plan);
+    if (artifactHash(plan) !== input.brandPlanSha256)
+      throw new Error("Frozen brand publication digest mismatch.");
     const checked = checkedBrandMetadata(metadata, plan, input);
     const id = renderAttemptId(attemptId);
     const result = await client.query(
