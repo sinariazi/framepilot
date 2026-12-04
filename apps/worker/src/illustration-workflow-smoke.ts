@@ -94,24 +94,33 @@ async function main() {
       assert.equal(frozen?.manifest.scenes[0]?.illustration?.assetId, imageId);
       const handler = productionHandlers(service).render;
       assert(handler);
-      await runWorker(service.queue, { render: handler }, {
-        workerId: randomUUID(),
-        projectId: seed.projectId,
-        workflowOnly: true,
-        once: true,
-        signal: controller.signal,
-      });
+      await runWorker(
+        service.queue,
+        { render: handler },
+        {
+          workerId: randomUUID(),
+          projectId: seed.projectId,
+          workflowOnly: true,
+          once: true,
+          signal: controller.signal,
+        },
+      );
       const state = await service.get(seed.revisionId);
       assert.equal(state.render?.id, before.render.id);
       assert.equal(state.render?.status, "completed");
       assert.equal(state.render?.attempt, 1);
       assert(state.exportId);
       assert.equal(
-        (await pool.query("SELECT count(*) FROM frozen_manifests")).rows[0]?.count,
+        (await pool.query("SELECT count(*) FROM frozen_manifests")).rows[0]
+          ?.count,
         "4",
       );
       assert.equal(
-        (await pool.query("SELECT count(*) FROM jobs WHERE status IN ('queued','running')")).rows[0]?.count,
+        (
+          await pool.query(
+            "SELECT count(*) FROM jobs WHERE status IN ('queued','running')",
+          )
+        ).rows[0]?.count,
         "0",
       );
       console.log("PASS: Browser-submitted render completed on attempt one.");
@@ -266,10 +275,22 @@ async function main() {
     if (mode === "browser-seed") {
       await writeFile(
         resolve(target, "browser-seed.json"),
-        JSON.stringify({ projectId, revisionId, originalId: original.id, imageId, imageHash }, null, 2) + "\n",
+        JSON.stringify(
+          {
+            projectId,
+            revisionId,
+            originalId: original.id,
+            imageId,
+            imageHash,
+          },
+          null,
+          2,
+        ) + "\n",
         { flag: "wx", mode: 0o600 },
       );
-      console.log("PASS: Private database and media fixtures prepared for real browser.");
+      console.log(
+        "PASS: Private database and media fixtures prepared for real browser.",
+      );
       return;
     }
     const attach = {

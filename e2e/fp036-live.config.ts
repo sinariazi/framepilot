@@ -46,7 +46,8 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "pnpm --filter @framepilot/studio exec next dev --hostname 127.0.0.1 --port 3102",
+    command:
+      "pnpm --filter @framepilot/studio exec next dev --hostname 127.0.0.1 --port 3102",
     cwd: root,
     url: origin + "/projects",
     reuseExistingServer: false,
