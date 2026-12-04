@@ -206,7 +206,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 4k1: derive distinct private Studio/Worker candidates from exact accepted local parents using reviewed tracked source overlays, no dependency installation or base refresh, network-disabled Studio rebuild and Worker typecheck. Source, local builds, source/runtime inventory and exact identity verification pending.
 - Slice 4k1 accepted at 637d5b4: exact derived Studio e9b37974b978 (73 source overlays, compiled build) and Worker 966bdf8f571c (87 source overlays, typecheck), 179 new and 94 prior checksums passed. Parent layer prefix, source hashes, selected inventories and production fingerprints unchanged.
 - Slice 4k2: collect local ARM64 attestations and compare unsuppressed exact-image Scout findings between both candidate and parent pairs; local execution and disposition pending. No new builds.
-- Remaining verification: exact-image security/attestation review and isolated compiled runtime/final qualification, explicit renewed risk disposition before coordinated deployment. General unattended recovery remains unqualified. Keep this task in progress until actual acceptance passes.
+- Slice 4k2 evidence accepted at 13f9e34: 24/24 Scout commands, exact subjects/parent material, Studio 130 and Worker 154 unchanged selected SARIF records, unsigned statements, production unchanged. Terminal excerpt truncated policy details; compact local report review and explicit risk disposition pending.
+- Slice 4k3: exact existing compiled Studio and actual Worker container browser/queue qualification, isolated migration 12 and real reservation deferral/release, existing image/audio fixtures only. No rebuild or inference. Local verification pending.
+- Remaining verification: live compiled runtime acceptance, full compact security report review and explicit renewed risk disposition before coordinated migration/deployment. General unattended recovery remains unqualified. Keep this task in progress until actual acceptance passes.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

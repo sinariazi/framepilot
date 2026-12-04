@@ -149,21 +149,40 @@ test("real Studio discovery, immutable publication, preview and Worker export", 
   const submitted = await submission;
   expect(submitted.status()).toBe(202);
   const { jobId } = await submitted.json();
-  try {
-    await promisify(execFile)(
-      "pnpm",
-      [
-        "--filter",
-        "@framepilot/worker",
-        "exec",
-        "tsx",
-        "src/illustration-workflow-smoke.ts",
-        "browser-render",
-      ],
-      { timeout: 90_000, maxBuffer: 1024 * 1024 },
-    );
-  } catch {
-    throw new Error("Isolated browser-submitted Worker render failed.");
+  const compiled = process.env.FP036_COMPILED_QUALIFICATION === "1";
+  if (compiled) {
+    // The isolated supervisor runs the real candidate Worker and owns
+    // reservation release. Never invoke a source Worker in this mode.
+    await expect
+      .poll(
+        async () => {
+          const response = await page.request.get(path);
+          expect(response.status()).toBe(200);
+          const state = await response.json();
+          expect(state.render.id).toBe(jobId);
+          if (state.render.status === "failed") throw Error("Render failed");
+          return state.render.status;
+        },
+        { timeout: 180_000, intervals: [500, 1000, 2000] },
+      )
+      .toBe("completed");
+  } else {
+    try {
+      await promisify(execFile)(
+        "pnpm",
+        [
+          "--filter",
+          "@framepilot/worker",
+          "exec",
+          "tsx",
+          "src/illustration-workflow-smoke.ts",
+          "browser-render",
+        ],
+        { timeout: 90_000, maxBuffer: 1024 * 1024 },
+      );
+    } catch {
+      throw new Error("Isolated browser-submitted Worker render failed.");
+    }
   }
   await page.getByRole("button", { name: "Refresh export status" }).click();
   await expect(
@@ -221,6 +240,7 @@ test("real Studio discovery, immutable publication, preview and Worker export", 
       {
         passed: true,
         browserQualified: true,
+        compiledCandidateMode: compiled,
         projectId: seed.projectId,
         revisionId: seed.revisionId,
         exportId: state.exportId,

@@ -28,13 +28,14 @@ if (
   throw new Error("Explicit isolated browser qualification required.");
 
 const origin = "http://127.0.0.1:3102";
+const compiled = process.env.FP036_COMPILED_QUALIFICATION === "1";
 
 export default defineConfig({
   testDir: ".",
   testMatch: "**/fp036-live-browser.ts",
   workers: 1,
   retries: 0,
-  timeout: 180_000,
+  timeout: compiled ? 300_000 : 180_000,
   expect: { timeout: 20_000 },
   reporter: "list",
   outputDir: resolve(target, "browser-results"),
@@ -45,15 +46,19 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command:
-      "pnpm --filter @framepilot/studio exec next dev --hostname 127.0.0.1 --port 3102",
-    cwd: root,
-    url: origin + "/projects",
-    reuseExistingServer: false,
-    timeout: 120_000,
-    env: {
-      NEXT_TELEMETRY_DISABLED: "1",
-    },
-  },
+  ...(compiled
+    ? {}
+    : {
+        webServer: {
+          command:
+            "pnpm --filter @framepilot/studio exec next dev --hostname 127.0.0.1 --port 3102",
+          cwd: root,
+          url: origin + "/projects",
+          reuseExistingServer: false,
+          timeout: 120_000,
+          env: {
+            NEXT_TELEMETRY_DISABLED: "1",
+          },
+        },
+      }),
 });
