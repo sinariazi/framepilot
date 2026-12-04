@@ -12,8 +12,8 @@ import { AiError, type AiProvider } from "./types.ts";
 import { wordCount } from "./generation.ts";
 import { labelGeneratedChart, VISUAL_POLICY } from "./visual-policy.ts";
 
-export const SCENE_PROMPT_VERSION = "scene-1.6.0";
-const [typography, figure, diagram, line, bar, comparison] =
+export const SCENE_PROMPT_VERSION = "scene-1.7.0";
+const [typography, figure, diagram, line, bar, comparison, whiteboard] =
   SceneWireSchema.options;
 const fields = { id: true, estimatedDurationSec: true } as const;
 // Identity and timing are controlled by the application, not the model.
@@ -24,6 +24,7 @@ const proposalWire = z.discriminatedUnion("type", [
   line.omit(fields),
   bar.omit(fields),
   comparison.omit(fields),
+  whiteboard.omit(fields),
 ]);
 const inputSchema = z.strictObject({
   brief: CreativeBriefSchema,

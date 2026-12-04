@@ -9,12 +9,13 @@ const parent = resolve(root, "tmp/fp037");
 mkdirSync(parent, { recursive: true, mode: 0o700 });
 const boardMode = process.argv[2] === "--presentation-board";
 const comparisonMode = process.argv[2] === "--comparison";
-if (process.argv.length > (boardMode || comparisonMode ? 3 : 2))
+const whiteboardMode = process.argv[2] === "--whiteboard";
+if (process.argv.length > (boardMode || comparisonMode || whiteboardMode ? 3 : 2))
   throw new Error("Unexpected render arguments");
 const out = mkdtempSync(
   resolve(
     parent,
-    comparisonMode ? "comparison-" : boardMode ? "presentation-" : "gesture-",
+    whiteboardMode ? "whiteboard-" : comparisonMode ? "comparison-" : boardMode ? "presentation-" : "gesture-",
   ),
 );
 console.log("Evidence directory:", out);
@@ -37,7 +38,9 @@ function run(command, args) {
 
 const files = [];
 const reports = [];
-for (const variant of comparisonMode
+for (const variant of whiteboardMode
+  ? ["whiteboard", "whiteboard-dense"]
+  : comparisonMode
   ? ["comparison", "comparison-dense"]
   : boardMode
     ? ["board", "board-dense"]
@@ -49,7 +52,9 @@ for (const variant of comparisonMode
       readFileSync(
         resolve(
           root,
-          comparisonMode
+          whiteboardMode
+            ? "examples/registry/whiteboard.json"
+            : comparisonMode
             ? "examples/registry/comparison.json"
             : "examples/registry/stick-figure.json",
         ),
@@ -59,7 +64,7 @@ for (const variant of comparisonMode
     const width = portrait ? 1080 : 1920;
     const height = portrait ? 1920 : 1080;
     props.manifest.format = { width, height, fps: 30 };
-    if (!comparisonMode)
+    if (!comparisonMode && !whiteboardMode)
       Object.assign(props.manifest.scenes[0].scene.props, {
         character: "guide",
         pose: "standing",
@@ -110,12 +115,19 @@ for (const variant of comparisonMode
         animation: "reveal",
       };
     }
+    if (whiteboardMode && variant === "whiteboard-dense") {
+      props.manifest.scenes[0].scene.props = {
+        title:"W".repeat(80),
+        steps:["observe","idea","action","check"].map(symbol=>({label:"W".repeat(48),symbol})),
+        animation:"draw",
+      };
+    }
     props.manifest.id = "fp037-" + name;
     props.manifest.title = "Gesture fixture: " + name;
     const input = resolve(out, name + ".json");
     const video = resolve(out, name + ".mp4");
     writeFileSync(input, JSON.stringify(props, null, 2) + "\n");
-    if (boardMode || comparisonMode) {
+    if (boardMode || comparisonMode || whiteboardMode) {
       console.log(
         run("python3", [
           "-B",
@@ -177,7 +189,7 @@ for (const variant of comparisonMode
     if (frameHashes.length !== 60 || new Set(frameHashes).size < 10) {
       throw new Error("Insufficient decoded motion evidence: " + name);
     }
-    for (const frame of boardMode || comparisonMode
+    for (const frame of boardMode || comparisonMode || whiteboardMode
       ? [0, 15, 30, 59]
       : [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");
@@ -198,7 +210,9 @@ for (const variant of comparisonMode
     writeFileSync(report, JSON.stringify(probe, null, 2) + "\n");
     files.push(input, video, report);
     reports.push({
-      ...(comparisonMode
+      ...(whiteboardMode
+        ? { sceneType: "whiteboard", variant }
+        : comparisonMode
         ? { sceneType: "comparison", variant }
         : { action, ...(boardMode ? { variant } : {}) }),
       width,

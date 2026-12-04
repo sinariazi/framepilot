@@ -125,6 +125,18 @@ const ComparisonPropsSchema = z.strictObject({
   animation: z.enum(["reveal"]),
 });
 
+export const WHITEBOARD_SYMBOLS = ["observe", "idea", "action", "check"] as const;
+export type WhiteboardSymbol = (typeof WHITEBOARD_SYMBOLS)[number];
+const WhiteboardStepSchema = z.strictObject({
+  label: comparisonText(48),
+  symbol: z.enum(WHITEBOARD_SYMBOLS),
+});
+const WhiteboardPropsSchema = z.strictObject({
+  title: comparisonText(80),
+  steps: z.array(WhiteboardStepSchema).min(2).max(4),
+  animation: z.literal("draw"),
+});
+
 export const SceneWireSchema = z.discriminatedUnion("type", [
   z.strictObject({
     ...base,
@@ -155,6 +167,11 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("comparison"),
     props: ComparisonPropsSchema,
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal("whiteboard"),
+    props: WhiteboardPropsSchema,
   }),
 ]);
 

@@ -15,6 +15,7 @@ export const sceneTypes: readonly SceneType[] = [
   "line-chart",
   "bar-chart",
   "comparison",
+  "whiteboard",
 ];
 export function newScene(
   id: string,
@@ -67,6 +68,20 @@ export function newScene(
           yLabel: "Value",
           values: [1, 2],
           animation: "draw-line",
+        },
+      };
+    case "whiteboard":
+      return {
+        ...base,
+        type,
+        props: {
+          title: "From observation to action",
+          steps: [
+            {label: "Observe the situation", symbol: "observe"},
+            {label: "Find an idea", symbol: "idea"},
+            {label: "Take action", symbol: "action"},
+          ],
+          animation: "draw",
         },
       };
     case "comparison":

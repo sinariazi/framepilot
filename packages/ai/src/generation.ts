@@ -28,7 +28,7 @@ import {
 export const MAX_DRAFT_SECONDS = 120;
 const MAX_REPAIRS = 1;
 
-const [typography, figure, diagram, line, bar, comparison] =
+const [typography, figure, diagram, line, bar, comparison, whiteboard] =
   SceneWireSchema.options;
 const visualScene = z.discriminatedUnion("type", [
   typography.pick({ id: true, type: true, props: true }),
@@ -37,6 +37,7 @@ const visualScene = z.discriminatedUnion("type", [
   line.pick({ id: true, type: true, props: true }),
   bar.pick({ id: true, type: true, props: true }),
   comparison.pick({ id: true, type: true, props: true }),
+  whiteboard.pick({ id: true, type: true, props: true }),
 ]);
 export const VisualPlanSchema = z.strictObject({
   scenes: z.array(visualScene).min(1).max(8),

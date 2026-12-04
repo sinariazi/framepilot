@@ -1,6 +1,7 @@
 "use client";
 import {
   COMPARISON_SYMBOLS,
+  WHITEBOARD_SYMBOLS,
   FIGURE_ACTIONS,
   FIGURE_ACTION_POSES,
   LIMITS,
@@ -387,6 +388,34 @@ export function SceneProperties({
           >
             Add connection
           </button>
+        </>
+      );
+    }
+    case "whiteboard": {
+      const p = scene.props;
+      const update = (patch: Partial<typeof p>) =>
+        onChange({ ...scene, props: { ...p, ...patch } });
+      return (
+        <>
+          <TextField label="Whiteboard title" value={p.title} max={80}
+            onChange={(title) => update({ title })} />
+          {p.steps.map((step, index) => (
+            <div className="editor-row" key={index}>
+              <TextField label={`Step ${index + 1} label`} value={step.label} max={48}
+                onChange={(label) => update({ steps: p.steps.map((item, i) => i === index ? {...item,label} : item) })} />
+              <Choice label={`Step ${index + 1} symbol`} value={step.symbol} options={WHITEBOARD_SYMBOLS}
+                onChange={(symbol) => update({ steps: p.steps.map((item,i) => i === index ? {...item,symbol} : item) })} />
+              <button type="button" disabled={index === 0} onClick={() => {
+                const steps = [...p.steps];
+                [steps[index - 1], steps[index]] = [steps[index]!, steps[index - 1]!];
+                update({ steps });
+              }}>Move step up</button>
+              <button type="button" disabled={p.steps.length <= 2}
+                onClick={() => update({ steps: p.steps.filter((_,i) => i !== index) })}>Remove step</button>
+            </div>
+          ))}
+          <button type="button" disabled={p.steps.length >= 4}
+            onClick={() => update({ steps: [...p.steps,{label:"New step",symbol:"action"}] })}>Add step</button>
         </>
       );
     }

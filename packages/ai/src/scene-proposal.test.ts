@@ -96,6 +96,20 @@ describe("selective scene proposals", () => {
       estimatedDurationSec: 6,
     });
   });
+  it("accepts a bounded whiteboard proposal", async () => {
+    const replacement = {
+      type:"whiteboard",
+      narration:"Observe, then take action.",
+      props:{
+        title:"Learn and act",
+        steps:[{label:"Observe",symbol:"observe"},{label:"Act",symbol:"action"}],
+        animation:"draw",
+      },
+    };
+    const {provider}=setup(replacement);
+    expect((await proposeScene(provider,input)).proposed)
+      .toMatchObject({...replacement,id:"character",estimatedDurationSec:6});
+  });
   it("produces one reviewed replacement without mutating source", async () => {
     const { provider, fetchImpl } = setup(candidate);
     const snapshot = structuredClone(storyboard);

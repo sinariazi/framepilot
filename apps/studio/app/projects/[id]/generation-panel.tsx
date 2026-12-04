@@ -42,6 +42,13 @@ function SceneDescription({ scene }: { scene: Scene }) {
           <p>{scene.props.nodes.map((node) => node.label).join(" · ")}</p>
         </>
       );
+    case "whiteboard":
+      return (
+        <>
+          <strong>{scene.props.title}</strong>
+          <p>{scene.props.steps.map((step) => step.label).join(" · ")}</p>
+        </>
+      );
     case "comparison":
       return (
         <>

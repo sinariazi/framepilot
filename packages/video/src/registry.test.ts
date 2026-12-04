@@ -7,6 +7,7 @@ import diagram from "../../../examples/registry/diagram.json";
 import line from "../../../examples/registry/line-chart.json";
 import bar from "../../../examples/registry/bar-chart.json";
 import comparison from "../../../examples/registry/comparison.json";
+import whiteboard from "../../../examples/registry/whiteboard.json";
 import { animationRegistry } from "./registry.tsx";
 import { validateRenderManifest } from "./contracts.ts";
 import {
@@ -21,7 +22,7 @@ import {
 import { actionArms } from "./FigureActionProps.tsx";
 import { figureGeometry } from "./StickFigureScene.tsx";
 
-const fixtures = [typography, stick, diagram, line, bar, comparison];
+const fixtures = [typography, stick, diagram, line, bar, comparison, whiteboard];
 describe("animation registry", () => {
   it("registers every supported scene type", () => {
     expect(Object.keys(animationRegistry).sort()).toEqual([
@@ -31,6 +32,7 @@ describe("animation registry", () => {
       "line-chart",
       "stick-figure",
       "typography",
+      "whiteboard",
     ]);
   });
   it.each(fixtures)("accepts a standalone fixture", (fixture) => {
