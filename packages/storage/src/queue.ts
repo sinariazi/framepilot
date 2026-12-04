@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { Pool, PoolClient } from "pg";
 import { IdSchema, JobInputSchema, type JobInput } from "@framepilot/schemas";
 import { transaction } from "./database.ts";
-import { lockWorkloadDecision, nativeWorkloadReserved } from "./native-workload.ts";
+import {
+  lockWorkloadDecision,
+  nativeWorkloadReserved,
+} from "./native-workload.ts";
 
 export const JOB_KINDS = [
   "generate-storyboard",

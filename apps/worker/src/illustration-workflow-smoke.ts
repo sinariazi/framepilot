@@ -134,7 +134,10 @@ async function main() {
       ).rows[0]?.count,
       "0",
     );
-    assert.deepEqual(await migrate(pool), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.deepEqual(
+      await migrate(pool),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    );
     assert.deepEqual(await migrate(pool), []);
     const store = await LocalAssetStore.create(data);
     const imageRoot = resolve(evidence, "native-cli-verification-zjekkulf");

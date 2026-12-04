@@ -50,7 +50,10 @@ const migrations = [
   },
   {
     version: 12,
-    file: new URL("../migrations/012_native_workload_reservation.sql", import.meta.url),
+    file: new URL(
+      "../migrations/012_native_workload_reservation.sql",
+      import.meta.url,
+    ),
   },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {

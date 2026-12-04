@@ -15,7 +15,11 @@ export async function nativeWorkloadReserved(client: PoolClient) {
 }
 
 function checkedToken(token: string) {
-  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(token))
+  if (
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      token,
+    )
+  )
     throw new Error("Expected an explicit random native workload token.");
   return token;
 }
