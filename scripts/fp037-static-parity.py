@@ -221,6 +221,7 @@ def main():
             explicit = copy.deepcopy(props)
             explicit["manifest"]["scenes"][0]["illustration"]["motion"] = "static"
             save(inputs / (orientation + "-explicit.json"), explicit)
+        inputs.chmod(0o755)
         for path in inputs.rglob("*"):
             require(not path.is_symlink(), "Unexpected input symlink")
             path.chmod(0o755 if path.is_dir() else 0o644)
