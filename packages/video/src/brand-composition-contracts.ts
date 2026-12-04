@@ -41,8 +41,7 @@ export function brandCompositionInputs(
 // A global frame can be a zero-opacity endpoint only for a content fade.
 export function isBrandFadeStart(plan: BrandRenderPlan, frame: number) {
   return plan.scenes.some(
-    (entry) =>
-      entry.startFrame === frame && entry.transition.type === "fade",
+    (entry) => entry.startFrame === frame && entry.transition.type === "fade",
   );
 }
 
