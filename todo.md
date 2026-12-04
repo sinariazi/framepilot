@@ -154,7 +154,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 8A accepted at 0187ac6: 767/767 tests, 83 files, two expanded browser tests and 44/44 full browser regression, 18/18 legacy RGB comparisons with all differences zero, 41/41 integration evidence checksums. Production unchanged, swap 758.69 MiB. Evidence tmp/fp037/integration-wD2O182h. Exact pixel parity limited to tested reference samples.
 - Slice 8B1: build exact derived private Studio/Worker candidates from deployed FP-036 images, source-bound overlays including new registry examples, no dependency/migration changes, verify parent lineage and selected runtime inventory. Local build pending; no deployment.
 - Slice 8B1 accepted at dd9a407: two derived images with 43 verified overlays each, 106/106 evidence checksums, preserved parent lineage and selected runtime inventories; production unchanged, no inference or deployment. Evidence tmp/fp037/docker-candidates-c0qxu90f. Studio index sha256:13aa11aea2cfc2ed2805fda7864d85eb8929dcca0d52943a590e1fe386f4a864; Worker index sha256:ec68cc20c6ed415ebdd9c790172a276b6312dc29403be0dc8d42e9b3ddca2e69.
-- Slice 8B2: exact candidate attestation and fresh four-image Scout evidence, selected vulnerability delta and policy review; collection pending, no risk acceptance or deployment.
+- Slice 8B2: exact-image scan evidence retained; final resource gate failed. Inherited fixable Chromium/OpenSSL findings require remediation, Worker selected record delta unresolved in scanner coverage. No risk acceptance.
+- Slice 8B2a accepted: explicitly confirmed Scout temporary directory cleanup recovered 27.73 GiB; 44.35 GiB available, evidence and production preserved. No image deletion.
+- Slice 8B2b: isolated exact-version Debian package upgrade simulation and full dependency plan; local assessment pending. No package installation, image build or deployment.
 - Slice 8B remaining: isolated real PostgreSQL/Worker mixed render and preview, historical/static parity and new explicit deployment approval. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
 
 
