@@ -28,6 +28,45 @@ PRIOR_SOURCE = ROOT / "tmp/fp038-slice2a-source-xLzPiKWn"
 TABLES = {"brand_preset_versions", "revision_brand_presets"}
 
 
+SOURCE_FILES = {"focused-tests.log", "format.log", "full-tests.log", "lint.log",
+                "outcome.json", "typecheck.log", "visual-metrics.log"}
+
+
+def verify_source_evidence(directory):
+    """Verify source-only evidence without requiring database-only artifacts."""
+    seen = set()
+    manifest = directory / "SHA256SUMS"
+    require(manifest.is_file() and not manifest.is_symlink(),
+            "Unsafe source evidence manifest")
+    for line in manifest.read_text().splitlines():
+        checksum, name = line.split("  ", 1)
+        require(name in SOURCE_FILES and name not in seen
+                and re.fullmatch(r"[a-f0-9]{64}", checksum),
+                "Unexpected source evidence entry")
+        path = directory / name
+        require(path.is_file() and not path.is_symlink()
+                and path.resolve().parent == directory.resolve(),
+                "Unsafe source evidence file")
+        require(r.digest(path) == checksum, "Source evidence checksum mismatch: " + name)
+        seen.add(name)
+    require(seen == SOURCE_FILES, "Incomplete source-only evidence")
+    outcome = r.read(directory / "outcome.json")
+    require(outcome["task"] == "FP-038" and outcome["slice"] == "2a"
+            and outcome["commit"] == "f43e555bcdbc5af5d752ff37b8653c8df3b151db"
+            and all(outcome[k] is True for k in (
+                "passed", "formatPassed", "focusedTestsPassed", "fullRegressionPassed",
+                "visualComparatorTestsPassed", "lintPassed", "typecheckPassed",
+                "freshMigrationVerified", "upgradeMigrationVerified",
+                "immutableVersionHistoryVerified", "concurrentAppendVerified",
+                "productionUnchanged"))
+            and all(outcome[k] is False for k in (
+                "productionMigrationPerformed", "productionDeploymentPerformed",
+                "additionalInference", "draftIntegrationImplemented",
+                "studioIntegrationImplemented", "rendererIntegrationImplemented")),
+            "Prior source qualification not accepted")
+    return outcome
+
+
 def fingerprint():
     snap = build.recovery.production_snapshot()
     require(snap["db"][1] == old.pre.POSTGRES
@@ -54,11 +93,14 @@ def main():
     require(run("git", "branch", "--show-current") == "main"
             and head == run("git", "rev-parse", "origin/main")
             and not run("git", "status", "--porcelain"), "Expected synchronized clean main")
-    for directory, count in ((BACKUP, 23), (ACCEPTED, 15), (PRIOR, 9), (PRIOR_SOURCE, 7)):
+    for directory, count in ((BACKUP, 23), (ACCEPTED, 15), (PRIOR, 9)):
         require(old.compiled.verified_manifest(directory) == count, "Retained evidence mismatch")
         require(r.read(directory / "outcome.json")["passed"] is True, "Prior outcome not accepted")
-    require(r.digest(PRIOR / "SHA256SUMS") == r.read(PRIOR_SOURCE / "outcome.json")["databaseManifestSha256"],
+    prior_source = verify_source_evidence(PRIOR_SOURCE)
+    require(Path(prior_source["databaseEvidence"]).resolve() == PRIOR.resolve()
+            and r.digest(PRIOR / "SHA256SUMS") == prior_source["databaseManifestSha256"],
             "Prior database evidence binding mismatch")
+    print("PASS: Prior source-only evidence and database evidence binding verified.", flush=True)
     require(not run("git", "diff", "--name-only", "f43e555", head, "--",
                     "apps", "packages/video", "packages/timeline", "packages/schemas",
                     "Dockerfile", "compose.yaml", "package.json", "pnpm-lock.yaml"),
