@@ -1,14 +1,16 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFile, realpath, rename, writeFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import { CreativeBriefSchema, ThemeSchema } from "@framepilot/schemas";
 import {
   createPool,
+  inspectNativeWorkload,
   leaseFor,
   migrate,
   NativeWorkloadReservation,
@@ -73,6 +75,50 @@ async function main() {
     }
   }
 
+  const statusReports: unknown[] = [];
+  const statusCli = async () => {
+    // No ambient token/model configuration is passed to the actual CLI.
+    const result = await promisify(execFile)(
+      process.execPath,
+      [
+        "--import",
+        "tsx",
+        fileURLToPath(new URL("./native-illustration-cli.ts", import.meta.url)),
+        "status",
+      ],
+      {
+        env: {
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          TMPDIR: process.env.TMPDIR,
+          FP_NATIVE_ILLUSTRATION_ENABLED: "1",
+          FP_NATIVE_DATABASE_URL: connection,
+          FP_NATIVE_DATA_DIR: resolve(target, "data"),
+        },
+        timeout: 15_000,
+      },
+    );
+    assert.equal(result.stderr, "");
+    const report = JSON.parse(result.stdout);
+    assert.deepEqual(Object.keys(report).sort(), [
+      "advisoryOnly",
+      "generationLock",
+      "status",
+      "workload",
+    ]);
+    assert.deepEqual(Object.keys(report.workload).sort(), [
+      "acquiredAt",
+      "queuedJobs",
+      "runningJobs",
+      "state",
+    ]);
+    assert.equal(report.status, "native-workload-status");
+    assert.equal(report.advisoryOnly, true);
+    assert.equal(report.generationLock, "absent");
+    statusReports.push(report);
+    return report.workload;
+  };
+
   const first = createPool(connection);
   const second = createPool(connection);
   const third = createPool(connection);
@@ -97,11 +143,23 @@ async function main() {
       ).rows[0]?.count,
       "0",
     );
+    assert.deepEqual(await statusCli(), {
+      state: "schema-unavailable",
+      queuedJobs: null,
+      runningJobs: null,
+      acquiredAt: null,
+    });
     assert.deepEqual(
       await migrate(first),
       [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     );
     assert.deepEqual(await migrate(second), []);
+    assert.deepEqual(await inspectNativeWorkload(third), {
+      state: "idle",
+      queuedJobs: 0,
+      runningJobs: 0,
+      acquiredAt: null,
+    });
     const a = new NativeWorkloadReservation(first);
     const b = new NativeWorkloadReservation(second);
     const tokens = [randomUUID(), randomUUID()];
@@ -157,14 +215,34 @@ async function main() {
     assert.equal(waiting?.status, "queued");
     assert.equal(waiting?.attempt, 0);
     await c.assertOwned(owner);
+    const reserved = await statusCli();
+    assert.equal(reserved.state, "reserved");
+    assert.equal(reserved.queuedJobs, 1);
+    assert.equal(reserved.runningJobs, 0);
+    assert.equal(typeof reserved.acquiredAt, "string");
+    assert(Number.isFinite(Date.parse(reserved.acquiredAt)));
+    assert(!JSON.stringify(reserved).includes(owner));
+    assert.deepEqual(reserved, await inspectNativeWorkload(third));
     assert.equal(await c.tryAcquire(randomUUID()), false);
     await c.release(owner);
+    assert.deepEqual(await inspectNativeWorkload(third), {
+      state: "busy",
+      queuedJobs: 1,
+      runningJobs: 0,
+      acquiredAt: null,
+    });
     await assert.rejects(c.assertOwned(owner), /ownership mismatch/);
     await assert.rejects(c.release(owner), /ownership mismatch/);
     assert.equal(await c.tryAcquire(randomUUID()), false);
     const job = await service.queue.claim(claim);
     assert(job && job.id === submitted.jobId);
     assert.equal(job.attempt, 1);
+    assert.deepEqual(await inspectNativeWorkload(third), {
+      state: "busy",
+      queuedJobs: 0,
+      runningJobs: 1,
+      acquiredAt: null,
+    });
     assert.equal(await c.tryAcquire(randomUUID()), false);
     await service.queue.fail(leaseFor(job), "PERMANENT_FAILURE", false);
     const final = randomUUID();
@@ -320,6 +398,17 @@ async function main() {
       ).rows[0]?.count,
       "0",
     );
+    assert.deepEqual(await statusCli(), {
+      state: "idle",
+      queuedJobs: 0,
+      runningJobs: 0,
+      acquiredAt: null,
+    });
+    await writeFile(
+      resolve(target, "native-status-reports.json"),
+      JSON.stringify(statusReports, null, 2) + "\n",
+      { flag: "wx" },
+    );
     await writeFile(
       resolve(target, "coordination-outcome.json"),
       JSON.stringify(
@@ -338,6 +427,7 @@ async function main() {
           claimResumedAfterRelease: true,
           finalReservations: 0,
           ownerCrashRecoveryVerified: true,
+          nativeStatusCliVerified: true,
           additionalInference: false,
           deploymentAuthorized: false,
         },

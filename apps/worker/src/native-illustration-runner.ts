@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rmdir, stat } from "node:fs/promises";
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { IllustrationGenerationRequestSchema } from "@framepilot/schemas";
 
@@ -143,6 +143,28 @@ export async function verifyNativeCheckpoint(
       throw new Error("Checkpoint digest or file identity changed.");
   } finally {
     await file.close();
+  }
+}
+
+// Observe the lock without creating a directory, following a lock symlink,
+// removing a stale lock, or interpreting absence as permission to generate.
+export async function nativeGenerationLockStatus(
+  dataDir: string,
+): Promise<"absent" | "present" | "unexpected"> {
+  const root = await realpath(dataDir);
+  if (!(await stat(root)).isDirectory())
+    throw new Error("Expected an existing data directory.");
+  try {
+    const lock = await lstat(join(root, ".native-illustration.lock"));
+    return lock.isDirectory() ? "present" : "unexpected";
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "ENOENT"
+    )
+      return "absent";
+    throw error;
   }
 }
 

@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  nativeGenerationLockStatus,
   nativeModelConfig,
   nativeReservationToken,
   nativeRunnerConfig,
@@ -133,6 +134,23 @@ describe("explicit native runner boundary", () => {
       await expect(
         withNativeGenerationLock(dir, async () => "next"),
       ).resolves.toBe("next");
+    });
+  });
+
+  it("reports lock state without creating, deleting or following it", async () => {
+    await exercise(async (dir) => {
+      const lock = join(dir, ".native-illustration.lock");
+      await expect(nativeGenerationLockStatus(dir)).resolves.toBe("absent");
+      await expect(stat(lock)).rejects.toMatchObject({ code: "ENOENT" });
+      await withNativeGenerationLock(dir, async () => {
+        await expect(nativeGenerationLockStatus(dir)).resolves.toBe("present");
+      });
+      await expect(nativeGenerationLockStatus(dir)).resolves.toBe("absent");
+      await symlink(dir, lock);
+      await expect(nativeGenerationLockStatus(dir)).resolves.toBe("unexpected");
+      await rm(lock);
+      await writeFile(lock, "not a lock directory");
+      await expect(nativeGenerationLockStatus(dir)).resolves.toBe("unexpected");
     });
   });
 

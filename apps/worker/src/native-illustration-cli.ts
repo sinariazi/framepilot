@@ -4,10 +4,12 @@ import { IdSchema } from "@framepilot/schemas";
 import {
   AssetRepository,
   createPool,
+  inspectNativeWorkload,
   NativeWorkloadReservation,
 } from "@framepilot/storage";
 import { NativeIllustrationService } from "./native-illustration.ts";
 import {
+  nativeGenerationLockStatus,
   nativeModelConfig,
   nativeReservationToken,
   nativeRunnerConfig,
@@ -28,10 +30,11 @@ async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (
     (command !== "generate" || args.length !== 1) &&
-    (command !== "register" || args.length !== 2)
+    (command !== "register" || args.length !== 2) &&
+    (command !== "status" || args.length !== 0)
   )
     throw new Error(
-      "Usage: native-illustration-cli generate <prompt.json> | register <asset-id> <sha256>",
+      "Usage: native-illustration-cli status | generate <prompt.json> | register <asset-id> <sha256>",
     );
   if (process.platform !== "darwin" || process.arch !== "arm64")
     throw new Error("Native runner requires Apple Silicon macOS.");
@@ -58,6 +61,19 @@ async function main() {
       identity.rows[0]?.role !== config.databaseRole
     )
       throw new Error("Native database identity mismatch.");
+    if (command === "status") {
+      const workload = await inspectNativeWorkload(pool);
+      const generationLock = await nativeGenerationLockStatus(config.dataDir);
+      console.log(
+        JSON.stringify({
+          status: "native-workload-status",
+          workload,
+          generationLock,
+          advisoryOnly: true,
+        }),
+      );
+      return;
+    }
     const reservation = new NativeWorkloadReservation(pool);
     if (token) await reservation.assertOwned(token);
     const store = await LocalAssetStore.create(config.dataDir);

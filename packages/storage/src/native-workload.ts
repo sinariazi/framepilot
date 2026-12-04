@@ -80,3 +80,59 @@ export class NativeWorkloadReservation {
     });
   }
 }
+
+export type NativeWorkloadStatus = {
+  state: "schema-unavailable" | "idle" | "busy" | "reserved" | "conflict";
+  queuedJobs: number | null;
+  runningJobs: number | null;
+  acquiredAt: string | null;
+};
+
+// A consistent read-only snapshot for operators. It is not a reservation,
+// authentication check, or permission to start/release native work.
+export async function inspectNativeWorkload(
+  pool: Pool,
+): Promise<NativeWorkloadStatus> {
+  return transaction(pool, async (client) => {
+    await client.query(
+      "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY",
+    );
+    const schema = await client.query<{ installed: boolean }>(
+      "SELECT to_regclass('public.native_workload_reservation') IS NOT NULL AND to_regclass('public.framepilot_migrations') IS NOT NULL AND to_regclass('public.jobs') IS NOT NULL AS installed",
+    );
+    const unavailable: NativeWorkloadStatus = {
+      state: "schema-unavailable",
+      queuedJobs: null,
+      runningJobs: null,
+      acquiredAt: null,
+    };
+    if (schema.rows[0]?.installed !== true) return unavailable;
+    const migration = await client.query(
+      "SELECT 1 FROM public.framepilot_migrations WHERE version=12",
+    );
+    if (migration.rowCount !== 1) return unavailable;
+    // Do not select or serialize the owner token.
+    const reservation = await client.query<{ acquired_at: Date }>(
+      "SELECT acquired_at FROM public.native_workload_reservation WHERE singleton",
+    );
+    const jobs = await client.query<{ queued: number; running: number }>(
+      "SELECT count(*) FILTER (WHERE status='queued')::int AS queued,count(*) FILTER (WHERE status='running')::int AS running FROM public.jobs WHERE status IN ('queued','running')",
+    );
+    const counts = jobs.rows[0];
+    if (!counts || reservation.rows.length > 1)
+      throw new Error("Unexpected native workload status.");
+    const held = reservation.rows[0];
+    return {
+      state: held
+        ? counts.running > 0
+          ? "conflict"
+          : "reserved"
+        : counts.queued > 0 || counts.running > 0
+          ? "busy"
+          : "idle",
+      queuedJobs: counts.queued,
+      runningJobs: counts.running,
+      acquiredAt: held ? held.acquired_at.toISOString() : null,
+    };
+  });
+}

@@ -311,6 +311,7 @@ try:
                 and report["deferredJobAttempt"] == 0 and report["queuedAndRunningBlockNative"]
                 and report["claimResumedAfterRelease"] and report["finalReservations"] == 0
                 and report["ownerCrashRecoveryVerified"]
+                and report["nativeStatusCliVerified"]
                 and not report["additionalInference"] and not report["deploymentAuthorized"],
                 "Unexpected coordination report")
         recovery = json.loads((out / "crash-recovery-outcome.json").read_text())
