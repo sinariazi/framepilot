@@ -156,7 +156,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 8B1 accepted at dd9a407: two derived images with 43 verified overlays each, 106/106 evidence checksums, preserved parent lineage and selected runtime inventories; production unchanged, no inference or deployment. Evidence tmp/fp037/docker-candidates-c0qxu90f. Studio index sha256:13aa11aea2cfc2ed2805fda7864d85eb8929dcca0d52943a590e1fe386f4a864; Worker index sha256:ec68cc20c6ed415ebdd9c790172a276b6312dc29403be0dc8d42e9b3ddca2e69.
 - Slice 8B2: exact-image scan evidence retained; final resource gate failed. Inherited fixable Chromium/OpenSSL findings require remediation, Worker selected record delta unresolved in scanner coverage. No risk acceptance.
 - Slice 8B2a accepted: explicitly confirmed Scout temporary directory cleanup recovered 27.73 GiB; 44.35 GiB available, evidence and production preserved. No image deletion.
-- Slice 8B2b: isolated exact-version Debian package upgrade simulation and full dependency plan; local assessment pending. No package installation, image build or deployment.
+- Slice 8B2b accepted at 94e613a: exact 3/5 package upgrade plans, 10/10 evidence checksums, no installation or production change. Evidence tmp/fp037/apt-assessment-i92kd569.
+- Slice 8B2c: derive isolated security-patched images with exact approved APT plan, archive hashes and installed delta verification; preserve source and runtime configuration. Local build pending; fresh exact-image security and compiled runtime checks still required.
 - Slice 8B remaining: isolated real PostgreSQL/Worker mixed render and preview, historical/static parity and new explicit deployment approval. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
 
 
