@@ -158,7 +158,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 8B2a accepted: explicitly confirmed Scout temporary directory cleanup recovered 27.73 GiB; 44.35 GiB available, evidence and production preserved. No image deletion.
 - Slice 8B2b accepted at 94e613a: exact 3/5 package upgrade plans, 10/10 evidence checksums, no installation or production change. Evidence tmp/fp037/apt-assessment-i92kd569.
 - Slice 8B2c accepted at 88fa70b: both exact package patch images verified, 20/20 checksums, unchanged application source and runtime configuration, production unchanged. Evidence tmp/fp037/security-patch-5nxqeqk0. Studio sha256:c5f6ed3fa80f0e1f6ca6ae22a44a7086de8f98468e2e38763f1aac8142164c88; Worker sha256:cfc1a67ff2db33a147c8527496ee29809c7773265a4de97036ad039facb142da.
-- Slice 8B2d: fresh exact patched-image attestations, Scout scans and historical comparison with bounded private scratch. Targeted remediation and residual risk review pending; no deployment.
+- Slice 8B2d scans completed: 0/8 targeted CVEs remaining, zero fixable critical/high in either patched image, 0 critical/6 high each. Both private scratch directories removed. Final resource gate failed (swap 6245.19 MiB > 6144); no deployment. Retained evidence tmp/fp037/patched-security-__f6slhn. Resume read-only verification and resource gate without rescanning; residual risk review pending.
 - Slice 8B remaining: isolated real PostgreSQL/Worker mixed render and preview, historical/static parity and new explicit deployment approval. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
 
 
