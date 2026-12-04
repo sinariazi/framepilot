@@ -107,7 +107,10 @@ export function videoCaptions(manifest: VideoManifest) {
   };
 }
 
-export function verifyNarratedProbe(input: unknown, manifest: VideoManifest) {
+export function verifyNarratedProbe(
+  input: unknown,
+  manifest: Pick<VideoManifest, "format" | "durationInFrames">,
+) {
   if (!input || typeof input !== "object")
     throw new CliError("Invalid narrated ffprobe response.");
   const report = input as {

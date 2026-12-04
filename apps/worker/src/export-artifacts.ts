@@ -1,10 +1,14 @@
 import { createHash } from "node:crypto";
+import { brandVideoCaptions, brandCompositionInputs } from "@framepilot/video";
+import type { CaptionMode } from "@framepilot/video/contracts";
 import { constants, type Stats } from "node:fs";
 import { lstat, mkdir, open, readdir, rm, statfs } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import {
+  BrandRenderPlanSchema,
+  type BrandRenderPlan,
   VideoManifestSchema,
   MAX_RENDER_ELAPSED_MS,
   narratedRenderDeadlines,
@@ -14,6 +18,7 @@ import { localMediaInputOptions } from "@framepilot/media";
 import { MIN_RENDER_FREE_BYTES } from "@framepilot/runtime";
 import {
   manifestHash,
+  artifactHash,
   renderAttemptId,
   type ExportArtifactMetadata,
 } from "@framepilot/storage";
@@ -192,7 +197,7 @@ async function inspectArtifact(
 async function inspectExport(
   path: string,
   signal?: AbortSignal,
-  captureMetadata = false,
+  captureMetadata: readonly string[] = [],
 ) {
   // The configured data root is trusted, but its exports child is not.
   await directory(dirname(path));
@@ -210,8 +215,7 @@ async function inspectExport(
       resolve(path, name),
       name === "video.mp4" ? MAX_VIDEO_BYTES : MAX_OTHER_BYTES,
       signal,
-      captureMetadata &&
-        (name === "manifest.json" || name === "verification.json"),
+      captureMetadata.includes(name),
     );
     files[name] = result.fingerprint;
     if (result.content) metadata.set(name, result.content);
@@ -238,7 +242,11 @@ export async function verifyExport(
   config: { ffprobePath: string; ffmpegPath: string },
   signal: AbortSignal,
 ): Promise<ExportArtifactMetadata> {
-  const { files, metadata } = await inspectExport(path, signal, true);
+  const inspected = await inspectExport(path, signal, [
+    "manifest.json",
+    "verification.json",
+  ]);
+  const { metadata } = inspected;
   const stored = VideoManifestSchema.parse(
     capturedJson(metadata, "manifest.json"),
   );
@@ -247,6 +255,97 @@ export async function verifyExport(
     manifestHash(manifest) !== expectedHash
   )
     throw new Error("Export snapshot mismatch.");
+  const media = await verifyExportMedia(
+    path,
+    manifest,
+    config,
+    signal,
+    inspected,
+  );
+  return {
+    schemaVersion: 1,
+    manifestSha256: expectedHash,
+    files: media.files,
+    video: media.video,
+    renderElapsedMs: media.renderElapsedMs,
+    decodedPeakDbfs: media.decodedPeakDbfs,
+  };
+}
+
+export function checkedBrandExportPlan(
+  input: unknown,
+  expectedHash: string,
+  captionMode: CaptionMode,
+): BrandRenderPlan {
+  const plan = BrandRenderPlanSchema.parse(input);
+  if (artifactHash(plan) !== expectedHash)
+    throw new Error("Frozen brand plan digest mismatch.");
+  brandCompositionInputs(plan, captionMode);
+  return plan;
+}
+
+export async function verifyBrandExport(
+  path: string,
+  input: unknown,
+  expectedHash: string,
+  captionMode: CaptionMode,
+  config: { ffprobePath: string; ffmpegPath: string },
+  signal: AbortSignal,
+) {
+  const plan = checkedBrandExportPlan(input, expectedHash, captionMode);
+  const inspected = await inspectExport(
+    path,
+    signal,
+    EXPORT_FILES.filter((name) => name !== "video.mp4"),
+  );
+  const { metadata, files } = inspected;
+  checkedBrandExportPlan(
+    capturedJson(metadata, "manifest.json"),
+    expectedHash,
+    captionMode,
+  );
+  if (
+    artifactHash(capturedJson(metadata, "render-props.json")) !==
+    artifactHash({ plan, captionMode })
+  )
+    throw new Error("Brand render props mismatch.");
+  const approval = capturedJson(metadata, "approval.json");
+  if (
+    artifactHash(approval) !==
+    artifactHash({
+      method: "frozen-brand-plan",
+      brandPlanSha256: expectedHash,
+      manifestSha256: files["manifest.json"]!.sha256,
+      propsSha256: files["render-props.json"]!.sha256,
+      captionMode,
+    })
+  )
+    throw new Error("Brand export approval mismatch.");
+  const captions = brandVideoCaptions(plan);
+  for (const [name, content] of [
+    ["captions.srt", captions.srt],
+    ["captions.vtt", captions.vtt],
+  ] as const)
+    if (metadata.get(name)?.toString("utf8") !== content)
+      throw new Error("Brand subtitle artifact mismatch.");
+  const timing = {
+    format: plan.content.format,
+    durationInFrames: plan.durationInFrames,
+  };
+  return {
+    ...(await verifyExportMedia(path, timing, config, signal, inspected)),
+    brandPlanSha256: expectedHash,
+    captionMode,
+  };
+}
+
+async function verifyExportMedia(
+  path: string,
+  manifest: Pick<VideoManifest, "format" | "durationInFrames">,
+  config: { ffprobePath: string; ffmpegPath: string },
+  signal: AbortSignal,
+  { files, metadata }: Awaited<ReturnType<typeof inspectExport>>,
+) {
   const report = await run(
     config.ffprobePath,
     [
@@ -322,8 +421,7 @@ export async function verifyExport(
   if (JSON.stringify(files) !== JSON.stringify(final))
     throw new Error("Export changed during verification.");
   return {
-    schemaVersion: 1,
-    manifestSha256: expectedHash,
+    schemaVersion: 1 as const,
     files,
     video,
     renderElapsedMs: elapsed,

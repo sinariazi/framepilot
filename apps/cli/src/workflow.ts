@@ -124,7 +124,10 @@ export function prepareRender(
   };
 }
 
-export function verifyProbe(input: unknown, manifest: VideoManifest) {
+export function verifyProbe(
+  input: unknown,
+  manifest: Pick<VideoManifest, "format" | "durationInFrames">,
+) {
   if (!input || typeof input !== "object")
     throw new CliError("Invalid ffprobe response.");
   const report = input as {
