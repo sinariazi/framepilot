@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { AssetSchema, type Asset } from "./media.ts";
 import { IdSchema } from "./primitives.ts";
-import { VideoManifestSchema, type VideoManifest } from "./manifest.ts";
+import { IllustrationMotionSchema, VideoManifestSchema, type VideoManifest } from "./manifest.ts";
 
 export const MAX_STAGED_ILLUSTRATION_BYTES = 64 * 1024 * 1024;
 
@@ -16,6 +16,7 @@ export const IllustrationEditRequestSchema = z.discriminatedUnion("action", [
     action: z.literal("attach"),
     assetId: IdSchema,
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    motion: IllustrationMotionSchema.optional(),
   }),
   z.strictObject({ ...target, action: z.literal("remove") }),
 ]);
@@ -59,7 +60,10 @@ export function replaceSceneIllustration(
     asset = AssetSchema.parse(verifiedAsset);
     if (asset.id !== request.assetId || asset.sha256 !== request.sha256)
       throw Error("Illustration identity mismatch.");
-    if (previous === asset.id) throw Error("Illustration already attached.");
+    if (
+      previous === asset.id &&
+      (request.motion === undefined || request.motion === (selected.illustration?.motion ?? "static"))
+    ) throw Error("Illustration already attached.");
     const existing = manifest.assets.find((entry) => entry.id === asset?.id);
     if (existing && JSON.stringify(existing) !== JSON.stringify(asset))
       throw Error("Illustration metadata conflict.");
@@ -69,8 +73,13 @@ export function replaceSceneIllustration(
   const scenes = manifest.scenes.map((entry) => {
     if (entry.scene.id !== request.sceneId) return entry;
     const updated = { ...entry, assetIds: asset ? [asset.id] : [] };
-    if (asset) updated.illustration = { assetId: asset.id, fit: "contain" };
-    else delete updated.illustration;
+    if (asset && request.action === "attach") {
+      updated.illustration = {
+        assetId: asset.id,
+        fit: "contain",
+        ...(request.motion && request.motion !== "static" ? { motion: request.motion } : {}),
+      };
+    } else delete updated.illustration;
     return updated;
   });
   const assets = manifest.assets.filter(

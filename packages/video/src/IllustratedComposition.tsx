@@ -7,7 +7,8 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import type { ResolvedScene, VideoManifest } from "@framepilot/schemas";
+import type { IllustrationMotion, ResolvedScene, VideoManifest } from "@framepilot/schemas";
+import { illustrationCamera } from "./illustration-camera.ts";
 import { fadeOpacity } from "./animation.ts";
 import { SceneView } from "./registry.tsx";
 import { fitText, themeTokens } from "./layout.ts";
@@ -47,6 +48,9 @@ function IllustratedScene({
           entry={entry.scene.props}
           asset={asset}
           manifest={manifest}
+          motion={binding.motion}
+          frame={frame}
+          durationInFrames={entry.durationInFrames}
         />
       ) : (
         <SceneView
@@ -65,10 +69,16 @@ function IllustrationVisual({
   entry,
   asset,
   manifest,
+  motion,
+  frame,
+  durationInFrames,
 }: {
   entry: { headline: string; subheadline?: string };
   asset: Extract<VideoManifest["assets"][number], { kind: "image" }>;
   manifest: VideoManifest;
+  motion: IllustrationMotion | undefined;
+  frame: number;
+  durationInFrames: number;
 }) {
   const [failed, setFailed] = useState(false);
   if (failed) throw new Error("Verified illustration unavailable.");
@@ -76,6 +86,10 @@ function IllustrationVisual({
   const tokens = themeTokens(manifest.theme);
   const layout = illustrationLayout(width, height, asset.width, asset.height);
   const textWidth = width - 2 * layout.padding;
+  const camera = illustrationCamera(motion, frame, durationInFrames);
+  const imageSource = getRemotionEnvironment().isPlayer
+    ? previewIllustrationPath(asset.id, asset.sha256)
+    : staticFile(illustrationFileName(asset.id));
   return (
     <AbsoluteFill
       style={{ color: tokens.foreground, fontFamily: tokens.fontFamily }}
@@ -99,23 +113,30 @@ function IllustrationVisual({
       >
         {entry.headline}
       </div>
-      <Img
-        src={
-          getRemotionEnvironment().isPlayer
-            ? previewIllustrationPath(asset.id, asset.sha256)
-            : staticFile(illustrationFileName(asset.id))
-        }
-        alt="AI-generated illustration"
-        onError={() => setFailed(true)}
-        style={{
-          position: "absolute",
-          left: layout.left,
-          top: layout.top,
-          width: layout.width,
-          height: layout.height,
-          objectFit: "contain",
-        }}
-      />
+      {motion === undefined || motion === "static" ? (
+        <Img
+          src={imageSource}
+          alt="AI-generated illustration"
+          onError={() => setFailed(true)}
+          style={{
+            position: "absolute",
+            left: layout.left,
+            top: layout.top,
+            width: layout.width,
+            height: layout.height,
+            objectFit: "contain",
+          }}
+        />
+      ) : (
+        <div style={{position:"absolute",left:layout.left,top:layout.top,width:layout.width,height:layout.height,overflow:"hidden"}}>
+          <Img src={imageSource} alt="AI-generated illustration" onError={()=>setFailed(true)}
+            style={{
+              position:"absolute",left:0,top:0,width:layout.width,height:layout.height,
+              objectFit:"contain",transformOrigin:"center",
+              transform:`translateX(${camera.xFraction*layout.width}px) scale(${camera.scale})`,
+            }}/>
+        </div>
+      )}
       <div
         style={{
           position: "absolute",

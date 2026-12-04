@@ -38,6 +38,23 @@ describe("explicit illustration snapshot edits", () => {
     expect(next.revisionId).toBe(manifest.revisionId);
   });
 
+  it("changes camera motion through an immutable verified same-image successor", () => {
+    const {manifest,image,request}=illustrationEditFixture();
+    const first=replaceSceneIllustration(manifest,{...request,motion:"push-in"},"first",image);
+    const before=structuredClone(first);
+    const second=replaceSceneIllustration(first,{...request,expectedManifestId:"first",motion:"pan-left"},"second",image);
+    expect(first).toEqual(before);
+    expect(second.assets).toEqual(first.assets);
+    expect(second.scenes[0]).toEqual({...first.scenes[0],illustration:{assetId:image.id,fit:"contain",motion:"pan-left"}});
+    expect(()=>replaceSceneIllustration(second,{...request,expectedManifestId:"second",motion:"pan-left"},"duplicate",image)).toThrow("already attached");
+    const still=replaceSceneIllustration(second,{...request,expectedManifestId:"second",motion:"static"},"still",image);
+    expect(still.scenes[0]?.illustration).toEqual({assetId:image.id,fit:"contain"});
+    expect(still.scenes[0]?.captions).toEqual(first.scenes[0]?.captions);
+    expect(still.scenes[0]?.audioAssetId).toBe(first.scenes[0]?.audioAssetId);
+    expect(still.durationInFrames).toBe(first.durationInFrames);
+    for(const motion of ["custom", {scale:20}, 2]) expect(IllustrationEditRequestSchema.safeParse({...request,motion}).success).toBe(false);
+  });
+
   it("removes the binding without deleting historical source assets", () => {
     const { manifest, image, request } = illustrationEditFixture();
     const attached = replaceSceneIllustration(manifest, request, "next", image);

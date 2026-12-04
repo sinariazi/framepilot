@@ -140,6 +140,15 @@ describe("internal illustration publication transaction", () => {
     expect(f.release).toHaveBeenCalledWith(false);
   });
 
+  it("publishes explicit motion with the same verification and transaction guards", async()=>{
+    const f=fixture();
+    const result=await f.service.editIllustration(f.manifest.revisionId,{...f.request,motion:"pan-right"},f.verify);
+    expect(f.verify).toHaveBeenCalledExactlyOnceWith(f.image);
+    expect(result.manifest.scenes[0]?.illustration).toEqual({assetId:f.image.id,fit:"contain",motion:"pan-right"});
+    expect(result.manifest.scenes[0]?.captions).toEqual(f.manifest.scenes[0]?.captions);
+    expect(f.writes()).toHaveLength(2);
+  });
+
   it("rejects stale, rendered, exported, active regeneration and incomplete media", async () => {
     for (const options of [
       { stale: true },

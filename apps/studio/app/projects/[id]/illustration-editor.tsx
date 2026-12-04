@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   IdSchema,
+  ILLUSTRATION_MOTIONS,
+  IllustrationMotionSchema,
+  type IllustrationMotion,
   replaceSceneIllustration,
   type Asset,
   type IllustrationEditRequest,
@@ -33,6 +36,7 @@ export function IllustrationEditor({
   onRefresh: () => Promise<void>;
 }) {
   const [assetId, setAssetId] = useState("");
+  const [motion,setMotion]=useState<IllustrationMotion>(entry.illustration?.motion ?? "static");
   const [available, setAvailable] = useState<Asset[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [candidate, setCandidate] = useState<Illustration | null>(null);
@@ -123,13 +127,19 @@ export function IllustrationEditor({
             action: "attach",
             assetId: candidate.id,
             sha256: candidate.sha256,
+            ...(motion !== "static" ||
+              (attached?.id === candidate.id &&
+                entry.illustration?.motion !== undefined &&
+                entry.illustration.motion !== "static")
+              ? { motion }
+              : {}),
           }
         : { ...target, action: "remove" };
     if (
       !window.confirm(
         action === "remove"
           ? "Remove this illustration and restore the original typography? Narration and subtitles stay unchanged."
-          : "Attach this illustration to the approved scene? Narration and subtitles stay unchanged.",
+          : "Publish this illustration and selected camera motion? Narration and subtitles stay unchanged.",
       )
     )
       return;
@@ -283,13 +293,20 @@ export function IllustrationEditor({
             {candidate.provenance.license}
           </p>
           <p className="muted small wrap-text">SHA-256: {candidate.sha256}</p>
+          <label className="field">
+            Camera movement
+            <select value={motion} onChange={(event)=>setMotion(IllustrationMotionSchema.parse(event.target.value))}>
+              {ILLUSTRATION_MOTIONS.map((mode)=><option key={mode} value={mode}>{mode.replaceAll("-"," ")}</option>)}
+            </select>
+          </label>
+          <p className="muted small">Camera movement crops the edges of the image. Preview the frozen scene after publication.</p>
           <button
             type="button"
             className="button primary"
-            disabled={!loaded || attached?.id === candidate.id}
+            disabled={!loaded || (attached?.id === candidate.id && motion === (entry.illustration?.motion ?? "static"))}
             onClick={() => void publish("attach")}
           >
-            {attached ? "Replace illustration" : "Attach illustration"}
+            {attached?.id===candidate.id ? "Update camera movement" : attached ? "Replace illustration" : "Attach illustration"}
           </button>
         </div>
       )}
