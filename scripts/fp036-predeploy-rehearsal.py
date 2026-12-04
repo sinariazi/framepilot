@@ -250,7 +250,9 @@ def wait_studio(cid, origin):
 
 
 def main():
-    require(not sys.argv[1:], "No arguments expected")
+    require(sys.argv[1:] in ([], ["--reuse-verified-backup"]), "Unexpected arguments")
+    reuse = bool(sys.argv[1:])
+    retained = ROOT / "backups/fp036-predeploy-61kkkmnf"
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux"
             and not os.environ.get("DOCKER_HOST"), "Expected local Apple Silicon Docker Desktop")
     head = run("git", "rev-parse", "HEAD")
@@ -389,48 +391,109 @@ def main():
         model_hashes = {p: digest(ROOT / p) for p in MODELS}
         env_hash = digest(ROOT / ".env")
         require(build.recovery.production_snapshot() == baseline, "Production changed before backup")
-        # No writes may occur during the backup; the maintainer must exclude external clients.
-        stop_original("studio")
-        idle(db, "framepilot")
-        stop_original("worker")
-        exclusive(db, "framepilot")
-        tables = database_inventory(db, "framepilot")
-        sequences = sequence_inventory(db, "framepilot")
-        save(out / "sequence-inventory.json", sequences)
-        require(ledger(db, "framepilot") == old_ledger and inventory_ids(db, "framepilot") == ids,
-                "Production ledger/record inventory changed")
-        files = media_inventory(media)
-        save(out / "database-inventory.json", tables)
-        save(out / "migration-ledger.json", old_ledger)
-        save(out / "record-ids.json", ids)
-        save(out / "media-inventory.json", files)
-        save(out / "model-fingerprints.json", model_hashes)
-        save(out / "environment-fingerprint.json", {"sha256": env_hash})
-        archive = out / "database.dump"
-        transfer(["docker", "exec", db, "pg_dump", "--format=custom", "--no-password",
-                  "-U", "framepilot", "-d", "framepilot"], archive, "xb")
-        require(archive.stat().st_size > 0, "Empty database backup")
-        listing = transfer(["docker", "exec", "-i", db, "pg_restore", "--list"],
-                           archive, "rb")
-        require(listing and b"TABLE DATA" in listing, "Database archive inventory missing")
-        (out / "database-archive-list.txt").write_bytes(listing)
-        for name in sequences:
-            require(re.search(r"(?m)^\d+;\s+\d+\s+\d+\s+SEQUENCE SET public "
-                              + re.escape(name) + r"\s", listing.decode()),
-                    "Archive missing sequence value: " + name)
-        tar = out / "media.tar.gz"
-        create_archive(media, tar, files)
-        exclusive(db, "framepilot")
-        require(database_inventory(db, "framepilot") == tables
-                and sequence_inventory(db, "framepilot") == sequences
-                and media_inventory(media) == files,
-                "Production changed during backup")
-        require({p: digest(ROOT / p) for p in MODELS} == model_hashes
-                and digest(ROOT / ".env") == env_hash, "Models or configuration changed")
-        save(out / "backup-fingerprints.json", {p.name: digest(p) for p in (archive, tar)})
-        resume_original()
-        require(build.recovery.production_snapshot() == baseline, "Production changed after resume")
-        print("PASS: Consistent database/media backup; original services resumed.", flush=True)
+        if reuse:
+            require(retained.resolve() == retained and not retained.is_symlink()
+                    and retained.stat().st_uid == os.getuid()
+                    and retained.stat().st_mode & 0o077 == 0,
+                    "Expected exact private retained backup")
+            verified = compiled.verified_manifest(retained)
+            previous = read(retained / "outcome.json")
+            require(previous["passed"] is False
+                    and previous["failure"] == "Isolated candidate migration failed"
+                    and previous["cleanupErrors"] == []
+                    and previous["retainedContainers"] == {}
+                    and previous["retainedNetwork"] is None
+                    and previous["productionMigrationApplied"] is False
+                    and previous["productionCutoverPerformed"] is False
+                    and previous["additionalInference"] is False
+                    and (retained / "migration-1.log").read_text().strip()
+                    == "exec /usr/local/bin/pnpm: exec format error",
+                    "Unexpected retained rehearsal outcome")
+            require(read(retained / "production-before.json") ==
+                    read(retained / "production-after.json") == baseline,
+                    "Retained production baseline changed")
+            tables = read(retained / "database-inventory.json")
+            sequences = read(retained / "sequence-inventory.json")
+            files = read(retained / "media-inventory.json")
+            require(tables == read(retained / "restored-database-inventory.json")
+                    == database_inventory(db, "framepilot")
+                    and sequences == read(retained / "restored-sequence-inventory.json")
+                    == sequence_inventory(db, "framepilot")
+                    and files == media_inventory(media)
+                    == media_inventory(retained / "restored-media")
+                    and old_ledger == read(retained / "migration-ledger.json")
+                    and ids == read(retained / "record-ids.json")
+                    and initial_history == read(retained / "historical-before.json")
+                    and model_hashes == read(retained / "model-fingerprints.json")
+                    and {"sha256": env_hash} == read(retained / "environment-fingerprint.json")
+                    and production_mounts == read(retained / "production-mounts.json"),
+                    "Production or retained backup changed")
+            fingerprints = read(retained / "backup-fingerprints.json")
+            require(set(fingerprints) == {"database.dump", "media.tar.gz"},
+                    "Unexpected backup inventory")
+            for name in ("database-inventory.json", "sequence-inventory.json",
+                         "migration-ledger.json", "record-ids.json", "media-inventory.json",
+                         "model-fingerprints.json", "environment-fingerprint.json",
+                         "database-archive-list.txt", "backup-fingerprints.json",
+                         "database.dump", "media.tar.gz"):
+                source = retained / name
+                require(source.is_file() and not source.is_symlink()
+                        and source.resolve().is_relative_to(retained), "Unsafe retained file")
+                shutil.copyfile(source, out / name)
+                require(digest(source) == digest(out / name), "Retained copy mismatch")
+            for name, fingerprint in fingerprints.items():
+                require(digest(out / name) == fingerprint, "Retained archive digest mismatch")
+            save(out / "backup-reuse.json", {"source": str(retained),
+                 "sourceManifestSha256": digest(retained / "SHA256SUMS"),
+                 "sourceManifestEntries": verified, "productionServicesStopped": False,
+                 "newProductionDumpCreated": False})
+            archive, tar = out / "database.dump", out / "media.tar.gz"
+            require(build.recovery.production_snapshot() == baseline,
+                    "Production changed before isolated restoration")
+            print("PASS: Verified retained backup reused; original services not stopped.", flush=True)
+        else:
+            # No writes may occur during the backup; the maintainer must exclude external clients.
+            stop_original("studio")
+            idle(db, "framepilot")
+            stop_original("worker")
+            exclusive(db, "framepilot")
+            tables = database_inventory(db, "framepilot")
+            sequences = sequence_inventory(db, "framepilot")
+            save(out / "sequence-inventory.json", sequences)
+            require(ledger(db, "framepilot") == old_ledger and inventory_ids(db, "framepilot") == ids,
+                    "Production ledger/record inventory changed")
+            files = media_inventory(media)
+            save(out / "database-inventory.json", tables)
+            save(out / "migration-ledger.json", old_ledger)
+            save(out / "record-ids.json", ids)
+            save(out / "media-inventory.json", files)
+            save(out / "model-fingerprints.json", model_hashes)
+            save(out / "environment-fingerprint.json", {"sha256": env_hash})
+            archive = out / "database.dump"
+            transfer(["docker", "exec", db, "pg_dump", "--format=custom", "--no-password",
+                      "-U", "framepilot", "-d", "framepilot"], archive, "xb")
+            require(archive.stat().st_size > 0, "Empty database backup")
+            listing = transfer(["docker", "exec", "-i", db, "pg_restore", "--list"],
+                               archive, "rb")
+            require(listing and b"TABLE DATA" in listing, "Database archive inventory missing")
+            (out / "database-archive-list.txt").write_bytes(listing)
+            for name in sequences:
+                require(re.search(r"(?m)^\d+;\s+\d+\s+\d+\s+SEQUENCE SET public "
+                                  + re.escape(name) + r"\s", listing.decode()),
+                        "Archive missing sequence value: " + name)
+            tar = out / "media.tar.gz"
+            create_archive(media, tar, files)
+            exclusive(db, "framepilot")
+            require(database_inventory(db, "framepilot") == tables
+                    and sequence_inventory(db, "framepilot") == sequences
+                    and media_inventory(media) == files,
+                    "Production changed during backup")
+            require({p: digest(ROOT / p) for p in MODELS} == model_hashes
+                    and digest(ROOT / ".env") == env_hash, "Models or configuration changed")
+            save(out / "backup-fingerprints.json", {p.name: digest(p) for p in (archive, tar)})
+            resume_original()
+            require(build.recovery.production_snapshot() == baseline, "Production changed after resume")
+            print("PASS: Consistent database/media backup; original services resumed.", flush=True)
         restored_media = out / "restored-media"
         extract_verified(tar, restored_media, files)
         print("PASS: Archived media independently extracted and verified.", flush=True)
@@ -481,13 +544,21 @@ def main():
         for step, expected in ((1, [12]), (2, [])):
             command = ["docker", "run", "--rm", "--pull=never", "--name", netname + "-migrate-" + str(step),
                        "--label", label, "--network", netname, "--memory", "1g",
-                       "--entrypoint", "pnpm", "--workdir", "/app"]
+                       "--entrypoint", "node", "--workdir", "/app/packages/storage"]
             for key in env:
                 command += ["--env", key]
-            command += [security.EXPECTED["worker"], "--filter", "@framepilot/storage", "db:migrate"]
+            command += [security.EXPECTED["worker"], "--import", "tsx",
+                        "/app/packages/storage/src/cli.ts", "migrate"]
             proc = subprocess.run(command, cwd=ROOT, env=dict(os.environ, **env),
                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=90)
             (out / f"migration-{step}.log").write_text(proc.stdout + proc.stderr)
+            if proc.returncode != 0:
+                # The CLI intentionally redacts underlying database errors. Only
+                # show a bounded redacted subprocess diagnostic.
+                diagnostic = re.sub(r"(?i)postgres(?:ql)?://[^\s\"']+",
+                                    "[REDACTED_DATABASE_URL]", proc.stdout + proc.stderr)
+                diagnostic = diagnostic.replace(password, "[REDACTED]")
+                print("Migration diagnostic:", diagnostic[-1500:], flush=True)
             require(proc.returncode == 0, "Isolated candidate migration failed")
             lines = [line for line in proc.stdout.splitlines() if line.startswith("{")]
             require(len(lines) == 1 and json.loads(lines[0]) ==
@@ -539,6 +610,7 @@ def main():
                 and digest(ROOT / ".env") == env_hash, "Production changed during rehearsal")
         result = {"publicTablesVerified": len(tables),
                   "publicSequencesVerified": len(sequences),
+                  "reusedVerifiedBackup": reuse,
                   "mediaFilesVerified": sum(not v.get("directory") for v in files.values()),
                   "historicalProjects": len(ids["projects"]), "historicalRevisions": len(ids["revisions"]),
                   "historicalExports": len(ids["exports"]), "historicalFiles": restored_history["verifiedFiles"],
