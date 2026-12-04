@@ -9,9 +9,9 @@ export function actionArms(
   frame: number,
   fps: number,
 ) {
-  if(action==="walking-cycle"){
-    const rig=walkingCycle(frame,fps);
-    return {leftArm:limbPath(rig.leftArm),rightArm:limbPath(rig.rightArm)};
+  if (action === "walking-cycle") {
+    const rig = walkingCycle(frame, fps);
+    return { leftArm: limbPath(rig.leftArm), rightArm: limbPath(rig.rightArm) };
   }
   if (isGestureAction(action)) {
     const rig = gestureRig(action, shoulderY, frame, fps);
@@ -48,7 +48,7 @@ export function FigureActionProps({
   tokens: ReturnType<typeof themeTokens>;
 }) {
   const { foreground, background, accent } = tokens;
-  if(action==="walking-cycle") return null;
+  if (action === "walking-cycle") return null;
   if (isGestureAction(action)) {
     const rig = gestureRig(action, 160, frame, fps);
     return (

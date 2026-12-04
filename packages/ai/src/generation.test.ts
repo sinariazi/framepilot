@@ -387,7 +387,7 @@ describe("creative generation", () => {
         type: "stick-figure",
         props: {
           character: "guide",
-          pose: action==="walking-cycle"?"walking":"standing",
+          pose: action === "walking-cycle" ? "walking" : "standing",
           emotion: "happy",
           animation: "idle",
           action,

@@ -1,7 +1,10 @@
 import type { FigureAction } from "@framepilot/schemas";
 import type { Point } from "./geometry.ts";
 
-export type GestureAction = Extract<FigureAction, "waving" | "presenting" | "celebrating">;
+export type GestureAction = Extract<
+  FigureAction,
+  "waving" | "presenting" | "celebrating"
+>;
 
 type Arm = {
   shoulder: Point;
@@ -10,7 +13,9 @@ type Arm = {
 };
 
 export function isGestureAction(action: FigureAction): action is GestureAction {
-  return action === "waving" || action === "presenting" || action === "celebrating";
+  return (
+    action === "waving" || action === "presenting" || action === "celebrating"
+  );
 }
 
 function arm(

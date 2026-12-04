@@ -7,7 +7,7 @@ import { figureViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 import { FigureActionProps, actionArms } from "./FigureActionProps.tsx";
 import { PresentationStage } from "./PresentationStage.tsx";
-import { walkingCycle,limbPath } from "./walk-cycle.ts";
+import { walkingCycle, limbPath } from "./walk-cycle.ts";
 
 type Figure = Extract<Scene, { type: "stick-figure" }>;
 
@@ -65,8 +65,11 @@ export function StickFigureVisual({
   const labelWidth = viewport.width - 32;
   const g = figureGeometry(pose, animation, frame, format.fps);
   const arms = action ? actionArms(action, g.shoulderY, frame, format.fps) : g;
-  const cycle=action==="walking-cycle"?walkingCycle(frame,format.fps):undefined;
-  const legs=cycle?limbPath(cycle.leftLeg)+" "+limbPath(cycle.rightLeg):g.legs;
+  const cycle =
+    action === "walking-cycle" ? walkingCycle(frame, format.fps) : undefined;
+  const legs = cycle
+    ? limbPath(cycle.leftLeg) + " " + limbPath(cycle.rightLeg)
+    : g.legs;
   const enter = entranceProgress(frame, format.fps, durationInFrames);
   const travel =
     animation === "walk" && pose !== "sitting"

@@ -11,10 +11,12 @@ const boardMode = process.argv[2] === "--presentation-board";
 const comparisonMode = process.argv[2] === "--comparison";
 const whiteboardMode = process.argv[2] === "--whiteboard";
 const quoteMode = process.argv[2] === "--quote";
-const movementMode=process.argv[2]==="--movement";
+const movementMode = process.argv[2] === "--movement";
 if (
   process.argv.length >
-  (boardMode || comparisonMode || whiteboardMode || quoteMode || movementMode ? 3 : 2)
+  (boardMode || comparisonMode || whiteboardMode || quoteMode || movementMode
+    ? 3
+    : 2)
 )
   throw new Error("Unexpected render arguments");
 const out = mkdtempSync(
@@ -23,14 +25,14 @@ const out = mkdtempSync(
     movementMode
       ? "movement-"
       : quoteMode
-      ? "quote-"
-      : whiteboardMode
-        ? "whiteboard-"
-        : comparisonMode
-          ? "comparison-"
-          : boardMode
-            ? "presentation-"
-            : "gesture-",
+        ? "quote-"
+        : whiteboardMode
+          ? "whiteboard-"
+          : comparisonMode
+            ? "comparison-"
+            : boardMode
+              ? "presentation-"
+              : "gesture-",
   ),
 );
 console.log("Evidence directory:", out);
@@ -54,16 +56,16 @@ function run(command, args) {
 const files = [];
 const reports = [];
 for (const variant of movementMode
-  ? ["walking-cycle","celebrating"]
+  ? ["walking-cycle", "celebrating"]
   : quoteMode
-  ? ["quote", "quote-dense"]
-  : whiteboardMode
-    ? ["whiteboard", "whiteboard-dense"]
-    : comparisonMode
-      ? ["comparison", "comparison-dense"]
-      : boardMode
-        ? ["board", "board-dense"]
-        : ["waving", "presenting"]) {
+    ? ["quote", "quote-dense"]
+    : whiteboardMode
+      ? ["whiteboard", "whiteboard-dense"]
+      : comparisonMode
+        ? ["comparison", "comparison-dense"]
+        : boardMode
+          ? ["board", "board-dense"]
+          : ["waving", "presenting"]) {
   const action = boardMode ? "presenting" : variant;
   for (const portrait of [false, true]) {
     const name = variant + "-" + (portrait ? "portrait" : "landscape");
@@ -88,7 +90,7 @@ for (const variant of movementMode
     if (!comparisonMode && !whiteboardMode && !quoteMode)
       Object.assign(props.manifest.scenes[0].scene.props, {
         character: "guide",
-        pose: action==="walking-cycle"?"walking":"standing",
+        pose: action === "walking-cycle" ? "walking" : "standing",
         animation: "idle",
         emotion: "happy",
         action,
@@ -160,7 +162,13 @@ for (const variant of movementMode
     const input = resolve(out, name + ".json");
     const video = resolve(out, name + ".mp4");
     writeFileSync(input, JSON.stringify(props, null, 2) + "\n");
-    if (boardMode || comparisonMode || whiteboardMode || quoteMode || movementMode) {
+    if (
+      boardMode ||
+      comparisonMode ||
+      whiteboardMode ||
+      quoteMode ||
+      movementMode
+    ) {
       console.log(
         run("python3", [
           "-B",
@@ -225,7 +233,8 @@ for (const variant of movementMode
     for (const frame of boardMode ||
     comparisonMode ||
     whiteboardMode ||
-    quoteMode || movementMode
+    quoteMode ||
+    movementMode
       ? [0, 15, 30, 59]
       : [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");
