@@ -60,11 +60,15 @@ describe("brand-aware render attempt boundary", () => {
       ),
     ).toThrow();
     expect(() =>
-      checkedBrandExportPlan(plan.content, artifactHash(plan.content), "sidecar"),
+      checkedBrandExportPlan(
+        plan.content,
+        artifactHash(plan.content),
+        "sidecar",
+      ),
     ).toThrow();
   });
 
-  it("verifies the full branded video duration, not the content duration", () => {
+  it("verifies the full branded duration rather than the content clock", () => {
     const plan = fixture();
     const timing = {
       format: plan.content.format,

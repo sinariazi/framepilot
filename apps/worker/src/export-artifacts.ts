@@ -277,6 +277,8 @@ export function checkedBrandExportPlan(
   expectedHash: string,
   captionMode: CaptionMode,
 ): BrandRenderPlan {
+  if (captionMode !== "burned-in" && captionMode !== "sidecar")
+    throw new Error("Invalid brand caption mode.");
   const plan = BrandRenderPlanSchema.parse(input);
   if (artifactHash(plan) !== expectedHash)
     throw new Error("Frozen brand plan digest mismatch.");
@@ -332,8 +334,30 @@ export async function verifyBrandExport(
     format: plan.content.format,
     durationInFrames: plan.durationInFrames,
   };
+  const recorded = verifyNarratedProbe(
+    capturedJson(metadata, "ffprobe.json"),
+    timing,
+  );
+  const media = await verifyExportMedia(
+    path,
+    timing,
+    config,
+    signal,
+    inspected,
+  );
+  if (artifactHash(recorded) !== artifactHash(media.video))
+    throw new Error("Brand probe artifact mismatch.");
+  if (
+    artifactHash(capturedJson(metadata, "verification.json")) !==
+    artifactHash({
+      ...media.video,
+      renderElapsedMs: media.renderElapsedMs,
+      decodedPeakDbfs: media.decodedPeakDbfs,
+    })
+  )
+    throw new Error("Brand verification artifact mismatch.");
   return {
-    ...(await verifyExportMedia(path, timing, config, signal, inspected)),
+    ...media,
     brandPlanSha256: expectedHash,
     captionMode,
   };

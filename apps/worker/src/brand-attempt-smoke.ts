@@ -77,7 +77,9 @@ async function main() {
       image.asset,
     );
   }
-  const audio = plans[0]!.content.assets.find((asset) => asset.kind === "audio");
+  const audio = plans[0]!.content.assets.find(
+    (asset) => asset.kind === "audio",
+  );
   assert(audio);
   const wav = await readFile(
     resolve(previous, "public/narration", audio.id + ".wav"),
@@ -170,25 +172,34 @@ async function main() {
       code: "EEXIST",
     });
     assert.deepEqual(await fingerprintExport(opts.directory), metadata.files);
-    const captions = resolve(opts.directory, "captions.srt");
-    const original = await readFile(captions);
-    try {
-      await writeFile(captions, original.toString("utf8") + "changed\n");
-      await assert.rejects(
-        verifyBrandExport(
-          opts.directory,
-          selected,
-          frozen.sha256,
-          mode,
-          config,
-          controller.signal,
-        ),
-        /subtitle artifact mismatch/,
+    for (const [file, changed, expected] of [
+      ["captions.srt", "changed\n", /subtitle artifact mismatch/],
+      ["render-props.json", "{}", /render props mismatch/],
+      ["approval.json", "{}", /approval mismatch/],
+    ] as const) {
+      const path = resolve(opts.directory, file);
+      const original = await readFile(path);
+      try {
+        await writeFile(path, changed);
+        await assert.rejects(
+          verifyBrandExport(
+            opts.directory,
+            selected,
+            frozen.sha256,
+            mode,
+            config,
+            controller.signal,
+          ),
+          expected,
+        );
+      } finally {
+        await writeFile(path, original);
+      }
+      assert.deepEqual(
+        await fingerprintExport(opts.directory),
+        metadata.files,
       );
-    } finally {
-      await writeFile(captions, original);
     }
-    assert.deepEqual(await fingerprintExport(opts.directory), metadata.files);
     await save(name + "-verified.json", metadata);
     results[name] = metadata;
     console.log("PASS:", name, "eight verified artifacts, 300 frames");
@@ -201,6 +212,8 @@ async function main() {
     corruptAudioRejected: true,
     existingAttemptPreserved: true,
     tamperedSidecarRejected: true,
+    tamperedPropsRejected: true,
+    tamperedApprovalRejected: true,
     registeredJobs: 0,
     publicationPerformed: false,
   });

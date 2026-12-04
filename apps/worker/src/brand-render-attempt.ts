@@ -1,7 +1,7 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstat, mkdir, rm, statfs, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
+import { dirname, isAbsolute, resolve } from "node:path";
 import { isDeepStrictEqual, promisify } from "node:util";
 import {
   LocalAssetStore,
@@ -28,7 +28,8 @@ import {
 import { runSupervised } from "./process-supervisor.ts";
 
 const run = promisify(execFile);
-const digest = (text: string) => createHash("sha256").update(text).digest("hex");
+const digest = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 
 export type BrandAttemptOptions = {
@@ -58,6 +59,8 @@ export async function prepareBrandExport(
   );
   const { visuals, narration } = brandCompositionInputs(plan, captionMode);
   if (!narration) throw new Error("Missing brand narration.");
+  if (!isAbsolute(directory) || resolve(directory) !== directory)
+    throw new Error("Expected an absolute normalized attempt path.");
   const parent = await lstat(dirname(directory));
   if (!parent.isDirectory() || parent.isSymbolicLink())
     throw new Error("Unsafe brand attempt parent.");
@@ -67,7 +70,7 @@ export async function prepareBrandExport(
   if (
     !Number.isSafeInteger(options.renderConcurrency) ||
     options.renderConcurrency < 1 ||
-    options.renderConcurrency > 4
+    options.renderConcurrency > 8
   )
     throw new Error("Invalid render concurrency.");
   const deadlines = narratedRenderDeadlines(plan.durationInFrames);
