@@ -1,7 +1,7 @@
 import type { FigureAction } from "@framepilot/schemas";
 import type { Point } from "./geometry.ts";
 
-export type GestureAction = Extract<FigureAction, "waving" | "presenting">;
+export type GestureAction = Extract<FigureAction, "waving" | "presenting" | "celebrating">;
 
 type Arm = {
   shoulder: Point;
@@ -10,7 +10,7 @@ type Arm = {
 };
 
 export function isGestureAction(action: FigureAction): action is GestureAction {
-  return action === "waving" || action === "presenting";
+  return action === "waving" || action === "presenting" || action === "celebrating";
 }
 
 function arm(
@@ -44,6 +44,13 @@ export function gestureRig(
     return {
       left: arm(shoulder, { x: 210, y: shoulderY + 41 }, Math.PI * 0.63, 39),
       right: arm(shoulder, { x: 305, y: shoulderY + 21 }, angle, 52),
+    };
+  }
+  if (action === "celebrating") {
+    const lift = 0.25 * Math.sin(time * Math.PI * 3);
+    return {
+      left: arm(shoulder, { x: 208, y: shoulderY - 30 }, -2.02 + lift, 47),
+      right: arm(shoulder, { x: 292, y: shoulderY - 30 }, -1.12 - lift, 47),
     };
   }
   const opening = 0.35 + 0.18 * Math.sin(time * Math.PI * 1.5);

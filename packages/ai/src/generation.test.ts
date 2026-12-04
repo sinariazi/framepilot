@@ -225,7 +225,7 @@ describe("creative generation", () => {
       script.segments[1]!.narration,
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
-      "Prompt version: 1.11.0",
+      "Prompt version: 1.12.0",
     );
   });
   it("repairs an invalid script once with semantic feedback", async () => {
@@ -379,7 +379,7 @@ describe("creative generation", () => {
       narration: script.segments[1]!.narration,
     });
   });
-  it.each(["waving", "presenting"])(
+  it.each(["waving", "presenting", "walking-cycle", "celebrating"])(
     "preserves the %s action and original narration",
     async (action) => {
       const gesture = {
@@ -387,7 +387,7 @@ describe("creative generation", () => {
         type: "stick-figure",
         props: {
           character: "guide",
-          pose: "standing",
+          pose: action==="walking-cycle"?"walking":"standing",
           emotion: "happy",
           animation: "idle",
           action,

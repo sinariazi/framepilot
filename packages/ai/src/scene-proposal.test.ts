@@ -61,6 +61,11 @@ function setup(...responses: unknown[]) {
   };
 }
 describe("selective scene proposals", () => {
+  it.each(["walking-cycle","celebrating"])("accepts an explicit %s action",async(action)=>{
+    const replacement={type:"stick-figure",narration:"A simple movement.",props:{character:"guide",pose:action==="walking-cycle"?"walking":"standing",emotion:"happy",animation:"idle",action}};
+    const {provider}=setup(replacement);
+    expect((await proposeScene(provider,input)).proposed).toMatchObject({...replacement,id:"character",estimatedDurationSec:6});
+  });
   it("does not trust model claims of creator-provided chart data", async () => {
     const { provider } = setup({
       type: "line-chart",

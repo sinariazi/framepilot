@@ -11,15 +11,18 @@ const boardMode = process.argv[2] === "--presentation-board";
 const comparisonMode = process.argv[2] === "--comparison";
 const whiteboardMode = process.argv[2] === "--whiteboard";
 const quoteMode = process.argv[2] === "--quote";
+const movementMode=process.argv[2]==="--movement";
 if (
   process.argv.length >
-  (boardMode || comparisonMode || whiteboardMode || quoteMode ? 3 : 2)
+  (boardMode || comparisonMode || whiteboardMode || quoteMode || movementMode ? 3 : 2)
 )
   throw new Error("Unexpected render arguments");
 const out = mkdtempSync(
   resolve(
     parent,
-    quoteMode
+    movementMode
+      ? "movement-"
+      : quoteMode
       ? "quote-"
       : whiteboardMode
         ? "whiteboard-"
@@ -50,7 +53,9 @@ function run(command, args) {
 
 const files = [];
 const reports = [];
-for (const variant of quoteMode
+for (const variant of movementMode
+  ? ["walking-cycle","celebrating"]
+  : quoteMode
   ? ["quote", "quote-dense"]
   : whiteboardMode
     ? ["whiteboard", "whiteboard-dense"]
@@ -83,7 +88,7 @@ for (const variant of quoteMode
     if (!comparisonMode && !whiteboardMode && !quoteMode)
       Object.assign(props.manifest.scenes[0].scene.props, {
         character: "guide",
-        pose: "standing",
+        pose: action==="walking-cycle"?"walking":"standing",
         animation: "idle",
         emotion: "happy",
         action,
@@ -155,7 +160,7 @@ for (const variant of quoteMode
     const input = resolve(out, name + ".json");
     const video = resolve(out, name + ".mp4");
     writeFileSync(input, JSON.stringify(props, null, 2) + "\n");
-    if (boardMode || comparisonMode || whiteboardMode || quoteMode) {
+    if (boardMode || comparisonMode || whiteboardMode || quoteMode || movementMode) {
       console.log(
         run("python3", [
           "-B",
@@ -220,7 +225,7 @@ for (const variant of quoteMode
     for (const frame of boardMode ||
     comparisonMode ||
     whiteboardMode ||
-    quoteMode
+    quoteMode || movementMode
       ? [0, 15, 30, 59]
       : [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");

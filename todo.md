@@ -147,7 +147,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 5: eighth typed scene quote, separate unattributed takeaways and creator-supplied quotations with required source/attribution, generation/proposal wire schemas reject attributed mode, responsive editorial layout and deterministic reveal, Studio editing and source fixtures. Local and visual checks pending.
 - Slice 5 accepted at 8ee5a86: 746/746 tests, 81 files, four quote renders (43/49/49/48 distinct frames), 29/29 checksums, four final stills visually accepted. Production unchanged, final swap 0 MiB. Evidence tmp/fp037/quote-0OC5HT. Attribution is not independently verified.
 - Slice 6: optional frozen illustration camera presets, bounded deterministic movement in clipped image viewport, existing verified immutable attachment publication and Studio controls; legacy static path unchanged. Existing illustration-edit flag stays disabled. Source/render checks pending; no new dependencies, migration, inference or deployment.
-- Remaining verification: camera rendering/preview, extended character movement and integrated candidate qualification. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
+- Slice 6 accepted at a461552: 757/757 tests, 82 files, ten full-decode camera renders, 65/65 checksums, two uploaded motion MP4s independently decoded and visually accepted. Production unchanged, final swap 0 MiB. Evidence tmp/fp037/camera-nfnYKf. Static frame uniqueness is not proof of historical pixel parity; full-bleed layout remains outstanding.
+- Slice 7: typed walking-cycle and celebrating actions, deterministic articulated in-place gait and raised arm gesture, fixed limb lengths, existing Studio selector and AI plan/proposal validation, both-format fixture mode. Local verification pending; no deployment.
+- Remaining verification: extended movement rendering, integrated preview, historical rendering parity and coordinated candidate qualification. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
 
 
 When starting a task, move its full entry here and add:

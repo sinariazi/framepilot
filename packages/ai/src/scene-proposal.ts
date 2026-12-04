@@ -13,7 +13,7 @@ import { AiError, type AiProvider } from "./types.ts";
 import { wordCount } from "./generation.ts";
 import { labelGeneratedChart, VISUAL_POLICY } from "./visual-policy.ts";
 
-export const SCENE_PROMPT_VERSION = "scene-1.8.0";
+export const SCENE_PROMPT_VERSION = "scene-1.9.0";
 const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
   SceneWireSchema.options;
 const fields = { id: true, estimatedDurationSec: true } as const;

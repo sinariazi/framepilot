@@ -1,6 +1,7 @@
 import type { FigureAction } from "@framepilot/schemas";
 import type { themeTokens } from "./layout.ts";
 import { armPath, gestureRig, isGestureAction } from "./character-rig.ts";
+import { walkingCycle, limbPath } from "./walk-cycle.ts";
 
 export function actionArms(
   action: FigureAction,
@@ -8,6 +9,10 @@ export function actionArms(
   frame: number,
   fps: number,
 ) {
+  if(action==="walking-cycle"){
+    const rig=walkingCycle(frame,fps);
+    return {leftArm:limbPath(rig.leftArm),rightArm:limbPath(rig.rightArm)};
+  }
   if (isGestureAction(action)) {
     const rig = gestureRig(action, shoulderY, frame, fps);
     return { leftArm: armPath(rig.left), rightArm: armPath(rig.right) };
@@ -43,6 +48,7 @@ export function FigureActionProps({
   tokens: ReturnType<typeof themeTokens>;
 }) {
   const { foreground, background, accent } = tokens;
+  if(action==="walking-cycle") return null;
   if (isGestureAction(action)) {
     const rig = gestureRig(action, 160, frame, fps);
     return (

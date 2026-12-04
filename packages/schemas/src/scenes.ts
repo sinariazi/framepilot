@@ -25,6 +25,8 @@ export const FIGURE_ACTIONS = [
   "computer-work",
   "waving",
   "presenting",
+  "walking-cycle",
+  "celebrating",
 ] as const;
 export const FigureActionSchema = z.enum(FIGURE_ACTIONS);
 export type FigureAction = z.infer<typeof FigureActionSchema>;
@@ -35,7 +37,9 @@ export const FIGURE_ACTION_POSES = {
   "computer-work": "sitting",
   waving: "standing",
   presenting: "standing",
-} as const satisfies Record<FigureAction, "standing" | "sitting">;
+  "walking-cycle": "walking",
+  celebrating: "standing",
+} as const satisfies Record<FigureAction, "standing" | "sitting" | "walking">;
 
 export const PresentationBoardSchema = z.strictObject({
   title: z
@@ -214,7 +218,7 @@ export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
         code: "custom",
         path: ["props", "action"],
         message:
-          "Reading and computer work require sitting; watering, waving and presenting require standing. Actions support idle or appear animation.",
+          "Reading and computer work require sitting; watering, waving, presenting and celebrating require standing; walking-cycle requires walking. Actions support idle or appear animation.",
       });
   }
   if (
