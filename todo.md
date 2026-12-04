@@ -162,6 +162,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 8B3: run isolated compiled mixed scene workflow for landscape and portrait, real Worker render and immutable manifests; local verification pending. No new inference or production changes.
 - Slice 8B3 accepted at a85d075: both orientations passed compiled runtime, 12 scenes/720 frames each, five immutable snapshots, eight exports, single render attempt, clean queue, production unchanged. Evidence tmp/fp037/compiled-landscape-x03ezeho and tmp/fp037/compiled-portrait-gzcm7mso. Explicit bounded exact patched-image maintainer approval received 2026-12-04; see dependency-security.md.
 - Slice 8B4a1: fresh consistent backup, isolated restore on unchanged migration 12 and historical API/export readback; local verification pending. Static illustration pixel parity and controlled cutover remain separate gates.
+- Slice 8B4a1 accepted at a73d16f: fresh backup and isolated restore, 18 tables, one sequence, 807 media files, 120 historical artifacts/ranges and additional range checks, 23/23 checksums; production unchanged on migration 12. Evidence backups/fp037-predeploy-3ki61pbx.
+- Slice 8B4a2: exact parent/patched Worker silent illustration parity, absent motion and explicit static, both orientations, all 60 decoded RGB frame hashes per comparison must match; local verification pending. No cutover.
 - Slice 8B remaining: isolated real PostgreSQL/Worker mixed render and preview, historical/static parity and new explicit deployment approval. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
 
 
