@@ -63,10 +63,7 @@ export async function freezeBrandPlan(client: PoolClient, input: unknown) {
   const candidate = normalized(input);
   const repo = repositories(client);
   const revision = await repo.revisions.get(candidate.content.revisionId);
-  const binding = await readBrandBinding(
-    client,
-    candidate.content.revisionId,
-  );
+  const binding = await readBrandBinding(client, candidate.content.revisionId);
   if (!revision || !binding)
     throw new Error("Approved brand binding required.");
   const plan = matchApprovedBrandPlan(candidate, revision, binding);
