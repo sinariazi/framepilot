@@ -77,9 +77,9 @@ export function newScene(
         props: {
           title: "From observation to action",
           steps: [
-            {label: "Observe the situation", symbol: "observe"},
-            {label: "Find an idea", symbol: "idea"},
-            {label: "Take action", symbol: "action"},
+            { label: "Observe the situation", symbol: "observe" },
+            { label: "Find an idea", symbol: "idea" },
+            { label: "Take action", symbol: "action" },
           ],
           animation: "draw",
         },

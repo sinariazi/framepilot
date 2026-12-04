@@ -125,7 +125,12 @@ const ComparisonPropsSchema = z.strictObject({
   animation: z.enum(["reveal"]),
 });
 
-export const WHITEBOARD_SYMBOLS = ["observe", "idea", "action", "check"] as const;
+export const WHITEBOARD_SYMBOLS = [
+  "observe",
+  "idea",
+  "action",
+  "check",
+] as const;
 export type WhiteboardSymbol = (typeof WHITEBOARD_SYMBOLS)[number];
 const WhiteboardStepSchema = z.strictObject({
   label: comparisonText(48),

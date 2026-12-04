@@ -458,14 +458,28 @@ describe("creative generation", () => {
   it("preserves whiteboard steps and original narration", async () => {
     const props = {
       title: "Learn and act",
-      steps: [{label:"Observe",symbol:"observe"},{label:"Try an idea",symbol:"idea"}],
+      steps: [
+        { label: "Observe", symbol: "observe" },
+        { label: "Try an idea", symbol: "idea" },
+      ],
       animation: "draw",
     };
-    const { provider } = setup(reply({
-      scenes: [plan.scenes[0], { id:"example",type:"whiteboard",props },plan.scenes[2]],
-    }));
-    expect((await generateStoryboard(provider,brief,script)).data.scenes[1])
-      .toMatchObject({type:"whiteboard",props,narration:script.segments[1]!.narration});
+    const { provider } = setup(
+      reply({
+        scenes: [
+          plan.scenes[0],
+          { id: "example", type: "whiteboard", props },
+          plan.scenes[2],
+        ],
+      }),
+    );
+    expect(
+      (await generateStoryboard(provider, brief, script)).data.scenes[1],
+    ).toMatchObject({
+      type: "whiteboard",
+      props,
+      narration: script.segments[1]!.narration,
+    });
   });
   it("rejects unsupported scene types after the repair limit", async () => {
     const invalid = {

@@ -22,7 +22,15 @@ import {
 import { actionArms } from "./FigureActionProps.tsx";
 import { figureGeometry } from "./StickFigureScene.tsx";
 
-const fixtures = [typography, stick, diagram, line, bar, comparison, whiteboard];
+const fixtures = [
+  typography,
+  stick,
+  diagram,
+  line,
+  bar,
+  comparison,
+  whiteboard,
+];
 describe("animation registry", () => {
   it("registers every supported scene type", () => {
     expect(Object.keys(animationRegistry).sort()).toEqual([
