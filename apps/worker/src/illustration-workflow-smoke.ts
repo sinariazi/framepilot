@@ -62,7 +62,14 @@ async function main() {
   assert.equal(config.dataDir, data);
   assert.equal(config.ollamaBaseUrl, "http://127.0.0.1:1");
   assert.equal(config.renderConcurrency, 1);
-  assert.equal(process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT, "0");
+  const mode = process.argv[2] ?? "direct";
+  assert(["direct", "browser-seed", "browser-render"].includes(mode));
+  if (mode !== "direct")
+    assert.equal(process.env.FP036_BROWSER_QUALIFICATION, "1");
+  assert.equal(
+    process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT,
+    mode === "browser-render" ? "1" : "0",
+  );
 
   const pool = createPool(connection);
   try {
@@ -74,6 +81,42 @@ async function main() {
       ).rows,
       [{ name, role: name }],
     );
+    if (mode === "browser-render") {
+      const seed = JSON.parse(
+        await readFile(resolve(target, "browser-seed.json"), "utf8"),
+      ) as { projectId: string; revisionId: string; originalId: string };
+      const service = new WorkflowService(pool);
+      const before = await service.get(seed.revisionId);
+      assert.equal(before.projectId, seed.projectId);
+      assert(before.render && before.render.status === "queued");
+      assert(before.manifestId && before.manifestId !== seed.originalId);
+      const frozen = await service.lifecycle.getFrozen(before.manifestId);
+      assert.equal(frozen?.manifest.scenes[0]?.illustration?.assetId, imageId);
+      const handler = productionHandlers(service).render;
+      assert(handler);
+      await runWorker(service.queue, { render: handler }, {
+        workerId: randomUUID(),
+        projectId: seed.projectId,
+        workflowOnly: true,
+        once: true,
+        signal: controller.signal,
+      });
+      const state = await service.get(seed.revisionId);
+      assert.equal(state.render?.id, before.render.id);
+      assert.equal(state.render?.status, "completed");
+      assert.equal(state.render?.attempt, 1);
+      assert(state.exportId);
+      assert.equal(
+        (await pool.query("SELECT count(*) FROM frozen_manifests")).rows[0]?.count,
+        "4",
+      );
+      assert.equal(
+        (await pool.query("SELECT count(*) FROM jobs WHERE status IN ('queued','running')")).rows[0]?.count,
+        "0",
+      );
+      console.log("PASS: Browser-submitted render completed on attempt one.");
+      return;
+    }
     assert.equal(
       (
         await pool.query(
@@ -220,6 +263,15 @@ async function main() {
       await (await checked(path + "/manifest", 200)).json(),
     );
     assert.deepEqual(frozen.manifest, original);
+    if (mode === "browser-seed") {
+      await writeFile(
+        resolve(target, "browser-seed.json"),
+        JSON.stringify({ projectId, revisionId, originalId: original.id, imageId, imageHash }, null, 2) + "\n",
+        { flag: "wx", mode: 0o600 },
+      );
+      console.log("PASS: Private database and media fixtures prepared for real browser.");
+      return;
+    }
     const attach = {
       action: "attach" as const,
       expectedManifestId: original.id,

@@ -9,6 +9,7 @@ import secrets
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -135,6 +136,8 @@ def interrupt(signum, frame):
 signal.signal(signal.SIGTERM, interrupt)
 signal.signal(signal.SIGINT, interrupt)
 
+require(sys.argv[1:] in ([], ["--browser"]), "Expected no arguments or --browser")
+browser_mode = sys.argv[1:] == ["--browser"]
 require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
 require(run("git", "branch", "--show-current") == "main", "Expected main")
 require(not run("git", "status", "--short"), "Working tree not clean")
@@ -235,10 +238,13 @@ try:
     }
     del password, db_env
     require(not listeners(), "Unexpected ComfyUI listener")
+    if browser_mode:
+        env["FP036_BROWSER_QUALIFICATION"] = "1"
     with (out / "publication.log").open("w") as log:
         client = subprocess.Popen(
             ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
-             "src/illustration-workflow-smoke.ts"],
+             "src/illustration-workflow-smoke.ts",
+             *(["browser-seed"] if browser_mode else [])],
             cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
             stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
         )
@@ -256,12 +262,41 @@ try:
                 pass
         require(client.returncode == 0, "Publication qualification failed; inspect publication.log")
     print((out / "publication.log").read_text(), flush=True)
-    report = json.loads((out / "publication-outcome.json").read_text())
-    require(report["passed"] and report["apiHandlerQualified"] and
-            report["verifiedSnapshots"] == 4 and report["verifiedExportFiles"] == 8
-            and report["renderAttempts"] == 1 and not report["additionalInference"]
-            and not report["browserQualified"] and not report["deploymentAuthorized"],
-            "Unexpected qualification report")
+    if browser_mode:
+        env["FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT"] = "1"
+        with (out / "browser.log").open("w") as log:
+            client = subprocess.Popen(
+                ["pnpm", "exec", "playwright", "test",
+                 "--config", "e2e/fp036-live.config.ts"],
+                cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+            )
+            deadline = time.monotonic() + 420
+            while client.poll() is None:
+                require(time.monotonic() < deadline, "Browser qualification timed out")
+                sample = resources()
+                samples.append(sample)
+                require(sample["memoryFreePercent"] >= 10 and sample["diskFreeGiB"] >= 18
+                        and sample["swapUsedMiB"] <= 8192,
+                        "Browser resource limit reached")
+                try:
+                    client.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    pass
+            require(client.returncode == 0, "Browser qualification failed; inspect browser.log")
+        print((out / "browser.log").read_text(), flush=True)
+        report = json.loads((out / "browser-outcome.json").read_text())
+        require(report["passed"] and report["browserQualified"] and
+                report["verifiedSnapshots"] == 4 and report["verifiedExportFiles"] == 8
+                and report["renderAttempts"] == 1 and not report["additionalInference"]
+                and not report["deploymentAuthorized"], "Unexpected browser qualification report")
+    else:
+        report = json.loads((out / "publication-outcome.json").read_text())
+        require(report["passed"] and report["apiHandlerQualified"] and
+                report["verifiedSnapshots"] == 4 and report["verifiedExportFiles"] == 8
+                and report["renderAttempts"] == 1 and not report["additionalInference"]
+                and not report["browserQualified"] and not report["deploymentAuthorized"],
+                "Unexpected qualification report")
     qualified = True
 except BaseException as error:
     failure = error
@@ -283,6 +318,14 @@ finally:
         after = production()
         save(out / "production-after.json", after)
         require(after == baseline, "Production changed")
+        if browser_mode:
+            generated = "apps/studio/next-env.d.ts"
+            changed = run("git", "status", "--porcelain")
+            if changed == "M " + generated:
+                require(not run("git", "diff", "--cached", "--name-only"), "Unexpected staged changes")
+                require(run("git", "hash-object", generated).startswith("a419cbe"),
+                        "Unexpected generated Next.js declaration; preserved")
+                run("git", "restore", "--source=HEAD", "--worktree", "--", generated)
         require(not run("git", "status", "--short"), "Working tree changed")
         save(out / "resources-after.json", resources())
     except BaseException as error:
@@ -293,7 +336,7 @@ finally:
         "failure": type(failure).__name__ if failure else None,
         "cleanupErrors": cleanup,
         "apiHandlerAndRenderQualified": qualified,
-        "browserQualified": False,
+        "browserQualified": qualified and browser_mode,
         "additionalInference": False,
         "productionDeploymentAuthorized": False,
     })
@@ -306,5 +349,9 @@ finally:
         print("Cleanup/verification errors:", cleanup, flush=True)
 if not qualified or failure or cleanup:
     raise SystemExit(1)
-print("FP-036 REAL ILLUSTRATION API HANDLER AND WORKER QUEUE VERIFIED")
-print("Production preserved; browser and deployment not qualified.")
+if browser_mode:
+    print("FP-036 REAL STUDIO BROWSER AND WORKER QUEUE VERIFIED")
+    print("Production preserved; deployment not qualified.")
+else:
+    print("FP-036 REAL ILLUSTRATION API HANDLER AND WORKER QUEUE VERIFIED")
+    print("Production preserved; browser and deployment not qualified.")
