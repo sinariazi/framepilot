@@ -287,11 +287,18 @@ function capture() {
       (entry) => entry.orientation === orientation,
     )) {
       if (isolated) {
-        console.log(run("python3", [
-          "-B", "-c",
-          "import importlib.util,sys; from pathlib import Path; p=Path(sys.argv[1]); sys.path.insert(0,str(p.parent)); spec=importlib.util.spec_from_file_location('candidate_build',p); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); m.resources(18)",
-          join(root,"scripts","fp036-docker-candidates.py"),
-        ], {encoding:"utf8"}).trim());
+        console.log(
+          run(
+            "python3",
+            [
+              "-B",
+              "-c",
+              "import importlib.util,sys; from pathlib import Path; p=Path(sys.argv[1]); sys.path.insert(0,str(p.parent)); spec=importlib.util.spec_from_file_location('candidate_build',p); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); m.resources(18)",
+              join(root, "scripts", "fp036-docker-candidates.py"),
+            ],
+            { encoding: "utf8" },
+          ).trim(),
+        );
       }
       console.log("Rendering " + entry.name + " at frame " + entry.frame);
       run(
@@ -439,7 +446,10 @@ assert.ok(
     (mode === "record" || directory === undefined),
   "Use capture, record <run-directory>, or verify.",
 );
-if (isolated && mode !== "verify") throw Error("Isolated FP-037 mode is verification only; never record a baseline.");
+if (isolated && mode !== "verify")
+  throw Error(
+    "Isolated FP-037 mode is verification only; never record a baseline.",
+  );
 if (mode === "capture") capture();
 else if (mode === "record") record(directory);
 else verify();
