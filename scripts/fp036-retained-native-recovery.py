@@ -26,9 +26,15 @@ def require(condition, message):
 
 
 def run(*args, input_text=None):
+    # Never let a child inherit the operator's terminal or shell heredoc.
+    # Only the read-only SQL call receives its explicitly supplied input.
+    input_options = (
+        {"stdin": subprocess.DEVNULL} if input_text is None
+        else {"input": input_text}
+    )
     result = subprocess.run(
         [str(arg) for arg in args], cwd=ROOT, text=True,
-        input=input_text, capture_output=True, timeout=30,
+        capture_output=True, timeout=30, **input_options,
     )
     require(result.returncode == 0, "Inspection command failed: " + str(args[0]))
     return result.stdout.strip()
@@ -47,7 +53,7 @@ def digest(path):
 def listener_clear():
     result = subprocess.run(
         ["lsof", "-nP", "-iTCP:8188", "-sTCP:LISTEN", "-Fpfn"],
-        capture_output=True, text=True, timeout=10,
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10,
     )
     require(result.returncode in (0, 1) and not result.stderr.strip()
             and (result.returncode == 0) == bool(result.stdout.strip()),
