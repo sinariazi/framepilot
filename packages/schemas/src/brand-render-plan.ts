@@ -89,7 +89,8 @@ export const BrandRenderPlanSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["durationInFrames"],
-        message: "Branded duration must include cards and respect video limits.",
+        message:
+          "Branded duration must include cards and respect video limits.",
       });
     if (
       plan.introFrames !== expected.introFrames ||

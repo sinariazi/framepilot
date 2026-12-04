@@ -83,7 +83,10 @@ describe("branded render plan", () => {
   it("supports intro-only and outro-only plans independently", () => {
     const { intro, outro, ...base } = preset();
     const original = content();
-    for (const selected of [{ ...base, intro }, { ...base, outro }]) {
+    for (const selected of [
+      { ...base, intro },
+      { ...base, outro },
+    ]) {
       const plan = compileBrandRenderPlan(original, selected);
       expect(plan.introFrames).toBe("intro" in selected ? 60 : 0);
       expect(plan.outroFrames).toBe("outro" in selected ? 60 : 0);
@@ -183,9 +186,9 @@ describe("branded render plan", () => {
       },
       { css: "display:none" },
     ])
-      expect(BrandRenderPlanSchema.safeParse({ ...plan, ...patch }).success).toBe(
-        false,
-      );
+      expect(
+        BrandRenderPlanSchema.safeParse({ ...plan, ...patch }).success,
+      ).toBe(false);
   });
 
   it("detaches inputs and never exposes a plan as a legacy manifest", () => {
