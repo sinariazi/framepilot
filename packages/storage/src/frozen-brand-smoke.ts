@@ -25,6 +25,8 @@ import {
   migrate,
 } from "./index.ts";
 
+let stage = "configuration";
+
 async function main() {
   const role = process.env.FP038_TEST_ROLE ?? "";
   const mode = process.env.FP038_TEST_MODE;
@@ -40,10 +42,12 @@ async function main() {
   assert.equal(url.search + url.hash, "");
   const pool = createPool(url.toString());
   try {
+    stage = "database-identity";
     const identity = await pool.query<{ name: string; role: string }>(
       "SELECT current_database() AS name,current_user AS role",
     );
     assert.deepEqual(identity.rows, [{ name: role, role }]);
+    stage = "migrate";
     const applied = await migrate(pool);
     assert.deepEqual(
       applied,
@@ -51,6 +55,7 @@ async function main() {
         ? Array.from({ length: 15 }, (_, i) => i + 1)
         : [13, 14, 15],
     );
+    stage = "migration-repeat";
     assert.deepEqual(await migrate(pool), []);
     if (mode === "upgrade") {
       console.log(
@@ -63,6 +68,7 @@ async function main() {
       );
       return;
     }
+    stage = "preset-history";
     const repo = new BrandPresetRepository(pool);
     const svc = new WorkflowService(pool);
     const preset = BrandPresetSchema.parse(fixture);
@@ -80,6 +86,7 @@ async function main() {
     const brief = CreativeBriefSchema.parse(briefInput);
     const board = StoryboardSchema.parse(boardInput);
     const theme = ThemeSchema.parse(themeInput);
+    stage = "workflow-create";
     const { projectId, revisionId } = await svc.create(
       "Brand binding fixture",
       brief,
@@ -95,6 +102,7 @@ async function main() {
         kinds: [kind],
         workflowOnly: true,
       });
+    stage = "generation-claim";
     const generation = await claim("generate-storyboard");
     assert.ok(generation);
     await svc.queue.complete(
@@ -106,6 +114,7 @@ async function main() {
         { fixture: true },
       ),
     );
+    stage = "generation-complete";
     const initial = await svc.get(revisionId);
     assert.equal(initial.editVersion, 2);
     await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 3));
@@ -114,6 +123,7 @@ async function main() {
       sceneId: board.scenes[0]!.id,
       instructions: "Change visual",
     };
+    stage = "pending-proposal";
     const pending = await svc.submitSceneProposal(revisionId, request, 1);
     await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 1));
     const proposal = await claim("regenerate-scene");
@@ -131,6 +141,7 @@ async function main() {
     );
     await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 1));
     await svc.decideSceneProposal(pending.jobId, "reject");
+    stage = "initial-binding";
     const selected = await svc.applyBrandPreset(revisionId, 2, id, 1);
     const expected = applyBrandPresetToDraft(initial.revision, preset);
     assert.deepEqual(selected.binding, first);
@@ -145,6 +156,7 @@ async function main() {
     await assert.rejects(svc.applyBrandPreset(revisionId, 2, id, 2));
 
     // Deliberate last-step failure proves rollback of the draft, theme and binding.
+    stage = "binding-rollback";
     await pool.query(`
       CREATE FUNCTION fail_brand_fixture() RETURNS trigger LANGUAGE plpgsql AS $$
       BEGIN RAISE EXCEPTION 'fixture failure' USING ERRCODE='23514'; END; $$;
@@ -160,6 +172,7 @@ async function main() {
     `);
     assert.deepEqual(await svc.get(revisionId), appliedState);
     assert.deepEqual(await svc.getBrandPreset(revisionId), first);
+    stage = "binding-concurrency";
     const contenders = await Promise.allSettled([
       svc.applyBrandPreset(revisionId, 3, id, 2),
       svc.applyBrandPreset(revisionId, 3, id, 2),
@@ -184,6 +197,7 @@ async function main() {
       { code: "23514" },
     );
     assert.deepEqual(await svc.get(revisionId), changed);
+    stage = "approve";
     const approved = await svc.approve(revisionId, 4);
     assert.equal(approved.revision.status, "approved");
     await assert.rejects(svc.applyBrandPreset(revisionId, 5, id, 1));
@@ -214,6 +228,7 @@ async function main() {
     await assert.rejects(
       svc.fork(revisionId, { ...second.preset.theme, name: "Override" }),
     );
+    stage = "fork";
     const fork = await svc.fork(revisionId);
     assert.deepEqual(await svc.getBrandPreset(fork.revisionId), second);
     const inherited = await svc.get(fork.revisionId);
@@ -240,6 +255,7 @@ async function main() {
         .rows[0]?.n,
       0,
     );
+    stage = "plan-construction";
     const frozenRepo = new FrozenBrandPlanRepository(pool);
     const approvedBoard = approved.revision.storyboard!;
     const content = VideoManifestSchema.parse({
@@ -270,6 +286,7 @@ async function main() {
         ...resolveBrandTiming(content, selected),
       });
     const plan = makePlan();
+    stage = "invalid-plan-guards";
     assert.equal(await frozenRepo.get(plan.content.id), undefined);
     await assert.rejects(
       frozenRepo.freeze({
@@ -299,6 +316,7 @@ async function main() {
       createdAt: "2026-12-04T10:00:00.000Z",
       provenance: { source: "built-in" as const },
     };
+    stage = "audio-plan-construction";
     const withAudio = BrandRenderPlanSchema.parse({
       ...plan,
       content: {
@@ -311,23 +329,31 @@ async function main() {
         })),
       },
     });
+    stage = "missing-asset";
     await assert.rejects(frozenRepo.freeze(withAudio), /asset metadata/);
+    stage = "register-asset";
     await repositories(pool).assets.create(asset);
     const alteredAsset = {
       ...withAudio,
       content: { ...withAudio.content, assets: [{ ...asset, sizeBytes: 1 }] },
     };
+    stage = "altered-asset";
     await assert.rejects(frozenRepo.freeze(alteredAsset), /asset metadata/);
+    stage = "concurrent-freeze";
     const [saved, repeated] = await Promise.all([
       frozenRepo.freeze(withAudio),
       frozenRepo.freeze(withAudio),
     ]);
+    stage = "idempotent-readback";
     assert.deepEqual(saved, repeated);
     assert.deepEqual(await frozenRepo.get(content.id), saved);
     assert.equal(saved.sha256, artifactHash(saved.plan));
+    stage = "conflicting-id";
     await assert.rejects(frozenRepo.freeze(plan), /different content/);
+    stage = "preset-append";
     await repo.append({ ...second.preset, revision: 3, character: "guide" }, 2);
     assert.deepEqual(await frozenRepo.get(content.id), saved);
+    stage = "reconnect";
     const reconnect = createPool(url.toString());
     try {
       assert.deepEqual(
@@ -337,6 +363,7 @@ async function main() {
     } finally {
       await reconnect.end();
     }
+    stage = "immutable-guards";
     await assert.rejects(
       pool.query("UPDATE frozen_brand_plans SET sha256=sha256"),
       { code: "23514" },
@@ -347,6 +374,7 @@ async function main() {
     await assert.rejects(pool.query("TRUNCATE frozen_brand_plans"), {
       code: "23514",
     });
+    stage = "direct-forgery";
     await assert.rejects(
       pool.query(
         "INSERT INTO frozen_brand_plans(id,project_id,revision_id,preset_id,version,plan,sha256) VALUES ($1,$2,$3,$4,$5,$6,$7)",
@@ -366,6 +394,7 @@ async function main() {
       ),
       { code: "23514" },
     );
+    stage = "legacy-barrier";
     await assert.rejects(
       pool.query(
         "INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5)",
@@ -381,6 +410,7 @@ async function main() {
     );
     assert.equal(await svc.lifecycle.getFrozen(content.id), undefined);
     await assert.rejects(svc.submit(revisionId, "prepare-media"), /renderer/);
+    stage = "result";
     console.log(
       JSON.stringify({
         status: "verified",
@@ -418,9 +448,20 @@ main().catch((error: unknown) => {
     typeof error === "object" && error !== null && "code" in error
       ? String(error.code)
       : "";
+  // Extract only the numeric location in our own test source. Never print
+  // exception messages, stack contents, SQL text, URLs or assertion values.
+  const location =
+    error instanceof Error
+      ? /frozen-brand-smoke\.ts:(\d{1,5}):(\d{1,4})/.exec(error.stack ?? "")
+      : null;
   console.error(
-    "Frozen brand plan database verification failed." +
-      (/^[A-Z0-9_]{1,20}$/.test(code) ? " Code: " + code : ""),
+    "FP038_DIAGNOSTIC " +
+      JSON.stringify({
+        stage,
+        code: /^[A-Z0-9_]{1,20}$/.test(code) ? code : "UNKNOWN",
+        line: location ? Number(location[1]) : null,
+        column: location ? Number(location[2]) : null,
+      }),
   );
   process.exitCode = 1;
 });

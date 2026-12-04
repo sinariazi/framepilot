@@ -156,10 +156,33 @@ def main():
                 env=dict(os.environ, FP038_TEST_ROLE=role, FP038_TEST_MODE=mode,
                          FP038_DATABASE_URL=f"postgresql://{role}:{password}@127.0.0.1:{port}/{role}"),
                 stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
-            # Do not persist uncontrolled database error text or connection credentials.
+            # Accept only explicitly structured, bounded diagnostic fields.
+            # Never persist raw stdout/stderr from a failed database process.
             if proc.returncode:
+                diagnostic = {"stage": "unavailable", "code": "UNKNOWN",
+                              "line": None, "column": None}
+                for line in proc.stderr.decode(errors="replace").splitlines():
+                    if not line.startswith("FP038_DIAGNOSTIC "):
+                        continue
+                    try:
+                        candidate = json.loads(line[len("FP038_DIAGNOSTIC "):])
+                        if (isinstance(candidate, dict) and set(candidate) == set(diagnostic)
+                                and isinstance(candidate["stage"], str)
+                                and re.fullmatch(r"[a-z-]{1,40}", candidate["stage"])
+                                and isinstance(candidate["code"], str)
+                                and re.fullmatch(r"[A-Z0-9_]{1,20}", candidate["code"])
+                                and all(candidate[k] is None or
+                                        (type(candidate[k]) is int and 1 <= candidate[k] <= 99999)
+                                        for k in ("line", "column"))):
+                            diagnostic = candidate
+                    except (ValueError, TypeError):
+                        continue
+                save(out / (mode + "-diagnostic.json"), diagnostic)
+                print("SAFE DATABASE DIAGNOSTIC:", json.dumps(diagnostic), flush=True)
                 raise RuntimeError("Private frozen brand smoke failed: " + mode + " (exit "
-                                   + str(proc.returncode) + ")")
+                                   + str(proc.returncode) + "), stage=" + diagnostic["stage"]
+                                   + ", code=" + diagnostic["code"]
+                                   + ", line=" + str(diagnostic["line"]))
             payload = json.loads(proc.stdout)
             require(payload["status"] == "verified" and payload["mode"] == mode
                     and payload["applied"] == (list(range(1,16)) if mode == "fresh" else [13,14,15])
