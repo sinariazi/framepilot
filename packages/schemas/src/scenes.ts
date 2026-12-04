@@ -37,8 +37,15 @@ export const FIGURE_ACTION_POSES = {
   presenting: "standing",
 } as const satisfies Record<FigureAction, "standing" | "sitting">;
 
+export const PresentationBoardSchema = z.strictObject({
+  title: z.string().min(1).max(80).regex(/^[^\r\n]+$/).regex(/\S/),
+  points: z.array(z.string().min(1).max(64).regex(/^[^\r\n]+$/).regex(/\S/)).min(1).max(3),
+});
+export type PresentationBoard = z.infer<typeof PresentationBoardSchema>;
+
 const StickFigurePropsSchema = z.strictObject({
   action: FigureActionSchema.optional(),
+  presentation: PresentationBoardSchema.optional(),
   character: z.enum(["person", "guide"]),
   pose: z.enum(["standing", "sitting", "thinking", "pointing", "walking"]),
   emotion: z.enum(["neutral", "happy", "sad", "confused", "determined"]),
@@ -117,6 +124,17 @@ export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
         message:
           "Reading and computer work require sitting; watering, waving and presenting require standing. Actions support idle or appear animation.",
       });
+  }
+  if (
+    scene.type === "stick-figure" &&
+    scene.props.presentation &&
+    scene.props.action !== "presenting"
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["props", "presentation"],
+      message: "A presentation board requires the presenting action.",
+    });
   }
   if (scene.type === "diagram") {
     const { nodes, edges } = scene.props;

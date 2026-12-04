@@ -137,7 +137,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Started: 2026-12-04.
 - Branch: main.
 - Slice 1: add explicit waving and presenting actions to the existing typed stick-figure scene, fixed two-joint deterministic geometry with bounded hand movement, shared action/pose rules in schema and Studio, updated AI planning and proposal guidance, unit tests and isolated source visual verification. Preserve legacy actions and contracts. No migration, dependency or deployed image changes. Local verification pending.
-- Remaining verification: source checks, actual visual/motion verification in both formats, and remaining reusable character/scene expansion criteria. FP-037 stays in progress. Do not send new action values to the older deployed images.
+- Slice 1 accepted at 99f7400: 676/676 tests, 77 files, lint/typecheck/format passed; four motion renders (59/60/60/60 distinct frames), 29/29 checksums, production unchanged. Eight stills reviewed and one uploaded MP4 independently decoded; primitives visually accepted, excessive empty space remains an editorial limitation. Evidence tmp/fp037/gesture-cRE6VK.
+- Slice 2: optional presentation board for the presenting action; strict bounded title/points, Studio editing and incompatible-state cleanup, landscape side-by-side/portrait stacked staging, progressive points, AI prompt updates and source render fixtures. Source and visual verification pending. No new dependencies, migration or deployed image changes.
+- Remaining verification: actual presentation board preview/render and visual review in both formats, other reusable character/scene expansion criteria. FP-037 stays in progress. Do not send new action or board values to the older deployed images.
 
 
 When starting a task, move its full entry here and add:

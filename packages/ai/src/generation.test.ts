@@ -225,7 +225,7 @@ describe("creative generation", () => {
       script.segments[1]!.narration,
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
-      "Prompt version: 1.7.0",
+      "Prompt version: 1.8.0",
     );
   });
   it("repairs an invalid script once with semantic feedback", async () => {
@@ -404,6 +404,30 @@ describe("creative generation", () => {
       });
     },
   );
+  it("preserves a typed presentation board and original narration", async () => {
+    const presentation = { title: "Small steps", points: ["Start small", "Repeat"] };
+    const presenter = {
+      id: "example",
+      type: "stick-figure",
+      props: {
+        character: "guide",
+        pose: "standing",
+        emotion: "neutral",
+        animation: "idle",
+        action: "presenting",
+        presentation,
+      },
+    };
+    const { provider } = setup(
+      reply({ scenes: [plan.scenes[0], presenter, plan.scenes[2]] }),
+    );
+    expect(
+      (await generateStoryboard(provider, brief, script)).data.scenes[1],
+    ).toMatchObject({
+      props: { action: "presenting", presentation },
+      narration: script.segments[1]!.narration,
+    });
+  });
   it("rejects unsupported scene types after the repair limit", async () => {
     const invalid = {
       scenes: plan.scenes.map((scene) => ({ ...scene, type: "custom-jsx" })),

@@ -7,7 +7,10 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../..", import.meta.url));
 const parent = resolve(root, "tmp/fp037");
 mkdirSync(parent, { recursive: true, mode: 0o700 });
-const out = mkdtempSync(resolve(parent, "gesture-"));
+const boardMode = process.argv[2] === "--presentation-board";
+if (process.argv.length > (boardMode ? 3 : 2))
+  throw new Error("Unexpected render arguments");
+const out = mkdtempSync(resolve(parent, boardMode ? "presentation-" : "gesture-"));
 console.log("Evidence directory:", out);
 
 function run(command, args) {
@@ -28,9 +31,10 @@ function run(command, args) {
 
 const files = [];
 const reports = [];
-for (const action of ["waving", "presenting"]) {
+for (const variant of boardMode ? ["board", "board-dense"] : ["waving", "presenting"]) {
+  const action = boardMode ? "presenting" : variant;
   for (const portrait of [false, true]) {
-    const name = action + "-" + (portrait ? "portrait" : "landscape");
+    const name = variant + "-" + (portrait ? "portrait" : "landscape");
     const props = JSON.parse(
       readFileSync(
         resolve(root, "examples/registry/stick-figure.json"),
@@ -48,11 +52,30 @@ for (const action of ["waving", "presenting"]) {
       action,
       label: action,
     });
+    if (boardMode) {
+      const dense = variant === "board-dense";
+      const figure = props.manifest.scenes[0].scene;
+      delete figure.props.label;
+      figure.props.presentation = dense
+        ? {
+            title: "How systems respond to changes in their environment over time".padEnd(80, "W"),
+            points: ["W".repeat(64), "A process can respond to feedback without a central controller.", "W".repeat(64)],
+          }
+        : { title: "How feedback loops work", points: ["Observe the result", "Compare with the goal", "Adjust the next action"] };
+    }
     props.manifest.id = "fp037-" + name;
     props.manifest.title = "Gesture fixture: " + name;
     const input = resolve(out, name + ".json");
     const video = resolve(out, name + ".mp4");
     writeFileSync(input, JSON.stringify(props, null, 2) + "\n");
+    if (boardMode) {
+      console.log(run("python3", [
+        "-B",
+        "-c",
+        "import importlib.util,sys; from pathlib import Path; p=Path(sys.argv[1]); sys.path.insert(0,str(p.parent)); spec=importlib.util.spec_from_file_location('candidate_build',p); m=importlib.util.module_from_spec(spec); spec.loader.exec_module(m); m.resources(18)",
+        resolve(root, "scripts/fp036-docker-candidates.py"),
+      ]).trim());
+    }
     console.log("Rendering:", name);
     run("remotion", [
       "render",
@@ -105,7 +128,7 @@ for (const action of ["waving", "presenting"]) {
     if (frameHashes.length !== 60 || new Set(frameHashes).size < 10) {
       throw new Error("Insufficient decoded motion evidence: " + name);
     }
-    for (const frame of [0, 5, 15, 25]) {
+    for (const frame of boardMode ? [0, 15, 30, 59] : [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");
       run("ffmpeg", [
         "-v",
@@ -125,6 +148,7 @@ for (const action of ["waving", "presenting"]) {
     files.push(input, video, report);
     reports.push({
       action,
+      ...(boardMode ? { variant } : {}),
       width,
       height,
       fps: 30,

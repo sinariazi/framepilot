@@ -109,9 +109,10 @@ export function SceneProperties({
               onChange={(action) =>
                 update(
                   action === "none"
-                    ? { action: undefined }
+                    ? { action: undefined, presentation: undefined }
                     : {
                         action,
+                        presentation: action === "presenting" ? p.presentation : undefined,
                         pose: FIGURE_ACTION_POSES[action],
                         animation: "idle",
                       },
@@ -128,7 +129,7 @@ export function SceneProperties({
                 "pointing",
                 "walking",
               ]}
-              onChange={(pose) => update({ pose, action: undefined })}
+              onChange={(pose) => update({ pose, action: undefined, presentation: undefined })}
             />
             <Choice
               label="Emotion"
@@ -153,6 +154,83 @@ export function SceneProperties({
             max={80}
             onChange={(label) => update({ label: label || undefined })}
           />
+          {p.action === "presenting" && (
+            <>
+              <label className="field">
+                <input
+                  type="checkbox"
+                  checked={p.presentation !== undefined}
+                  onChange={(event) =>
+                    update({
+                      presentation: event.target.checked
+                        ? { title: "Key idea", points: ["First point"] }
+                        : undefined,
+                    })
+                  }
+                />
+                Presentation board
+              </label>
+              {p.presentation && (
+                <>
+                  <TextField
+                    label="Board title"
+                    value={p.presentation.title}
+                    max={80}
+                    onChange={(title) =>
+                      update({ presentation: { ...p.presentation!, title } })
+                    }
+                  />
+                  {p.presentation.points.map((point, index) => (
+                    <div className="editor-row" key={index}>
+                      <TextField
+                        label={"Board point " + (index + 1)}
+                        value={point}
+                        max={64}
+                        onChange={(value) =>
+                          update({
+                            presentation: {
+                              ...p.presentation!,
+                              points: p.presentation!.points.map((item, i) =>
+                                i === index ? value : item,
+                              ),
+                            },
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        disabled={p.presentation!.points.length === 1}
+                        onClick={() =>
+                          update({
+                            presentation: {
+                              ...p.presentation!,
+                              points: p.presentation!.points.filter((_, i) => i !== index),
+                            },
+                          })
+                        }
+                      >
+                        Remove point
+                      </button>
+                    </div>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={p.presentation.points.length === 3}
+                    onClick={() =>
+                      update({
+                        presentation: {
+                          ...p.presentation!,
+                          points: [...p.presentation!.points, "New point"],
+                        },
+                      })
+                    }
+                  >
+                    Add point
+                  </button>
+                </>
+              )}
+            </>
+          )}
         </>
       );
     }

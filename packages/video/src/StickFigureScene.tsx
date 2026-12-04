@@ -6,6 +6,7 @@ import { walkPhase } from "./geometry.ts";
 import { figureViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 import { FigureActionProps, actionArms } from "./FigureActionProps.tsx";
+import { PresentationStage } from "./PresentationStage.tsx";
 
 type Figure = Extract<Scene, { type: "stick-figure" }>;
 
@@ -56,7 +57,8 @@ export function StickFigureVisual({
   durationInFrames,
   frame,
 }: SceneViewProps<Figure> & { frame: number }) {
-  const { character, pose, emotion, animation, label, action } = scene.props;
+  const { character, pose, emotion, animation, label, action, presentation } =
+    scene.props;
   const tokens = themeTokens(theme);
   const viewport = figureViewport(format);
   const labelWidth = viewport.width - 32;
@@ -75,8 +77,7 @@ export function StickFigureVisual({
         : emotion === "confused"
           ? "M238 123 Q247 116 262 125"
           : "M239 123 H261";
-  return (
-    <SceneCanvas theme={theme} format={format}>
+  const figure = (
       <svg
         viewBox={`${viewport.x} ${viewport.y} ${viewport.width} ${viewport.height}`}
         style={{
@@ -195,6 +196,19 @@ export function StickFigureVisual({
           </foreignObject>
         ) : null}
       </svg>
+  );
+  return (
+    <SceneCanvas theme={theme} format={format}>
+      {presentation ? (
+        <PresentationStage
+          board={presentation}
+          figure={figure}
+          theme={theme}
+          format={format}
+          frame={frame}
+          durationInFrames={durationInFrames}
+        />
+      ) : figure}
     </SceneCanvas>
   );
 }
