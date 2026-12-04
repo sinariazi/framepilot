@@ -117,14 +117,38 @@ describe("selective scene proposals", () => {
     });
   });
   it("accepts a takeaway proposal", async () => {
-    const replacement={type:"quote",narration:"Small steps matter.",props:{mode:"takeaway",text:"Small steps matter.",animation:"reveal"}};
-    const {provider}=setup(replacement);
-    expect((await proposeScene(provider,input)).proposed).toMatchObject({...replacement,id:"character",estimatedDurationSec:6});
+    const replacement = {
+      type: "quote",
+      narration: "Small steps matter.",
+      props: {
+        mode: "takeaway",
+        text: "Small steps matter.",
+        animation: "reveal",
+      },
+    };
+    const { provider } = setup(replacement);
+    expect((await proposeScene(provider, input)).proposed).toMatchObject({
+      ...replacement,
+      id: "character",
+      estimatedDurationSec: 6,
+    });
   });
   it("rejects model-generated attribution metadata", async () => {
-    const replacement={type:"quote",narration:"Small steps matter.",props:{mode:"quotation",text:"Invented",attribution:"Invented author",source:"Invented book",animation:"reveal"}};
-    const {provider,fetchImpl}=setup(replacement,replacement);
-    await expect(proposeScene(provider,input)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+    const replacement = {
+      type: "quote",
+      narration: "Small steps matter.",
+      props: {
+        mode: "quotation",
+        text: "Invented",
+        attribution: "Invented author",
+        source: "Invented book",
+        animation: "reveal",
+      },
+    };
+    const { provider, fetchImpl } = setup(replacement, replacement);
+    await expect(proposeScene(provider, input)).rejects.toMatchObject({
+      code: "SCHEMA_INVALID",
+    });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("produces one reviewed replacement without mutating source", async () => {

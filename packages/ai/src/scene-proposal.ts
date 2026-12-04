@@ -26,7 +26,7 @@ const proposalWire = z.discriminatedUnion("type", [
   bar.omit(fields),
   comparison.omit(fields),
   whiteboard.omit(fields),
-  quote.extend({props:QuoteTakeawayPropsSchema}).omit(fields),
+  quote.extend({ props: QuoteTakeawayPropsSchema }).omit(fields),
 ]);
 const inputSchema = z.strictObject({
   brief: CreativeBriefSchema,

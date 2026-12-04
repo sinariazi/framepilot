@@ -482,17 +482,54 @@ describe("creative generation", () => {
     });
   });
   it("accepts an unattributed takeaway without changing narration", async () => {
-    const props={mode:"takeaway",text:"Small steps matter.",animation:"reveal"};
-    const {provider}=setup(reply({scenes:[plan.scenes[0],{id:"example",type:"quote",props},plan.scenes[2]]}));
-    expect((await generateStoryboard(provider,brief,script)).data.scenes[1])
-      .toMatchObject({type:"quote",props,narration:script.segments[1]!.narration});
+    const props = {
+      mode: "takeaway",
+      text: "Small steps matter.",
+      animation: "reveal",
+    };
+    const { provider } = setup(
+      reply({
+        scenes: [
+          plan.scenes[0],
+          { id: "example", type: "quote", props },
+          plan.scenes[2],
+        ],
+      }),
+    );
+    expect(
+      (await generateStoryboard(provider, brief, script)).data.scenes[1],
+    ).toMatchObject({
+      type: "quote",
+      props,
+      narration: script.segments[1]!.narration,
+    });
   });
   it("rejects model-generated attributed quotations after bounded repair", async () => {
-    const invalid={scenes:[plan.scenes[0],{id:"example",type:"quote",props:{
-      mode:"quotation",text:"Invented text",attribution:"Invented person",source:"Invented book",animation:"reveal",
-    }},plan.scenes[2]]};
-    const {provider,fetchMock}=setup(reply(invalid),reply(invalid));
-    await expect(generateStoryboard(provider,brief,script)).rejects.toMatchObject({stage:"storyboard",attempts:2,code:"SCHEMA_INVALID"});
+    const invalid = {
+      scenes: [
+        plan.scenes[0],
+        {
+          id: "example",
+          type: "quote",
+          props: {
+            mode: "quotation",
+            text: "Invented text",
+            attribution: "Invented person",
+            source: "Invented book",
+            animation: "reveal",
+          },
+        },
+        plan.scenes[2],
+      ],
+    };
+    const { provider, fetchMock } = setup(reply(invalid), reply(invalid));
+    await expect(
+      generateStoryboard(provider, brief, script),
+    ).rejects.toMatchObject({
+      stage: "storyboard",
+      attempts: 2,
+      code: "SCHEMA_INVALID",
+    });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
   it("rejects unsupported scene types after the repair limit", async () => {

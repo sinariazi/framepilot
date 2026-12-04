@@ -75,7 +75,11 @@ export function newScene(
       return {
         ...base,
         type,
-        props: {mode:"takeaway",text:"A concise takeaway",animation:"reveal"},
+        props: {
+          mode: "takeaway",
+          text: "A concise takeaway",
+          animation: "reveal",
+        },
       };
     case "whiteboard":
       return {

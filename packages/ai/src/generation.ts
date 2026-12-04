@@ -39,7 +39,9 @@ const visualScene = z.discriminatedUnion("type", [
   bar.pick({ id: true, type: true, props: true }),
   comparison.pick({ id: true, type: true, props: true }),
   whiteboard.pick({ id: true, type: true, props: true }),
-  quote.extend({props:QuoteTakeawayPropsSchema}).pick({id:true,type:true,props:true}),
+  quote
+    .extend({ props: QuoteTakeawayPropsSchema })
+    .pick({ id: true, type: true, props: true }),
 ]);
 export const VisualPlanSchema = z.strictObject({
   scenes: z.array(visualScene).min(1).max(8),

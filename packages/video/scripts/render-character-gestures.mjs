@@ -12,7 +12,8 @@ const comparisonMode = process.argv[2] === "--comparison";
 const whiteboardMode = process.argv[2] === "--whiteboard";
 const quoteMode = process.argv[2] === "--quote";
 if (
-  process.argv.length > (boardMode || comparisonMode || whiteboardMode || quoteMode ? 3 : 2)
+  process.argv.length >
+  (boardMode || comparisonMode || whiteboardMode || quoteMode ? 3 : 2)
 )
   throw new Error("Unexpected render arguments");
 const out = mkdtempSync(
@@ -21,12 +22,12 @@ const out = mkdtempSync(
     quoteMode
       ? "quote-"
       : whiteboardMode
-      ? "whiteboard-"
-      : comparisonMode
-        ? "comparison-"
-        : boardMode
-          ? "presentation-"
-          : "gesture-",
+        ? "whiteboard-"
+        : comparisonMode
+          ? "comparison-"
+          : boardMode
+            ? "presentation-"
+            : "gesture-",
   ),
 );
 console.log("Evidence directory:", out);
@@ -52,12 +53,12 @@ const reports = [];
 for (const variant of quoteMode
   ? ["quote", "quote-dense"]
   : whiteboardMode
-  ? ["whiteboard", "whiteboard-dense"]
-  : comparisonMode
-    ? ["comparison", "comparison-dense"]
-    : boardMode
-      ? ["board", "board-dense"]
-      : ["waving", "presenting"]) {
+    ? ["whiteboard", "whiteboard-dense"]
+    : comparisonMode
+      ? ["comparison", "comparison-dense"]
+      : boardMode
+        ? ["board", "board-dense"]
+        : ["waving", "presenting"]) {
   const action = boardMode ? "presenting" : variant;
   for (const portrait of [false, true]) {
     const name = variant + "-" + (portrait ? "portrait" : "landscape");
@@ -68,10 +69,10 @@ for (const variant of quoteMode
           quoteMode
             ? "examples/registry/quote.json"
             : whiteboardMode
-            ? "examples/registry/whiteboard.json"
-            : comparisonMode
-              ? "examples/registry/comparison.json"
-              : "examples/registry/stick-figure.json",
+              ? "examples/registry/whiteboard.json"
+              : comparisonMode
+                ? "examples/registry/comparison.json"
+                : "examples/registry/stick-figure.json",
         ),
         "utf8",
       ),
@@ -142,11 +143,11 @@ for (const variant of quoteMode
     }
     if (quoteMode && variant === "quote-dense") {
       props.manifest.scenes[0].scene.props = {
-        mode:"quotation",
-        text:"Synthetic maximum-length test text ".padEnd(220,"W"),
-        attribution:"FramePilot test fixture ".padEnd(80,"W"),
-        source:"Original synthetic test text ".padEnd(100,"W"),
-        animation:"reveal",
+        mode: "quotation",
+        text: "Synthetic maximum-length test text ".padEnd(220, "W"),
+        attribution: "FramePilot test fixture ".padEnd(80, "W"),
+        source: "Original synthetic test text ".padEnd(100, "W"),
+        animation: "reveal",
       };
     }
     props.manifest.id = "fp037-" + name;
@@ -216,7 +217,10 @@ for (const variant of quoteMode
     if (frameHashes.length !== 60 || new Set(frameHashes).size < 10) {
       throw new Error("Insufficient decoded motion evidence: " + name);
     }
-    for (const frame of boardMode || comparisonMode || whiteboardMode || quoteMode
+    for (const frame of boardMode ||
+    comparisonMode ||
+    whiteboardMode ||
+    quoteMode
       ? [0, 15, 30, 59]
       : [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");
@@ -240,10 +244,10 @@ for (const variant of quoteMode
       ...(quoteMode
         ? { sceneType: "quote", variant }
         : whiteboardMode
-        ? { sceneType: "whiteboard", variant }
-        : comparisonMode
-          ? { sceneType: "comparison", variant }
-          : { action, ...(boardMode ? { variant } : {}) }),
+          ? { sceneType: "whiteboard", variant }
+          : comparisonMode
+            ? { sceneType: "comparison", variant }
+            : { action, ...(boardMode ? { variant } : {}) }),
       width,
       height,
       fps: 30,
