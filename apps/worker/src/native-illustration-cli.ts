@@ -9,6 +9,12 @@ import {
 } from "@framepilot/storage";
 import { NativeIllustrationService } from "./native-illustration.ts";
 import {
+  assertNativeBoundaryClear,
+  createNativeOwnerRecord,
+  readNativeOwnerRecord,
+  requireNativeOperator,
+} from "./native-reservation-operator.ts";
+import {
   nativeGenerationLockStatus,
   nativeModelConfig,
   nativeReservationToken,
@@ -29,19 +35,36 @@ const noInference = {
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (
-    (command !== "generate" || args.length !== 1) &&
+    (command !== "generate" || (args.length !== 1 && args.length !== 2)) &&
     (command !== "register" || args.length !== 2) &&
-    (command !== "status" || args.length !== 0)
+    (command !== "status" || args.length !== 0) &&
+    (command !== "reserve" || args.length !== 1) &&
+    (command !== "release" ||
+      args.length !== 2 ||
+      args[1] !== "--confirm-native-stopped")
   )
     throw new Error(
-      "Usage: native-illustration-cli status | generate <prompt.json> | register <asset-id> <sha256>",
+      "Usage: native-illustration-cli status | reserve <owner.json> | generate <prompt.json> [owner.json] | register <asset-id> <sha256> | release <owner.json> --confirm-native-stopped",
     );
   if (process.platform !== "darwin" || process.arch !== "arm64")
     throw new Error("Native runner requires Apple Silicon macOS.");
   const config = nativeRunnerConfig(process.env);
   const signal = controller.signal;
+  const operator =
+    command === "reserve" ||
+    command === "release" ||
+    (command === "generate" && args.length === 2);
+  if (operator) {
+    requireNativeOperator(process.env);
+    if (process.env.FP_NATIVE_WORKLOAD_TOKEN !== undefined)
+      throw new Error("Do not combine owner records and environment tokens.");
+  }
   const token =
-    command === "generate" ? nativeReservationToken(process.env) : undefined;
+    command === "generate"
+      ? operator
+        ? await readNativeOwnerRecord(config, args[1]!)
+        : nativeReservationToken(process.env)
+      : undefined;
   const input =
     command === "generate" ? await readNativePrompt(args[0]!) : undefined;
   const model =
@@ -75,6 +98,25 @@ async function main() {
       return;
     }
     const reservation = new NativeWorkloadReservation(pool);
+    if (command === "reserve") {
+      await assertNativeBoundaryClear(config);
+      const owner = await createNativeOwnerRecord(config, args[0]!);
+      signal.throwIfAborted();
+      if (!(await reservation.tryAcquire(owner)))
+        throw new Error("Native reservation unavailable; record retained.");
+      await reservation.assertOwned(owner);
+      console.log(JSON.stringify({ status: "native-reservation-acquired" }));
+      return;
+    }
+    if (command === "release") {
+      const owner = await readNativeOwnerRecord(config, args[0]!);
+      await reservation.assertOwned(owner);
+      await assertNativeBoundaryClear(config);
+      signal.throwIfAborted();
+      await reservation.release(owner);
+      console.log(JSON.stringify({ status: "native-reservation-released" }));
+      return;
+    }
     if (token) await reservation.assertOwned(token);
     const store = await LocalAssetStore.create(config.dataDir);
     const repository = new AssetRepository(pool);

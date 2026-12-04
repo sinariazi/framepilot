@@ -312,6 +312,7 @@ try:
                 and report["claimResumedAfterRelease"] and report["finalReservations"] == 0
                 and report["ownerCrashRecoveryVerified"]
                 and report["nativeStatusCliVerified"]
+                and report["operatorReservationCliVerified"]
                 and not report["additionalInference"] and not report["deploymentAuthorized"],
                 "Unexpected coordination report")
         recovery = json.loads((out / "crash-recovery-outcome.json").read_text())
@@ -325,6 +326,19 @@ try:
                 and not recovery["additionalInference"]
                 and not recovery["productionDeploymentAuthorized"],
                 "Unexpected owner crash recovery report")
+        operator = json.loads((out / "operator-reservation-outcome.json").read_text())
+        require(all(operator[key] is True for key in (
+                    "passed", "explicitOptInRequired", "durableOwnerRecord",
+                    "duplicateRecordRejected", "competingReservationRejected",
+                    "wrongOwnerRejected", "missingShutdownConfirmationRejected",
+                    "generationLockBlockedRelease", "listenerBlockedRelease",
+                    "exactReleaseVerified", "repeatReleaseRejected"))
+                and operator["deferredAttempt"] == 0
+                and operator["resumedAttempt"] == 1
+                and operator["finalReservations"] == 0
+                and not operator["additionalInference"]
+                and not operator["productionDeploymentAuthorized"],
+                "Unexpected operator reservation report")
     else:
         report = json.loads((out / "publication-outcome.json").read_text())
         require(report["passed"] and report["apiHandlerQualified"] and

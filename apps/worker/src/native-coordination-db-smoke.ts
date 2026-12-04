@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFile, realpath, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, realpath, rename, rmdir, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
+import { once } from "node:events";
 import { basename, dirname, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -404,6 +406,139 @@ async function main() {
       runningJobs: 0,
       acquiredAt: null,
     });
+    // Exercise the real operator commands against this disposable schema.
+    // No model configuration is supplied and no native generation is invoked.
+    const operatorCli = async (args: string[], enabled = true) => {
+      const result = await promisify(execFile)(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          fileURLToPath(new URL("./native-illustration-cli.ts", import.meta.url)),
+          ...args,
+        ],
+        {
+          env: {
+            PATH: process.env.PATH,
+            HOME: process.env.HOME,
+            TMPDIR: process.env.TMPDIR,
+            FP_NATIVE_ILLUSTRATION_ENABLED: "1",
+            FP_NATIVE_OPERATOR_ENABLED: enabled ? "1" : "0",
+            FP_NATIVE_DATABASE_URL: connection,
+            FP_NATIVE_DATA_DIR: resolve(target, "data"),
+          },
+          timeout: 15_000,
+        },
+      );
+      assert.equal(result.stderr, "");
+      return JSON.parse(result.stdout);
+    };
+    const refusal = (error: unknown) =>
+      error instanceof Error &&
+      "code" in error &&
+      error.code === 1 &&
+      "stdout" in error &&
+      error.stdout === "";
+    const ownerFile = resolve(target, "operator-owner.json");
+    const wrongFile = resolve(target, "operator-wrong-owner.json");
+    const releaseArgs = ["release", ownerFile, "--confirm-native-stopped"];
+    await assert.rejects(operatorCli(["reserve", ownerFile], false), refusal);
+    assert.deepEqual(await operatorCli(["reserve", ownerFile]), {
+      status: "native-reservation-acquired",
+    });
+    const ownerBytes = await readFile(ownerFile);
+    await assert.rejects(operatorCli(["reserve", ownerFile]), refusal);
+    assert.deepEqual(await readFile(ownerFile), ownerBytes);
+    await assert.rejects(operatorCli(["reserve", wrongFile]), refusal);
+    await assert.rejects(
+      operatorCli(["release", wrongFile, "--confirm-native-stopped"]),
+      refusal,
+    );
+    await assert.rejects(operatorCli(["release", ownerFile]), refusal);
+    const operatorProject = await service.create(
+      "Private operator reservation qualification",
+      brief,
+      theme,
+    );
+    const operatorJob = await service.submit(
+      operatorProject.revisionId,
+      "generate-storyboard",
+      1,
+    );
+    const operatorClaim = {
+      ...claim,
+      projectId: operatorProject.projectId,
+    };
+    assert.equal(await service.queue.claim(operatorClaim), undefined);
+    const lockPath = resolve(target, "data/.native-illustration.lock");
+    await mkdir(lockPath);
+    try {
+      await assert.rejects(operatorCli(releaseArgs), refusal);
+    } finally {
+      await rmdir(lockPath);
+    }
+    const listener = createServer((socket) => socket.destroy());
+    try {
+      listener.listen(8188, "127.0.0.1");
+      await once(listener, "listening");
+      await assert.rejects(operatorCli(releaseArgs), refusal);
+    } finally {
+      if (listener.listening) {
+        const closed = once(listener, "close");
+        listener.close();
+        await closed;
+      }
+    }
+    assert.equal(await service.queue.claim(operatorClaim), undefined);
+    const operatorDeferred = await service.queue.get(operatorJob.jobId);
+    assert(operatorDeferred);
+    assert.equal(operatorDeferred.status, "queued");
+    assert.equal(operatorDeferred.attempt, 0);
+    assert.deepEqual(await operatorCli(releaseArgs), {
+      status: "native-reservation-released",
+    });
+    assert.deepEqual(await readFile(ownerFile), ownerBytes);
+    await assert.rejects(operatorCli(releaseArgs), refusal);
+    const claimedOperatorJob = await service.queue.claim(operatorClaim);
+    assert(claimedOperatorJob && claimedOperatorJob.id === operatorJob.jobId);
+    assert.equal(claimedOperatorJob.attempt, 1);
+    await service.queue.fail(
+      leaseFor(claimedOperatorJob),
+      "PERMANENT_FAILURE",
+      false,
+    );
+    assert.deepEqual(await inspectNativeWorkload(third), {
+      state: "idle",
+      queuedJobs: 0,
+      runningJobs: 0,
+      acquiredAt: null,
+    });
+    await writeFile(
+      resolve(target, "operator-reservation-outcome.json"),
+      JSON.stringify(
+        {
+          passed: true,
+          explicitOptInRequired: true,
+          durableOwnerRecord: true,
+          duplicateRecordRejected: true,
+          competingReservationRejected: true,
+          wrongOwnerRejected: true,
+          missingShutdownConfirmationRejected: true,
+          generationLockBlockedRelease: true,
+          listenerBlockedRelease: true,
+          deferredAttempt: operatorDeferred.attempt,
+          exactReleaseVerified: true,
+          repeatReleaseRejected: true,
+          resumedAttempt: claimedOperatorJob.attempt,
+          finalReservations: 0,
+          additionalInference: false,
+          productionDeploymentAuthorized: false,
+        },
+        null,
+        2,
+      ) + "\n",
+      { flag: "wx" },
+    );
     await writeFile(
       resolve(target, "native-status-reports.json"),
       JSON.stringify(statusReports, null, 2) + "\n",
@@ -428,6 +563,7 @@ async function main() {
           finalReservations: 0,
           ownerCrashRecoveryVerified: true,
           nativeStatusCliVerified: true,
+          operatorReservationCliVerified: true,
           additionalInference: false,
           deploymentAuthorized: false,
         },

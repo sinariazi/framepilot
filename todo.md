@@ -198,7 +198,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 4j3b preliminary local acceptance at 2d5a5b2: 662/662 Vitest, static/Python checks, synthetic failure exit 42, exact retained ownership and deferred job, independent inspection of 74 evidence files and explicit synthetic fixture retirement with unchanged production fingerprints. Shell returned before wrapper final checks. Harden subprocess stdin and complete read-only acceptance from existing reports; no repeated test or retirement.
 - Slice 4j3b final acceptance at e888d3f: stdin isolation verified, all 74 existing checksums and reports validated, production fingerprints/identities preserved, migration 11, zero active jobs and no remaining disposable containers/listeners. No repeated simulation or inference.
 - Slice 4j4: read-only native CLI status and filesystem lock inspection; report schema availability, workload state and counts without exposing reservation token. Actual private coordination CLI qualification and source checks pending.
-- Remaining verification: source/CI, native status qualification, production-safe recovery workflow, native security/licensing review and compiled Docker/final qualification. Keep this task in progress until actual acceptance passes.
+- Slice 4j4 accepted at e1e0898: 663/663 Vitest, static/Python checks, real status CLI and coordination regression, 61 new and 74 preceding checksums locally. Production unchanged, no inference/deployment.
+- Slice 4j5: separately opted-in operator reserve/release with durable private exact-owner record, optional file-based generation and conservative shutdown/lock/listener guards. Real disposable CLI qualification pending; no automatic recovery or production enablement.
+- Remaining verification: source/CI, operator reservation qualification, native security/licensing review and compiled Docker/final qualification. General unattended recovery and real file-based generation remain unqualified. Keep this task in progress until actual acceptance passes.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

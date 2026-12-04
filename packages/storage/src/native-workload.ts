@@ -71,6 +71,11 @@ export class NativeWorkloadReservation {
     const owner = checkedToken(token);
     await transaction(this.pool, async (client) => {
       await lockWorkloadDecision(client);
+      const running = await client.query(
+        "SELECT 1 FROM jobs WHERE status='running' LIMIT 1",
+      );
+      if (running.rowCount !== 0)
+        throw new Error("Unexpected running managed workload.");
       const result = await client.query(
         "DELETE FROM native_workload_reservation WHERE singleton AND token=$1::uuid",
         [owner],
