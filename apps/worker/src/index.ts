@@ -7,9 +7,11 @@ import {
   testDatabaseUrl,
   DurableJobQueue,
   WorkflowService,
+  BrandRenderQueue,
 } from "@framepilot/storage";
 import { runWorker, PermanentJobError, type JobHandler } from "./worker.ts";
 import { productionHandlers } from "./production.ts";
+import { brandRenderHandler, cleanBrandAttempt } from "./brand-publication.ts";
 
 async function main() {
   const [mode, projectId, ...extra] = process.argv.slice(2);
@@ -41,6 +43,11 @@ async function main() {
     if (!smoke) {
       const service = new WorkflowService(pool);
       const handlers = productionHandlers(service);
+      const brand = new BrandRenderQueue(pool);
+      handlers["render-brand"] = brandRenderHandler(brand, () => ({
+        ...loadRuntimeConfig(),
+        root: findWorkspaceRoot(),
+      }));
       if (failRender)
         handlers.render = async () => {
           throw new PermanentJobError("Intentional test render failure.");
@@ -61,6 +68,13 @@ async function main() {
           );
           if (result.cleaned)
             console.log(JSON.stringify({ event: "render.cleanup", ...result }));
+          const branded = await brand.reconcile((id, published) =>
+            cleanBrandAttempt(config.dataDir, id, published),
+          );
+          if (branded.cleaned)
+            console.log(
+              JSON.stringify({ event: "brand-render.cleanup", ...branded }),
+            );
         },
         signal: shutdown.signal,
       });
