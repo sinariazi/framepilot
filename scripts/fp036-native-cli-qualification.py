@@ -222,6 +222,7 @@ for name in ("output", "input", "user", "temp", "home", "cache"):
 
 server = None
 client = None
+probe = None
 failure = None
 samples = []
 receipt = None
@@ -234,6 +235,9 @@ recovered = False
 reservation_attempted = False
 reservation_acquired = False
 reservation_released = False
+rejected_invalid_tokens = False
+managed_worker_deferred = False
+managed_worker_resumed = False
 
 
 def database_cleanup():
@@ -342,6 +346,82 @@ try:
     reservation_acquired = True
     require(not listeners(), "Unexpected ComfyUI listener after reservation")
 
+    # Verify both invalid-token paths before any provider is started. No
+    # retry or inference can occur in these negative tests.
+    invalid_tokens = (None, str(uuid.uuid4()))
+    for invalid in invalid_tokens:
+        require(invalid != token, "Unexpected duplicate random token")
+        invalid_env = dict(client_env)
+        if invalid is None:
+            invalid_env.pop("FP_NATIVE_WORKLOAD_TOKEN")
+        else:
+            invalid_env["FP_NATIVE_WORKLOAD_TOKEN"] = invalid
+        result = subprocess.run(
+            ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
+             "src/native-illustration-cli.ts", "generate", str(out / "prompt.json")],
+            cwd=ROOT, env=invalid_env, stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, timeout=30,
+        )
+        require(result.returncode == 1 and
+                "Native illustration command failed." in result.stderr and
+                "Verifying local checkpoint bytes." not in result.stdout,
+                "Invalid reservation token did not fail before checkpoint/provider work")
+    require(not listeners() and not list((out / "data").iterdir()),
+            "Invalid-token test changed native media state")
+    rejected_invalid_tokens = True
+    print("PASS: missing and incorrect native tokens rejected before provider startup",
+          flush=True)
+
+    # Submit one private queue job only after acquiring the reservation.
+    # A separate process executes the real Worker loop with a deterministic
+    # test handler, not a production media handler.
+    probe_job = json.loads(worker("src/native-cli-db-smoke.ts", "create-probe"))
+    probe_id = probe_job["jobId"]
+    require(re.fullmatch(r"[a-f0-9-]{36}", probe_id), "Invalid private probe ID")
+    save(out / "probe-job.json", probe_job)
+    client_env["FP036_NATIVE_PROBE_JOB_ID"] = probe_id
+    probe_env = {
+        key: value for key, value in client_env.items()
+        if key not in ("FP_NATIVE_WORKLOAD_TOKEN", "FP_NATIVE_COMFY_ORIGIN",
+                       "FP_NATIVE_CHECKPOINT_PATH", "FP_NATIVE_CHECKPOINT_SHA256",
+                       "FP_NATIVE_CHECKPOINT_LICENSE")
+    }
+    with (out / "probe-worker.log").open("w") as probe_log:
+        probe = subprocess.Popen(
+            ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
+             "src/native-cli-db-smoke.ts", "run-probe", probe_id],
+            cwd=ROOT, env=probe_env, stdin=subprocess.DEVNULL,
+            stdout=probe_log, stderr=subprocess.STDOUT, start_new_session=True,
+        )
+    save(out / "probe-process.json", {"processGroup": probe.pid})
+    deadline = time.monotonic() + 30
+    while not (out / "probe-blocked.json").is_file():
+        require(probe.poll() is None, "Private managed worker exited before deferral")
+        require(time.monotonic() < deadline, "Private managed worker deferral timed out")
+        time.sleep(0.1)
+    blocked = json.loads((out / "probe-blocked.json").read_text())
+    require(blocked == {"jobId": probe_id, "status": "queued", "attempt": 0,
+                        "handlerCalls": 0, "blockedPolls": 1},
+            "Unexpected worker deferral evidence")
+
+    def assert_probe_deferred():
+        require(probe.poll() is None, "Managed worker exited while reserved")
+        report = json.loads(worker("src/native-cli-db-smoke.ts", "probe-status", probe_id))
+        require(report == {"jobId": probe_id, "status": "queued", "attempt": 0,
+                           "progress": 0, "reservations": 1},
+                "Managed worker claimed a reserved workload")
+        return report
+
+    save(out / "probe-before-native.json", assert_probe_deferred())
+    managed_worker_deferred = True
+    print("PASS: real managed Worker process deferred before native startup",
+          flush=True)
+    pre_generation = resources()
+    require(pre_generation["memoryFreePercent"] >= 25
+            and pre_generation["swapUsedMiB"] <= 4096
+            and pre_generation["diskFreeGiB"] >= 18,
+            "Memory gate failed after managed worker startup")
+
     # No inherited API keys, proxy settings or Python path overrides.
     env = {
         "PATH": os.environ["PATH"],
@@ -372,6 +452,7 @@ try:
         deadline = time.monotonic() + 180
         while True:
             require(server.poll() is None, "ComfyUI exited during startup")
+            require(probe.poll() is None, "Managed worker exited during provider startup")
             require(time.monotonic() < deadline, "ComfyUI startup timed out")
             try:
                 stats = get_json("/system_stats")
@@ -389,6 +470,7 @@ try:
                 "Unexpected checkpoint inventory")
         idle()
         print(worker("src/native-cli-db-smoke.ts", "confirm-reservation"), flush=True)
+        save(out / "probe-before-generation.json", assert_probe_deferred())
         save(out / "system-stats-before.json", stats)
         print("PASS: native ComfyUI MPS, exact checkpoint, loopback and idle queue",
               flush=True)
@@ -403,6 +485,7 @@ try:
             deadline = time.monotonic() + 420
             while client.poll() is None:
                 require(server.poll() is None, "ComfyUI exited during generation")
+                require(probe.poll() is None, "Managed worker exited during generation")
                 require(time.monotonic() < deadline, "Provider supervisor deadline")
                 sample = resources()
                 samples.append(sample)
@@ -467,6 +550,7 @@ try:
         first = worker("src/native-cli-db-smoke.ts", "verify", asset_id)
         save(out / "registration-before.json", json.loads(first))
         registered = True
+        save(out / "probe-after-generation.json", assert_probe_deferred())
         print(worker("src/native-cli-db-smoke.ts", "confirm-reservation"), flush=True)
         stop(client)
         stop(server)
@@ -476,6 +560,8 @@ try:
         (out / "listener-before-release.txt").write_text(release_listener)
         require(not parse_listeners(release_listener),
                 "ComfyUI not stopped before reservation release")
+        save(out / "probe-before-release.json", assert_probe_deferred())
+        require(not listeners(), "Unexpected provider listener before release")
         client_env["FP036_NATIVE_SHUTDOWN_CONFIRMED"] = "1"
         print(worker("src/native-cli-db-smoke.ts", "release"), flush=True)
         reservation_released = True
@@ -483,6 +569,25 @@ try:
         client_env.pop("FP_NATIVE_WORKLOAD_TOKEN")
         server = None
         client = None
+        require(probe.wait(timeout=30) == 0, "Private managed worker did not resume")
+        stop(probe)
+        probe = None
+        probe_result = json.loads((out / "probe-worker.log").read_text().strip())
+        require(probe_result["jobId"] == probe_id and
+                probe_result["status"] == "completed" and
+                probe_result["attempt"] == 1 and probe_result["progress"] == 100 and
+                probe_result["handlerCalls"] == 1 and probe_result["blockedPolls"] >= 1,
+                "Unexpected managed worker completion")
+        final_probe = json.loads(
+            worker("src/native-cli-db-smoke.ts", "probe-status", probe_id))
+        require(final_probe == {"jobId": probe_id, "status": "completed", "attempt": 1,
+                                "progress": 100, "reservations": 0},
+                "Managed worker completion or release not persisted")
+        save(out / "probe-after-release.json", final_probe)
+        save(out / "probe-outcome.json", probe_result)
+        managed_worker_resumed = True
+        print("PASS: real managed Worker claimed exactly once after native shutdown "
+              "and reservation release", flush=True)
         for key in ("FP_NATIVE_COMFY_ORIGIN", "FP_NATIVE_CHECKPOINT_PATH",
                     "FP_NATIVE_CHECKPOINT_SHA256", "FP_NATIVE_CHECKPOINT_LICENSE"):
             client_env.pop(key)
@@ -504,7 +609,7 @@ except BaseException as error:
     print("BENCHMARK FAILED:", error, flush=True)
 finally:
     cleanup = []
-    for process in (client, server):
+    for process in (probe, client, server):
         try:
             stop(process)
         except BaseException as error:
@@ -548,6 +653,9 @@ finally:
         "reservationAttempted": reservation_attempted,
         "reservationAcquired": reservation_acquired,
         "reservationReleasedAfterShutdown": reservation_released,
+        "invalidTokensRejectedBeforeProvider": rejected_invalid_tokens,
+        "managedWorkerDeferred": managed_worker_deferred,
+        "managedWorkerResumed": managed_worker_resumed,
         "livePublicationQualified": False,
         "productionDeploymentAuthorized": False,
     })
