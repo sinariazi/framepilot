@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""FP-038 isolated frozen brand plan and restored migration qualification."""
+"""FP-038 isolated actual branded Worker publication and restored migration qualification."""
 import importlib.util
 import json
 import os
 import re
 import secrets
+import signal
 import subprocess
 import sys
 import tempfile
@@ -26,6 +27,87 @@ BACKUP = ROOT / "backups/fp037-predeploy-3ki61pbx"
 ACCEPTED = ROOT / "tmp/fp037/production-cutover-yf18x32b"
 TABLES = {"brand_preset_versions", "revision_brand_presets", "frozen_brand_plans",
           "brand_render_attempts", "brand_exports"}
+
+
+def verify_media(out, previous, payload):
+    media_spec = importlib.util.spec_from_file_location(
+        "export_verifier", ROOT / "scripts/fp038-brand-export.py")
+    media = importlib.util.module_from_spec(media_spec)
+    media_spec.loader.exec_module(media)
+    report = {}
+    base = out / "data/brand-exports"
+    cases = (("landscape-burned-in", 1920, 1080, "burned-in"),
+             ("portrait-sidecar", 1080, 1920, "sidecar"))
+    require(set(payload["results"]) == {case[0] for case in cases},
+            "Unexpected publication cases")
+    for name, width, height, caption_mode in cases:
+        record = payload["results"][name]
+        export_id = record["id"]
+        require(re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", export_id),
+                "Unsafe publication ID")
+        folder = base / export_id
+        require(record["relativePath"] == "brand-exports/" + export_id + "/video.mp4"
+                and folder.is_dir() and not folder.is_symlink(),
+                "Publication path mismatch")
+        metadata = record["metadata"]
+        expected = {"approval.json", "captions.srt", "captions.vtt", "ffprobe.json",
+                    "manifest.json", "render-props.json", "verification.json", "video.mp4"}
+        require(set(metadata["files"]) == expected
+                and {p.name for p in folder.iterdir()} == expected,
+                "Unexpected publication artifacts")
+        for filename, fingerprint in metadata["files"].items():
+            path = folder / filename
+            require(path.is_file() and not path.is_symlink()
+                    and path.stat().st_nlink == 1
+                    and path.stat().st_size == fingerprint["sizeBytes"]
+                    and r.digest(path) == fingerprint["sha256"],
+                    "Published artifact fingerprint mismatch: " + filename)
+        plan = r.read(folder / "manifest.json")
+        props = r.read(folder / "render-props.json")
+        approval = r.read(folder / "approval.json")
+        prior = r.read(previous / name / "manifest.json")
+        require(props == {"plan": plan, "captionMode": caption_mode}
+                and metadata["captionMode"] == caption_mode
+                and approval["brandPlanSha256"] == metadata["brandPlanSha256"]
+                and approval["manifestSha256"] == metadata["files"]["manifest.json"]["sha256"]
+                and approval["propsSha256"] == metadata["files"]["render-props.json"]["sha256"],
+                "Published plan or approval binding mismatch")
+        # Only the project, revision and manifest IDs change on fixture approval.
+        for key in ("id", "projectId", "revisionId"):
+            require(plan["content"][key] != prior["content"][key],
+                    "Expected newly approved fixture identity")
+            plan["content"][key] = prior["content"][key]
+        require(plan == prior, "Qualified render content changed")
+        for filename in ("captions.srt", "captions.vtt"):
+            require((folder / filename).read_bytes() == (previous / name / filename).read_bytes(),
+                    "Published sidecar differs")
+        video = folder / "video.mp4"
+        probe = media.probe(video, width, height)
+        audio = media.audio_windows(video)
+        cue = media.frame_rgb(video, 90, width, height)
+        pause = media.frame_rgb(video, 130, width, height)
+        bg, fg = plan["preset"]["captions"]["background"], plan["preset"]["captions"]["foreground"]
+        colors = {"activeBackground": media.near_color(cue, bg),
+                  "activeForeground": media.near_color(cue, fg),
+                  "pauseBackground": media.near_color(pause, bg),
+                  "pauseForeground": media.near_color(pause, fg)}
+        require(colors["pauseBackground"] == colors["pauseForeground"] == 0,
+                "Caption palette visible in pause")
+        if caption_mode == "burned-in":
+            require(colors["activeBackground"] > 1000 and colors["activeForeground"] > 100,
+                    "Published burned-in caption palette missing")
+        else:
+            require(colors["activeBackground"] == colors["activeForeground"] == 0,
+                    "Published sidecar contains caption palette")
+            require(media.frame_rgb(video, 180, width, height) != media.frame_rgb(video, 195, width, height),
+                    "Published illustrated motion missing")
+        report[name] = {"exportId": export_id, "frames": 300, "dimensions": [width, height],
+                        "probe": probe, "audioWindows": audio, "captionPalette": colors,
+                        "allArtifactFingerprintsVerified": True}
+        print("PASS: Published", name, "300 decoded frames, 8 exact artifacts", flush=True)
+    require({p.name for p in base.iterdir()} == {entry["exportId"] for entry in report.values()},
+            "Unpublished attempt files retained")
+    save(out / "media-verification.json", report)
 
 
 def main():
@@ -165,13 +247,24 @@ def main():
                         "Restored migration-12 fingerprints differ")
                 save(out / "upgrade-before.json", {"tables": tables, "sequences": sequences,
                                                    "ledger": ledger})
-            proc = subprocess.run(
+            child = subprocess.Popen(
                 ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
                  "src/brand-publication-smoke.ts"], cwd=ROOT,
                 env=dict(os.environ, FP038_TEST_ROLE=role, FP038_TEST_MODE=mode,
                          FP038_TARGET=str(out),
                          FP038_DATABASE_URL=f"postgresql://{role}:{password}@127.0.0.1:{port}/{role}"),
-                stdin=subprocess.DEVNULL, capture_output=True, timeout=1800)
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                start_new_session=True)
+            try:
+                stdout, stderr = child.communicate(timeout=1800)
+            except BaseException:
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                child.communicate(timeout=30)
+                raise
+            proc = subprocess.CompletedProcess(child.args, child.returncode, stdout, stderr)
             # Accept only explicitly structured, bounded diagnostic fields.
             # Never persist raw stdout/stderr from a failed database process.
             if proc.returncode:
@@ -209,6 +302,8 @@ def main():
                         "reconnectVerified", "actualFileCleanupVerified", "publishedFilesPreserved"))
                         and payload["publishedExports"] == 2 and payload["verifiedFrames"] == 600,
                         "Incomplete actual publication results")
+            if mode == "fresh":
+                verify_media(out, renders, payload)
             actual = r.database_inventory(cid, role)
             actual_ledger = r.ledger(cid, role)
             require([entry["version"] for entry in actual_ledger] == list(range(1,17)),
