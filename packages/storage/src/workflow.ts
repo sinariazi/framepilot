@@ -347,11 +347,7 @@ export class WorkflowService {
       if (binding)
         await client.query(
           "INSERT INTO revision_brand_presets(revision_id,preset_id,version) VALUES ($1,$2,$3)",
-          [
-            draft.revision.id,
-            binding.preset.theme.id,
-            binding.preset.revision,
-          ],
+          [draft.revision.id, binding.preset.theme.id, binding.preset.revision],
         );
       return {
         projectId: source.project_id,
