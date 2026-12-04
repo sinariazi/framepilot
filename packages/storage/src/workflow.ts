@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
+  BrandRenderPlanSchema,
+  type BrandRenderPlan,
   applyBrandPresetToDraft,
   CaptionEditRequestSchema,
   IllustrationEditRequestSchema,
@@ -63,6 +65,11 @@ import {
 import { artifactHash, checkedCacheKey, type CacheKind } from "./cache.ts";
 import { RenderAttemptRegistry } from "./render-attempts.ts";
 import { readBrandBinding, readExactBrandPreset } from "./brand-presets.ts";
+import {
+  freezeBrandPlan,
+  FrozenBrandPlanRepository,
+} from "./frozen-brand-plans.ts";
+import { matchBrandMediaCheckpoints } from "./brand-media.ts";
 
 export class WorkflowError extends Error {
   constructor(message: string) {
@@ -245,6 +252,7 @@ function replacement(
 const columns = {
   "generate-storyboard": "generation_job_id",
   "prepare-media": "media_job_id",
+  "prepare-brand-media": "media_job_id",
   render: "render_job_id",
 } as const;
 export function canRetry(status: string | null) {
@@ -498,7 +506,8 @@ export class WorkflowService {
       generation: safe[0],
       media: safe[1],
       narrationSettings:
-        jobs[1]?.input.kind === "prepare-media"
+        jobs[1]?.input.kind === "prepare-media" ||
+        jobs[1]?.input.kind === "prepare-brand-media"
           ? (jobs[1].input.narrationSettings ?? DEFAULT_NARRATION_SETTINGS)
           : await inheritedNarrationSettings(this.pool, run),
       render: safe[2],
@@ -572,7 +581,11 @@ export class WorkflowService {
     )
       throw new WorkflowError("Unknown workflow stage.");
     boundedInt(maxAttempts, 1, 5, "max attempts");
-    if (narrationSettings !== undefined && kind !== "prepare-media")
+    if (
+      narrationSettings !== undefined &&
+      kind !== "prepare-media" &&
+      kind !== "prepare-brand-media"
+    )
       throw new WorkflowError("Narration settings require media preparation.");
     const settings =
       narrationSettings === undefined
@@ -615,11 +628,14 @@ export class WorkflowService {
           throw new WorkflowError(
             "Stage requires generated and approved storyboard.",
           );
-        if (kind === "prepare-media") {
-          if (await readBrandBinding(client, revisionId))
+        if (kind === "prepare-media" || kind === "prepare-brand-media") {
+          const binding = await readBrandBinding(client, revisionId);
+          if (kind === "prepare-media" && binding)
             throw new WorkflowError(
               "Branded media preparation requires renderer integration.",
             );
+          if (kind === "prepare-brand-media" && (!binding || run.manifest_id))
+            throw new WorkflowError("Approved brand media binding required.");
           // Old callers omit settings; retries keep the previous job configuration.
           const previousRow = previous
             ? (
@@ -633,18 +649,26 @@ export class WorkflowService {
             ? JobInputSchema.parse(previousRow.input)
             : undefined;
           const saved =
-            previousInput?.kind === "prepare-media"
+            previousInput?.kind === "prepare-media" ||
+            previousInput?.kind === "prepare-brand-media"
               ? (previousInput.narrationSettings ?? DEFAULT_NARRATION_SETTINGS)
               : undefined;
-          input = {
-            ...base,
-            kind,
-            narrationSettings:
-              settings ??
-              saved ??
-              (await inheritedNarrationSettings(client, run)) ??
-              DEFAULT_NARRATION_SETTINGS,
-          };
+          const narration =
+            settings ??
+            saved ??
+            (await inheritedNarrationSettings(client, run)) ??
+            DEFAULT_NARRATION_SETTINGS;
+          input =
+            kind === "prepare-brand-media"
+              ? {
+                  ...base,
+                  kind,
+                  presetId: required(binding).preset.theme.id,
+                  presetVersion: required(binding).preset.revision,
+                  presetSha256: required(binding).sha256,
+                  narrationSettings: narration,
+                }
+              : { ...base, kind, narrationSettings: narration };
           // Checkpoints describe this submission, not a cancelled job with another voice.
           // The project-scoped validated artifact cache remains available for reuse.
           await client.query(
@@ -1509,7 +1533,11 @@ export class WorkflowService {
     const asset = AssetSchema.parse(assetInput);
     await this.queue.withLease(leaseFor(job), async (client) => {
       const run = await locked(client, job.input.revisionId);
-      if (job.input.kind !== "prepare-media" || run.media_job_id !== job.id)
+      if (
+        (job.input.kind !== "prepare-media" &&
+          job.input.kind !== "prepare-brand-media") ||
+        run.media_job_id !== job.id
+      )
         throw new WorkflowError("Media job no longer current.");
       const rev = required(
         await repositories(client).revisions.get(run.revision_id),
@@ -1553,6 +1581,77 @@ export class WorkflowService {
       }
     });
   }
+  async getPreparedBrand(revisionId: string) {
+    const result = await this.pool.query<{
+      plan_id: string;
+      sha256: string;
+    }>(
+      "SELECT b.plan_id,b.sha256 FROM brand_media_results b JOIN workflow_runs w ON w.media_job_id=b.job_id AND w.revision_id=b.revision_id WHERE b.revision_id=$1",
+      [IdSchema.parse(revisionId)],
+    );
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const saved = await new FrozenBrandPlanRepository(this.pool).get(
+      row.plan_id,
+    );
+    if (!saved || saved.sha256 !== row.sha256)
+      throw new WorkflowError("Prepared brand snapshot mismatch.");
+    return saved;
+  }
+
+  brandMediaCompletion(job: QueueJob, input: BrandRenderPlan): QueueCompletion {
+    const plan = BrandRenderPlanSchema.parse(input);
+    return async (client, completed) => {
+      if (
+        completed.id !== job.id ||
+        completed.status !== "completed" ||
+        completed.attempt !== job.attempt ||
+        job.input.kind !== "prepare-brand-media" ||
+        !isDeepStrictEqual(completed.input, job.input)
+      )
+        throw new WorkflowError("Brand media publication job mismatch.");
+      const run = await locked(client, job.input.revisionId);
+      const binding = await readBrandBinding(client, run.revision_id);
+      if (
+        run.media_job_id !== job.id ||
+        run.manifest_id ||
+        run.project_id !== job.input.projectId ||
+        !binding ||
+        binding.preset.theme.id !== job.input.presetId ||
+        binding.preset.revision !== job.input.presetVersion ||
+        binding.sha256 !== job.input.presetSha256
+      )
+        throw new WorkflowError("Brand media job or preset no longer current.");
+      const revision = required(
+        await repositories(client).revisions.get(run.revision_id),
+      );
+      const rows = await client.query<{
+        scene_id: string;
+        speech: unknown;
+        captions: unknown;
+      }>(
+        "SELECT scene_id,speech,captions FROM workflow_scene_media WHERE revision_id=$1",
+        [run.revision_id],
+      );
+      matchBrandMediaCheckpoints(plan, revision, job.input, rows.rows);
+      const saved = await freezeBrandPlan(client, plan);
+      await client.query(
+        "INSERT INTO brand_media_results(job_id,project_id,revision_id,plan_id,sha256) VALUES ($1,$2,$3,$4,$5)",
+        [
+          job.id,
+          run.project_id,
+          run.revision_id,
+          saved.plan.content.id,
+          saved.sha256,
+        ],
+      );
+      await client.query(
+        "UPDATE workflow_runs SET updated_at=now() WHERE revision_id=$1",
+        [run.revision_id],
+      );
+    };
+  }
+
   mediaCompletion(job: QueueJob, input: VideoManifest): QueueCompletion {
     const manifest = VideoManifestSchema.parse(input);
     return async (client, completed) => {

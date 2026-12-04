@@ -13,6 +13,7 @@ export const JOB_KINDS = [
   "voice-preview",
   "regenerate-media",
   "prepare-media",
+  "prepare-brand-media",
   "render",
   "render-brand",
 ] as const;

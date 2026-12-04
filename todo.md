@@ -149,6 +149,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3c2b2a: additive migration 016, explicit brand job kind, separate attempt/export registry and deferred publication guard. Isolated DB qualification pending; no production handler or Studio routing.
 - Slice 3c2b2a accepted at 4b08255: 818/818 source, 93/93 focused, 34 DB assertions, fresh 1–16 and restored 12–16, 17 historical tables preserved; production unchanged. Evidence tmp/fp038-slice3c2b2a-source-s3wuXDsy and tmp/fp038-slice3c2b2a-bxa0vqw8.
 - Slice 3c2b2b: dedicated Worker handler, lease-bound actual file publication and isolated reconciliation; local qualification pending. No Studio routing or deployment.
+- Slice 3c2b2b accepted at 2cda9ac: 823/823 source, 65/65 focused, 3 attempts, 2 published MP4s, 600 frames, 16 artifacts; production unchanged. Evidence tmp/fp038-slice3c2b2b-source-3ta3pnZb and tmp/fp038-slice3c2b2b-bvwg3fxo.
+- Slice 3d1: explicit prepare-brand-media workflow, shared narration/caption preparation, immutable job-to-plan publication; synthetic checkpoint and migration qualification pending.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

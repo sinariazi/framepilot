@@ -30,6 +30,7 @@ import {
 } from "@framepilot/media";
 import {
   compileAudioTimeline,
+  compileBrandRenderPlan,
   TimelineError,
   type VerifiedSceneAudio,
 } from "@framepilot/timeline";
@@ -38,6 +39,7 @@ import {
   validateNarratedManifest,
 } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
+import { brandCompositionInputs } from "@framepilot/video/brand-composition-contracts";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
@@ -68,7 +70,7 @@ function classify(error: unknown): never {
   throw error;
 }
 export function productionHandlers(service: WorkflowService): Handlers {
-  return {
+  const handlers: Handlers = {
     "regenerate-media": async ({ job, signal, progress }) => {
       try {
         if (job.input.kind !== "regenerate-media")
@@ -375,13 +377,26 @@ export function productionHandlers(service: WorkflowService): Handlers {
       let phase = "context";
       let sceneIndex: number | undefined;
       try {
-        if (job.input.kind !== "prepare-media")
+        if (
+          job.input.kind !== "prepare-media" &&
+          job.input.kind !== "prepare-brand-media"
+        )
           throw new WorkflowError("Wrong media job.");
         const settings = job.input.narrationSettings ?? {
           voiceId: "af_sarah",
           speed: 1,
         };
         const { state, theme } = await service.context(job);
+        const binding = await service.getBrandPreset(job.input.revisionId);
+        if (
+          job.input.kind === "prepare-brand-media"
+            ? !binding ||
+              binding.preset.theme.id !== job.input.presetId ||
+              binding.preset.revision !== job.input.presetVersion ||
+              binding.sha256 !== job.input.presetSha256
+            : !!binding
+        )
+          throw new WorkflowError("Media job brand binding mismatch.");
         const board = state.revision.storyboard,
           brief = state.revision.brief;
         if (
@@ -547,6 +562,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "burned-in",
         );
         phase = "publication-setup";
+        if (job.input.kind === "prepare-brand-media") {
+          if (!binding) throw new WorkflowError("Missing brand binding.");
+          const plan = compileBrandRenderPlan(manifest, binding.preset);
+          brandCompositionInputs(plan, "burned-in");
+          brandCompositionInputs(plan, "sidecar");
+          return service.brandMediaCompletion(job, plan);
+        }
         return service.mediaCompletion(job, manifest);
       } catch (error) {
         console.error(
@@ -687,4 +709,6 @@ export function productionHandlers(service: WorkflowService): Handlers {
       }
     },
   };
+  handlers["prepare-brand-media"] = handlers["prepare-media"];
+  return handlers;
 }

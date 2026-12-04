@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import { isDeepStrictEqual } from "node:util";
 import {
   BrandRenderPlanSchema,
@@ -59,57 +59,59 @@ export function decodeFrozenBrandPlan(row: FrozenBrandRow) {
   };
 }
 
+export async function freezeBrandPlan(client: PoolClient, input: unknown) {
+  const candidate = normalized(input);
+  const repo = repositories(client);
+  const revision = await repo.revisions.get(candidate.content.revisionId);
+  const binding = await readBrandBinding(
+    client,
+    candidate.content.revisionId,
+  );
+  if (!revision || !binding)
+    throw new Error("Approved brand binding required.");
+  const plan = matchApprovedBrandPlan(candidate, revision, binding);
+  for (const asset of plan.content.assets) {
+    const saved = await repo.assets.get(asset.id);
+    if (!isDeepStrictEqual(saved, asset))
+      throw new Error("Brand plan asset metadata missing or different.");
+  }
+  const result = await client.query<FrozenBrandRow>(
+    `INSERT INTO frozen_brand_plans
+     (id,project_id,revision_id,preset_id,version,plan,sha256)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     ON CONFLICT(id) DO NOTHING RETURNING *`,
+    [
+      plan.content.id,
+      plan.content.projectId,
+      plan.content.revisionId,
+      plan.preset.theme.id,
+      plan.preset.revision,
+      JSON.stringify(plan),
+      artifactHash(plan),
+    ],
+  );
+  const row =
+    result.rows[0] ??
+    (
+      await client.query<FrozenBrandRow>(
+        "SELECT * FROM frozen_brand_plans WHERE id=$1",
+        [plan.content.id],
+      )
+    ).rows[0];
+  if (!row) throw new Error("Frozen brand plan missing.");
+  const saved = decodeFrozenBrandPlan(row);
+  if (!isDeepStrictEqual(saved.plan, plan))
+    throw new Error("Brand plan ID already belongs to different content.");
+  return saved;
+}
+
 // Separate immutable namespace. Never enqueue a legacy render job with a
 // brand plan ID. Worker capability and byte verification are later gates.
 export class FrozenBrandPlanRepository {
   constructor(private readonly pool: Pool) {}
 
   async freeze(input: unknown) {
-    const candidate = normalized(input);
-    return transaction(this.pool, async (client) => {
-      const repo = repositories(client);
-      const revision = await repo.revisions.get(candidate.content.revisionId);
-      const binding = await readBrandBinding(
-        client,
-        candidate.content.revisionId,
-      );
-      if (!revision || !binding)
-        throw new Error("Approved brand binding required.");
-      const plan = matchApprovedBrandPlan(candidate, revision, binding);
-      for (const asset of plan.content.assets) {
-        const saved = await repo.assets.get(asset.id);
-        if (!isDeepStrictEqual(saved, asset))
-          throw new Error("Brand plan asset metadata missing or different.");
-      }
-      const result = await client.query<FrozenBrandRow>(
-        `INSERT INTO frozen_brand_plans
-         (id,project_id,revision_id,preset_id,version,plan,sha256)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)
-         ON CONFLICT(id) DO NOTHING RETURNING *`,
-        [
-          plan.content.id,
-          plan.content.projectId,
-          plan.content.revisionId,
-          plan.preset.theme.id,
-          plan.preset.revision,
-          JSON.stringify(plan),
-          artifactHash(plan),
-        ],
-      );
-      const row =
-        result.rows[0] ??
-        (
-          await client.query<FrozenBrandRow>(
-            "SELECT * FROM frozen_brand_plans WHERE id=$1",
-            [plan.content.id],
-          )
-        ).rows[0];
-      if (!row) throw new Error("Frozen brand plan missing.");
-      const saved = decodeFrozenBrandPlan(row);
-      if (!isDeepStrictEqual(saved.plan, plan))
-        throw new Error("Brand plan ID already belongs to different content.");
-      return saved;
-    });
+    return transaction(this.pool, (client) => freezeBrandPlan(client, input));
   }
 
   async get(id: string) {

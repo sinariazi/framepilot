@@ -95,6 +95,14 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
     ...RegenerateMediaRequestSchema.shape,
     narrationSettings: NarrationSettingsSchema,
   }),
+  z.strictObject({
+    ...job,
+    kind: z.literal("prepare-brand-media"),
+    presetId: IdSchema,
+    presetVersion: z.number().int().min(1).max(2147483647),
+    presetSha256: z.string().regex(/^[a-f0-9]{64}$/),
+    narrationSettings: NarrationSettingsSchema,
+  }),
   z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
   z.strictObject({
     ...job,
