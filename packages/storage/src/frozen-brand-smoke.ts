@@ -326,11 +326,17 @@ async function main() {
     assert.deepEqual(await frozenRepo.get(content.id), saved);
     assert.equal(saved.sha256, artifactHash(saved.plan));
     await assert.rejects(frozenRepo.freeze(plan), /different content/);
-    await repo.append(
-      { ...second.preset, revision: 3, character: "guide" },
-      2,
-    );
+    await repo.append({ ...second.preset, revision: 3, character: "guide" }, 2);
     assert.deepEqual(await frozenRepo.get(content.id), saved);
+    const reconnect = createPool(url.toString());
+    try {
+      assert.deepEqual(
+        await new FrozenBrandPlanRepository(reconnect).get(content.id),
+        saved,
+      );
+    } finally {
+      await reconnect.end();
+    }
     await assert.rejects(
       pool.query("UPDATE frozen_brand_plans SET sha256=sha256"),
       { code: "23514" },
@@ -363,7 +369,13 @@ async function main() {
     await assert.rejects(
       pool.query(
         "INSERT INTO frozen_manifests(id,project_id,revision_id,manifest,sha256) VALUES ($1,$2,$3,$4,$5)",
-        [content.id, projectId, revisionId, JSON.stringify(content), "0".repeat(64)],
+        [
+          content.id,
+          projectId,
+          revisionId,
+          JSON.stringify(content),
+          "0".repeat(64),
+        ],
       ),
       { code: "23514" },
     );
@@ -376,6 +388,7 @@ async function main() {
         applied,
         repeatMigration: [],
         immutableBrandPlan: true,
+        reconnectReadback: true,
         idempotentConcurrentFreeze: true,
         exactPresetAndApprovedContent: true,
         missingOrDifferentAssetRejected: true,
@@ -392,7 +405,7 @@ async function main() {
         exactForkInheritance: true,
         forkIsolation: true,
         prematureMediaBlocked: true,
-        noMediaOrFrozenWrites: true,
+        noLegacyMediaOrFrozenWrites: true,
       }),
     );
   } finally {
@@ -406,7 +419,7 @@ main().catch((error: unknown) => {
       ? String(error.code)
       : "";
   console.error(
-    "Brand preset database verification failed." +
+    "Frozen brand plan database verification failed." +
       (/^[A-Z0-9_]{1,20}$/.test(code) ? " Code: " + code : ""),
   );
   process.exitCode = 1;

@@ -15,74 +15,16 @@ os.umask(0o077)
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 spec = importlib.util.spec_from_file_location(
-    "fp037_cutover", ROOT / "scripts/fp037-production-cutover.py")
-old = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(old)
-r, build = old.r, old.build
-run, require, save = old.run, old.require, old.save
+    "binding", ROOT / "scripts/fp038-brand-binding.py")
+binding = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(binding)
+old, r, build = binding.old, binding.r, binding.build
+run, require, save = binding.run, binding.require, binding.save
+fingerprint = binding.fingerprint
 LABEL = "framepilot.fp038.frozen"
 BACKUP = ROOT / "backups/fp037-predeploy-3ki61pbx"
 ACCEPTED = ROOT / "tmp/fp037/production-cutover-yf18x32b"
-PRIOR = ROOT / "tmp/fp038-slice2a-cz2cgddk"
-PRIOR_SOURCE = ROOT / "tmp/fp038-slice2a-source-xLzPiKWn"
 TABLES = {"brand_preset_versions", "revision_brand_presets", "frozen_brand_plans"}
-
-
-SOURCE_FILES = {"focused-tests.log", "format.log", "full-tests.log", "lint.log",
-                "outcome.json", "typecheck.log", "visual-metrics.log"}
-
-
-def verify_source_evidence(directory):
-    """Verify source-only evidence without requiring database-only artifacts."""
-    seen = set()
-    manifest = directory / "SHA256SUMS"
-    require(manifest.is_file() and not manifest.is_symlink(),
-            "Unsafe source evidence manifest")
-    for line in manifest.read_text().splitlines():
-        checksum, name = line.split("  ", 1)
-        require(name in SOURCE_FILES and name not in seen
-                and re.fullmatch(r"[a-f0-9]{64}", checksum),
-                "Unexpected source evidence entry")
-        path = directory / name
-        require(path.is_file() and not path.is_symlink()
-                and path.resolve().parent == directory.resolve(),
-                "Unsafe source evidence file")
-        require(r.digest(path) == checksum, "Source evidence checksum mismatch: " + name)
-        seen.add(name)
-    require(seen == SOURCE_FILES, "Incomplete source-only evidence")
-    outcome = r.read(directory / "outcome.json")
-    require(outcome["task"] == "FP-038" and outcome["slice"] == "2a"
-            and outcome["commit"] == "f43e555bcdbc5af5d752ff37b8653c8df3b151db"
-            and all(outcome[k] is True for k in (
-                "passed", "formatPassed", "focusedTestsPassed", "fullRegressionPassed",
-                "visualComparatorTestsPassed", "lintPassed", "typecheckPassed",
-                "freshMigrationVerified", "upgradeMigrationVerified",
-                "immutableVersionHistoryVerified", "concurrentAppendVerified",
-                "productionUnchanged"))
-            and all(outcome[k] is False for k in (
-                "productionMigrationPerformed", "productionDeploymentPerformed",
-                "additionalInference", "draftIntegrationImplemented",
-                "studioIntegrationImplemented", "rendererIntegrationImplemented")),
-            "Prior source qualification not accepted")
-    return outcome
-
-
-def fingerprint():
-    snap = build.recovery.production_snapshot()
-    require(snap["db"][1] == old.pre.POSTGRES
-            and all(snap[k][1] == old.pre.APPROVED[k] for k in ("studio", "worker")),
-            "Unexpected production identities")
-    db = snap["db"][0]
-    old.pre.check_reservations(db, "framepilot")
-    r.idle(db, "framepilot")
-    ledger = r.ledger(db, "framepilot")
-    require([entry["version"] for entry in ledger] == list(range(1, 13)),
-            "Production must remain on migration 12")
-    return {"production": snap, "database": r.database_inventory(db, "framepilot"),
-            "sequences": r.sequence_inventory(db, "framepilot"), "ledger": ledger,
-            "media": r.media_inventory(ROOT / "data"),
-            "configuration": r.digest(ROOT / ".env"),
-            "models": {p: r.digest(ROOT / p) for p in old.pre.MODELS}}
 
 
 def main():
@@ -106,7 +48,10 @@ def main():
             and s["actualMp4ExportsVerified"] == 4 and s["decodedVideoFramesVerified"] == 1200
             and Path(s["exportEvidence"]).resolve() == exports.resolve()
             and r.digest(exports / "SHA256SUMS") == s["exportManifestSha256"]
-            and s["productionUnchanged"] is True, "Prior export evidence incomplete")
+            and s["productionUnchanged"] is True
+            and r.read(exports / "production-before.json") == r.read(exports / "production-after.json")
+            and r.read(source / "production-before.json") == r.read(source / "production-after.json"),
+            "Prior export evidence incomplete")
     print("PASS: Accepted branded exports and source evidence verified.", flush=True)
     require(not run("git", "diff", "--name-only", "f4dc213", head, "--",
                     "apps", "packages/video", "packages/timeline", "packages/schemas",
@@ -213,7 +158,7 @@ def main():
                 stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
             # Do not persist uncontrolled database error text or connection credentials.
             if proc.returncode:
-                raise RuntimeError("Private brand binding smoke failed: " + mode + " (exit "
+                raise RuntimeError("Private frozen brand smoke failed: " + mode + " (exit "
                                    + str(proc.returncode) + ")")
             payload = json.loads(proc.stdout)
             require(payload["status"] == "verified" and payload["mode"] == mode
@@ -223,8 +168,9 @@ def main():
                 require(all(payload[k] is True for k in ("exactHistoricalVersion",
                         "activeAndPendingGuards", "optimisticConcurrency", "atomicRollback",
                         "themeDriftRejected", "approvedBindingImmutable", "exactForkInheritance",
-                        "forkIsolation", "prematureMediaBlocked", "noMediaOrFrozenWrites",
-                        "immutableBrandPlan", "idempotentConcurrentFreeze", "exactPresetAndApprovedContent",
+                        "forkIsolation", "prematureMediaBlocked", "noLegacyMediaOrFrozenWrites",
+                        "immutableBrandPlan", "reconnectReadback", "idempotentConcurrentFreeze",
+                        "exactPresetAndApprovedContent",
                         "missingOrDifferentAssetRejected", "changedPlanIdConflict",
                         "newerPresetDoesNotChangeSnapshot", "directForgedBindingRejected", "legacyRoutingBlocked")),
                         "Incomplete binding smoke results")
