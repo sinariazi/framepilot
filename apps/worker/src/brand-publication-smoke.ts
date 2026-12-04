@@ -77,7 +77,12 @@ async function main() {
     assert.deepEqual(await migrate(pool), []);
     if (mode === "upgrade") {
       console.log(
-        JSON.stringify({ status: "verified", mode, applied, repeatMigration: [] }),
+        JSON.stringify({
+          status: "verified",
+          mode,
+          applied,
+          repeatMigration: [],
+        }),
       );
       return;
     }
@@ -330,10 +335,9 @@ main().catch((error: unknown) => {
     typeof error === "object" && error !== null && "code" in error
       ? String(error.code)
       : "";
+  const sourceLocation = /brand-publication-smoke\.ts:(\d{1,5}):(\d{1,4})/;
   const location =
-    error instanceof Error
-      ? /brand-publication-smoke\.ts:(\d{1,5}):(\d{1,4})/.exec(error.stack ?? "")
-      : null;
+    error instanceof Error ? sourceLocation.exec(error.stack ?? "") : null;
   console.error(
     "FP038_DIAGNOSTIC " +
       JSON.stringify({

@@ -41,7 +41,9 @@ describe("brand publication filesystem boundaries", () => {
     const legacy = resolve(root, "exports", id, "video.mp4");
     await writeFile(legacy, "legacy");
     await cleanBrandAttempt(root, id, true);
-    await expect(lstat(paths.pending)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(lstat(paths.pending)).rejects.toMatchObject({
+      code: "ENOENT",
+    });
     expect(await readFile(resolve(paths.target, "video.mp4"), "utf8")).toBe(
       "published",
     );
@@ -54,7 +56,9 @@ describe("brand publication filesystem boundaries", () => {
     await mkdir(paths.pending, { recursive: true });
     await mkdir(paths.target);
     await cleanBrandAttempt(root, id, false);
-    await expect(lstat(paths.pending)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(lstat(paths.pending)).rejects.toMatchObject({
+      code: "ENOENT",
+    });
     await expect(lstat(paths.target)).rejects.toMatchObject({ code: "ENOENT" });
     await cleanBrandAttempt(root, id, false);
   });
@@ -68,7 +72,7 @@ describe("brand publication filesystem boundaries", () => {
     expect((await lstat(resolve(other, id))).isDirectory()).toBe(true);
   });
 
-  it("rejects a symlinked target and retains the pending directory", async () => {
+  it("rejects a symlinked target and preserves pending files", async () => {
     const paths = brandAttemptPaths(root, id);
     await mkdir(paths.pending, { recursive: true });
     const other = resolve(root, "other");
