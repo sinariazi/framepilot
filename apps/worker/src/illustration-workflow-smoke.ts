@@ -190,7 +190,7 @@ async function main() {
     );
     assert.deepEqual(frozen.manifest, original);
     const attach = {
-      action: "attach",
+      action: "attach" as const,
       expectedManifestId: original.id,
       sceneId,
       assetId: imageId,
