@@ -1,0 +1,48 @@
+import { realpathSync } from "node:fs";
+import { basename, dirname, resolve } from "node:path";
+import { defineConfig, devices } from "@playwright/test";
+
+const root = realpathSync(process.cwd());
+const target = realpathSync(process.env.FP037_TARGET ?? "");
+const nonce = process.env.FP037_DATABASE_NONCE ?? "";
+const url = new URL(process.env.DATABASE_URL ?? "");
+const name = "fp037_" + nonce;
+if (
+  process.env.FP037_BROWSER_QUALIFICATION !== "1" ||
+  process.env.FP037_COMPILED_QUALIFICATION !== "1" ||
+  process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT !== "1" ||
+  !/^[a-f0-9]{16}$/.test(nonce) ||
+  url.protocol !== "postgresql:" ||
+  url.hostname !== "127.0.0.1" ||
+  url.username !== name ||
+  url.pathname !== "/" + name ||
+  !/^[a-f0-9]{48}$/.test(url.password) ||
+  Number(url.port) < 1024 ||
+  url.port === "5433" ||
+  url.search ||
+  url.hash ||
+  dirname(target) !== realpathSync(resolve(root, "tmp/fp037")) ||
+  !/^compiled-(landscape|portrait)-[a-zA-Z0-9_-]+$/.test(basename(target)) ||
+  process.env.FRAMEPILOT_DATA_DIR !== resolve(target, "data") ||
+  process.env.OLLAMA_BASE_URL !== "http://127.0.0.1:1"
+)
+  throw new Error("Explicit isolated browser qualification required.");
+
+const origin = "http://127.0.0.1:3102";
+export default defineConfig({
+  testDir: ".",
+  testMatch: "**/fp037-live-browser.ts",
+  workers: 1,
+  retries: 0,
+  timeout: 600_000,
+  expect: { timeout: 20_000 },
+  reporter: "list",
+  outputDir: resolve(target, "browser-results"),
+  use: {
+    baseURL: origin,
+    serviceWorkers: "block",
+    trace: "off",
+    screenshot: "only-on-failure",
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+});
