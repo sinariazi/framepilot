@@ -109,8 +109,6 @@ def database_inventory(cid, role):
 '[]'::json) FROM pg_tables WHERE schemaname='public'"""))
     require(names and all(re.fullmatch(r"[a-z][a-z0-9_]*", n) for n in names),
             "Unexpected database table inventory")
-    require(sql(cid, role, "SELECT count(*) FROM pg_sequences WHERE schemaname='public'") == "0",
-            "Unexpected sequence state; review backup coverage")
     statements = ["BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY", "SET LOCAL TIME ZONE 'UTC'"]
     for name in names:
         statements.append(
@@ -122,6 +120,29 @@ def database_inventory(cid, role):
     rows = [json.loads(line) for line in sql(cid, role, "; ".join(statements)).splitlines()]
     require(len(rows) == len(names), "Incomplete database fingerprint")
     return {row["table"]: {"rows": row["rows"], "sha256": row["sha256"]} for row in rows}
+
+
+def sequence_inventory(cid, role):
+    # pg_dump includes sequence definitions and SEQUENCE SET records.
+    # Inspect without invoking nextval/setval. Exclude owner names because
+    # the isolated restore deliberately uses a different database role.
+    definitions = json.loads(sql(cid, role, """SELECT coalesce(json_agg(
+json_build_object('name',sequencename,'type',data_type::text,
+'start',start_value,'min',min_value,'max',max_value,'increment',increment_by,
+'cycle',cycle,'cache',cache_size) ORDER BY sequencename),'[]'::json)
+FROM pg_sequences WHERE schemaname='public'"""))
+    result = {}
+    for definition in definitions:
+        name = definition["name"]
+        require(re.fullmatch(r"[a-z][a-z0-9_]*", name) and name not in result,
+                "Unexpected sequence identifier")
+        state = json.loads(sql(cid, role,
+            f"SELECT json_build_object('lastValue',last_value,'isCalled',is_called) "
+            f"FROM public.\"{name}\""))
+        require(type(state["lastValue"]) is int and type(state["isCalled"]) is bool,
+                "Unexpected sequence state")
+        result[name] = {"definition": definition, "state": state}
+    return result
 
 
 def ledger(cid, role):
@@ -374,6 +395,8 @@ def main():
         stop_original("worker")
         exclusive(db, "framepilot")
         tables = database_inventory(db, "framepilot")
+        sequences = sequence_inventory(db, "framepilot")
+        save(out / "sequence-inventory.json", sequences)
         require(ledger(db, "framepilot") == old_ledger and inventory_ids(db, "framepilot") == ids,
                 "Production ledger/record inventory changed")
         files = media_inventory(media)
@@ -391,10 +414,16 @@ def main():
                            archive, "rb")
         require(listing and b"TABLE DATA" in listing, "Database archive inventory missing")
         (out / "database-archive-list.txt").write_bytes(listing)
+        for name in sequences:
+            require(re.search(r"(?m)^\d+;\s+\d+\s+\d+\s+SEQUENCE SET public "
+                              + re.escape(name) + r"\s", listing.decode()),
+                    "Archive missing sequence value: " + name)
         tar = out / "media.tar.gz"
         create_archive(media, tar, files)
         exclusive(db, "framepilot")
-        require(database_inventory(db, "framepilot") == tables and media_inventory(media) == files,
+        require(database_inventory(db, "framepilot") == tables
+                and sequence_inventory(db, "framepilot") == sequences
+                and media_inventory(media) == files,
                 "Production changed during backup")
         require({p: digest(ROOT / p) for p in MODELS} == model_hashes
                 and digest(ROOT / ".env") == env_hash, "Models or configuration changed")
@@ -435,9 +464,13 @@ def main():
         transfer(["docker", "exec", "-i", restored_db, "pg_restore", "--single-transaction",
                   "--exit-on-error", "--no-owner", "--no-acl", "-U", role, "-d", role],
                  archive, "rb")
+        restored_sequences = sequence_inventory(restored_db, role)
         require(database_inventory(restored_db, role) == tables
-                and ledger(restored_db, role) == old_ledger, "Restored database differs")
+                and ledger(restored_db, role) == old_ledger
+                and restored_sequences == sequences, "Restored database differs")
         save(out / "restored-database-inventory.json", tables)
+        save(out / "restored-sequence-inventory.json", restored_sequences)
+        print("PASS: Sequence definitions and current values restored:", len(sequences), flush=True)
         print("PASS: Every original public table restored.", flush=True)
         env = {"DATABASE_URL": f"postgresql://{role}:{password}@rehearsal-db:5432/{role}",
                "OLLAMA_BASE_URL": "http://127.0.0.1:1", "OLLAMA_MODEL": "qwen3:4b",
@@ -470,6 +503,9 @@ def main():
                 and all(migrated[k] == v for k,v in tables.items() if k != "framepilot_migrations"),
                 "Migration changed existing table data")
         idle(restored_db, role)
+        migrated_sequences = sequence_inventory(restored_db, role)
+        require(migrated_sequences == sequences, "Migration changed sequence definitions or values")
+        save(out / "migrated-sequence-inventory.json", migrated_sequences)
         save(out / "migrated-database-inventory.json", migrated)
         save(out / "migrated-ledger.json", new_ledger)
         print("PASS: Candidate migration 12 additive and idempotent.", flush=True)
@@ -493,13 +529,16 @@ def main():
         require(restored_history == initial_history, "Historical API changed on candidate")
         save(out / "historical-restored.json", restored_history)
         require(database_inventory(restored_db, role) == migrated
+                and sequence_inventory(restored_db, role) == sequences
                 and media_inventory(restored_media) == files, "Restored data changed during readback")
         require(build.recovery.production_snapshot() == baseline
                 and database_inventory(db, "framepilot") == tables
+                and sequence_inventory(db, "framepilot") == sequences
                 and media_inventory(media) == files
                 and {p: digest(ROOT / p) for p in MODELS} == model_hashes
                 and digest(ROOT / ".env") == env_hash, "Production changed during rehearsal")
         result = {"publicTablesVerified": len(tables),
+                  "publicSequencesVerified": len(sequences),
                   "mediaFilesVerified": sum(not v.get("directory") for v in files.values()),
                   "historicalProjects": len(ids["projects"]), "historicalRevisions": len(ids["revisions"]),
                   "historicalExports": len(ids["exports"]), "historicalFiles": restored_history["verifiedFiles"],
