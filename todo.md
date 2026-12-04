@@ -151,6 +151,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3c2b2b: dedicated Worker handler, lease-bound actual file publication and isolated reconciliation; local qualification pending. No Studio routing or deployment.
 - Slice 3c2b2b accepted at 2cda9ac: 823/823 source, 65/65 focused, 3 attempts, 2 published MP4s, 600 frames, 16 artifacts; production unchanged. Evidence tmp/fp038-slice3c2b2b-source-3ta3pnZb and tmp/fp038-slice3c2b2b-bvwg3fxo.
 - Slice 3d1: explicit prepare-brand-media workflow, shared narration/caption preparation, immutable job-to-plan publication; synthetic checkpoint and migration qualification pending.
+- Slice 3d1 accepted at 17da35e: 828/828 source, 159/159 focused, 18 DB assertions, fresh 1–17 and restored 12–17; production unchanged. Evidence tmp/fp038-slice3d1-source-bt0h9zwX and tmp/fp038-slice3d1-ek35k8nq.
+- Slice 3d2: real branded speech/caption preparation and end-to-end Worker rendering in both orientations; local qualification pending.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
