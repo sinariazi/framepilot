@@ -164,7 +164,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 8B4a1: fresh consistent backup, isolated restore on unchanged migration 12 and historical API/export readback; local verification pending. Static illustration pixel parity and controlled cutover remain separate gates.
 - Slice 8B4a1 accepted at a73d16f: fresh backup and isolated restore, 18 tables, one sequence, 807 media files, 120 historical artifacts/ranges and additional range checks, 23/23 checksums; production unchanged on migration 12. Evidence backups/fp037-predeploy-3ki61pbx.
 - Slice 8B4a2: exact parent/patched Worker silent illustration parity, absent motion and explicit static, both orientations, all 60 decoded RGB frame hashes per comparison must match; local verification pending. No cutover.
-- Slice 8B remaining: isolated real PostgreSQL/Worker mixed render and preview, historical/static parity and new explicit deployment approval. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
+- Slice 8B4a2 accepted at 7466ffc: six exact-image renders, 240 decoded RGB frame comparisons with zero differences, 37/37 evidence and 23/23 backup checksums, production unchanged. Evidence tmp/fp037/static-parity-maqmfj3v.
+- Slice 8B4b: approved exact-image coordinated Studio/Worker cutover without migration, reverify current backup and historical data, original DB and rollback images retained, post-deployment checks required. Local execution pending.
+- Slice 8B remaining: local controlled production cutover and final evidence review. FP-037 stays in progress. Do not send new scene types or properties to older deployed images.
 
 
 When starting a task, move its full entry here and add:
