@@ -42,6 +42,15 @@ function SceneDescription({ scene }: { scene: Scene }) {
           <p>{scene.props.nodes.map((node) => node.label).join(" · ")}</p>
         </>
       );
+    case "quote":
+      return (
+        <>
+          <strong>{scene.props.text}</strong>
+          {scene.props.mode==="quotation"
+            ? <p>Creator-supplied quotation: {scene.props.attribution} · {scene.props.source} (not verified)</p>
+            : <p>Takeaway — not an attributed quotation</p>}
+        </>
+      );
     case "whiteboard":
       return (
         <>

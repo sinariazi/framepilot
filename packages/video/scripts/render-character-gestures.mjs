@@ -10,14 +10,17 @@ mkdirSync(parent, { recursive: true, mode: 0o700 });
 const boardMode = process.argv[2] === "--presentation-board";
 const comparisonMode = process.argv[2] === "--comparison";
 const whiteboardMode = process.argv[2] === "--whiteboard";
+const quoteMode = process.argv[2] === "--quote";
 if (
-  process.argv.length > (boardMode || comparisonMode || whiteboardMode ? 3 : 2)
+  process.argv.length > (boardMode || comparisonMode || whiteboardMode || quoteMode ? 3 : 2)
 )
   throw new Error("Unexpected render arguments");
 const out = mkdtempSync(
   resolve(
     parent,
-    whiteboardMode
+    quoteMode
+      ? "quote-"
+      : whiteboardMode
       ? "whiteboard-"
       : comparisonMode
         ? "comparison-"
@@ -46,7 +49,9 @@ function run(command, args) {
 
 const files = [];
 const reports = [];
-for (const variant of whiteboardMode
+for (const variant of quoteMode
+  ? ["quote", "quote-dense"]
+  : whiteboardMode
   ? ["whiteboard", "whiteboard-dense"]
   : comparisonMode
     ? ["comparison", "comparison-dense"]
@@ -60,7 +65,9 @@ for (const variant of whiteboardMode
       readFileSync(
         resolve(
           root,
-          whiteboardMode
+          quoteMode
+            ? "examples/registry/quote.json"
+            : whiteboardMode
             ? "examples/registry/whiteboard.json"
             : comparisonMode
               ? "examples/registry/comparison.json"
@@ -72,7 +79,7 @@ for (const variant of whiteboardMode
     const width = portrait ? 1080 : 1920;
     const height = portrait ? 1920 : 1080;
     props.manifest.format = { width, height, fps: 30 };
-    if (!comparisonMode && !whiteboardMode)
+    if (!comparisonMode && !whiteboardMode && !quoteMode)
       Object.assign(props.manifest.scenes[0].scene.props, {
         character: "guide",
         pose: "standing",
@@ -133,12 +140,21 @@ for (const variant of whiteboardMode
         animation: "draw",
       };
     }
+    if (quoteMode && variant === "quote-dense") {
+      props.manifest.scenes[0].scene.props = {
+        mode:"quotation",
+        text:"Synthetic maximum-length test text ".padEnd(220,"W"),
+        attribution:"FramePilot test fixture ".padEnd(80,"W"),
+        source:"Original synthetic test text ".padEnd(100,"W"),
+        animation:"reveal",
+      };
+    }
     props.manifest.id = "fp037-" + name;
     props.manifest.title = "Gesture fixture: " + name;
     const input = resolve(out, name + ".json");
     const video = resolve(out, name + ".mp4");
     writeFileSync(input, JSON.stringify(props, null, 2) + "\n");
-    if (boardMode || comparisonMode || whiteboardMode) {
+    if (boardMode || comparisonMode || whiteboardMode || quoteMode) {
       console.log(
         run("python3", [
           "-B",
@@ -200,7 +216,7 @@ for (const variant of whiteboardMode
     if (frameHashes.length !== 60 || new Set(frameHashes).size < 10) {
       throw new Error("Insufficient decoded motion evidence: " + name);
     }
-    for (const frame of boardMode || comparisonMode || whiteboardMode
+    for (const frame of boardMode || comparisonMode || whiteboardMode || quoteMode
       ? [0, 15, 30, 59]
       : [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");
@@ -221,7 +237,9 @@ for (const variant of whiteboardMode
     writeFileSync(report, JSON.stringify(probe, null, 2) + "\n");
     files.push(input, video, report);
     reports.push({
-      ...(whiteboardMode
+      ...(quoteMode
+        ? { sceneType: "quote", variant }
+        : whiteboardMode
         ? { sceneType: "whiteboard", variant }
         : comparisonMode
           ? { sceneType: "comparison", variant }

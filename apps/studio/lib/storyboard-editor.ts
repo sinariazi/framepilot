@@ -16,6 +16,7 @@ export const sceneTypes: readonly SceneType[] = [
   "bar-chart",
   "comparison",
   "whiteboard",
+  "quote",
 ];
 export function newScene(
   id: string,
@@ -69,6 +70,12 @@ export function newScene(
           values: [1, 2],
           animation: "draw-line",
         },
+      };
+    case "quote":
+      return {
+        ...base,
+        type,
+        props: {mode:"takeaway",text:"A concise takeaway",animation:"reveal"},
       };
     case "whiteboard":
       return {

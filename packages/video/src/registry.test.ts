@@ -8,6 +8,7 @@ import line from "../../../examples/registry/line-chart.json";
 import bar from "../../../examples/registry/bar-chart.json";
 import comparison from "../../../examples/registry/comparison.json";
 import whiteboard from "../../../examples/registry/whiteboard.json";
+import quote from "../../../examples/registry/quote.json";
 import { animationRegistry } from "./registry.tsx";
 import { validateRenderManifest } from "./contracts.ts";
 import {
@@ -30,6 +31,7 @@ const fixtures = [
   bar,
   comparison,
   whiteboard,
+  quote,
 ];
 describe("animation registry", () => {
   it("registers every supported scene type", () => {
@@ -38,6 +40,7 @@ describe("animation registry", () => {
       "comparison",
       "diagram",
       "line-chart",
+      "quote",
       "stick-figure",
       "typography",
       "whiteboard",

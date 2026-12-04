@@ -391,6 +391,31 @@ export function SceneProperties({
         </>
       );
     }
+    case "quote": {
+      const p=scene.props;
+      const update=(props:typeof p)=>onChange({...scene,props});
+      return (
+        <>
+          <Choice label="Composition" value={p.mode} options={["takeaway","quotation"]}
+            onChange={(mode)=>{
+              if(mode===p.mode)return;
+              const common={text:p.text,animation:p.animation};
+              update(mode==="takeaway"?{...common,mode}:{...common,mode,attribution:"",source:""});
+            }} />
+          <TextField label={p.mode==="quotation"?"Exact quotation":"Takeaway"} value={p.text} max={220}
+            onChange={(text)=>update({...p,text})}/>
+          {p.mode==="quotation" && (
+            <>
+              <TextField label="Attribution (required)" value={p.attribution} max={80}
+                onChange={(attribution)=>update({...p,attribution})}/>
+              <TextField label="Source (required)" value={p.source} max={100}
+                onChange={(source)=>update({...p,source})}/>
+              <p className="small">Creator-supplied only. Verify the exact wording, source, attribution and rights before approval. FramePilot does not verify quotations.</p>
+            </>
+          )}
+        </>
+      );
+    }
     case "whiteboard": {
       const p = scene.props;
       const update = (patch: Partial<typeof p>) =>

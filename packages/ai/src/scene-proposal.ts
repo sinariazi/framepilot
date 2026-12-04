@@ -4,6 +4,7 @@ import {
   StoryboardSchema,
   SceneSchema,
   SceneWireSchema,
+  QuoteTakeawayPropsSchema,
   IdSchema,
   type Scene,
   type Storyboard,
@@ -12,8 +13,8 @@ import { AiError, type AiProvider } from "./types.ts";
 import { wordCount } from "./generation.ts";
 import { labelGeneratedChart, VISUAL_POLICY } from "./visual-policy.ts";
 
-export const SCENE_PROMPT_VERSION = "scene-1.7.0";
-const [typography, figure, diagram, line, bar, comparison, whiteboard] =
+export const SCENE_PROMPT_VERSION = "scene-1.8.0";
+const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
   SceneWireSchema.options;
 const fields = { id: true, estimatedDurationSec: true } as const;
 // Identity and timing are controlled by the application, not the model.
@@ -25,6 +26,7 @@ const proposalWire = z.discriminatedUnion("type", [
   bar.omit(fields),
   comparison.omit(fields),
   whiteboard.omit(fields),
+  quote.extend({props:QuoteTakeawayPropsSchema}).omit(fields),
 ]);
 const inputSchema = z.strictObject({
   brief: CreativeBriefSchema,

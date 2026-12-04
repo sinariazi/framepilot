@@ -1,0 +1,49 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "fp037-quote",
+    "projectId": "fixture-project",
+    "revisionId": "fixture-revision",
+    "title": "Registry fixture: quote",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "theme": {
+      "schemaVersion": 1,
+      "id": "minimal-ink",
+      "name": "Minimal Ink",
+      "background": "#F5F2EA",
+      "foreground": "#202020",
+      "accent": "#285C75",
+      "font": "sans"
+    },
+    "durationInFrames": 60,
+    "componentVersion": "0.1.0",
+    "seed": 42,
+    "assets": [],
+    "scenes": [
+      {
+        "scene": {
+          "id": "intro",
+          "type": "quote",
+          "estimatedDurationSec": 2,
+          "narration": "Small actions, repeated with intention, can lead to meaningful change.",
+          "props": {
+            "mode": "takeaway",
+            "text": "Change begins with the next small action.",
+            "animation": "reveal"
+          }
+        },
+        "startFrame": 0,
+        "durationInFrames": 60,
+        "assetIds": [],
+        "captions": [],
+        "transition": {
+          "type": "cut"
+        }
+      }
+    ]
+  }
+}

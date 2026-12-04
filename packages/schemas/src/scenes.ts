@@ -142,6 +142,24 @@ const WhiteboardPropsSchema = z.strictObject({
   animation: z.literal("draw"),
 });
 
+// Model-authored takeaways cannot carry attribution. Only creator-edited
+// scenes may carry supplied quotation metadata; this is not source verification.
+export const QuoteTakeawayPropsSchema = z.strictObject({
+  mode: z.literal("takeaway"),
+  text: comparisonText(220),
+  animation: z.literal("reveal"),
+});
+const QuotePropsSchema = z.discriminatedUnion("mode", [
+  QuoteTakeawayPropsSchema,
+  z.strictObject({
+    mode: z.literal("quotation"),
+    text: comparisonText(220),
+    attribution: comparisonText(80),
+    source: comparisonText(100),
+    animation: z.literal("reveal"),
+  }),
+]);
+
 export const SceneWireSchema = z.discriminatedUnion("type", [
   z.strictObject({
     ...base,
@@ -177,6 +195,11 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
     ...base,
     type: z.literal("whiteboard"),
     props: WhiteboardPropsSchema,
+  }),
+  z.strictObject({
+    ...base,
+    type: z.literal("quote"),
+    props: QuotePropsSchema,
   }),
 ]);
 
