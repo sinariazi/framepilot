@@ -200,7 +200,9 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 4j4: read-only native CLI status and filesystem lock inspection; report schema availability, workload state and counts without exposing reservation token. Actual private coordination CLI qualification and source checks pending.
 - Slice 4j4 accepted at e1e0898: 663/663 Vitest, static/Python checks, real status CLI and coordination regression, 61 new and 74 preceding checksums locally. Production unchanged, no inference/deployment.
 - Slice 4j5: separately opted-in operator reserve/release with durable private exact-owner record, optional file-based generation and conservative shutdown/lock/listener guards. Real disposable CLI qualification pending; no automatic recovery or production enablement.
-- Remaining verification: source/CI, operator reservation qualification, native security/licensing review and compiled Docker/final qualification. General unattended recovery and real file-based generation remain unqualified. Keep this task in progress until actual acceptance passes.
+- Slice 4j5 accepted at 029712f: 667/667 Vitest, static/Python checks, real operator reservation/release and refusal cases, 65 new and 61 preceding checksums locally. Production unchanged, no inference/deployment.
+- Slice 4j6: explicit isolated operator mode of native supervisor for one real 512x512 MPS generation, file-only native CLI ownership and actual operator release after shutdown. Source/real execution pending; unchanged conservative native resource gates; no automatic retry/release or production enablement.
+- Remaining verification: source/CI, real operator generation lifecycle, native security/licensing review and compiled Docker/final qualification. General unattended recovery remains unqualified. Keep this task in progress until actual acceptance passes.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

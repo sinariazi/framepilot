@@ -142,8 +142,7 @@ def main():
         require(digest(path) == match[1], "Evidence digest mismatch")
         verified.add(relative)
     for name in ("outcome.json", "retained-database.json", "production-before.json",
-                 "production-after.json", "reservation-token.txt",
-                 "database-binding.txt"):
+                 "production-after.json", "database-binding.txt"):
         require(Path(name) in verified, "Required evidence not verified")
 
     outcome = read(root / "outcome.json")
@@ -199,10 +198,25 @@ COMMIT;
     state = database_state()
     require(state["database"] == role and state["role"] == role
             and state["latestMigration"] == 12, "Unexpected private DB identity")
-    token_path = root / "reservation-token.txt"
+    operator_mode = outcome.get("operatorMode") is True
+    token_path = root / ("operator-owner.json" if operator_mode
+                         else "reservation-token.txt")
+    require(Path(token_path.name) in verified, "Missing verified ownership evidence")
     require(token_path.stat().st_uid == os.getuid()
-            and token_path.stat().st_mode & 0o077 == 0, "Token file is not owner-only")
-    token = token_path.read_text().strip()
+            and token_path.stat().st_mode & 0o077 == 0
+            and token_path.stat().st_nlink == 1, "Token file is not owner-only")
+    if operator_mode:
+        owner = read(token_path)
+        require(set(owner) == {"schemaVersion", "databaseName", "databaseRole",
+                               "databasePort", "dataDir", "token"}
+                and owner["schemaVersion"] == 1
+                and owner["databaseName"] == owner["databaseRole"] == role
+                and owner["databasePort"] == port[1]
+                and owner["dataDir"] == str(root / "data"),
+                "Ownership record binding mismatch")
+        token = owner["token"]
+    else:
+        token = token_path.read_text().strip()
     require(re.fullmatch(r"[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}", token),
             "Invalid owner token format")
     summary = {
@@ -222,7 +236,8 @@ COMMIT;
 
     # Only a successfully exercised synthetic retention test can be retired.
     # A real native failure is never eligible for this operation.
-    require(outcome.get("syntheticRetentionTest") is True
+    require(not operator_mode
+            and outcome.get("syntheticRetentionTest") is True
             and outcome.get("syntheticFailureInjected") is True
             and outcome.get("ownedProcessGroupsStopped") is True
             and outcome.get("passed") is False

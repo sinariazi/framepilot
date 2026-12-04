@@ -112,7 +112,7 @@ def resources():
 def listener_output():
     result = subprocess.run(
         ["lsof", "-nP", "-iTCP:8188", "-sTCP:LISTEN", "-Fpfn"],
-        text=True, capture_output=True, timeout=10,
+        stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=10,
     )
     require(result.returncode in (0, 1) and not result.stderr.strip(),
             f"Unable to inspect listener: {result.stderr.strip()}")
@@ -184,8 +184,10 @@ def interrupt(signum, frame):
 signal.signal(signal.SIGTERM, interrupt)
 signal.signal(signal.SIGINT, interrupt)
 
-require(sys.argv[1:] in ([], ["--retention-test"]), "Unexpected arguments")
+require(sys.argv[1:] in ([], ["--retention-test"], ["--operator"]),
+        "Unexpected arguments")
 retention_test = sys.argv[1:] == ["--retention-test"]
+operator_mode = sys.argv[1:] == ["--operator"]
 swap_limit = 6144 if retention_test else 4096
 
 require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
@@ -247,6 +249,10 @@ managed_worker_deferred = False
 managed_worker_resumed = False
 synthetic_failure_injected = False
 owned_groups_stopped = False
+operator_acquired = False
+operator_released = False
+operator_negative_checks = False
+operator_generated = False
 
 
 def database_cleanup():
@@ -324,10 +330,10 @@ try:
     }
     del password, db_env
 
-    def worker(script, *args, timeout=90):
+    def worker(script, *args, timeout=90, env=None):
         result = subprocess.run(
             ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
-             script, *args], cwd=ROOT, env=client_env,
+             script, *args], cwd=ROOT, env=client_env if env is None else env,
             stdin=subprocess.DEVNULL, capture_output=True, text=True,
             timeout=timeout,
         )
@@ -344,14 +350,52 @@ try:
 
     # Persist ownership before attempting acquisition. Never disclose this
     # token in console output; an ambiguous command must not be retried.
-    token = str(uuid.uuid4())
-    with (out / "reservation-token.txt").open("x") as token_file:
-        token_file.write(token + "\n")
-        token_file.flush()
-        os.fsync(token_file.fileno())
-    client_env["FP_NATIVE_WORKLOAD_TOKEN"] = token
-    reservation_attempted = True
-    print(worker("src/native-cli-db-smoke.ts", "reserve"), flush=True)
+    owner_path = out / "operator-owner.json"
+
+    def operator_env():
+        # Production-style operator commands never receive an environment token.
+        env = dict(client_env)
+        env.pop("FP_NATIVE_WORKLOAD_TOKEN", None)
+        env["FP_NATIVE_OPERATOR_ENABLED"] = "1"
+        return env
+
+    if operator_mode:
+        reservation_attempted = True
+        acquired = json.loads(worker("src/native-illustration-cli.ts", "reserve",
+                                     str(owner_path), env=operator_env()))
+        require(acquired == {"status": "native-reservation-acquired"},
+                "Unexpected operator acquisition output")
+        require(owner_path.is_file() and not owner_path.is_symlink(),
+                "Missing private ownership record")
+        owner_info = owner_path.stat()
+        require(owner_info.st_uid == os.getuid() and owner_info.st_mode & 0o777 == 0o600
+                and owner_info.st_nlink == 1, "Unsafe ownership record permissions")
+        owner_bytes = owner_path.read_bytes()
+        owner_record = json.loads(owner_bytes)
+        require(set(owner_record) == {"schemaVersion", "databaseName", "databaseRole",
+                                     "databasePort", "dataDir", "token"}
+                and owner_record["schemaVersion"] == 1
+                and owner_record["databaseName"] == owner_record["databaseRole"] == role
+                and owner_record["databasePort"] == match[1]
+                and owner_record["dataDir"] == str(out / "data"),
+                "Unexpected ownership record binding")
+        token = owner_record["token"]
+        require(str(uuid.UUID(token)) == token and uuid.UUID(token).version == 4,
+                "Invalid ownership record token")
+        # Only the existing qualification-only DB helper needs the token.
+        # Native generation and release use the owner file, never this env token.
+        client_env["FP_NATIVE_WORKLOAD_TOKEN"] = token
+        operator_acquired = True
+        print("PASS: actual operator CLI persisted and acquired private ownership", flush=True)
+    else:
+        token = str(uuid.uuid4())
+        with (out / "reservation-token.txt").open("x") as token_file:
+            token_file.write(token + "\n")
+            token_file.flush()
+            os.fsync(token_file.fileno())
+        client_env["FP_NATIVE_WORKLOAD_TOKEN"] = token
+        reservation_attempted = True
+        print(worker("src/native-cli-db-smoke.ts", "reserve"), flush=True)
     reservation_acquired = True
     require(not listeners(), "Unexpected ComfyUI listener after reservation")
 
@@ -375,6 +419,37 @@ try:
                 "Native illustration command failed." in result.stderr and
                 "Verifying local checkpoint bytes." not in result.stdout,
                 "Invalid reservation token did not fail before checkpoint/provider work")
+    if operator_mode:
+        wrong_owner = out / "operator-wrong-owner.json"
+        wrong_record = dict(owner_record, token=str(uuid.uuid4()))
+        require(wrong_record["token"] != token, "Unexpected duplicate random token")
+        with wrong_owner.open("x") as handle:
+            json.dump(wrong_record, handle)
+            handle.write("\n")
+        def refuse_operator(args, env):
+            result = subprocess.run(
+                ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
+                 "src/native-illustration-cli.ts", *args],
+                cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                capture_output=True, text=True, timeout=30,
+            )
+            require(result.returncode == 1 and
+                    "Native illustration command failed." in result.stderr and
+                    "Verifying local checkpoint bytes." not in result.stdout,
+                    "Invalid ownership record did not fail before provider work")
+        refuse_operator(["generate", str(out / "prompt.json"), str(wrong_owner)],
+                        operator_env())
+        refuse_operator(["generate", str(out / "prompt.json"),
+                         str(out / "missing-owner.json")], operator_env())
+        mixed = dict(operator_env(), FP_NATIVE_WORKLOAD_TOKEN=token)
+        refuse_operator(["generate", str(out / "prompt.json"), str(owner_path)], mixed)
+        disabled = dict(operator_env(), FP_NATIVE_OPERATOR_ENABLED="0")
+        refuse_operator(["generate", str(out / "prompt.json"), str(owner_path)], disabled)
+        require(owner_path.read_bytes() == owner_bytes,
+                "Ownership record changed during negative checks")
+        operator_negative_checks = True
+        print("PASS: wrong/missing owner record, mixed token and disabled operator refused",
+              flush=True)
     require(not listeners() and not list((out / "data").iterdir()),
             "Invalid-token test changed native media state")
     rejected_invalid_tokens = True
@@ -509,11 +584,20 @@ try:
         save(out / "system-stats-before.json", stats)
         print("PASS: native ComfyUI MPS, exact checkpoint, loopback and idle queue",
               flush=True)
+        generation_args = ["generate", str(out / "prompt.json")]
+        generation_env = client_env
+        if operator_mode:
+            generation_args.append(str(owner_path))
+            generation_env = operator_env()
+            require("FP_NATIVE_WORKLOAD_TOKEN" not in generation_env,
+                    "Operator generation inherited token")
+            require(owner_path.read_bytes() == owner_bytes,
+                    "Ownership record changed before generation")
         with (out / "native-cli.log").open("w") as client_log:
             client = subprocess.Popen(
                 ["pnpm", "--filter", "@framepilot/worker", "exec", "tsx",
-                 "src/native-illustration-cli.ts", "generate", str(out / "prompt.json")],
-                cwd=ROOT, env=client_env, stdin=subprocess.DEVNULL,
+                 "src/native-illustration-cli.ts", *generation_args],
+                cwd=ROOT, env=generation_env, stdin=subprocess.DEVNULL,
                 stdout=client_log, stderr=subprocess.STDOUT, start_new_session=True,
             )
             save(out / "client-process.json", {"processGroup": client.pid})
@@ -585,6 +669,10 @@ try:
         first = worker("src/native-cli-db-smoke.ts", "verify", asset_id)
         save(out / "registration-before.json", json.loads(first))
         registered = True
+        if operator_mode:
+            require(owner_path.read_bytes() == owner_bytes,
+                    "Ownership record changed during generation")
+            operator_generated = True
         save(out / "probe-after-generation.json", assert_probe_deferred())
         print(worker("src/native-cli-db-smoke.ts", "confirm-reservation"), flush=True)
         stop(client)
@@ -597,10 +685,22 @@ try:
                 "ComfyUI not stopped before reservation release")
         save(out / "probe-before-release.json", assert_probe_deferred())
         require(not listeners(), "Unexpected provider listener before release")
-        client_env["FP036_NATIVE_SHUTDOWN_CONFIRMED"] = "1"
-        print(worker("src/native-cli-db-smoke.ts", "release"), flush=True)
+        if operator_mode:
+            released = json.loads(worker("src/native-illustration-cli.ts", "release",
+                                         str(owner_path), "--confirm-native-stopped",
+                                         env=operator_env()))
+            require(released == {"status": "native-reservation-released"},
+                    "Unexpected operator release output")
+            require(owner_path.read_bytes() == owner_bytes,
+                    "Ownership record changed during release")
+            operator_released = True
+            print("PASS: actual operator CLI released exact ownership after shutdown",
+                  flush=True)
+        else:
+            client_env["FP036_NATIVE_SHUTDOWN_CONFIRMED"] = "1"
+            print(worker("src/native-cli-db-smoke.ts", "release"), flush=True)
+            client_env.pop("FP036_NATIVE_SHUTDOWN_CONFIRMED")
         reservation_released = True
-        client_env.pop("FP036_NATIVE_SHUTDOWN_CONFIRMED")
         client_env.pop("FP_NATIVE_WORKLOAD_TOKEN")
         server = None
         client = None
@@ -686,6 +786,11 @@ finally:
     save(out / "outcome.json", {
         "passed": failure is None and not cleanup,
         "syntheticRetentionTest": retention_test,
+        "operatorMode": operator_mode,
+        "operatorAcquired": operator_acquired,
+        "operatorNegativeChecks": operator_negative_checks,
+        "operatorGeneratedWithOwnerFile": operator_generated,
+        "operatorReleased": operator_released,
         "syntheticFailureInjected": synthetic_failure_injected,
         "ownedProcessGroupsStopped": owned_groups_stopped,
         "failure": str(failure) if failure else None,
@@ -724,6 +829,11 @@ if retention_test:
     raise SystemExit(42)
 if failure is not None or cleanup:
     raise SystemExit(1)
+if operator_mode:
+    require(operator_acquired and operator_negative_checks and operator_generated
+            and operator_released and managed_worker_resumed and recovered,
+            "Incomplete real operator qualification")
+    print("FP-036 REAL FILE-BASED OPERATOR LIFECYCLE VERIFIED")
 print("FP-036 REAL NATIVE CLI GENERATION AND REGISTRATION VERIFIED")
 print("Production identities and nine-table fingerprints unchanged.")
 print("Native service stopped; private reservation released. No deployment authorized.")
