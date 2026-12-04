@@ -61,9 +61,9 @@ def main():
                     "Dockerfile", "compose.yaml", "package.json", "pnpm-lock.yaml"),
             "Unexpected runtime scope change")
     before = fingerprint()
-    for mode in ("container", "network"):
-        require(not run("docker", mode, "ls", "-q", "--filter", "label=" + LABEL),
-                "Existing fixture requires inspection")
+    require(not run("docker", "ps", "-aq", "--filter", "label=" + LABEL)
+            and not run("docker", "network", "ls", "-q", "--filter", "label=" + LABEL),
+            "Existing fixture requires inspection")
     build.fixture_clear()
     build.resources(20)
     out = Path(tempfile.mkdtemp(prefix="fp038-slice2a-", dir=ROOT / "tmp"))

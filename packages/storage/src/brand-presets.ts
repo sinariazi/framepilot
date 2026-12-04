@@ -70,9 +70,10 @@ export class BrandPresetRepository {
       throw new BrandPresetConflict();
 
     return transaction(this.pool, async (client) => {
-      await client.query("SELECT pg_advisory_xact_lock(741056038, hashtext($1))", [
-        preset.theme.id,
-      ]);
+      await client.query(
+        "SELECT pg_advisory_xact_lock(741056038, hashtext($1))",
+        [preset.theme.id],
+      );
       const current = await client.query<{ version: number }>(
         "SELECT coalesce(max(version),0) AS version FROM brand_preset_versions WHERE preset_id=$1",
         [preset.theme.id],
