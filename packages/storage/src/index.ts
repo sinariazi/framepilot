@@ -9,3 +9,4 @@ export * from "./render-attempts.ts";
 export * from "./native-workload.ts";
 export * from "./brand-presets.ts";
 export * from "./frozen-brand-plans.ts";
+export * from "./brand-render-queue.ts";

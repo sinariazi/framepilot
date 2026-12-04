@@ -145,6 +145,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3c2a: additive migration 015 and isolated immutable brand plan storage; exact approved revision/preset/asset metadata checks, idempotent readback and legacy freeze barrier. Local isolated qualification pending. No Worker routing or deployment.
 - Slice 3c2a accepted at a6532e9: 814/814 source, 70/70 focused, 21 fresh DB checks, fresh 1–15 and restored 12–15 passed; 17 application tables, 12 ledger entries and one sequence preserved. Evidence tmp/fp038-slice3c2a-source-7Fyv6O3x and tmp/fp038-slice3c2a-27fy2m6w; production unchanged.
 - Slice 3c2b1: explicit supervised brand-aware unpublished Worker render attempt, exact asset and artifact verification, separate brand digest. Local qualification pending; no durable queue routing or publication yet.
+- Slice 3c2b1 accepted at 780eaaf: 818/818 source, 100/100 focused, 2/2 supervised MP4s, 600 frames, 16 artifacts and all negative checks passed; production unchanged. Evidence tmp/fp038-slice3c2b1-source-AGDlsQsS and tmp/fp038-slice3c2b1-render-Xm1h0WyD.
+- Slice 3c2b2a: additive migration 016, explicit brand job kind, separate attempt/export registry and deferred publication guard. Isolated DB qualification pending; no production handler or Studio routing.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD

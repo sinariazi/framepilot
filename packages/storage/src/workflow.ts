@@ -567,6 +567,7 @@ export class WorkflowService {
       kind === "regenerate-scene" ||
       kind === "voice-preview" ||
       kind === "regenerate-media" ||
+      kind === "render-brand" ||
       !Object.hasOwn(columns, kind)
     )
       throw new WorkflowError("Unknown workflow stage.");
@@ -1420,7 +1421,8 @@ export class WorkflowService {
     if (
       job.input.kind === "regenerate-scene" ||
       job.input.kind === "voice-preview" ||
-      job.input.kind === "regenerate-media"
+      job.input.kind === "regenerate-media" ||
+      job.input.kind === "render-brand"
     )
       throw new WorkflowError("Auxiliary jobs require separate context.");
     const r = await this.pool.query<Run>(
