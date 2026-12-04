@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, realpath, rename, rmdir, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  readFile,
+  realpath,
+  rename,
+  rmdir,
+  writeFile,
+} from "node:fs/promises";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { basename, dirname, resolve } from "node:path";
@@ -414,7 +421,9 @@ async function main() {
         [
           "--import",
           "tsx",
-          fileURLToPath(new URL("./native-illustration-cli.ts", import.meta.url)),
+          fileURLToPath(
+            new URL("./native-illustration-cli.ts", import.meta.url),
+          ),
           ...args,
         ],
         {

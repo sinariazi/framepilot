@@ -1,4 +1,12 @@
-import { chmod, mkdir, mkdtemp, readFile, rm, stat, symlink } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  symlink,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,7 +18,10 @@ import {
 } from "./native-reservation-operator.ts";
 
 async function exercise(
-  run: (dir: string, config: ReturnType<typeof nativeRunnerConfig>) => Promise<void>,
+  run: (
+    dir: string,
+    config: ReturnType<typeof nativeRunnerConfig>,
+  ) => Promise<void>,
 ) {
   const dir = await mkdtemp(join(tmpdir(), "fp-native-owner-"));
   try {
