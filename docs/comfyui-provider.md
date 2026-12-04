@@ -324,3 +324,7 @@ At 18a8502, e2e format/lint/typecheck and four Python syntax checks passed, as d
 ### Slice 4k4 — Approved conditional deployment preparation
 
 Maintainer accepted the exact candidate residual risks for trusted private single-user local operation and conditionally authorized migration 12 and controlled deployment on 2026-12-04. Backup and isolated restore/migration rehearsal must succeed before production schema changes. The current slice only briefly stops/resumes original application containers for a consistent backup, restores to disposable PostgreSQL, runs candidate migration twice, and verifies historical APIs/exports using copied readonly media. No illustration edit activation or additional inference; production remains on migration 11. No public distribution.
+
+### Slice 4k4 accepted; Slice 4k5 authorized cutover pending
+
+075c4f3 passed actual candidate Node/tsx migration on restored production backup, then idempotent no-op, with 17 tables, one sequence, 807 media files, 120 historical artifacts/ranges and 27 evidence checksums verified. Original production remained on migration 11. Reuse evidence backups/fp036-predeploy-su6g16wd. Prior explicit maintainer approval permits coordinated production migration/cutover only after revalidating all current fingerprints and backup integrity. The next cutover retains old images and production DB volume and keeps illustration editing disabled. No additional inference, public distribution or automatic production restore. See container deployment instructions.
