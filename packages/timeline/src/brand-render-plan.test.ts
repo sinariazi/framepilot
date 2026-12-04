@@ -45,9 +45,7 @@ describe("branded render plan", () => {
         const plan = compileBrandRenderPlan(original, preset());
         expect(plan.introFrames).toBe(2 * fps);
         expect(plan.outroFrames).toBe(2 * fps);
-        expect(plan.durationInFrames).toBe(
-          original.durationInFrames + 4 * fps,
-        );
+        expect(plan.durationInFrames).toBe(original.durationInFrames + 4 * fps);
         expect(plan.content).toEqual(original);
         expect(plan.scenes).toEqual(
           original.scenes.map((entry) => ({
