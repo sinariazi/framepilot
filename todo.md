@@ -140,6 +140,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3a: strict detached branded render plan candidate snapshot with complete preset, unchanged content manifest, fixed silent title-card timing, frame-rate-adjusted fades and deterministic global offsets. No renderer or publication integration yet; local source qualification pending.
 - Slice 3a accepted at b584a4f: 90/90 focused, 793/793 full tests (86 files), five comparator and five evidence tests, format/lint/typecheck, 10/10 evidence checksums, production unchanged. Evidence tmp/fp038-slice3a-GD5qkVaw.
 - Slice 3b: separate brand-aware composition with exact title-card and content timing, transition projection, built-in caption styling and validated narration/illustration handling. Source and isolated still qualification pending. No workflow routing or publication yet.
+- Slice 3b accepted at 1c23c34: 801/801 source tests (87 files), format/lint/typecheck, five comparator and five evidence tests, 12/12 branded stills, both fade starts exact (2,073,600 pixels each), 18/18 legacy comparisons with zero mean difference, 13/13 source, 32/32 still and 10/10 retained failure checksums. Uploaded stills visually inspected. Production unchanged. Evidence tmp/fp038-slice3b-source-RdZ0kD1y and tmp/fp038-slice3b-stills-yhIofloa.
+- Slice 3c1: branded SRT/VTT serialization from validated global scene ranges, measured cue offsets preserved, private MP4 qualification using synthetic narration and retained verified illustration. Local verification pending; no production publication or routing.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
