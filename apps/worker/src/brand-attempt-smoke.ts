@@ -195,10 +195,7 @@ async function main() {
       } finally {
         await writeFile(path, original);
       }
-      assert.deepEqual(
-        await fingerprintExport(opts.directory),
-        metadata.files,
-      );
+      assert.deepEqual(await fingerprintExport(opts.directory), metadata.files);
     }
     await save(name + "-verified.json", metadata);
     results[name] = metadata;
