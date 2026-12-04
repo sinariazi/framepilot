@@ -145,6 +145,22 @@ async function main() {
       }),
       { code: "23514" },
     );
+    await assert.rejects(
+      pool.query(
+        "INSERT INTO jobs(id,project_id,revision_id,kind,input,queue_managed) VALUES ($1,$2,$3,$4,$5,true)",
+        [
+          randomUUID(),
+          projectId,
+          revisionId,
+          input.kind,
+          JSON.stringify({
+            ...input,
+            narrationSettings: { ...settings, speed: 9 },
+          }),
+        ],
+      ),
+      { code: "23514" },
+    );
     const submitted = await svc.submit(
       revisionId,
       "prepare-brand-media",
@@ -246,7 +262,10 @@ async function main() {
     await checkpoint(cancelled, 0);
     await q.requestCancel(cancelled.id);
     await assert.rejects(
-      q.complete(leaseFor(cancelled), svc.brandMediaCompletion(cancelled, plan)),
+      q.complete(
+        leaseFor(cancelled),
+        svc.brandMediaCompletion(cancelled, plan),
+      ),
     );
     assert.equal(
       (await q.acknowledgeCancellation(leaseFor(cancelled)))?.status,

@@ -5,6 +5,7 @@ import type {
   JobInput,
   ProjectRevision,
 } from "@framepilot/schemas";
+import { artifactHash } from "./cache.ts";
 
 type BrandMediaJob = Extract<JobInput, { kind: "prepare-brand-media" }>;
 type Checkpoint = { scene_id: string; speech: unknown; captions: unknown };
@@ -33,6 +34,7 @@ export function matchBrandMediaCheckpoints(
     content.projectId !== job.projectId ||
     preset.theme.id !== job.presetId ||
     preset.revision !== job.presetVersion ||
+    artifactHash(preset) !== job.presetSha256 ||
     rows.length !== content.scenes.length
   )
     throw new Error("Brand media checkpoint scope mismatch.");
@@ -49,7 +51,17 @@ export function matchBrandMediaCheckpoints(
       asset.kind !== "audio" ||
       asset.mimeType !== "audio/wav" ||
       asset.durationMs !== entry.audioDurationMs ||
+      !entry.scene.narration.trim() ||
       !entry.captions.length ||
+      entry.captions.some(
+        (cue) =>
+          !cue.text.trim() ||
+          cue.text.length > 120 ||
+          /[\x00-\x1f\x7f<>]/.test(cue.text) ||
+          cue.text.includes("-->") ||
+          Math.ceil((cue.endMs * content.format.fps) / 1000) <=
+            Math.ceil((cue.startMs * content.format.fps) / 1000),
+      ) ||
       entry.assetIds.length ||
       entry.illustration
     )

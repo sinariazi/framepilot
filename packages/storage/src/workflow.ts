@@ -1594,7 +1594,11 @@ export class WorkflowService {
     const saved = await new FrozenBrandPlanRepository(this.pool).get(
       row.plan_id,
     );
-    if (!saved || saved.sha256 !== row.sha256)
+    if (
+      !saved ||
+      saved.sha256 !== row.sha256 ||
+      saved.plan.content.revisionId !== revisionId
+    )
       throw new WorkflowError("Prepared brand snapshot mismatch.");
     return saved;
   }

@@ -12,6 +12,12 @@ BEGIN
     OR NEW.input->'kind' IS DISTINCT FROM to_jsonb(NEW.kind)
     OR (NEW.input - ARRAY['schemaVersion','projectId','revisionId','kind','presetId','presetVersion','presetSha256','narrationSettings']) <> '{}'::jsonb
     OR jsonb_typeof(NEW.input->'narrationSettings') IS DISTINCT FROM 'object'
+    OR (NEW.input->'narrationSettings' - ARRAY['voiceId','speed']) <> '{}'::jsonb
+    OR NEW.input->'narrationSettings'->'voiceId' IS NULL
+    OR NEW.input->'narrationSettings'->'voiceId' NOT IN ('"af_sarah"'::jsonb,'"af_heart"'::jsonb)
+    OR jsonb_typeof(NEW.input->'narrationSettings'->'speed') IS DISTINCT FROM 'number'
+    OR NEW.input->'narrationSettings'->'speed' < '0.75'::jsonb
+    OR NEW.input->'narrationSettings'->'speed' > '1.25'::jsonb
     OR NOT EXISTS (
       SELECT 1 FROM revisions r JOIN revision_brand_presets b ON b.revision_id=r.id
       JOIN brand_preset_versions p ON p.preset_id=b.preset_id AND p.version=b.version
