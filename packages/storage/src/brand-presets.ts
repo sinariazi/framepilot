@@ -1,4 +1,4 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
 import {
   BrandPresetSchema,
   IdSchema,
@@ -99,12 +99,7 @@ export class BrandPresetRepository {
     idInput: string,
     version: number,
   ): Promise<StoredBrandPreset | undefined> {
-    const id = IdSchema.parse(idInput);
-    const result = await this.pool.query<PresetRow>(
-      `SELECT ${columns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2`,
-      [id, versionNumber(version)],
-    );
-    return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;
+    return readExactBrandPreset(this.pool, idInput, version);
   }
 
   async latest(idInput: string): Promise<StoredBrandPreset | undefined> {
@@ -132,4 +127,30 @@ export class BrandPresetRepository {
     );
     return result.rows.map(decodeBrandPresetRow);
   }
+}
+
+export async function readBrandBinding(
+  db: Pool | PoolClient,
+  revisionId: string,
+): Promise<StoredBrandPreset | undefined> {
+  const result = await db.query<PresetRow>(
+    `SELECT p.preset_id,p.version,p.preset,p.sha256,p.created_at
+     FROM revision_brand_presets b JOIN brand_preset_versions p
+     ON p.preset_id=b.preset_id AND p.version=b.version
+     WHERE b.revision_id=$1`,
+    [IdSchema.parse(revisionId)],
+  );
+  return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;
+}
+
+export async function readExactBrandPreset(
+  db: Pool | PoolClient,
+  idInput: string,
+  version: number,
+): Promise<StoredBrandPreset | undefined> {
+  const result = await db.query<PresetRow>(
+    `SELECT ${columns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2`,
+    [IdSchema.parse(idInput), versionNumber(version)],
+  );
+  return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;
 }

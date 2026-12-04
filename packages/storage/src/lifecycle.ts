@@ -14,6 +14,7 @@ import {
   type VideoManifest,
 } from "@framepilot/schemas";
 import { transaction } from "./database.ts";
+import { readBrandBinding } from "./brand-presets.ts";
 import { manifestHash, repositories } from "./repositories.ts";
 
 type DB = Pool | PoolClient;
@@ -294,6 +295,8 @@ export class ProjectLifecycle {
     const parsed = VideoManifestSchema.parse(input);
     return transaction(this.pool, async (client) => {
       const approved = await state(client, parsed.revisionId);
+      if (await readBrandBinding(client, parsed.revisionId))
+        throw new Error("Branded media requires renderer integration.");
       const manifest = matchApprovedManifest(parsed, approved.revision);
       for (const asset of manifest.assets) {
         const saved = await repositories(client).assets.get(asset.id);

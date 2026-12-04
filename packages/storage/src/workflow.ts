@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
+  applyBrandPresetToDraft,
   CaptionEditRequestSchema,
   IllustrationEditRequestSchema,
   replaceSceneIllustration,
@@ -61,6 +62,7 @@ import {
 
 import { artifactHash, checkedCacheKey, type CacheKind } from "./cache.ts";
 import { RenderAttemptRegistry } from "./render-attempts.ts";
+import { readBrandBinding, readExactBrandPreset } from "./brand-presets.ts";
 
 export class WorkflowError extends Error {
   constructor(message: string) {
@@ -323,6 +325,9 @@ export class WorkflowService {
     return transaction(this.pool, async (client) => {
       const source = await locked(client, approvedRevisionId);
       const theme = ThemeSchema.parse(themeInput ?? source.theme);
+      const binding = await readBrandBinding(client, source.revision_id);
+      if (binding && !isDeepStrictEqual(theme, binding.preset.theme))
+        throw new WorkflowError("Fork must preserve the bound brand theme.");
       const draft = await forkDraftInTransaction(
         client,
         source.project_id,
@@ -339,11 +344,102 @@ export class WorkflowService {
           source.revision_id,
         ],
       );
+      if (binding)
+        await client.query(
+          "INSERT INTO revision_brand_presets(revision_id,preset_id,version) VALUES ($1,$2,$3)",
+          [
+            draft.revision.id,
+            binding.preset.theme.id,
+            binding.preset.revision,
+          ],
+        );
       return {
         projectId: source.project_id,
         revisionId: draft.revision.id,
         sourceRevisionId: source.revision_id,
         editVersion: draft.editVersion,
+      };
+    });
+  }
+  async getBrandPreset(revisionId: string) {
+    return readBrandBinding(this.pool, revisionId);
+  }
+  async applyBrandPreset(
+    revisionId: string,
+    expectedVersion: number,
+    presetId: string,
+    presetVersion: number,
+  ) {
+    boundedInt(expectedVersion, 1, 2147483646, "draft version");
+    return transaction(this.pool, async (client) => {
+      const run = await locked(client, revisionId);
+      const project = await client.query<{
+        current_draft_revision_id: string | null;
+      }>(
+        "SELECT current_draft_revision_id FROM projects WHERE id=$1 FOR UPDATE",
+        [run.project_id],
+      );
+      if (project.rows[0]?.current_draft_revision_id !== revisionId)
+        throw new WorkflowError("Revision is not the current draft.");
+      const version = await client.query<{ edit_version: number }>(
+        "SELECT edit_version FROM revisions WHERE id=$1 AND project_id=$2 FOR UPDATE",
+        [revisionId, run.project_id],
+      );
+      const repo = repositories(client);
+      const revision = required(await repo.revisions.get(revisionId));
+      if (
+        revision.status !== "draft" ||
+        version.rows[0]?.edit_version !== expectedVersion ||
+        !revision.storyboard ||
+        run.media_job_id ||
+        run.manifest_id ||
+        run.render_job_id ||
+        run.export_id ||
+        (!run.source_revision_id &&
+          (!run.generation_job_id ||
+            (await repo.jobs.get(run.generation_job_id))?.status !==
+              "completed"))
+      )
+        throw new WorkflowError(
+          "Brand application requires the current reviewed draft version.",
+        );
+      const blocked = await client.query(
+        `SELECT 1 FROM jobs j LEFT JOIN scene_proposals p ON p.job_id=j.id
+         WHERE j.revision_id=$1 AND (j.status IN ('queued','running')
+         OR (p.decision='pending' AND p.expected_version=$2)) LIMIT 1`,
+        [revisionId, expectedVersion],
+      );
+      if (blocked.rowCount)
+        throw new WorkflowError("Resolve active jobs and current proposals.");
+      const selected = await readExactBrandPreset(
+        client,
+        presetId,
+        presetVersion,
+      );
+      if (!selected) throw new WorkflowError("Brand preset version not found.");
+      const projection = applyBrandPresetToDraft(revision, selected.preset);
+      // Remove only the draft binding inside this transaction, so the theme
+      // consistency guards also cover ordinary edits outside this operation.
+      await client.query(
+        "DELETE FROM revision_brand_presets WHERE revision_id=$1",
+        [revisionId],
+      );
+      await repo.revisions.updateDraft(projection.revision, expectedVersion);
+      await client.query(
+        "UPDATE workflow_runs SET theme=$2,updated_at=now() WHERE revision_id=$1",
+        [revisionId, JSON.stringify(projection.theme)],
+      );
+      await client.query(
+        "INSERT INTO revision_brand_presets(revision_id,preset_id,version) VALUES ($1,$2,$3)",
+        [revisionId, selected.preset.theme.id, selected.preset.revision],
+      );
+      await client.query("UPDATE projects SET updated_at=now() WHERE id=$1", [
+        run.project_id,
+      ]);
+      return {
+        revision: projection.revision,
+        editVersion: expectedVersion + 1,
+        binding: selected,
       };
     });
   }
@@ -523,6 +619,10 @@ export class WorkflowService {
             "Stage requires generated and approved storyboard.",
           );
         if (kind === "prepare-media") {
+          if (await readBrandBinding(client, revisionId))
+            throw new WorkflowError(
+              "Branded media preparation requires renderer integration.",
+            );
           // Old callers omit settings; retries keep the previous job configuration.
           const previousRow = previous
             ? (

@@ -134,6 +134,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 1: bounded versioned BrandPreset contract, detached pure draft projection, compatible character selection, neutral example and focused tests. Legacy Theme and manifest contracts unchanged. No database/API/renderer integration or deployment. Local source verification pending; see docs/brand-presets.md.
 - Slice 1 accepted at 382d2c6: 37/37 focused, 778/778 full tests (84 files), 5/5 comparator tests, format/lint/typecheck passed, 9/9 evidence checksums, production unchanged. Evidence tmp/fp038-slice1-guSayXBt.
 - Slice 2a: additive migration 013, append-only version history with database mutation guards and serialized expected-version writes, exact version readback, bounded history pagination and canonical hash verification. Isolated fresh and restored migration-12 database smoke pending; no draft persistence/API/UI integration or production migration.
+- Slice 2a accepted at f43e555: 53/53 focused, 782/782 full tests (85 files), format/lint/typecheck and 5/5 comparator tests; fresh migrations 1–13 and restored 12–13, 17 historical application tables, 12 original ledger entries, one sequence preserved. 7/7 source and 9/9 database checksums. Production unchanged. Evidence tmp/fp038-slice2a-source-xLzPiKWn and tmp/fp038-slice2a-cz2cgddk.
+- Slice 2b: migration 014 and transactional reviewed-draft application with exact version, stale edit and active workflow guards; immutable approved binding, exact fork inheritance and theme drift protection. Branded media/freeze blocked pending renderer integration. Isolated qualification pending; no production migration.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
