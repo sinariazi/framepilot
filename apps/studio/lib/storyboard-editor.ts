@@ -75,8 +75,16 @@ export function newScene(
         type,
         props: {
           title: "Two approaches",
-          left: { label: "Centralized", detail: "One coordinating hub", symbol: "hub" },
-          right: { label: "Distributed", detail: "Connected peers", symbol: "network" },
+          left: {
+            label: "Centralized",
+            detail: "One coordinating hub",
+            symbol: "hub",
+          },
+          right: {
+            label: "Distributed",
+            detail: "Connected peers",
+            symbol: "network",
+          },
           animation: "reveal",
         },
       };

@@ -98,11 +98,21 @@ const ChartPropsSchema = z.strictObject({
   animation: z.enum(["draw-line", "grow-bars"]),
 });
 
-export const COMPARISON_SYMBOLS = ["hub", "network", "sequence", "cycle"] as const;
+export const COMPARISON_SYMBOLS = [
+  "hub",
+  "network",
+  "sequence",
+  "cycle",
+] as const;
 export type ComparisonSymbol = (typeof COMPARISON_SYMBOLS)[number];
 
 const comparisonText = (max: number) =>
-  z.string().min(1).max(max).regex(/^[^\r\n]+$/).regex(/\S/);
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .regex(/^[^\r\n]+$/)
+    .regex(/\S/);
 const ComparisonSideSchema = z.strictObject({
   label: comparisonText(40),
   detail: comparisonText(80),

@@ -28,7 +28,8 @@ import {
 export const MAX_DRAFT_SECONDS = 120;
 const MAX_REPAIRS = 1;
 
-const [typography, figure, diagram, line, bar, comparison] = SceneWireSchema.options;
+const [typography, figure, diagram, line, bar, comparison] =
+  SceneWireSchema.options;
 const visualScene = z.discriminatedUnion("type", [
   typography.pick({ id: true, type: true, props: true }),
   figure.pick({ id: true, type: true, props: true }),

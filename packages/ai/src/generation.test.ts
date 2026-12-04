@@ -438,11 +438,22 @@ describe("creative generation", () => {
       right: { label: "Peers", detail: "Connected nodes", symbol: "network" },
       animation: "reveal",
     };
-    const { provider } = setup(reply({
-      scenes: [plan.scenes[0], { id: "example", type: "comparison", props }, plan.scenes[2]],
-    }));
-    expect((await generateStoryboard(provider, brief, script)).data.scenes[1])
-      .toMatchObject({ type: "comparison", props, narration: script.segments[1]!.narration });
+    const { provider } = setup(
+      reply({
+        scenes: [
+          plan.scenes[0],
+          { id: "example", type: "comparison", props },
+          plan.scenes[2],
+        ],
+      }),
+    );
+    expect(
+      (await generateStoryboard(provider, brief, script)).data.scenes[1],
+    ).toMatchObject({
+      type: "comparison",
+      props,
+      narration: script.segments[1]!.narration,
+    });
   });
   it("rejects unsupported scene types after the repair limit", async () => {
     const invalid = {

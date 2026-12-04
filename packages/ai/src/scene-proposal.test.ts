@@ -90,8 +90,11 @@ describe("selective scene proposals", () => {
       },
     };
     const { provider } = setup(replacement);
-    expect((await proposeScene(provider, input)).proposed)
-      .toMatchObject({ ...replacement, id: "character", estimatedDurationSec: 6 });
+    expect((await proposeScene(provider, input)).proposed).toMatchObject({
+      ...replacement,
+      id: "character",
+      estimatedDurationSec: 6,
+    });
   });
   it("produces one reviewed replacement without mutating source", async () => {
     const { provider, fetchImpl } = setup(candidate);
