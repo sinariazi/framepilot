@@ -23,7 +23,13 @@ export const TransitionSchema = z.discriminatedUnion("type", [
 
 // An explicit, frozen visual attachment; the original scene remains intact.
 // Never add URLs, executable props or automatic generation instructions here.
-export const ILLUSTRATION_MOTIONS = ["static", "push-in", "pull-out", "pan-left", "pan-right"] as const;
+export const ILLUSTRATION_MOTIONS = [
+  "static",
+  "push-in",
+  "pull-out",
+  "pan-left",
+  "pan-right",
+] as const;
 export const IllustrationMotionSchema = z.enum(ILLUSTRATION_MOTIONS);
 export type IllustrationMotion = z.infer<typeof IllustrationMotionSchema>;
 export const IllustrationBindingSchema = z.strictObject({

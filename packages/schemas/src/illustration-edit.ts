@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { AssetSchema, type Asset } from "./media.ts";
 import { IdSchema } from "./primitives.ts";
-import { IllustrationMotionSchema, VideoManifestSchema, type VideoManifest } from "./manifest.ts";
+import {
+  IllustrationMotionSchema,
+  VideoManifestSchema,
+  type VideoManifest,
+} from "./manifest.ts";
 
 export const MAX_STAGED_ILLUSTRATION_BYTES = 64 * 1024 * 1024;
 
@@ -62,8 +66,10 @@ export function replaceSceneIllustration(
       throw Error("Illustration identity mismatch.");
     if (
       previous === asset.id &&
-      (request.motion === undefined || request.motion === (selected.illustration?.motion ?? "static"))
-    ) throw Error("Illustration already attached.");
+      (request.motion === undefined ||
+        request.motion === (selected.illustration?.motion ?? "static"))
+    )
+      throw Error("Illustration already attached.");
     const existing = manifest.assets.find((entry) => entry.id === asset?.id);
     if (existing && JSON.stringify(existing) !== JSON.stringify(asset))
       throw Error("Illustration metadata conflict.");
@@ -77,7 +83,9 @@ export function replaceSceneIllustration(
       updated.illustration = {
         assetId: asset.id,
         fit: "contain",
-        ...(request.motion && request.motion !== "static" ? { motion: request.motion } : {}),
+        ...(request.motion && request.motion !== "static"
+          ? { motion: request.motion }
+          : {}),
       };
     } else delete updated.illustration;
     return updated;

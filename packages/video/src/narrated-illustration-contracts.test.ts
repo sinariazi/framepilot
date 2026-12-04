@@ -69,14 +69,18 @@ describe("isolated narrated illustration contract", () => {
     expect(() => validateNarratedManifest(value, "burned-in")).toThrow();
   });
 
-  it("keeps camera motion on the visual projection only",()=>{
-    const value=fixture();
-    value.scenes[0]!.illustration!.motion="pan-right";
-    for(const mode of ["burned-in","sidecar"] as const){
-      const split=splitIllustratedNarration(value,mode);
-      expect(split.visuals.scenes[0]?.illustration).toEqual(value.scenes[0]?.illustration);
+  it("keeps camera motion on the visual projection only", () => {
+    const value = fixture();
+    value.scenes[0]!.illustration!.motion = "pan-right";
+    for (const mode of ["burned-in", "sidecar"] as const) {
+      const split = splitIllustratedNarration(value, mode);
+      expect(split.visuals.scenes[0]?.illustration).toEqual(
+        value.scenes[0]?.illustration,
+      );
       expect(split.narration.scenes[0]?.illustration).toBeUndefined();
-      expect(split.narration.scenes[0]?.captions).toEqual(value.scenes[0]?.captions);
+      expect(split.narration.scenes[0]?.captions).toEqual(
+        value.scenes[0]?.captions,
+      );
       expect(split.manifest).toEqual(value);
     }
   });

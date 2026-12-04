@@ -7,7 +7,11 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import type { IllustrationMotion, ResolvedScene, VideoManifest } from "@framepilot/schemas";
+import type {
+  IllustrationMotion,
+  ResolvedScene,
+  VideoManifest,
+} from "@framepilot/schemas";
 import { illustrationCamera } from "./illustration-camera.ts";
 import { fadeOpacity } from "./animation.ts";
 import { SceneView } from "./registry.tsx";
@@ -128,13 +132,31 @@ function IllustrationVisual({
           }}
         />
       ) : (
-        <div style={{position:"absolute",left:layout.left,top:layout.top,width:layout.width,height:layout.height,overflow:"hidden"}}>
-          <Img src={imageSource} alt="AI-generated illustration" onError={()=>setFailed(true)}
+        <div
+          style={{
+            position: "absolute",
+            left: layout.left,
+            top: layout.top,
+            width: layout.width,
+            height: layout.height,
+            overflow: "hidden",
+          }}
+        >
+          <Img
+            src={imageSource}
+            alt="AI-generated illustration"
+            onError={() => setFailed(true)}
             style={{
-              position:"absolute",left:0,top:0,width:layout.width,height:layout.height,
-              objectFit:"contain",transformOrigin:"center",
-              transform:`translateX(${camera.xFraction*layout.width}px) scale(${camera.scale})`,
-            }}/>
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: layout.width,
+              height: layout.height,
+              objectFit: "contain",
+              transformOrigin: "center",
+              transform: `translateX(${camera.xFraction * layout.width}px) scale(${camera.scale})`,
+            }}
+          />
         </div>
       )}
       <div
