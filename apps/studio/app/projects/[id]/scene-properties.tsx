@@ -1,5 +1,6 @@
 "use client";
 import {
+  COMPARISON_SYMBOLS,
   FIGURE_ACTIONS,
   FIGURE_ACTION_POSES,
   LIMITS,
@@ -386,6 +387,28 @@ export function SceneProperties({
           >
             Add connection
           </button>
+        </>
+      );
+    }
+    case "comparison": {
+      const p = scene.props;
+      const update = (patch: Partial<typeof p>) =>
+        onChange({ ...scene, props: { ...p, ...patch } });
+      return (
+        <>
+          <TextField label="Comparison title" value={p.title} max={80}
+            onChange={(title) => update({ title })} />
+          {(["left", "right"] as const).map((side, index) => (
+            <div className="editor-row" key={side}>
+              <TextField label={`Side ${index + 1} label`} value={p[side].label} max={40}
+                onChange={(label) => update({ [side]: { ...p[side], label } })} />
+              <TextField label={`Side ${index + 1} explanation`} value={p[side].detail} max={80}
+                onChange={(detail) => update({ [side]: { ...p[side], detail } })} />
+              <Choice label={`Side ${index + 1} symbol`} value={p[side].symbol}
+                options={COMPARISON_SYMBOLS}
+                onChange={(symbol) => update({ [side]: { ...p[side], symbol } })} />
+            </div>
+          ))}
         </>
       );
     }

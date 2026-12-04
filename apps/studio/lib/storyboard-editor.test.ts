@@ -27,7 +27,7 @@ describe("storyboard editing", () => {
         props: { provenance: "illustrative" },
       });
   });
-  it("creates schema-valid defaults for all five scene types", () => {
+  it("creates schema-valid defaults for all registered scene types", () => {
     for (const type of sceneTypes)
       expect(validScene(newScene("a", type))).toBe(true);
   });

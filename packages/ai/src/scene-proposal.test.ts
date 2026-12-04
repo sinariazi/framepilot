@@ -78,6 +78,21 @@ describe("selective scene proposals", () => {
       props: { provenance: "illustrative" },
     });
   });
+  it("accepts a typed comparison proposal", async () => {
+    const replacement = {
+      type: "comparison",
+      narration: "Consider two structures.",
+      props: {
+        title: "Two structures",
+        left: { label: "Hub", detail: "One coordinator", symbol: "hub" },
+        right: { label: "Peers", detail: "Connected nodes", symbol: "network" },
+        animation: "reveal",
+      },
+    };
+    const { provider } = setup(replacement);
+    expect((await proposeScene(provider, input)).proposed)
+      .toMatchObject({ ...replacement, id: "character", estimatedDurationSec: 6 });
+  });
   it("produces one reviewed replacement without mutating source", async () => {
     const { provider, fetchImpl } = setup(candidate);
     const snapshot = structuredClone(storyboard);

@@ -42,6 +42,14 @@ function SceneDescription({ scene }: { scene: Scene }) {
           <p>{scene.props.nodes.map((node) => node.label).join(" · ")}</p>
         </>
       );
+    case "comparison":
+      return (
+        <>
+          <strong>{scene.props.title}</strong>
+          <p>{scene.props.left.label}: {scene.props.left.detail}</p>
+          <p>{scene.props.right.label}: {scene.props.right.detail}</p>
+        </>
+      );
     case "line-chart":
     case "bar-chart":
       return (

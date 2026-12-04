@@ -6,6 +6,7 @@ import stick from "../../../examples/registry/stick-figure.json";
 import diagram from "../../../examples/registry/diagram.json";
 import line from "../../../examples/registry/line-chart.json";
 import bar from "../../../examples/registry/bar-chart.json";
+import comparison from "../../../examples/registry/comparison.json";
 import { animationRegistry } from "./registry.tsx";
 import { validateRenderManifest } from "./contracts.ts";
 import {
@@ -20,11 +21,12 @@ import {
 import { actionArms } from "./FigureActionProps.tsx";
 import { figureGeometry } from "./StickFigureScene.tsx";
 
-const fixtures = [typography, stick, diagram, line, bar];
+const fixtures = [typography, stick, diagram, line, bar, comparison];
 describe("animation registry", () => {
   it("registers every supported scene type", () => {
     expect(Object.keys(animationRegistry).sort()).toEqual([
       "bar-chart",
+      "comparison",
       "diagram",
       "line-chart",
       "stick-figure",

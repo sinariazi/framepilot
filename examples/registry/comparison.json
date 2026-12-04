@@ -1,0 +1,58 @@
+{
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "fp037-comparison",
+    "projectId": "fixture-project",
+    "revisionId": "fixture-revision",
+    "title": "Registry fixture: comparison",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "theme": {
+      "schemaVersion": 1,
+      "id": "minimal-ink",
+      "name": "Minimal Ink",
+      "background": "#F5F2EA",
+      "foreground": "#202020",
+      "accent": "#285C75",
+      "font": "sans"
+    },
+    "durationInFrames": 60,
+    "componentVersion": "0.1.0",
+    "seed": 42,
+    "assets": [],
+    "scenes": [
+      {
+        "scene": {
+          "id": "intro",
+          "type": "comparison",
+          "estimatedDurationSec": 2,
+          "narration": "A hub coordinates nodes centrally, while a peer network connects nodes directly.",
+          "props": {
+            "title": "Two ways to organize a system",
+            "left": {
+              "label": "Centralized",
+              "detail": "One coordinating hub",
+              "symbol": "hub"
+            },
+            "right": {
+              "label": "Distributed",
+              "detail": "Connected peers",
+              "symbol": "network"
+            },
+            "animation": "reveal"
+          }
+        },
+        "startFrame": 0,
+        "durationInFrames": 60,
+        "assetIds": [],
+        "captions": [],
+        "transition": {
+          "type": "cut"
+        }
+      }
+    ]
+  }
+}

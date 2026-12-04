@@ -89,7 +89,7 @@ const manifest = (): VideoManifest => ({
 });
 
 describe("storyboard contract", () => {
-  it("validates the committed example with every supported scene type", () => {
+  it("validates the committed legacy five-scene example", () => {
     expect(storyboard().scenes.map((item) => item.type)).toEqual([
       "typography",
       "stick-figure",

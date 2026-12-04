@@ -4,6 +4,7 @@ import { TypographyScene } from "./TypographyScene.tsx";
 import { StickFigureScene } from "./StickFigureScene.tsx";
 import { DiagramScene } from "./DiagramScene.tsx";
 import { ChartScene } from "./ChartScene.tsx";
+import { ComparisonScene } from "./ComparisonScene.tsx";
 import type { ComponentType } from "react";
 
 type Registry = {
@@ -15,6 +16,7 @@ export const animationRegistry = {
   diagram: DiagramScene,
   "line-chart": ChartScene,
   "bar-chart": ChartScene,
+  comparison: ComparisonScene,
 } satisfies Registry;
 
 // Explicit narrowing preserves the scene/props correlation without unsafe casts.
@@ -36,6 +38,8 @@ export function SceneView({ scene, ...props }: SceneViewProps) {
       const Component = animationRegistry["bar-chart"];
       return <Component {...props} scene={scene} />;
     }
+    case "comparison":
+      return <animationRegistry.comparison {...props} scene={scene} />;
     default: {
       const exhaustive: never = scene;
       throw new Error("Unsupported scene type: " + String(exhaustive));

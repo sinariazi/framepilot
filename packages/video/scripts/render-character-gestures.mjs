@@ -8,11 +8,12 @@ const root = fileURLToPath(new URL("../../..", import.meta.url));
 const parent = resolve(root, "tmp/fp037");
 mkdirSync(parent, { recursive: true, mode: 0o700 });
 const boardMode = process.argv[2] === "--presentation-board";
-if (process.argv.length > (boardMode ? 3 : 2))
+const comparisonMode = process.argv[2] === "--comparison";
+if (process.argv.length > (boardMode || comparisonMode ? 3 : 2))
   throw new Error("Unexpected render arguments");
-const out = mkdtempSync(
-  resolve(parent, boardMode ? "presentation-" : "gesture-"),
-);
+const out = mkdtempSync(resolve(parent,
+  comparisonMode ? "comparison-" : boardMode ? "presentation-" : "gesture-",
+));
 console.log("Evidence directory:", out);
 
 function run(command, args) {
@@ -33,22 +34,22 @@ function run(command, args) {
 
 const files = [];
 const reports = [];
-for (const variant of boardMode
-  ? ["board", "board-dense"]
-  : ["waving", "presenting"]) {
+for (const variant of comparisonMode
+  ? ["comparison", "comparison-dense"]
+  : boardMode ? ["board", "board-dense"] : ["waving", "presenting"]) {
   const action = boardMode ? "presenting" : variant;
   for (const portrait of [false, true]) {
     const name = variant + "-" + (portrait ? "portrait" : "landscape");
     const props = JSON.parse(
       readFileSync(
-        resolve(root, "examples/registry/stick-figure.json"),
+        resolve(root, comparisonMode ? "examples/registry/comparison.json" : "examples/registry/stick-figure.json"),
         "utf8",
       ),
     );
     const width = portrait ? 1080 : 1920;
     const height = portrait ? 1920 : 1080;
     props.manifest.format = { width, height, fps: 30 };
-    Object.assign(props.manifest.scenes[0].scene.props, {
+    if (!comparisonMode) Object.assign(props.manifest.scenes[0].scene.props, {
       character: "guide",
       pose: "standing",
       animation: "idle",
@@ -82,12 +83,20 @@ for (const variant of boardMode
             ],
           };
     }
+    if (comparisonMode && variant === "comparison-dense") {
+      props.manifest.scenes[0].scene.props = {
+        title: "W".repeat(80),
+        left: {label:"W".repeat(40),detail:"W".repeat(80),symbol:"sequence"},
+        right:{label:"Repeated steps",detail:"W".repeat(80),symbol:"cycle"},
+        animation:"reveal",
+      };
+    }
     props.manifest.id = "fp037-" + name;
     props.manifest.title = "Gesture fixture: " + name;
     const input = resolve(out, name + ".json");
     const video = resolve(out, name + ".mp4");
     writeFileSync(input, JSON.stringify(props, null, 2) + "\n");
-    if (boardMode) {
+    if (boardMode || comparisonMode) {
       console.log(
         run("python3", [
           "-B",
@@ -149,7 +158,7 @@ for (const variant of boardMode
     if (frameHashes.length !== 60 || new Set(frameHashes).size < 10) {
       throw new Error("Insufficient decoded motion evidence: " + name);
     }
-    for (const frame of boardMode ? [0, 15, 30, 59] : [0, 5, 15, 25]) {
+    for (const frame of boardMode || comparisonMode ? [0, 15, 30, 59] : [0, 5, 15, 25]) {
       const still = resolve(out, name + "-frame-" + frame + ".png");
       run("ffmpeg", [
         "-v",
@@ -168,8 +177,7 @@ for (const variant of boardMode
     writeFileSync(report, JSON.stringify(probe, null, 2) + "\n");
     files.push(input, video, report);
     reports.push({
-      action,
-      ...(boardMode ? { variant } : {}),
+      ...(comparisonMode ? { sceneType: "comparison", variant } : { action, ...(boardMode ? { variant } : {}) }),
       width,
       height,
       fps: 30,

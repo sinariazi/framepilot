@@ -14,6 +14,7 @@ export const sceneTypes: readonly SceneType[] = [
   "diagram",
   "line-chart",
   "bar-chart",
+  "comparison",
 ];
 export function newScene(
   id: string,
@@ -66,6 +67,17 @@ export function newScene(
           yLabel: "Value",
           values: [1, 2],
           animation: "draw-line",
+        },
+      };
+    case "comparison":
+      return {
+        ...base,
+        type,
+        props: {
+          title: "Two approaches",
+          left: { label: "Centralized", detail: "One coordinating hub", symbol: "hub" },
+          right: { label: "Distributed", detail: "Connected peers", symbol: "network" },
+          animation: "reveal",
         },
       };
     case "bar-chart":
