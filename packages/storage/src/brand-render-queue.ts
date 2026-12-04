@@ -201,9 +201,7 @@ export class BrandRenderQueue {
       caption_mode: CaptionMode;
       relative_path: string;
       metadata: unknown;
-    }>("SELECT * FROM brand_exports WHERE job_id=$1", [
-      IdSchema.parse(jobId),
-    ]);
+    }>("SELECT * FROM brand_exports WHERE job_id=$1", [IdSchema.parse(jobId)]);
     const row = result.rows[0];
     if (!row) return undefined;
     const job = await this.queue.get(jobId);

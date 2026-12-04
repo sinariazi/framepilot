@@ -509,6 +509,17 @@ async function main() {
       saved.plan,
       jobInput,
     );
+    stage = "brand-metadata-guards";
+    const { "video.mp4": removedVideo, ...missingFile } = metadata.files;
+    assert(removedVideo);
+    for (const invalid of [
+      { ...metadata, brandPlanSha256: "0".repeat(64) },
+      { ...metadata, manifestSha256: saved.sha256 },
+      { ...metadata, files: missingFile },
+      { ...metadata, video: { ...metadata.video, frames: 1 } },
+      { ...metadata, decodedPeakDbfs: -60 },
+    ])
+      assert.throws(() => checkedBrandMetadata(invalid, saved.plan, jobInput));
     stage = "brand-completion-rollback";
     await assert.rejects(q.complete(lease), { code: "23514" });
     assert.equal((await q.get(active.id))?.status, "running");
@@ -578,11 +589,7 @@ async function main() {
       code: "23514",
     });
     stage = "brand-cancel";
-    const cancelled = await brand.submit(
-      content.id,
-      saved.sha256,
-      "burned-in",
-    );
+    const cancelled = await brand.submit(content.id, saved.sha256, "burned-in");
     const running = await q.claim(options);
     assert(running);
     assert.equal(running.id, cancelled.id);
