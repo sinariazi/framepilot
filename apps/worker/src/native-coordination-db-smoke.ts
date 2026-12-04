@@ -39,8 +39,7 @@ async function main() {
 
   const args = process.argv.slice(2);
   assert(
-    args.length === 0 ||
-      (args.length === 1 && args[0] === "--crash-owner"),
+    args.length === 0 || (args.length === 1 && args[0] === "--crash-owner"),
   );
   if (args[0] === "--crash-owner") {
     const token = process.env.FP036_CRASH_OWNER_TOKEN;
