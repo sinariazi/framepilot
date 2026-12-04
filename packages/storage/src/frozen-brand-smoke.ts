@@ -214,9 +214,18 @@ async function main() {
       ),
       { code: "23514" },
     );
+    stage = "binding-truncate";
+    // Migration 015 adds a referencing table. PostgreSQL rejects a
+    // single-table TRUNCATE before firing the immutability trigger.
     await assert.rejects(pool.query("TRUNCATE revision_brand_presets"), {
-      code: "23514",
+      code: "0A000",
     });
+    // Include the complete FK dependency set to exercise the trigger itself.
+    await assert.rejects(
+      pool.query("TRUNCATE revision_brand_presets, frozen_brand_plans"),
+      { code: "23514", message: "Snapshot is immutable" },
+    );
+    assert.deepEqual(await svc.getBrandPreset(revisionId), second);
     await assert.rejects(svc.submit(revisionId, "prepare-media"), /renderer/);
     const manifest = VideoManifestSchema.parse({
       ...videoInput.manifest,
@@ -374,6 +383,16 @@ async function main() {
     await assert.rejects(pool.query("TRUNCATE frozen_brand_plans"), {
       code: "23514",
     });
+    stage = "populated-binding-truncate";
+    await assert.rejects(pool.query("TRUNCATE revision_brand_presets"), {
+      code: "0A000",
+    });
+    await assert.rejects(
+      pool.query("TRUNCATE revision_brand_presets, frozen_brand_plans"),
+      { code: "23514", message: "Snapshot is immutable" },
+    );
+    assert.deepEqual(await frozenRepo.get(content.id), saved);
+    assert.deepEqual(await svc.getBrandPreset(revisionId), second);
     stage = "direct-forgery";
     await assert.rejects(
       pool.query(
@@ -418,6 +437,8 @@ async function main() {
         applied,
         repeatMigration: [],
         immutableBrandPlan: true,
+        bindingForeignKeyTruncateBlocked: true,
+        bindingCombinedTruncateBlocked: true,
         reconnectReadback: true,
         idempotentConcurrentFreeze: true,
         exactPresetAndApprovedContent: true,
