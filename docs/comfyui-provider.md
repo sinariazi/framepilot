@@ -1,6 +1,6 @@
 # Optional ComfyUI illustration provider (FP-036)
 
-Status: 2026-12-03, Slice 1 architecture and API audit. No provider implementation, installation, model download, live image generation or deployment qualification yet.
+Status: 2026-12-04, FP-036 implemented and accepted for the tested private local scope. Exact Studio and Worker deployed on migration 12; illustration editing remains disabled. Earlier sections are chronological design/audit and verification history; see the final acceptance and current deployment instructions below.
 
 ## Existing contracts
 
@@ -328,3 +328,9 @@ Maintainer accepted the exact candidate residual risks for trusted private singl
 ### Slice 4k4 accepted; Slice 4k5 authorized cutover pending
 
 075c4f3 passed actual candidate Node/tsx migration on restored production backup, then idempotent no-op, with 17 tables, one sequence, 807 media files, 120 historical artifacts/ranges and 27 evidence checksums verified. Original production remained on migration 11. Reuse evidence backups/fp036-predeploy-su6g16wd. Prior explicit maintainer approval permits coordinated production migration/cutover only after revalidating all current fingerprints and backup integrity. The next cutover retains old images and production DB volume and keeps illustration editing disabled. No additional inference, public distribution or automatic production restore. See container deployment instructions.
+
+### Slice 4k5 production acceptance and FP-036 closure
+
+At 0a25dc3 the approved coordinated cutover passed. Both exact candidates deployed on migration 12, repeat migration no-op. Original database container/volume, 17 existing tables (except additive ledger entry), sequence, 807 media files, model/environment fingerprints, 10 projects, 26 revisions, 15 exports, 120 verified historical files and 120 ranges preserved. Native reservations and active jobs zero, rollback tags and verified backups retained, no cleanup errors or retained fixtures. Evidence tmp/fp036/production-cutover-zq8t9_5r, 14/14 checksums. See [container deployment](container-deployment.md) for active image identities and rollback caveats.
+
+Acceptance is supported by earlier actual pinned model generation and durable registration/recovery, actual compiled browser and Worker publication/render of a verified illustration, SVG-only operation and current historical regression. The production flag remains disabled as explicitly approved; no new generation/render on production during cutover. FP-036 is closed within the tested trusted private single-user local scope. No automatic generation or public release authorization, arbitrary crash recovery, unattended repeated inference or packaged-distribution qualification. FP-055 remains blocked. Future activation or relevant image/dependency changes require separate controlled verification.

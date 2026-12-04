@@ -1,6 +1,6 @@
 # FramePilot — Private local operation
 
-Status: 2026-12-03, FP-035 private local qualification retained; FP-051/FP-052 consolidated Studio deployment verified. Intended for the maintainer's own trusted local workstation. The current deployment is usable; public installer/image distribution remains blocked by FP-055. No public hosting, untrusted media, employer/client licensing assumption or distribution clearance.
+Status: 2026-12-04, FP-035 private local qualification retained; FP-036 coordinated production deployment verified on migration 12. Intended for the maintainer's own trusted local workstation. The current deployment is usable; public installer/image distribution remains blocked by FP-055. No public hosting, untrusted media, employer/client licensing assumption or distribution clearance.
 
 ## Supported and tested environment
 
@@ -27,8 +27,8 @@ docker system df
 
 Expected approved indexes:
 
-- Studio: sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd
-- Worker: sha256:ad97645360c810c66b931d7f5c98936e160c4cccd53db4a5f43e1ea17240b36a
+- Studio: sha256:e9b37974b978dd1392a94ca92d23c660468c78aca3bdc22eb28188d65850459b
+- Worker: sha256:966bdf8f571c52fd344a7015ea3b0d21dcfe8d84a219f12839eba68258e26f8d
 - PostgreSQL: sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
 
 Check existing database container/volume and data mounts against [container deployment](container-deployment.md). If anything differs, stop and investigate; do not retag an unknown image or automatically rebuild. Ensure no native Studio/Worker is running, then start the qualified local stack:
@@ -40,7 +40,7 @@ curl -fsS http://127.0.0.1:3000/api/health | python3 -m json.tool
 docker compose logs --tail=40 worker
 ```
 
-Open http://127.0.0.1:3000. HTTP 200 with diagnostic degraded solely from the physical-host-storage-unverified warning is expected in the current containerized Studio; Docker healthy does not mean all dependency checks passed. Check the other nine diagnostics and Worker readiness. When done, allow jobs to finish and use `docker compose stop studio worker` (or stop db as well if no other local clients need it). Do not use down -v. Keep the approved images, immediate Studio rollback `framepilot-studio:fp054-incremental-366daa4` and database volume. See [container deployment](container-deployment.md) for exact identities and rollback procedure.
+Open http://127.0.0.1:3000. HTTP 200 with diagnostic degraded solely from the physical-host-storage-unverified warning is expected in the current containerized Studio; Docker healthy does not mean all dependency checks passed. Check the other nine diagnostics and Worker readiness. When done, allow jobs to finish and use `docker compose stop studio worker` (or stop db as well if no other local clients need it). Do not use down -v. Keep the approved images, both previous application image tags and database volume. Migration 12 requires coordinated rollback planning; never simply restart the old Worker with native generation enabled. See [container deployment](container-deployment.md) for exact identities and rollback procedure.
 
 ## 2. New source checkout: setup path
 
@@ -76,9 +76,9 @@ pnpm --filter @framepilot/storage db:migrate
 pnpm --filter @framepilot/storage db:migrate
 ```
 
-Review the database image before first startup. A new empty application schema at this baseline applies migrations 1–11, then []; existing databases apply only pending versions after a coordinated backup and isolated upgrade test. The fresh database verification used the already approved PostgreSQL index, not an arbitrary new pull. See [database persistence](database-persistence.md). For integration smokes use a separate framepilot_test database in an isolated instance; never point test commands at a remote or production database.
+Review the database image before first startup. A new empty application schema at this source baseline applies migrations 1–12, then []; existing databases apply only pending versions after a coordinated backup and isolated upgrade test. The fresh database verification used the already approved PostgreSQL index, not an arbitrary new pull. See [database persistence](database-persistence.md). For integration smokes use a separate framepilot_test database in an isolated instance; never point test commands at a remote or production database.
 
-For native operation, prepare writable data and the native speech environment, then launch `pnpm dev:worker` and `pnpm dev` in separate terminals; check diagnostics at the same local URL. Do not simultaneously operate container replacements. To build Linux app images locally, follow [container deployment](container-deployment.md), with capacity checks, new image identities, fresh SBOM/security assessment and actual isolated media/render acceptance before use. The current incremental Studio is a specifically approved local derivative, not a distributable image or proof that a canonical rebuild has the same dependencies.
+For native operation, prepare writable data and the native speech environment, then launch `pnpm dev:worker` and `pnpm dev` in separate terminals; check diagnostics at the same local URL. Do not simultaneously operate container replacements. To build Linux app images locally, follow [container deployment](container-deployment.md), with capacity checks, new image identities, fresh SBOM/security assessment and actual isolated media/render acceptance before use. The current Studio and Worker are specifically approved local derivatives, not distributable images or proof that a canonical rebuild has the same dependencies.
 
 ## 3. First real creator project
 
@@ -112,10 +112,14 @@ This qualification records the tested existing deployment and source baseline, n
 
 ## FP-051/FP-052 maintenance checkpoint — 2026-12-03
 
-Current Studio is the exact locally approved derived image sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd. Original Worker and PostgreSQL remain unchanged. The previous FP-054 Studio image is retained as immediate rollback, not the current Studio alias.
+At that historical checkpoint Studio was the exact locally approved derived image sha256:c15625ac39f996af53a9fd3860c1667b4710bcf378c60eb84fff55c2afa361bd. Original Worker and PostgreSQL remain unchanged. The previous FP-054 Studio image was retained as the rollback for that checkpoint. See the latest FP-036 checkpoint below.
 
 Controlled deployment passed 198/198 checks, with verified historical artifact readback, runtime diagnostic parity, local API boundaries and unchanged production database/media/model fingerprints. Studio and PostgreSQL Docker healthy, Worker ready; the expected container storage-scope warning remains. Fresh pre-deployment backup `backups/fp051-fp052-predeploy-i7c41tqw` and earlier restore-tested backup `backups/fp053-migration-lZoS15ac` retained. Evidence `tmp/security/fp051-fp052-incremental-4Gk5kAym/production-deployment-rjk1br6m`.
 
 Editorial arithmetic findings are deliberately limited advisories. Technical approval is not publication approval. Failed narration correction guidance supplies the job ID and documented diagnostic steps, not an automatic provider root-cause determination.
 
-Continue using the verified no-build/no-pull startup procedure above. Do not rebuild or retag images without renewed qualification. Next planned development task: FP-036, optional local illustration provider. Existing SVG-only production must remain usable without ComfyUI. FP-055 remains mandatory before any public packaged distribution.
+Continue using the verified no-build/no-pull startup procedure above. Do not rebuild or retag images without renewed qualification. The subsequent FP-036 optional local illustration provider task has now been deployed; see below. Existing SVG-only production must remain usable without ComfyUI. FP-055 remains mandatory before any public packaged distribution.
+
+## FP-036 production checkpoint — 2026-12-04
+
+Exact deployed Studio sha256:e9b37974b978dd1392a94ca92d23c660468c78aca3bdc22eb28188d65850459b, Worker sha256:966bdf8f571c52fd344a7015ea3b0d21dcfe8d84a219f12839eba68258e26f8d, PostgreSQL sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a. Both app containers replaced together, existing database container and volume preserved. Migration 12 applied once, repeat no-op. Illustration editing disabled; native generation remains explicitly controlled and is not part of routine startup. Historical project/revision/export metadata, 120 files/ranges, 17 original tables (additive migration ledger entry only), one sequence, 807 media files, model and environment fingerprints verified. Evidence tmp/fp036/production-cutover-zq8t9_5r; original backup backups/fp036-predeploy-61kkkmnf and verified rehearsal backups/fp036-predeploy-su6g16wd retained. Old app tags framepilot-studio:fp051-fp052-incremental-fc86898 and framepilot-worker:fp053-attested-dfd8e77 retained. Do not mix old Worker with native reservation operation; schema rollback requires separate recovery planning and verified data preservation. The expected container storage warning remains. No public distribution or automatic native generation authorized. See [provider operation](comfyui-provider.md) and [deployment record](container-deployment.md).
