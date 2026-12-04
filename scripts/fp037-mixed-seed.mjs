@@ -78,7 +78,10 @@ async function main() {
   assert.equal(process.env.FRAMEPILOT_ENABLE_ILLUSTRATION_EDIT, "0");
   const target = await realpath(arg);
   assert.equal(dirname(target), evidence);
-  assert.match(basename(target), /^compiled-(landscape|portrait)-[a-zA-Z0-9_-]+$/);
+  assert.match(
+    basename(target),
+    /^compiled-(landscape|portrait)-[a-zA-Z0-9_-]+$/,
+  );
   assert(basename(target).startsWith("compiled-" + orientation + "-"));
   const name = "fp037_" + nonce;
   const url = new URL(connection);
@@ -98,16 +101,25 @@ async function main() {
   const pool = createPool(connection);
   try {
     assert.deepEqual(
-      (await pool.query("SELECT current_database() AS name, current_user AS role"))
-        .rows,
+      (
+        await pool.query(
+          "SELECT current_database() AS name, current_user AS role",
+        )
+      ).rows,
       [{ name, role: name }],
     );
     assert.equal(
-      (await pool.query("SELECT count(*) FROM pg_tables WHERE schemaname='public'"))
-        .rows[0].count,
+      (
+        await pool.query(
+          "SELECT count(*) FROM pg_tables WHERE schemaname='public'",
+        )
+      ).rows[0].count,
       "0",
     );
-    assert.deepEqual(await migrate(pool), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    assert.deepEqual(
+      await migrate(pool),
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    );
     assert.deepEqual(await migrate(pool), []);
     const store = await LocalAssetStore.create(data);
     const source = resolve(
@@ -127,14 +139,22 @@ async function main() {
     await repositories(pool).assets.registerIllustration(receipt);
     const fixture = async (type) =>
       VideoManifestSchema.parse(
-        (await json(resolve(root, "examples/registry", type + ".json"))).manifest,
+        (await json(resolve(root, "examples/registry", type + ".json")))
+          .manifest,
       );
     const first = await fixture("typography");
     const format =
       orientation === "landscape"
         ? { width: 1920, height: 1080, fps: 30 }
         : { width: 1080, height: 1920, fps: 30 };
-    const types = ["diagram", "line-chart", "bar-chart", "comparison", "whiteboard", "quote"];
+    const types = [
+      "diagram",
+      "line-chart",
+      "bar-chart",
+      "comparison",
+      "whiteboard",
+      "quote",
+    ];
     const scenes = [
       first.scenes[0].scene,
       {
@@ -142,8 +162,14 @@ async function main() {
         props: { headline: "Static typography fixture", animation: "fade-up" },
       },
     ];
-    for (const type of types) scenes.push((await fixture(type)).scenes[0].scene);
-    for (const action of ["walking-cycle", "celebrating", "waving", "presenting"]) {
+    for (const type of types)
+      scenes.push((await fixture(type)).scenes[0].scene);
+    for (const action of [
+      "walking-cycle",
+      "celebrating",
+      "waving",
+      "presenting",
+    ]) {
       scenes.push({
         id: action,
         type: "stick-figure",
@@ -156,7 +182,12 @@ async function main() {
           animation: "idle",
           action,
           ...(action === "presenting"
-            ? { presentation: { title: "Review the result", points: ["First point", "Second point"] } }
+            ? {
+                presentation: {
+                  title: "Review the result",
+                  points: ["First point", "Second point"],
+                },
+              }
             : {}),
         },
       });
@@ -182,9 +213,17 @@ async function main() {
       themeId: board.themeId,
     });
     const service = new WorkflowService(pool);
-    const { projectId, revisionId } = await service.create(board.title, brief, first.theme);
+    const { projectId, revisionId } = await service.create(
+      board.title,
+      brief,
+      first.theme,
+    );
     const claim = { workerId: randomUUID(), projectId, workflowOnly: true };
-    const generated = await service.submit(revisionId, "generate-storyboard", 1);
+    const generated = await service.submit(
+      revisionId,
+      "generate-storyboard",
+      1,
+    );
     const generation = await service.queue.claim({
       ...claim,
       kinds: ["generate-storyboard"],
@@ -199,9 +238,15 @@ async function main() {
         { fixture: true },
       ),
     );
-    await service.approve(revisionId, (await service.get(revisionId)).editVersion);
+    await service.approve(
+      revisionId,
+      (await service.get(revisionId)).editVersion,
+    );
     const prepared = await service.submit(revisionId, "prepare-media", 1);
-    const media = await service.queue.claim({ ...claim, kinds: ["prepare-media"] });
+    const media = await service.queue.claim({
+      ...claim,
+      kinds: ["prepare-media"],
+    });
     assert(media && media.id === prepared.jobId);
     const assets = [];
     const entries = [];
@@ -214,7 +259,12 @@ async function main() {
       });
       assets.push(asset);
       const captions = [
-        { id: "cue-" + index, startMs: 100, endMs: 1400, text: scene.narration },
+        {
+          id: "cue-" + index,
+          startMs: 100,
+          endMs: 1400,
+          text: scene.narration,
+        },
       ];
       entries.push({
         scene,
@@ -248,7 +298,10 @@ async function main() {
       assets,
       scenes: entries,
     });
-    await service.queue.complete(leaseFor(media), service.mediaCompletion(media, original));
+    await service.queue.complete(
+      leaseFor(media),
+      service.mediaCompletion(media, original),
+    );
     const frozen = await service.lifecycle.getFrozen(original.id);
     assert.deepEqual(frozen?.manifest, original);
     await writeFile(
@@ -270,7 +323,9 @@ async function main() {
       ) + "\n",
       { flag: "wx", mode: 0o600 },
     );
-    console.log("PASS: Real private database and synthetic mixed media fixture seeded.");
+    console.log(
+      "PASS: Real private database and synthetic mixed media fixture seeded.",
+    );
   } finally {
     await pool.end();
   }

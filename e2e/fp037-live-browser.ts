@@ -34,8 +34,16 @@ test("mixed registry, real camera publication, preview and Worker export", async
   expect(original.durationInFrames).toBe(720);
   expect(original.scenes).toHaveLength(12);
   expect(original.assets).toHaveLength(12);
-  expect(original.assets.every((asset) => asset.kind === "audio" && asset.provenance.provider === "qualification-tone")).toBe(true);
-  expect(new Set(original.scenes.map((entry) => entry.scene.type)).size).toBe(8);
+  expect(
+    original.assets.every(
+      (asset) =>
+        asset.kind === "audio" &&
+        asset.provenance.provider === "qualification-tone",
+    ),
+  ).toBe(true);
+  expect(new Set(original.scenes.map((entry) => entry.scene.type)).size).toBe(
+    8,
+  );
   await page.goto("/projects/" + seed.projectId);
   const stages = page.getByRole("navigation", { name: "Production stages" });
   const media = page.getByRole("region", { name: "Media preparation" });
@@ -122,7 +130,11 @@ test("mixed registry, real camera publication, preview and Worker export", async
     exact: true,
   });
   await expect(position).toHaveValue("0");
-  await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.style.transform)).toContain("scale(1)");
+  await expect
+    .poll(() =>
+      image.evaluate((node: HTMLImageElement) => node.style.transform),
+    )
+    .toContain("scale(1)");
   await preview.getByRole("button", { name: "+1 frame", exact: true }).click();
   await expect(position).toHaveValue("1");
   await expect(image).toBeVisible();
@@ -152,7 +164,11 @@ test("mixed registry, real camera publication, preview and Worker export", async
     "Review the result",
   ];
   await position.fill("59");
-  await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.style.transform)).toContain("scale(1.18)");
+  await expect
+    .poll(() =>
+      image.evaluate((node: HTMLImageElement) => node.style.transform),
+    )
+    .toContain("scale(1.18)");
   await stage.screenshot({ path: resolve(target, "preview-scene-01.png") });
   for (const [index, label] of labels.entries()) {
     const entry = bound.scenes[index + 1]!;
@@ -160,13 +176,20 @@ test("mixed registry, real camera publication, preview and Worker export", async
     await position.fill(String(end));
     await expect(position).toHaveValue(String(end));
     if (index >= 7 && index <= 9) {
-      await expect(stage.getByRole("img", { name: label, exact: true })).toBeVisible();
+      await expect(
+        stage.getByRole("img", { name: label, exact: true }),
+      ).toBeVisible();
     } else {
       await expect(stage.getByText(label, { exact: true })).toBeVisible();
     }
     await expect(image).not.toBeVisible();
     await expect(preview.getByRole("alert")).toHaveCount(0);
-    await stage.screenshot({ path: resolve(target, `preview-scene-${String(index + 2).padStart(2, "0")}.png`) });
+    await stage.screenshot({
+      path: resolve(
+        target,
+        `preview-scene-${String(index + 2).padStart(2, "0")}.png`,
+      ),
+    });
   }
   await preview.getByRole("button", { name: "Close preview" }).click();
   await preview.getByRole("button", { name: "Open video preview" }).click();
@@ -181,7 +204,14 @@ test("mixed registry, real camera publication, preview and Worker export", async
     id: panned.id,
     scenes: bound.scenes.map((entry, index) =>
       index === 0
-        ? { ...entry, illustration: { assetId: seed.imageId, fit: "contain", motion: "pan-left" } }
+        ? {
+            ...entry,
+            illustration: {
+              assetId: seed.imageId,
+              fit: "contain",
+              motion: "pan-left",
+            },
+          }
         : entry,
     ),
   });
@@ -199,7 +229,9 @@ test("mixed registry, real camera publication, preview and Worker export", async
   const final = await snapshot();
   expect(final.id).not.toBe(bound.id);
   expect(final.id).not.toBe(removed.id);
-  expect(new Set([original.id, bound.id, panned.id, removed.id, final.id]).size).toBe(5);
+  expect(
+    new Set([original.id, bound.id, panned.id, removed.id, final.id]).size,
+  ).toBe(5);
   expect(final).toEqual({ ...bound, id: final.id });
   await page.reload();
   await showPreview();
@@ -208,7 +240,11 @@ test("mixed registry, real camera publication, preview and Worker export", async
     .poll(() => image.evaluate((node: HTMLImageElement) => node.naturalWidth))
     .toBe(512);
   expect(await snapshot()).toEqual(final);
-  await writeFile(resolve(target, "browser-snapshots.json"), JSON.stringify([original, bound, panned, removed, final], null, 2) + "\n", { flag: "wx" });
+  await writeFile(
+    resolve(target, "browser-snapshots.json"),
+    JSON.stringify([original, bound, panned, removed, final], null, 2) + "\n",
+    { flag: "wx" },
+  );
   await stages.getByRole("button", { name: /^export/i }).click();
   const render = page.getByRole("button", { name: "Render MP4", exact: true });
   await expect(render).toBeEnabled();
