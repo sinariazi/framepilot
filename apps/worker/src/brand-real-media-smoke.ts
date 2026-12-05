@@ -113,7 +113,7 @@ async function main() {
     ] as const;
     const results: Record<string, unknown> = {};
     const exports: NonNullable<
-      Awaited<ReturnType<BrandRenderQueue["getExport"]>>>
+      Awaited<ReturnType<BrandRenderQueue["getExport"]>>
     >[] = [];
     let totalFrames = 0;
     for (const [name, captionMode, width, height] of cases) {
