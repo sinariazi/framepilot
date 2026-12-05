@@ -330,3 +330,41 @@ Remaining follow-ups:
 Production identities, data and health remained unchanged. No additional inference, MP4 rendering, production migration or deployment occurred.
 
 Slice 4f1b is accepted within its defined scope. FP-038 remains open for final compiled integration qualification.
+
+### Final compiled FP-038 acceptance — 2026-12-05
+
+Technically qualified at `c38bb0b7953d6888f0295e98c9f2c3c598f082e6`.
+
+All 51 combined compiled-infrastructure, workflow and security collection gates passed: 13/13 in Slice 4f2a, 24/24 in Slice 4f2b and 14/14 in Slice 4f2c.
+
+The source qualification retains 834/834 unit tests across 92 files, 51/51 Chromium tests, five visual comparator tests and five evidence integrity tests.
+
+The exact candidate images passed fresh migrations 001–017 and an isolated upgrade from migration 12 to 17. All seventeen historical application tables, twelve migration ledger entries and one sequence were preserved.
+
+Actual compiled Studio and Worker integration passed with two deterministic approved storyboard fixtures, exact historical brand preset binding, two real speech/caption preparation jobs and two real render jobs. All four production jobs completed on their first attempts.
+
+Four actual narration assets, two immutable measured plans, two published H.264/AAC MP4s, sixteen artifacts, 610 decoded frames, six native browser downloads and durable service restart persistence were verified. No intercepted API metadata was used for the compiled browser qualification.
+
+Six screenshot derivatives and eight sampled video frames were visually accepted. Both uploaded MP4 fingerprints matched and both complete video/audio streams were independently decoded.
+
+Maximum sampled audio synchronization deviation was 59.98 ms against the 300 ms tolerance. Subjective listening of these compiled exports, continuous synchronization, exact cross-platform pixel parity and commercial editorial quality remain uncertified.
+
+Evidence:
+
+- Compiled infrastructure: `tmp/fp038-slice4f2a-foyf8u00`.
+- Actual compiled workflow: `tmp/fp038-slice4f2b-sg99vfeo`.
+- Security collection: `tmp/fp038-slice4f2c-recovery-y7hpl1ay`.
+- Final security manifest SHA-256: `0d4d4c11c70a98fef2a26a303947636c862f71db373162c7fd3af813b9b1c5e3`.
+- Exact candidate identities and unresolved findings: [dependency security](dependency-security.md).
+
+Both images have zero reported critical vulnerabilities and zero reported fixable critical/high findings in the filtered SARIF reports. Six residual high CVEs per image and two failed scanner policies per image remain documented.
+
+FP-038 is implemented and technically accepted for its verified feature scope. This is not maintainer acceptance of residual runtime risks, production deployment authorization, public distribution clearance or commercial licensing approval.
+
+Production remains on the previously approved FP-037 deployment, with migration 12 unchanged. FP-038 migrations 13–17 have been verified only in isolated databases.
+
+Before any FP-038 production deployment, obtain explicit maintainer approval for the exact image identities and residual risks, refresh applicable security findings, qualify a current backup and restore, preserve historical exports, establish rollback readiness and execute post-deployment regression.
+
+Continue FP-056 source development and isolated qualification without changing the existing production deployment. FP-039 remains deferred. FP-055 remains mandatory before public packaged distribution.
+
+Minor presentation refinements, historical API/stage observations and broader browser compatibility remain follow-ups.

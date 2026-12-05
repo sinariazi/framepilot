@@ -548,3 +548,53 @@ No approval transfer to other image identities. Existing findings and failed pol
 ### FP-037 deployed exact-image disposition complete
 
 At 06c9988, maintainer transcript confirms successful controlled deployment of approved Studio sha256:c5f6ed3fa80f0e1f6ca6ae22a44a7086de8f98468e2e38763f1aac8142164c88 and Worker sha256:cfc1a67ff2db33a147c8527496ee29809c7773265a4de97036ad039facb142da. All predeployment gates passed; exact deployed runtime, original PostgreSQL/volume, unchanged migration 12, 18 public tables, one sequence, 807 media files and 120 historical artifact/range checks verified. Backup and static parity evidence retained, 15/15 cutover evidence checksums verified. See [container deployment](container-deployment.md). No new scanner run, advisory refresh, dependency modification or additional remediation in this closure. The retained patched scans reported no critical/fixable critical-high and six residual high per image; additional advisories, failed copyleft policies, unsigned provenance, underlying base freshness, incomplete lock coverage and PostgreSQL findings remain unresolved and unsuppressed within the explicit bounded approval only. Reassess upon material changes and before release. Public hosting, untrusted workloads, packaged distribution and final release remain unauthorized; FP-055 remains mandatory.
+
+### FP-038 exact-image security disposition — 2026-12-05
+
+Source: `c38bb0b7953d6888f0295e98c9f2c3c598f082e6`.
+
+Candidate Studio: `sha256:19f9dab7dc68b11f7ca076153ac2fc3895dda156ce0414e323b97c8243e56cd0`.
+
+Candidate Worker: `sha256:2839127808f1043584ac003f8ff4a1213a8865db52a2963e59acc1812b16cacb`.
+
+Docker Scout 1.28.0 collection completed all twelve operations. All fourteen Slice 4f2c collection gates passed. The original Studio quickview was recovered after host swap exhaustion; successful operations were preserved independently. Existing resource limits were not weakened.
+
+| Finding                                     | Studio | Worker |
+| ------------------------------------------- | -----: | -----: |
+| Critical reported                           |      0 |      0 |
+| High reported                               |      6 |      6 |
+| Medium reported                             |     15 |     26 |
+| Low quickview findings                      |    112 |    126 |
+| Complete SARIF records                      |    134 |    158 |
+| Fixable critical/high SARIF records         |      0 |      0 |
+| SPDX package entries                        |   1380 |   1487 |
+| Policies met                                |    5/7 |    5/7 |
+| Copyleft flagged packages                   |    949 |   1085 |
+| Missing supply-chain attestation deviations |      2 |      2 |
+
+The later Studio SARIF contains 113 note-level records, whereas its retained quickview reports 112 low findings. Collection operations were not all contemporaneous. Preserve both measurements rather than silently normalizing them.
+
+The same six residual high CVEs appear in both images:
+
+- Expat: CVE-2026-117610, CVE-2026-118370, CVE-2026-137992, CVE-2026-141595 and CVE-2026-141596.
+- Speex: CVE-2026-116741.
+
+All are marked not fixed in the collected SARIF data. This does not establish that fixes are unavailable in every upstream or distribution version. Actual runtime reachability and exploitability were not independently established.
+
+Continue to restrict testing to trusted local inputs and isolated fixtures. Do not expose the new candidates to untrusted workloads. Reassess Expat and Speex advisories and available supported package updates before deployment.
+
+Both images fail the copyleft and supply-chain attestation policies. The scanner SPDX inventories are not build-time signed attestations. No distribution or licensing clearance is inferred from scanner metadata.
+
+Official evidence: `tmp/fp038-slice4f2c-recovery-y7hpl1ay`.
+
+Manifest SHA-256: `0d4d4c11c70a98fef2a26a303947636c862f71db373162c7fd3af813b9b1c5e3`.
+
+Interrupted evidence: `tmp/fp038-slice4f2c-ypjrmiuk` and `tmp/fp038-slice4f2c-recovery-8z7sa66d`.
+
+Persistent operation receipts: `tmp/fp038-slice4f2c-resume-ypjrmiuk/steps`.
+
+Production remained unchanged and healthy. No candidate rebuild, additional inference, rendering, production migration or deployment occurred during security collection.
+
+Technical feature acceptance is recorded separately from residual-risk approval. The previous FP-037 maintainer approval applies only to its previously approved image identities and does not transfer to these FP-038 candidates.
+
+No new maintainer risk acceptance is inferred. Production deployment, public hosting, untrusted workloads, commercial licensing approval and packaged distribution remain unauthorized. FP-055 remains deferred and mandatory before public packaged distribution.
