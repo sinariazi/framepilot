@@ -164,11 +164,14 @@ describe("deterministic object animation frame evaluation", () => {
     ).toThrow("fully drawn");
   });
 
-  it.each([draw, packet])("rejects an invisible endpoint for $type", (event) => {
-    expect(() =>
-      compile([{ ...enter, startFrame: 50, endFrame: 60 }, event]),
-    ).toThrow("visible endpoint");
-  });
+  it.each([draw, packet])(
+    "rejects an invisible endpoint for $type",
+    (event) => {
+      expect(() =>
+        compile([{ ...enter, startFrame: 50, endFrame: 60 }, event]),
+      ).toThrow("visible endpoint");
+    },
+  );
 
   it("rejects an exit during a packet", () => {
     expect(() =>
@@ -289,7 +292,11 @@ describe("deterministic object animation frame evaluation", () => {
               for (const [i, point] of edge.points.slice(1).entries()) {
                 for (const node of state.nodes)
                   expect(
-                    segmentCrossesDiagramRect(edge.points[i]!, point, node.rect),
+                    segmentCrossesDiagramRect(
+                      edge.points[i]!,
+                      point,
+                      node.rect,
+                    ),
                   ).toBe(false);
               }
             }

@@ -62,9 +62,7 @@ function shiftedStart(
     y: a.y + Math.sign(dy) * distance,
   };
   const port = { x: a.x + offset.x, y: a.y + offset.y };
-  const elbow = dx
-    ? { x: anchor.x, y: port.y }
-    : { x: port.x, y: anchor.y };
+  const elbow = dx ? { x: anchor.x, y: port.y } : { x: port.x, y: anchor.y };
   return [port, elbow, anchor, ...points.slice(1)];
 }
 
@@ -96,7 +94,9 @@ export function sampleObjectRoute(
     !Number.isFinite(fraction) ||
     fraction < 0 ||
     fraction > 1 ||
-    points.some((point) => !Number.isFinite(point.x) || !Number.isFinite(point.y))
+    points.some(
+      (point) => !Number.isFinite(point.x) || !Number.isFinite(point.y),
+    )
   )
     throw new Error("Invalid packet route or progress.");
   if (fraction === 0) return { ...points[0]! };
