@@ -156,3 +156,29 @@ Slice 4d1 connects the existing approved-revision workspace to branded media pre
 Slice 4d1 accepted at `f5397ca46e13c501b54f2c33f4ad780acadab286`: 834/834 source (92 files), 58/58 focused, 45/45 Chromium fixture tests, five comparator and five evidence tests, 32 evidence checksums. Evidence `tmp/fp038-slice4d1-ztkr8t4i`. Production unchanged. Visual review of uploaded WebP derivatives passed within fixture scope; original PNG hashes were verified locally. Follow-up UX issues: narrow native progress bar, legacy render history showing an empty list after a branded export, sidebar displacement in a full-page screenshot. Synthetic video player blank by design.
 
 Slice 4d2 uses copies of both accepted real-media exports from Slice 3d2 (610 frames, 16 files) and the existing branded production UI. Fixture-backed project/revision/export metadata is combined with the actual branded file verifier/range responder through an isolated same-origin loopback HTTP transport. Metadata requests remain intercepted; artifact playback and native downloads use genuine HTTP responses. Browser decode, playback progress, seek, sidecar cues, range bytes and all six MP4/SRT/VTT downloads are acceptance gates. This is not a real database-to-Next HTTP end-to-end or compiled deployment test. No new generation, rendering or migrations.
+
+### Slice 4d2 acceptance — Real branded browser playback
+
+Slice 4d2 accepted at `0a540b0c6df815aa7a05cedf2922036db538b7c8` on 2026-12-05. All eight technical gates passed: formatting, TypeScript, 58/58 focused tests, 834/834 source tests (92 files), lint, five visual comparator tests, five evidence tests and 47/47 Chromium browser tests.
+
+The isolated same-origin artifact HTTP transport and scoped Next.js HMR WebSocket forwarding resolved the native download and Studio initialization blockers without changes to production application code.
+
+Both retained real MP4s decoded without browser errors: landscape 1920x1080, 10.453 seconds; portrait 1080x1920, 9.920 seconds. Playback progress, seeking, explicit byte ranges, portrait active subtitle cues, reload persistence and six native MP4/SRT/VTT downloads passed. Downloaded bytes matched the registered SHA-256 fingerprints.
+
+Official sealed evidence: `tmp/fp038-slice4d2-8epj4kif`. Manifest SHA-256: `f5335409e07a8ebc82c64003753ff3b1d8acc21ab5548ba0befc102f82d56941`.
+
+Supplementary visual evidence: `tmp/fp038-slice4d2-du7w7qmq`. Both instrumented browser tests passed and all six downloads were independently rehashed. The exact qualified source was restored afterward.
+
+Functional visual acceptance passed after review of four uploaded WebP screenshot derivatives covering both video elements and production panels. Original PNG hashes were verified locally, not against the converted uploads. Separate review receipt: `tmp/fp038-slice4d2-review-1f7l6pdg`.
+
+Non-blocking UX follow-ups:
+
+- Constrain portrait video and native subtitle presentation to the intended portrait viewport.
+- Prevent sticky production stage navigation from obscuring published output during scrolling.
+- Review caption safe areas against native playback controls.
+- Evaluate burned-in caption contrast without the control overlay before changing preset colors.
+- Improve completed progress indicator width.
+
+This gate qualifies actual retained-media decoding and verified artifact delivery through genuine HTTP with fixture-backed metadata. It does not certify a live database-to-Next browser workflow, compiled deployment, live branded composition preview or commercial long-form documentary quality.
+
+Production remained unchanged. No additional generation, rendering, migration or deployment was performed. The original sealed technical outcome remains immutable; human visual acceptance is recorded separately.
