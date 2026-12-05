@@ -179,6 +179,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3d1: explicit prepare-brand-media workflow, shared narration/caption preparation, immutable job-to-plan publication; synthetic checkpoint and migration qualification pending.
 - Slice 3d1 accepted at 17da35e: 828/828 source, 159/159 focused, 18 DB assertions, fresh 1–17 and restored 12–17; production unchanged. Evidence tmp/fp038-slice3d1-source-bt0h9zwX and tmp/fp038-slice3d1-ek35k8nq.
 - Slice 3d2: real branded speech/caption preparation and end-to-end Worker rendering in both orientations; local qualification pending.
+- Slice 3d2 technical and visual acceptance at e9264b0: 828/828 source, 177/177 focused, 4 real narration assets, 4 aligned captions, 2 published MP4s, 610 frames and 16 artifacts; all 3 uploaded hashes independently matched. Evidence tmp/fp038-slice3d2-source-IgSTXzJd and tmp/fp038-slice3d2-tpio5mgi. Production unchanged. Subjective listening confirmation pending before full closure and Studio integration.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
