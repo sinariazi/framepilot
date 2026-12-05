@@ -65,6 +65,7 @@ export function BrandProductionPanel({
   const [epoch, setEpoch] = useState(0);
   const lock = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
+  const readController = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     lifetime.current = controller;
@@ -73,6 +74,7 @@ export function BrandProductionPanel({
   useEffect(() => {
     if (busy) return;
     const controller = new AbortController();
+    readController.current = controller;
     let timer: ReturnType<typeof setTimeout>;
     async function read() {
       try {
@@ -133,7 +135,8 @@ export function BrandProductionPanel({
   const prepared = view?.production.prepared;
   const render = view?.production.render;
   const published = view?.published;
-  const settings = voice ?? view?.revision.narrationSettings ?? DEFAULT_NARRATION_SETTINGS;
+  const savedSettings = view?.revision.narrationSettings ?? DEFAULT_NARRATION_SETTINGS;
+  const settings = active(media) || prepared ? savedSettings : voice ?? savedSettings;
   const disabled = busy || uncertain || !view;
   const mediaAvailable = !!view && !prepared && !active(media) && media?.status !== "completed";
   const renderAvailable = !!prepared && !active(media) && !active(render?.job) && !published;
@@ -143,6 +146,7 @@ export function BrandProductionPanel({
     const signal = lifetime.current?.signal;
     if (!signal || signal.aborted) return;
     lock.current = true;
+    readController.current?.abort();
     setBusy(true);
     onBusy(true);
     setError("");
@@ -259,7 +263,7 @@ export function BrandProductionPanel({
           {render && active(render.job) && (
             <button type="button" className="button secondary" disabled={disabled || !!render.job.cancelRequestedAt} onClick={() => void cancel(render.job, "render-brand")}>Cancel branded render</button>
           )}
-          {published && !uncertain && (
+          {published && !uncertain && !busy && (
             <div className="brand-fields">
               <h3>Published branded video</h3>
               <p className="muted">{published.artifacts.video.width} × {published.artifacts.video.height} · {published.artifacts.video.durationSec.toFixed(2)} s · {published.artifacts.captionMode}</p>
