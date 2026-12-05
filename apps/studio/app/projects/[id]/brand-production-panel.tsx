@@ -56,6 +56,7 @@ export function BrandProductionPanel({
 }) {
   const id = state.revision.id;
   const projectId = state.revision.projectId;
+  const presetIdentity = JSON.stringify(binding.preset);
   const [view, setView] = useState<View | null>(null);
   const [voice, setVoice] = useState<NarrationSettings | null>(null);
   const [captionMode, setCaptionMode] = useState<BrandRenderRequest["captionMode"]>("burned-in");
@@ -88,10 +89,8 @@ export function BrandProductionPanel({
           production.projectId !== projectId
         ) throw Error("Unexpected branded revision identity.");
         const prepared = production.prepared;
-        if (prepared && (
-          prepared.plan.preset.theme.id !== binding.preset.theme.id ||
-          prepared.plan.preset.revision !== binding.preset.revision
-        )) throw Error("Unexpected prepared preset identity.");
+        if (prepared && JSON.stringify(prepared.plan.preset) !== presetIdentity)
+          throw Error("Unexpected prepared preset identity.");
         const render = production.render;
         const published = render?.exportId
           ? await getBrandExport(render.exportId, controller.signal)
@@ -129,7 +128,7 @@ export function BrandProductionPanel({
       controller.abort();
       clearTimeout(timer);
     };
-  }, [id, projectId, binding.preset.theme.id, binding.preset.revision, busy, epoch]);
+  }, [id, projectId, presetIdentity, busy, epoch]);
 
   const media = view?.revision.media;
   const prepared = view?.production.prepared;
@@ -139,7 +138,7 @@ export function BrandProductionPanel({
   const settings = active(media) || prepared ? savedSettings : voice ?? savedSettings;
   const disabled = busy || uncertain || !view;
   const mediaAvailable = !!view && !prepared && !active(media) && media?.status !== "completed";
-  const renderAvailable = !!prepared && !active(media) && !active(render?.job) && !published;
+  const renderAvailable = !!prepared && media?.status === "completed" && !active(render?.job) && !published;
 
   async function mutate(action: () => Promise<void>) {
     if (disabled || lock.current) return;

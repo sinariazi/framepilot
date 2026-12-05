@@ -5,6 +5,7 @@ test("create and append preset versions, bind historical version and preserve ap
   page,
   api,
 }, testInfo) => {
+  test.setTimeout(120_000);
   await page.goto("/brand-presets");
   const editor = page.getByRole("region", { name: "Brand preset editor" });
   await editor

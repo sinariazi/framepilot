@@ -191,7 +191,9 @@ export class StudioFixture {
       throw Error("No queued brand render fixture");
     const exportId = "e2e-brand-export-" + this.nextJobId++;
     const metadata = exportFixture(prepared.plan.content, render.job.id, exportId, timestamp).detail.artifacts!;
-    const { manifestSha256: _legacy, ...artifacts } = metadata;
+    const { manifestSha256, ...artifacts } = metadata;
+    if (manifestSha256 !== sha256(JSON.stringify(prepared.plan.content)))
+      throw Error("Unexpected fixture manifest identity");
     const durationSec = prepared.plan.durationInFrames / prepared.plan.content.format.fps;
     const detail = BrandExportDetailResponseSchema.parse({
       id: exportId,

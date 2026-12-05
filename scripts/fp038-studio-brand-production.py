@@ -15,7 +15,7 @@ from pathlib import Path
 
 os.umask(0o077)
 ROOT = Path(__file__).resolve().parents[1]
-BASE = "6e283e351d7e05ddcec1d4d1220a492ce18c10c10"
+BASE = "6de3663f6dd88c999b943d3fb109a42d64ac5858"
 PRIOR = ROOT / "tmp/fp038-slice4c2-bdznog1_"
 SCREENSHOTS = ("FP038-4d1-prepared-media.png", "FP038-4d1-published-output.png")
 ALLOWED = {
