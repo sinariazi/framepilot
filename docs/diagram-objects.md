@@ -1,0 +1,82 @@
+# FP-056 — Semantic visual objects
+
+## Architecture
+
+Extend the existing diagram scene rather than introducing a new renderer.
+
+The AI produces validated data. Trusted React/SVG components own all
+geometry, styling and eventual animation behavior.
+
+The initial contract is intentionally detached from the active scene
+union. Integrate it only when the corresponding renderer and editing
+support are ready. Existing storyboard and manifest contracts remain
+unchanged.
+
+## Slice 1 — Object vocabulary and icon primitives
+
+Thirteen supported object kinds:
+
+| Kind     | Purpose                                    |
+| -------- | ------------------------------------------ |
+| generic  | Neutral conceptual object                  |
+| server   | Compute or application server              |
+| database | Persistent data storage                    |
+| cloud    | Cloud service or environment               |
+| api      | Service interface or gateway               |
+| user     | Human actor                                |
+| browser  | Browser application                        |
+| computer | Local workstation                          |
+| queue    | Buffered messages or work                  |
+| document | Structured or textual data                 |
+| tool     | External capability                        |
+| memory   | Working memory or cache                    |
+| ai-agent | Autonomous or assisted reasoning component |
+
+The detached version-1 object diagram contract uses stable object IDs,
+typed nodes, explicit directed edges, group membership and optional
+parent-group references.
+
+Bounds:
+
+- At most twelve nodes and twenty-four directed edges.
+- At most four groups and two levels of group nesting.
+- Nonempty labels of at most forty characters.
+- Nonempty titles of at most eighty characters.
+- Horizontal and vertical layouts initially.
+- Every group must contain at least one descendant node.
+- Node and group IDs share a unique namespace.
+- Edges must connect distinct existing nodes.
+- Duplicate directed edges, dangling references and cycles in group
+  containment are rejected. Cyclic data flows remain valid.
+
+The structural JSON Schema is suitable for future provider requests.
+Every response must additionally pass semantic validation.
+
+The renderer-owned glyph library uses original fixed SVG paths within
+a shared 48x48 coordinate system. Object styling accepts validated
+theme colors. No arbitrary SVG, HTML, external image URLs, executable
+code or model-provided styles are supported.
+
+## Compatibility
+
+This slice does not change DiagramScene, the animation registry,
+component version, database schema, AI prompts or the active storyboard
+schema. Legacy diagram rendering therefore retains its existing path.
+
+No semantic diagram is available in Studio yet. The glyphs are
+implemented and tested independently, but are not wired into the
+existing video composition.
+
+## Remaining implementation
+
+1. Deterministic bounded responsive group and node layout.
+2. Connection routing and renderer integration.
+3. Editable Studio controls and persistence qualification.
+4. Brand projection, AI planning guidance and proposal integration.
+5. Actual landscape and portrait video and legacy visual regression.
+
+Object-level motion and narration cue choreography are FP-057 and FP-058.
+Long-form planning and generation are FP-059.
+
+No inference, video rendering, database migration, image rebuild,
+security risk approval or production deployment is part of this slice.

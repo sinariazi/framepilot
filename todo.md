@@ -116,12 +116,6 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Evaluate batch rendering, plugin-style trusted scene registration, alternative providers and possible multi-user infrastructure only when usage justifies it.
 - Acceptance: document measured needs and architecture decisions; do not introduce distributed infrastructure without evidence. Create follow-up implementation tasks for approved changes.
 
-#### [ ] FP-056 — Extend the visual object library
-- Priority: High.
-- Depends on: FP-037, FP-038, FP-048.
-- Add a reusable, renderer-owned SVG object library for technical and conceptual explainers: servers, databases, cloud services, APIs, users, browsers, computers, queues, documents, tools, memory and AI agents. Support semantic diagram nodes, nested system containers, themed styling and bounded responsive layouts.
-- Extend the existing scene contracts, Studio editing and AI planning guidance; retain existing diagram rendering and approved historical snapshots. Use trusted components only, not model-generated executable code or arbitrary SVG.
-- Acceptance: render and visually review representative AI-agent and distributed-system architecture fixtures in landscape and portrait, including nested groups, meaningful icons and readable connections; verify editable persistence, brand compatibility and legacy preview/export regressions.
 
 #### [ ] FP-057 — Implement object-level animations
 - Priority: High.
@@ -150,6 +144,20 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-056 — Extend the visual object library
+- Priority: High.
+- Depends on: FP-037, FP-038, FP-048.
+- Add a reusable, renderer-owned SVG object library for technical and conceptual explainers: servers, databases, cloud services, APIs, users, browsers, computers, queues, documents, tools, memory and AI agents. Support semantic diagram nodes, nested system containers, themed styling and bounded responsive layouts.
+- Extend the existing scene contracts, Studio editing and AI planning guidance; retain existing diagram rendering and approved historical snapshots. Use trusted components only, not model-generated executable code or arbitrary SVG.
+- Acceptance: render and visually review representative AI-agent and distributed-system architecture fixtures in landscape and portrait, including nested groups, meaningful icons and readable connections; verify editable persistence, brand compatibility and legacy preview/export regressions.
+- Started: 2026-12-05.
+- Branch: main.
+- Slice 1: detached versioned semantic diagram contract, thirteen trusted vector glyphs, bounded nested group hierarchy, identity and edge validation, and source regression.
+- Active storyboard contracts and legacy renderer unchanged.
+- Remaining verification: responsive layout, renderer, Studio, AI integration and real landscape/portrait qualification.
+- No production migration or deployment.
+- Slice 1 source qualification: 63/63 focused, 897/897 full tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice1-2jxllf47.
 
 
 When starting a task, move its full entry here and add:
