@@ -18,6 +18,7 @@ import {
 } from "../../../lib/studio-client";
 import { GenerationPanel } from "./generation-panel";
 import { BrandBinding } from "./brand-binding";
+import { BrandProductionPanel } from "./brand-production-panel";
 import { getBinding, type StoredBrand } from "../../../lib/brand-client";
 import { StoryboardEditor } from "./storyboard-editor";
 import { MediaPanel } from "./media-panel";
@@ -533,7 +534,9 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                 onClick={() => navigate(item)}
               >
                 <strong>{item}</strong>
-                <span>{stageSummary(item, selected)}</span>
+                <span>{brand?.binding && selected?.revision.status === "approved" && item !== "script" ? (
+                  item === "media" ? "Branded narration" : item === "preview" ? "Measured brand plan" : "Branded output"
+                ) : stageSummary(item, selected)}</span>
               </button>
             ))}
           </nav>
@@ -677,18 +680,22 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             </button>
           </div>
         )}
-      {selected?.revision.status === "approved" &&
-        stage !== "script" &&
-        brand?.binding !== null && (
-          <section className="panel">
-            <h2>Branded production</h2>
-            <p className="muted">
-              {brand?.binding
-                ? "Branded media and export controls are not yet enabled in Studio. The saved preset remains locked."
-                : (brand?.error ?? "Checking the saved brand binding…")}
-            </p>
-          </section>
-        )}
+      {selected?.revision.status === "approved" && brand?.binding && (
+        <BrandProductionPanel
+          key={selected.revision.id + "-" + brand.binding.sha256}
+          state={selected}
+          binding={brand.binding}
+          stage={stage}
+          onBusy={setBrandBusy}
+          onNavigate={navigate}
+        />
+      )}
+      {selected?.revision.status === "approved" && stage !== "script" && !brand && (
+        <p role="status" className="notice">Checking the saved brand binding…</p>
+      )}
+      {selected?.revision.status === "approved" && stage !== "script" && brand?.error && (
+        <p role="alert" className="notice error">{brand.error}</p>
+      )}
       {selected?.revision.status === "approved" &&
         selected.revision.storyboard &&
         brand?.binding === null && (
