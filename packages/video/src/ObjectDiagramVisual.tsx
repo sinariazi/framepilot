@@ -353,11 +353,7 @@ export function ObjectDiagramVisual({
           const points = visible.map((p) => `${p.x},${p.y}`).join(" ");
           const arrow = objectRouteArrow(visible, 11 * scale);
           return (
-            <g
-              key={edge.id}
-              data-active-route={edge.id}
-              opacity={edge.opacity}
-            >
+            <g key={edge.id} data-active-route={edge.id} opacity={edge.opacity}>
               <polyline
                 points={points}
                 fill="none"
