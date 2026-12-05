@@ -233,12 +233,12 @@ export function ObjectAnimationEditor({
       <h4>Object animations</h4>
       <p className="small">
         Authored at {animation.fps} fps. Frame ranges are scene-local; the end
-        frame is excluded. Empty plans show a static diagram. Add events in
-        the desired time order; events on the same property may not overlap.
+        frame is excluded. Empty plans show a static diagram. Add events in the
+        desired time order; events on the same property may not overlap.
       </p>
       <p className="small">
-        The measured narration and pause must match the authored frame count
-        at render time. The nominal estimate is not a measurement.
+        The measured narration and pause must match the authored frame count at
+        render time. The nominal estimate is not a measurement.
       </p>
       <FrameField
         label="Animation duration in frames"
@@ -246,13 +246,16 @@ export function ObjectAnimationEditor({
         min={1}
         max={LIMITS.maxSceneSeconds * animation.fps}
         onChange={(durationInFrames) =>
-          update({ ...animation, plan: { ...animation.plan, durationInFrames } })
+          update({
+            ...animation,
+            plan: { ...animation.plan, durationInFrames },
+          })
         }
       />
       {estimate !== undefined && estimate !== duration && (
         <p className="notice small">
-          Nominal estimate: {estimate} frames at {fps} fps. The authored plan
-          is different; resolve timing before rendering.
+          Nominal estimate: {estimate} frames at {fps} fps. The authored plan is
+          different; resolve timing before rendering.
         </p>
       )}
       {animation.fps !== fps && (
@@ -294,7 +297,8 @@ export function ObjectAnimationEditor({
         </button>
       </div>
       <p className="small">
-        {animation.plan.events.length}/{OBJECT_ANIMATION_LIMITS.maxEvents} events
+        {animation.plan.events.length}/{OBJECT_ANIMATION_LIMITS.maxEvents}{" "}
+        events
       </p>
       {animation.plan.events.map((event, index) => (
         <EventFields
