@@ -8,7 +8,10 @@ import {
   VideoManifestSchema,
   type VideoFormat,
 } from "@framepilot/schemas";
-import { compileBrandRenderPlan, compileSilentTimeline } from "@framepilot/timeline";
+import {
+  compileBrandRenderPlan,
+  compileSilentTimeline,
+} from "@framepilot/timeline";
 import agent from "../../../examples/object-diagram-agent.json";
 import legacyFixture from "../../../examples/registry/diagram.json";
 import { brandFixtureProps } from "./brand-fixture.ts";
@@ -42,7 +45,7 @@ function fixture(format: VideoFormat) {
 }
 
 describe("versioned semantic diagram integration", () => {
-  it.each(formats)("retains exact props through timeline and brand projection", (format) => {
+  it.each(formats)("preserves props through brand projection", (format) => {
     const board = fixture(format);
     const original = structuredClone(board);
     const content = compileSilentTimeline(board, preset.theme, {
