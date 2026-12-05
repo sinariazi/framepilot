@@ -83,6 +83,31 @@ const plan = {
     },
   ],
 };
+const semanticScene = {
+  id: "ending",
+  type: "diagram",
+  props: {
+    objectVersion: 1,
+    title: "Architecture",
+    layout: "horizontal",
+    animation: "flow",
+    nodes: [
+      { id: "client", label: "Browser", kind: "browser" },
+      { id: "api", label: "API", kind: "api", groupId: "cloud" },
+      { id: "db", label: "Database", kind: "database", groupId: "data" },
+    ],
+    groups: [
+      { id: "cloud", label: "Cloud" },
+      { id: "data", label: "Data services", parentId: "cloud" },
+    ],
+    edges: [
+      { from: "client", to: "api" },
+      { from: "api", to: "db" },
+    ],
+  },
+};
+const semanticPlan = { scenes: [...plan.scenes.slice(0, 2), semanticScene] };
+
 const reply = (data: unknown) =>
   new Response(
     JSON.stringify({
@@ -108,27 +133,75 @@ const bodyAt = (mock: ReturnType<typeof setup>["fetchMock"], index: number) =>
   JSON.parse(String(mock.mock.calls[index]?.[1]?.body));
 
 describe("creative generation", () => {
-  it("keeps semantic diagrams out of provider generation until enabled", () => {
+  it("accepts both legacy and versioned semantic diagram plans", () => {
     expect(VisualPlanSchema.safeParse(plan).success).toBe(true);
-    expect(
-      VisualPlanSchema.safeParse({
-        scenes: [
+    expect(VisualPlanSchema.safeParse(semanticPlan).success).toBe(true);
+  });
+
+  it("preserves semantic objects, nested groups and original narration", async () => {
+    const { provider, fetchMock } = setup(reply(semanticPlan));
+    const result = await generateStoryboard(provider, brief, script);
+    expect(result.attempts).toBe(1);
+    expect(result.data.scenes[2]).toMatchObject({
+      ...semanticPlan.scenes[2],
+      narration: script.segments[2]!.narration,
+    });
+    expect(result.data.scenes[0]?.props).toEqual(plan.scenes[0]?.props);
+    expect(bodyAt(fetchMock, 0).messages[0].content).toContain(
+      "Prefer semantic objects",
+    );
+    expect(JSON.stringify(bodyAt(fetchMock, 0).format)).toContain(
+      "objectVersion",
+    );
+  });
+
+  it("repairs dangling semantic group membership once", async () => {
+    const invalidScene = {
+      ...semanticScene,
+      props: {
+        ...semanticScene.props,
+        nodes: [
           {
-            id: "semantic",
-            type: "diagram",
-            props: {
-              objectVersion: 1,
-              title: "Architecture",
-              layout: "horizontal",
-              animation: "flow",
-              nodes: [{ id: "a", label: "Server", kind: "server" }],
-              edges: [],
-              groups: [],
-            },
+            id: "client",
+            label: "Browser",
+            kind: "browser",
+            groupId: "missing",
           },
+          ...semanticScene.props.nodes.slice(1),
         ],
-      }).success,
-    ).toBe(false);
+      },
+    };
+    const broken = { scenes: [...plan.scenes.slice(0, 2), invalidScene] };
+    const { provider, fetchMock } = setup(reply(broken), reply(semanticPlan));
+    const result = await generateStoryboard(provider, brief, script);
+    expect(result.attempts).toBe(2);
+    expect(result.data.scenes[2]?.props).toEqual(semanticScene.props);
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+      "group membership and hierarchy",
+    );
+  });
+
+  it("rejects model-supplied SVG after the bounded repair", async () => {
+    const invalid = {
+      scenes: [
+        ...plan.scenes.slice(0, 2),
+        {
+          ...semanticScene,
+          props: {
+            ...semanticScene.props,
+            nodes: [
+              { ...semanticScene.props.nodes[0], svg: "<svg/>" },
+              ...semanticScene.props.nodes.slice(1),
+            ],
+          },
+        },
+      ],
+    };
+    const { provider, fetchMock } = setup(reply(invalid), reply(invalid));
+    await expect(
+      generateStoryboard(provider, brief, script),
+    ).rejects.toMatchObject({ stage: "storyboard", attempts: 2 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
   it("repairs an overlong script using the tighter budget without truncation", async () => {
     const long = {
@@ -249,7 +322,7 @@ describe("creative generation", () => {
       script.segments[1]!.narration,
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
-      "Prompt version: 1.12.0",
+      "Prompt version: 1.13.0",
     );
   });
   it("repairs an invalid script once with semantic feedback", async () => {

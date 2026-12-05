@@ -231,3 +231,33 @@ isolation. These checks are complementary rather than a single live
 browser-to-database session. No provider inference or export is required.
 
 Qualification is pending local execution. Production remains unchanged.
+
+### Slice 4b qualification — 2026-12-05
+
+At `ad6dc4eb6ea1186e52e5ca39269c4d72784e9727`, both Chromium authoring and preview cases and the
+separate real PostgreSQL persistence smoke passed. All five qualification
+gates passed, including cleanup and unchanged production. Formatting,
+typecheck and lint passed. Evidence: `tmp/fp056-slice4b-axk9c_6_`;
+manifest SHA-256 `3d5889761362861f7dc2ce9cb8c19c0534257412e735210c59213326e75885cb`.
+Browser API fixtures and the real database smoke remain separate;
+a live browser-to-database session is not certified.
+
+## Slice 5a — Provider semantic diagram planning
+
+Storyboard generation and selective scene proposals accept the existing
+versioned semantic diagram contract alongside legacy diagrams. The
+provider wire schema is structural; SceneSchema still enforces semantic
+references and containment before a candidate can be accepted. Prompt
+guidance prefers concise typed objects, limited groups and meaningful
+connections, not arbitrary geometry or code. Legacy output remains valid.
+
+Prompt versions advance to 1.13.0 and scene-1.10.0. Model selection,
+token limits, temperatures and bounded repair counts remain unchanged.
+The preferred generated node count is guidance, not a new schema limit.
+The existing user review, revision and persistence boundaries are retained.
+
+Mock-provider tests cover accepted versioned output, retained narration,
+repair of invalid group references, rejection of arbitrary markup fields,
+and isolated scene proposals. Source qualification and real local Qwen
+inference remain pending. Actual video export and visual review remain
+required before FP-056 closure.

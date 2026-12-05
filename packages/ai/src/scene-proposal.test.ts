@@ -60,7 +60,76 @@ function setup(...responses: unknown[]) {
     fetchImpl,
   };
 }
+const semanticCandidate = {
+  type: "diagram",
+  narration: "The agent calls a tool.",
+  props: {
+    objectVersion: 1,
+    title: "Agent runtime",
+    layout: "horizontal",
+    animation: "flow",
+    nodes: [
+      { id: "agent", label: "AI agent", kind: "ai-agent", groupId: "runtime" },
+      { id: "tool", label: "Tool", kind: "tool", groupId: "runtime" },
+    ],
+    groups: [{ id: "runtime", label: "Runtime" }],
+    edges: [{ from: "agent", to: "tool" }],
+  },
+};
+
 describe("selective scene proposals", () => {
+  it("accepts a semantic proposal without changing protected scene identity", async () => {
+    const { provider } = setup(semanticCandidate);
+    const before = structuredClone(storyboard);
+    const result = await proposeScene(provider, input);
+    expect(result.proposed).toMatchObject({
+      ...semanticCandidate,
+      id: "character",
+      estimatedDurationSec: 6,
+    });
+    expect(result.promptVersion).toBe("scene-1.10.0");
+    const updated = applySceneProposal(
+      storyboard,
+      result.original,
+      result.proposed,
+    );
+    expect(updated.scenes[1]).toEqual(result.proposed);
+    expect(updated.scenes.filter((s) => s.id !== "character")).toEqual(
+      storyboard.scenes.filter((s) => s.id !== "character"),
+    );
+    expect(storyboard).toEqual(before);
+  });
+
+  it("repairs a cyclic semantic group once", async () => {
+    const invalid = {
+      ...semanticCandidate,
+      props: {
+        ...semanticCandidate.props,
+        groups: [{ id: "runtime", label: "Runtime", parentId: "runtime" }],
+      },
+    };
+    const { provider, fetchImpl } = setup(invalid, semanticCandidate);
+    const result = await proposeScene(provider, input);
+    expect(result.attempts).toBe(2);
+    expect(result.proposed.props).toEqual(semanticCandidate.props);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects invalid semantic references after two attempts", async () => {
+    const invalid = {
+      ...semanticCandidate,
+      props: {
+        ...semanticCandidate.props,
+        edges: [{ from: "agent", to: "missing" }],
+      },
+    };
+    const { provider, fetchImpl } = setup(invalid, invalid);
+    await expect(proposeScene(provider, input)).rejects.toMatchObject({
+      code: "SCHEMA_INVALID",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it.each(["walking-cycle", "celebrating"])(
     "accepts an explicit %s action",
     async (action) => {

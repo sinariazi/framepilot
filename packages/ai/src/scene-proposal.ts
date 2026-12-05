@@ -4,7 +4,6 @@ import {
   StoryboardSchema,
   SceneSchema,
   SceneWireSchema,
-  LegacyDiagramPropsSchema,
   QuoteTakeawayPropsSchema,
   IdSchema,
   type Scene,
@@ -14,7 +13,7 @@ import { AiError, type AiProvider } from "./types.ts";
 import { wordCount } from "./generation.ts";
 import { labelGeneratedChart, VISUAL_POLICY } from "./visual-policy.ts";
 
-export const SCENE_PROMPT_VERSION = "scene-1.9.0";
+export const SCENE_PROMPT_VERSION = "scene-1.10.0";
 const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
   SceneWireSchema.options;
 const fields = { id: true, estimatedDurationSec: true } as const;
@@ -22,7 +21,7 @@ const fields = { id: true, estimatedDurationSec: true } as const;
 const proposalWire = z.discriminatedUnion("type", [
   typography.omit(fields),
   figure.omit(fields),
-  diagram.extend({ props: LegacyDiagramPropsSchema }).omit(fields),
+  diagram.omit(fields),
   line.omit(fields),
   bar.omit(fields),
   comparison.omit(fields),
@@ -112,7 +111,7 @@ export async function proposeScene(
               "\nJSON schema: " +
               JSON.stringify(schema) +
               (attempt === 2
-                ? "\nPrevious result was rejected. Return a valid single scene with nonblank narration, valid diagram edges and matching chart labels/animation."
+                ? "\nPrevious result was rejected. Return a valid single scene with nonblank narration, valid diagram edges and group hierarchy, and matching chart labels/animation."
                 : ""),
           },
         ],

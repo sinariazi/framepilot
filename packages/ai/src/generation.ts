@@ -4,7 +4,6 @@ import {
   ScriptSchema,
   ScriptWireSchema,
   SceneWireSchema,
-  LegacyDiagramPropsSchema,
   QuoteTakeawayPropsSchema,
   SceneSchema,
   StoryboardSchema,
@@ -35,9 +34,7 @@ const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
 const visualScene = z.discriminatedUnion("type", [
   typography.pick({ id: true, type: true, props: true }),
   figure.pick({ id: true, type: true, props: true }),
-  diagram
-    .extend({ props: LegacyDiagramPropsSchema })
-    .pick({ id: true, type: true, props: true }),
+  diagram.pick({ id: true, type: true, props: true }),
   line.pick({ id: true, type: true, props: true }),
   bar.pick({ id: true, type: true, props: true }),
   comparison.pick({ id: true, type: true, props: true }),
@@ -240,7 +237,7 @@ function buildStoryboard(
         "SCHEMA_INVALID",
         "Visual plan has invalid scene properties at position " +
           (index + 1) +
-          ". Check diagram edges, chart labels and animation type.",
+          ". Check diagram edges, group membership and hierarchy, chart labels and animation type.",
       );
     return labelGeneratedChart(validated.data);
   });
