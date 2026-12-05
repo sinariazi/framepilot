@@ -1,6 +1,13 @@
 import { expect, test as base, type Route } from "@playwright/test";
+import { createHash } from "node:crypto";
 import {
   ApiErrorSchema,
+  ApplyBrandPresetRequestSchema,
+  CreateBrandPresetRequestSchema,
+  AppendBrandPresetRequestSchema,
+  StoredBrandPresetSchema,
+  applyBrandPresetToDraft,
+  type BrandPreset,
   AssetSchema,
   CancelJobRequestSchema,
   ExportDetailResponseSchema,
@@ -101,6 +108,131 @@ function fixtureStoryboard(state: RevisionDetailResponse) {
 
 export class StudioFixture {
   private projects = new Map<string, FixtureProject>();
+  private brands = new Map<
+    string,
+    ReturnType<typeof StoredBrandPresetSchema.parse>[]
+  >();
+  private brandBindings = new Map<
+    string,
+    ReturnType<typeof StoredBrandPresetSchema.parse>
+  >();
+  readonly brandApplications: {
+    revisionId: string;
+    expectedVersion: number;
+    presetId: string;
+    presetVersion: number;
+  }[] = [];
+  private storeBrand(preset: BrandPreset) {
+    const saved = StoredBrandPresetSchema.parse({
+      preset,
+      sha256: createHash("sha256").update(JSON.stringify(preset)).digest("hex"),
+      createdAt: timestamp,
+    });
+    this.brands.set(preset.theme.id, [
+      ...(this.brands.get(preset.theme.id) ?? []),
+      saved,
+    ]);
+    return saved;
+  }
+  private async handleBrand(route: Route, url: URL) {
+    const method = route.request().method();
+    const path = url.pathname;
+    if (path === "/api/v1/brand-presets" && method === "GET") {
+      const after = url.searchParams.get("after") ?? "";
+      const limit = Number(url.searchParams.get("limit") ?? 50);
+      const all = [...this.brands.values()]
+        .map((versions) => versions.at(-1)!)
+        .filter((entry) => entry.preset.theme.id > after)
+        .sort((a, b) => a.preset.theme.id.localeCompare(b.preset.theme.id));
+      const presets = all.slice(0, limit);
+      await this.respond(route, {
+        presets,
+        nextCursor: all.length > limit ? presets.at(-1)!.preset.theme.id : null,
+      });
+      return true;
+    }
+    if (path === "/api/v1/brand-presets" && method === "POST") {
+      const { preset } = CreateBrandPresetRequestSchema.parse(
+        route.request().postDataJSON(),
+      );
+      if (this.brands.has(preset.theme.id))
+        await this.conflict(route, "Brand preset version conflict.");
+      else await this.respond(route, this.storeBrand(preset), 201);
+      return true;
+    }
+    const history = /^\/api\/v1\/brand-presets\/([^/]+)\/versions$/.exec(path);
+    if (history) {
+      const versions = this.brands.get(history[1]!);
+      if (!versions) return false;
+      if (method === "GET") {
+        const before = Number(url.searchParams.get("before") ?? 2147483648);
+        const limit = Number(url.searchParams.get("limit") ?? 50);
+        const all = [...versions]
+          .reverse()
+          .filter((entry) => entry.preset.revision < before);
+        const page = all.slice(0, limit);
+        await this.respond(route, {
+          versions: page,
+          nextBefore: all.length > limit ? page.at(-1)!.preset.revision : null,
+        });
+        return true;
+      }
+      if (method === "POST") {
+        const { expectedVersion, preset } = AppendBrandPresetRequestSchema.parse(
+          route.request().postDataJSON(),
+        );
+        if (
+          preset.theme.id !== history[1] ||
+          expectedVersion !== versions.at(-1)!.preset.revision
+        )
+          await this.conflict(route, "Brand preset version conflict.");
+        else await this.respond(route, this.storeBrand(preset), 201);
+        return true;
+      }
+    }
+    const binding = /^\/api\/v1\/revisions\/([^/]+)\/brand-preset$/.exec(path);
+    if (!binding) return false;
+    const id = binding[1]!;
+    const item = this.projectForRevision(id);
+    if (!item) return false;
+    if (method === "GET") {
+      await this.respond(route, this.brandBindings.get(id) ?? null);
+      return true;
+    }
+    if (method !== "POST") return false;
+    const input = ApplyBrandPresetRequestSchema.parse(
+      route.request().postDataJSON(),
+    );
+    this.brandApplications.push({ revisionId: id, ...input });
+    const saved = this.brands.get(input.presetId)?.find(
+      (entry) => entry.preset.revision === input.presetVersion,
+    );
+    const state = item.revision;
+    if (
+      !saved ||
+      state.editVersion !== input.expectedVersion ||
+      state.revision.status !== "draft" ||
+      !state.revision.storyboard ||
+      (state.generation?.status !== "completed" && !state.sourceRevisionId)
+    ) {
+      await this.conflict(route, "Brand binding conflict.");
+      return true;
+    }
+    const result = applyBrandPresetToDraft(state.revision, saved.preset);
+    item.revision = RevisionDetailResponseSchema.parse({
+      ...state,
+      revision: result.revision,
+      theme: result.theme,
+      editVersion: state.editVersion + 1,
+    });
+    this.brandBindings.set(id, saved);
+    await this.respond(route, {
+      revision: item.revision.revision,
+      editVersion: item.revision.editVersion,
+      binding: saved,
+    });
+    return true;
+  }
   private renders = new Map<string, RenderHistoryResponse["entries"][number]>();
   private exports = new Map<string, ReturnType<typeof exportFixture>>();
   private mismatchedExports = new Set<string>();
@@ -806,6 +938,8 @@ export class StudioFixture {
       preparedScenes: 0,
     });
     this.revisions.set(id, { project: item.project, revision });
+    const binding = this.brandBindings.get(state.revision.id);
+    if (binding) this.brandBindings.set(id, binding);
     this.setDraftPointer(item, id);
     await this.respond(
       route,
@@ -1129,6 +1263,7 @@ export class StudioFixture {
       else await this.fail(route, method + " " + path);
       return;
     }
+    if (await this.handleBrand(route, url)) return;
     // Every API call is handled here, including unexpected methods and routes.
     // There is intentionally no fallback to the real Next API or live database.
     if (method === "GET" && path === "/api/health") {

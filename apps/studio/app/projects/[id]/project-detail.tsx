@@ -124,9 +124,10 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     return () => controller.abort();
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
-  const brand = brandState?.id === revisionId && brandState.refresh === refresh
-    ? brandState
-    : null;
+  const brand =
+    brandState && brandState.id === revisionId && brandState.refresh === refresh
+      ? brandState
+      : null;
   const scopedSceneId = sceneIdForRevision(sceneChoice, revisionId);
   const approvedScenes =
     selected?.revision.status === "approved"

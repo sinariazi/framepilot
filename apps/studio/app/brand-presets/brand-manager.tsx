@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BrandPresetSchema, type BrandPreset } from "@framepilot/schemas";
 import { BrandPicker } from "../brand-picker";
 import { appendBrand, createBrand, type StoredBrand } from "../../lib/brand-client";
@@ -35,6 +35,29 @@ export function BrandManager() {
   const baseline = source ? { ...source.preset, revision: source.preset.revision + 1 } : fresh();
   const dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
   const valid = BrandPresetSchema.safeParse(draft);
+  useEffect(() => {
+    if (!dirty && !busy) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const leave = (event: MouseEvent) => {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (link && (busy || !window.confirm("Discard unsaved preset changes?"))) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    document.addEventListener("click", leave, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", leave, true);
+    };
+  }, [dirty, busy]);
   function choose(value: StoredBrand | null) {
     setSource(value);
     setDraft(value ? { ...structuredClone(value.preset), revision: value.preset.revision + 1 } : fresh());
