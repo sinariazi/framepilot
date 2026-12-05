@@ -43,7 +43,9 @@ try {
         const captures = new Map();
         async function inspect(state, repeat = false) {
           const stem = name + "-" + state.frame;
-          await page.setContent(await readFile(join(out, stem + ".html"), "utf8"));
+          await page.setContent(
+            await readFile(join(out, stem + ".html"), "utf8"),
+          );
           await page.evaluate(() => document.fonts.ready);
           const report = await page.evaluate(
             ({ state, groupCount }) => {
@@ -61,9 +63,7 @@ try {
                 box.right <= innerWidth + 1 &&
                 box.bottom <= innerHeight + 1;
               const select = (attr, id) =>
-                svg.querySelector(
-                  "[" + attr + '="' + CSS.escape(id) + '"]',
-                );
+                svg.querySelector("[" + attr + '="' + CSS.escape(id) + '"]');
               const groups = svg.querySelectorAll("[data-diagram-group]");
               if (groups.length !== groupCount) fail("Group count");
               const nodes = svg.querySelectorAll("[data-diagram-node]");
@@ -83,7 +83,7 @@ try {
                 if (!inViewport(card.getBoundingClientRect()))
                   fail("Card outside viewport " + node.id);
                 const emphasized = g.querySelector("[data-object-highlight]");
-                if (!!emphasized !== (node.emphasis > 0))
+                if (!!emphasized !== node.emphasis > 0)
                   fail("Node emphasis " + node.id);
               }
               let packets = 0;
@@ -100,7 +100,10 @@ try {
                 if (!!route !== isActive) fail("Active path " + edge.id);
                 if (!edge.packet || edge.opacity === 0) continue;
                 packets++;
-                const marker = select("data-object-packet", edge.packet.eventId);
+                const marker = select(
+                  "data-object-packet",
+                  edge.packet.eventId,
+                );
                 if (!marker) fail("Missing packet " + edge.id);
                 const circle = marker.querySelector("circle");
                 const path = g.querySelector("polyline");
@@ -133,7 +136,9 @@ try {
                   diameterPx: box.width,
                 });
               }
-              if (svg.querySelectorAll("[data-object-packet]").length !== packets)
+              if (
+                svg.querySelectorAll("[data-object-packet]").length !== packets
+              )
                 fail("Packet count");
               const labels = svg.querySelectorAll("[data-diagram-label]");
               let minimumFontPx = Infinity;
