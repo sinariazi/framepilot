@@ -7,6 +7,8 @@ import {
   LIMITS,
   type Scene,
 } from "@framepilot/schemas";
+import { convertDiagram } from "../../../lib/diagram-editor.ts";
+import { SemanticDiagramEditor } from "./semantic-diagram-editor.tsx";
 
 function TextField({
   label,
@@ -245,18 +247,16 @@ export function SceneProperties({
       const p = scene.props;
       if ("objectVersion" in p) {
         return (
-          <>
-            <h4>{p.title}</h4>
-            <p className="small">
-              Semantic diagram — visual properties are read-only until the
-              semantic object editor is available.
-            </p>
-            <p>{p.nodes.map((node) => node.label).join(" · ")}</p>
-          </>
+          <SemanticDiagramEditor
+            key={scene.id}
+            diagram={p}
+            onChange={(props) => onChange({ ...scene, props })}
+          />
         );
       }
       const update = (patch: Partial<typeof p>) =>
         onChange({ ...scene, props: { ...p, ...patch } });
+      const converted = convertDiagram(p);
       const candidates = p.nodes.flatMap((from) =>
         p.nodes
           .filter(
@@ -270,6 +270,28 @@ export function SceneProperties({
       );
       return (
         <>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!converted.success}
+            onClick={() => {
+              if (
+                converted.success &&
+                window.confirm(
+                  "Convert this draft to semantic objects? Radial layout becomes horizontal. Labels, IDs and connections are retained.",
+                )
+              )
+                onChange({ ...scene, props: converted.data });
+            }}
+          >
+            Convert to semantic diagram
+          </button>
+          {!converted.success && (
+            <p className="small">
+              Conversion requires a valid diagram, title up to 80 characters
+              and labels up to 40 characters. Shorten text before converting.
+            </p>
+          )}
           <TextField
             label="Diagram title"
             value={p.title}

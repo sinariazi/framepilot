@@ -187,3 +187,30 @@ format, typecheck, lint and regression qualification of this commit are
 pending. Actual Remotion preview/export parity, caption-band readability,
 persistence and AI-generated video qualification remain open. No production
 deployment, migration or release authorization is implied.
+
+### Slice 3b source qualification — 2026-12-05
+
+Local verification at `a6ed60ea39e34dd080937b181fdee7d0292ff0bc` passed formatting,
+workspace and E2E typechecks, lint and all 948 tests across 97 files,
+including seven integration tests. Actual Remotion parity remains pending.
+
+## Slice 4a — Semantic diagram draft authoring
+
+Draft authors may explicitly convert a legacy diagram to the versioned
+object contract. IDs, labels, connections and scene metadata are retained.
+Radial diagrams convert to horizontal only after confirmation. Conversion
+is refused when the shorter semantic title or label limits are exceeded.
+
+The semantic editor supports all thirteen kinds, object labels,
+membership, nested group creation around an existing object, group
+labels and parent selection, directed edge editing and removal.
+Deleting a node removes incident connections. Moving or removing a node
+prunes empty boundaries; removing a group promotes its members.
+Structural changes must satisfy the full semantic schema before applying.
+Text fields use the existing storyboard validation before save.
+
+The existing draft save, revision version and approval boundaries are
+unchanged. No migration or new API is introduced. Unit tests cover
+conversion, group and edge operations, immutability and serialization.
+Local regression and browser-backed save/reload verification remain
+pending. AI generation remains gated to legacy output.
