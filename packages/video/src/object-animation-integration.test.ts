@@ -99,11 +99,12 @@ describe("persistable object animation integration", () => {
       ).visuals;
       for (const entry of [restored.scenes[0]!, branded.scenes[0]!]) {
         expect(entry.scene).toEqual(input.scenes[0]);
-        if (entry.scene.type !== "diagram") throw Error("Expected diagram");
+        const diagramScene = entry.scene;
+        if (diagramScene.type !== "diagram") throw Error("Expected diagram");
         const markup = (frame: number) =>
           renderToStaticMarkup(
             createElement(DiagramVisual, {
-              scene: entry.scene,
+              scene: diagramScene,
               theme: preset.theme,
               format,
               seed: 42,
