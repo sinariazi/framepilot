@@ -2,7 +2,7 @@ import { readFile, realpath } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { createHash } from "node:crypto";
 import { createServer, request as httpRequest } from "node:http";
-import type { AddressInfo } from "node:net";
+import type { AddressInfo, Socket } from "node:net";
 import { E2E_ORIGIN } from "./origin";
 import {
   BrandRenderPlanSchema,
@@ -152,6 +152,7 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
       // genuine same-origin HTTP transport, including native downloads.
       const transportErrors: string[] = [];
       const upstream = new URL(E2E_ORIGIN);
+      const upgradedSockets = new Set<Socket>();
 
       const server = createServer(async (incoming, outgoing) => {
         try {
@@ -270,6 +271,107 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
         }
       });
 
+      // Next dev requires its HMR WebSocket during initialization.
+      // Forward only that endpoint to the isolated test server.
+      server.on("upgrade", (incoming, client, head) => {
+        const address = server.address() as AddressInfo;
+        const origin = "http://127.0.0.1:" + address.port;
+        const url = new URL(incoming.url ?? "/", origin);
+
+        if (
+          incoming.headers.host !== new URL(origin).host ||
+          url.origin !== origin ||
+          url.pathname !== "/_next/hmr" ||
+          incoming.method !== "GET" ||
+          incoming.headers.upgrade?.toLowerCase() !== "websocket"
+        ) {
+          transportErrors.push("Rejected WebSocket upgrade");
+          client.destroy();
+          return;
+        }
+
+        const clientSocket = client as Socket;
+        upgradedSockets.add(clientSocket);
+
+        const forwarded = httpRequest({
+          hostname: upstream.hostname,
+          port: upstream.port,
+          method: "GET",
+          path: url.pathname + url.search,
+          headers: {
+            ...incoming.headers,
+            host: upstream.host,
+            origin: E2E_ORIGIN,
+            connection: "Upgrade",
+            upgrade: "websocket",
+          },
+        });
+
+        clientSocket.once("close", () => {
+          upgradedSockets.delete(clientSocket);
+          forwarded.destroy();
+        });
+
+        clientSocket.once("error", () => {
+          forwarded.destroy();
+        });
+
+        forwarded.setTimeout(15_000, () => {
+          forwarded.destroy(new Error("HMR upgrade timeout"));
+        });
+
+        forwarded.on("upgrade", (response, socket, upstreamHead) => {
+          forwarded.setTimeout(0);
+          socket.setTimeout(0);
+
+          upgradedSockets.add(socket);
+
+          socket.once("close", () => {
+            upgradedSockets.delete(socket);
+            clientSocket.destroy();
+          });
+
+          socket.once("error", () => {
+            clientSocket.destroy();
+          });
+
+          const newline = String.fromCharCode(13, 10);
+
+          const responseLines = [
+            "HTTP/1.1 " + response.statusCode + " " + response.statusMessage,
+          ];
+
+          for (let i = 0; i < response.rawHeaders.length; i += 2) {
+            responseLines.push(
+              response.rawHeaders[i] + ": " + response.rawHeaders[i + 1],
+            );
+          }
+
+          clientSocket.write(responseLines.join(newline) + newline + newline);
+
+          if (upstreamHead.length) clientSocket.write(upstreamHead);
+          if (head.length) socket.write(head);
+
+          socket.pipe(clientSocket);
+          clientSocket.pipe(socket);
+        });
+
+        forwarded.on("response", (response) => {
+          transportErrors.push("HMR upgrade rejected: " + response.statusCode);
+          response.resume();
+          clientSocket.destroy();
+        });
+
+        forwarded.on("error", (error) => {
+          if (!clientSocket.destroyed) {
+            transportErrors.push("HMR forwarding failed: " + error.message);
+            clientSocket.destroy();
+          }
+        });
+
+        forwarded.end();
+      });
+
       await new Promise<void>((ready, reject) => {
         server.once("error", reject);
         server.listen(0, "127.0.0.1", ready);
@@ -279,6 +381,8 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
         const address = server.address() as AddressInfo;
         const origin = "http://127.0.0.1:" + address.port;
         api.setPlaybackOrigin(origin);
+        page.setDefaultTimeout(20_000);
+        page.setDefaultNavigationTimeout(30_000);
 
         await page.goto(origin + "/projects/" + projectId);
 
@@ -404,7 +508,9 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
           ["VTT", "captions.vtt"],
         ] as const) {
           const requestStart = requests.length;
-          const waiting = page.waitForEvent("download");
+          const waiting = page.waitForEvent("download", {
+            timeout: 20_000,
+          });
           await panel
             .getByRole("link", { name: "Download branded " + label })
             .click();
@@ -461,6 +567,8 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
         );
       } finally {
         await page.close();
+        for (const socket of upgradedSockets) socket.destroy();
+        upgradedSockets.clear();
         server.closeAllConnections();
         await new Promise<void>((done, reject) => {
           server.close((error) => {
