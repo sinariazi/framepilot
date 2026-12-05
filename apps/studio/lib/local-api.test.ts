@@ -513,3 +513,37 @@ describe("local brand preset API boundaries", () => {
     );
   });
 });
+
+describe("local branded production API boundaries", () => {
+  it("rejects foreign origins, unsupported methods and queries", async () => {
+    const api = isolatedApi();
+    await api.reject("revisions/r1/brand-production", 403, "FORBIDDEN", {
+      headers: { origin: "http://evil.example" },
+    });
+    await api.reject("revisions/r1/brand-media", 405, "METHOD_NOT_ALLOWED");
+    await api.reject("revisions/r1/brand-production?unknown=1", 400, "INVALID_REQUEST");
+  });
+
+  it("requires exact preset and render identity before storage", async () => {
+    const api = isolatedApi();
+    const post = (body: unknown) => ({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    await api.reject("revisions/r1/brand-media", 400, "INVALID_REQUEST", post({}));
+    await api.reject(
+      "revisions/r1/brand-media",
+      400,
+      "INVALID_REQUEST",
+      post({ expectedPresetSha256: "a".repeat(64), narrationSettings: { voiceId: "unknown", speed: 1 } }),
+    );
+    for (const body of [
+      { brandPlanId: "p1", captionMode: "sidecar" },
+      { brandPlanId: "p1", brandPlanSha256: "a".repeat(64), captionMode: "other" },
+      { brandPlanId: "p1", brandPlanSha256: "a".repeat(64), captionMode: "sidecar", extra: true },
+    ])
+      await api.reject("revisions/r1/brand-render", 400, "INVALID_REQUEST", post(body));
+    await api.reject("revisions/r1/jobs", 400, "INVALID_REQUEST", post({ kind: "render-brand" }));
+  });
+});
