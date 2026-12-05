@@ -212,6 +212,7 @@ async function main() {
     assert.equal(submitted.revisionId, revisionId);
     await call(preparePath, 409, mediaRequest);
     await call(path + "/jobs", 409, { kind: "prepare-media" });
+    await call(path + "/jobs", 400, { kind: "render-brand" });
     assert.equal((await call("jobs/" + submitted.jobId, 200)).kind, "prepare-brand-media");
     await assert.rejects(svc.submit(revisionId, "prepare-brand-media"));
     assert.deepEqual((await q.get(submitted.jobId))?.input, input);

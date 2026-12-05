@@ -544,6 +544,5 @@ describe("local branded production API boundaries", () => {
       { brandPlanId: "p1", brandPlanSha256: "a".repeat(64), captionMode: "sidecar", extra: true },
     ])
       await api.reject("revisions/r1/brand-render", 400, "INVALID_REQUEST", post(body));
-    await api.reject("revisions/r1/jobs", 400, "INVALID_REQUEST", post({ kind: "render-brand" }));
   });
 });

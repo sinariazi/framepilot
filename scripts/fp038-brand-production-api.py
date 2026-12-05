@@ -44,7 +44,7 @@ def main():
         require(r.read(directory / "outcome.json")["passed"] is True, "Prior outcome not accepted")
     base = "1f4c0533d6dbbaa63b37350860884436e66a4cab"
     prior = ROOT / "tmp/fp038-slice4b-7vvt6exx"
-    require(old.compiled.verified_manifest(prior) == 27, "Prior browser evidence mismatch")
+    require(old.compiled.verified_manifest(prior) == 30, "Prior browser evidence mismatch")
     s = r.read(prior / "outcome.json")
     require(s["passed"] is True and s["commit"] == base
             and all(s["checks"].values()) and len(s["checks"]) == 8
@@ -330,6 +330,11 @@ def main():
                     "Disposable infrastructure retained")
             require(not run("git", "status", "--porcelain")
                     and run("git", "rev-parse", "HEAD") == head, "Source changed")
+            snapshot = after["production"]
+            old.wait_ready(snapshot["studio"][0], snapshot["worker"][0])
+            old.health()
+            build.fixture_clear()
+            require(run("git", "rev-parse", "origin/main") == head, "Remote advanced")
             save(out / "resources-after.json", build.resources(18))
         except BaseException as error:
             cleanup.append(str(error))
