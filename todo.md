@@ -161,7 +161,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 2: deterministic responsive nested layout and obstacle-aware orthogonal connection routing qualified in isolation; two architecture fixtures added.
 - Slice 2 source qualification: 20/20 focused, 917/917 full unit tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice2-recovery-aha3xew4.
 - Initial TS2352 interruption corrected in the deliberately invalid-format test only. Interrupted evidence tmp/fp056-slice2-lzw0y4b8.
-- Layout remains detached. Next: semantic renderer integration and actual visual review.
+- Slice 3a: standalone semantic renderer committed at efdf00c; 20/20 qualification gates, 23/23 focused tests, 940/940 full tests and six Chromium captures passed. Evidence tmp/fp056-slice3a-ns_xl9it. Visual acceptance limited to standalone scope; shared paths, portrait efficiency and small labels remain refinements.
+- Slice 3b: explicit versioned diagram contract and renderer dispatch integrated in source; provider generation remains legacy-only and semantic Studio visual editing is read-only. Local regression qualification pending. Next: Studio editing and persistence after integration verification.
 
 
 When starting a task, move its full entry here and add:

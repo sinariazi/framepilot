@@ -13,6 +13,8 @@ import {
   segmentCount,
 } from "./index.ts";
 
+import { VisualPlanSchema } from "./generation.ts";
+
 const brief = CreativeBriefSchema.parse({
   schemaVersion: 1,
   topic: "Small daily habits",
@@ -106,6 +108,28 @@ const bodyAt = (mock: ReturnType<typeof setup>["fetchMock"], index: number) =>
   JSON.parse(String(mock.mock.calls[index]?.[1]?.body));
 
 describe("creative generation", () => {
+  it("keeps semantic diagrams out of provider generation until enabled", () => {
+    expect(VisualPlanSchema.safeParse(plan).success).toBe(true);
+    expect(
+      VisualPlanSchema.safeParse({
+        scenes: [
+          {
+            id: "semantic",
+            type: "diagram",
+            props: {
+              objectVersion: 1,
+              title: "Architecture",
+              layout: "horizontal",
+              animation: "flow",
+              nodes: [{ id: "a", label: "Server", kind: "server" }],
+              edges: [],
+              groups: [],
+            },
+          },
+        ],
+      }).success,
+    ).toBe(false);
+  });
   it("repairs an overlong script using the tighter budget without truncation", async () => {
     const long = {
       ...script,

@@ -243,6 +243,18 @@ export function SceneProperties({
     }
     case "diagram": {
       const p = scene.props;
+      if ("objectVersion" in p) {
+        return (
+          <>
+            <h4>{p.title}</h4>
+            <p className="small">
+              Semantic diagram — visual properties are read-only until the
+              semantic object editor is available.
+            </p>
+            <p>{p.nodes.map((node) => node.label).join(" · ")}</p>
+          </>
+        );
+      }
       const update = (patch: Partial<typeof p>) =>
         onChange({ ...scene, props: { ...p, ...patch } });
       const candidates = p.nodes.flatMap((from) =>

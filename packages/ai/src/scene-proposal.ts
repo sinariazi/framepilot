@@ -4,6 +4,7 @@ import {
   StoryboardSchema,
   SceneSchema,
   SceneWireSchema,
+  LegacyDiagramPropsSchema,
   QuoteTakeawayPropsSchema,
   IdSchema,
   type Scene,
@@ -21,7 +22,7 @@ const fields = { id: true, estimatedDurationSec: true } as const;
 const proposalWire = z.discriminatedUnion("type", [
   typography.omit(fields),
   figure.omit(fields),
-  diagram.omit(fields),
+  diagram.extend({ props: LegacyDiagramPropsSchema }).omit(fields),
   line.omit(fields),
   bar.omit(fields),
   comparison.omit(fields),

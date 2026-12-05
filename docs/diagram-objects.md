@@ -151,3 +151,39 @@ Actual visual acceptance, integrated Remotion composition behavior,
 caption-band presentation and preview/export parity remain pending.
 Dense layouts may require editorial simplification. Edge crossing
 optimization is outside this slice.
+
+## Slice 3a — Visual acceptance record
+
+Accepted for standalone engineering scope at `efdf00c307963089922f2894aa4aa13bd3e8fa1b`. All 20
+qualification gates, 23 new focused tests and 940 full unit tests passed.
+Six native-resolution Chromium captures passed automated containment and
+browser checks and their uploaded derivatives were visually reviewed.
+Evidence: `tmp/fp056-slice3a-ns_xl9it` (manifest SHA-256
+`2cc4f4e5299a99aca77950fd91b8add8078c70e1381b74ec94f844fe5ebcafcd`).
+
+Shared connection paths can be ambiguous, complex portrait composition
+uses space inefficiently, and the distributed portrait minimum measured
+label size was 13.62 px. The dense portrait fixture is a stress test,
+not a commercial editorial template. Native PNG files remain in local
+evidence; uploaded screenshot derivatives were reviewed visually.
+
+## Slice 3b — Versioned composition integration
+
+The existing diagram scene accepts an explicit `objectVersion: 1`
+contract alongside the unchanged strict legacy props. The scene boundary
+applies the full semantic validator to versioned diagrams. The existing
+DiagramScene dispatches versioned props to ObjectDiagramVisual; the
+legacy visual path and component version remain unchanged.
+
+The shared registry therefore supports semantic diagrams in standard and
+branded compositions without another scene type. Provider generation and
+scene proposals intentionally retain the legacy diagram output schema.
+Studio semantic visual properties are temporarily read-only; the existing
+legacy editor continues to work. Authoring controls are the next slice.
+
+Source integration tests cover validation, silent timeline preservation,
+brand projection, explicit renderer dispatch and legacy rendering. Local
+format, typecheck, lint and regression qualification of this commit are
+pending. Actual Remotion preview/export parity, caption-band readability,
+persistence and AI-generated video qualification remain open. No production
+deployment, migration or release authorization is implied.

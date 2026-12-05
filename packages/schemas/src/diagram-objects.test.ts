@@ -94,7 +94,7 @@ describe("detached semantic diagram contracts", () => {
     ).toBe(true);
   });
 
-  it("preserves legacy scene parsing and the legacy opt-in boundary", () => {
+  it("preserves legacy scene parsing and accepts the versioned opt-in", () => {
     const board = StoryboardSchema.parse(
       JSON.parse(
         readFileSync(
@@ -114,7 +114,7 @@ describe("detached semantic diagram contracts", () => {
         ...diagram,
         props: fixture(),
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("exposes a structural JSON Schema without bypassing semantic checks", () => {

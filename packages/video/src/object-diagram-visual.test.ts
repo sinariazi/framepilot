@@ -283,7 +283,7 @@ describe("semantic object diagram renderer", () => {
     expect(markup).not.toContain("<script>");
   });
 
-  it("does not activate semantic objects in the legacy scene schema", () => {
+  it("accepts semantic objects through the explicit versioned scene contract", () => {
     expect(
       SceneSchema.safeParse({
         id: "semantic",
@@ -292,7 +292,7 @@ describe("semantic object diagram renderer", () => {
         narration: "",
         props: fixture("agent"),
       }).success,
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("prepares actual renderer fixtures for Chromium inspection", () => {

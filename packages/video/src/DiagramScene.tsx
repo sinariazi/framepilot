@@ -5,6 +5,7 @@ import { graphLayout, edgeEndpoints, stagedProgress } from "./geometry.ts";
 import { frameProgress } from "./animation.ts";
 import { diagramViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
+import { ObjectDiagramVisual } from "./ObjectDiagramVisual.tsx";
 
 type Diagram = Extract<Scene, { type: "diagram" }>;
 
@@ -15,6 +16,17 @@ export function DiagramVisual({
   durationInFrames,
   frame,
 }: SceneViewProps<Diagram> & { frame: number }) {
+  if ("objectVersion" in scene.props) {
+    return (
+      <ObjectDiagramVisual
+        diagram={scene.props}
+        theme={theme}
+        format={format}
+        durationInFrames={durationInFrames}
+        frame={frame}
+      />
+    );
+  }
   const { title, layout, nodes, edges, animation } = scene.props;
   const tokens = themeTokens(theme);
   const viewport = diagramViewport(format, layout);

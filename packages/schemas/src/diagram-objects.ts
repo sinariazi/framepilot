@@ -57,8 +57,8 @@ export const DiagramObjectEdgeSchema = z.strictObject({
   to: IdSchema,
 });
 
-// Detached opt-in contract. Do not extend the active SceneWireSchema
-// until rendering and editing support are ready.
+// Explicit versioned contract. Legacy diagram props remain a separate
+// strict branch; provider generation is gated independently.
 export const ObjectDiagramPropsWireSchema = z.strictObject({
   objectVersion: z.literal(1),
   title: text(DIAGRAM_OBJECT_LIMITS.maxTitleChars),

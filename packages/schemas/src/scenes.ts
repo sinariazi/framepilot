@@ -6,6 +6,11 @@ import {
   hasDuplicateIds,
 } from "./primitives.ts";
 
+import {
+  ObjectDiagramPropsSchema,
+  ObjectDiagramPropsWireSchema,
+} from "./diagram-objects.ts";
+
 const base = {
   id: IdSchema,
   estimatedDurationSec: SecondsSchema,
@@ -71,7 +76,7 @@ const StickFigurePropsSchema = z.strictObject({
   animation: z.enum(["idle", "walk", "gesture", "appear"]),
   label: shortLabel.optional(),
 });
-const DiagramPropsSchema = z.strictObject({
+export const LegacyDiagramPropsSchema = z.strictObject({
   title: headline,
   layout: z.enum(["horizontal", "vertical", "radial"]),
   nodes: z
@@ -178,7 +183,7 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
   z.strictObject({
     ...base,
     type: z.literal("diagram"),
-    props: DiagramPropsSchema,
+    props: z.union([LegacyDiagramPropsSchema, ObjectDiagramPropsWireSchema]),
   }),
   z.strictObject({
     ...base,
@@ -232,7 +237,16 @@ export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
       message: "A presentation board requires the presenting action.",
     });
   }
-  if (scene.type === "diagram") {
+  if (scene.type === "diagram" && "objectVersion" in scene.props) {
+    const result = ObjectDiagramPropsSchema.safeParse(scene.props);
+    if (!result.success)
+      for (const issue of result.error.issues)
+        ctx.addIssue({
+          code: "custom",
+          path: ["props", ...issue.path],
+          message: issue.message,
+        });
+  } else if (scene.type === "diagram") {
     const { nodes, edges } = scene.props;
     if (hasDuplicateIds(nodes))
       ctx.addIssue({
