@@ -921,3 +921,6 @@ Resolve these during the associated implementation tasks; record the actual choi
 
 - FP-038 Slice 3d2 fully accepted: maintainer confirmed listening quality on 2026-12-05. No additional inference required.
 - FP-038 Slice 4a: local versioned preset management and exact draft binding API; isolated qualification pending. UI and branded export delivery remain separate.
+
+- FP-038 Slice 4a accepted at 6e283e3: 831/831 source, 97/97 focused, 9 API checks; production unchanged. Evidence tmp/fp038-slice4a-source-RGR0BX1M and tmp/fp038-slice4a-5vr6k0x9.
+- FP-038 Slice 4b: Studio preset library, immutable version editing and explicit draft binding; browser qualification pending. No new migrations or production deployment.

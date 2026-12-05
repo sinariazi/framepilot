@@ -1536,3 +1536,36 @@ code {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.brand-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+.brand-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 16px 0;
+}
+.brand-fields legend {
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.brand-editor-lock {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.field input[type="color"] {
+  min-height: 42px;
+}
+@media (max-width: 850px) {
+  .brand-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -126,3 +126,9 @@ For subsequent qualification runs requiring file uploads, create a private uploa
 Maintainer confirmed the audio is acceptable on 2026-12-05 after reviewing both published fixtures. Slice 3d2 is fully accepted within the short procedural fixture scope. No regeneration is required. Subjective long-form editorial quality remains outside this gate.
 
 Slice 4a exposes bounded local preset listing, creation, append-only version history, exact-version lookup and draft binding through the existing same-origin JSON API. Version selection is explicit; stale mutations return 409, absent resources 404, malformed requests 400. No delete, overwrite, arbitrary CSS, remote fonts or upload surface is introduced. Existing migration 17 and Worker handlers remain unchanged. This is the API foundation only: visual controls, branded preparation/render submission and export delivery are later slices. Local qualification pending.
+
+### Slice 4a acceptance and Slice 4b — Studio preset controls
+
+Slice 4a accepted at 6e283e3: 831/831 source tests (92 files), 97/97 focused, five comparator and five evidence tests, nine database API checks, fresh 1–17 and restored upgrade 12–17, 17 historical application tables and 12 ledger entries preserved. Source evidence `tmp/fp038-slice4a-source-RGR0BX1M` (11 checksums), database evidence `tmp/fp038-slice4a-5vr6k0x9` (9 checksums; manifest SHA-256 `d3cff6d8f86cf57497cd8aaaddfc5f945f37b388760937dfad244fe494379d0a`). Production unchanged per maintainer transcript.
+
+Slice 4b adds a preset library and full literal-field editor, paginated exact-version selection, draft binding with optimistic version fencing, saved storyboard refresh and approved binding readback. The legacy media panel is withheld for bound revisions and while binding identity is unavailable. The style sample is not a render or contrast certification. Branded job submission and delivery are still separate gates. Browser qualification pending.

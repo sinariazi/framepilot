@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 const navigation = [
   { href: "/", label: "Overview", icon: "dashboard" },
   { href: "/projects", label: "Projects", icon: "projects" },
+  { href: "/brand-presets", label: "Brand presets", icon: "film" },
   { href: "/diagnostics", label: "Diagnostics", icon: "health" },
   { href: "/settings", label: "Configuration", icon: "settings" },
 ] as const;

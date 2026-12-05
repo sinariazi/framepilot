@@ -17,6 +17,8 @@ import {
   errorMessage,
 } from "../../../lib/studio-client";
 import { GenerationPanel } from "./generation-panel";
+import { BrandBinding } from "./brand-binding";
+import { getBinding, type StoredBrand } from "../../../lib/brand-client";
 import { StoryboardEditor } from "./storyboard-editor";
 import { MediaPanel } from "./media-panel";
 import { RenderHistory } from "./render-history";
@@ -37,6 +39,28 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   const [revisionError, setRevisionError] = useState("");
   const [refresh, setRefresh] = useState(0);
   const [editorDirty, setEditorDirty] = useState(false);
+  const [brandBusy, setBrandBusy] = useState(false);
+  const [editorEpoch, setEditorEpoch] = useState(0);
+  const [brandState, setBrandState] = useState<{
+    id: string;
+    refresh: number;
+    binding?: StoredBrand | null;
+    error?: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!revisionId) return;
+    const controller = new AbortController();
+    void getBinding(revisionId, controller.signal)
+      .then((binding) => {
+        if (!controller.signal.aborted)
+          setBrandState({ id: revisionId, refresh, binding });
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setBrandState({ id: revisionId, refresh, error: errorMessage(error) });
+      });
+    return () => controller.abort();
+  }, [revisionId, refresh]);
   const [captionEditing, setCaptionEditing] = useState(false);
   const [illustrationEditing, setIllustrationEditing] = useState(false);
   const mediaEditing = captionEditing || illustrationEditing;
@@ -100,6 +124,9 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     return () => controller.abort();
   }, [revisionId, refresh]);
   const selected = revision?.revision.id === revisionId ? revision : null;
+  const brand = brandState?.id === revisionId && brandState.refresh === refresh
+    ? brandState
+    : null;
   const scopedSceneId = sceneIdForRevision(sceneChoice, revisionId);
   const approvedScenes =
     selected?.revision.status === "approved"
@@ -142,12 +169,12 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       ?.focus({ preventScroll: true });
   }
   function navigate(next: WorkspaceStage) {
-    if (next !== stage && !canLeaveCaptionEditor()) return;
+    if (brandBusy || (next !== stage && !canLeaveCaptionEditor())) return;
     setStageChoice({ revisionId, stage: next });
     if (next !== stage) revealStage(next);
   }
   function reload() {
-    if (forkLock.current || !canLeaveCaptionEditor()) return;
+    if (brandBusy || forkLock.current || !canLeaveCaptionEditor()) return;
     setForkMessage("");
     if (editorDirty && !window.confirm("Discard unsaved storyboard edits?"))
       return;
@@ -159,7 +186,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     setRefresh((n) => n + 1);
   }
   function choose(id: string, nextStage?: WorkspaceStage) {
-    if (forkLock.current || !canLeaveCaptionEditor()) return;
+    if (brandBusy || forkLock.current || !canLeaveCaptionEditor()) return;
     if (id === revisionId) {
       if (nextStage) navigate(nextStage);
       return;
@@ -231,6 +258,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
   }
   async function fork() {
     if (
+      brandBusy ||
       !canLeaveCaptionEditor() ||
       !selected ||
       selected.revision.status !== "approved" ||
@@ -309,7 +337,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
         </div>
         <button
           className="button secondary"
-          disabled={loading || forkBusy}
+          disabled={loading || forkBusy || brandBusy}
           onClick={reload}
         >
           Refresh
@@ -414,7 +442,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                           ? "revision-button selected"
                           : "revision-button"
                       }
-                      disabled={forkBusy}
+                      disabled={forkBusy || brandBusy}
                       onClick={() => choose(r.id)}
                       aria-pressed={r.id === revisionId}
                     >
@@ -428,7 +456,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                 <button
                   type="button"
                   className="button secondary"
-                  disabled={loading || forkBusy}
+                  disabled={loading || forkBusy || brandBusy}
                   onClick={() => void more()}
                 >
                   {loading ? "Loading…" : "Load more revisions"}
@@ -496,7 +524,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                 type="button"
                 data-stage={item}
                 aria-current={stage === item ? "step" : undefined}
-                disabled={mediaEditing && stage !== item}
+                disabled={brandBusy || (mediaEditing && stage !== item)}
                 onClick={() => navigate(item)}
               >
                 <strong>{item}</strong>
@@ -571,7 +599,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                 <button
                   type="button"
                   className="button secondary"
-                  disabled={forkBusy}
+                  disabled={forkBusy || brandBusy}
                   onClick={() => choose(data.project.currentDraftRevisionId!)}
                 >
                   Open existing draft
@@ -585,6 +613,24 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             )}
           </section>
         )}
+        {selected && brand?.binding !== undefined && (
+          <BrandBinding
+            key={selected.revision.id}
+            state={selected}
+            binding={brand.binding}
+            disabled={editorDirty || forkBusy || loading || revisionLoading}
+            onBusy={setBrandBusy}
+            onApplied={(binding, saved) => {
+              setBrandState({ id: saved.revision.id, refresh, binding });
+              setRevision(saved);
+              setEditorEpoch((value) => value + 1);
+            }}
+          />
+        )}
+        {selected && brand?.error && (
+          <p className="notice error" role="alert">{brand.error}</p>
+        )}
+        <fieldset className="brand-editor-lock" disabled={brandBusy}>
         {selected && (
           <GenerationPanel
             key={"generation-" + selected.revision.id}
@@ -597,7 +643,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           (selected.generation?.status === "completed" ||
             selected.sourceRevisionId) && (
             <StoryboardEditor
-              key={"editor-" + selected.revision.id}
+              key={"editor-" + selected.revision.id + "-" + editorEpoch}
               state={selected}
               initial={selected.revision.storyboard}
               selectedSceneId={scopedSceneId}
@@ -607,6 +653,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               onApproved={approved}
             />
           )}
+        </fieldset>
       </div>
       {stage !== "script" &&
         (!selected || selected.revision.status !== "approved") && (
@@ -623,8 +670,19 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             </button>
           </div>
         )}
+      {selected?.revision.status === "approved" && stage !== "script" && brand?.binding !== null && (
+        <section className="panel">
+          <h2>Branded production</h2>
+          <p className="muted">
+            {brand?.binding
+              ? "Branded media and export controls are not yet enabled in Studio. The saved preset remains locked."
+              : brand?.error ?? "Checking the saved brand binding…"}
+          </p>
+        </section>
+      )}
       {selected?.revision.status === "approved" &&
-        selected.revision.storyboard && (
+        selected.revision.storyboard &&
+        brand?.binding === null && (
           <MediaPanel
             key={"media-" + selected.revision.id}
             state={selected}
@@ -665,7 +723,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             currentExportId={selected?.exportId ?? undefined}
             currentPanelAvailable={
               selected?.revision.status === "approved" &&
-              !!selected.revision.storyboard
+              !!selected.revision.storyboard && brand?.binding === null
             }
             onChoose={(id) => choose(id, "export")}
           />
