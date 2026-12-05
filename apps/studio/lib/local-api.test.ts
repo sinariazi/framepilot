@@ -448,3 +448,63 @@ describe("local HTTP boundary without live database", () => {
     });
   });
 });
+
+describe("local brand preset API boundaries", () => {
+  it("rejects foreign origins and unsupported mutations before storage", async () => {
+    const api = isolatedApi();
+    await api.reject("brand-presets", 403, "FORBIDDEN", {
+      headers: { origin: "http://evil.example" },
+    });
+    await api.reject("brand-presets/p1", 405, "METHOD_NOT_ALLOWED", {
+      method: "DELETE",
+    });
+    await api.reject("revisions/r1/brand-preset", 405, "METHOD_NOT_ALLOWED", {
+      method: "PATCH",
+    });
+  });
+
+  it("rejects invalid pagination and exact version identifiers", async () => {
+    const api = isolatedApi();
+    for (const query of ["limit=101", "limit=1&limit=2", "unknown=1"])
+      await api.reject("brand-presets?" + query, 400, "INVALID_REQUEST");
+    for (const value of ["0", "01", "-1", "2147483648", "1.5"])
+      await api.reject(
+        "brand-presets/p1/versions/" + value,
+        400,
+        "INVALID_REQUEST",
+      );
+    await api.reject(
+      "brand-presets/p1/versions?before=1&before=2",
+      400,
+      "INVALID_REQUEST",
+    );
+  });
+
+  it("rejects incomplete or extra mutation fields before storage", async () => {
+    const api = isolatedApi();
+    const post = (body: unknown) => ({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    await api.reject("brand-presets", 400, "INVALID_REQUEST", post({}));
+    await api.reject(
+      "brand-presets/p1/versions",
+      400,
+      "INVALID_REQUEST",
+      post({ expectedVersion: 1 }),
+    );
+    await api.reject(
+      "revisions/r1/brand-preset",
+      400,
+      "INVALID_REQUEST",
+      post({ expectedVersion: 1, presetId: "p1", presetVersion: 0 }),
+    );
+    await api.reject(
+      "revisions/r1/brand-preset",
+      400,
+      "INVALID_REQUEST",
+      post({ expectedVersion: 1, presetId: "p1", presetVersion: 1, extra: true }),
+    );
+  });
+});
