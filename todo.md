@@ -121,6 +121,32 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Evaluate batch rendering, plugin-style trusted scene registration, alternative providers and possible multi-user infrastructure only when usage justifies it.
 - Acceptance: document measured needs and architecture decisions; do not introduce distributed infrastructure without evidence. Create follow-up implementation tasks for approved changes.
 
+#### [ ] FP-056 — Extend the visual object library
+- Priority: High.
+- Depends on: FP-037, FP-038, FP-048.
+- Add a reusable, renderer-owned SVG object library for technical and conceptual explainers: servers, databases, cloud services, APIs, users, browsers, computers, queues, documents, tools, memory and AI agents. Support semantic diagram nodes, nested system containers, themed styling and bounded responsive layouts.
+- Extend the existing scene contracts, Studio editing and AI planning guidance; retain existing diagram rendering and approved historical snapshots. Use trusted components only, not model-generated executable code or arbitrary SVG.
+- Acceptance: render and visually review representative AI-agent and distributed-system architecture fixtures in landscape and portrait, including nested groups, meaningful icons and readable connections; verify editable persistence, brand compatibility and legacy preview/export regressions.
+
+#### [ ] FP-057 — Implement object-level animations
+- Priority: High.
+- Depends on: FP-056, FP-042.
+- Extend the existing deterministic Remotion/SVG engine with independently addressable objects, bounded entrance/exit, movement, highlighting, pulsing, progressive and bidirectional connections, and animated data packets. Use typed animation presets and explicit frame ranges rather than generated code or a new animation framework.
+- Acceptance: verify actual MP4 exports and preview seeks for a multi-step technical architecture explanation, with visibly distinct object motions and request/response flows in both orientations; reject invalid references, out-of-bounds timing and incompatible animation parameters. Preserve cancellation, revision reproducibility and legacy rendering.
+
+#### [ ] FP-058 — Implement narration-synchronized choreography
+- Priority: High.
+- Depends on: FP-057, FP-013, FP-014, FP-027.
+- Add bounded, validated visual cues that associate narration segments or aligned phrases with object reveals, emphasis, movement and data-flow events. Compile cue timing against measured audio and available alignment data; support explicit editing, safe fallback to segment-level timing where phrase alignment is unavailable, and recomputation after narration edits without mutating approved historical revisions.
+- Acceptance: generate a narrated architecture explainer using the existing Qwen3 4B provider, inspect actual preview and exported MP4 against the spoken explanation, and verify cue order, measured timing, caption readability, seek consistency, regeneration isolation and cancellation. Document measured synchronization accuracy and any alignment limitations.
+
+#### [ ] FP-059 — Improve long-form documentary generation
+- Priority: High.
+- Depends on: FP-058, FP-040, FP-033, FP-047, FP-048, FP-052.
+- Extend the current 120-second initial draft-generation path with bounded section-based planning and generation for coherent 15–20-minute documentaries. Preserve shared narrative context, section continuity, stable IDs, pacing and visual diversity; use the existing validated scene contracts, audio-first timeline, durable jobs and review/approval workflow. Avoid simply lifting existing safety limits or issuing a single unbounded model request.
+- Start with the existing local qwen3:4b model; measure input/output tokens, repairs, generation time, resource use and editorial quality before considering a larger model or optional paid API. Keep cloud integration and AI upgrades deferred until the current milestones and this baseline are qualified.
+- Acceptance: produce and review a complete 15–20-minute narrated documentary with meaningful animated visuals, captions and verified playable export on the supported local hardware. Demonstrate bounded generation, recovery/cancellation, section-level correction isolation, immutable approval, and measured end-to-end resource and quality results. No claim of factual accuracy or publication readiness without editorial review.
+
 ---
 
 ## In progress
