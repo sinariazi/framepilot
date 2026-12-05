@@ -400,7 +400,10 @@ function sharedSegmentLength(
   );
 }
 
-function sharedPathLength(points: readonly DiagramPoint[], tracks: RouteTracks) {
+function sharedPathLength(
+  points: readonly DiagramPoint[],
+  tracks: RouteTracks,
+) {
   let total = 0;
   for (let i = 1; i < points.length; i++)
     total += sharedSegmentLength(points[i - 1]!, points[i]!, tracks);
