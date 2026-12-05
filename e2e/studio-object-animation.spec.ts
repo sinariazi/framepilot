@@ -6,15 +6,16 @@ for (const orientation of ["landscape", "portrait"] as const) {
     "object animation draft and live " + orientation + " preview",
     async ({ page, api }, testInfo) => {
       test.setTimeout(180_000);
+      page.setDefaultTimeout(30_000);
       const editor = await generatedDraft(page, api, orientation);
       const original = api.revisionSnapshot(revisionId).revision.storyboard!;
       const button = (name: string) =>
         editor.getByRole("button", { name, exact: true });
+      const select = (label: RegExp) =>
+        editor.locator("label").filter({ hasText: label }).locator("select");
       await editor.getByRole("button", { name: /^1\. typography/ }).click();
       page.once("dialog", (dialog) => dialog.accept());
-      await editor
-        .getByLabel("Visual type", { exact: true })
-        .selectOption("diagram");
+      await select(/^Visual type/).selectOption("diagram");
       page.once("dialog", (dialog) => dialog.accept());
       await button("Convert to semantic diagram").click();
       const semantic = editor.getByRole("region", {
@@ -23,8 +24,8 @@ for (const orientation of ["landscape", "portrait"] as const) {
       await semantic.getByLabel("Diagram title").fill("Request and response");
       await semantic.getByLabel("Object 1 label").fill("Browser");
       await semantic.getByLabel("Object 2 label").fill("API");
-      await semantic.getByLabel("Object 1 kind").selectOption("browser");
-      await semantic.getByLabel("Object 2 kind").selectOption("api");
+      await select(/^Object 1 kind/).selectOption("browser");
+      await select(/^Object 2 kind/).selectOption("api");
       await button("Add connection").click();
 
       const animations = editor.getByRole("region", {
@@ -33,7 +34,7 @@ for (const orientation of ["landscape", "portrait"] as const) {
       await animations
         .getByRole("button", { name: "Enable object animations" })
         .click();
-      await expect(editor.getByLabel("Visual type")).toBeDisabled();
+      await expect(select(/^Visual type/)).toBeDisabled();
       await expect(
         animations.getByLabel("Animation duration in frames"),
       ).toHaveValue("225");
@@ -45,15 +46,16 @@ for (const orientation of ["landscape", "portrait"] as const) {
         start: number,
         end: number,
       ) {
-        await animations.getByLabel("New animation preset").selectOption(kind);
+        await select(/^New animation preset/).selectOption(kind);
         await animations
           .getByRole("button", { name: "Add animation event" })
           .click();
         const name = "Event " + index;
         const edge = kind === "draw" || kind === "packet";
-        await animations
-          .getByLabel(name + (edge ? " connection" : " object"))
-          .selectOption(target);
+        const label = new RegExp(
+          "^" + name + (edge ? " connection" : " object"),
+        );
+        await select(label).selectOption(target);
         await animations
           .getByLabel(name + " start frame", { exact: true })
           .fill(String(start));
@@ -77,13 +79,11 @@ for (const orientation of ["landscape", "portrait"] as const) {
 
       await button("Remove connection 1").click();
       await expect(
-        animations.getByLabel("Event 3 connection").locator("option:checked"),
+        select(/^Event 3 connection/).locator("option:checked"),
       ).toHaveText("Missing connection");
       await expect(button("Save changes")).toBeDisabled();
       await button("Add connection").click();
-      await expect(animations.getByLabel("Event 3 connection")).toHaveValue(
-        "node1:node2",
-      );
+      await expect(select(/^Event 3 connection/)).toHaveValue("node1:node2");
       await expect(button("Save changes")).toBeEnabled();
       expect(api.storyboardSaves).toHaveLength(0);
 
@@ -99,7 +99,7 @@ for (const orientation of ["landscape", "portrait"] as const) {
       ).toHaveValue("90");
       page.once("dialog", (dialog) => dialog.dismiss());
       await button("Remove animation plan").click();
-      await expect(animations.getByLabel("Event 5 connection")).toBeVisible();
+      await expect(select(/^Event 5 connection/)).toBeVisible();
 
       await button("Save changes").click();
       await expect(editor).toContainText("Saved version 3");
@@ -122,9 +122,7 @@ for (const orientation of ["landscape", "portrait"] as const) {
 
       await page.reload();
       await editor.getByRole("button", { name: /^1\. diagram/ }).click();
-      await expect(animations.getByLabel("Event 5 connection")).toHaveValue(
-        "node2:node1",
-      );
+      await expect(select(/^Event 5 connection/)).toHaveValue("node2:node1");
       await expect(button("Save changes")).toBeDisabled();
       await expect(
         page.getByRole("button", { name: "Generate replacement" }),
