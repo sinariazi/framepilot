@@ -318,3 +318,32 @@ scenes deep-copy plans.
 No automatic preview, measured-duration rebinding, database changes,
 new dependencies or production deployment. Local source qualification,
 browser interactions and persistence/live Player checks remain pending.
+
+### Slice 5b source qualification
+
+At `27c21626954185ce8dc7cb4ec4bdf947a61fef3e`, formatting, typecheck,
+lint and 86/86 focused tests passed, including 17 editor tests.
+Full regression: 1,091/1,091 tests across 105 files. Source clean
+and synchronized.
+
+## Slice 5c: Studio and private database qualification
+
+Reuse the existing isolated Playwright server and intercepted API
+fixtures to author request and response events in both orientations.
+Check invalid duration and orphaned connection targets block saving,
+repair without dropping events, duplicate/delete a draft scene,
+cancel plan removal, save/reload and approve. Preview the frozen
+fixture manifest in the actual Remotion Player; seek through drawing,
+request, response, inactive and repeated request frames. Compare
+the repeated packet markup. Fixture audio is silent, not synthesized
+narration.
+
+Separately, a disposable PostgreSQL instance with migrations 1–17
+exercises the real workflow service: reject invalid choreography and
+scene replacement, save, reject stale writes, reload from another
+connection, approve, reject approved edits, fork and edit only the
+fork. No deployed database access or new migration is needed. The
+browser uses API fixtures; the database test uses real service code,
+not an actual browser-to-database chain. The harness verifies private
+resource cleanup and unchanged production identities and health.
+Local qualification remains pending.
