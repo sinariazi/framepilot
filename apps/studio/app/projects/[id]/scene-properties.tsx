@@ -288,8 +288,8 @@ export function SceneProperties({
           </button>
           {!converted.success && (
             <p className="small">
-              Conversion requires a valid diagram, title up to 80 characters
-              and labels up to 40 characters. Shorten text before converting.
+              Conversion requires a valid diagram, title up to 80 characters and
+              labels up to 40 characters. Shorten text before converting.
             </p>
           )}
           <TextField

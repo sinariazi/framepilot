@@ -16,6 +16,8 @@ import {
   wrapDiagramNode,
 } from "../../../lib/diagram-editor.ts";
 
+type Animation = ObjectDiagramProps["animation"];
+
 function LabelField({
   label,
   value,
@@ -58,12 +60,8 @@ export function SemanticDiagramEditor({
     const result = ObjectDiagramPropsSchema.safeParse(candidate);
     if (!result.success) {
       setMessage("");
-      setError(
-        result.error.issues
-          .map((issue) => issue.message)
-          .slice(0, 3)
-          .join(" "),
-      );
+      const messages = result.error.issues.map((issue) => issue.message);
+      setError(messages.slice(0, 3).join(" "));
       return;
     }
     const removed = diagram.groups.filter(
@@ -110,11 +108,10 @@ export function SemanticDiagramEditor({
           Animation
           <select
             value={diagram.animation}
-            onChange={(event) =>
-              update({
-                animation: event.target.value as ObjectDiagramProps["animation"],
-              })
-            }
+            onChange={(event) => {
+              const animation = event.target.value as Animation;
+              update({ animation });
+            }}
           >
             <option value="reveal">Reveal</option>
             <option value="flow">Flow</option>
@@ -235,16 +232,15 @@ export function SemanticDiagramEditor({
             Group {index + 1} parent
             <select
               value={group.parentId ?? ""}
-              onChange={(event) =>
+              onChange={(event) => {
+                const parentId = event.target.value || undefined;
                 apply({
                   ...diagram,
                   groups: diagram.groups.map((item) =>
-                    item.id === group.id
-                      ? { ...item, parentId: event.target.value || undefined }
-                      : item,
+                    item.id === group.id ? { ...item, parentId } : item,
                   ),
-                })
-              }
+                });
+              }}
             >
               <option value="">Root</option>
               {diagram.groups

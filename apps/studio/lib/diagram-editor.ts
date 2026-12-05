@@ -62,12 +62,10 @@ export function wrapDiagramNode(
   node: DiagramObjectNode,
   id: string,
 ) {
+  const group = { id, label: "New group", parentId: node.groupId };
   return {
     ...props,
-    groups: [
-      ...props.groups,
-      { id, label: "New group", parentId: node.groupId },
-    ],
+    groups: [...props.groups, group],
     nodes: props.nodes.map((item) =>
       item.id === node.id ? { ...item, groupId: id } : item,
     ),
@@ -81,9 +79,10 @@ export function removeDiagramGroup(props: ObjectDiagramProps, id: string) {
     ...props,
     groups: props.groups
       .filter((group) => group.id !== id)
-      .map((group) =>
-        group.parentId === id ? { ...group, parentId } : group,
-      ),
+      .map((group) => {
+        if (group.parentId === id) return { ...group, parentId };
+        return group;
+      }),
     nodes: props.nodes.map((node) =>
       node.groupId === id ? { ...node, groupId: parentId } : node,
     ),
