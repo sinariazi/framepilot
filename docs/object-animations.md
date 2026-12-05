@@ -384,3 +384,32 @@ and proposal contracts remain unchanged. Timing is not word-aligned;
 FP-058 handles narration synchronization. No model or dependency
 upgrade, production changes or real inference is performed here.
 Source verification and live Qwen qualification remain pending.
+
+### Slice 6a source qualification
+
+At `278007513e76881e0d9b62e03f8e0f296edb08c0`, formatting, typecheck,
+lint and 87/87 focused tests passed, including 20 planner tests.
+Full regression: 1,111/1,111 tests across 106 files. Repository
+clean and synchronized.
+
+## Slice 6b: actual local model qualification
+
+Use the installed qwen3:4b provider on the two existing semantic
+architecture graphs, with reviewed synthetic narration, 30 fps
+and a fixed 450-frame duration. The agent case requires four
+ordered packet transfers from browser to gateway to agent and
+back; the distributed case requires three from gateway to queue
+to worker to database. Each required packet must start after the
+previous required packet ends. Unrelated packets fail the fixture
+gate. These are fixture-specific semantic checks, not a general
+narration understanding guarantee.
+
+Record the actual accepted plans, unchanged source storyboard,
+applied storyboard, model digest, attempt count, final accepted
+attempt metrics and packet coverage. No fallback or automatic
+additional attempts after the planner's existing retry limit.
+The harness checks prior evidence, model release and unchanged
+production/source state. The installed model is not pulled or
+replaced. Native video, actual speech alignment and automatic
+workflow invocation remain outside this qualification.
+Local execution pending.

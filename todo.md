@@ -158,7 +158,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 5a: scene/timeline binding qualified at 13ffa2d; 98/98 focused tests (13 animation integration), 1,074/1,074 full regression across 104 files, format, typecheck and lint passed.
 - Slice 5b: draft animation editor qualified at 27c2162; 17/17 editor tests, 86/86 focused tests, 1,091/1,091 full tests across 105 files, formatting, typecheck and lint passed.
 - Slice 5c: qualified at a11de53; both Studio workflows, live Player seeking, private PostgreSQL persistence, cleanup, source and production integrity passed (five gates). Evidence tmp/fp057-slice5c-4ke3vui1. Browser uses API fixtures and silent audio; actual browser-to-database chain and native video remain unqualified.
-- Slice 6a: detached bounded provider animation planning and pure stale-scene/timing-protected application helper, with source tests; local verification pending. Live Qwen, workflow integration and native exports remain pending.
+- Slice 6a: detached AI planner source-qualified at 2780075; 20/20 planner tests, 87/87 focused tests, 1,111/1,111 full regression across 106 files, formatting, typecheck and lint passed.
+- Slice 6b: actual local Qwen qualification harness for two reviewed graph/narration fixtures, ordered directed packet coverage and unchanged production. Local execution pending; workflow integration and native exports remain pending.
 
 
 When starting a task, move its full entry here and add:
