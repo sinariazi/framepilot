@@ -182,8 +182,14 @@ export class StudioFixture {
     this.projects.set(project.id, item);
     this.revisions.set(id, item);
     this.brandBindings.set(id, StoredBrandPresetSchema.parse(binding));
-    this.brandProduction.set(id, BrandProductionResponseSchema.parse(production));
-    this.brandExports.set(published.id, BrandExportDetailResponseSchema.parse(published));
+    this.brandProduction.set(
+      id,
+      BrandProductionResponseSchema.parse(production),
+    );
+    this.brandExports.set(
+      published.id,
+      BrandExportDetailResponseSchema.parse(published),
+    );
   }
 
   private productionFor(item: FixtureProject) {

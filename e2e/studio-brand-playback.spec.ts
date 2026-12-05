@@ -20,253 +20,320 @@ const stamp = "2026-01-01T12:00:00.000Z";
 const target = process.env.FP038_PLAYBACK_TARGET;
 
 for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
-  test("accepted branded MP4 playback and downloads: " + name, async ({
-    page,
-    api,
-  }, info) => {
-    test.skip(!target, "Requires isolated retained real media qualification");
-    test.setTimeout(120_000);
-    const root = await realpath(process.cwd());
-    const folder = await realpath(target!);
-    expect(dirname(folder)).toBe(await realpath(resolve(root, "tmp")));
-    expect(folder.split("/").at(-1)).toMatch(/^fp038-slice4d2-[a-z0-9_]+$/);
-    const data = resolve(folder, "data");
-    const readJson = async (path: string) =>
-      JSON.parse(await readFile(path, "utf8"));
-    const cases = await readJson(resolve(folder, "playback-input.json"));
-    const entry = cases[name];
-    const record = entry.record;
-    expect(record.id).toMatch(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
-    const exportFolder = resolve(data, "brand-exports", record.id);
-    const plan = BrandRenderPlanSchema.parse(
-      await readJson(resolve(exportFolder, "manifest.json")),
-    );
-    const { content, preset } = plan;
-    const { projectId, revisionId } = content;
-    expect(entry.revisionId).toBe(revisionId);
-    const metadata = record.metadata;
-    const completed = {
-      status: "completed" as const,
-      progress: 100,
-      attempt: 1,
-      maxAttempts: 1,
-      finishedAt: stamp,
-    };
-    const published = BrandExportDetailResponseSchema.parse({
-      id: record.id,
-      jobId: record.jobId,
-      projectId,
-      revisionId,
-      brandPlanId: content.id,
-      createdAt: stamp,
-      artifacts: metadata,
-    });
-    const production = BrandProductionResponseSchema.parse({
-      projectId,
-      revisionId,
-      prepared: { plan, sha256: metadata.brandPlanSha256, createdAt: stamp },
-      render: {
-        job: {
-          ...completed,
-          id: record.jobId,
-          projectId,
-          revisionId,
-          kind: "render-brand",
+  test(
+    "accepted branded MP4 playback and downloads: " + name,
+    async ({ page, api }, info) => {
+      test.skip(!target, "Requires isolated retained real media qualification");
+      test.setTimeout(120_000);
+      const root = await realpath(process.cwd());
+      const folder = await realpath(target!);
+      expect(dirname(folder)).toBe(await realpath(resolve(root, "tmp")));
+      expect(folder.split("/").at(-1)).toMatch(/^fp038-slice4d2-[a-z0-9_]+$/);
+      const data = resolve(folder, "data");
+      const readJson = async (path: string) =>
+        JSON.parse(await readFile(path, "utf8"));
+      const cases = await readJson(resolve(folder, "playback-input.json"));
+      const entry = cases[name];
+      const record = entry.record;
+      expect(record.id).toMatch(
+        /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/,
+      );
+      const exportFolder = resolve(data, "brand-exports", record.id);
+      const plan = BrandRenderPlanSchema.parse(
+        await readJson(resolve(exportFolder, "manifest.json")),
+      );
+      const { content, preset } = plan;
+      const { projectId, revisionId } = content;
+      expect(entry.revisionId).toBe(revisionId);
+      const metadata = record.metadata;
+      const completed = {
+        status: "completed" as const,
+        progress: 100,
+        attempt: 1,
+        maxAttempts: 1,
+        finishedAt: stamp,
+      };
+      const published = BrandExportDetailResponseSchema.parse({
+        id: record.id,
+        jobId: record.jobId,
+        projectId,
+        revisionId,
+        brandPlanId: content.id,
+        createdAt: stamp,
+        artifacts: metadata,
+      });
+      const production = BrandProductionResponseSchema.parse({
+        projectId,
+        revisionId,
+        prepared: { plan, sha256: metadata.brandPlanSha256, createdAt: stamp },
+        render: {
+          job: {
+            ...completed,
+            id: record.jobId,
+            projectId,
+            revisionId,
+            kind: "render-brand",
+            createdAt: stamp,
+            updatedAt: stamp,
+            availableAt: stamp,
+          },
+          request: {
+            brandPlanId: content.id,
+            brandPlanSha256: metadata.brandPlanSha256,
+            captionMode: metadata.captionMode,
+          },
+          exportId: record.id,
+        },
+      });
+      const brief = await readJson(
+        resolve(root, "examples/creative-brief.json"),
+      );
+      api.seedPublishedBrand(
+        ProjectSchema.parse({
+          schemaVersion: 1,
+          id: projectId,
+          title: "Accepted real brand media — " + name,
           createdAt: stamp,
           updatedAt: stamp,
-          availableAt: stamp,
-        },
-        request: {
-          brandPlanId: content.id,
-          brandPlanSha256: metadata.brandPlanSha256,
-          captionMode: metadata.captionMode,
-        },
-        exportId: record.id,
-      },
-    });
-    const brief = await readJson(resolve(root, "examples/creative-brief.json"));
-    api.seedPublishedBrand(
-      ProjectSchema.parse({
-        schemaVersion: 1,
-        id: projectId,
-        title: "Accepted real brand media — " + name,
-        createdAt: stamp,
-        updatedAt: stamp,
-      }),
-      RevisionDetailResponseSchema.parse({
-        revision: {
-          schemaVersion: 1,
-          id: revisionId,
-          projectId,
-          revisionNumber: 1,
-          status: "approved",
-          brief: { ...brief, format: content.format, themeId: preset.theme.id },
-          storyboard: {
+        }),
+        RevisionDetailResponseSchema.parse({
+          revision: {
             schemaVersion: 1,
-            title: content.title,
-            format: content.format,
-            themeId: preset.theme.id,
-            scenes: content.scenes.map((scene) => scene.scene),
+            id: revisionId,
+            projectId,
+            revisionNumber: 1,
+            status: "approved",
+            brief: {
+              ...brief,
+              format: content.format,
+              themeId: preset.theme.id,
+            },
+            storyboard: {
+              schemaVersion: 1,
+              title: content.title,
+              format: content.format,
+              themeId: preset.theme.id,
+              scenes: content.scenes.map((scene) => scene.scene),
+            },
+            createdAt: stamp,
+            approvedAt: stamp,
           },
+          editVersion: 4,
+          provenance: { model: "fixture", promptVersion: "fixture" },
+          theme: preset.theme,
+          sourceRevisionId: null,
+          generation: null,
+          media: { ...completed, id: entry.mediaJobId },
+          narrationSettings: entry.settings,
+          render: null,
+          manifestId: null,
+          exportId: null,
+          preparedScenes: content.scenes.length,
+        }),
+        StoredBrandPresetSchema.parse({
+          preset,
+          sha256: digest(Buffer.from(JSON.stringify(preset))),
           createdAt: stamp,
-          approvedAt: stamp,
-        },
-        editVersion: 4,
-        provenance: { model: "fixture", promptVersion: "fixture" },
-        theme: preset.theme,
-        sourceRevisionId: null,
-        generation: null,
-        media: { ...completed, id: entry.mediaJobId },
-        narrationSettings: entry.settings,
-        render: null,
-        manifestId: null,
-        exportId: null,
-        preparedScenes: content.scenes.length,
-      }),
-      StoredBrandPresetSchema.parse({
-        preset,
-        sha256: digest(Buffer.from(JSON.stringify(preset))),
-        createdAt: stamp,
-      }),
-      production,
-      published,
-    );
-
-    const prefix = "/api/v1/brand-exports/" + record.id + "/files/";
-    const requests: { file: ExportFileName; range: string | null; status: number }[] = [];
-    // The metadata API is a fixture. The real production file verifier and
-    // range responder serve the retained bytes through Playwright interception.
-    // No production DB, actual Next API route or additional render is involved.
-    await page.route("**" + prefix + "*", async (route) => {
-      const request = route.request();
-      const url = new URL(request.url());
-      const file = ExportFileNameSchema.parse(url.pathname.slice(prefix.length));
-      expect(url.pathname).toBe(prefix + file);
-      expect(request.method()).toBe("GET");
-      const headers = await request.allHeaders();
-      const response = await brandExportResponse(
-        new Request(request.url(), { headers }),
-        data,
-        published.id,
-        file,
-        published.artifacts.files[file],
+        }),
+        production,
+        published,
       );
-      requests.push({
-        file,
-        range: headers.range ?? null,
-        status: response.status,
-      });
-      await route.fulfill({
-        status: response.status,
-        headers: Object.fromEntries(response.headers),
-        body: Buffer.from(await response.arrayBuffer()),
-      });
-    });
 
-    await page.goto("/projects/" + projectId);
-    await page.getByRole("navigation", { name: "Production stages" })
-      .getByRole("button", { name: /^export/i }).click();
-    const panel = page.getByRole("region", { name: "Branded production" });
-    await expect(panel.getByRole("heading", { name: "Published branded video" })).toBeVisible();
-    const video = panel.locator("video");
-    await expect(video).toHaveAttribute("src", prefix + "video.mp4");
-    const canPlay = await video.evaluate((element: HTMLVideoElement) => {
-      element.muted = true;
-      return element.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"');
-    });
-    expect(canPlay).not.toBe("");
-    await video.evaluate(async (element: HTMLVideoElement) => {
-      await element.play();
-    });
-    await expect.poll(() => video.evaluate((element: HTMLVideoElement) =>
-      element.currentTime), { timeout: 15_000 }).toBeGreaterThan(0.25);
-    await video.evaluate((element: HTMLVideoElement) => element.pause());
-    const decoded = await video.evaluate((element: HTMLVideoElement) => ({
-      width: element.videoWidth,
-      height: element.videoHeight,
-      duration: element.duration,
-      frames: element.getVideoPlaybackQuality().totalVideoFrames,
-      error: element.error?.code ?? null,
-    }));
-    expect(decoded.width).toBe(published.artifacts.video.width);
-    expect(decoded.height).toBe(published.artifacts.video.height);
-    expect(Math.abs(decoded.duration - published.artifacts.video.durationSec)).toBeLessThan(0.12);
-    expect(decoded.frames).toBeGreaterThan(0);
-    expect(decoded.error).toBeNull();
+      const prefix = "/api/v1/brand-exports/" + record.id + "/files/";
+      const requests: {
+        file: ExportFileName;
+        range: string | null;
+        status: number;
+      }[] = [];
+      // The metadata API is a fixture. The real production file verifier and
+      // range responder serve the retained bytes through Playwright interception.
+      // No production DB, actual Next API route or additional render is involved.
+      await page.route("**" + prefix + "*", async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const file = ExportFileNameSchema.parse(
+          url.pathname.slice(prefix.length),
+        );
+        expect(url.pathname).toBe(prefix + file);
+        expect(request.method()).toBe("GET");
+        const headers = await request.allHeaders();
+        const response = await brandExportResponse(
+          new Request(request.url(), { headers }),
+          data,
+          published.id,
+          file,
+          published.artifacts.files[file],
+        );
+        requests.push({
+          file,
+          range: headers.range ?? null,
+          status: response.status,
+        });
+        await route.fulfill({
+          status: response.status,
+          headers: Object.fromEntries(response.headers),
+          body: Buffer.from(await response.arrayBuffer()),
+        });
+      });
 
-    if (name === "portrait-sidecar") {
-      await expect(video.locator("track")).toHaveCount(1);
+      await page.goto("/projects/" + projectId);
+      await page
+        .getByRole("navigation", { name: "Production stages" })
+        .getByRole("button", { name: /^export/i })
+        .click();
+      const panel = page.getByRole("region", { name: "Branded production" });
+      await expect(
+        panel.getByRole("heading", { name: "Published branded video" }),
+      ).toBeVisible();
+      const video = panel.locator("video");
+      await expect(video).toHaveAttribute("src", prefix + "video.mp4");
+      const canPlay = await video.evaluate((element: HTMLVideoElement) => {
+        element.muted = true;
+        return element.canPlayType(
+          'video/mp4; codecs="avc1.640028, mp4a.40.2"',
+        );
+      });
+      expect(canPlay).not.toBe("");
+      await video.evaluate(async (element: HTMLVideoElement) => {
+        await element.play();
+      });
+      await expect
+        .poll(
+          () =>
+            video.evaluate((element: HTMLVideoElement) => element.currentTime),
+          { timeout: 15_000 },
+        )
+        .toBeGreaterThan(0.25);
+      await video.evaluate((element: HTMLVideoElement) => element.pause());
+      const decoded = await video.evaluate((element: HTMLVideoElement) => ({
+        width: element.videoWidth,
+        height: element.videoHeight,
+        duration: element.duration,
+        frames: element.getVideoPlaybackQuality().totalVideoFrames,
+        error: element.error?.code ?? null,
+      }));
+      expect(decoded.width).toBe(published.artifacts.video.width);
+      expect(decoded.height).toBe(published.artifacts.video.height);
+      expect(
+        Math.abs(decoded.duration - published.artifacts.video.durationSec),
+      ).toBeLessThan(0.12);
+      expect(decoded.frames).toBeGreaterThan(0);
+      expect(decoded.error).toBeNull();
+
+      if (name === "portrait-sidecar") {
+        await expect(video.locator("track")).toHaveCount(1);
+        await video.evaluate((element: HTMLVideoElement) => {
+          element.textTracks[0]!.mode = "showing";
+        });
+        await expect
+          .poll(() =>
+            video.evaluate(
+              (element: HTMLVideoElement) =>
+                element.textTracks[0]?.cues?.length ?? 0,
+            ),
+          )
+          .toBeGreaterThan(0);
+      } else {
+        await expect(video.locator("track")).toHaveCount(0);
+      }
       await video.evaluate((element: HTMLVideoElement) => {
-        element.textTracks[0]!.mode = "showing";
+        element.currentTime = 3.2;
       });
-      await expect.poll(() => video.evaluate((element: HTMLVideoElement) =>
-        element.textTracks[0]?.cues?.length ?? 0)).toBeGreaterThan(0);
-    } else {
-      await expect(video.locator("track")).toHaveCount(0);
-    }
-    await video.evaluate((element: HTMLVideoElement) => {
-      element.currentTime = 3.2;
-    });
-    await expect.poll(() => video.evaluate((element: HTMLVideoElement) =>
-      !element.seeking && Math.abs(element.currentTime - 3.2) < 0.1 &&
-      element.readyState >= 2)).toBe(true);
-    if (name === "portrait-sidecar")
-      await expect.poll(() => video.evaluate((element: HTMLVideoElement) =>
-        element.textTracks[0]?.activeCues?.length ?? 0)).toBeGreaterThan(0);
-    const sample = await video.evaluate((element: HTMLVideoElement) => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 64;
-      canvas.height = 64;
-      const ctx = canvas.getContext("2d")!;
-      ctx.drawImage(element, 0, 0, 64, 64);
-      const rgba = ctx.getImageData(0, 0, 64, 64).data;
-      const colors = new Set<number>();
-      for (let i = 0; i < rgba.length; i += 4)
-        colors.add((rgba[i]! << 16) | (rgba[i + 1]! << 8) | rgba[i + 2]!);
-      return colors.size;
-    });
-    expect(sample).toBeGreaterThan(4);
-    await page.screenshot({
-      path: info.outputPath("FP038-4d2-" + name + ".png"),
-    });
+      await expect
+        .poll(() =>
+          video.evaluate(
+            (element: HTMLVideoElement) =>
+              !element.seeking &&
+              Math.abs(element.currentTime - 3.2) < 0.1 &&
+              element.readyState >= 2,
+          ),
+        )
+        .toBe(true);
+      if (name === "portrait-sidecar")
+        await expect
+          .poll(() =>
+            video.evaluate(
+              (element: HTMLVideoElement) =>
+                element.textTracks[0]?.activeCues?.length ?? 0,
+            ),
+          )
+          .toBeGreaterThan(0);
+      const sample = await video.evaluate((element: HTMLVideoElement) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 64;
+        const ctx = canvas.getContext("2d")!;
+        ctx.drawImage(element, 0, 0, 64, 64);
+        const rgba = ctx.getImageData(0, 0, 64, 64).data;
+        const colors = new Set<number>();
+        for (let i = 0; i < rgba.length; i += 4)
+          colors.add((rgba[i]! << 16) | (rgba[i + 1]! << 8) | rgba[i + 2]!);
+        return colors.size;
+      });
+      expect(sample).toBeGreaterThan(4);
+      await page.screenshot({
+        path: info.outputPath("FP038-4d2-" + name + ".png"),
+      });
 
-    // Explicit range from the browser, independent of codec buffering choices.
-    const range = await page.evaluate(async (url) => {
-      const response = await fetch(url, { headers: { Range: "bytes=17-64" } });
-      return {
-        status: response.status,
-        range: response.headers.get("content-range"),
-        bytes: Array.from(new Uint8Array(await response.arrayBuffer())),
-      };
-    }, prefix + "video.mp4");
-    const original = await readFile(resolve(exportFolder, "video.mp4"));
-    expect(range.status).toBe(206);
-    expect(range.range).toBe("bytes 17-64/" + original.length);
-    expect(Buffer.from(range.bytes)).toEqual(original.subarray(17, 65));
+      // Explicit range from the browser, independent of codec buffering choices.
+      const range = await page.evaluate(async (url) => {
+        const response = await fetch(url, {
+          headers: { Range: "bytes=17-64" },
+        });
+        return {
+          status: response.status,
+          range: response.headers.get("content-range"),
+          bytes: Array.from(new Uint8Array(await response.arrayBuffer())),
+        };
+      }, prefix + "video.mp4");
+      const original = await readFile(resolve(exportFolder, "video.mp4"));
+      expect(range.status).toBe(206);
+      expect(range.range).toBe("bytes 17-64/" + original.length);
+      expect(Buffer.from(range.bytes)).toEqual(original.subarray(17, 65));
 
-    for (const [label, file] of [
-      ["MP4", "video.mp4"],
-      ["SRT", "captions.srt"],
-      ["VTT", "captions.vtt"],
-    ] as const) {
-      const waiting = page.waitForEvent("download");
-      await panel.getByRole("link", { name: "Download branded " + label }).click();
-      const download = await waiting;
-      const destination = info.outputPath(file);
-      await download.saveAs(destination);
-      const bytes = await readFile(destination);
-      expect(bytes.length).toBe(published.artifacts.files[file].sizeBytes);
-      expect(digest(bytes)).toBe(published.artifacts.files[file].sha256);
-    }
-    expect(requests.some((entry) => entry.file === "video.mp4" && entry.status === 206)).toBe(true);
-    await page.reload();
-    await page.getByRole("navigation", { name: "Production stages" })
-      .getByRole("button", { name: /^export/i }).click();
-    await expect(panel.getByRole("link", { name: "Download branded MP4" })).toHaveAttribute("href", prefix + "video.mp4");
-    console.log("FP038_REAL_PLAYBACK " + JSON.stringify({
-      name, decoded, seekVerified: true, captionMode: metadata.captionMode,
-      sidecarCuesVerified: name === "portrait-sidecar", distinctSampleColors: sample,
-      rangeVerified: true, verifiedDownloads: 3, requests,
-    }));
-  });
+      for (const [label, file] of [
+        ["MP4", "video.mp4"],
+        ["SRT", "captions.srt"],
+        ["VTT", "captions.vtt"],
+      ] as const) {
+        const waiting = page.waitForEvent("download");
+        await panel
+          .getByRole("link", { name: "Download branded " + label })
+          .click();
+        const download = await waiting;
+        const destination = info.outputPath(file);
+        await download.saveAs(destination);
+        const bytes = await readFile(destination);
+        expect(bytes.length).toBe(published.artifacts.files[file].sizeBytes);
+        expect(digest(bytes)).toBe(published.artifacts.files[file].sha256);
+      }
+      expect(
+        requests.some(
+          (entry) => entry.file === "video.mp4" && entry.status === 206,
+        ),
+      ).toBe(true);
+      await page.reload();
+      await page
+        .getByRole("navigation", { name: "Production stages" })
+        .getByRole("button", { name: /^export/i })
+        .click();
+      await expect(
+        panel.getByRole("link", { name: "Download branded MP4" }),
+      ).toHaveAttribute("href", prefix + "video.mp4");
+      console.log(
+        "FP038_REAL_PLAYBACK " +
+          JSON.stringify({
+            name,
+            decoded,
+            seekVerified: true,
+            captionMode: metadata.captionMode,
+            sidecarCuesVerified: name === "portrait-sidecar",
+            distinctSampleColors: sample,
+            rangeVerified: true,
+            verifiedDownloads: 3,
+            requests,
+          }),
+      );
+    },
+  );
 }
