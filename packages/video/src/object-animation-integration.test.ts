@@ -85,37 +85,40 @@ function audio(durationMs: number): VerifiedSceneAudio {
 }
 
 describe("persistable object animation integration", () => {
-  it.each(formats)("retains explicit plans through both compositions", (format) => {
-    const input = board(format);
-    const before = structuredClone(input);
-    const manifest = compileSilentTimeline(input, preset.theme, options);
-    const restored = VideoManifestSchema.parse(
-      JSON.parse(JSON.stringify(manifest)),
-    );
-    const branded = brandCompositionInputs(
-      compileBrandRenderPlan(restored, preset),
-    ).visuals;
-    for (const entry of [restored.scenes[0]!, branded.scenes[0]!]) {
-      expect(entry.scene).toEqual(input.scenes[0]);
-      if (entry.scene.type !== "diagram") throw Error("Expected diagram");
-      const markup = (frame: number) =>
-        renderToStaticMarkup(
-          createElement(DiagramVisual, {
-            scene: entry.scene,
-            theme: preset.theme,
-            format,
-            seed: 42,
-            durationInFrames: entry.durationInFrames,
-            frame,
-          }),
-        );
-      const first = markup(20);
-      expect(first).toContain('data-object-packet="request"');
-      expect(markup(40)).not.toContain("data-object-packet");
-      expect(markup(20)).toBe(first);
-    }
-    expect(input).toEqual(before);
-  });
+  it.each(formats)(
+    "retains explicit plans through both compositions",
+    (format) => {
+      const input = board(format);
+      const before = structuredClone(input);
+      const manifest = compileSilentTimeline(input, preset.theme, options);
+      const restored = VideoManifestSchema.parse(
+        JSON.parse(JSON.stringify(manifest)),
+      );
+      const branded = brandCompositionInputs(
+        compileBrandRenderPlan(restored, preset),
+      ).visuals;
+      for (const entry of [restored.scenes[0]!, branded.scenes[0]!]) {
+        expect(entry.scene).toEqual(input.scenes[0]);
+        if (entry.scene.type !== "diagram") throw Error("Expected diagram");
+        const markup = (frame: number) =>
+          renderToStaticMarkup(
+            createElement(DiagramVisual, {
+              scene: entry.scene,
+              theme: preset.theme,
+              format,
+              seed: 42,
+              durationInFrames: entry.durationInFrames,
+              frame,
+            }),
+          );
+        const first = markup(20);
+        expect(first).toContain('data-object-packet="request"');
+        expect(markup(40)).not.toContain("data-object-packet");
+        expect(markup(20)).toBe(first);
+      }
+      expect(input).toEqual(before);
+    },
+  );
 
   it("preserves the provider wire contract and rejects model-authored plans", () => {
     expect(SceneSchema.parse(scene)).toEqual(scene);
@@ -265,7 +268,11 @@ describe("persistable object animation integration", () => {
       narration: scene.narration,
       props: scene.props,
     };
-    const metadata = { model: "fixture", promptVersion: "fixture", attempts: 1 };
+    const metadata = {
+      model: "fixture",
+      promptVersion: "fixture",
+      attempts: 1,
+    };
     for (const [original, proposed] of [
       [scene, unplanned],
       [unplanned, scene],

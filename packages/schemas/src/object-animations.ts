@@ -158,9 +158,7 @@ export const ObjectAnimationBindingSchema = z
     for (const edge of diagram.edges) {
       const list = ordered.filter(
         (event) =>
-          "from" in event &&
-          event.from === edge.from &&
-          event.to === edge.to,
+          "from" in event && event.from === edge.from && event.to === edge.to,
       );
       const draws = list.filter((event) => event.type === "draw");
       for (const event of draws.slice(1))
