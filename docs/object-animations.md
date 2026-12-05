@@ -63,3 +63,29 @@ orientations, independent seeks and input/output isolation.
 
 No active storyboard or renderer changes, no model changes, no
 deployment. Local source checks are pending.
+
+### Slice 2 source qualification
+
+At `e10f968da84bc842609074c76001545651718bab`, formatting, typecheck,
+lint and 24/24 focused engine tests passed. Full regression:
+1,031/1,031 tests across 101 files. Both architecture fixtures passed
+moving-route clearance tests in both orientations.
+
+## Slice 3a: explicit animation renderer
+
+The semantic renderer accepts an optional typed animation plan. With
+a plan it evaluates the detached engine at the local frame, draws
+persistent entrance and exit state, independently moves and emphasizes
+cards, tracks route ports and displays distance-sampled data packets.
+Group boundaries remain visible in explicit plans. Active routes have
+a foreground stroke and background separation above the inactive
+routes, with packets layered above cards for visible port arrivals.
+Request and response follow their actual directed edges; no traffic
+semantics are inferred from IDs or colors.
+
+Without a plan the original semantic reveal path remains unchanged.
+No storyboard or manifest field is added in this slice, and no active
+caller supplies a plan. The legacy diagram renderer remains untouched.
+Tests compare rendered markup against engine state, seek order, frame
+boundaries and both formats. Browser and native video acceptance,
+larger movement and shared-path refinement remain pending.

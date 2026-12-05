@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   ObjectDiagramPropsSchema,
   type ObjectDiagramProps,
+  type ObjectAnimationPlan,
   type Theme,
   type VideoFormat,
 } from "@framepilot/schemas";
@@ -15,6 +16,7 @@ import {
 } from "./object-diagram-layout.ts";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { SceneCanvas } from "./SceneCanvas.tsx";
+import { compileObjectAnimation } from "./object-animation-engine.ts";
 
 export type ObjectDiagramVisualProps = {
   diagram: ObjectDiagramProps;
@@ -22,10 +24,11 @@ export type ObjectDiagramVisualProps = {
   format: VideoFormat;
   durationInFrames: number;
   frame: number;
+  animationPlan?: ObjectAnimationPlan;
 };
 
 // Reveal based only on the local composition frame.
-// Object-level choreography will be introduced separately in FP-057.
+// Preserve this path for diagrams without an explicit animation plan.
 export function objectDiagramProgress(
   frame: number,
   duration: number,
@@ -216,6 +219,7 @@ export function ObjectDiagramVisual({
   format,
   durationInFrames,
   frame,
+  animationPlan,
 }: ObjectDiagramVisualProps) {
   const { props, layout } = useMemo(() => {
     const props = ObjectDiagramPropsSchema.parse(diagram);
@@ -226,6 +230,18 @@ export function ObjectDiagramVisual({
     };
   }, [diagram, format]);
 
+  const engine = useMemo(
+    () =>
+      animationPlan
+        ? compileObjectAnimation(
+            { diagram: props, plan: animationPlan },
+            format,
+            durationInFrames,
+          )
+        : undefined,
+    [props, animationPlan, format, durationInFrames],
+  );
+  const animated = engine?.at(frame);
   const tokens = themeTokens(theme);
 
   const progress = objectDiagramProgress(
@@ -244,6 +260,7 @@ export function ObjectDiagramVisual({
     <SceneCanvas theme={theme} format={format} title={props.title}>
       <svg
         data-object-diagram="1"
+        data-animation-plan={animationPlan?.animationVersion}
         data-layout-direction={layout.direction}
         data-dense={String(layout.dense)}
         viewBox={`0 0 ${layout.width} ${layout.height}`}
@@ -262,7 +279,7 @@ export function ObjectDiagramVisual({
             key={group.id}
             data-diagram-group={group.id}
             data-group-depth={group.depth}
-            opacity={progress.groups}
+            opacity={animated ? 1 : progress.groups}
           >
             <rect
               {...group.rect}
@@ -288,8 +305,12 @@ export function ObjectDiagramVisual({
 
         {/* Layer 2: directed paths behind the node cards. */}
         {layout.edges.map((edge, index) => {
-          const value = progress.edges[index]!;
-          const visible = visibleObjectRoute(edge.points, value);
+          const state = animated?.edges[index];
+          const value = state?.progress ?? progress.edges[index]!;
+          const visible = visibleObjectRoute(
+            state?.points ?? edge.points,
+            value,
+          );
 
           const arrow = objectRouteArrow(visible, 11 * scale);
 
@@ -300,7 +321,7 @@ export function ObjectDiagramVisual({
               data-from={edge.from}
               data-to={edge.to}
               data-progress={value}
-              opacity={value === 0 ? 0 : 1}
+              opacity={state?.opacity ?? (value === 0 ? 0 : 1)}
             >
               <polyline
                 points={visible.map((p) => `${p.x},${p.y}`).join(" ")}
@@ -321,9 +342,50 @@ export function ObjectDiagramVisual({
           );
         })}
 
+        {/* Explicit active paths sit above inactive paths, below the cards. */}
+        {animated?.edges.map((edge) => {
+          if (
+            edge.opacity === 0 ||
+            (!edge.packet && (edge.progress === 0 || edge.progress === 1))
+          )
+            return null;
+          const visible = visibleObjectRoute(edge.points, edge.progress);
+          const points = visible.map((p) => `${p.x},${p.y}`).join(" ");
+          const arrow = objectRouteArrow(visible, 11 * scale);
+          return (
+            <g
+              key={edge.id}
+              data-active-route={edge.id}
+              opacity={edge.opacity}
+            >
+              <polyline
+                points={points}
+                fill="none"
+                stroke={tokens.background}
+                strokeWidth={strokeWidth + 3 * scale}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <polyline
+                points={points}
+                fill="none"
+                stroke={tokens.foreground}
+                strokeWidth={strokeWidth * 1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {arrow ? (
+                <polygon points={arrow} fill={tokens.foreground} />
+              ) : null}
+            </g>
+          );
+        })}
+
         {/* Layer 3: semantic objects with stable identities. */}
         {layout.nodes.map((node, index) => {
-          const r = node.rect;
+          const state = animated?.nodes[index];
+          const r = state?.rect ?? node.rect;
+          const emphasis = state?.emphasis ?? 0;
           const size = Math.min(r.width * 0.4, r.height * 0.46);
 
           return (
@@ -332,7 +394,10 @@ export function ObjectDiagramVisual({
               data-diagram-node={node.id}
               data-node-kind={node.kind}
               data-group-id={node.groupId}
-              opacity={progress.nodes[index]}
+              opacity={state?.opacity ?? progress.nodes[index]}
+              data-object-emphasis={state?.emphasis}
+              data-offset-x={state?.offset.x}
+              data-offset-y={state?.offset.y}
             >
               <rect
                 {...r}
@@ -341,6 +406,18 @@ export function ObjectDiagramVisual({
                 stroke={tokens.accent}
                 strokeWidth={strokeWidth}
               />
+              {emphasis > 0 ? (
+                <rect
+                  {...r}
+                  data-object-highlight={node.id}
+                  rx={9 * scale}
+                  fill={tokens.accent}
+                  fillOpacity={0.14 * emphasis}
+                  stroke={tokens.foreground}
+                  strokeOpacity={emphasis}
+                  strokeWidth={strokeWidth * (1 + emphasis)}
+                />
+              ) : null}
               <DiagramObjectGlyph
                 kind={node.kind}
                 x={r.x + (r.width - size) / 2}
@@ -360,6 +437,36 @@ export function ObjectDiagramVisual({
                 color={tokens.foreground}
                 fontFamily={tokens.fontFamily}
                 weight={600}
+              />
+            </g>
+          );
+        })}
+
+        {/* Packets stay above cards so arrival at a port remains visible. */}
+        {animated?.edges.map((edge) => {
+          const packet = edge.packet;
+          if (!packet || edge.opacity === 0) return null;
+          return (
+            <g
+              key={packet.eventId}
+              data-object-packet={packet.eventId}
+              data-packet-edge={edge.id}
+              data-packet-progress={packet.progress}
+              opacity={edge.opacity}
+            >
+              <circle
+                cx={packet.position.x}
+                cy={packet.position.y}
+                r={6 * scale}
+                fill={tokens.accent}
+                stroke={tokens.background}
+                strokeWidth={Math.max(1, 2 * scale)}
+              />
+              <circle
+                cx={packet.position.x}
+                cy={packet.position.y}
+                r={2 * scale}
+                fill={tokens.foreground}
               />
             </g>
           );

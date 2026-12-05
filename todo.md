@@ -149,7 +149,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Started: 2026-12-05.
 - Branch: main.
 - Slice 1: detached animation contracts qualified at d7219d9; 35/35 focused and 1,007/1,007 full tests across 100 files, format, typecheck and lint passed.
-- Slice 2: detached deterministic frame evaluator with persistent visibility, bounded movement, tracked route endpoints, draw state and distance-based packets; source verification pending. No active renderer, persistence, provider or Studio integration yet.
+- Slice 2: deterministic frame evaluator qualified at e10f968; 24/24 focused and 1,031/1,031 full tests across 101 files, format, typecheck and lint passed.
+- Slice 3a: optional explicit animation plan consumed by semantic SVG renderer, with active paths, packets, tracked positions and independent emphasis. Source verification pending; no storyboard/manifest binding or active caller yet.
 
 
 When starting a task, move its full entry here and add:
