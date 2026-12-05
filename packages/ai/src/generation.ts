@@ -19,6 +19,7 @@ import {
 } from "./types.ts";
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
+import { ModelDiagramPropsSchema } from "./model-diagram-schema.ts";
 
 import {
   estimateNarrationSeconds,
@@ -47,6 +48,15 @@ export const VisualPlanSchema = z.strictObject({
   scenes: z.array(visualScene).min(1).max(8),
 });
 type VisualPlan = z.infer<typeof VisualPlanSchema>;
+
+const [textVisual, figureVisual, diagramVisual, ...otherVisuals] =
+  visualScene.options;
+const modelVisualScene = z.discriminatedUnion("type", [
+  textVisual,
+  figureVisual,
+  diagramVisual.extend({ props: ModelDiagramPropsSchema }),
+  ...otherVisuals,
+]);
 
 export type DraftStage = "script" | "storyboard";
 export class DraftGenerationError extends Error {
@@ -375,7 +385,10 @@ export async function generateStoryboard(
   const wire = VisualPlanSchema.extend({
     scenes: VisualPlanSchema.shape.scenes.length(script.segments.length),
   });
-  const schema = z.toJSONSchema(wire, { target: "draft-2020-12" });
+  const modelWire = VisualPlanSchema.extend({
+    scenes: z.array(modelVisualScene).length(script.segments.length),
+  });
+  const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
   return runStage(
     provider,
     "storyboard",

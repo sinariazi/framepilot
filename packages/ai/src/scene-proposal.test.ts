@@ -87,7 +87,7 @@ describe("selective scene proposals", () => {
       id: "character",
       estimatedDurationSec: 6,
     });
-    expect(result.promptVersion).toBe("scene-1.10.0");
+    expect(result.promptVersion).toBe("scene-1.10.1");
     const updated = applySceneProposal(
       storyboard,
       result.original,
@@ -98,6 +98,18 @@ describe("selective scene proposals", () => {
       storyboard.scenes.filter((s) => s.id !== "character"),
     );
     expect(storyboard).toEqual(before);
+  });
+
+  it("rejects empty-object titles and repairs with a valid string", async () => {
+    const invalid = {
+      ...semanticCandidate,
+      props: { ...semanticCandidate.props, title: {} },
+    };
+    const { provider, fetchImpl } = setup(invalid, semanticCandidate);
+    const result = await proposeScene(provider, input);
+    expect(result.attempts).toBe(2);
+    expect(result.proposed.props).toEqual(semanticCandidate.props);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
   it("repairs a cyclic semantic group once", async () => {

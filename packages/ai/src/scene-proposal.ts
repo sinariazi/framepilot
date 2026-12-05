@@ -12,8 +12,9 @@ import {
 import { AiError, type AiProvider } from "./types.ts";
 import { wordCount } from "./generation.ts";
 import { labelGeneratedChart, VISUAL_POLICY } from "./visual-policy.ts";
+import { ModelDiagramPropsSchema } from "./model-diagram-schema.ts";
 
-export const SCENE_PROMPT_VERSION = "scene-1.10.0";
+export const SCENE_PROMPT_VERSION = "scene-1.10.1";
 const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
   SceneWireSchema.options;
 const fields = { id: true, estimatedDurationSec: true } as const;
@@ -27,6 +28,14 @@ const proposalWire = z.discriminatedUnion("type", [
   comparison.omit(fields),
   whiteboard.omit(fields),
   quote.extend({ props: QuoteTakeawayPropsSchema }).omit(fields),
+]);
+const [textProposal, figureProposal, diagramProposal, ...otherProposals] =
+  proposalWire.options;
+const modelProposalWire = z.discriminatedUnion("type", [
+  textProposal,
+  figureProposal,
+  diagramProposal.extend({ props: ModelDiagramPropsSchema }),
+  ...otherProposals,
 ]);
 const inputSchema = z.strictObject({
   brief: CreativeBriefSchema,
@@ -67,7 +76,7 @@ export async function proposeScene(
   const original = storyboard.scenes[index];
   if (!original)
     throw new AiError("INVALID_REQUEST", "Selected scene does not exist.");
-  const schema = z.toJSONSchema(proposalWire, { target: "draft-2020-12" });
+  const schema = z.toJSONSchema(modelProposalWire, { target: "draft-2020-12" });
   // Only the selected scene and immediate narrative context go to inference.
   const context = {
     title: storyboard.title,

@@ -302,3 +302,26 @@ established. Recovery adds bounded schema paths to repair feedback and
 captures only synthetic smoke response content locally. The schema,
 model, prompt version and retry limits remain unchanged. No general
 production raw-response logging is introduced.
+
+### Slice 5b provider grammar recovery
+
+At `2b8890826d337510c5cda950d821e910dc9fc899`, all 964 unit tests across 98 files,
+formatting, typecheck and lint passed. Both live cases failed after
+bounded repair. Captured responses showed all four completed inference
+requests returning empty objects for semantic titles and labels, while
+object kinds, IDs and connections were structurally meaningful. The
+semantic text fields use multiple regex constraints; an incompatibility
+with structured-output grammar conversion is the working hypothesis,
+not yet a confirmed provider defect.
+
+Evidence: `tmp/fp056-slice5b-6kc6is0g`; manifest SHA-256
+`2436b4ebfb998b3ff23dfcb782a029d620512788b20767820d34f5f2cdaa8ede`.
+Production remained unchanged; no rendering began.
+
+Use a separate provider-only diagram schema with explicit bounded
+string fields for title and node/group labels. All other schema fields
+remain unchanged. Both storyboard and scene-proposal generation still
+validate against the original strict wire and domain schemas. No
+coercion or fabricated labels are permitted. Prompt versions advance
+to 1.13.1 and scene-1.10.1. Model and retry limits remain unchanged.
+Actual inference and render qualification are pending.

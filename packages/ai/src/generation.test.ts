@@ -155,6 +155,36 @@ describe("creative generation", () => {
     );
   });
 
+  it.each([{}, " ", "two\nlines", "x".repeat(41)])(
+    "rejects invalid semantic label %j despite the simpler provider schema",
+    async (label) => {
+      const invalid = {
+        scenes: [
+          ...plan.scenes.slice(0, 2),
+          {
+            ...semanticScene,
+            props: {
+              ...semanticScene.props,
+              nodes: [
+                { ...semanticScene.props.nodes[0], label },
+                ...semanticScene.props.nodes.slice(1),
+              ],
+            },
+          },
+        ],
+      };
+      const { provider, fetchMock } = setup(reply(invalid), reply(invalid));
+      await expect(
+        generateStoryboard(provider, brief, script),
+      ).rejects.toMatchObject({
+        stage: "storyboard",
+        code: "SCHEMA_INVALID",
+        attempts: 2,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it("repairs dangling semantic group membership once", async () => {
     const invalidScene = {
       ...semanticScene,
@@ -322,7 +352,7 @@ describe("creative generation", () => {
       script.segments[1]!.narration,
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
-      "Prompt version: 1.13.0",
+      "Prompt version: 1.13.1",
     );
   });
   it("repairs an invalid script once with semantic feedback", async () => {
