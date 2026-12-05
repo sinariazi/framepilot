@@ -919,3 +919,5 @@ Resolve these during the associated implementation tasks; record the actual choi
 - Keep the README as the architectural overview and this file as the authoritative implementation tracker.
 - Do not mark a milestone complete until its exit gate is demonstrated and all required tasks are in Implemented.
 
+- FP-038 Slice 3d2 fully accepted: maintainer confirmed listening quality on 2026-12-05. No additional inference required.
+- FP-038 Slice 4a: local versioned preset management and exact draft binding API; isolated qualification pending. UI and branded export delivery remain separate.

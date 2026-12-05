@@ -1,5 +1,12 @@
 import {
   ApiErrorSchema,
+  StoredBrandPresetSchema,
+  BrandPresetListResponseSchema,
+  BrandPresetHistoryResponseSchema,
+  CreateBrandPresetRequestSchema,
+  AppendBrandPresetRequestSchema,
+  ApplyBrandPresetRequestSchema,
+  ApplyBrandPresetResponseSchema,
   CaptionEditRequestSchema,
   IllustrationEditRequestSchema,
   IllustrationEditCapabilitySchema,
@@ -40,6 +47,8 @@ import {
 } from "@framepilot/schemas";
 import {
   repositories,
+  BrandPresetRepository,
+  BrandPresetConflict,
   WorkflowService,
   WorkflowError,
   type QueueJob,
@@ -88,6 +97,8 @@ const conflict = () =>
   new HttpError(409, "CONFLICT", "Resource state or version conflict.");
 const lifecycleConflicts = new Set([
   "Draft version conflict.",
+  "Brand application requires the current reviewed draft version.",
+  "Resolve active jobs and current proposals.",
   "Revision is not the current draft.",
   "Approval requires current reviewed storyboard and version.",
   "Review a completed narrated storyboard before approval.",
@@ -170,6 +181,30 @@ function page(request: Request) {
   });
   if (!result.success) throw invalid();
   return result.data;
+}
+function presetVersion(raw: unknown) {
+  if (
+    typeof raw !== "string" ||
+    !/^[1-9][0-9]{0,9}$/.test(raw) ||
+    Number(raw) > 2147483647
+  )
+    throw invalid();
+  return Number(raw);
+}
+function presetHistoryPage(request: Request) {
+  const params = new URL(request.url).searchParams;
+  for (const key of params.keys()) {
+    if (!["limit", "before"].includes(key) || params.getAll(key).length !== 1)
+      throw invalid();
+  }
+  const raw = params.get("limit") ?? "50";
+  if (!/^[1-9][0-9]{0,2}$/.test(raw) || Number(raw) > 100) throw invalid();
+  return {
+    limit: Number(raw),
+    before: params.has("before")
+      ? presetVersion(params.get("before"))
+      : undefined,
+  };
 }
 function noQuery(request: Request) {
   if (new URL(request.url).search) throw invalid();
@@ -282,6 +317,133 @@ export function createLocalApi(
         );
       }
       const [resource, rawId, action, filename] = segments;
+      if (resource === "brand-presets") {
+        if (segments.length === 1) {
+          if (request.method === "GET") {
+            const { limit, after } = page(request);
+            return json(
+              BrandPresetListResponseSchema.parse(
+                await new BrandPresetRepository(getDatabase()).list(
+                  limit,
+                  after,
+                ),
+              ),
+            );
+          }
+          if (request.method !== "POST") throw method();
+          noQuery(request);
+          const parsed = CreateBrandPresetRequestSchema.safeParse(
+            await readJson(request),
+          );
+          if (!parsed.success) throw invalid();
+          return json(
+            StoredBrandPresetSchema.parse(
+              await new BrandPresetRepository(getDatabase()).create(
+                parsed.data.preset,
+              ),
+            ),
+            201,
+          );
+        }
+        const presetId = id(rawId);
+        if (segments.length === 2) {
+          if (request.method !== "GET") throw method();
+          noQuery(request);
+          const latest = await new BrandPresetRepository(getDatabase()).latest(
+            presetId,
+          );
+          if (!latest) throw missing();
+          return json(StoredBrandPresetSchema.parse(latest));
+        }
+        if (action !== "versions") throw missing();
+        if (segments.length === 3 && request.method === "POST") {
+          noQuery(request);
+          const parsed = AppendBrandPresetRequestSchema.safeParse(
+            await readJson(request),
+          );
+          if (!parsed.success || parsed.data.preset.theme.id !== presetId)
+            throw invalid();
+          return json(
+            StoredBrandPresetSchema.parse(
+              await new BrandPresetRepository(getDatabase()).append(
+                parsed.data.preset,
+                parsed.data.expectedVersion,
+              ),
+            ),
+            201,
+          );
+        }
+        if (segments.length !== 3 && segments.length !== 4) throw missing();
+        if (request.method !== "GET") throw method();
+        if (segments.length === 4) {
+          noQuery(request);
+          const version = presetVersion(filename);
+          const saved = await new BrandPresetRepository(getDatabase()).get(
+            presetId,
+            version,
+          );
+          if (!saved) throw missing();
+          return json(StoredBrandPresetSchema.parse(saved));
+        }
+        const { limit, before } = presetHistoryPage(request);
+        const repo = new BrandPresetRepository(getDatabase());
+        if (!(await repo.latest(presetId))) throw missing();
+        const versions = await repo.versions(presetId, limit, before);
+        return json(
+          BrandPresetHistoryResponseSchema.parse({
+            versions,
+            nextBefore:
+              versions.length === limit && versions.at(-1)!.preset.revision > 1
+                ? versions.at(-1)!.preset.revision
+                : null,
+          }),
+        );
+      }
+      if (
+        resource === "revisions" &&
+        segments.length === 3 &&
+        action === "brand-preset"
+      ) {
+        if (!["GET", "POST"].includes(request.method)) throw method();
+        noQuery(request);
+        const revisionId = id(rawId);
+        if (request.method === "GET") {
+          const db = getDatabase();
+          if (!(await repositories(db).revisions.get(revisionId)))
+            throw missing();
+          const binding = await new WorkflowService(db).getBrandPreset(
+            revisionId,
+          );
+          return json(binding ? StoredBrandPresetSchema.parse(binding) : null);
+        }
+        const parsed = ApplyBrandPresetRequestSchema.safeParse(
+          await readJson(request),
+        );
+        if (!parsed.success) throw invalid();
+        const { expectedVersion, presetId, presetVersion } = parsed.data;
+        try {
+          return json(
+            ApplyBrandPresetResponseSchema.parse(
+              await revisionAction(() =>
+                new WorkflowService(getDatabase()).applyBrandPreset(
+                  revisionId,
+                  expectedVersion,
+                  presetId,
+                  presetVersion,
+                ),
+              ),
+            ),
+          );
+        } catch (error) {
+          if (
+            error instanceof WorkflowError &&
+            (error.message === "Brand preset version not found." ||
+              error.message === "Required workflow record is missing.")
+          )
+            throw missing();
+          throw error;
+        }
+      }
       const list = resource === "projects" && segments.length === 1;
       const detail = resource === "projects" && segments.length === 2;
       const renderHistory =
@@ -827,6 +989,16 @@ export function createLocalApi(
         throw error;
       }
     } catch (error) {
+      if (error instanceof BrandPresetConflict)
+        return json(
+          ApiErrorSchema.parse({
+            error: {
+              code: "CONFLICT",
+              message: "Brand preset version conflict.",
+            },
+          }),
+          409,
+        );
       if (error instanceof MediaIntegrityError || error instanceof AssetError)
         return json(
           ApiErrorSchema.parse({

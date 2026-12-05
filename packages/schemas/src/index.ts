@@ -13,3 +13,4 @@ export * from "./illustration-receipt.ts";
 export * from "./illustration-edit.ts";
 export * from "./brand-preset.ts";
 export * from "./brand-render-plan.ts";
+export * from "./brand-api.ts";

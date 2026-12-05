@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from "pg";
 import {
   BrandPresetSchema,
+  ListRequestSchema,
   IdSchema,
   type BrandPreset,
 } from "@framepilot/schemas";
@@ -109,6 +110,23 @@ export class BrandPresetRepository {
       [id],
     );
     return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;
+  }
+
+  async list(limit = 50, after?: string) {
+    const page = ListRequestSchema.parse({ limit, after });
+    const result = await this.pool.query<PresetRow>(
+      `SELECT DISTINCT ON (preset_id COLLATE "C") ${columns}
+       FROM brand_preset_versions
+       WHERE ($1::text IS NULL OR preset_id COLLATE "C" > $1::text COLLATE "C")
+       ORDER BY preset_id COLLATE "C",version DESC LIMIT $2`,
+      [page.after ?? null, page.limit + 1],
+    );
+    const presets = result.rows.slice(0, page.limit).map(decodeBrandPresetRow);
+    return {
+      presets,
+      nextCursor:
+        result.rows.length > page.limit ? presets.at(-1)!.preset.theme.id : null,
+    };
   }
 
   async versions(
