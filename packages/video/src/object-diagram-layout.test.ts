@@ -11,6 +11,7 @@ import {
   diagramRectsOverlap,
   layoutObjectDiagram,
   segmentCrossesDiagramRect,
+  sharedDiagramRouteLength,
   type DiagramPoint,
   type DiagramRect,
   type ObjectDiagramLayout,
@@ -241,10 +242,66 @@ describe("semantic object diagram layout", () => {
           layoutObjectDiagram(input, format, "animated"),
         );
         expect(layoutObjectDiagram(input, format)).toEqual(original);
-        if (format === landscape) expect(animated).toEqual(original);
+        if (format === landscape) {
+          expect(animated.nodes).toEqual(original.nodes);
+          expect(animated.groups).toEqual(original.groups);
+        }
       },
     );
   }
+
+  it("reduces shared route length without changing packing or ports", () => {
+    let improvements = 0;
+    for (const name of ["agent", "distributed"]) {
+      for (const format of formats) {
+        const input = fixture(name);
+        const before = layoutObjectDiagram(input, format, "animated-packing");
+        const after = layoutObjectDiagram(input, format, "animated");
+        verify(input, after);
+        expect(after.nodes).toEqual(before.nodes);
+        expect(after.groups).toEqual(before.groups);
+        expect(after.scale).toBe(before.scale);
+        const oldLength = sharedDiagramRouteLength(before.edges);
+        const newLength = sharedDiagramRouteLength(after.edges);
+        expect(newLength).toBeLessThanOrEqual(oldLength + 1e-6);
+        if (newLength < oldLength - 1e-6) improvements++;
+        for (const [index, edge] of after.edges.entries()) {
+          const prior = before.edges[index]!;
+          expect(edge.points[0]).toEqual(prior.points[0]);
+          expect(edge.points.at(-1)).toEqual(prior.points.at(-1));
+        }
+      }
+    }
+    expect(improvements).toBeGreaterThan(0);
+  });
+
+  it("counts collinear shared segments but not crossings or endpoint contact", () => {
+    const edge = (id: string, points: DiagramPoint[]) => ({
+      id,
+      from: id,
+      to: "target",
+      points,
+    });
+    const first = edge("first", [
+      { x: 0, y: 0 },
+      { x: 40, y: 0 },
+    ]);
+    const second = edge("second", [
+      { x: 30, y: 0 },
+      { x: 10, y: 0 },
+    ]);
+    const crossing = edge("crossing", [
+      { x: 20, y: -10 },
+      { x: 20, y: 10 },
+    ]);
+    const touching = edge("touching", [
+      { x: 40, y: 0 },
+      { x: 50, y: 0 },
+    ]);
+    expect(sharedDiagramRouteLength([first, second, crossing, touching])).toBe(
+      20,
+    );
+  });
 
   it("improves distributed portrait object scale by at least ten percent", () => {
     const input = fixture("distributed");

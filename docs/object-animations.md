@@ -195,3 +195,44 @@ These targets are pending local verification, not guaranteed by
 geometric scale alone. Shared-route separation and larger object
 movement remain separate work; no production deployment or new
 dependency is introduced.
+
+### Slice 4b qualification
+
+At `8c19dba40da498e6bbec50abde4ea400ba4587b8`, formatting, typecheck,
+lint and 1,059/1,059 unit tests across 103 files passed, including
+27 layout tests. All five browser gates passed, with 32 native frames
+and four identical repeated captures. The smallest distributed
+portrait label increased from 13.60 to 15.16 pixels (+11.43%); other
+fixtures retained their minimum font metrics and the packet size
+gate passed. Production and source remained unchanged.
+
+Evidence: `tmp/fp057-slice4b-7ikx1nnq`; manifest SHA-256
+`5f2a750353176305c2329ef0f36687cd61f488a4d28072ff38b168068d06bdd0`.
+Assistant review of the two supplied portrait stills accepts the
+packing improvement. Group headings remain small in dense scenes
+and shared routes still need refinement.
+
+## Slice 4c: bounded shared-route refinement
+
+Explicit animated layouts run a single deterministic refinement pass
+over the original safe paths. For each path with positive collinear
+overlap, the existing orthogonal grid search uses a penalty of four
+times shared segment length and at most one additional lane per
+coordinate interval of at least 16 logical units. It keeps existing
+endpoint ports and obstacle clearances. A replacement must strictly
+decrease pairwise shared length and stay within 1.5 times the original
+length plus 32 logical units; otherwise the original route remains.
+The packing-only mode is retained as a test reference. Unplanned
+diagrams do not opt into the new search.
+
+Tests compare all four representative layouts against packing-only
+geometry and verify the overlap metric, endpoint identity, deterministic
+selection and route safety. The comparative offline browser gate
+checks 32 frames against the checksum-verified Slice 4b evidence,
+preserving object state, labels, packet size, timing and moving
+ports. Shared length is measured on the stationary frame 105 in
+each case; at least one case must improve and none may regress.
+This is not a guarantee of zero shared paths, zero crossings,
+full marker clearance or improved overlap on every moving frame.
+No production changes, new dependency or model inference.
+Local source and browser qualification remain pending.

@@ -365,6 +365,69 @@ function simplify(points: DiagramPoint[]): DiagramPoint[] {
   return result;
 }
 
+type RouteTracks = Map<string, [number, number][]>;
+
+function trackSegment(a: DiagramPoint, b: DiagramPoint) {
+  const vertical = a.x === b.x;
+  const start = vertical ? a.y : a.x;
+  const end = vertical ? b.y : b.x;
+  return {
+    key: vertical ? "x:" + a.x : "y:" + a.y,
+    low: Math.min(start, end),
+    high: Math.max(start, end),
+  };
+}
+
+function addTracks(tracks: RouteTracks, points: readonly DiagramPoint[]) {
+  for (let i = 1; i < points.length; i++) {
+    const { key, low, high } = trackSegment(points[i - 1]!, points[i]!);
+    const intervals = tracks.get(key) ?? [];
+    intervals.push([low, high]);
+    tracks.set(key, intervals);
+  }
+}
+
+function sharedSegmentLength(
+  a: DiagramPoint,
+  b: DiagramPoint,
+  tracks: RouteTracks,
+): number {
+  const { key, low, high } = trackSegment(a, b);
+  return (tracks.get(key) ?? []).reduce(
+    (sum, [start, end]) =>
+      sum + Math.max(0, Math.min(high, end) - Math.max(low, start)),
+    0,
+  );
+}
+
+function sharedPathLength(points: readonly DiagramPoint[], tracks: RouteTracks) {
+  let total = 0;
+  for (let i = 1; i < points.length; i++)
+    total += sharedSegmentLength(points[i - 1]!, points[i]!, tracks);
+  return total;
+}
+
+// Count positive collinear overlap once per distinct edge pair.
+export function sharedDiagramRouteLength(edges: readonly RoutedDiagramEdge[]) {
+  const tracks: RouteTracks = new Map();
+  let total = 0;
+  for (const edge of edges) {
+    total += sharedPathLength(edge.points, tracks);
+    addTracks(tracks, edge.points);
+  }
+  return total;
+}
+
+function extraLanes(values: number[]) {
+  const result = [...values];
+  for (let i = 1; i < values.length; i++) {
+    const a = values[i - 1]!;
+    const b = values[i]!;
+    if (b - a >= 16) result.push((a + b) / 2);
+  }
+  return result.sort((a, b) => a - b);
+}
+
 // Search a finite rectilinear visibility grid. Coordinates come from
 // obstacle boundaries, the endpoint stubs and the outer routing margin.
 function routeGrid(
@@ -372,8 +435,9 @@ function routeGrid(
   end: DiagramPoint,
   obstacles: DiagramRect[],
   bounds: DiagramRect,
+  tracks?: RouteTracks,
 ): DiagramPoint[] | null {
-  const xs = [
+  let xs = [
     ...new Set([
       bounds.x,
       bounds.x + bounds.width,
@@ -383,7 +447,7 @@ function routeGrid(
     ]),
   ].sort((a, b) => a - b);
 
-  const ys = [
+  let ys = [
     ...new Set([
       bounds.y,
       bounds.y + bounds.height,
@@ -393,6 +457,12 @@ function routeGrid(
     ]),
   ].sort((a, b) => a - b);
 
+  // Midpoints add at most one lane per existing interval. This keeps
+  // the search bounded independently of output resolution.
+  if (tracks) {
+    xs = extraLanes(xs);
+    ys = extraLanes(ys);
+  }
   const columns = xs.length;
   const count = columns * ys.length;
 
@@ -477,7 +547,8 @@ function routeGrid(
         continue;
       }
 
-      const cost = costs[current]! + distance(a, b);
+      const shared = tracks ? sharedSegmentLength(a, b, tracks) : 0;
+      const cost = costs[current]! + distance(a, b) + 4 * shared;
 
       if (cost >= costs[next]!) continue;
 
@@ -533,10 +604,66 @@ function routeEdge(
   throw new Error(`No safe route for diagram edge ${edge.from}:${edge.to}.`);
 }
 
+function pathLength(points: readonly DiagramPoint[]) {
+  return points
+    .slice(1)
+    .reduce((sum, point, index) => sum + distance(points[index]!, point), 0);
+}
+
+function stubAt(port: DiagramPoint, next: DiagramPoint): DiagramPoint {
+  return {
+    x: port.x + Math.sign(next.x - port.x) * CLEARANCE,
+    y: port.y + Math.sign(next.y - port.y) * CLEARANCE,
+  };
+}
+
+function refineRoutes(
+  original: RoutedDiagramEdge[],
+  nodes: Map<string, PositionedDiagramNode>,
+  groups: PositionedDiagramGroup[],
+  bounds: DiagramRect,
+) {
+  const edges = [...original];
+  const obstacles = [
+    ...Array.from(nodes.values(), (node) => expanded(node.rect, CLEARANCE)),
+    ...groups.map((group) => expanded(group.header, 4)),
+  ];
+
+  // A single deterministic pass. Each accepted replacement decreases
+  // total pairwise overlap, without changing ports or obstacle clearance.
+  for (const [index, edge] of edges.entries()) {
+    const tracks: RouteTracks = new Map();
+    for (const [otherIndex, other] of edges.entries()) {
+      if (otherIndex !== index) addTracks(tracks, other.points);
+    }
+    const before = sharedPathLength(edge.points, tracks);
+    if (before === 0) continue;
+
+    const start = edge.points[0]!;
+    const end = edge.points.at(-1)!;
+    const middle = routeGrid(
+      stubAt(start, edge.points[1]!),
+      stubAt(end, edge.points.at(-2)!),
+      obstacles,
+      bounds,
+      tracks,
+    );
+    if (!middle) continue;
+
+    const points = simplify([start, ...middle, end]);
+    if (
+      sharedPathLength(points, tracks) < before &&
+      pathLength(points) <= pathLength(edge.points) * 1.5 + 32
+    )
+      edges[index] = { ...edge, points };
+  }
+  return edges;
+}
+
 export function layoutObjectDiagram(
   input: unknown,
   formatInput: VideoFormat,
-  mode: "original" | "animated" = "original",
+  mode: "original" | "animated" | "animated-packing" = "original",
 ): ObjectDiagramLayout {
   const props = ObjectDiagramPropsSchema.parse(input);
   const format = FormatSchema.parse(formatInput);
@@ -554,7 +681,7 @@ export function layoutObjectDiagram(
 
   // The original candidate wins ties. Only explicit animation plans
   // opt into the portrait search; historical diagram geometry is stable.
-  if (portrait && mode === "animated") {
+  if (portrait && mode !== "original") {
     const fit = (candidate: Packed) =>
       Math.min(
         width / (candidate.width + OUTER_MARGIN * 2),
@@ -619,9 +746,13 @@ export function layoutObjectDiagram(
     height: tree.height + OUTER_MARGIN * 2,
   };
 
-  const edges = props.edges.map((edge) =>
+  const originalEdges = props.edges.map((edge) =>
     routeEdge(edge, nodes, groups, logical),
   );
+  const edges =
+    mode === "animated"
+      ? refineRoutes(originalEdges, nodes, groups, logical)
+      : originalEdges;
 
   const scale = Math.min(width / logical.width, height / logical.height, 2);
 

@@ -15,9 +15,29 @@ spec = importlib.util.spec_from_file_location(
 binding = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(binding)
 run, require, save = binding.run, binding.require, binding.save
-BASELINE = ROOT / "tmp/fp057-slice4a-5a3n8ek5"
-BASELINE_HASH = "1206d337a2d08258ead8c16ba611ca23f2428a1f19c347e5d48c2a2fc12768c5"
-BASELINE_HEAD = "911c72f7b4c1576ac5d1e61449b3446f37fffb42"
+BASELINE = ROOT / "tmp/fp057-slice4b-7ikx1nnq"
+BASELINE_HASH = "5f2a750353176305c2329ef0f36687cd61f488a4d28072ff38b168068d06bdd0"
+BASELINE_HEAD = "8c19dba40da498e6bbec50abde4ea400ba4587b8"
+
+
+def shared_length(edges):
+    tracks = {}
+    total = 0.0
+    for edge in edges:
+        segments = []
+        for a, b in zip(edge["points"], edge["points"][1:]):
+            vertical = abs(a["x"] - b["x"]) < 1e-7
+            require(vertical or abs(a["y"] - b["y"]) < 1e-7,
+                    "Nonorthogonal route")
+            key = ("x", round(a["x"], 7)) if vertical else ("y", round(a["y"], 7))
+            axis = "y" if vertical else "x"
+            low, high = sorted((a[axis], b[axis]))
+            for start, end in tracks.get(key, []):
+                total += max(0, min(high, end) - max(low, start))
+            segments.append((key, low, high))
+        for key, low, high in segments:
+            tracks.setdefault(key, []).append((low, high))
+    return total
 
 
 def main():
@@ -42,7 +62,7 @@ def main():
     require(before == json.loads((BASELINE / "production-after.json").read_text()),
             "Production baseline changed")
     prior = json.loads((BASELINE / "browser-report.json").read_text())
-    out = Path(tempfile.mkdtemp(prefix="fp057-slice4b-", dir=ROOT / "tmp"))
+    out = Path(tempfile.mkdtemp(prefix="fp057-slice4c-", dir=ROOT / "tmp"))
     save(out / "production-before.json", before)
     print("Evidence directory:", out, flush=True)
     env = dict(os.environ, FP057_CAPTURE_DIR=str(out))
@@ -83,34 +103,57 @@ def main():
                 "Incomplete browser evidence")
         checks["captureInventory"] = True
         old = {(r["name"], r["frame"]): r for r in prior["results"]}
-        comparisons = []
         for record in report["results"]:
             previous = old.pop((record["name"], record["frame"]))
             for key in ("nodes", "groups", "edges", "labels", "packets",
-                        "mutedEdges", "svgWidth", "svgHeight"):
+                        "mutedEdges", "svgWidth", "svgHeight", "minimumFontPx"):
                 require(record[key] == previous[key], "Unexpected change: " + key)
-            ratio = record["minimumFontPx"] / previous["minimumFontPx"]
-            portrait = record["name"].endswith("-portrait")
-            if not portrait:
-                require(record == previous, "Landscape geometry changed")
-            else:
-                require(ratio >= 0.999, "Portrait minimum font regressed")
-            if record["name"] == "distributed-portrait":
-                require(ratio >= 1.1, "Distributed portrait font improvement below 10%")
             for actual, expected in zip(record["packetPositions"],
                                         previous["packetPositions"], strict=True):
                 for key in ("id", "edge"):
                     require(actual[key] == expected[key], "Packet identity changed")
-                require(actual["diameterPx"] >= expected["diameterPx"] - 0.02,
-                        "Packet diameter regressed")
-            comparisons.append({"name": record["name"], "frame": record["frame"],
-                                "beforeFontPx": previous["minimumFontPx"],
-                                "afterFontPx": record["minimumFontPx"],
-                                "fontRatio": ratio})
-        require(not old and len(comparisons) == 32, "Incomplete comparison")
-        save(out / "layout-comparison.json", comparisons)
+                require(abs(actual["diameterPx"] - expected["diameterPx"]) < 0.02,
+                        "Packet size changed")
+        require(not old, "Incomplete browser comparison")
+        comparisons = []
+        for name in ("agent-landscape", "agent-portrait",
+                     "distributed-landscape", "distributed-portrait"):
+            previous = json.loads((BASELINE / (name + ".json")).read_text())
+            current = json.loads((out / (name + ".json")).read_text())
+            require(current["format"] == previous["format"]
+                    and current["groups"] == previous["groups"], "Fixture changed")
+            for actual, expected in zip(current["records"], previous["records"],
+                                        strict=True):
+                require(actual["frame"] == expected["frame"]
+                        and actual["nodes"] == expected["nodes"], "Node state changed")
+                for edge, prior_edge in zip(actual["edges"], expected["edges"],
+                                             strict=True):
+                    for key in ("id", "progress", "opacity"):
+                        require(edge[key] == prior_edge[key], "Edge state changed")
+                    require(edge["points"][0] == prior_edge["points"][0]
+                            and edge["points"][-1] == prior_edge["points"][-1],
+                            "Moving port changed")
+                    packet, prior_packet = edge["packet"], prior_edge["packet"]
+                    require((packet is None) == (prior_packet is None),
+                            "Packet state changed")
+                    if packet:
+                        require(packet["eventId"] == prior_packet["eventId"]
+                                and packet["progress"] == prior_packet["progress"],
+                                "Packet timing changed")
+                if actual["frame"] == 105:
+                    before_length = shared_length(expected["edges"])
+                    after_length = shared_length(actual["edges"])
+                    require(after_length <= before_length + 1e-5,
+                            "Shared route length regressed: " + name)
+                    comparisons.append({"name": name, "frame": 105,
+                                        "beforeSharedUnits": before_length,
+                                        "afterSharedUnits": after_length})
+        require(len(comparisons) == 4 and any(
+                row["afterSharedUnits"] < row["beforeSharedUnits"] - 1e-5
+                for row in comparisons), "No measurable route improvement")
+        save(out / "route-comparison.json", comparisons)
         print(json.dumps(comparisons, indent=2), flush=True)
-        checks["layoutRefinement"] = True
+        checks["routeRefinement"] = True
     except BaseException as error:
         failure = type(error).__name__ + ": " + str(error)
         print("Qualification interrupted:", failure, flush=True)
@@ -125,7 +168,7 @@ def main():
         except BaseException as error:
             failure = (failure + "; " if failure else "") + str(error)
         passed = failure is None and len(checks) == 5 and all(checks.values())
-        outcome = {"task": "FP-057", "slice": "4b", "commit": head,
+        outcome = {"task": "FP-057", "slice": "4c", "commit": head,
                    "passed": passed, "failure": failure, "checks": checks,
                    "browserStaticFrames": True, "baselineManifestSha256": BASELINE_HASH,
                    "livePlayerSeekCertified": False,
@@ -141,7 +184,7 @@ def main():
         print("Manifest SHA-256:", binding.r.digest(out / "SHA256SUMS"), flush=True)
         if not passed:
             raise SystemExit(1)
-        print("FP-057 SLICE 4b BROWSER QUALIFICATION PASSED; VISUAL REVIEW PENDING")
+        print("FP-057 SLICE 4c BROWSER QUALIFICATION PASSED; VISUAL REVIEW PENDING")
         subprocess.run(["open", str(out)], check=True)
 
 

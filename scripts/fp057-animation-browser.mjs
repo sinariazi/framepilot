@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const out = await realpath(process.env.FP057_CAPTURE_DIR ?? "");
 assert.equal(dirname(out), await realpath(resolve(root, "tmp")));
-assert.match(basename(out), /^fp057-slice4b-[a-zA-Z0-9_-]+$/);
+assert.match(basename(out), /^fp057-slice4c-[a-zA-Z0-9_-]+$/);
 
 const browser = await chromium.launch({ headless: true });
 const results = [];
