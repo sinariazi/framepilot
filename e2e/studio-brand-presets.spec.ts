@@ -104,30 +104,49 @@ test("create and append preset versions, bind historical version and preserve ap
   const stages = page.getByRole("navigation", { name: "Production stages" });
   await stages.getByRole("button", { name: /^media/i }).click();
   const production = page.getByRole("region", { name: "Branded production" });
-  const prepare = production.getByRole("button", { name: "Prepare branded narration and captions" });
-  const cancelMedia = production.getByRole("button", { name: "Cancel branded preparation" });
+  const prepare = production.getByRole("button", {
+    name: "Prepare branded narration and captions",
+  });
+  const cancelMedia = production.getByRole("button", {
+    name: "Cancel branded preparation",
+  });
   await expect(prepare).toBeEnabled();
   await production.getByLabel("Narration voice").selectOption("af_heart");
   await production.getByLabel("Narration speed").fill("1.15");
   await prepare.click();
   await expect(cancelMedia).toBeEnabled();
   await expect(prepare).toBeDisabled();
-  expect(api.brandMediaRequests[0]?.input.narrationSettings).toEqual({ voiceId: "af_heart", speed: 1.15 });
+  expect(api.brandMediaRequests[0]?.input.narrationSettings).toEqual({
+    voiceId: "af_heart",
+    speed: 1.15,
+  });
   await cancelMedia.click();
   await expect(prepare).toBeEnabled();
   await prepare.click();
   await expect(cancelMedia).toBeEnabled();
   expect(api.brandMediaRequests).toHaveLength(2);
   api.advanceBrandMedia(revisionId);
-  await expect(production.getByRole("button", { name: "Review prepared brand plan" })).toBeVisible();
+  await expect(
+    production.getByRole("button", { name: "Review prepared brand plan" }),
+  ).toBeVisible();
   await expect(prepare).toBeDisabled();
-  await page.screenshot({ path: testInfo.outputPath("FP038-4d1-prepared-media.png"), fullPage: true });
-  await production.getByRole("button", { name: "Review prepared brand plan" }).click();
+  await page.screenshot({
+    path: testInfo.outputPath("FP038-4d1-prepared-media.png"),
+    fullPage: true,
+  });
+  await production
+    .getByRole("button", { name: "Review prepared brand plan" })
+    .click();
   await expect(production).toContainText("Total branded duration");
   await expect(production).toContainText("Daily practice builds useful skills");
   await production.getByRole("button", { name: "Open branded export" }).click();
-  const render = production.getByRole("button", { name: "Render branded video", exact: true });
-  const cancelRender = production.getByRole("button", { name: "Cancel branded render" });
+  const render = production.getByRole("button", {
+    name: "Render branded video",
+    exact: true,
+  });
+  const cancelRender = production.getByRole("button", {
+    name: "Cancel branded render",
+  });
   await expect(render).toBeEnabled();
   await production.getByLabel("Caption delivery").selectOption("sidecar");
   await render.click();
@@ -138,17 +157,30 @@ test("create and append preset versions, bind historical version and preserve ap
   await render.click();
   await expect(cancelRender).toBeEnabled();
   expect(api.brandRenderRequests).toHaveLength(2);
-  expect(api.brandRenderRequests[0]?.input).toEqual(api.brandRenderRequests[1]?.input);
+  expect(api.brandRenderRequests[0]?.input).toEqual(
+    api.brandRenderRequests[1]?.input,
+  );
   expect(api.brandRenderRequests[1]?.input.captionMode).toBe("sidecar");
   api.advanceBrandRender(revisionId);
   const mp4 = production.getByRole("link", { name: "Download branded MP4" });
-  await expect(mp4).toHaveAttribute("href", /^\/api\/v1\/brand-exports\/[^/]+\/files\/video\.mp4$/);
-  await expect(production.getByRole("link", { name: "Download branded SRT" })).toBeVisible();
-  await expect(production.locator("video track")).toHaveAttribute("src", /\/brand-exports\/[^/]+\/files\/captions\.vtt$/);
+  await expect(mp4).toHaveAttribute(
+    "href",
+    /^\/api\/v1\/brand-exports\/[^/]+\/files\/video\.mp4$/,
+  );
+  await expect(
+    production.getByRole("link", { name: "Download branded SRT" }),
+  ).toBeVisible();
+  await expect(production.locator("video track")).toHaveAttribute(
+    "src",
+    /\/brand-exports\/[^/]+\/files\/captions\.vtt$/,
+  );
   await expect(render).toBeDisabled();
   await page.reload();
   await stages.getByRole("button", { name: /^export/i }).click();
   await expect(mp4).toBeVisible();
   await expect(render).toBeDisabled();
-  await page.screenshot({ path: testInfo.outputPath("FP038-4d1-published-output.png"), fullPage: true });
+  await page.screenshot({
+    path: testInfo.outputPath("FP038-4d1-published-output.png"),
+    fullPage: true,
+  });
 });

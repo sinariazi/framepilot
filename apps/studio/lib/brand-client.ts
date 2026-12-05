@@ -87,8 +87,12 @@ export const applyBrand = (
     ),
   );
 
-export type BrandProduction = ReturnType<typeof BrandProductionResponseSchema.parse>;
-export type BrandRenderRequest = ReturnType<typeof SubmitBrandRenderRequestSchema.parse>;
+export type BrandProduction = ReturnType<
+  typeof BrandProductionResponseSchema.parse
+>;
+export type BrandRenderRequest = ReturnType<
+  typeof SubmitBrandRenderRequestSchema.parse
+>;
 
 export const getBrandProduction = (id: string, signal?: AbortSignal) =>
   apiRequest(
@@ -104,7 +108,12 @@ export const prepareBrandMedia = (
   apiRequest(
     "revisions/" + path(id) + "/brand-media",
     SubmitJobResponseSchema,
-    post(PrepareBrandMediaRequestSchema.parse({ expectedPresetSha256, narrationSettings })),
+    post(
+      PrepareBrandMediaRequestSchema.parse({
+        expectedPresetSha256,
+        narrationSettings,
+      }),
+    ),
   );
 export const submitBrandRender = (id: string, request: BrandRenderRequest) =>
   apiRequest(
@@ -113,10 +122,11 @@ export const submitBrandRender = (id: string, request: BrandRenderRequest) =>
     post(SubmitBrandRenderRequestSchema.parse(request)),
   );
 export const getBrandExport = (id: string, signal?: AbortSignal) =>
-  apiRequest(
-    "brand-exports/" + path(id),
-    BrandExportDetailResponseSchema,
-    { signal },
-  );
+  apiRequest("brand-exports/" + path(id), BrandExportDetailResponseSchema, {
+    signal,
+  });
 export const brandExportFileUrl = (id: string, name: ExportFileName) =>
-  "/api/v1/brand-exports/" + path(id) + "/files/" + ExportFileNameSchema.parse(name);
+  "/api/v1/brand-exports/" +
+  path(id) +
+  "/files/" +
+  ExportFileNameSchema.parse(name);

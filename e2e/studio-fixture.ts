@@ -141,20 +141,32 @@ export class StudioFixture {
     ]);
     return saved;
   }
-  private brandProduction = new Map<string, ReturnType<typeof BrandProductionResponseSchema.parse>>();
+  private brandProduction = new Map<
+    string,
+    ReturnType<typeof BrandProductionResponseSchema.parse>
+  >();
   private brandExports = new Map<string, BrandExportDetailResponse>();
   private brandMediaJobs = new Map<string, string>();
-  readonly brandMediaRequests: { revisionId: string; input: ReturnType<typeof PrepareBrandMediaRequestSchema.parse> }[] = [];
-  readonly brandRenderRequests: { revisionId: string; input: ReturnType<typeof SubmitBrandRenderRequestSchema.parse> }[] = [];
+  readonly brandMediaRequests: {
+    revisionId: string;
+    input: ReturnType<typeof PrepareBrandMediaRequestSchema.parse>;
+  }[] = [];
+  readonly brandRenderRequests: {
+    revisionId: string;
+    input: ReturnType<typeof SubmitBrandRenderRequestSchema.parse>;
+  }[] = [];
 
   private productionFor(item: FixtureProject) {
     const id = item.revision.revision.id;
-    return this.brandProduction.get(id) ?? BrandProductionResponseSchema.parse({
-      revisionId: id,
-      projectId: item.project.id,
-      prepared: null,
-      render: null,
-    });
+    return (
+      this.brandProduction.get(id) ??
+      BrandProductionResponseSchema.parse({
+        revisionId: id,
+        projectId: item.project.id,
+        prepared: null,
+        render: null,
+      })
+    );
   }
 
   advanceBrandMedia(id: string) {
@@ -163,7 +175,11 @@ export class StudioFixture {
     const media = item?.revision.media;
     if (!item || !binding || !media || media.status !== "queued")
       throw Error("No queued brand media fixture");
-    const { manifest: content } = preparedFixture(item.revision, "e2e-brand-plan-" + this.nextManifestId++, timestamp);
+    const { manifest: content } = preparedFixture(
+      item.revision,
+      "e2e-brand-plan-" + this.nextManifestId++,
+      timestamp,
+    );
     const plan = BrandRenderPlanSchema.parse({
       schemaVersion: 1,
       kind: "brand-render-plan",
@@ -171,13 +187,26 @@ export class StudioFixture {
       preset: binding.preset,
       ...resolveBrandTiming(content, binding.preset),
     });
-    this.brandProduction.set(id, BrandProductionResponseSchema.parse({
-      ...this.productionFor(item),
-      prepared: { plan, sha256: sha256(JSON.stringify(plan)), createdAt: timestamp },
-    }));
+    this.brandProduction.set(
+      id,
+      BrandProductionResponseSchema.parse({
+        ...this.productionFor(item),
+        prepared: {
+          plan,
+          sha256: sha256(JSON.stringify(plan)),
+          createdAt: timestamp,
+        },
+      }),
+    );
     item.revision = RevisionDetailResponseSchema.parse({
       ...item.revision,
-      media: { ...media, status: "completed", progress: 100, attempt: 1, finishedAt: timestamp },
+      media: {
+        ...media,
+        status: "completed",
+        progress: 100,
+        attempt: 1,
+        finishedAt: timestamp,
+      },
       preparedScenes: content.scenes.length,
     });
   }
@@ -190,11 +219,17 @@ export class StudioFixture {
     if (!prepared || !render || render.job.status !== "queued")
       throw Error("No queued brand render fixture");
     const exportId = "e2e-brand-export-" + this.nextJobId++;
-    const metadata = exportFixture(prepared.plan.content, render.job.id, exportId, timestamp).detail.artifacts!;
+    const metadata = exportFixture(
+      prepared.plan.content,
+      render.job.id,
+      exportId,
+      timestamp,
+    ).detail.artifacts!;
     const { manifestSha256, ...artifacts } = metadata;
     if (manifestSha256 !== sha256(JSON.stringify(prepared.plan.content)))
       throw Error("Unexpected fixture manifest identity");
-    const durationSec = prepared.plan.durationInFrames / prepared.plan.content.format.fps;
+    const durationSec =
+      prepared.plan.durationInFrames / prepared.plan.content.format.fps;
     const detail = BrandExportDetailResponseSchema.parse({
       id: exportId,
       jobId: render.job.id,
@@ -206,22 +241,42 @@ export class StudioFixture {
         ...artifacts,
         brandPlanSha256: prepared.sha256,
         captionMode: render.request.captionMode,
-        video: { ...artifacts.video, frames: prepared.plan.durationInFrames,
-          durationSec, audioDurationSec: durationSec, containerDurationSec: durationSec },
+        video: {
+          ...artifacts.video,
+          frames: prepared.plan.durationInFrames,
+          durationSec,
+          audioDurationSec: durationSec,
+          containerDurationSec: durationSec,
+        },
       },
     });
     this.brandExports.set(exportId, detail);
-    this.brandProduction.set(id, BrandProductionResponseSchema.parse({
-      ...current,
-      render: { ...render, exportId, job: { ...render.job, status: "completed",
-        attempt: 1, progress: 100, finishedAt: timestamp } },
-    }));
+    this.brandProduction.set(
+      id,
+      BrandProductionResponseSchema.parse({
+        ...current,
+        render: {
+          ...render,
+          exportId,
+          job: {
+            ...render.job,
+            status: "completed",
+            attempt: 1,
+            progress: 100,
+            finishedAt: timestamp,
+          },
+        },
+      }),
+    );
   }
 
   private async handleBrandProduction(route: Route, url: URL) {
     const method = route.request().method();
     const path = url.pathname;
-    const match = /^\/api\/v1\/revisions\/([^/]+)\/(brand-production|brand-media|brand-render)$/.exec(path);
+    const match =
+      /^\/api\/v1\/revisions\/([^/]+)\/(brand-production|brand-media|brand-render)$/.exec(
+        path,
+      );
     if (match) {
       const id = match[1]!;
       const item = this.projectForRevision(id);
@@ -236,48 +291,91 @@ export class StudioFixture {
         return true;
       }
       if (match[2] === "brand-media" && method === "POST") {
-        const input = PrepareBrandMediaRequestSchema.parse(route.request().postDataJSON());
+        const input = PrepareBrandMediaRequestSchema.parse(
+          route.request().postDataJSON(),
+        );
         this.brandMediaRequests.push({ revisionId: id, input });
         const media = item.revision.media;
-        if (input.expectedPresetSha256 !== binding.sha256 || current.prepared ||
-          (media && !["cancelled", "failed"].includes(media.status))) {
+        if (
+          input.expectedPresetSha256 !== binding.sha256 ||
+          current.prepared ||
+          (media && !["cancelled", "failed"].includes(media.status))
+        ) {
           await this.conflict(route, "Brand preparation conflict.");
           return true;
         }
         const stage = JobStageSchema.parse({
-          id: "e2e-brand-media-" + this.nextJobId++, status: "queued",
-          progress: 0, attempt: 0, maxAttempts: 3,
+          id: "e2e-brand-media-" + this.nextJobId++,
+          status: "queued",
+          progress: 0,
+          attempt: 0,
+          maxAttempts: 3,
         });
         this.brandMediaJobs.set(stage.id, id);
         item.revision = RevisionDetailResponseSchema.parse({
-          ...item.revision, media: stage, preparedScenes: 0,
-          narrationSettings: input.narrationSettings ?? item.revision.narrationSettings ?? DEFAULT_NARRATION_SETTINGS,
+          ...item.revision,
+          media: stage,
+          preparedScenes: 0,
+          narrationSettings:
+            input.narrationSettings ??
+            item.revision.narrationSettings ??
+            DEFAULT_NARRATION_SETTINGS,
         });
-        await this.respond(route, SubmitJobResponseSchema.parse({
-          jobId: stage.id, revisionId: id, kind: "prepare-brand-media",
-        }), 202);
+        await this.respond(
+          route,
+          SubmitJobResponseSchema.parse({
+            jobId: stage.id,
+            revisionId: id,
+            kind: "prepare-brand-media",
+          }),
+          202,
+        );
         return true;
       }
       if (match[2] === "brand-render" && method === "POST") {
-        const input = SubmitBrandRenderRequestSchema.parse(route.request().postDataJSON());
+        const input = SubmitBrandRenderRequestSchema.parse(
+          route.request().postDataJSON(),
+        );
         this.brandRenderRequests.push({ revisionId: id, input });
-        if (!current.prepared || current.prepared.plan.content.id !== input.brandPlanId ||
+        if (
+          !current.prepared ||
+          current.prepared.plan.content.id !== input.brandPlanId ||
           current.prepared.sha256 !== input.brandPlanSha256 ||
-          (current.render && !["cancelled", "failed"].includes(current.render.job.status))) {
+          (current.render &&
+            !["cancelled", "failed"].includes(current.render.job.status))
+        ) {
           await this.conflict(route, "Brand render conflict.");
           return true;
         }
         const job = JobDetailResponseSchema.parse({
-          id: "e2e-brand-render-" + this.nextJobId++, status: "queued", progress: 0, attempt: 0,
-          maxAttempts: 3, projectId: current.projectId, revisionId: id, kind: "render-brand",
-          createdAt: timestamp, updatedAt: timestamp, availableAt: timestamp,
+          id: "e2e-brand-render-" + this.nextJobId++,
+          status: "queued",
+          progress: 0,
+          attempt: 0,
+          maxAttempts: 3,
+          projectId: current.projectId,
+          revisionId: id,
+          kind: "render-brand",
+          createdAt: timestamp,
+          updatedAt: timestamp,
+          availableAt: timestamp,
         });
-        this.brandProduction.set(id, BrandProductionResponseSchema.parse({
-          ...current, render: { job, request: input, exportId: null },
-        }));
-        await this.respond(route, SubmitJobResponseSchema.parse({
-          jobId: job.id, revisionId: id, kind: "render-brand",
-        }), 202);
+        this.brandProduction.set(
+          id,
+          BrandProductionResponseSchema.parse({
+            ...current,
+            render: { job, request: input, exportId: null },
+          }),
+        );
+        await this.respond(
+          route,
+          SubmitJobResponseSchema.parse({
+            jobId: job.id,
+            revisionId: id,
+            kind: "render-brand",
+          }),
+          202,
+        );
         return true;
       }
       await this.fail(route, "Unexpected brand production request");
@@ -291,34 +389,68 @@ export class StudioFixture {
       const media = item?.revision.media;
       if (item && media?.id === jobId && media.status === "queued") {
         CancelJobRequestSchema.parse(route.request().postDataJSON());
-        const stage = JobStageSchema.parse({ ...media, status: "cancelled", finishedAt: timestamp });
-        item.revision = RevisionDetailResponseSchema.parse({ ...item.revision, media: stage });
-        await this.respond(route, JobDetailResponseSchema.parse({
-          ...stage, projectId: item.project.id, revisionId, kind: "prepare-brand-media",
-          createdAt: timestamp, updatedAt: timestamp, availableAt: timestamp,
-        }));
+        const stage = JobStageSchema.parse({
+          ...media,
+          status: "cancelled",
+          finishedAt: timestamp,
+        });
+        item.revision = RevisionDetailResponseSchema.parse({
+          ...item.revision,
+          media: stage,
+        });
+        await this.respond(
+          route,
+          JobDetailResponseSchema.parse({
+            ...stage,
+            projectId: item.project.id,
+            revisionId,
+            kind: "prepare-brand-media",
+            createdAt: timestamp,
+            updatedAt: timestamp,
+            availableAt: timestamp,
+          }),
+        );
         return true;
       }
       for (const [id, current] of this.brandProduction) {
         const render = current.render;
-        if (render?.job.id !== jobId || render.job.status !== "queued") continue;
+        if (render?.job.id !== jobId || render.job.status !== "queued")
+          continue;
         CancelJobRequestSchema.parse(route.request().postDataJSON());
-        const job = JobDetailResponseSchema.parse({ ...render.job, status: "cancelled", finishedAt: timestamp });
-        this.brandProduction.set(id, BrandProductionResponseSchema.parse({
-          ...current, render: { ...render, job },
-        }));
+        const job = JobDetailResponseSchema.parse({
+          ...render.job,
+          status: "cancelled",
+          finishedAt: timestamp,
+        });
+        this.brandProduction.set(
+          id,
+          BrandProductionResponseSchema.parse({
+            ...current,
+            render: { ...render, job },
+          }),
+        );
         await this.respond(route, job);
         return true;
       }
     }
-    const exportMatch = /^\/api\/v1\/brand-exports\/([^/]+)(?:\/files\/([^/]+))?$/.exec(path);
+    const exportMatch =
+      /^\/api\/v1\/brand-exports\/([^/]+)(?:\/files\/([^/]+))?$/.exec(path);
     if (exportMatch && method === "GET") {
       const detail = this.brandExports.get(exportMatch[1]!);
       if (!detail) return false;
       if (!exportMatch[2]) await this.respond(route, detail);
       else {
         // No real MP4 exists in this fixture. Actual decode is a later gate.
-        await this.respond(route, { error: { code: "UNAVAILABLE", message: "Synthetic fixture has no rendered media." } }, 503);
+        await this.respond(
+          route,
+          {
+            error: {
+              code: "UNAVAILABLE",
+              message: "Synthetic fixture has no rendered media.",
+            },
+          },
+          503,
+        );
       }
       return true;
     }

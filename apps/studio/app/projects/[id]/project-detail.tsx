@@ -534,9 +534,17 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
                 onClick={() => navigate(item)}
               >
                 <strong>{item}</strong>
-                <span>{brand?.binding && selected?.revision.status === "approved" && item !== "script" ? (
-                  item === "media" ? "Branded narration" : item === "preview" ? "Measured brand plan" : "Branded output"
-                ) : stageSummary(item, selected)}</span>
+                <span>
+                  {brand?.binding &&
+                  selected?.revision.status === "approved" &&
+                  item !== "script"
+                    ? item === "media"
+                      ? "Branded narration"
+                      : item === "preview"
+                        ? "Measured brand plan"
+                        : "Branded output"
+                    : stageSummary(item, selected)}
+                </span>
               </button>
             ))}
           </nav>
@@ -690,12 +698,20 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           onNavigate={navigate}
         />
       )}
-      {selected?.revision.status === "approved" && stage !== "script" && !brand && (
-        <p role="status" className="notice">Checking the saved brand binding…</p>
-      )}
-      {selected?.revision.status === "approved" && stage !== "script" && brand?.error && (
-        <p role="alert" className="notice error">{brand.error}</p>
-      )}
+      {selected?.revision.status === "approved" &&
+        stage !== "script" &&
+        !brand && (
+          <p role="status" className="notice">
+            Checking the saved brand binding…
+          </p>
+        )}
+      {selected?.revision.status === "approved" &&
+        stage !== "script" &&
+        brand?.error && (
+          <p role="alert" className="notice error">
+            {brand.error}
+          </p>
+        )}
       {selected?.revision.status === "approved" &&
         selected.revision.storyboard &&
         brand?.binding === null && (
