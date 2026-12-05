@@ -152,7 +152,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 2: deterministic frame evaluator qualified at e10f968; 24/24 focused and 1,031/1,031 full tests across 101 files, format, typecheck and lint passed.
 - Slice 3a: explicit animation renderer qualified at 0064d68; 58/58 combined focused tests, 1,042/1,042 full tests across 102 files, format, typecheck and lint passed.
 - Slice 3b: offline Chromium qualification passed at df19e97; 32 native-size frames, four repeat captures, four fixture tests, production unchanged. Evidence tmp/fp057-slice3b-bde1c17r. Assistant review of eight supplied stills accepts functional scope with small packets, shared paths and dense portrait labels as remaining limitations.
-- Slice 4a: larger packets and active-path focus, with inactive stroke/arrow de-emphasis during explicit events; checksum-bound browser comparison against Slice 3b. Local verification pending. Layout packing and shared-route geometry remain unchanged; no active storyboard binding or MP4 qualification yet.
+- Slice 4a: visual focus qualified at 911c72f; 1,052/1,052 tests across 103 files, five browser gates, 32 frames, four repeat captures and 16 packet diameter comparisons (+33.33%). Evidence tmp/fp057-slice4a-5a3n8ek5. Four supplied stills reviewed; production unchanged.
+- Slice 4b: bounded portrait packing search for explicit animation plans, shared by engine and renderer; tests and checksum-bound browser comparison committed. Source and browser qualification pending. Shared-route separation, larger movement, active storyboard binding and native video remain pending.
 
 
 When starting a task, move its full entry here and add:

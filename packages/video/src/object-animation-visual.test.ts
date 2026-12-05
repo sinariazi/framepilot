@@ -195,7 +195,7 @@ describe("explicit object animation renderer", () => {
       "uses a larger packet with unchanged route coordinates in " + name,
       () => {
         const markup = render(format, 29, plan);
-        const scale = layoutObjectDiagram(diagram, format).scale;
+        const scale = layoutObjectDiagram(diagram, format, "animated").scale;
         const packet = markup.split('data-object-packet="request"')[1]!;
         expect(packet).toContain(`r="${8 * scale}"`);
         expect(packet).toContain(`r="${3 * scale}"`);

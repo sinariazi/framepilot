@@ -264,7 +264,7 @@ describe("deterministic object animation frame evaluation", () => {
     for (const fixture of [agent, distributed]) {
       const name = fixture.title + " " + format.width;
       it("keeps moving architecture routes clear: " + name, () => {
-        const layout = layoutObjectDiagram(fixture, format);
+        const layout = layoutObjectDiagram(fixture, format, "animated");
         for (const direction of ["left", "right", "up", "down"]) {
           const events = fixture.nodes.map((node) => ({
             id: "move-" + node.id,

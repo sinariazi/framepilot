@@ -226,9 +226,13 @@ export function ObjectDiagramVisual({
 
     return {
       props,
-      layout: layoutObjectDiagram(props, format),
+      layout: layoutObjectDiagram(
+        props,
+        format,
+        animationPlan ? "animated" : "original",
+      ),
     };
-  }, [diagram, format]);
+  }, [diagram, format, animationPlan]);
 
   const engine = useMemo(
     () =>

@@ -536,6 +536,7 @@ function routeEdge(
 export function layoutObjectDiagram(
   input: unknown,
   formatInput: VideoFormat,
+  mode: "original" | "animated" = "original",
 ): ObjectDiagramLayout {
   const props = ObjectDiagramPropsSchema.parse(input);
   const format = FormatSchema.parse(formatInput);
@@ -549,7 +550,22 @@ export function layoutObjectDiagram(
 
   const ratio = direction === "horizontal" ? width / height : 0.65;
 
-  const tree = buildTree(props, direction, ratio);
+  let tree = buildTree(props, direction, ratio);
+
+  // The original candidate wins ties. Only explicit animation plans
+  // opt into the portrait search; historical diagram geometry is stable.
+  if (portrait && mode === "animated") {
+    const fit = (candidate: Packed) =>
+      Math.min(
+        width / (candidate.width + OUTER_MARGIN * 2),
+        height / (candidate.height + OUTER_MARGIN * 2),
+        2,
+      );
+    for (const candidateRatio of [0.35, 0.45, 0.5, 0.6, 0.75, 0.9, 1.2]) {
+      const candidate = buildTree(props, direction, candidateRatio);
+      if (fit(candidate) > fit(tree)) tree = candidate;
+    }
+  }
   const nodes = new Map<string, PositionedDiagramNode>();
   const groups: PositionedDiagramGroup[] = [];
 

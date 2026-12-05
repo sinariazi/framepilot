@@ -158,3 +158,40 @@ endpoint cards or nearby lines; center visibility is checked, not
 universal clearance of the entire marker. Concurrent shared paths,
 dense portrait layouts and group font sizes remain open for subsequent
 layout refinement. Local source and browser verification pending.
+
+### Slice 4a qualification
+
+At `911c72f7b4c1576ac5d1e61449b3446f37fffb42`, formatting, typecheck,
+lint and 1,052/1,052 unit tests across 103 files passed. All five
+browser gates passed, including 32 native frames, four identical
+repeat captures and 16 packet comparisons with approximately 33.33%
+larger diameter and unchanged coordinates and label metrics.
+Production and source remained unchanged.
+
+Evidence: `tmp/fp057-slice4a-5a3n8ek5`; manifest SHA-256
+`1206d337a2d08258ead8c16ba611ca23f2428a1f19c347e5d48c2a2fc12768c5`.
+Assistant review of four supplied request stills accepts the focus
+refinement; shared routes and dense portrait labels remain limitations.
+No continuous playback or narration review is asserted.
+
+## Slice 4b: bounded portrait packing refinement
+
+Only explicit animation plans opt into a deterministic portrait
+packing search. Compare the original tree with seven alternative
+aspect-ratio targets using the existing bounded packer; prefer the
+candidate with the largest uniform scale, preserving the original
+candidate on ties. The engine and renderer use the same selection.
+The graph, grouping, object order, clearances, route algorithm and
+event timing remain unchanged. Landscape and unplanned rendering
+retain the original geometry. There is no new persisted layout field.
+
+Tests check bounded nested geometry, route clearance, deterministic
+selection, dense fixtures and at least 10% larger distributed portrait
+object scale. The comparative browser gate uses the verified Slice 4a
+baseline, preserves landscape report metrics exactly and requires
+at least 10% improvement to the smallest distributed portrait label,
+with no regression in other portrait minimum label or packet sizes.
+These targets are pending local verification, not guaranteed by
+geometric scale alone. Shared-route separation and larger object
+movement remain separate work; no production deployment or new
+dependency is introduced.

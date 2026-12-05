@@ -147,7 +147,7 @@ export function compileObjectAnimation(
   );
   if (durationInFrames > LIMITS.maxSceneSeconds * format.fps)
     throw new Error("Animation exceeds the format-specific duration limit.");
-  const layout = layoutObjectDiagram(diagram, format);
+  const layout = layoutObjectDiagram(diagram, format, "animated");
   const events = [...plan.events].sort((a, b) => a.startFrame - b.startFrame);
   const nodeEvents = new Map(
     layout.nodes.map((node) => [

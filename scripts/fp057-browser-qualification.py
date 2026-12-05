@@ -15,9 +15,9 @@ spec = importlib.util.spec_from_file_location(
 binding = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(binding)
 run, require, save = binding.run, binding.require, binding.save
-BASELINE = ROOT / "tmp/fp057-slice3b-bde1c17r"
-BASELINE_HASH = "2d94ce1a4660cf40d0b21def1eabf63318cd1d8ea53ba693537395e92ed8aa55"
-BASELINE_HEAD = "df19e97f4cf228c2d7a169e8d6f41206b37b2083"
+BASELINE = ROOT / "tmp/fp057-slice4a-5a3n8ek5"
+BASELINE_HASH = "1206d337a2d08258ead8c16ba611ca23f2428a1f19c347e5d48c2a2fc12768c5"
+BASELINE_HEAD = "911c72f7b4c1576ac5d1e61449b3446f37fffb42"
 
 
 def main():
@@ -37,12 +37,12 @@ def main():
                    cwd=BASELINE, check=True, stdin=subprocess.DEVNULL)
     baseline = json.loads((BASELINE / "outcome.json").read_text())
     require(baseline["commit"] == BASELINE_HEAD and baseline["passed"] is True
-            and len(baseline["checks"]) == 4 and all(baseline["checks"].values()),
+            and len(baseline["checks"]) == 5 and all(baseline["checks"].values()),
             "Invalid browser baseline")
     require(before == json.loads((BASELINE / "production-after.json").read_text()),
             "Production baseline changed")
     prior = json.loads((BASELINE / "browser-report.json").read_text())
-    out = Path(tempfile.mkdtemp(prefix="fp057-slice4a-", dir=ROOT / "tmp"))
+    out = Path(tempfile.mkdtemp(prefix="fp057-slice4b-", dir=ROOT / "tmp"))
     save(out / "production-before.json", before)
     print("Evidence directory:", out, flush=True)
     env = dict(os.environ, FP057_CAPTURE_DIR=str(out))
@@ -87,24 +87,30 @@ def main():
         for record in report["results"]:
             previous = old.pop((record["name"], record["frame"]))
             for key in ("nodes", "groups", "edges", "labels", "packets",
-                        "minimumFontPx", "svgWidth", "svgHeight"):
+                        "mutedEdges", "svgWidth", "svgHeight"):
                 require(record[key] == previous[key], "Unexpected change: " + key)
-            require(record["mutedEdges"] == (record["edges"] - 1
-                    if record["frame"] == 37 or record["packets"] else 0),
-                    "Unexpected focused edge count")
+            ratio = record["minimumFontPx"] / previous["minimumFontPx"]
+            portrait = record["name"].endswith("-portrait")
+            if not portrait:
+                require(record == previous, "Landscape geometry changed")
+            else:
+                require(ratio >= 0.999, "Portrait minimum font regressed")
+            if record["name"] == "distributed-portrait":
+                require(ratio >= 1.1, "Distributed portrait font improvement below 10%")
             for actual, expected in zip(record["packetPositions"],
                                         previous["packetPositions"], strict=True):
-                for key in ("id", "edge", "x", "y"):
-                    require(actual[key] == expected[key], "Packet position changed")
-                ratio = actual["diameterPx"] / expected["diameterPx"]
-                require(1.32 <= ratio <= 1.35, "Unexpected packet size change")
-                comparisons.append({"name": record["name"], "frame": record["frame"],
-                                    "beforePx": expected["diameterPx"],
-                                    "afterPx": actual["diameterPx"], "ratio": ratio})
-        require(not old and len(comparisons) == 16, "Incomplete comparison")
-        save(out / "focus-comparison.json", comparisons)
+                for key in ("id", "edge"):
+                    require(actual[key] == expected[key], "Packet identity changed")
+                require(actual["diameterPx"] >= expected["diameterPx"] - 0.02,
+                        "Packet diameter regressed")
+            comparisons.append({"name": record["name"], "frame": record["frame"],
+                                "beforeFontPx": previous["minimumFontPx"],
+                                "afterFontPx": record["minimumFontPx"],
+                                "fontRatio": ratio})
+        require(not old and len(comparisons) == 32, "Incomplete comparison")
+        save(out / "layout-comparison.json", comparisons)
         print(json.dumps(comparisons, indent=2), flush=True)
-        checks["focusRefinement"] = True
+        checks["layoutRefinement"] = True
     except BaseException as error:
         failure = type(error).__name__ + ": " + str(error)
         print("Qualification interrupted:", failure, flush=True)
@@ -119,7 +125,7 @@ def main():
         except BaseException as error:
             failure = (failure + "; " if failure else "") + str(error)
         passed = failure is None and len(checks) == 5 and all(checks.values())
-        outcome = {"task": "FP-057", "slice": "4a", "commit": head,
+        outcome = {"task": "FP-057", "slice": "4b", "commit": head,
                    "passed": passed, "failure": failure, "checks": checks,
                    "browserStaticFrames": True, "baselineManifestSha256": BASELINE_HASH,
                    "livePlayerSeekCertified": False,
@@ -135,7 +141,7 @@ def main():
         print("Manifest SHA-256:", binding.r.digest(out / "SHA256SUMS"), flush=True)
         if not passed:
             raise SystemExit(1)
-        print("FP-057 SLICE 4a BROWSER QUALIFICATION PASSED; VISUAL REVIEW PENDING")
+        print("FP-057 SLICE 4b BROWSER QUALIFICATION PASSED; VISUAL REVIEW PENDING")
         subprocess.run(["open", str(out)], check=True)
 
 

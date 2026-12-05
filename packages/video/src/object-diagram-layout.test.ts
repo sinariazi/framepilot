@@ -228,6 +228,36 @@ describe("semantic object diagram layout", () => {
     );
   }
 
+  for (const name of ["agent", "distributed"]) {
+    it.each(formats)(
+      `keeps animated ${name} geometry bounded and deterministic`,
+      (format) => {
+        const input = fixture(name);
+        const original = layoutObjectDiagram(input, format);
+        const animated = layoutObjectDiagram(input, format, "animated");
+        verify(input, animated);
+        expect(animated.scale).toBeGreaterThanOrEqual(original.scale);
+        expect(animated).toEqual(
+          layoutObjectDiagram(input, format, "animated"),
+        );
+        expect(layoutObjectDiagram(input, format)).toEqual(original);
+        if (format === landscape) expect(animated).toEqual(original);
+      },
+    );
+  }
+
+  it("improves distributed portrait object scale by at least ten percent", () => {
+    const input = fixture("distributed");
+    const original = layoutObjectDiagram(input, portrait);
+    const animated = layoutObjectDiagram(input, portrait, "animated");
+    expect(animated.scale / original.scale).toBeGreaterThanOrEqual(1.1);
+  });
+
+  it.each(formats)("keeps dense animated layouts bounded", (format) => {
+    const input = denseFixture();
+    verify(input, layoutObjectDiagram(input, format, "animated"));
+  });
+
   it.each(formats)(
     "supports maximum nodes, groups, hierarchy depth and connections",
     (format) => {
