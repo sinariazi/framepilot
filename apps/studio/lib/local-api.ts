@@ -585,9 +585,7 @@ export function createLocalApi(
         if (request.method !== "GET") throw method();
         noQuery(request);
         const exportId = id(rawId);
-        if (
-          !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(exportId)
-        )
+        if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(exportId))
           throw missing();
         const file =
           action === "files"

@@ -263,10 +263,9 @@ export class BrandRenderQueue {
     const result = await this.pool.query<{
       job_id: string;
       created_at: Date;
-    }>(
-      "SELECT job_id,created_at FROM brand_exports WHERE id=$1",
-      [renderAttemptId(exportId)],
-    );
+    }>("SELECT job_id,created_at FROM brand_exports WHERE id=$1", [
+      renderAttemptId(exportId),
+    ]);
     const row = result.rows[0];
     if (!row) return undefined;
     const job = await this.getPreparedJob(row.job_id);

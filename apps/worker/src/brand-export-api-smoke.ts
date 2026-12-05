@@ -97,7 +97,10 @@ async function main() {
     const q = svc.queue;
     await assert.rejects(lstat(data), { code: "ENOENT" });
     await mkdir(data, { mode: 0o700 });
-    const handler = createLocalApi(() => pool, () => data);
+    const handler = createLocalApi(
+      () => pool,
+      () => data,
+    );
     async function call(path: string, status: number, body?: unknown) {
       const request = new Request(
         "http://127.0.0.1:3000/api/v1/" + path,
@@ -531,23 +534,23 @@ async function main() {
       ]),
     );
     const metadata = {
-        schemaVersion: 1,
-        brandPlanSha256: saved.sha256,
-        captionMode: request.captionMode,
-        files,
-        video: {
-          codec: "h264",
-          ...content.format,
-          frames: plan.durationInFrames,
-          durationSec: seconds,
-          audioCodec: "aac",
-          audioSampleRate: 48000,
-          audioChannels: 2,
-          audioDurationSec: seconds,
-          containerDurationSec: seconds,
-        },
-        renderElapsedMs: 100,
-        decodedPeakDbfs: -20,
+      schemaVersion: 1,
+      brandPlanSha256: saved.sha256,
+      captionMode: request.captionMode,
+      files,
+      video: {
+        codec: "h264",
+        ...content.format,
+        frames: plan.durationInFrames,
+        durationSec: seconds,
+        audioCodec: "aac",
+        audioSampleRate: 48000,
+        audioChannels: 2,
+        audioDurationSec: seconds,
+        containerDurationSec: seconds,
+      },
+      renderElapsedMs: 100,
+      decodedPeakDbfs: -20,
     };
     await q.complete(leaseFor(active), (client, completed) =>
       brand.recordExport(client, active, completed, attempt, metadata),
@@ -563,7 +566,9 @@ async function main() {
     await call("exports/" + attempt, 404);
     stage = "export-detail";
     const exportPath = "brand-exports/" + attempt;
-    const detail = BrandExportDetailResponseSchema.parse(await call(exportPath, 200));
+    const detail = BrandExportDetailResponseSchema.parse(
+      await call(exportPath, 200),
+    );
     assert.equal(detail.id, attempt);
     assert.equal(detail.jobId, second.jobId);
     assert.equal(detail.projectId, projectId);
@@ -606,7 +611,10 @@ async function main() {
         partial.headers.get("content-range"),
         "bytes 0-7/" + file.length,
       );
-      assert.deepEqual(Buffer.from(await partial.arrayBuffer()), file.subarray(0, 8));
+      assert.deepEqual(
+        Buffer.from(await partial.arrayBuffer()),
+        file.subarray(0, 8),
+      );
     }
     const videoPath = exportPath + "/files/video.mp4";
     const video = bytes.get("video.mp4")!;
@@ -615,13 +623,27 @@ async function main() {
       "if-range": '"' + files["video.mp4"]!.sha256 + '"',
     });
     assert.equal(range.headers.get("content-type"), "video/mp4");
-    assert.deepEqual(Buffer.from(await range.arrayBuffer()), video.subarray(17, 100001));
+    assert.deepEqual(
+      Buffer.from(await range.arrayBuffer()),
+      video.subarray(17, 100001),
+    );
     const suffix = await download(videoPath, 206, { range: "bytes=-23" });
-    assert.deepEqual(Buffer.from(await suffix.arrayBuffer()), video.subarray(-23));
-    const stale = await download(videoPath, 200, { range: "bytes=0-7", "if-range": '"stale"' });
+    assert.deepEqual(
+      Buffer.from(await suffix.arrayBuffer()),
+      video.subarray(-23),
+    );
+    const stale = await download(videoPath, 200, {
+      range: "bytes=0-7",
+      "if-range": '"stale"',
+    });
     assert.deepEqual(Buffer.from(await stale.arrayBuffer()), video);
-    const invalid = await download(videoPath, 416, { range: "bytes=" + video.length + "-" });
-    assert.equal(invalid.headers.get("content-range"), "bytes */" + video.length);
+    const invalid = await download(videoPath, 416, {
+      range: "bytes=" + video.length + "-",
+    });
+    assert.equal(
+      invalid.headers.get("content-range"),
+      "bytes */" + video.length,
+    );
     assert.equal((await invalid.arrayBuffer()).byteLength, 0);
     const cancelStream = await download(videoPath, 200);
     const reader = cancelStream.body!.getReader();
@@ -637,7 +659,9 @@ async function main() {
     const changed = Buffer.from(captionBytes);
     changed[0] = 90;
     await writeFile(caption, changed);
-    await (await download(captionPath, 409, { range: "bytes=1-2" })).arrayBuffer();
+    await (
+      await download(captionPath, 409, { range: "bytes=1-2" })
+    ).arrayBuffer();
     await rm(caption);
     // A legacy-path file with identical ID and bytes must never be used
     // as a fallback for a missing branded file.
@@ -692,7 +716,9 @@ async function main() {
     await mkdir(hiddenFolder);
     await writeFile(resolve(hiddenFolder, "video.mp4"), video, { flag: "wx" });
     await call("brand-exports/" + hidden, 404);
-    await (await download("brand-exports/" + hidden + "/files/video.mp4", 404)).arrayBuffer();
+    await (
+      await download("brand-exports/" + hidden + "/files/video.mp4", 404)
+    ).arrayBuffer();
     stage = "export-reconnect";
     const readerPool = createPool(url.toString());
     try {
