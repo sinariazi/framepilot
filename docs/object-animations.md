@@ -347,3 +347,40 @@ browser uses API fixtures; the database test uses real service code,
 not an actual browser-to-database chain. The harness verifies private
 resource cleanup and unchanged production identities and health.
 Local qualification remains pending.
+
+### Slice 5c qualification
+
+At `a11de53aab9eb08c41056d4dc7e3c1bff3217b3e`, formatting, typecheck,
+lint and all five isolated qualification gates passed. Both Studio
+browser cases passed (7.3s and 6.2s), including nonsequential Remotion
+Player seeking. Private PostgreSQL workflow persistence, stale edits,
+approval and fork protection, fixture cleanup, source and production
+integrity passed. Evidence: `tmp/fp057-slice5c-4ke3vui1`; manifest
+SHA-256 `fc91dc8dfc32720ab719213b6e2e28a3fee1576c22f3995b916bbab235a30c4d`.
+The browser used intercepted API responses and silent fixture audio;
+the database used real workflow service code independently.
+No complete browser-to-database chain or native video was certified.
+
+## Slice 6a: detached AI animation planner
+
+A separate provider operation accepts a validated storyboard, selected
+unanimated semantic diagram and caller-supplied frame count. It sends
+only the selected narration, graph and timing to inference. Model
+output is restricted to one to twelve preset events, with known node
+IDs and bounded frame ranges. FramePilot assigns stable scene-local
+event IDs, version, fps and duration. Directed edges, conflicts,
+visibility and drawing prerequisites are independently validated by
+the existing domain schema. The operation permits one bounded repair
+for invalid JSON/schema output, uses the existing 2048-token limit,
+and never substitutes invented animation events after failure.
+
+A pure application helper rejects an existing plan, stale selected
+scene, incompatible timing and invalid choreography; it changes only
+the selected scene's animation field. Callers must still fence the
+revision/editVersion and supply authoritative resolved duration when
+available. No new automatic invocation, persistence endpoint, worker
+job or Studio control is introduced by this slice. Existing generation
+and proposal contracts remain unchanged. Timing is not word-aligned;
+FP-058 handles narration synchronization. No model or dependency
+upgrade, production changes or real inference is performed here.
+Source verification and live Qwen qualification remain pending.
