@@ -15,6 +15,9 @@ spec = importlib.util.spec_from_file_location(
 binding = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(binding)
 run, require, save = binding.run, binding.require, binding.save
+BASELINE = ROOT / "tmp/fp057-slice3b-bde1c17r"
+BASELINE_HASH = "2d94ce1a4660cf40d0b21def1eabf63318cd1d8ea53ba693537395e92ed8aa55"
+BASELINE_HEAD = "df19e97f4cf228c2d7a169e8d6f41206b37b2083"
 
 
 def main():
@@ -28,7 +31,18 @@ def main():
     binding.build.fixture_clear()
     binding.build.resources(20)
     before = binding.fingerprint()
-    out = Path(tempfile.mkdtemp(prefix="fp057-slice3b-", dir=ROOT / "tmp"))
+    require(binding.r.digest(BASELINE / "SHA256SUMS") == BASELINE_HASH,
+            "Browser baseline manifest changed")
+    subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"],
+                   cwd=BASELINE, check=True, stdin=subprocess.DEVNULL)
+    baseline = json.loads((BASELINE / "outcome.json").read_text())
+    require(baseline["commit"] == BASELINE_HEAD and baseline["passed"] is True
+            and len(baseline["checks"]) == 4 and all(baseline["checks"].values()),
+            "Invalid browser baseline")
+    require(before == json.loads((BASELINE / "production-after.json").read_text()),
+            "Production baseline changed")
+    prior = json.loads((BASELINE / "browser-report.json").read_text())
+    out = Path(tempfile.mkdtemp(prefix="fp057-slice4a-", dir=ROOT / "tmp"))
     save(out / "production-before.json", before)
     print("Evidence directory:", out, flush=True)
     env = dict(os.environ, FP057_CAPTURE_DIR=str(out))
@@ -68,6 +82,29 @@ def main():
                 and len(list(out.glob("*.png"))) == 32,
                 "Incomplete browser evidence")
         checks["captureInventory"] = True
+        old = {(r["name"], r["frame"]): r for r in prior["results"]}
+        comparisons = []
+        for record in report["results"]:
+            previous = old.pop((record["name"], record["frame"]))
+            for key in ("nodes", "groups", "edges", "labels", "packets",
+                        "minimumFontPx", "svgWidth", "svgHeight"):
+                require(record[key] == previous[key], "Unexpected change: " + key)
+            require(record["mutedEdges"] == (record["edges"] - 1
+                    if record["frame"] == 37 or record["packets"] else 0),
+                    "Unexpected focused edge count")
+            for actual, expected in zip(record["packetPositions"],
+                                        previous["packetPositions"], strict=True):
+                for key in ("id", "edge", "x", "y"):
+                    require(actual[key] == expected[key], "Packet position changed")
+                ratio = actual["diameterPx"] / expected["diameterPx"]
+                require(1.32 <= ratio <= 1.35, "Unexpected packet size change")
+                comparisons.append({"name": record["name"], "frame": record["frame"],
+                                    "beforePx": expected["diameterPx"],
+                                    "afterPx": actual["diameterPx"], "ratio": ratio})
+        require(not old and len(comparisons) == 16, "Incomplete comparison")
+        save(out / "focus-comparison.json", comparisons)
+        print(json.dumps(comparisons, indent=2), flush=True)
+        checks["focusRefinement"] = True
     except BaseException as error:
         failure = type(error).__name__ + ": " + str(error)
         print("Qualification interrupted:", failure, flush=True)
@@ -81,10 +118,11 @@ def main():
             checks["productionAndSourceUnchanged"] = True
         except BaseException as error:
             failure = (failure + "; " if failure else "") + str(error)
-        passed = failure is None and len(checks) == 4 and all(checks.values())
-        outcome = {"task": "FP-057", "slice": "3b", "commit": head,
+        passed = failure is None and len(checks) == 5 and all(checks.values())
+        outcome = {"task": "FP-057", "slice": "4a", "commit": head,
                    "passed": passed, "failure": failure, "checks": checks,
-                   "browserStaticFrames": True, "livePlayerSeekCertified": False,
+                   "browserStaticFrames": True, "baselineManifestSha256": BASELINE_HASH,
+                   "livePlayerSeekCertified": False,
                    "nativeVideoCertified": False, "visualReviewCompleted": False,
                    "additionalInference": False, "productionDeploymentPerformed": False}
         save(out / "outcome.json", outcome)
@@ -97,7 +135,7 @@ def main():
         print("Manifest SHA-256:", binding.r.digest(out / "SHA256SUMS"), flush=True)
         if not passed:
             raise SystemExit(1)
-        print("FP-057 SLICE 3b BROWSER QUALIFICATION PASSED; VISUAL REVIEW PENDING")
+        print("FP-057 SLICE 4a BROWSER QUALIFICATION PASSED; VISUAL REVIEW PENDING")
         subprocess.run(["open", str(out)], check=True)
 
 

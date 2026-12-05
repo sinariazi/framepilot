@@ -242,6 +242,15 @@ export function ObjectDiagramVisual({
     [props, animationPlan, format, durationInFrames],
   );
   const animated = engine?.at(frame);
+  const activeEdges = new Set(
+    animated?.edges
+      .filter(
+        (edge) =>
+          edge.opacity > 0 &&
+          (!!edge.packet || (edge.progress > 0 && edge.progress < 1)),
+      )
+      .map((edge) => edge.id),
+  );
   const tokens = themeTokens(theme);
 
   const progress = objectDiagramProgress(
@@ -306,6 +315,7 @@ export function ObjectDiagramVisual({
         {/* Layer 2: directed paths behind the node cards. */}
         {layout.edges.map((edge, index) => {
           const state = animated?.edges[index];
+          const muted = activeEdges.size > 0 && !activeEdges.has(edge.id);
           const value = state?.progress ?? progress.edges[index]!;
           const visible = visibleObjectRoute(
             state?.points ?? edge.points,
@@ -321,12 +331,14 @@ export function ObjectDiagramVisual({
               data-from={edge.from}
               data-to={edge.to}
               data-progress={value}
+              data-route-muted={muted ? "true" : undefined}
               opacity={state?.opacity ?? (value === 0 ? 0 : 1)}
             >
               <polyline
                 points={visible.map((p) => `${p.x},${p.y}`).join(" ")}
                 fill="none"
                 stroke={tokens.accent}
+                strokeOpacity={muted ? 0.35 : undefined}
                 strokeWidth={strokeWidth}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -335,6 +347,7 @@ export function ObjectDiagramVisual({
                 <polygon
                   points={arrow}
                   fill={tokens.accent}
+                  fillOpacity={muted ? 0.35 : undefined}
                   data-route-arrow="true"
                 />
               ) : null}
@@ -344,11 +357,7 @@ export function ObjectDiagramVisual({
 
         {/* Explicit active paths sit above inactive paths, below the cards. */}
         {animated?.edges.map((edge) => {
-          if (
-            edge.opacity === 0 ||
-            (!edge.packet && (edge.progress === 0 || edge.progress === 1))
-          )
-            return null;
+          if (!activeEdges.has(edge.id)) return null;
           const visible = visibleObjectRoute(edge.points, edge.progress);
           const points = visible.map((p) => `${p.x},${p.y}`).join(" ");
           const arrow = objectRouteArrow(visible, 11 * scale);
@@ -358,7 +367,7 @@ export function ObjectDiagramVisual({
                 points={points}
                 fill="none"
                 stroke={tokens.background}
-                strokeWidth={strokeWidth + 3 * scale}
+                strokeWidth={strokeWidth + 5 * scale}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -366,7 +375,7 @@ export function ObjectDiagramVisual({
                 points={points}
                 fill="none"
                 stroke={tokens.foreground}
-                strokeWidth={strokeWidth * 1.6}
+                strokeWidth={strokeWidth * 2}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -453,7 +462,7 @@ export function ObjectDiagramVisual({
               <circle
                 cx={packet.position.x}
                 cy={packet.position.y}
-                r={6 * scale}
+                r={8 * scale}
                 fill={tokens.accent}
                 stroke={tokens.background}
                 strokeWidth={Math.max(1, 2 * scale)}
@@ -461,7 +470,7 @@ export function ObjectDiagramVisual({
               <circle
                 cx={packet.position.x}
                 cy={packet.position.y}
-                r={2 * scale}
+                r={3 * scale}
                 fill={tokens.foreground}
               />
             </g>

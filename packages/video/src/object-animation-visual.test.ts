@@ -10,6 +10,7 @@ import {
 } from "@framepilot/schemas";
 import { ObjectDiagramVisual } from "./ObjectDiagramVisual.tsx";
 import { compileObjectAnimation } from "./object-animation-engine.ts";
+import { layoutObjectDiagram } from "./object-diagram-layout.ts";
 import themeInput from "../../../examples/theme.json";
 
 const diagram = ObjectDiagramPropsSchema.parse({
@@ -171,6 +172,54 @@ describe("explicit object animation renderer", () => {
       expect(render(format, 60, plan)).not.toContain("data-object-packet");
     });
 
+    it("mutes only inactive paths during visual focus in " + name, () => {
+      const request = render(format, 29, plan);
+      expect(group(request, 'data-diagram-edge="api:client"')).toContain(
+        'data-route-muted="true"',
+      );
+      expect(group(request, 'data-diagram-edge="client:api"')).not.toContain(
+        "data-route-muted",
+      );
+      expect(request).toContain('stroke-opacity="0.35"');
+      expect(request).toContain('fill-opacity="0.35"');
+      const response = render(format, 49, plan);
+      expect(group(response, 'data-diagram-edge="client:api"')).toContain(
+        'data-route-muted="true"',
+      );
+      for (const frame of [9, 60]) {
+        expect(render(format, frame, plan)).not.toContain("data-route-muted");
+      }
+    });
+
+    it("uses a larger packet with unchanged route coordinates in " + name, () => {
+      const markup = render(format, 29, plan);
+      const scale = layoutObjectDiagram(diagram, format).scale;
+      const packet = markup.split('data-object-packet="request"')[1]!;
+      expect(packet).toContain(`r="${8 * scale}"`);
+      expect(packet).toContain(`r="${3 * scale}"`);
+    });
+
+    it("preserves focus for concurrent directed packets in " + name, () => {
+      const concurrent = ObjectAnimationPlanSchema.parse({
+        ...plan,
+        events: [
+          ...plan.events.filter((event) => event.id !== "response"),
+          {
+            id: "response",
+            type: "packet",
+            from: "api",
+            to: "client",
+            startFrame: 20,
+            endFrame: 40,
+          },
+        ],
+      });
+      const markup = render(format, 29, concurrent);
+      expect(markup).toContain('data-active-route="client:api"');
+      expect(markup).toContain('data-active-route="api:client"');
+      expect(markup).not.toContain("data-route-muted");
+    });
+
     it("renders independent movement and emphasis in " + name, () => {
       const markup = render(format, 29, plan);
       const state = compileObjectAnimation({ diagram, plan }, format, 90).at(
@@ -200,6 +249,7 @@ describe("explicit object animation renderer", () => {
       expect(legacy).not.toContain("data-animation-plan");
       expect(legacy).not.toContain("data-object-emphasis");
       expect(legacy).not.toContain("data-object-packet");
+      expect(legacy).not.toContain("data-route-muted");
       expect(group(legacy, 'data-diagram-node="client"')).toContain(
         'opacity="0"',
       );

@@ -114,3 +114,47 @@ launched. Repeat captures do not certify live Player seeking or
 continuous animation playback. No additional inference, production
 deployment or native MP4 rendering is performed. Local execution
 and visual review remain pending.
+
+### Slice 3b qualification
+
+At `df19e97f4cf228c2d7a169e8d6f41206b37b2083`, formatting, typecheck,
+lint, four fixture tests and all four offline Chromium gates passed:
+32 native-size frames, four identical repeat captures, no browser
+errors or external requests, production unchanged.
+
+Evidence: `tmp/fp057-slice3b-bde1c17r`; manifest SHA-256
+`2d94ce1a4660cf40d0b21def1eabf63318cd1d8ea53ba693537395e92ed8aa55`.
+Assistant review of the eight uploaded request/response screenshots
+accepts the functional animated renderer. These uploads are not
+byte-level verification of the original PNGs.
+
+| Fixture | Minimum effective font (px) | Packet diameter (px) |
+| --- | ---: | ---: |
+| Agent landscape | 21.94 | 15.53 |
+| Agent portrait | 24.26 | 19.16 |
+| Distributed landscape | 19.22 | 13.50 |
+| Distributed portrait | 13.60 | 13.69 |
+
+Shared paths remain ambiguous, packets are small, and dense portrait
+group labels and unused space need refinement. This review does not
+certify continuous playback or narration timing.
+
+## Slice 4a: visual focus refinement
+
+During an explicit draw or packet event, inactive connection strokes
+and arrowheads are muted to 35% without altering their opacity state.
+Active routes receive a stronger foreground stroke and separation;
+all concurrently active routes remain emphasized. Packet radius
+increases from six to eight scaled logical units, with a larger center.
+No plan, node position, route, timing, layout or unplanned diagram
+rendering changes. No model or production deployment changes.
+
+The next offline browser run verifies the original evidence manifest
+and production snapshot, compares identical geometry and label metrics,
+checks inactive path emphasis, and requires all 16 sampled packets to
+increase in diameter by approximately one third while retaining exact
+coordinates. Larger packet footprints may cover a small portion of
+endpoint cards or nearby lines; center visibility is checked, not
+universal clearance of the entire marker. Concurrent shared paths,
+dense portrait layouts and group font sizes remain open for subsequent
+layout refinement. Local source and browser verification pending.

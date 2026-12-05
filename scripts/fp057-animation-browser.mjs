@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const out = await realpath(process.env.FP057_CAPTURE_DIR ?? "");
 assert.equal(dirname(out), await realpath(resolve(root, "tmp")));
-assert.match(basename(out), /^fp057-slice3b-[a-zA-Z0-9_-]+$/);
+assert.match(basename(out), /^fp057-slice4a-[a-zA-Z0-9_-]+$/);
 
 const browser = await chromium.launch({ headless: true });
 const results = [];
@@ -87,7 +87,13 @@ try {
                   fail("Node emphasis " + node.id);
               }
               let packets = 0;
+              let mutedEdges = 0;
               const packetPositions = [];
+              const focused = state.edges.some(
+                (edge) =>
+                  edge.opacity > 0 &&
+                  (!!edge.packet || (edge.progress > 0 && edge.progress < 1)),
+              );
               for (const edge of state.edges) {
                 const g = select("data-diagram-edge", edge.id);
                 if (!g) fail("Missing edge " + edge.id);
@@ -98,6 +104,26 @@ try {
                   edge.opacity > 0 &&
                   (!!edge.packet || (edge.progress > 0 && edge.progress < 1));
                 if (!!route !== isActive) fail("Active path " + edge.id);
+                const muted = focused && !isActive;
+                if (muted) mutedEdges++;
+                const line = g.querySelector("polyline");
+                if (
+                  (g.getAttribute("data-route-muted") === "true") !== muted ||
+                  !near(
+                    Number(getComputedStyle(line).strokeOpacity),
+                    muted ? 0.35 : 1,
+                  )
+                )
+                  fail("Inactive path emphasis " + edge.id);
+                const arrow = g.querySelector("polygon");
+                if (
+                  arrow &&
+                  !near(
+                    Number(getComputedStyle(arrow).fillOpacity),
+                    muted ? 0.35 : 1,
+                  )
+                )
+                  fail("Inactive arrow emphasis " + edge.id);
                 if (!edge.packet || edge.opacity === 0) continue;
                 packets++;
                 const marker = select(
@@ -162,6 +188,7 @@ try {
                 edges: edges.length,
                 labels: labels.length,
                 packets,
+                mutedEdges,
                 packetPositions,
                 minimumFontPx,
                 svgWidth: rect.width,
