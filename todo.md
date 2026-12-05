@@ -117,13 +117,6 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: document measured needs and architecture decisions; do not introduce distributed infrastructure without evidence. Create follow-up implementation tasks for approved changes.
 
 
-#### [ ] FP-057 — Implement object-level animations
-- Priority: High.
-- Depends on: FP-056, FP-042.
-- Extend the existing deterministic Remotion/SVG engine with independently addressable objects, bounded entrance/exit, movement, highlighting, pulsing, progressive and bidirectional connections, and animated data packets. Use typed animation presets and explicit frame ranges rather than generated code or a new animation framework.
-- Acceptance: verify actual MP4 exports and preview seeks for a multi-step technical architecture explanation, with visibly distinct object motions and request/response flows in both orientations; reject invalid references, out-of-bounds timing and incompatible animation parameters. Preserve cancellation, revision reproducibility and legacy rendering.
-- FP-056 follow-up: maintain readable object sizes, improve use of available landscape/portrait space and make active routes distinguishable when paths are adjacent or shared. Verify these refinements on the existing architecture fixtures without rewriting historical diagrams.
-
 #### [ ] FP-058 — Implement narration-synchronized choreography
 - Priority: High.
 - Depends on: FP-057, FP-013, FP-014, FP-027.
@@ -147,29 +140,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 
 ## In progress
 
-#### [ ] FP-056 — Extend the visual object library
+#### [ ] FP-057 — Implement object-level animations
 - Priority: High.
-- Depends on: FP-037, FP-038, FP-048.
-- Add a reusable, renderer-owned SVG object library for technical and conceptual explainers: servers, databases, cloud services, APIs, users, browsers, computers, queues, documents, tools, memory and AI agents. Support semantic diagram nodes, nested system containers, themed styling and bounded responsive layouts.
-- Extend the existing scene contracts, Studio editing and AI planning guidance; retain existing diagram rendering and approved historical snapshots. Use trusted components only, not model-generated executable code or arbitrary SVG.
-- Acceptance: render and visually review representative AI-agent and distributed-system architecture fixtures in landscape and portrait, including nested groups, meaningful icons and readable connections; verify editable persistence, brand compatibility and legacy preview/export regressions.
+- Depends on: FP-056, FP-042.
+- Extend the existing deterministic Remotion/SVG engine with independently addressable objects, bounded entrance/exit, movement, highlighting, pulsing, progressive and bidirectional connections, and animated data packets. Use typed animation presets and explicit frame ranges rather than generated code or a new animation framework.
+- Acceptance: verify actual MP4 exports and preview seeks for a multi-step technical architecture explanation, with visibly distinct object motions and request/response flows in both orientations; reject invalid references, out-of-bounds timing and incompatible animation parameters. Preserve cancellation, revision reproducibility and legacy rendering.
+- FP-056 follow-up: maintain readable object sizes, improve use of available landscape/portrait space and make active routes distinguishable when paths are adjacent or shared. Verify these refinements on the existing architecture fixtures without rewriting historical diagrams.
 - Started: 2026-12-05.
 - Branch: main.
-- Slice 1: detached versioned semantic diagram contract, thirteen trusted vector glyphs, bounded nested group hierarchy, identity and edge validation, and source regression.
-- Active storyboard contracts and legacy renderer unchanged.
-- Remaining verification: responsive layout, renderer, Studio, AI integration and real landscape/portrait qualification.
-- No production migration or deployment.
-- Slice 1 source qualification: 63/63 focused, 897/897 full tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice1-2jxllf47.
-- Slice 2: deterministic responsive nested layout and obstacle-aware orthogonal connection routing qualified in isolation; two architecture fixtures added.
-- Slice 2 source qualification: 20/20 focused, 917/917 full unit tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice2-recovery-aha3xew4.
-- Initial TS2352 interruption corrected in the deliberately invalid-format test only. Interrupted evidence tmp/fp056-slice2-lzw0y4b8.
-- Slice 3a: standalone semantic renderer committed at efdf00c; 20/20 qualification gates, 23/23 focused tests, 940/940 full tests and six Chromium captures passed. Evidence tmp/fp056-slice3a-ns_xl9it. Visual acceptance limited to standalone scope; shared paths, portrait efficiency and small labels remain refinements.
-- Slice 3b: source integration qualified at a6ed60e; formatting, typecheck, lint and 948/948 unit tests across 97 files passed. Actual Remotion parity pending.
-- Slice 4a: semantic draft editing qualified at 1a90904; 957/957 unit tests across 98 files, formatting, typecheck and lint passed.
-- Slice 4b: qualified at ad6dc4e; two Chromium workflows, real isolated PostgreSQL persistence and all five gates passed. Evidence tmp/fp056-slice4b-axk9c_6_. Production unchanged. Browser and database verification separate.
-- Slice 5a: semantic AI planning and scene proposals qualified at 9fcb31e; all 963 unit tests across 98 files passed with formatting, typecheck and lint.
-- Slice 5b: provider grammar correction qualified at 60586f1; 972/972 tests across 99 files, two actual Qwen plans passed first attempt. All seven native media gates passed at 0a986e7; 840 decoded frames across landscape and branded portrait, ten review captures, production unchanged. Evidence tmp/fp056-slice5b-8pgp1qi9. Assistant visual review accepts functional foundation with residual density, shared routing, aspect-ratio efficiency and semantic fidelity limitations. No human playback review or actual narration certification.
-- Slice 5c: unchanged approved legacy visual regression (18 stills) and exact RGB comparison of two final legacy diagram stills pending; no baseline overwrite.
+- Slice 1: detached versioned animation plan, bounded presets, frame ranges, target and overlap validation with regression tests. Local source verification pending. No runtime, persistence, provider or Studio integration yet.
 
 
 When starting a task, move its full entry here and add:
@@ -204,6 +183,30 @@ For blocked tasks, move the full entry here and add:
 - Resume condition:
 
 ## Implemented
+
+#### [x] FP-056 — Extend the visual object library
+- Priority: High.
+- Depends on: FP-037, FP-038, FP-048.
+- Add a reusable, renderer-owned SVG object library for technical and conceptual explainers: servers, databases, cloud services, APIs, users, browsers, computers, queues, documents, tools, memory and AI agents. Support semantic diagram nodes, nested system containers, themed styling and bounded responsive layouts.
+- Extend the existing scene contracts, Studio editing and AI planning guidance; retain existing diagram rendering and approved historical snapshots. Use trusted components only, not model-generated executable code or arbitrary SVG.
+- Acceptance: render and visually review representative AI-agent and distributed-system architecture fixtures in landscape and portrait, including nested groups, meaningful icons and readable connections; verify editable persistence, brand compatibility and legacy preview/export regressions.
+- Started: 2026-12-05.
+- Branch: main.
+- Slice 1: detached versioned semantic diagram contract, thirteen trusted vector glyphs, bounded nested group hierarchy, identity and edge validation, and source regression.
+- Slice 1 kept active storyboard contracts and legacy renderer unchanged.
+- No production migration or deployment.
+- Slice 1 source qualification: 63/63 focused, 897/897 full tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice1-2jxllf47.
+- Slice 2: deterministic responsive nested layout and obstacle-aware orthogonal connection routing qualified in isolation; two architecture fixtures added.
+- Slice 2 source qualification: 20/20 focused, 917/917 full unit tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice2-recovery-aha3xew4.
+- Initial TS2352 interruption corrected in the deliberately invalid-format test only. Interrupted evidence tmp/fp056-slice2-lzw0y4b8.
+- Slice 3a: standalone semantic renderer committed at efdf00c; 20/20 qualification gates, 23/23 focused tests, 940/940 full tests and six Chromium captures passed. Evidence tmp/fp056-slice3a-ns_xl9it. Visual acceptance limited to standalone scope; shared paths, portrait efficiency and small labels remain refinements.
+- Slice 3b: source integration qualified at a6ed60e; formatting, typecheck, lint and 948/948 unit tests across 97 files passed. Actual Remotion parity subsequently qualified in slices 5b/5c.
+- Slice 4a: semantic draft editing qualified at 1a90904; 957/957 unit tests across 98 files, formatting, typecheck and lint passed.
+- Slice 4b: qualified at ad6dc4e; two Chromium workflows, real isolated PostgreSQL persistence and all five gates passed. Evidence tmp/fp056-slice4b-axk9c_6_. Production unchanged. Browser and database verification separate.
+- Slice 5a: semantic AI planning and scene proposals qualified at 9fcb31e; all 963 unit tests across 98 files passed with formatting, typecheck and lint.
+- Slice 5b: provider grammar correction qualified at 60586f1; 972/972 tests across 99 files, two actual Qwen plans passed first attempt. All seven native media gates passed at 0a986e7; 840 decoded frames across landscape and branded portrait, ten review captures, production unchanged. Evidence tmp/fp056-slice5b-8pgp1qi9. Assistant visual review accepts functional foundation with residual density, shared routing, aspect-ratio efficiency and semantic fidelity limitations. No human playback review or actual narration certification.
+- Slice 5c: qualified at f308392; 18/18 legacy still comparisons with zero decoded RGB differences, exact RGB parity for both final diagram stills, all three gates passed, production unchanged. Evidence tmp/fp056-legacy-0cnxxl90.
+- Completed: 2026-12-05. Functional scope accepted; readability/routing refinements in FP-057 and AI semantic fidelity in FP-059. No full-video equivalence, continuous playback, actual narration or complex live model grouping certified.
 
 #### [x] FP-038 — Themes and reusable brand presets
 - Depends on: FP-028, FP-035.

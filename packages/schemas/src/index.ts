@@ -15,3 +15,4 @@ export * from "./brand-preset.ts";
 export * from "./brand-render-plan.ts";
 export * from "./brand-api.ts";
 export * from "./diagram-objects.ts";
+export * from "./object-animations.ts";

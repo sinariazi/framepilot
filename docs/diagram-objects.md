@@ -396,3 +396,19 @@ diagram stills. Exact equality of these two sampled stills is not
 a claim of full-video pixel equivalence. No reference updates,
 additional inference or semantic video rerender are needed.
 Local execution remains pending.
+
+### Slice 5c closure — 2026-12-05
+
+At `f3083929f4f58c77b7e7792e5583c526e278d0b3`, the unchanged approved legacy comparator
+passed 18/18 sampled native stills with zero decoded RGB differences
+(mean, changed fraction, tile mean and tile changed fraction all zero).
+Both final diagram stills matched exact decoded RGB SHA-256 hashes.
+All three qualification gates passed and production remained unchanged.
+Evidence: `tmp/fp056-legacy-0cnxxl90`; manifest SHA-256
+`068e3aba54da2f89f5103e884412cf7095f6da9cf8bcdecd94b4ef169fc417a7`.
+
+FP-056 is implemented within its qualified functional scope. The
+previously documented readability and routing refinements carry into
+FP-057; semantic fidelity and generation diversity carry into FP-059.
+No full-video pixel equivalence, actual narration, human playback review,
+complex provider-generated grouping or production deployment is certified.
