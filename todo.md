@@ -150,7 +150,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Branch: main.
 - Slice 1: detached animation contracts qualified at d7219d9; 35/35 focused and 1,007/1,007 full tests across 100 files, format, typecheck and lint passed.
 - Slice 2: deterministic frame evaluator qualified at e10f968; 24/24 focused and 1,031/1,031 full tests across 101 files, format, typecheck and lint passed.
-- Slice 3a: optional explicit animation plan consumed by semantic SVG renderer, with active paths, packets, tracked positions and independent emphasis. Source verification pending; no storyboard/manifest binding or active caller yet.
+- Slice 3a: explicit animation renderer qualified at 0064d68; 58/58 combined focused tests, 1,042/1,042 full tests across 102 files, format, typecheck and lint passed.
+- Slice 3b: offline Chromium fixture qualification for 32 native-size frames and four repeat captures committed; local execution and visual review pending. No active storyboard/manifest binding, live Player or MP4 qualification yet.
 
 
 When starting a task, move its full entry here and add:

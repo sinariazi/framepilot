@@ -89,3 +89,28 @@ caller supplies a plan. The legacy diagram renderer remains untouched.
 Tests compare rendered markup against engine state, seek order, frame
 boundaries and both formats. Browser and native video acceptance,
 larger movement and shared-path refinement remain pending.
+
+### Slice 3a source qualification
+
+At `0064d68ce49d151ad4553f1984753f61811e945c`, formatting, typecheck,
+lint and 58/58 combined focused tests passed. Full regression:
+1,042/1,042 tests across 102 files, clean synchronized repository.
+
+## Slice 3b: offline browser frame qualification
+
+Four cases use the existing agent and distributed architecture
+fixtures in both orientations. Each captures eight actual renderer
+frames at native resolution, covering entrance, drawing, request
+start/middle/arrival, response, inactive state and exit. Chromium
+checks rendered geometry, opacity, label bounds, active path identity,
+packet position against SVG path length and unobscured packet centers.
+A repeated middle frame after later frames must produce identical PNG
+bytes. Dark and light themes are exercised. Minimum effective label
+size is recorded for review, not treated as an automatic quality pass.
+
+The browser loads static markup from the real React renderer with
+network requests blocked; no Studio or Remotion Player session is
+launched. Repeat captures do not certify live Player seeking or
+continuous animation playback. No additional inference, production
+deployment or native MP4 rendering is performed. Local execution
+and visual review remain pending.
