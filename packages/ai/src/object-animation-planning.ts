@@ -116,7 +116,11 @@ export async function proposeObjectAnimation(
   // version, duration and frame rate are not model-controlled.
   const nodeId = z.enum(diagram.nodes.map((node) => node.id));
   const common = {
-    startFrame: z.number().int().min(0).max(durationInFrames - 1),
+    startFrame: z
+      .number()
+      .int()
+      .min(0)
+      .max(durationInFrames - 1),
     endFrame: z.number().int().min(1).max(durationInFrames),
   };
   const wire = z.strictObject({

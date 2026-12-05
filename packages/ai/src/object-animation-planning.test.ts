@@ -165,9 +165,11 @@ describe("bounded AI object animation planning", () => {
   it("rejects two invalid attempts without a synthetic fallback", async () => {
     const invalid = { events: [{ ...request, to: "unknown" }] };
     const { provider, fetchImpl } = setup(invalid, invalid);
-    await expect(proposeObjectAnimation(provider, input)).rejects.toMatchObject({
-      code: "SCHEMA_INVALID",
-    });
+    await expect(proposeObjectAnimation(provider, input)).rejects.toMatchObject(
+      {
+        code: "SCHEMA_INVALID",
+      },
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
