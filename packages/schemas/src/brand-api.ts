@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { BrandPresetSchema } from "./brand-preset.ts";
-import { EditVersionSchema } from "./api.ts";
+import { EditVersionSchema, JobDetailResponseSchema } from "./api.ts";
+import { BrandRenderPlanSchema } from "./brand-render-plan.ts";
+import { NarrationSettingsSchema } from "./media.ts";
 import { IdSchema, TimestampSchema } from "./primitives.ts";
 import { ProjectRevisionSchema } from "./projects.ts";
 
@@ -43,3 +45,50 @@ export const ApplyBrandPresetResponseSchema = z
       revision.brief.themeId === binding.preset.theme.id &&
       revision.storyboard?.themeId === binding.preset.theme.id,
   );
+
+const DigestSchema = z.string().regex(/^[a-f0-9]{64}$/);
+export const PrepareBrandMediaRequestSchema = z.strictObject({
+  expectedPresetSha256: DigestSchema,
+  narrationSettings: NarrationSettingsSchema.optional(),
+});
+export const SubmitBrandRenderRequestSchema = z.strictObject({
+  brandPlanId: IdSchema,
+  brandPlanSha256: DigestSchema,
+  captionMode: z.enum(["burned-in", "sidecar"]),
+});
+export const FrozenBrandPlanResponseSchema = z.strictObject({
+  plan: BrandRenderPlanSchema,
+  sha256: DigestSchema,
+  createdAt: TimestampSchema,
+});
+export const BrandRenderStatusSchema = z
+  .strictObject({
+    job: JobDetailResponseSchema,
+    request: SubmitBrandRenderRequestSchema,
+    exportId: IdSchema.nullable(),
+  })
+  .refine(
+    ({ job, exportId }) =>
+      job.kind === "render-brand" &&
+      (job.status === "completed") === (exportId !== null),
+  );
+export const BrandProductionResponseSchema = z
+  .strictObject({
+    projectId: IdSchema,
+    revisionId: IdSchema,
+    prepared: FrozenBrandPlanResponseSchema.nullable(),
+    render: BrandRenderStatusSchema.nullable(),
+  })
+  .refine(({ projectId, revisionId, prepared, render }) => {
+    if (!prepared) return !render;
+    const { content } = prepared.plan;
+    return (
+      content.projectId === projectId &&
+      content.revisionId === revisionId &&
+      (!render ||
+        (render.job.projectId === projectId &&
+          render.job.revisionId === revisionId &&
+          render.request.brandPlanId === content.id &&
+          render.request.brandPlanSha256 === prepared.sha256))
+    );
+  });

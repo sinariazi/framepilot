@@ -924,3 +924,6 @@ Resolve these during the associated implementation tasks; record the actual choi
 
 - FP-038 Slice 4a accepted at 6e283e3: 831/831 source, 97/97 focused, 9 API checks; production unchanged. Evidence tmp/fp038-slice4a-source-RGR0BX1M and tmp/fp038-slice4a-5vr6k0x9.
 - FP-038 Slice 4b: Studio preset library, immutable version editing and explicit draft binding; browser qualification pending. No new migrations or production deployment.
+
+- FP-038 Slice 4b accepted at 1f4c053: 831/831 source, 55/55 focused, 45/45 browser tests, 27 checksums. Evidence tmp/fp038-slice4b-7vvt6exx. Visual review passed with historical-version and sidebar UX follow-ups.
+- FP-038 Slice 4c1: approved branded media submission, frozen plan readback, exact render submission and scoped job status/cancellation API. Isolated qualification pending; export-file delivery and production controls follow separately.

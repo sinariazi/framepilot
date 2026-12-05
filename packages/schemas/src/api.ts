@@ -65,6 +65,7 @@ export const WorkflowStageKindSchema = z.enum([
 export const JobKindSchema = z.enum([
   ...WorkflowStageKindSchema.options,
   "prepare-brand-media",
+  "render-brand",
   "regenerate-scene",
   "voice-preview",
   "regenerate-media",

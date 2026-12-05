@@ -7,6 +7,9 @@ import {
   AppendBrandPresetRequestSchema,
   ApplyBrandPresetRequestSchema,
   ApplyBrandPresetResponseSchema,
+  PrepareBrandMediaRequestSchema,
+  SubmitBrandRenderRequestSchema,
+  BrandProductionResponseSchema,
   CaptionEditRequestSchema,
   IllustrationEditRequestSchema,
   IllustrationEditCapabilitySchema,
@@ -49,6 +52,7 @@ import {
   repositories,
   BrandPresetRepository,
   BrandPresetConflict,
+  BrandRenderQueue,
   WorkflowService,
   WorkflowError,
   type QueueJob,
@@ -105,6 +109,8 @@ const lifecycleConflicts = new Set([
   "Project already has a draft.",
   "Source must be an approved project revision.",
   "Stage is already active or completed.",
+  "Approved brand media binding required.",
+  "Branded media preparation requires renderer integration.",
   "Generation requires an empty draft.",
   "Stage requires generated and approved storyboard.",
   "Render requires completed media and frozen manifest.",
@@ -444,6 +450,128 @@ export function createLocalApi(
           throw error;
         }
       }
+      if (
+        resource === "revisions" &&
+        segments.length === 3 &&
+        (action === "brand-production" ||
+          action === "brand-media" ||
+          action === "brand-render")
+      ) {
+        if (request.method !== (action === "brand-production" ? "GET" : "POST"))
+          throw method();
+        noQuery(request);
+        const revisionId = id(rawId);
+        const body =
+          action === "brand-production" ? undefined : await readJson(request);
+        const media =
+          action === "brand-media"
+            ? PrepareBrandMediaRequestSchema.safeParse(body)
+            : undefined;
+        const render =
+          action === "brand-render"
+            ? SubmitBrandRenderRequestSchema.safeParse(body)
+            : undefined;
+        if (media?.success === false || render?.success === false)
+          throw invalid();
+        const db = getDatabase();
+        const service = new WorkflowService(db);
+        const revision = await repositories(db).revisions.get(revisionId);
+        if (!revision) throw missing();
+        const binding = await service.getBrandPreset(revisionId);
+        if (!binding || revision.status !== "approved") throw conflict();
+        if (media?.success) {
+          if (media.data.expectedPresetSha256 !== binding.sha256)
+            throw conflict();
+          return json(
+            SubmitJobResponseSchema.parse(
+              await revisionAction(() =>
+                service.submit(
+                  revisionId,
+                  "prepare-brand-media",
+                  3,
+                  media.data.narrationSettings,
+                ),
+              ),
+            ),
+            202,
+          );
+        }
+        const prepared = await service.getPreparedBrand(revisionId);
+        if (
+          prepared &&
+          (prepared.plan.content.projectId !== revision.projectId ||
+            !isDeepStrictEqual(prepared.plan.preset, binding.preset))
+        )
+          throw new MediaIntegrityError();
+        const queue = new BrandRenderQueue(db);
+        if (render?.success) {
+          if (
+            !prepared ||
+            prepared.plan.content.id !== render.data.brandPlanId ||
+            prepared.sha256 !== render.data.brandPlanSha256
+          )
+            throw conflict();
+          try {
+            const job = await queue.submit(
+              prepared.plan.content.id,
+              prepared.sha256,
+              render.data.captionMode,
+            );
+            return json(
+              SubmitJobResponseSchema.parse({
+                jobId: job.id,
+                revisionId,
+                kind: job.input.kind,
+              }),
+              202,
+            );
+          } catch (error) {
+            if (
+              typeof error === "object" &&
+              error !== null &&
+              "code" in error &&
+              error.code === "23505" &&
+              "constraint" in error &&
+              error.constraint === "one_active_brand_render_per_revision"
+            )
+              throw conflict();
+            throw error;
+          }
+        }
+        const job = prepared
+          ? await queue.latestPreparedJob(
+              revisionId,
+              prepared.plan.content.id,
+              prepared.sha256,
+            )
+          : undefined;
+        let status = null;
+        if (job) {
+          if (job.input.kind !== "render-brand")
+            throw Error("Brand render identity mismatch.");
+          const published =
+            job.status === "completed" ? await queue.getExport(job.id) : undefined;
+          if (job.status === "completed" && !published)
+            throw new MediaIntegrityError();
+          status = {
+            job: jobDetail(job),
+            request: {
+              brandPlanId: job.input.brandPlanId,
+              brandPlanSha256: job.input.brandPlanSha256,
+              captionMode: job.input.captionMode,
+            },
+            exportId: published?.id ?? null,
+          };
+        }
+        return json(
+          BrandProductionResponseSchema.parse({
+            projectId: revision.projectId,
+            revisionId,
+            prepared: prepared ?? null,
+            render: status,
+          }),
+        );
+      }
       const list = resource === "projects" && segments.length === 1;
       const detail = resource === "projects" && segments.length === 2;
       const renderHistory =
@@ -694,7 +822,9 @@ export function createLocalApi(
         );
       }
       if (jobRoute || jobActionRoute) {
-        const job = await service.getWorkflowJob(resourceId);
+        const job =
+          (await service.getWorkflowJob(resourceId)) ??
+          (await new BrandRenderQueue(db).getPreparedJob(resourceId));
         if (!job) throw missing();
         if (action === "voice-preview") {
           if (job.input.kind !== "voice-preview") throw missing();

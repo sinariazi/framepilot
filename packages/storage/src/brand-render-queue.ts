@@ -109,6 +109,40 @@ export class BrandRenderQueue {
     );
   }
 
+  // Only workflow-prepared plans are exposed through Studio. Direct
+  // renderer qualification snapshots are deliberately not Studio jobs.
+  async getPreparedJob(jobId: string) {
+    const row = await this.pool.query<{ id: string }>(
+      `SELECT j.id FROM jobs j JOIN brand_media_results b
+         ON b.project_id=j.project_id AND b.revision_id=j.revision_id
+         AND b.plan_id=j.input->>'brandPlanId'
+         AND b.sha256=j.input->>'brandPlanSha256'
+       JOIN workflow_runs w ON w.revision_id=b.revision_id AND w.media_job_id=b.job_id
+       WHERE j.id=$1 AND j.kind='render-brand' AND j.queue_managed`,
+      [IdSchema.parse(jobId)],
+    );
+    if (!row.rows[0]) return undefined;
+    const job = await this.queue.get(row.rows[0].id);
+    if (!job || job.input.kind !== "render-brand")
+      throw Error("Prepared brand job identity mismatch.");
+    return job;
+  }
+
+  async latestPreparedJob(revisionId: string, planId: string, sha256: string) {
+    const row = await this.pool.query<{ id: string }>(
+      `SELECT id FROM jobs
+       WHERE revision_id=$1 AND kind='render-brand' AND queue_managed
+         AND input->>'brandPlanId'=$2 AND input->>'brandPlanSha256'=$3
+       ORDER BY CASE WHEN status IN ('queued','running') THEN 0 ELSE 1 END,
+         created_at DESC,id DESC LIMIT 1`,
+      [IdSchema.parse(revisionId), IdSchema.parse(planId), sha256],
+    );
+    if (!row.rows[0]) return undefined;
+    const job = await this.getPreparedJob(row.rows[0].id);
+    if (!job) throw Error("Prepared brand render reference missing.");
+    return job;
+  }
+
   async snapshot(job: QueueJob) {
     const input = inputFor(job);
     const snapshot = await this.plans.get(input.brandPlanId);
