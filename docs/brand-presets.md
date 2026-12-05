@@ -194,3 +194,23 @@ The caption mode is shared with the pending export selection, or locked to the s
 Targeted qualification exercises landscape and portrait fixture playback, silent PCM media delivery, global frame seeking, caption visibility, mode changes, close/reopen, stage navigation and read-only behavior. Actual retained speech, visual parity, full regression qualification and compiled deployment remain separate gates.
 
 No migrations, new inference, renderer replacement or production deployment.
+
+### Slice 4e1 acceptance — Live branded preview
+
+Accepted at `919ec224cbdc654a4d66867bf55dde0d4547ed75` on 2026-12-05.
+
+All eight technical gates passed: formatting, TypeScript, 76/76 focused tests, 834/834 unit tests (92 files), lint, five visual comparator tests, five evidence tests and 49/49 Chromium browser tests.
+
+Both live preview orientations passed the frozen global frame clock, intro/outro navigation, caption visibility, caption mode changes, playback and pause, frame stepping, playhead restoration and Preview-to-Export caption selection. The preview submitted no unintended render jobs.
+
+The previously accepted published real-media playback regression also passed. All six native MP4/SRT/VTT downloads were independently rehashed.
+
+Official sealed evidence: `tmp/fp038-slice4d2-git3vkm6`. Manifest SHA-256: `af6c822a12d686b5a03846a5ed31b906b6e039476e2c8a332cb23e6cf909f179`.
+
+Functional visual acceptance passed after reviewing four uploaded screenshot derivatives. The original PNG fingerprints were verified locally. Separate review receipt: `tmp/fp038-slice4e1-review-iuiywt9u`.
+
+Sticky production stage navigation overlaps the preview in three screenshots. This remains a UX follow-up and must not be hidden or confused with clean composition-to-render visual parity.
+
+The live preview browser fixtures use silent PCM WAV files. Original retained narration delivery, audible speech synchronization and unobstructed visual parity remain Slice 4e2 acceptance requirements.
+
+Production identities and data remained unchanged. No additional inference, media rendering, migration or deployment was performed. Compiled deployment qualification remains pending.
