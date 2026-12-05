@@ -122,6 +122,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Depends on: FP-056, FP-042.
 - Extend the existing deterministic Remotion/SVG engine with independently addressable objects, bounded entrance/exit, movement, highlighting, pulsing, progressive and bidirectional connections, and animated data packets. Use typed animation presets and explicit frame ranges rather than generated code or a new animation framework.
 - Acceptance: verify actual MP4 exports and preview seeks for a multi-step technical architecture explanation, with visibly distinct object motions and request/response flows in both orientations; reject invalid references, out-of-bounds timing and incompatible animation parameters. Preserve cancellation, revision reproducibility and legacy rendering.
+- FP-056 follow-up: maintain readable object sizes, improve use of available landscape/portrait space and make active routes distinguishable when paths are adjacent or shared. Verify these refinements on the existing architecture fixtures without rewriting historical diagrams.
 
 #### [ ] FP-058 — Implement narration-synchronized choreography
 - Priority: High.
@@ -134,6 +135,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Depends on: FP-058, FP-040, FP-033, FP-047, FP-048, FP-052.
 - Extend the current 120-second initial draft-generation path with bounded section-based planning and generation for coherent 15–20-minute documentaries. Preserve shared narrative context, section continuity, stable IDs, pacing and visual diversity; use the existing validated scene contracts, audio-first timeline, durable jobs and review/approval workflow. Avoid simply lifting existing safety limits or issuing a single unbounded model request.
 - Start with the existing local qwen3:4b model; measure input/output tokens, repairs, generation time, resource use and editorial quality before considering a larger model or optional paid API. Keep cloud integration and AI upgrades deferred until the current milestones and this baseline are qualified.
+- FP-056 follow-up: evaluate narration-to-visual semantic fidelity, meaningful connectivity, group selection and aspect-ratio-appropriate layout. Schema validation alone is insufficient; live simple-diagram success does not establish documentary quality.
 - Acceptance: produce and review a complete 15–20-minute narrated documentary with meaningful animated visuals, captions and verified playable export on the supported local hardware. Demonstrate bounded generation, recovery/cancellation, section-level correction isolation, immutable approval, and measured end-to-end resource and quality results. No claim of factual accuracy or publication readiness without editorial review.
 
 #### [ ] FP-039 — Multilingual production
@@ -166,7 +168,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 4a: semantic draft editing qualified at 1a90904; 957/957 unit tests across 98 files, formatting, typecheck and lint passed.
 - Slice 4b: qualified at ad6dc4e; two Chromium workflows, real isolated PostgreSQL persistence and all five gates passed. Evidence tmp/fp056-slice4b-axk9c_6_. Production unchanged. Browser and database verification separate.
 - Slice 5a: semantic AI planning and scene proposals qualified at 9fcb31e; all 963 unit tests across 98 files passed with formatting, typecheck and lint.
-- Slice 5b: provider grammar correction qualified at 60586f1; 972/972 tests across 99 files, two actual Qwen plans passed first attempt. Native landscape H.264 encode completed; full-range yuvj420p probe interrupted original strict pixel-format check. Evidence tmp/fp056-slice5b-s__e9eop. Checksum-bound recovery reuses AI and landscape, validates explicit full-range signaling, renders portrait only. Portrait, visual review and legacy pixel equivalence pending. Synthetic silence is used, not real narration.
+- Slice 5b: provider grammar correction qualified at 60586f1; 972/972 tests across 99 files, two actual Qwen plans passed first attempt. All seven native media gates passed at 0a986e7; 840 decoded frames across landscape and branded portrait, ten review captures, production unchanged. Evidence tmp/fp056-slice5b-8pgp1qi9. Assistant visual review accepts functional foundation with residual density, shared routing, aspect-ratio efficiency and semantic fidelity limitations. No human playback review or actual narration certification.
+- Slice 5c: unchanged approved legacy visual regression (18 stills) and exact RGB comparison of two final legacy diagram stills pending; no baseline overwrite.
 
 
 When starting a task, move its full entry here and add:

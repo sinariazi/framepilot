@@ -353,3 +353,46 @@ It reuses the successful model responses and landscape MP4 only after
 checksum verification and regeneration of identical render inputs.
 No renderer, export encoding policy or production runtime is changed.
 Portrait rendering and visual acceptance remain pending.
+
+### Slice 5b native media qualification and assistant visual review
+
+At `0a986e745f7d3c5de0539b88591fa26b0496d9d3`, the checksum-bound recovery
+reused both first-attempt Qwen outputs and the existing landscape video.
+All seven technical gates passed. The two H.264 exports contain
+360 landscape frames (12 seconds) and 480 branded portrait frames
+(16 seconds), each at 30 fps with explicitly signaled full-range
+8-bit 4:2:0 color. All ten review frames were extracted. Production
+remained unchanged; no additional inference was run.
+
+Evidence: `tmp/fp056-slice5b-8pgp1qi9`; manifest SHA-256
+`b9a3c5f52ca3d1dddcd85b6778cbe0dcae8f3849d9ed665d790d9a04c1d7a3a9`.
+The original outcome records visual review as pending at capture time.
+Subsequent assistant review of all ten uploaded images accepts the
+functional object-library foundation: recognizable glyphs, nested
+boundaries, readable main labels, caption clearance, brand colors and
+intact legacy examples in both formats. Uploaded review images are
+not a byte-level substitute for the original PNG evidence. No human
+review or continuous playback inspection is asserted.
+
+Residual quality issues: the generated landscape vertical chain wastes
+horizontal space; dense portrait architecture group headers and objects
+are small; several shared or closely spaced routes are difficult to
+trace. The generated agent connects tool directly to memory although
+the supplied narration assigns storage to the agent. Both live plans
+use no groups, so complex model-generated grouping is not live-qualified.
+The generated distributed response scene also leaves a server
+unconnected; only its request scene was rendered. Schema validity does
+not certify conceptual fidelity. No narration synchronization or
+commercial documentary quality is certified. The intermediate frame
+captures do not establish continuous or narration-synchronized motion.
+
+## Slice 5c — Approved legacy regression
+
+Run the existing native visual comparator in isolated verification-only
+mode against the unchanged approved reference. Require all 18 still
+comparisons to pass using existing thresholds; separately compare
+exact decoded RGB hashes for the landscape and portrait final legacy
+diagram stills. Exact equality of these two sampled stills is not
+a claim of full-video pixel equivalence. No reference updates,
+additional inference or semantic video rerender are needed.
+Local execution remains pending.
