@@ -214,3 +214,36 @@ Sticky production stage navigation overlaps the preview in three screenshots. Th
 The live preview browser fixtures use silent PCM WAV files. Original retained narration delivery, audible speech synchronization and unobstructed visual parity remain Slice 4e2 acceptance requirements.
 
 Production identities and data remained unchanged. No additional inference, media rendering, migration or deployment was performed. Compiled deployment qualification remains pending.
+
+### Slice 4e2 acceptance — Real narration and visual parity
+
+Accepted at `0184b8b3dbae67637fbe2272a1c2532af0eb6bfd` on 2026-12-05.
+
+All twelve technical qualification gates passed. The full regression comprises 834/834 unit tests (92 files), 76/76 focused tests, 51/51 Chromium tests, five visual comparator tests and five evidence tests. Successful earlier formatting, TypeScript and unit regression evidence was recovered after a test-log parsing failure against identical source.
+
+All four original, plan-bound narration WAV files were verified through the existing asset storage and response implementation, decoded as non-silent audio in Chromium and observed during actual preview playback. Browser metadata and narration transport remained fixture-backed and intercepted.
+
+Sampled narration timing deviation averaged 18.77 ms, with a maximum of 27.10 ms against the configured 300 ms tolerance. These observations do not constitute continuous frame-level synchronization measurements.
+
+Eight sampled preview frames matched the corresponding retained MP4 frames within the existing global and local visual comparator thresholds. Both landscape 1920x1080 and portrait 1080x1920 captures used native dimensions without image resizing. Workspace navigation overlays were temporarily excluded for the controlled composition comparison; the production navigation overlap remains unresolved.
+
+All six native MP4/SRT/VTT downloads passed independent SHA-256 verification through the previously qualified real HTTP artifact transport.
+
+The maintainer subsequently listened to both original exported videos and their complete live Studio previews. Both orientations passed subjective speech clarity, continuity, pacing and perceived synchronization acceptance. Both headed browser sessions completed, all expected narration assets were delivered and no unintended production jobs were recorded.
+
+Official technical evidence: `tmp/fp038-slice4e2-htfa7gfa`. Manifest SHA-256: `7a896e256011c728264303ae376bbd7d0a4bbdb803d95e7901c926a9dd9eac76`.
+
+Separate manual listening evidence: `tmp/fp038-slice4e2-ssqcwzbn`. Listening receipt SHA-256: `b25469a0e55bea1d3201b138648ddebdfe7e353eef9eeaa7e99ebe1ee526febc`.
+
+The previous interrupted manual review remains preserved at `tmp/fp038-slice4e2-g3k2p5ib`. The successful review omitted unrelated screenshot assertions and used explicit Terminal confirmation instead of the Playwright Inspector.
+
+Remaining integration and UX follow-ups:
+
+- Investigate four Local API operation failed messages recorded during the extended landscape listening session. Their cause remains unverified; they did not prevent successful narration delivery or listening acceptance.
+- Correct sticky production navigation overlap and portrait caption presentation.
+- Preserve the existing caption safe-area, contrast and progress indicator follow-ups.
+- Qualify the integrated compiled Studio, Worker, database and verified asset delivery workflow separately.
+
+Production fingerprints and health remained unchanged. No additional inference, MP4 rendering, migration or deployment occurred. The technical outcome and listening receipt remain separate immutable evidence records.
+
+Slice 4e2 is accepted within its defined scope. FP-038 remains open for final integration and compiled deployment qualification.
