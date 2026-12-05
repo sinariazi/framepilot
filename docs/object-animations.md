@@ -283,3 +283,38 @@ No database migration, new dependency or production deployment is
 introduced. Studio editing, actual API/database revision tests,
 live preview seeking, measured audio mismatch UX, AI planning and
 native animated MP4s remain pending. Local source qualification pending.
+
+### Slice 5a source qualification
+
+At `13ffa2d1e741a04a8de78b318d2d7110e8c6aafa`, formatting, typecheck,
+lint and 98/98 focused tests passed, including 13 animation
+integration tests. Full regression: 1,074/1,074 tests across 104
+files. Repository clean and synchronized.
+
+## Slice 5b: draft animation event editor
+
+Semantic diagram drafts can enable an explicit animation plan,
+choose one of seven supported presets, edit existing node/connection
+targets, edit scene-local frame ranges and motion direction, remove
+events and explicitly remove the plan. The initial duration is the
+rounded single-scene estimate at the storyboard fps, not a measured
+duration or the exact cumulative allocation. Creators can edit the
+authored frame count; a difference from the nominal estimate is
+shown as a warning because a measured plan may intentionally differ.
+The existing manifest validator still rejects resolved timing
+mismatches. No automatic retiming is introduced.
+
+Edits participate in the existing dirty, versioned save and approval
+controls. Temporary invalid ranges, overlap and removed graph targets
+remain visible for repair; the shared validators block saving and
+approval of invalid choreography. Visual type changes are disabled
+while a plan exists to prevent accidental loss. AI replacement and
+narration correction controls are disabled for the selected animated
+scene, while existing proposal cancellation/rejection remains possible.
+An explicit empty plan is valid and static. Removing a plan restores
+the original rendering mode. Event IDs are scene-local and duplicated
+scenes deep-copy plans.
+
+No automatic preview, measured-duration rebinding, database changes,
+new dependencies or production deployment. Local source qualification,
+browser interactions and persistence/live Player checks remain pending.

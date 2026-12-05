@@ -130,7 +130,9 @@ export function SceneProposalPanel({
       item.request.expectedVersion === version &&
       item.proposal?.decision === "pending",
   );
+  const animated = scene?.type === "diagram" && !!scene.objectAnimation;
   const canCorrect =
+    !animated &&
     !!data &&
     !disabled &&
     !busy &&
@@ -212,7 +214,10 @@ export function SceneProposalPanel({
         disabled)
     )
       return;
-    if (action === "submit" && (!scene || running || !instructions.trim()))
+    if (
+      action === "submit" &&
+      (animated || !scene || running || !instructions.trim())
+    )
       return;
     if (
       action === "correct" &&
@@ -365,6 +370,12 @@ export function SceneProposalPanel({
           proposal.
         </p>
       )}
+      {animated && (
+        <p className="notice small">
+          Remove the explicit animation plan and save before requesting AI
+          regeneration or narration correction for this scene.
+        </p>
+      )}
       {sourceRevisionId && (
         <div
           className="generation-status"
@@ -475,7 +486,7 @@ export function SceneProposalPanel({
           rows={3}
           maxLength={1000}
           value={instructions}
-          disabled={busy || disabled}
+          disabled={busy || disabled || animated}
           onChange={(e) => setInstructions(e.target.value)}
           placeholder="For example: illustrate the idea with a simple diagram and concise narration."
         />
@@ -486,6 +497,7 @@ export function SceneProposalPanel({
           type="button"
           disabled={
             disabled ||
+            animated ||
             busy ||
             !data ||
             !!readError ||

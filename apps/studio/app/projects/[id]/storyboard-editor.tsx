@@ -28,6 +28,7 @@ import {
   StudioApiError,
 } from "../../../lib/studio-client";
 import { SceneProperties } from "./scene-properties";
+import { ObjectAnimationEditor } from "./object-animation-editor";
 import { resolveSceneId } from "../../../lib/workspace-scene";
 import { reviewStoryboard } from "../../../lib/visual-review";
 import { reviewNarration } from "../../../lib/editorial-review";
@@ -477,6 +478,9 @@ export function StoryboardEditor({
                   Visual type
                   <select
                     value={selected.type}
+                    disabled={
+                      selected.type === "diagram" && !!selected.objectAnimation
+                    }
                     onChange={(e) => {
                       if (
                         window.confirm(
@@ -544,6 +548,16 @@ export function StoryboardEditor({
                 scene={selected}
                 onChange={(scene) => update(replaceScene(board, scene))}
               />
+              {selected.type === "diagram" &&
+                "objectVersion" in selected.props && (
+                  <ObjectAnimationEditor
+                    key={selected.id}
+                    scene={selected}
+                    diagram={selected.props}
+                    fps={board.format.fps}
+                    onChange={(scene) => update(replaceScene(board, scene))}
+                  />
+                )}
             </div>
           )}
         </div>
