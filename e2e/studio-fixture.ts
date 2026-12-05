@@ -156,6 +156,36 @@ export class StudioFixture {
     input: ReturnType<typeof SubmitBrandRenderRequestSchema.parse>;
   }[] = [];
 
+  seedPublishedBrand(
+    project: Project,
+    revision: RevisionDetailResponse,
+    binding: ReturnType<typeof StoredBrandPresetSchema.parse>,
+    production: ReturnType<typeof BrandProductionResponseSchema.parse>,
+    published: BrandExportDetailResponse,
+  ) {
+    const id = revision.revision.id;
+    if (
+      this.projects.size ||
+      project.id !== revision.revision.projectId ||
+      production.projectId !== project.id ||
+      production.revisionId !== id ||
+      production.render?.exportId !== published.id ||
+      published.revisionId !== id ||
+      published.projectId !== project.id ||
+      revision.revision.status !== "approved"
+    )
+      throw Error("Unexpected playback fixture identity");
+    const item = {
+      project: ProjectSchema.parse(project),
+      revision: RevisionDetailResponseSchema.parse(revision),
+    };
+    this.projects.set(project.id, item);
+    this.revisions.set(id, item);
+    this.brandBindings.set(id, StoredBrandPresetSchema.parse(binding));
+    this.brandProduction.set(id, BrandProductionResponseSchema.parse(production));
+    this.brandExports.set(published.id, BrandExportDetailResponseSchema.parse(published));
+  }
+
   private productionFor(item: FixtureProject) {
     const id = item.revision.revision.id;
     return (

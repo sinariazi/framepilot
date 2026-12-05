@@ -933,3 +933,6 @@ Resolve these during the associated implementation tasks; record the actual choi
 
 - FP-038 Slice 4c2 accepted at 6de3663: 834/834 source, 58/58 focused, 36 database checks, 26 evidence checksums; production unchanged. Evidence tmp/fp038-slice4c2-bdznog1_.
 - FP-038 Slice 4d1: approved branded workspace preparation, measured plan review, render controls, polling and published output links; browser qualification pending. Actual playback qualification follows.
+
+- FP-038 Slice 4d1 accepted at f5397ca: 834/834 source, 58/58 focused, 45/45 browser tests, 32 evidence checksums; visual review passed with progress bar, legacy history and sidebar UX follow-ups. Evidence tmp/fp038-slice4d1-ztkr8t4i.
+- FP-038 Slice 4d2: retained real MP4 browser playback, seeking, sidecar cue and six download checks with actual file verification and intercepted transport; qualification pending. No new inference.
