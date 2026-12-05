@@ -1569,3 +1569,37 @@ code {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keep playback review surfaces free of sticky navigation. */
+.project-workspace[data-workspace-stage="preview"] .workspace-stage-bar,
+.project-workspace[data-workspace-stage="export"] .workspace-stage-bar {
+  position: static;
+  top: auto;
+  z-index: auto;
+}
+
+/* Match the native picture ratio, including portrait subtitles. */
+.brand-published-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  margin-inline: auto;
+  object-fit: contain;
+  background: #08090e;
+  border-radius: 8px;
+}
+
+.brand-published-video::cue {
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.85);
+}
+
+.brand-job-progress progress {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 10px;
+  margin-top: 10px;
+  accent-color: var(--accent);
+}

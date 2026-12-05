@@ -37,7 +37,7 @@ const active = (job: Job | null | undefined) =>
 
 function JobProgress({ job }: { job: Job }) {
   return (
-    <div className="notice" role="status">
+    <div className="notice brand-job-progress" role="status">
       <strong>
         {job.cancelRequestedAt && active(job)
           ? "Cancellation requested"
@@ -467,7 +467,18 @@ export function BrandProductionPanel({
                 key={published.id}
                 controls
                 preload="none"
-                style={{ width: "100%", maxHeight: 600 }}
+                className="brand-published-video"
+                width={published.artifacts.video.width}
+                height={published.artifacts.video.height}
+                style={{
+                  maxWidth: `min(100%, ${
+                    (600 * published.artifacts.video.width) /
+                    published.artifacts.video.height
+                  }px, ${
+                    (70 * published.artifacts.video.width) /
+                    published.artifacts.video.height
+                  }dvh)`,
+                }}
                 src={brandExportFileUrl(published.id, "video.mp4")}
               >
                 {published.artifacts.captionMode === "sidecar" && (

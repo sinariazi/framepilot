@@ -323,7 +323,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
     : [];
   const brief = selected?.revision.brief;
   return (
-    <div className="project-workspace">
+    <div className="project-workspace" data-workspace-stage={stage}>
       <div className="page-heading">
         <div>
           <p className="eyebrow">Project workspace</p>

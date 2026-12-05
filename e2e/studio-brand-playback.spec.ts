@@ -431,6 +431,46 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
         expect(decoded.frames).toBeGreaterThan(0);
         expect(decoded.error).toBeNull();
 
+        await expect(page.locator(".workspace-stage-bar")).toHaveCSS(
+          "position",
+          "static",
+        );
+
+        await expect
+          .poll(() =>
+            video.evaluate((element: HTMLVideoElement) => {
+              const rect = element.getBoundingClientRect();
+              const ratio = element.videoWidth / element.videoHeight;
+
+              return Math.abs(rect.width - rect.height * ratio);
+            }),
+          )
+          .toBeLessThan(2);
+
+        const presentation = await video.evaluate(
+          (element: HTMLVideoElement) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              width: rect.width,
+              height: rect.height,
+              intrinsicWidth: element.videoWidth,
+              intrinsicHeight: element.videoHeight,
+              viewportHeight: window.innerHeight,
+            };
+          },
+        );
+
+        expect(presentation.height).toBeLessThanOrEqual(601);
+
+        expect(presentation.height).toBeLessThanOrEqual(
+          presentation.viewportHeight * 0.7 + 1,
+        );
+
+        console.log(
+          "FP038_EXPORT_PRESENTATION " +
+            JSON.stringify({ name, ...presentation }),
+        );
+
         if (name === "portrait-sidecar") {
           await expect(video.locator("track")).toHaveCount(1);
           await video.evaluate((element: HTMLVideoElement) => {
@@ -482,6 +522,12 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
           return colors.size;
         });
         expect(sample).toBeGreaterThan(4);
+        await video.scrollIntoViewIfNeeded();
+
+        await video.screenshot({
+          path: info.outputPath("FP038-4f1a-" + name + "-video.png"),
+        });
+
         await page.screenshot({
           path: info.outputPath("FP038-4d2-" + name + ".png"),
         });

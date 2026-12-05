@@ -105,6 +105,28 @@ for (const orientation of ["landscape", "portrait"] as const) {
         }),
       ).toBeEnabled();
 
+      const progress = production.getByRole("progressbar", {
+        name: "Job progress",
+      });
+
+      await expect(progress).toBeVisible();
+
+      await expect
+        .poll(() =>
+          progress.evaluate((element) => {
+            const parent = element.parentElement!;
+            const style = getComputedStyle(parent);
+
+            const available =
+              parent.clientWidth -
+              parseFloat(style.paddingLeft) -
+              parseFloat(style.paddingRight);
+
+            return Math.abs(element.getBoundingClientRect().width - available);
+          }),
+        )
+        .toBeLessThan(2);
+
       api.advanceBrandMedia(revisionId);
 
       await production
@@ -145,6 +167,32 @@ for (const orientation of ["landscape", "portrait"] as const) {
         .click();
 
       await expect(player).toHaveAttribute("data-orientation", orientation);
+
+      const stageBar = page.locator(".workspace-stage-bar");
+
+      await expect(page.locator(".project-workspace")).toHaveAttribute(
+        "data-workspace-stage",
+        "preview",
+      );
+
+      await expect(stageBar).toHaveCSS("position", "static");
+
+      await player.scrollIntoViewIfNeeded();
+
+      await expect
+        .poll(() =>
+          player.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            const navigation = document
+              .querySelector(".workspace-stage-bar")!
+              .getBoundingClientRect();
+
+            return (
+              navigation.bottom <= rect.top || navigation.top >= rect.bottom
+            );
+          }),
+        )
+        .toBe(true);
 
       await expect(position).toHaveValue("0");
       await expect(position).toHaveAttribute("max", "569");
@@ -321,6 +369,13 @@ for (const orientation of ["landscape", "portrait"] as const) {
       await expect(exportCaptionMode).toBeVisible();
       await expect(exportCaptionMode).toBeEnabled();
       await expect(exportCaptionMode).toHaveValue("sidecar");
+
+      await expect(stageBar).toHaveCSS("position", "static");
+
+      await expect(page.locator(".project-workspace")).toHaveAttribute(
+        "data-workspace-stage",
+        "export",
+      );
 
       expect(api.brandMediaRequests).toHaveLength(1);
       expect(api.brandRenderRequests).toHaveLength(0);
