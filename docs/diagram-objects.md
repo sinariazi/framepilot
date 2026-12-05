@@ -325,3 +325,31 @@ validate against the original strict wire and domain schemas. No
 coercion or fabricated labels are permitted. Prompt versions advance
 to 1.13.1 and scene-1.10.1. Model and retry limits remain unchanged.
 Actual inference and render qualification are pending.
+
+### Slice 5b live AI qualification and video recovery
+
+At `60586f11205066929f89d205e3b41862e812d687`, all 972 unit tests across 99 files,
+formatting, typecheck and lint passed. Both local Qwen 3 4B cases
+passed on the first attempt with valid titles, labels, four typed
+objects and three directed connections per requested diagram.
+The agent case took 29,995 ms (3,746 prompt and 399 output tokens);
+the distributed case took 28,542 ms (3,749 prompt and 412 output tokens).
+These two samples do not certify general generation reliability.
+
+Evidence: `tmp/fp056-slice5b-s__e9eop`; manifest SHA-256
+`95d549afd6098fd1b810760c77b45d1765ce4934dd87f76d9d6be8885af7019e`.
+The landscape encode completed with 360 decoded H.264 frames at
+1920x1080, 30 fps, duration 12 seconds. Read-only FFprobe diagnostics
+reported `yuvj420p` with `color_range=pc`. The original exact
+`yuv420p` assertion interrupted qualification before portrait rendering.
+All 16 retained files passed checksum verification; production was unchanged.
+
+The qualification accepts ordinary `yuv420p` or explicitly full-range
+`yuvj420p` with `pc` signaling, while preserving codec, dimensions,
+frame count and frame rate checks and adding duration and stream-count
+checks. Probe reports are saved before validation. Recovery is bound
+to the exact retained manifest, source commit and production snapshot.
+It reuses the successful model responses and landscape MP4 only after
+checksum verification and regeneration of identical render inputs.
+No renderer, export encoding policy or production runtime is changed.
+Portrait rendering and visual acceptance remain pending.

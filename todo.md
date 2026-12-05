@@ -166,7 +166,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 4a: semantic draft editing qualified at 1a90904; 957/957 unit tests across 98 files, formatting, typecheck and lint passed.
 - Slice 4b: qualified at ad6dc4e; two Chromium workflows, real isolated PostgreSQL persistence and all five gates passed. Evidence tmp/fp056-slice4b-axk9c_6_. Production unchanged. Browser and database verification separate.
 - Slice 5a: semantic AI planning and scene proposals qualified at 9fcb31e; all 963 unit tests across 98 files passed with formatting, typecheck and lint.
-- Slice 5b: local Qwen generation blocked on empty-object semantic titles and labels in all four captured responses; 964/964 unit tests passed at 2b88908. Evidence tmp/fp056-slice5b-6kc6is0g. Provider-only string schema projection implemented with unchanged strict domain validation. Live retry, native exports, legacy pixel equivalence and human review pending. Synthetic silence is used, not real narration.
+- Slice 5b: provider grammar correction qualified at 60586f1; 972/972 tests across 99 files, two actual Qwen plans passed first attempt. Native landscape H.264 encode completed; full-range yuvj420p probe interrupted original strict pixel-format check. Evidence tmp/fp056-slice5b-s__e9eop. Checksum-bound recovery reuses AI and landscape, validates explicit full-range signaling, renders portrait only. Portrait, visual review and legacy pixel equivalence pending. Synthetic silence is used, not real narration.
 
 
 When starting a task, move its full entry here and add:
