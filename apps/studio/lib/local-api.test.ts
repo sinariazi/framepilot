@@ -521,7 +521,11 @@ describe("local branded production API boundaries", () => {
       headers: { origin: "http://evil.example" },
     });
     await api.reject("revisions/r1/brand-media", 405, "METHOD_NOT_ALLOWED");
-    await api.reject("revisions/r1/brand-production?unknown=1", 400, "INVALID_REQUEST");
+    await api.reject(
+      "revisions/r1/brand-production?unknown=1",
+      400,
+      "INVALID_REQUEST",
+    );
   });
 
   it("requires exact preset and render identity before storage", async () => {
@@ -531,18 +535,40 @@ describe("local branded production API boundaries", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-    await api.reject("revisions/r1/brand-media", 400, "INVALID_REQUEST", post({}));
     await api.reject(
       "revisions/r1/brand-media",
       400,
       "INVALID_REQUEST",
-      post({ expectedPresetSha256: "a".repeat(64), narrationSettings: { voiceId: "unknown", speed: 1 } }),
+      post({}),
+    );
+    await api.reject(
+      "revisions/r1/brand-media",
+      400,
+      "INVALID_REQUEST",
+      post({
+        expectedPresetSha256: "a".repeat(64),
+        narrationSettings: { voiceId: "unknown", speed: 1 },
+      }),
     );
     for (const body of [
       { brandPlanId: "p1", captionMode: "sidecar" },
-      { brandPlanId: "p1", brandPlanSha256: "a".repeat(64), captionMode: "other" },
-      { brandPlanId: "p1", brandPlanSha256: "a".repeat(64), captionMode: "sidecar", extra: true },
+      {
+        brandPlanId: "p1",
+        brandPlanSha256: "a".repeat(64),
+        captionMode: "other",
+      },
+      {
+        brandPlanId: "p1",
+        brandPlanSha256: "a".repeat(64),
+        captionMode: "sidecar",
+        extra: true,
+      },
     ])
-      await api.reject("revisions/r1/brand-render", 400, "INVALID_REQUEST", post(body));
+      await api.reject(
+        "revisions/r1/brand-render",
+        400,
+        "INVALID_REQUEST",
+        post(body),
+      );
   });
 });

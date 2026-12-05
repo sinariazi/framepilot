@@ -550,7 +550,9 @@ export function createLocalApi(
           if (job.input.kind !== "render-brand")
             throw Error("Brand render identity mismatch.");
           const published =
-            job.status === "completed" ? await queue.getExport(job.id) : undefined;
+            job.status === "completed"
+              ? await queue.getExport(job.id)
+              : undefined;
           if (job.status === "completed" && !published)
             throw new MediaIntegrityError();
           status = {
