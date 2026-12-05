@@ -261,3 +261,30 @@ repair of invalid group references, rejection of arbitrary markup fields,
 and isolated scene proposals. Source qualification and real local Qwen
 inference remain pending. Actual video export and visual review remain
 required before FP-056 closure.
+
+### Slice 5a source qualification — 2026-12-05
+
+At `9fcb31efa061bf372b185df279a1aebc20f296b3`, formatting, typecheck, lint and all 963
+unit tests across 98 files passed, including 35 generation tests and
+18 selective scene proposal tests.
+
+## Slice 5b — Local AI and native video qualification
+
+The local smoke uses the installed Qwen 3 4B model and two reviewed
+scripts, without generating or rewriting their narration. The normal
+storyboard planning path and bounded repair policy remain in effect.
+The request scene must contain relevant typed objects and connections;
+no fixture substitution is permitted for a rejected generated plan.
+
+The native render fixture includes the two reference architectures,
+the actual generated diagram for that orientation and an unversioned
+legacy diagram. It produces a standard landscape composition and a
+branded portrait composition at 30 fps. Short three-second samples
+use synthetic silent WAV assets and burned-in captions to exercise
+caption clearance, not speech quality or narration synchronization.
+
+Decoded frame counts, dimensions, codec and extracted review frames
+are checked. Local evidence and production fingerprints are retained.
+Human visual review and legacy pixel-equivalence qualification remain
+pending. This is not a production deployment or end-to-end narration
+generation test.

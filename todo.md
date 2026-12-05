@@ -165,7 +165,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3b: source integration qualified at a6ed60e; formatting, typecheck, lint and 948/948 unit tests across 97 files passed. Actual Remotion parity pending.
 - Slice 4a: semantic draft editing qualified at 1a90904; 957/957 unit tests across 98 files, formatting, typecheck and lint passed.
 - Slice 4b: qualified at ad6dc4e; two Chromium workflows, real isolated PostgreSQL persistence and all five gates passed. Evidence tmp/fp056-slice4b-axk9c_6_. Production unchanged. Browser and database verification separate.
-- Slice 5a: semantic provider planning and scene proposals enabled in source, with legacy output support and bounded repair. Local regression, actual Qwen generation and rendered video qualification pending.
+- Slice 5a: semantic AI planning and scene proposals qualified at 9fcb31e; all 963 unit tests across 98 files passed with formatting, typecheck and lint.
+- Slice 5b: actual local Qwen planning and native standard/branded captioned sample exports implemented in qualification tooling. Execution and human review pending; synthetic silence is used, not real narration. Legacy pixel-equivalence qualification remains pending.
 
 
 When starting a task, move its full entry here and add:
