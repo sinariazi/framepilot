@@ -28,20 +28,14 @@ describe("semantic diagram provider grammar", () => {
       },
     });
     expect(JSON.stringify(schema)).not.toContain('"allOf"');
-    expect(ModelObjectDiagramPropsSchema.safeParse(fixture).success).toBe(
-      true,
-    );
+    expect(ModelObjectDiagramPropsSchema.safeParse(fixture).success).toBe(true);
     expect(ObjectDiagramPropsSchema.safeParse(fixture).success).toBe(true);
   });
 
   it("keeps the original wire and domain validation strict", () => {
     const blank = { ...fixture, title: " " };
-    expect(ModelObjectDiagramPropsSchema.safeParse(blank).success).toBe(
-      true,
-    );
-    expect(ObjectDiagramPropsWireSchema.safeParse(blank).success).toBe(
-      false,
-    );
+    expect(ModelObjectDiagramPropsSchema.safeParse(blank).success).toBe(true);
+    expect(ObjectDiagramPropsWireSchema.safeParse(blank).success).toBe(false);
     expect(ObjectDiagramPropsSchema.safeParse(blank).success).toBe(false);
     const invalid = { ...fixture, title: {} };
     expect(ModelObjectDiagramPropsSchema.safeParse(invalid).success).toBe(
@@ -52,9 +46,7 @@ describe("semantic diagram provider grammar", () => {
   it("preserves strict object keys and kind restrictions", () => {
     const invalid = {
       ...fixture,
-      nodes: [
-        { id: "server", label: "Server", kind: "server", svg: "<svg/>" },
-      ],
+      nodes: [{ id: "server", label: "Server", kind: "server", svg: "<svg/>" }],
     };
     expect(ModelObjectDiagramPropsSchema.safeParse(invalid).success).toBe(
       false,
