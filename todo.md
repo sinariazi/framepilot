@@ -96,11 +96,6 @@ All tasks below are planned. Dependencies reference stable task IDs. Milestones 
 These tasks are intentionally deferred until the core workflow is useful and stable. Reprioritize them using actual video-production feedback.
 
 
-#### [ ] FP-039 — Multilingual production
-- Depends on: FP-013, FP-035.
-- Support localized scripts, compatible voices, language-aware captions and per-language audio timing.
-- Acceptance: produce verified samples in at least two supported languages with layout and synchronization checks.
-
 #### [ ] FP-040 — Thumbnail generation and short-form adaptations
 - Depends on: FP-028, FP-035.
 - Create editable thumbnail compositions and selected-scene short-form versions with narrative context and portrait reflow.
@@ -146,6 +141,11 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Extend the current 120-second initial draft-generation path with bounded section-based planning and generation for coherent 15–20-minute documentaries. Preserve shared narrative context, section continuity, stable IDs, pacing and visual diversity; use the existing validated scene contracts, audio-first timeline, durable jobs and review/approval workflow. Avoid simply lifting existing safety limits or issuing a single unbounded model request.
 - Start with the existing local qwen3:4b model; measure input/output tokens, repairs, generation time, resource use and editorial quality before considering a larger model or optional paid API. Keep cloud integration and AI upgrades deferred until the current milestones and this baseline are qualified.
 - Acceptance: produce and review a complete 15–20-minute narrated documentary with meaningful animated visuals, captions and verified playable export on the supported local hardware. Demonstrate bounded generation, recovery/cancellation, section-level correction isolation, immutable approval, and measured end-to-end resource and quality results. No claim of factual accuracy or publication readiness without editorial review.
+
+#### [ ] FP-039 — Multilingual production
+- Depends on: FP-013, FP-035.
+- Support localized scripts, compatible voices, language-aware captions and per-language audio timing.
+- Acceptance: produce verified samples in at least two supported languages with layout and synchronization checks.
 
 ---
 
