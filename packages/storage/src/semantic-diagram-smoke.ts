@@ -107,10 +107,7 @@ async function main() {
     assert.deepEqual(draft.revision.storyboard, updated);
     assert.equal(draft.editVersion, 1);
     await svc.lifecycle.editDraft(projectId, fork.revisionId, 1, brief, board);
-    assert.deepEqual(
-      (await svc.get(revisionId)).revision.storyboard,
-      updated,
-    );
+    assert.deepEqual((await svc.get(revisionId)).revision.storyboard, updated);
     assert.deepEqual(
       (await svc.get(fork.revisionId)).revision.storyboard,
       board,

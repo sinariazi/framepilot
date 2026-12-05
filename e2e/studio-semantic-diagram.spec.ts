@@ -26,9 +26,15 @@ for (const orientation of ["landscape", "portrait"] as const) {
         name: "Semantic diagram properties",
       });
       await expect(semantic).toBeVisible();
-      await semantic.getByLabel("Diagram title", { exact: true }).fill("API flow");
-      await semantic.getByLabel("Object 1 label", { exact: true }).fill("Client");
-      await semantic.getByLabel("Object 2 label", { exact: true }).fill("Gateway");
+      await semantic
+        .getByLabel("Diagram title", { exact: true })
+        .fill("API flow");
+      await semantic
+        .getByLabel("Object 1 label", { exact: true })
+        .fill("Client");
+      await semantic
+        .getByLabel("Object 2 label", { exact: true })
+        .fill("Gateway");
       await select(/^Object 1 kind/).selectOption("browser");
       await select(/^Object 2 kind/).selectOption("api");
       await button("Group object 1").click();
@@ -36,7 +42,9 @@ for (const orientation of ["landscape", "portrait"] as const) {
       const groupId = await select(/^Object 1 group/).inputValue();
       await select(/^Object 2 group/).selectOption(groupId);
       await button("Group object 2").click();
-      await semantic.getByLabel("Group 2 label", { exact: true }).fill("Runtime");
+      await semantic
+        .getByLabel("Group 2 label", { exact: true })
+        .fill("Runtime");
       const nestedId = await select(/^Object 2 group/).inputValue();
       expect(nestedId).not.toBe(groupId);
       await expect(select(/^Group 2 parent/)).toHaveValue(groupId);
@@ -109,7 +117,9 @@ for (const orientation of ["landscape", "portrait"] as const) {
         media.getByRole("button", { name: "Prepare narration and captions" }),
       ).toBeEnabled();
       expect(api.approvalRequests).toEqual([3]);
-      expect(api.revisionSnapshot(revisionId).revision.storyboard).toEqual(saved);
+      expect(api.revisionSnapshot(revisionId).revision.storyboard).toEqual(
+        saved,
+      );
 
       await media
         .getByRole("button", { name: "Prepare narration and captions" })
@@ -126,13 +136,19 @@ for (const orientation of ["landscape", "portrait"] as const) {
         api.revisionSnapshot(revisionId).manifestId!,
       );
       expect(manifest.scenes[0]?.scene).toEqual(saved.scenes[0]);
-      const stages = page.getByRole("navigation", { name: "Production stages" });
+      const stages = page.getByRole("navigation", {
+        name: "Production stages",
+      });
       await stages.getByRole("button", { name: /^preview/i }).click();
       const preview = page.getByRole("region", { name: "Video preview" });
       const stage = preview.locator(".video-preview-stage");
-      const position = preview.getByRole("slider", { name: "Timeline position" });
+      const position = preview.getByRole("slider", {
+        name: "Timeline position",
+      });
       const first = manifest.scenes[0]!;
-      await position.fill(String(first.startFrame + first.durationInFrames - 1));
+      await position.fill(
+        String(first.startFrame + first.durationInFrames - 1),
+      );
       const diagram = stage.locator("[data-object-diagram]");
       await expect(diagram).toBeVisible();
       await expect(diagram).toHaveAttribute(
@@ -145,7 +161,9 @@ for (const orientation of ["landscape", "portrait"] as const) {
       await expect(
         diagram.locator('[data-diagram-node="node2"]'),
       ).toHaveAttribute("data-node-kind", "api");
-      await stage.screenshot({ path: testInfo.outputPath("semantic-preview.png") });
+      await stage.screenshot({
+        path: testInfo.outputPath("semantic-preview.png"),
+      });
       expect(api.renderRequests).toHaveLength(0);
     },
   );
