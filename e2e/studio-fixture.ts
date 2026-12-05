@@ -211,11 +211,14 @@ export class StudioFixture {
     const media = item?.revision.media;
     if (!item || !binding || !media || media.status !== "queued")
       throw Error("No queued brand media fixture");
-    const { manifest: content } = preparedFixture(
+    const { manifest: content, audio } = preparedFixture(
       item.revision,
       "e2e-brand-plan-" + this.nextManifestId++,
       timestamp,
     );
+    for (const [assetId, bytes] of audio) {
+      this.audio.set(assetId, bytes);
+    }
     const plan = BrandRenderPlanSchema.parse({
       schemaVersion: 1,
       kind: "brand-render-plan",

@@ -182,3 +182,15 @@ Non-blocking UX follow-ups:
 This gate qualifies actual retained-media decoding and verified artifact delivery through genuine HTTP with fixture-backed metadata. It does not certify a live database-to-Next browser workflow, compiled deployment, live branded composition preview or commercial long-form documentary quality.
 
 Production remained unchanged. No additional generation, rendering, migration or deployment was performed. The original sealed technical outcome remains immutable; human visual acceptance is recorded separately.
+
+### Slice 4e1 — Live branded composition preview
+
+The Studio Preview stage reuses BrandComposition and the frozen branded plan directly through Remotion Player. The preview retains the original global timeline, title-card offsets, content transitions, narration asset URLs and selected caption delivery mode.
+
+The Player is opened explicitly, remains paused on reopening, and is disposed when leaving the Preview stage or when prepared production identity becomes unavailable. Playhead restoration is scoped to the current immutable plan identity and the mounted workspace; it is not persisted across browser reloads.
+
+The caption mode is shared with the pending export selection, or locked to the submitted render mode when applicable. Sidecar mode deliberately excludes burned-in caption graphics. The browser does not submit a media or render job merely to preview a plan.
+
+Targeted qualification exercises landscape and portrait fixture playback, silent PCM media delivery, global frame seeking, caption visibility, mode changes, close/reopen, stage navigation and read-only behavior. Actual retained speech, visual parity, full regression qualification and compiled deployment remain separate gates.
+
+No migrations, new inference, renderer replacement or production deployment.

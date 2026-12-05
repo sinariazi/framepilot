@@ -24,6 +24,7 @@ import {
   getRevision,
 } from "../../../lib/studio-client";
 import type { WorkspaceStage } from "../../../lib/workspace-stage";
+import { BrandLivePreview } from "./brand-live-preview";
 
 type View = {
   revision: RevisionDetailResponse;
@@ -101,8 +102,13 @@ export function BrandProductionPanel({
         )
           throw Error("Unexpected branded revision identity.");
         const prepared = production.prepared;
-        if (prepared && JSON.stringify(prepared.plan.preset) !== presetIdentity)
-          throw Error("Unexpected prepared preset identity.");
+        if (
+          prepared &&
+          (JSON.stringify(prepared.plan.preset) !== presetIdentity ||
+            prepared.plan.content.revisionId !== id ||
+            prepared.plan.content.projectId !== projectId)
+        )
+          throw Error("Unexpected prepared brand plan identity.");
         const render = production.render;
         const published = render?.exportId
           ? await getBrandExport(render.exportId, controller.signal)
@@ -158,6 +164,9 @@ export function BrandProductionPanel({
   const settings =
     active(media) || prepared ? savedSettings : (voice ?? savedSettings);
   const disabled = busy || uncertain || !view;
+  const captionModeLocked = !!(render && (active(render.job) || published));
+  const effectiveCaptionMode =
+    captionModeLocked && render ? render.request.captionMode : captionMode;
   const mediaAvailable =
     !!view && !prepared && !active(media) && media?.status !== "completed";
   const renderAvailable =
@@ -330,6 +339,18 @@ export function BrandProductionPanel({
           )}
         </>
       )}
+      {prepared && (
+        <BrandLivePreview
+          key={prepared.sha256 + ":" + prepared.plan.content.id}
+          planJson={JSON.stringify(prepared.plan)}
+          captionMode={effectiveCaptionMode}
+          captionModeLocked={captionModeLocked}
+          onCaptionModeChange={setCaptionMode}
+          active={
+            stage === "preview" && !disabled && media?.status === "completed"
+          }
+        />
+      )}
       {stage === "preview" && (
         <>
           <h3>Prepared brand plan</h3>
@@ -377,8 +398,8 @@ export function BrandProductionPanel({
                 ))}
               </ol>
               <p className="muted">
-                Read-only measured plan. Playback becomes available after
-                rendering; this is not a live composition preview.
+                Read-only measured plan. Use the live branded preview to review
+                the approved composition before submitting a render.
               </p>
               <button
                 type="button"
@@ -402,11 +423,8 @@ export function BrandProductionPanel({
             <label className="field">
               Caption delivery
               <select
-                value={
-                  render && (active(render.job) || published)
-                    ? render.request.captionMode
-                    : captionMode
-                }
+                aria-label="Caption delivery"
+                value={effectiveCaptionMode}
                 onChange={(e) =>
                   setCaptionMode(
                     e.target.value as BrandRenderRequest["captionMode"],
