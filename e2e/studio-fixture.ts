@@ -178,9 +178,8 @@ export class StudioFixture {
         return true;
       }
       if (method === "POST") {
-        const { expectedVersion, preset } = AppendBrandPresetRequestSchema.parse(
-          route.request().postDataJSON(),
-        );
+        const { expectedVersion, preset } =
+          AppendBrandPresetRequestSchema.parse(route.request().postDataJSON());
         if (
           preset.theme.id !== history[1] ||
           expectedVersion !== versions.at(-1)!.preset.revision
@@ -204,9 +203,9 @@ export class StudioFixture {
       route.request().postDataJSON(),
     );
     this.brandApplications.push({ revisionId: id, ...input });
-    const saved = this.brands.get(input.presetId)?.find(
-      (entry) => entry.preset.revision === input.presetVersion,
-    );
+    const saved = this.brands
+      .get(input.presetId)
+      ?.find((entry) => entry.preset.revision === input.presetVersion);
     const state = item.revision;
     if (
       !saved ||

@@ -57,7 +57,11 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
       })
       .catch((error) => {
         if (!controller.signal.aborted)
-          setBrandState({ id: revisionId, refresh, error: errorMessage(error) });
+          setBrandState({
+            id: revisionId,
+            refresh,
+            error: errorMessage(error),
+          });
       });
     return () => controller.abort();
   }, [revisionId, refresh]);
@@ -629,31 +633,33 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
           />
         )}
         {selected && brand?.error && (
-          <p className="notice error" role="alert">{brand.error}</p>
+          <p className="notice error" role="alert">
+            {brand.error}
+          </p>
         )}
         <fieldset className="brand-editor-lock" disabled={brandBusy}>
-        {selected && (
-          <GenerationPanel
-            key={"generation-" + selected.revision.id}
-            state={selected}
-            onUpdate={setRevision}
-          />
-        )}
-        {selected?.revision.status === "draft" &&
-          selected.revision.storyboard &&
-          (selected.generation?.status === "completed" ||
-            selected.sourceRevisionId) && (
-            <StoryboardEditor
-              key={"editor-" + selected.revision.id + "-" + editorEpoch}
+          {selected && (
+            <GenerationPanel
+              key={"generation-" + selected.revision.id}
               state={selected}
-              initial={selected.revision.storyboard}
-              selectedSceneId={scopedSceneId}
-              onSelectScene={selectScene}
               onUpdate={setRevision}
-              onDirty={setEditorDirty}
-              onApproved={approved}
             />
           )}
+          {selected?.revision.status === "draft" &&
+            selected.revision.storyboard &&
+            (selected.generation?.status === "completed" ||
+              selected.sourceRevisionId) && (
+              <StoryboardEditor
+                key={"editor-" + selected.revision.id + "-" + editorEpoch}
+                state={selected}
+                initial={selected.revision.storyboard}
+                selectedSceneId={scopedSceneId}
+                onSelectScene={selectScene}
+                onUpdate={setRevision}
+                onDirty={setEditorDirty}
+                onApproved={approved}
+              />
+            )}
         </fieldset>
       </div>
       {stage !== "script" &&
@@ -671,16 +677,18 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             </button>
           </div>
         )}
-      {selected?.revision.status === "approved" && stage !== "script" && brand?.binding !== null && (
-        <section className="panel">
-          <h2>Branded production</h2>
-          <p className="muted">
-            {brand?.binding
-              ? "Branded media and export controls are not yet enabled in Studio. The saved preset remains locked."
-              : brand?.error ?? "Checking the saved brand binding…"}
-          </p>
-        </section>
-      )}
+      {selected?.revision.status === "approved" &&
+        stage !== "script" &&
+        brand?.binding !== null && (
+          <section className="panel">
+            <h2>Branded production</h2>
+            <p className="muted">
+              {brand?.binding
+                ? "Branded media and export controls are not yet enabled in Studio. The saved preset remains locked."
+                : (brand?.error ?? "Checking the saved brand binding…")}
+            </p>
+          </section>
+        )}
       {selected?.revision.status === "approved" &&
         selected.revision.storyboard &&
         brand?.binding === null && (
@@ -724,7 +732,8 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
             currentExportId={selected?.exportId ?? undefined}
             currentPanelAvailable={
               selected?.revision.status === "approved" &&
-              !!selected.revision.storyboard && brand?.binding === null
+              !!selected.revision.storyboard &&
+              brand?.binding === null
             }
             onChoose={(id) => choose(id, "export")}
           />

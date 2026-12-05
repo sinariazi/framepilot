@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { brandHistory, listBrands, type StoredBrand } from "../lib/brand-client";
+import {
+  brandHistory,
+  listBrands,
+  type StoredBrand,
+} from "../lib/brand-client";
 import { errorMessage } from "../lib/studio-client";
 
 export function BrandPicker({
@@ -87,7 +91,11 @@ export function BrandPicker({
   return (
     <fieldset className="brand-fields" disabled={disabled || busy}>
       <legend>Choose saved preset and version</legend>
-      {error && <p role="alert" className="notice error">{error}</p>}
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
       {busy && <p role="status">Loading presets…</p>}
       <label className="field">
         Saved preset
@@ -101,7 +109,11 @@ export function BrandPicker({
         </select>
       </label>
       {cursor && (
-        <button type="button" className="button secondary" onClick={() => void more()}>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => void more()}
+        >
           Load more presets
         </button>
       )}
@@ -113,7 +125,9 @@ export function BrandPicker({
           onChange={(e) => {
             const value = e.target.value;
             setSelected(value);
-            onSelect(versions.find((v) => String(v.preset.revision) === value) ?? null);
+            onSelect(
+              versions.find((v) => String(v.preset.revision) === value) ?? null,
+            );
           }}
         >
           <option value="">Select a version</option>
@@ -125,7 +139,11 @@ export function BrandPicker({
         </select>
       </label>
       {before && (
-        <button type="button" className="button secondary" onClick={() => void load(id, before)}>
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => void load(id, before)}
+        >
           Load older versions
         </button>
       )}

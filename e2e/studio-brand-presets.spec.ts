@@ -7,27 +7,56 @@ test("create and append preset versions, bind historical version and preserve ap
 }, testInfo) => {
   await page.goto("/brand-presets");
   const editor = page.getByRole("region", { name: "Brand preset editor" });
-  await editor.getByLabel("Preset ID", { exact: true }).fill("documentary-test");
-  await editor.getByLabel("Preset name", { exact: true }).fill("Documentary test");
-  await editor.getByRole("combobox", { name: /^Character/ }).selectOption("guide");
-  await editor.getByRole("button", { name: "Create preset", exact: true }).click();
+  await editor
+    .getByLabel("Preset ID", { exact: true })
+    .fill("documentary-test");
+  await editor
+    .getByLabel("Preset name", { exact: true })
+    .fill("Documentary test");
+  await editor
+    .getByRole("combobox", { name: /^Character/ })
+    .selectOption("guide");
+  await editor
+    .getByRole("button", { name: "Create preset", exact: true })
+    .click();
   await expect(editor.getByRole("status")).toContainText("version 1.");
-  await editor.getByLabel("Preset name", { exact: true }).fill("Documentary next");
+  await editor
+    .getByLabel("Preset name", { exact: true })
+    .fill("Documentary next");
   await editor.getByRole("button", { name: "Save new version" }).click();
   await expect(editor.getByRole("status")).toContainText("version 2.");
-  await page.getByRole("combobox", { name: /^Saved preset/ }).selectOption("documentary-test");
-  await page.getByRole("combobox", { name: /^Exact preset version/ }).selectOption("1");
-  await expect(editor.getByLabel("Preset name", { exact: true })).toHaveValue("Documentary test");
-  await page.screenshot({ path: testInfo.outputPath("FP038-4b-preset-library.png"), fullPage: true });
+  await page
+    .getByRole("combobox", { name: /^Saved preset/ })
+    .selectOption("documentary-test");
+  await page
+    .getByRole("combobox", { name: /^Exact preset version/ })
+    .selectOption("1");
+  await expect(editor.getByLabel("Preset name", { exact: true })).toHaveValue(
+    "Documentary test",
+  );
+  await page.screenshot({
+    path: testInfo.outputPath("FP038-4b-preset-library.png"),
+    fullPage: true,
+  });
 
   const storyboard = await generatedDraft(page, api);
   const binding = page.getByRole("region", { name: "Revision brand preset" });
-  await binding.getByRole("combobox", { name: /^Saved preset/ }).selectOption("documentary-test");
-  await binding.getByRole("combobox", { name: /^Exact preset version/ }).selectOption("1");
+  await binding
+    .getByRole("combobox", { name: /^Saved preset/ })
+    .selectOption("documentary-test");
+  await binding
+    .getByRole("combobox", { name: /^Exact preset version/ })
+    .selectOption("1");
   await storyboard.getByLabel("Storyboard title").fill("Unsaved title");
-  await expect(binding.getByRole("button", { name: "Apply selected version" })).toBeDisabled();
-  await storyboard.getByLabel("Storyboard title").fill("Practice builds skills");
-  await expect(binding.getByRole("button", { name: "Apply selected version" })).toBeEnabled();
+  await expect(
+    binding.getByRole("button", { name: "Apply selected version" }),
+  ).toBeDisabled();
+  await storyboard
+    .getByLabel("Storyboard title")
+    .fill("Practice builds skills");
+  await expect(
+    binding.getByRole("button", { name: "Apply selected version" }),
+  ).toBeEnabled();
   page.once("dialog", (dialog) => dialog.accept());
   await binding.getByRole("button", { name: "Apply selected version" }).click();
   await expect(binding).toContainText("Documentary test · version 1");
@@ -44,14 +73,30 @@ test("create and append preset versions, bind historical version and preserve ap
   await page.reload();
   await expect(binding).toContainText("Documentary test · version 1");
   await expect(storyboard).toContainText("Saved version 3");
-  await page.screenshot({ path: testInfo.outputPath("FP038-4b-draft-binding.png"), fullPage: true });
-  await storyboard.getByRole("checkbox", { name: /I have reviewed this saved storyboard/ }).check();
+  await page.screenshot({
+    path: testInfo.outputPath("FP038-4b-draft-binding.png"),
+    fullPage: true,
+  });
+  await storyboard
+    .getByRole("checkbox", { name: /I have reviewed this saved storyboard/ })
+    .check();
   page.once("dialog", (dialog) => dialog.accept());
-  await storyboard.getByRole("button", { name: "Approve saved version 3" }).click();
-  await expect(page.getByRole("heading", { name: "Branded production" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Prepare narration and captions" })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Production stages" }).getByRole("button", { name: /^script/i }).click();
+  await storyboard
+    .getByRole("button", { name: "Approve saved version 3" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Branded production" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Prepare narration and captions" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Production stages" })
+    .getByRole("button", { name: /^script/i })
+    .click();
   await expect(binding).toContainText("Approved revision · read-only binding.");
-  await expect(binding.getByRole("button", { name: "Apply selected version" })).toHaveCount(0);
+  await expect(
+    binding.getByRole("button", { name: "Apply selected version" }),
+  ).toHaveCount(0);
   await expect(page).toHaveURL(projectPath);
 });
