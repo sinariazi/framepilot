@@ -1607,14 +1607,42 @@ export class StudioFixture {
     );
   }
 
+  private playbackOrigin: string | null = null;
+
+  setPlaybackOrigin(origin: string) {
+    const url = new URL(origin);
+    if (
+      this.playbackOrigin !== null ||
+      url.protocol !== "http:" ||
+      url.hostname !== "127.0.0.1" ||
+      !url.port ||
+      url.origin !== origin ||
+      origin === E2E_ORIGIN
+    ) {
+      throw new Error("Invalid isolated playback origin");
+    }
+    this.playbackOrigin = origin;
+  }
+
   async handle(route: Route) {
     const request = route.request();
     const url = new URL(request.url());
     const method = request.method();
     const path = url.pathname;
-    if (url.origin !== E2E_ORIGIN) {
+    if (url.origin !== E2E_ORIGIN && url.origin !== this.playbackOrigin) {
       this.unexpected.push(method + " outside test origin: " + url.origin);
       await route.abort("blockedbyclient");
+      return;
+    }
+    // Retained playback artifacts use actual loopback HTTP.
+    // The isolated transport validates the exact export and file.
+    if (
+      url.origin === this.playbackOrigin &&
+      path.startsWith("/api/v1/brand-exports/") &&
+      path.includes("/files/")
+    ) {
+      if (method === "GET") await route.continue();
+      else await this.fail(route, "Unexpected playback artifact method");
       return;
     }
     if (!path.startsWith("/api/")) {

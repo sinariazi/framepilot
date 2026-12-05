@@ -202,7 +202,9 @@ def main():
                     if line.startswith("FP038_REAL_PLAYBACK ")]
         require(len(playback) == 2 and {p["name"] for p in playback} == set(cases)
                 and all(p["decoded"]["frames"] > 0 and p["decoded"]["error"] is None
-                        and p["seekVerified"] and p["rangeVerified"] and p["verifiedDownloads"] == 3
+                        and p["seekVerified"] and p["rangeVerified"]
+                        and p["actualArtifactHttpTransport"] is True
+                        and p["verifiedDownloads"] == 3
                         for p in playback)
                 and next(p for p in playback if p["name"] == "portrait-sidecar")["sidecarCuesVerified"],
                 "Incomplete real playback evidence")
@@ -243,6 +245,8 @@ def main():
             "brandJobSubmissionImplemented": True, "brandExportDeliveryImplemented": True,
             "actualBrowserVideoDecodeVerified": passed, "liveCompositionPreviewImplemented": False,
             "actualFileVerifierUsed": True, "browserTransportIntercepted": True,
+            "artifactTransportIntercepted": False,
+            "actualArtifactHttpTransportVerified": passed,
             "actualDatabaseApiExercised": False, "verifiedDownloads": 6 if passed else 0,
             "humanVisualReviewCompleted": False, "screenshots": screenshots,
         })
