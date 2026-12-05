@@ -69,8 +69,8 @@ for (const orientation of ["landscape", "portrait"] as const) {
   const theme = branded ? preset.theme : ThemeSchema.parse(themeInput);
   const name = branded ? "distributed" : "agent";
   const generated = StoryboardSchema.parse(
-    JSON.parse(readFileSync(join(out, "ai-" + name + ".json"), "utf8"))
-      .result.data,
+    JSON.parse(readFileSync(join(out, "ai-" + name + ".json"), "utf8")).result
+      .data,
   );
   const candidate = generated.scenes.find((scene) => scene.id === "request");
   assert.ok(candidate?.type === "diagram");
