@@ -1,0 +1,88 @@
+{
+  "objectVersion": 1,
+  "title": "How an AI agent works",
+  "layout": "horizontal",
+  "animation": "flow",
+  "nodes": [
+    {
+      "id": "browser",
+      "label": "Browser",
+      "kind": "browser"
+    },
+    {
+      "id": "api",
+      "label": "API gateway",
+      "kind": "api",
+      "groupId": "cloud"
+    },
+    {
+      "id": "agent",
+      "label": "Reasoning agent",
+      "kind": "ai-agent",
+      "groupId": "runtime"
+    },
+    {
+      "id": "memory",
+      "label": "Working memory",
+      "kind": "memory",
+      "groupId": "runtime"
+    },
+    {
+      "id": "tool",
+      "label": "External tools",
+      "kind": "tool",
+      "groupId": "runtime"
+    },
+    {
+      "id": "knowledge",
+      "label": "Knowledge store",
+      "kind": "database",
+      "groupId": "cloud"
+    }
+  ],
+  "groups": [
+    {
+      "id": "cloud",
+      "label": "Cloud environment"
+    },
+    {
+      "id": "runtime",
+      "label": "Agent runtime",
+      "parentId": "cloud"
+    }
+  ],
+  "edges": [
+    {
+      "from": "browser",
+      "to": "api"
+    },
+    {
+      "from": "api",
+      "to": "agent"
+    },
+    {
+      "from": "agent",
+      "to": "memory"
+    },
+    {
+      "from": "memory",
+      "to": "agent"
+    },
+    {
+      "from": "agent",
+      "to": "tool"
+    },
+    {
+      "from": "agent",
+      "to": "knowledge"
+    },
+    {
+      "from": "agent",
+      "to": "api"
+    },
+    {
+      "from": "api",
+      "to": "browser"
+    }
+  ]
+}

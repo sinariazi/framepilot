@@ -80,3 +80,43 @@ Long-form planning and generation are FP-059.
 
 No inference, video rendering, database migration, image rebuild,
 security risk approval or production deployment is part of this slice.
+
+## Slice 2 — Responsive layout and connection routing
+
+The detached layout engine operates exclusively on semantically
+validated object diagram data and supported video formats.
+
+Recursive packing reserves group headers, nested container margins
+and node separation before applying a uniform viewport scale. The
+portrait format uses vertical reading order. Stable object identity
+and input ordering are preserved.
+
+Directed connections use deterministic orthogonal visibility-grid
+routing around expanded node rectangles and group header obstacles.
+Connections terminate on the source and destination node boundaries.
+Reciprocal edges use opposite port offsets.
+
+The engine rejects invalid contracts before layout and fails explicitly
+if it cannot establish a safe route. Geometry is independent of the
+edge inventory and does not depend on browser measurements.
+
+Two representative fixtures are provided:
+
+- `examples/object-diagram-agent.json`: browser, gateway, AI agent,
+  memory, tools and knowledge store within nested environments.
+- `examples/object-diagram-distributed.json`: distributed event
+  processing with queue, worker, database, cache and operator.
+
+Tests cover both orientations, maximum supported inventories,
+nested containment, collision avoidance, connection endpoints,
+orthogonal routing, reciprocal ports and deterministic reflow.
+
+Limitations: edge-to-edge crossings and shared route segments are
+permitted; group boundaries may be crossed by connections. This is
+not an optimal graph drawing algorithm. Geometric fit does not
+establish actual text readability. Dense layouts expose an advisory
+flag and require subsequent visual review.
+
+The layout engine and fixtures remain detached from the active
+storyboard union and renderer. Actual rendered label readability,
+brand composition and preview/export parity remain pending.

@@ -1,0 +1,104 @@
+{
+  "objectVersion": 1,
+  "title": "Distributed event processing",
+  "layout": "horizontal",
+  "animation": "flow",
+  "nodes": [
+    {
+      "id": "client",
+      "label": "Client",
+      "kind": "computer"
+    },
+    {
+      "id": "gateway",
+      "label": "API gateway",
+      "kind": "api",
+      "groupId": "platform"
+    },
+    {
+      "id": "queue",
+      "label": "Event queue",
+      "kind": "queue",
+      "groupId": "services"
+    },
+    {
+      "id": "worker",
+      "label": "Worker service",
+      "kind": "server",
+      "groupId": "services"
+    },
+    {
+      "id": "database",
+      "label": "Database",
+      "kind": "database",
+      "groupId": "data"
+    },
+    {
+      "id": "cache",
+      "label": "Cache",
+      "kind": "memory",
+      "groupId": "data"
+    },
+    {
+      "id": "document",
+      "label": "Report",
+      "kind": "document",
+      "groupId": "platform"
+    },
+    {
+      "id": "user",
+      "label": "Operator",
+      "kind": "user"
+    }
+  ],
+  "groups": [
+    {
+      "id": "platform",
+      "label": "Service platform"
+    },
+    {
+      "id": "services",
+      "label": "Event processing",
+      "parentId": "platform"
+    },
+    {
+      "id": "data",
+      "label": "Data services",
+      "parentId": "platform"
+    }
+  ],
+  "edges": [
+    {
+      "from": "client",
+      "to": "gateway"
+    },
+    {
+      "from": "gateway",
+      "to": "queue"
+    },
+    {
+      "from": "queue",
+      "to": "worker"
+    },
+    {
+      "from": "worker",
+      "to": "database"
+    },
+    {
+      "from": "worker",
+      "to": "cache"
+    },
+    {
+      "from": "database",
+      "to": "worker"
+    },
+    {
+      "from": "worker",
+      "to": "document"
+    },
+    {
+      "from": "document",
+      "to": "user"
+    }
+  ]
+}

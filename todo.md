@@ -158,6 +158,10 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Remaining verification: responsive layout, renderer, Studio, AI integration and real landscape/portrait qualification.
 - No production migration or deployment.
 - Slice 1 source qualification: 63/63 focused, 897/897 full tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice1-2jxllf47.
+- Slice 2: deterministic responsive nested layout and obstacle-aware orthogonal connection routing qualified in isolation; two architecture fixtures added.
+- Slice 2 source qualification: 20/20 focused, 917/917 full unit tests; format, lint, typecheck, comparator and evidence tests passed. Evidence tmp/fp056-slice2-recovery-aha3xew4.
+- Initial TS2352 interruption corrected in the deliberately invalid-format test only. Interrupted evidence tmp/fp056-slice2-lzw0y4b8.
+- Layout remains detached. Next: semantic renderer integration and actual visual review.
 
 
 When starting a task, move its full entry here and add:
