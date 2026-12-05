@@ -151,6 +151,72 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+// Report only fixed schema field names, bounded array indices and issue codes.
+// Never echo received values, arbitrary keys or Zod messages into a repair.
+const diagnosticFields = new Set([
+  "scenes",
+  "segments",
+  "schemaVersion",
+  "id",
+  "type",
+  "props",
+  "title",
+  "heading",
+  "narration",
+  "language",
+  "objectVersion",
+  "layout",
+  "nodes",
+  "groups",
+  "edges",
+  "kind",
+  "label",
+  "groupId",
+  "parentId",
+  "from",
+  "to",
+  "animation",
+  "headline",
+  "subheadline",
+  "character",
+  "pose",
+  "emotion",
+  "action",
+  "presentation",
+  "points",
+  "xLabel",
+  "yLabel",
+  "values",
+  "labels",
+  "provenance",
+  "left",
+  "right",
+  "steps",
+  "detail",
+  "symbol",
+  "mode",
+  "text",
+  "attribution",
+  "source",
+]);
+
+export function schemaIssueSummary(error: z.ZodError): string {
+  const summaries = error.issues.slice(0, 5).map((issue) => {
+    const path = issue.path
+      .slice(0, 8)
+      .map((part) =>
+        typeof part === "number" && Number.isInteger(part) && part >= 0
+          ? String(Math.min(part, 999))
+          : typeof part === "string" && diagnosticFields.has(part)
+            ? part
+            : "?",
+      )
+      .join(".");
+    return (path || "root") + " (" + issue.code + ")";
+  });
+  return summaries.join("; ");
+}
+
 export class OllamaProvider implements AiProvider {
   private readonly baseUrl: string;
   private readonly model: string;
@@ -383,7 +449,9 @@ export class OllamaProvider implements AiProvider {
           "SCHEMA_INVALID",
           "Model JSON failed domain validation (" +
             validated.error.issues.length +
-            " issue(s)).",
+            " issue(s)). Check " +
+            schemaIssueSummary(validated.error) +
+            ".",
         );
       return {
         data: validated.data,

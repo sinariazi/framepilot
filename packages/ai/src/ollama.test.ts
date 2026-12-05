@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { OllamaProvider, parseStructuredContent } from "./index.ts";
+import { schemaIssueSummary } from "./ollama.ts";
 
 const validator = z.strictObject({ answer: z.string().min(1) });
 const input = {
@@ -111,6 +112,30 @@ describe("Ollama adapter", () => {
           .mockResolvedValue(response(envelope('{"answer":3}'))),
       ).generate(input),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+  });
+  it("reports bounded validation paths without echoing model values", async () => {
+    const schema = z.strictObject({
+      scenes: z.array(z.strictObject({ id: z.string() })),
+    });
+    const data = { scenes: [{ id: 5 }] };
+    const mock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(response(envelope(JSON.stringify(data))));
+    await expect(
+      setup(mock).generate({
+        ...input,
+        validator: schema,
+        jsonSchema: z.toJSONSchema(schema),
+      }),
+    ).rejects.toMatchObject({
+      code: "SCHEMA_INVALID",
+      message: expect.stringContaining("scenes.0.id (invalid_type)"),
+    });
+    const dynamic = z.record(z.string(), z.number()).safeParse({
+      "untrusted instruction": "secret value",
+    });
+    if (dynamic.success) throw Error("Expected invalid data");
+    expect(schemaIssueSummary(dynamic.error)).toBe("? (invalid_type)");
   });
   it("rejects truncated generations even if JSON looks valid", async () => {
     await expect(

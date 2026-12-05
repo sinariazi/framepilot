@@ -14,10 +14,64 @@ async function main() {
   const out = realpathSync(process.env.FP056_OUTPUT ?? "");
   assert.equal(dirname(out), realpathSync(resolve(root, "tmp")));
   assert.match(basename(out), /^fp056-slice5b-[a-zA-Z0-9_-]+$/);
+  let fixtureName = "";
+  let attempt = 0;
+  // Only synthetic fixture inference is recorded. No production prompts,
+  // credentials, reasoning, HTTP headers or unrelated responses are retained.
+  const diagnosticFetch: typeof fetch = async (input, init) => {
+    const response = await fetch(input, init);
+    if (
+      String(input) !== "http://127.0.0.1:11434/api/chat" ||
+      !response.ok ||
+      !response.body
+    )
+      return response;
+    const reader = response.clone().body!.getReader();
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        size += chunk.value.byteLength;
+        if (size > 2 * 1024 * 1024) {
+          void reader.cancel().catch(() => undefined);
+          return response;
+        }
+        chunks.push(chunk.value);
+      }
+      const raw = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const content = raw.message?.content;
+      if (typeof content === "string") {
+        const path = join(out, fixtureName + "-attempt-" + ++attempt + ".json");
+        writeFileSync(
+          path,
+          JSON.stringify(
+            {
+              fixture: fixtureName,
+              model: raw.model,
+              done: raw.done,
+              doneReason: raw.done_reason,
+              content,
+            },
+            null,
+            2,
+          ) + "\n",
+          { flag: "wx" },
+        );
+      }
+    } catch {
+      // Preserve the adapter's normal error classification.
+    } finally {
+      reader.releaseLock();
+    }
+    return response;
+  };
   const provider = new OllamaProvider({
     baseUrl: "http://127.0.0.1:11434",
     model: "qwen3:4b",
     timeoutMs: 180_000,
+    fetchImpl: diagnosticFetch,
   });
   const models = await provider.listModels();
   const installed = models.find((model) => model.name === "qwen3:4b");
@@ -66,6 +120,8 @@ async function main() {
   ];
   const outcomes = [];
   for (const item of cases) {
+    fixtureName = item.name;
+    attempt = 0;
     const brief = CreativeBriefSchema.parse({
       schemaVersion: 1,
       topic: item.title,

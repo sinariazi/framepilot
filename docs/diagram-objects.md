@@ -288,3 +288,17 @@ are checked. Local evidence and production fingerprints are retained.
 Human visual review and legacy pixel-equivalence qualification remain
 pending. This is not a production deployment or end-to-end narration
 generation test.
+
+### Slice 5b live qualification interruption
+
+At `5f3c7f0f18ba9cd2ad2a8d1132d7d5ebb27ce3da`, formatting, typecheck and lint passed.
+Both actual Qwen 3 4B visual-plan cases failed structural validation
+after bounded repair. No render was started. Production fingerprints
+remained unchanged. Evidence: `tmp/fp056-slice5b-lt80rysj`, manifest
+SHA-256 `b98ec7012737099ab79a7ffa47f75752ce1b1d24df65a13d00225e62288eb909`.
+
+The exact rejected values were not retained, so the cause is not yet
+established. Recovery adds bounded schema paths to repair feedback and
+captures only synthetic smoke response content locally. The schema,
+model, prompt version and retry limits remain unchanged. No general
+production raw-response logging is introduced.
