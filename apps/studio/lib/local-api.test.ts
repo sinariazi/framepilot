@@ -504,7 +504,12 @@ describe("local brand preset API boundaries", () => {
       "revisions/r1/brand-preset",
       400,
       "INVALID_REQUEST",
-      post({ expectedVersion: 1, presetId: "p1", presetVersion: 1, extra: true }),
+      post({
+        expectedVersion: 1,
+        presetId: "p1",
+        presetVersion: 1,
+        extra: true,
+      }),
     );
   });
 });

@@ -159,7 +159,11 @@ async function main() {
     await call(path, 409, selection);
     assert.deepEqual(await call(path, 200), first);
     await svc.approve(revisionId, 3);
-    await call(path, 409, { ...selection, expectedVersion: 3, presetVersion: 2 });
+    await call(path, 409, {
+      ...selection,
+      expectedVersion: 3,
+      presetVersion: 2,
+    });
     assert.deepEqual(await call(path, 200), first);
     assert.deepEqual(await call(urlPath, 200), second);
     await call("revisions/missing-fixture/brand-preset", 404);

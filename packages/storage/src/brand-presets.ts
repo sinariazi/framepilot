@@ -125,7 +125,9 @@ export class BrandPresetRepository {
     return {
       presets,
       nextCursor:
-        result.rows.length > page.limit ? presets.at(-1)!.preset.theme.id : null,
+        result.rows.length > page.limit
+          ? presets.at(-1)!.preset.theme.id
+          : null,
     };
   }
 
