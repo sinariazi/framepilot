@@ -572,3 +572,27 @@ describe("local branded production API boundaries", () => {
       );
   });
 });
+
+describe("local branded export API boundary", () => {
+  it("rejects foreign origins, unsupported methods and unsafe file names before storage", async () => {
+    const api = isolatedApi();
+    const id = "12345678-1234-1234-1234-123456789abc";
+    const path = "brand-exports/" + id;
+    await api.reject(path, 403, "FORBIDDEN", {
+      headers: { origin: "http://evil.example" },
+    });
+    await api.reject(path, 405, "METHOD_NOT_ALLOWED", { method: "DELETE" });
+    await api.reject(path + "?unknown=1", 400, "INVALID_REQUEST");
+    await api.reject("brand-exports/not-a-uuid", 404, "NOT_FOUND");
+    await api.reject(path + "/files/secret.json", 404, "NOT_FOUND");
+    await api.reject(path + "/files/video.mp4/extra", 404, "NOT_FOUND");
+    await api.reject(
+      path + "/files/video.mp4",
+      404,
+      "NOT_FOUND",
+      undefined,
+      origin,
+      ["brand-exports", id, "files", "../video.mp4"],
+    );
+  });
+});
