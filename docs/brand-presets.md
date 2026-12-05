@@ -288,3 +288,45 @@ Remaining follow-ups:
 Production identities, data and health remained unchanged. No additional inference, MP4 rendering, production migration or deployment occurred.
 
 Slice 4f1a is accepted within its defined scope. FP-038 remains open.
+
+### Slice 4f1b acceptance — Unobstructed published caption review
+
+Accepted at `1698d5e5b66810324f6190e1557192a593621255` on 2026-12-05.
+
+All twenty-five qualification gates passed, including 834/834 unit tests across 92 files, 51/51 Chromium tests, five visual comparator tests and five evidence integrity tests.
+
+Published branded exports now default to a dedicated caption-review player with external play/pause, position, volume and mute controls. Sidecar exports additionally expose an accessible caption toggle. Optional native browser controls remain available.
+
+Both retained real MP4 cases passed playing and paused control-mode switching without replacing the video element. Current position, mute and volume were preserved. Seeking through the position slider and keyboard interaction passed. The portrait case verified sidecar caption activation, deactivation and active cues.
+
+Both review control groups were separated from the video picture by 12 CSS pixels. Landscape and portrait aspect ratios remained unchanged. Mobile containment passed at a 390x844 Chromium viewport.
+
+Six uploaded screenshot derivatives received assistant visual acceptance. The corresponding retained PNG fingerprints are recorded in the visual review receipt. Uploaded derivatives were not treated as byte-identical PNG originals.
+
+The previous native control obstruction is corrected in the default caption-review mode. Optional native controls may still obscure burned-in captions.
+
+All six native MP4/SRT/VTT downloads were independently rehashed. All eight sampled native-resolution live preview captures have fingerprints identical to the accepted Slice 4f1a captures. No composition renderer or exported artifact changes were required.
+
+Four original narration assets passed identity, decoding and playback sampling verification. Average sampled timing deviation was 22.09 ms, with a maximum of 51.02 ms against the existing 300 ms tolerance. Continuous synchronization remains uncertified.
+
+The initial implementation encountered a React Hooks immutability lint error, corrected by isolating the browser-owned TextTrack mutation in a dedicated helper. A subsequent Playwright browser-context assertion failure was corrected by explicitly serializing the expected playback position. Both interrupted qualification records remain preserved.
+
+Official full regression evidence: `tmp/fp038-slice4f1b-61e3yqyl`.
+
+Manifest SHA-256: `83b0db14c58358d3416d7c4b00c8d01602fe87d338547a8357c7931e8832c934`.
+
+Targeted qualification and screenshot evidence: `tmp/fp038-slice4f1b-b564p0fe`.
+
+Visual acceptance receipt SHA-256: `bd8ee83a18f7a6c869c73261271b4f498a5c9f0a36b0de64e0e1db71214206c7`.
+
+Remaining follow-ups:
+
+- Slice 4f2: qualify the compiled Studio, Worker, isolated database and real asset delivery workflow without relying on intercepted API metadata.
+- Defer minor mobile burned-in caption readability, portrait sidecar bottom spacing and selected-state styling refinements.
+- Retain the historical API error and unexpected stage-transition observations; their root causes remain unverified.
+- Cross-browser compatibility remains uncertified beyond the tested Chromium configuration.
+- Review Remotion licensing eligibility before commercial deployment.
+
+Production identities, data and health remained unchanged. No additional inference, MP4 rendering, production migration or deployment occurred.
+
+Slice 4f1b is accepted within its defined scope. FP-038 remains open for final compiled integration qualification.
