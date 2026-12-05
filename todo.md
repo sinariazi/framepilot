@@ -163,7 +163,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Initial TS2352 interruption corrected in the deliberately invalid-format test only. Interrupted evidence tmp/fp056-slice2-lzw0y4b8.
 - Slice 3a: standalone semantic renderer committed at efdf00c; 20/20 qualification gates, 23/23 focused tests, 940/940 full tests and six Chromium captures passed. Evidence tmp/fp056-slice3a-ns_xl9it. Visual acceptance limited to standalone scope; shared paths, portrait efficiency and small labels remain refinements.
 - Slice 3b: source integration qualified at a6ed60e; formatting, typecheck, lint and 948/948 unit tests across 97 files passed. Actual Remotion parity pending.
-- Slice 4a: semantic draft editing and explicit legacy conversion implemented in source, with structural validation and unit tests. Local regression and actual browser save/reload verification pending. Provider generation remains legacy-only.
+- Slice 4a: semantic draft editing qualified at 1a90904; 957/957 unit tests across 98 files, formatting, typecheck and lint passed.
+- Slice 4b: browser fixture tests and isolated PostgreSQL persistence smoke committed; local verification pending. Provider generation remains legacy-only.
 
 
 When starting a task, move its full entry here and add:

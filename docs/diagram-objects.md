@@ -214,3 +214,20 @@ unchanged. No migration or new API is introduced. Unit tests cover
 conversion, group and edge operations, immutability and serialization.
 Local regression and browser-backed save/reload verification remain
 pending. AI generation remains gated to legacy output.
+
+### Slice 4a source qualification — 2026-12-05
+
+Local formatting, typecheck, lint and all 957 tests across 98 files
+passed at `1a90904480cbd4e712733664b0d814c9660c3e0c`. Nine new authoring tests passed.
+
+## Slice 4b — Browser and persistence qualification
+
+Two Playwright cases exercise legacy conversion, nested grouping,
+invalid structural edits, save/reload, approval and semantic preview
+in both orientations. The existing browser API fixtures are used.
+Separately, a disposable PostgreSQL instance exercises real workflow
+persistence, stale-version rejection, approval immutability and fork
+isolation. These checks are complementary rather than a single live
+browser-to-database session. No provider inference or export is required.
+
+Qualification is pending local execution. Production remains unchanged.
