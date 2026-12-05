@@ -1,0 +1,370 @@
+import { useMemo } from "react";
+import {
+  ObjectDiagramPropsSchema,
+  type ObjectDiagramProps,
+  type Theme,
+  type VideoFormat,
+} from "@framepilot/schemas";
+import { clamp01, frameProgress } from "./animation.ts";
+import { stagedProgress } from "./geometry.ts";
+import { fitText, themeTokens } from "./layout.ts";
+import {
+  layoutObjectDiagram,
+  type DiagramPoint,
+  type DiagramRect,
+} from "./object-diagram-layout.ts";
+import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
+import { SceneCanvas } from "./SceneCanvas.tsx";
+
+export type ObjectDiagramVisualProps = {
+  diagram: ObjectDiagramProps;
+  theme: Theme;
+  format: VideoFormat;
+  durationInFrames: number;
+  frame: number;
+};
+
+// Reveal based only on the local composition frame.
+// Object-level choreography will be introduced separately in FP-057.
+export function objectDiagramProgress(
+  frame: number,
+  duration: number,
+  fps: number,
+  animation: ObjectDiagramProps["animation"],
+  nodeCount: number,
+  edgeCount: number,
+) {
+  if (
+    !Number.isInteger(duration) ||
+    duration < 1 ||
+    !Number.isInteger(frame) ||
+    frame < 0 ||
+    frame >= duration
+  ) {
+    throw new Error("Invalid semantic diagram frame.");
+  }
+
+  if (duration === 1) {
+    return {
+      groups: 1,
+      nodes: Array<number>(nodeCount).fill(1),
+      edges: Array<number>(edgeCount).fill(1),
+    };
+  }
+
+  const nodeEnd = Math.min(duration - 1, Math.max(1, Math.round(fps * 0.7)));
+
+  const groupEnd = Math.min(nodeEnd, Math.max(1, Math.round(fps * 0.3)));
+
+  const edgeDuration = duration - nodeEnd;
+
+  return {
+    groups: frameProgress(frame, 0, groupEnd),
+    nodes: Array.from({ length: nodeCount }, (_, index) =>
+      stagedProgress(frame, nodeEnd + 1, index, nodeCount, fps),
+    ),
+    edges: Array.from({ length: edgeCount }, (_, index) => {
+      if (frame < nodeEnd) return 0;
+
+      return animation === "flow"
+        ? stagedProgress(frame - nodeEnd, edgeDuration, index, edgeCount, fps)
+        : frameProgress(
+            frame,
+            nodeEnd,
+            Math.min(duration - 1, nodeEnd + Math.round(fps * 0.7)),
+          );
+    }),
+  };
+}
+
+function segmentLength(a: DiagramPoint, b: DiagramPoint) {
+  return Math.hypot(b.x - a.x, b.y - a.y);
+}
+
+// Reveal a polyline by physical path length, rather than by point
+// count. Unequal-length segments therefore move at a consistent rate.
+export function visibleObjectRoute(
+  points: readonly DiagramPoint[],
+  progress: number,
+): DiagramPoint[] {
+  if (points.length < 2) return [...points];
+
+  const normalized = clamp01(progress);
+
+  if (normalized === 0) return [points[0]!];
+  if (normalized === 1) return [...points];
+
+  const lengths = points
+    .slice(1)
+    .map((point, index) => segmentLength(points[index]!, point));
+
+  let remaining = lengths.reduce((sum, length) => sum + length, 0) * normalized;
+
+  const result = [points[0]!];
+
+  for (let index = 0; index < lengths.length; index++) {
+    const length = lengths[index]!;
+    const start = points[index]!;
+    const end = points[index + 1]!;
+
+    if (length === 0) continue;
+
+    if (remaining >= length) {
+      result.push(end);
+      remaining -= length;
+    } else {
+      if (remaining > 0) {
+        const ratio = remaining / length;
+
+        result.push({
+          x: start.x + (end.x - start.x) * ratio,
+          y: start.y + (end.y - start.y) * ratio,
+        });
+      }
+      break;
+    }
+  }
+
+  return result;
+}
+
+export function objectRouteArrow(
+  points: readonly DiagramPoint[],
+  size: number,
+): string | null {
+  const end = points.at(-1);
+  const start = points.at(-2);
+
+  if (!start || !end) return null;
+
+  const length = segmentLength(start, end);
+
+  if (length <= 0 || size <= 0) return null;
+
+  const ux = (end.x - start.x) / length;
+  const uy = (end.y - start.y) / length;
+  const arrowLength = Math.min(length, size);
+  const halfWidth = arrowLength * 0.52;
+
+  const baseX = end.x - ux * arrowLength;
+  const baseY = end.y - uy * arrowLength;
+
+  return [
+    `${end.x},${end.y}`,
+    `${baseX - uy * halfWidth},${baseY + ux * halfWidth}`,
+    `${baseX + uy * halfWidth},${baseY - ux * halfWidth}`,
+  ].join(" ");
+}
+
+function DiagramLabel({
+  rect,
+  label,
+  maximum,
+  color,
+  fontFamily,
+  weight,
+  align = "center",
+}: {
+  rect: DiagramRect;
+  label: string;
+  maximum: number;
+  color: string;
+  fontFamily: string;
+  weight: number;
+  align?: "left" | "center";
+}) {
+  const fontSize = fitText(label, rect.width, rect.height, maximum, 1.12);
+
+  return (
+    <foreignObject {...rect}>
+      <div
+        data-diagram-label="true"
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: align === "left" ? "flex-start" : "center",
+          boxSizing: "border-box",
+          overflow: "hidden",
+          fontFamily,
+          fontSize,
+          fontWeight: weight,
+          lineHeight: 1.12,
+          textAlign: align,
+          color,
+        }}
+      >
+        <span
+          style={{
+            display: "block",
+            width: "100%",
+            overflowWrap: "anywhere",
+            whiteSpace: "normal",
+          }}
+        >
+          {label}
+        </span>
+      </div>
+    </foreignObject>
+  );
+}
+
+export function ObjectDiagramVisual({
+  diagram,
+  theme,
+  format,
+  durationInFrames,
+  frame,
+}: ObjectDiagramVisualProps) {
+  const { props, layout } = useMemo(() => {
+    const props = ObjectDiagramPropsSchema.parse(diagram);
+
+    return {
+      props,
+      layout: layoutObjectDiagram(props, format),
+    };
+  }, [diagram, format]);
+
+  const tokens = themeTokens(theme);
+
+  const progress = objectDiagramProgress(
+    frame,
+    durationInFrames,
+    format.fps,
+    props.animation,
+    layout.nodes.length,
+    layout.edges.length,
+  );
+
+  const scale = layout.scale;
+  const strokeWidth = Math.max(0.7, 2.2 * scale);
+
+  return (
+    <SceneCanvas theme={theme} format={format} title={props.title}>
+      <svg
+        data-object-diagram="1"
+        data-layout-direction={layout.direction}
+        data-dense={String(layout.dense)}
+        viewBox={`0 0 ${layout.width} ${layout.height}`}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={props.title}
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "block",
+        }}
+      >
+        {/* Layer 1: parent and nested system boundaries. */}
+        {layout.groups.map((group) => (
+          <g
+            key={group.id}
+            data-diagram-group={group.id}
+            data-group-depth={group.depth}
+            opacity={progress.groups}
+          >
+            <rect
+              {...group.rect}
+              rx={10 * scale}
+              fill={tokens.accent}
+              fillOpacity={group.depth === 1 ? 0.045 : 0.035}
+              stroke={tokens.accent}
+              strokeOpacity={0.75}
+              strokeWidth={strokeWidth}
+              strokeDasharray={`${7 * scale} ${4 * scale}`}
+            />
+            <DiagramLabel
+              rect={group.header}
+              label={group.label}
+              maximum={18 * scale}
+              color={tokens.foreground}
+              fontFamily={tokens.fontFamily}
+              weight={700}
+              align="left"
+            />
+          </g>
+        ))}
+
+        {/* Layer 2: directed paths behind the node cards. */}
+        {layout.edges.map((edge, index) => {
+          const value = progress.edges[index]!;
+          const visible = visibleObjectRoute(edge.points, value);
+
+          const arrow = objectRouteArrow(visible, 11 * scale);
+
+          return (
+            <g
+              key={edge.id}
+              data-diagram-edge={edge.id}
+              data-from={edge.from}
+              data-to={edge.to}
+              data-progress={value}
+              opacity={value === 0 ? 0 : 1}
+            >
+              <polyline
+                points={visible.map((p) => `${p.x},${p.y}`).join(" ")}
+                fill="none"
+                stroke={tokens.accent}
+                strokeWidth={strokeWidth}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {arrow ? (
+                <polygon
+                  points={arrow}
+                  fill={tokens.accent}
+                  data-route-arrow="true"
+                />
+              ) : null}
+            </g>
+          );
+        })}
+
+        {/* Layer 3: semantic objects with stable identities. */}
+        {layout.nodes.map((node, index) => {
+          const r = node.rect;
+          const size = Math.min(r.width * 0.4, r.height * 0.46);
+
+          return (
+            <g
+              key={node.id}
+              data-diagram-node={node.id}
+              data-node-kind={node.kind}
+              data-group-id={node.groupId}
+              opacity={progress.nodes[index]}
+            >
+              <rect
+                {...r}
+                rx={9 * scale}
+                fill={tokens.background}
+                stroke={tokens.accent}
+                strokeWidth={strokeWidth}
+              />
+              <DiagramObjectGlyph
+                kind={node.kind}
+                x={r.x + (r.width - size) / 2}
+                y={r.y + r.height * 0.065}
+                size={size}
+                color={tokens.accent}
+              />
+              <DiagramLabel
+                rect={{
+                  x: r.x + r.width * 0.07,
+                  y: r.y + r.height * 0.56,
+                  width: r.width * 0.86,
+                  height: r.height * 0.37,
+                }}
+                label={node.label}
+                maximum={21 * scale}
+                color={tokens.foreground}
+                fontFamily={tokens.fontFamily}
+                weight={600}
+              />
+            </g>
+          );
+        })}
+      </svg>
+    </SceneCanvas>
+  );
+}

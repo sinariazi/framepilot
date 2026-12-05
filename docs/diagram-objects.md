@@ -120,3 +120,34 @@ flag and require subsequent visual review.
 The layout engine and fixtures remain detached from the active
 storyboard union and renderer. Actual rendered label readability,
 brand composition and preview/export parity remain pending.
+
+## Slice 3a — Standalone semantic diagram renderer
+
+The semantic renderer combines the qualified recursive layout and
+trusted SVG glyph library inside the existing SceneCanvas.
+
+Three independent visual layers contain group boundaries, routed
+directed connections and semantic node cards. Node, group and edge
+identities remain stable throughout the composition timeline.
+
+Object entrance and connection drawing use explicit local frame
+progress. Connection drawing follows physical polyline length and
+preserves orthogonal turns. Arrowheads follow the last visible
+segment without relying on globally scoped SVG marker identifiers.
+
+Labels are rendered as literal text using the existing conservative
+font-fitting helper. Theme tokens control colors and font families.
+
+This is a detached visual component. The active storyboard schema,
+legacy DiagramScene, animation registry, manifests, database and AI
+prompts remain unchanged.
+
+Browser qualification uses actual React-generated markup in offline
+Chromium, including landscape, portrait, light and dark themes,
+an intermediate animation frame and a maximum-node label stress
+fixture.
+
+Actual visual acceptance, integrated Remotion composition behavior,
+caption-band presentation and preview/export parity remain pending.
+Dense layouts may require editorial simplification. Edge crossing
+optimization is outside this slice.
