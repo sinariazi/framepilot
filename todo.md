@@ -154,7 +154,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 3b: offline Chromium qualification passed at df19e97; 32 native-size frames, four repeat captures, four fixture tests, production unchanged. Evidence tmp/fp057-slice3b-bde1c17r. Assistant review of eight supplied stills accepts functional scope with small packets, shared paths and dense portrait labels as remaining limitations.
 - Slice 4a: visual focus qualified at 911c72f; 1,052/1,052 tests across 103 files, five browser gates, 32 frames, four repeat captures and 16 packet diameter comparisons (+33.33%). Evidence tmp/fp057-slice4a-5a3n8ek5. Four supplied stills reviewed; production unchanged.
 - Slice 4b: portrait packing qualified at 8c19dba; 1,059/1,059 unit tests across 103 files, five browser gates, 32 frames and four repeat captures. Minimum distributed portrait font +11.43%, other font metrics unchanged. Evidence tmp/fp057-slice4b-7ikx1nnq. Two supplied portrait stills reviewed; production unchanged.
-- Slice 4c: bounded shared-route refinement for explicit animated diagrams, preserving packing and endpoint ports; source and comparative browser verification pending. Larger movement, active storyboard binding and native video remain pending.
+- Slice 4c: shared-route refinement qualified at d2fff42; 1,061/1,061 tests across 103 files, five browser gates, 32 frames and four repeat captures. All four stationary shared-route metrics improved; four supplied stills reviewed. Evidence tmp/fp057-slice4c-lhe8izms. Production unchanged.
+- Slice 5a: optional persistable scene animation binding with authored fps, strict temporal and resolved-duration validation, active diagram composition integration and protected provider wire. Source verification pending; Studio editing, database/API qualification, live Player and native video still pending.
 
 
 When starting a task, move its full entry here and add:

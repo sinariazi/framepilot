@@ -76,6 +76,11 @@ export async function proposeScene(
   const original = storyboard.scenes[index];
   if (!original)
     throw new AiError("INVALID_REQUEST", "Selected scene does not exist.");
+  if (original.type === "diagram" && original.objectAnimation)
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Remove the explicit animation plan before scene regeneration.",
+    );
   const schema = z.toJSONSchema(modelProposalWire, { target: "draft-2020-12" });
   // Only the selected scene and immediate narrative context go to inference.
   const context = {
@@ -182,6 +187,8 @@ export function applySceneProposal(
     JSON.stringify(SceneSchema.parse(current)) !==
       JSON.stringify(SceneSchema.parse(original)) ||
     !parsed.success ||
+    (original.type === "diagram" && !!original.objectAnimation) ||
+    (parsed.data.type === "diagram" && !!parsed.data.objectAnimation) ||
     parsed.data.id !== original.id ||
     parsed.data.estimatedDurationSec !== original.estimatedDurationSec
   )

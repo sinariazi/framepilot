@@ -211,6 +211,10 @@ async function proposalSource(
   );
   if (!original)
     throw new WorkflowError("Selected scene is not in the saved storyboard.");
+  if (original.type === "diagram" && original.objectAnimation)
+    throw new WorkflowError(
+      "Remove the explicit animation plan before scene regeneration or narration correction.",
+    );
   let measuredAudioMs: number | undefined;
   if (request.correction) {
     const entry = correctionManifest?.scenes.find(

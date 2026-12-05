@@ -54,6 +54,11 @@ const resultFields = {
 };
 const resultWire = z.strictObject(resultFields);
 function compatible(value: z.infer<typeof resultWire>) {
+  if (
+    (value.original.type === "diagram" && value.original.objectAnimation) ||
+    (value.proposed.type === "diagram" && value.proposed.objectAnimation)
+  )
+    return false;
   if (value.correction) {
     const current = correctionWordCount(value.original.narration);
     const proposed = correctionWordCount(value.proposed.narration);

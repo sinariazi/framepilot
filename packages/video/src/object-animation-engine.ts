@@ -174,37 +174,6 @@ export function compileObjectAnimation(
     ]),
   );
 
-  for (const list of visibilityEvents.values()) {
-    if (list.some((event, index) => event.type === list[index - 1]?.type))
-      throw new Error("Entrance and exit events must alternate.");
-  }
-
-  for (const edge of layout.edges) {
-    const list = edgeEvents.get(edge.id)!;
-    const draws = list.filter((event) => event.type === "draw");
-    if (draws.length > 1) throw new Error("An edge may be drawn only once.");
-    for (const event of list) {
-      for (const id of [edge.from, edge.to]) {
-        const transitions = visibilityEvents.get(id)!;
-        if (
-          visibility(transitions, event.startFrame) !== 1 ||
-          transitions.some(
-            (item) =>
-              item.startFrame < event.endFrame &&
-              event.startFrame < item.endFrame,
-          )
-        )
-          throw new Error("Animated edges require visible endpoint objects.");
-      }
-      if (
-        event.type === "packet" &&
-        draws[0] &&
-        event.startFrame < draws[0].endFrame
-      )
-        throw new Error("A packet requires a fully drawn edge.");
-    }
-  }
-
   function at(frame: number) {
     if (!Number.isInteger(frame) || frame < 0 || frame >= durationInFrames)
       throw new Error("Invalid object animation frame.");

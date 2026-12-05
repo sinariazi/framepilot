@@ -17,6 +17,8 @@ export function DiagramVisual({
   frame,
 }: SceneViewProps<Diagram> & { frame: number }) {
   if ("objectVersion" in scene.props) {
+    if (scene.objectAnimation && scene.objectAnimation.fps !== format.fps)
+      throw new Error("Animation frame rate does not match the scene format.");
     return (
       <ObjectDiagramVisual
         diagram={scene.props}
@@ -24,6 +26,7 @@ export function DiagramVisual({
         format={format}
         durationInFrames={durationInFrames}
         frame={frame}
+        animationPlan={scene.objectAnimation?.plan}
       />
     );
   }

@@ -236,3 +236,50 @@ This is not a guarantee of zero shared paths, zero crossings,
 full marker clearance or improved overlap on every moving frame.
 No production changes, new dependency or model inference.
 Local source and browser qualification remain pending.
+
+### Slice 4c qualification
+
+At `d2fff42f0b9173861fbdd37eab686f319b46cd1b`, formatting, typecheck,
+lint and 1,061/1,061 tests across 103 files passed (29 layout tests).
+All five browser gates passed, with 32 frames and four repeat
+captures. Production and source remained unchanged.
+
+Evidence: `tmp/fp057-slice4c-lhe8izms`; manifest SHA-256
+`c61a4e5496aaddb026503e457e206c11f08abbfa60567bc3ba070cf05de8fb68`.
+Stationary frame 105 pairwise shared route length decreased in all
+four cases: agent landscape 83.02 to 7.55, agent portrait 375.53 to
+8.44, distributed landscape 1290.16 to 32.79 and distributed portrait
+1310.17 to 42.37 output coordinate units. The four supplied stills
+were reviewed and accepted for this functional scope; additional
+bends, crossings and dense headings remain possible.
+
+## Slice 5a: persistable scene and render binding
+
+A semantic diagram scene may carry a creator-owned optional
+`objectAnimation: { fps, plan }` field at scene level. This keeps
+the graph and its existing wire schema separate from choreography.
+Provider-facing generation and proposal wire schemas remain unchanged.
+The domain scene validator rejects legacy targets, invalid graph
+references, repeated visibility/draw transitions, hidden endpoints
+and packets before drawing. The temporal checks previously in the
+renderer now run in the shared binding validator, which the renderer
+also uses. Storyboards require the authored fps to match the format;
+manifests require both the authored fps and exact resolved frame
+count. Mismatches fail rather than implicitly dropping, stretching
+or clamping events. Estimated duration is not treated as measured
+audio timing.
+
+The normal diagram composition now passes an explicit plan to the
+qualified renderer. Existing absent-plan scenes retain their original
+path. JSON round trips and standard/brand scene projection are tested.
+The existing media pipeline can render a plan only when measured
+audio plus pause matches its exact frame count. A future editor and
+FP-058 must handle measured timing changes explicitly. Ordinary
+scene regeneration and narration correction are temporarily blocked
+for scenes with explicit plans, rather than silently discarding
+choreography; the provider wire and prompts are not changed.
+
+No database migration, new dependency or production deployment is
+introduced. Studio editing, actual API/database revision tests,
+live preview seeking, measured audio mismatch UX, AI planning and
+native animated MP4s remain pending. Local source qualification pending.

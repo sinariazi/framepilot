@@ -80,6 +80,18 @@ export const StoryboardSchema = z
     scenes: z.array(SceneSchema).min(1).max(LIMITS.maxScenes),
   })
   .superRefine((storyboard, ctx) => {
+    storyboard.scenes.forEach((scene, index) => {
+      if (
+        scene.type === "diagram" &&
+        scene.objectAnimation &&
+        scene.objectAnimation.fps !== storyboard.format.fps
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["scenes", index, "objectAnimation", "fps"],
+          message: "Animation frame rate must match the storyboard format.",
+        });
+    });
     if (hasDuplicateIds(storyboard.scenes))
       ctx.addIssue({
         code: "custom",

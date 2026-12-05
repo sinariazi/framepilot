@@ -87,6 +87,21 @@ export const ObjectAnimationPlanSchema =
 
 export type ObjectAnimationPlan = z.infer<typeof ObjectAnimationPlanSchema>;
 
+// The persisted plan records its authored frame rate as well as frame count.
+export const SceneObjectAnimationSchema = z
+  .strictObject({
+    fps: z.union([z.literal(24), z.literal(30), z.literal(60)]),
+    plan: ObjectAnimationPlanSchema,
+  })
+  .superRefine(({ fps, plan }, ctx) => {
+    if (plan.durationInFrames > LIMITS.maxSceneSeconds * fps)
+      ctx.addIssue({
+        code: "custom",
+        path: ["plan", "durationInFrames"],
+        message: "Animation exceeds the format-specific duration limit.",
+      });
+  });
+
 // The detached binding validates both the plan and the actual diagram graph.
 // A packet always follows a declared directed edge; return traffic requires
 // its own reverse edge, rather than inventing a connection at render time.
@@ -112,6 +127,71 @@ export const ObjectAnimationBindingSchema = z
           message: "Animation target must exist in the diagram.",
         });
     });
+
+    // Validate temporal prerequisites before persistence, not just rendering.
+    const ordered = [...plan.events].sort(
+      (a, b) => a.startFrame - b.startFrame,
+    );
+    const visibility = new Map(
+      diagram.nodes.map((node) => [
+        node.id,
+        ordered.filter(
+          (event) =>
+            "nodeId" in event &&
+            event.nodeId === node.id &&
+            (event.type === "enter" || event.type === "exit"),
+        ),
+      ]),
+    );
+    const issue = (event: ObjectAnimationEvent, message: string) =>
+      ctx.addIssue({
+        code: "custom",
+        path: ["plan", "events", plan.events.indexOf(event)],
+        message,
+      });
+    for (const list of visibility.values()) {
+      list.forEach((event, index) => {
+        if (event.type === list[index - 1]?.type)
+          issue(event, "Entrance and exit events must alternate.");
+      });
+    }
+    for (const edge of diagram.edges) {
+      const list = ordered.filter(
+        (event) =>
+          "from" in event &&
+          event.from === edge.from &&
+          event.to === edge.to,
+      );
+      const draws = list.filter((event) => event.type === "draw");
+      for (const event of draws.slice(1))
+        issue(event, "An edge may be drawn only once.");
+      for (const event of list) {
+        for (const id of [edge.from, edge.to]) {
+          const transitions = visibility.get(id) ?? [];
+          const previous = transitions
+            .filter((item) => item.endFrame <= event.startFrame)
+            .at(-1);
+          const visible = previous
+            ? previous.type === "enter"
+            : transitions[0]?.type !== "enter";
+          if (
+            !visible ||
+            transitions.some(
+              (item) =>
+                item.startFrame < event.endFrame &&
+                event.startFrame < item.endFrame,
+            )
+          )
+            issue(event, "Animated edges require visible endpoint objects.");
+        }
+        if (
+          event.type === "packet" &&
+          draws[0] &&
+          event.startFrame < draws[0].endFrame
+        )
+          issue(event, "A packet requires a fully drawn edge.");
+      }
+    }
   });
 
 // Never silently stretch, clamp or retime an approved plan when scene audio

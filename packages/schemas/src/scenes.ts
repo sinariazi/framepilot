@@ -11,6 +11,11 @@ import {
   ObjectDiagramPropsWireSchema,
 } from "./diagram-objects.ts";
 
+import {
+  ObjectAnimationBindingSchema,
+  SceneObjectAnimationSchema,
+} from "./object-animations.ts";
+
 const base = {
   id: IdSchema,
   estimatedDurationSec: SecondsSchema,
@@ -212,7 +217,22 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
-export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
+// Provider-facing wire schemas deliberately remain unchanged until AI
+// animation planning is separately qualified.
+const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
+  SceneWireSchema.options;
+const SceneDomainWireSchema = z.discriminatedUnion("type", [
+  typography,
+  figure,
+  diagram.extend({ objectAnimation: SceneObjectAnimationSchema.optional() }),
+  line,
+  bar,
+  comparison,
+  whiteboard,
+  quote,
+]);
+
+export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
   if (scene.type === "stick-figure" && scene.props.action) {
     const { action, pose, animation } = scene.props;
     if (
@@ -239,6 +259,19 @@ export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
   }
   if (scene.type === "diagram" && "objectVersion" in scene.props) {
     const result = ObjectDiagramPropsSchema.safeParse(scene.props);
+    if (result.success && scene.objectAnimation) {
+      const binding = ObjectAnimationBindingSchema.safeParse({
+        diagram: result.data,
+        plan: scene.objectAnimation.plan,
+      });
+      if (!binding.success)
+        for (const issue of binding.error.issues)
+          ctx.addIssue({
+            code: "custom",
+            path: ["objectAnimation", ...issue.path],
+            message: issue.message,
+          });
+    }
     if (!result.success)
       for (const issue of result.error.issues)
         ctx.addIssue({
@@ -247,6 +280,12 @@ export const SceneSchema = SceneWireSchema.superRefine((scene, ctx) => {
           message: issue.message,
         });
   } else if (scene.type === "diagram") {
+    if (scene.objectAnimation)
+      ctx.addIssue({
+        code: "custom",
+        path: ["objectAnimation"],
+        message: "Object animation requires a versioned semantic diagram.",
+      });
     const { nodes, edges } = scene.props;
     if (hasDuplicateIds(nodes))
       ctx.addIssue({

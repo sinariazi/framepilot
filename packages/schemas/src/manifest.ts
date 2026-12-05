@@ -84,6 +84,17 @@ export const VideoManifestSchema = z
           "Scene frames must be contiguous and ordered.",
         );
       expectedStart += entry.durationInFrames;
+      if (entry.scene.type === "diagram" && entry.scene.objectAnimation) {
+        const animation = entry.scene.objectAnimation;
+        if (
+          animation.fps !== fps ||
+          animation.plan.durationInFrames !== entry.durationInFrames
+        )
+          issue(
+            [...path, "scene", "objectAnimation"],
+            "Animation plan must match resolved scene duration and frame rate.",
+          );
+      }
       if (entry.durationInFrames > LIMITS.maxSceneSeconds * fps)
         issue([...path, "durationInFrames"], "Scene exceeds duration limit.");
       if (
