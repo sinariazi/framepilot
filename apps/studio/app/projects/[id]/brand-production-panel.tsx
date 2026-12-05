@@ -25,6 +25,7 @@ import {
 } from "../../../lib/studio-client";
 import type { WorkspaceStage } from "../../../lib/workspace-stage";
 import { BrandLivePreview } from "./brand-live-preview";
+import { BrandPublishedPlayer } from "./brand-published-player";
 
 type View = {
   revision: RevisionDetailResponse;
@@ -463,33 +464,11 @@ export function BrandProductionPanel({
                 {published.artifacts.video.durationSec.toFixed(2)} s ·{" "}
                 {published.artifacts.captionMode}
               </p>
-              <video
+              <BrandPublishedPlayer
                 key={published.id}
-                controls
-                preload="none"
-                className="brand-published-video"
-                width={published.artifacts.video.width}
-                height={published.artifacts.video.height}
-                style={{
-                  maxWidth: `min(100%, ${
-                    (600 * published.artifacts.video.width) /
-                    published.artifacts.video.height
-                  }px, ${
-                    (70 * published.artifacts.video.width) /
-                    published.artifacts.video.height
-                  }dvh)`,
-                }}
-                src={brandExportFileUrl(published.id, "video.mp4")}
-              >
-                {published.artifacts.captionMode === "sidecar" && (
-                  <track
-                    kind="captions"
-                    label="Captions"
-                    srcLang={state.revision.brief.language}
-                    src={brandExportFileUrl(published.id, "captions.vtt")}
-                  />
-                )}
-              </video>
+                published={published}
+                language={state.revision.brief.language}
+              />
               <div className="form-actions">
                 <a
                   className="button primary"

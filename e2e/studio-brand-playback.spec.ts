@@ -394,7 +394,85 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
         await expect(
           panel.getByRole("heading", { name: "Published branded video" }),
         ).toBeVisible();
-        const video = panel.locator("video");
+        const review = panel.getByRole("region", {
+          name: "Published video review",
+        });
+
+        const video = review.locator("video");
+
+        const controls = review.getByRole("group", {
+          name: "Caption review controls",
+        });
+
+        const play = controls.getByRole("button", {
+          name: "Play published video",
+          exact: true,
+        });
+
+        const pause = controls.getByRole("button", {
+          name: "Pause published video",
+          exact: true,
+        });
+
+        const position = controls.getByRole("slider", {
+          name: "Published video position",
+        });
+
+        const volume = controls.getByRole("slider", {
+          name: "Published video volume",
+        });
+
+        const native = review.getByRole("button", {
+          name: "Use native controls",
+          exact: true,
+        });
+
+        const external = review.getByRole("button", {
+          name: "Use caption review controls",
+          exact: true,
+        });
+
+        await expect(controls).toBeVisible();
+        await expect(video).toHaveJSProperty("controls", false);
+        await expect(position).toBeDisabled();
+
+        await controls
+          .getByRole("button", {
+            name: "Mute video",
+            exact: true,
+          })
+          .click();
+
+        await expect(video).toHaveJSProperty("muted", true);
+
+        await volume.fill("0.4");
+
+        await expect
+          .poll(() =>
+            video.evaluate((element: HTMLVideoElement) => element.volume),
+          )
+          .toBeCloseTo(0.4, 3);
+
+        await controls
+          .getByRole("button", {
+            name: "Unmute video",
+            exact: true,
+          })
+          .click();
+
+        await expect(video).toHaveJSProperty("muted", false);
+
+        await controls
+          .getByRole("button", {
+            name: "Mute video",
+            exact: true,
+          })
+          .click();
+
+        // This marker must survive all control-mode switches.
+        await video.evaluate((element) => {
+          (element as HTMLVideoElement).dataset.fp038Identity = "retained";
+        });
         await expect(video).toHaveAttribute("src", prefix + "video.mp4");
         const canPlay = await video.evaluate((element: HTMLVideoElement) => {
           element.muted = true;
@@ -403,9 +481,9 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
           );
         });
         expect(canPlay).not.toBe("");
-        await video.evaluate(async (element: HTMLVideoElement) => {
-          await element.play();
-        });
+        await play.click();
+        await expect(pause).toBeVisible();
+        await expect(position).toBeEnabled();
         await expect
           .poll(
             () =>
@@ -415,7 +493,53 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
             { timeout: 15_000 },
           )
           .toBeGreaterThan(0.25);
-        await video.evaluate((element: HTMLVideoElement) => element.pause());
+        // Switching controls while playing must not reload the video.
+        await native.click();
+
+        await expect(video).toHaveJSProperty("controls", true);
+        await expect(video).toHaveJSProperty("paused", false);
+        await expect(controls).toHaveCount(0);
+        await expect(video).toHaveAttribute("data-fp038-identity", "retained");
+
+        await external.click();
+
+        await expect(video).toHaveJSProperty("controls", false);
+        await expect(video).toHaveJSProperty("paused", false);
+        await expect(pause).toBeVisible();
+
+        await pause.click();
+
+        await expect(play).toBeVisible();
+        await expect(video).toHaveJSProperty("paused", true);
+
+        const pausedPosition = await video.evaluate(
+          (element: HTMLVideoElement) => element.currentTime,
+        );
+
+        await native.click();
+        await expect(video).toHaveJSProperty("controls", true);
+        await external.click();
+
+        await expect(video).toHaveJSProperty("controls", false);
+        await expect(video).toHaveJSProperty("paused", true);
+        await expect(video).toHaveJSProperty("muted", true);
+        await expect(video).toHaveAttribute("data-fp038-identity", "retained");
+
+        await expect
+          .poll(() =>
+            video.evaluate(
+              (element: HTMLVideoElement, expectedPosition) =>
+                Math.abs(element.currentTime - expectedPosition),
+              pausedPosition,
+            ),
+          )
+          .toBeLessThan(0.05);
+
+        await expect
+          .poll(() =>
+            video.evaluate((element: HTMLVideoElement) => element.volume),
+          )
+          .toBeCloseTo(0.4, 3);
         const decoded = await video.evaluate((element: HTMLVideoElement) => ({
           width: element.videoWidth,
           height: element.videoHeight,
@@ -473,9 +597,38 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
 
         if (name === "portrait-sidecar") {
           await expect(video.locator("track")).toHaveCount(1);
-          await video.evaluate((element: HTMLVideoElement) => {
-            element.textTracks[0]!.mode = "showing";
+          const captionToggle = controls.getByRole("button", {
+            name: "Show captions",
+            exact: true,
           });
+
+          await expect(captionToggle).toHaveAttribute("aria-pressed", "false");
+
+          await captionToggle.click();
+
+          await expect(captionToggle).toHaveAttribute("aria-pressed", "true");
+
+          await expect
+            .poll(() =>
+              video.evaluate(
+                (element: HTMLVideoElement) => element.textTracks[0]?.mode,
+              ),
+            )
+            .toBe("showing");
+
+          await captionToggle.click();
+
+          await expect(captionToggle).toHaveAttribute("aria-pressed", "false");
+
+          await expect
+            .poll(() =>
+              video.evaluate(
+                (element: HTMLVideoElement) => element.textTracks[0]?.mode,
+              ),
+            )
+            .toBe("disabled");
+
+          await captionToggle.click();
           await expect
             .poll(() =>
               video.evaluate(
@@ -487,9 +640,7 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
         } else {
           await expect(video.locator("track")).toHaveCount(0);
         }
-        await video.evaluate((element: HTMLVideoElement) => {
-          element.currentTime = 3.2;
-        });
+        await position.fill("3.2");
         await expect
           .poll(() =>
             video.evaluate(
@@ -509,6 +660,133 @@ for (const name of ["landscape-burned-in", "portrait-sidecar"] as const) {
               ),
             )
             .toBeGreaterThan(0);
+        // Verify keyboard seeking and restore the caption review frame.
+        await position.focus();
+        await position.press("ArrowRight");
+
+        await expect
+          .poll(() =>
+            video.evaluate((element: HTMLVideoElement) => element.currentTime),
+          )
+          .toBeGreaterThan(3.2);
+
+        await position.fill("3.2");
+
+        await expect
+          .poll(() =>
+            video.evaluate(
+              (element: HTMLVideoElement) =>
+                !element.seeking &&
+                Math.abs(element.currentTime - 3.2) < 0.05 &&
+                element.readyState >= 2,
+            ),
+          )
+          .toBe(true);
+
+        // Review geometry at the default desktop viewport.
+        const videoRect = await video.boundingBox();
+        const controlsRect = await controls.boundingBox();
+
+        expect(videoRect).not.toBeNull();
+        expect(controlsRect).not.toBeNull();
+
+        const separation = controlsRect!.y - (videoRect!.y + videoRect!.height);
+
+        expect(separation).toBeGreaterThanOrEqual(0);
+
+        await expect(video).toHaveJSProperty("controls", false);
+
+        if (name === "portrait-sidecar") {
+          await expect
+            .poll(() =>
+              video.evaluate(
+                (element: HTMLVideoElement) =>
+                  element.textTracks[0]?.activeCues?.length ?? 0,
+              ),
+            )
+            .toBeGreaterThan(0);
+        } else {
+          await expect(
+            controls.getByRole("button", { name: "Show captions" }),
+          ).toHaveCount(0);
+        }
+
+        await video.scrollIntoViewIfNeeded();
+        await page.mouse.move(0, 0);
+
+        await video.screenshot({
+          path: info.outputPath("FP038-4f1b-" + name + "-caption.png"),
+        });
+
+        await review.screenshot({
+          path: info.outputPath("FP038-4f1b-" + name + "-controls.png"),
+        });
+
+        // Verify responsive control containment without changing the
+        // video source, current position or selected review mode.
+        const desktopViewport = page.viewportSize()!;
+
+        await page.setViewportSize({ width: 390, height: 844 });
+
+        await expect(controls).toBeVisible();
+
+        await expect
+          .poll(() =>
+            review.evaluate((element) => {
+              const region = element.getBoundingClientRect();
+              const picture = element.querySelector("video")!;
+              const group = element.querySelector(".brand-review-controls")!;
+              const pictureRect = picture.getBoundingClientRect();
+              const groupRect = group.getBoundingClientRect();
+
+              return (
+                pictureRect.left >= region.left - 1 &&
+                pictureRect.right <= region.right + 1 &&
+                groupRect.left >= region.left - 1 &&
+                groupRect.right <= region.right + 1 &&
+                groupRect.top >= pictureRect.bottom - 1 &&
+                element.scrollWidth <= element.clientWidth + 1
+              );
+            }),
+          )
+          .toBe(true);
+
+        await review.screenshot({
+          path: info.outputPath("FP038-4f1b-" + name + "-mobile.png"),
+        });
+
+        await page.setViewportSize(desktopViewport);
+
+        await expect(video).toHaveAttribute("data-fp038-identity", "retained");
+
+        await expect(video).toHaveJSProperty("paused", true);
+        await expect(video).toHaveJSProperty("controls", false);
+
+        const reviewState = await video.evaluate(
+          (element: HTMLVideoElement) => ({
+            currentTime: element.currentTime,
+            volume: element.volume,
+            muted: element.muted,
+            paused: element.paused,
+            nativeControls: element.controls,
+            captionMode: element.textTracks[0]?.mode ?? null,
+          }),
+        );
+
+        console.log(
+          "FP038_CAPTION_REVIEW " +
+            JSON.stringify({
+              name,
+              ...reviewState,
+              separation,
+              sameVideoPreserved: true,
+              runningModeSwitchVerified: true,
+              pausedModeSwitchVerified: true,
+              keyboardSeekVerified: true,
+              mobileContainmentVerified: true,
+            }),
+        );
+
         const sample = await video.evaluate((element: HTMLVideoElement) => {
           const canvas = document.createElement("canvas");
           canvas.width = 64;

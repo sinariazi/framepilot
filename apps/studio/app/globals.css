@@ -1603,3 +1603,33 @@ code {
   margin-top: 10px;
   accent-color: var(--accent);
 }
+
+/* Published caption review keeps controls outside the picture. */
+.brand-published-player,
+.brand-review-controls {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-review-controls {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.brand-review-controls .button {
+  white-space: normal;
+}
+
+.brand-review-controls input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.brand-review-time {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
