@@ -129,6 +129,7 @@ async function openVerified(
   name: ExportFileName,
   expected: FileFingerprint,
   signal: AbortSignal,
+  namespace: "exports" | "brand-exports",
 ) {
   // dataDir is trusted operator configuration; every child must be real and local.
   let handle: FileHandle | undefined;
@@ -142,7 +143,7 @@ async function openVerified(
       throw new MediaIntegrityError();
     const fingerprint = FileFingerprintSchema.parse(expected);
     const root = await realpath(dataDir),
-      parent = join(root, "exports"),
+      parent = join(root, namespace),
       dir = join(parent, id);
     await safeDirectory(parent);
     await safeDirectory(dir);
@@ -199,12 +200,13 @@ async function openVerified(
     if (handle) await handle.close().catch(() => {});
   }
 }
-export async function exportResponse(
+async function streamExport(
   request: Request,
   dataDir: string,
   id: string,
   name: ExportFileName,
   expected: FileFingerprint,
+  namespace: "exports" | "brand-exports",
 ): Promise<Response> {
   const { handle, before } = await openVerified(
     dataDir,
@@ -212,6 +214,7 @@ export async function exportResponse(
     name,
     expected,
     request.signal,
+    namespace,
   );
   const headers = responseHeaders(exportMime[name], expected.sha256);
   if (name !== "video.mp4" && name !== "captions.vtt")
@@ -260,4 +263,24 @@ export async function exportResponse(
     cancel: close,
   });
   return new Response(body, { status, headers });
+}
+
+export function exportResponse(
+  request: Request,
+  dataDir: string,
+  id: string,
+  name: ExportFileName,
+  expected: FileFingerprint,
+) {
+  return streamExport(request, dataDir, id, name, expected, "exports");
+}
+
+export function brandExportResponse(
+  request: Request,
+  dataDir: string,
+  id: string,
+  name: ExportFileName,
+  expected: FileFingerprint,
+) {
+  return streamExport(request, dataDir, id, name, expected, "brand-exports");
 }

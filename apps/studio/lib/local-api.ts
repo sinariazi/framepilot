@@ -10,6 +10,7 @@ import {
   PrepareBrandMediaRequestSchema,
   SubmitBrandRenderRequestSchema,
   BrandProductionResponseSchema,
+  BrandExportDetailResponseSchema,
   CaptionEditRequestSchema,
   IllustrationEditRequestSchema,
   IllustrationEditCapabilitySchema,
@@ -69,6 +70,7 @@ import { isDeepStrictEqual } from "node:util";
 import { illustrationResponse } from "./illustration-response.ts";
 import {
   assetResponse,
+  brandExportResponse,
   exportResponse,
   MediaIntegrityError,
 } from "./media-response.ts";
@@ -572,6 +574,48 @@ export function createLocalApi(
             prepared: prepared ?? null,
             render: status,
           }),
+        );
+      }
+      if (resource === "brand-exports") {
+        if (
+          segments.length !== 2 &&
+          !(segments.length === 4 && action === "files")
+        )
+          throw missing();
+        if (request.method !== "GET") throw method();
+        noQuery(request);
+        const exportId = id(rawId);
+        if (
+          !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(exportId)
+        )
+          throw missing();
+        const file =
+          action === "files"
+            ? ExportFileNameSchema.safeParse(filename)
+            : undefined;
+        if (file && !file.success) throw missing();
+        const record = await new BrandRenderQueue(
+          getDatabase(),
+        ).getPreparedExport(exportId);
+        if (!record) throw missing();
+        const detail = BrandExportDetailResponseSchema.parse({
+          id: record.id,
+          jobId: record.jobId,
+          projectId: record.projectId,
+          revisionId: record.revisionId,
+          brandPlanId: record.brandPlanId,
+          createdAt: record.createdAt,
+          artifacts: record.metadata,
+        });
+        if (!file) return json(detail);
+        if (record.relativePath !== "brand-exports/" + exportId + "/video.mp4")
+          throw new MediaIntegrityError();
+        return await brandExportResponse(
+          request,
+          getDataDir(),
+          exportId,
+          file.data,
+          detail.artifacts.files[file.data],
         );
       }
       const list = resource === "projects" && segments.length === 1;

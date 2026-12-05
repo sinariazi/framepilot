@@ -259,6 +259,31 @@ export class BrandRenderQueue {
     };
   }
 
+  async getPreparedExport(exportId: string) {
+    const result = await this.pool.query<{
+      job_id: string;
+      created_at: Date;
+    }>(
+      "SELECT job_id,created_at FROM brand_exports WHERE id=$1",
+      [renderAttemptId(exportId)],
+    );
+    const row = result.rows[0];
+    if (!row) return undefined;
+    const job = await this.getPreparedJob(row.job_id);
+    if (!job) return undefined;
+    const input = inputFor(job);
+    const record = await this.getExport(job.id);
+    if (!record || record.id !== exportId)
+      throw Error("Prepared brand export identity mismatch.");
+    return {
+      ...record,
+      projectId: input.projectId,
+      revisionId: input.revisionId,
+      brandPlanId: input.brandPlanId,
+      createdAt: row.created_at.toISOString(),
+    };
+  }
+
   async reconcile(remove: (id: string, published: boolean) => Promise<void>) {
     return transaction(this.pool, async (client) => {
       await client.query("SELECT pg_advisory_xact_lock(741056026)");

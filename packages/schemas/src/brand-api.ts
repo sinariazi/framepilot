@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { BrandPresetSchema } from "./brand-preset.ts";
-import { EditVersionSchema, JobDetailResponseSchema } from "./api.ts";
+import {
+  EditVersionSchema,
+  ExportArtifactMetadataSchema,
+  JobDetailResponseSchema,
+} from "./api.ts";
 import { BrandRenderPlanSchema } from "./brand-render-plan.ts";
 import { NarrationSettingsSchema } from "./media.ts";
 import { IdSchema, TimestampSchema } from "./primitives.ts";
@@ -92,3 +96,35 @@ export const BrandProductionResponseSchema = z
           render.request.brandPlanSha256 === prepared.sha256))
     );
   });
+
+export const BrandExportArtifactMetadataSchema = z
+  .strictObject({
+    ...ExportArtifactMetadataSchema.shape,
+    manifestSha256: z.never().optional(),
+    brandPlanSha256: DigestSchema,
+    captionMode: SubmitBrandRenderRequestSchema.shape.captionMode,
+  })
+  .superRefine((value, ctx) => {
+    const { brandPlanSha256, captionMode, ...metadata } = value;
+    if (
+      !ExportArtifactMetadataSchema.safeParse({
+        ...metadata,
+        manifestSha256: brandPlanSha256,
+      }).success ||
+      !SubmitBrandRenderRequestSchema.shape.captionMode.safeParse(captionMode)
+        .success
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid branded export." });
+  });
+export const BrandExportDetailResponseSchema = z.strictObject({
+  id: IdSchema,
+  jobId: IdSchema,
+  projectId: IdSchema,
+  revisionId: IdSchema,
+  brandPlanId: IdSchema,
+  createdAt: TimestampSchema,
+  artifacts: BrandExportArtifactMetadataSchema,
+});
+export type BrandExportDetailResponse = z.infer<
+  typeof BrandExportDetailResponseSchema
+>;
