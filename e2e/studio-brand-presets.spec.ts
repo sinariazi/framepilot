@@ -9,21 +9,21 @@ test("create and append preset versions, bind historical version and preserve ap
   const editor = page.getByRole("region", { name: "Brand preset editor" });
   await editor.getByLabel("Preset ID", { exact: true }).fill("documentary-test");
   await editor.getByLabel("Preset name", { exact: true }).fill("Documentary test");
-  await editor.getByLabel("Character", { exact: true }).selectOption("guide");
+  await editor.getByRole("combobox", { name: /^Character/ }).selectOption("guide");
   await editor.getByRole("button", { name: "Create preset", exact: true }).click();
   await expect(editor.getByRole("status")).toContainText("version 1.");
   await editor.getByLabel("Preset name", { exact: true }).fill("Documentary next");
   await editor.getByRole("button", { name: "Save new version" }).click();
   await expect(editor.getByRole("status")).toContainText("version 2.");
-  await page.getByLabel("Saved preset", { exact: true }).selectOption("documentary-test");
-  await page.getByLabel("Exact preset version", { exact: true }).selectOption("1");
+  await page.getByRole("combobox", { name: /^Saved preset/ }).selectOption("documentary-test");
+  await page.getByRole("combobox", { name: /^Exact preset version/ }).selectOption("1");
   await expect(editor.getByLabel("Preset name", { exact: true })).toHaveValue("Documentary test");
   await page.screenshot({ path: testInfo.outputPath("FP038-4b-preset-library.png"), fullPage: true });
 
   const storyboard = await generatedDraft(page, api);
   const binding = page.getByRole("region", { name: "Revision brand preset" });
-  await binding.getByLabel("Saved preset", { exact: true }).selectOption("documentary-test");
-  await binding.getByLabel("Exact preset version", { exact: true }).selectOption("1");
+  await binding.getByRole("combobox", { name: /^Saved preset/ }).selectOption("documentary-test");
+  await binding.getByRole("combobox", { name: /^Exact preset version/ }).selectOption("1");
   await storyboard.getByLabel("Storyboard title").fill("Unsaved title");
   await expect(binding.getByRole("button", { name: "Apply selected version" })).toBeDisabled();
   await storyboard.getByLabel("Storyboard title").fill("Practice builds skills");
