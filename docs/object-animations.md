@@ -128,12 +128,12 @@ Assistant review of the eight uploaded request/response screenshots
 accepts the functional animated renderer. These uploads are not
 byte-level verification of the original PNGs.
 
-| Fixture | Minimum effective font (px) | Packet diameter (px) |
-| --- | ---: | ---: |
-| Agent landscape | 21.94 | 15.53 |
-| Agent portrait | 24.26 | 19.16 |
-| Distributed landscape | 19.22 | 13.50 |
-| Distributed portrait | 13.60 | 13.69 |
+| Fixture               | Minimum effective font (px) | Packet diameter (px) |
+| --------------------- | --------------------------: | -------------------: |
+| Agent landscape       |                       21.94 |                15.53 |
+| Agent portrait        |                       24.26 |                19.16 |
+| Distributed landscape |                       19.22 |                13.50 |
+| Distributed portrait  |                       13.60 |                13.69 |
 
 Shared paths remain ambiguous, packets are small, and dense portrait
 group labels and unused space need refinement. This review does not

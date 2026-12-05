@@ -191,13 +191,16 @@ describe("explicit object animation renderer", () => {
       }
     });
 
-    it("uses a larger packet with unchanged route coordinates in " + name, () => {
-      const markup = render(format, 29, plan);
-      const scale = layoutObjectDiagram(diagram, format).scale;
-      const packet = markup.split('data-object-packet="request"')[1]!;
-      expect(packet).toContain(`r="${8 * scale}"`);
-      expect(packet).toContain(`r="${3 * scale}"`);
-    });
+    it(
+      "uses a larger packet with unchanged route coordinates in " + name,
+      () => {
+        const markup = render(format, 29, plan);
+        const scale = layoutObjectDiagram(diagram, format).scale;
+        const packet = markup.split('data-object-packet="request"')[1]!;
+        expect(packet).toContain(`r="${8 * scale}"`);
+        expect(packet).toContain(`r="${3 * scale}"`);
+      },
+    );
 
     it("preserves focus for concurrent directed packets in " + name, () => {
       const concurrent = ObjectAnimationPlanSchema.parse({
