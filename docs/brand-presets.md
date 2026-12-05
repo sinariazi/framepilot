@@ -247,3 +247,44 @@ Remaining integration and UX follow-ups:
 Production fingerprints and health remained unchanged. No additional inference, MP4 rendering, migration or deployment occurred. The technical outcome and listening receipt remain separate immutable evidence records.
 
 Slice 4e2 is accepted within its defined scope. FP-038 remains open for final integration and compiled deployment qualification.
+
+### Slice 4f1a acceptance — Workspace presentation
+
+Accepted at `0bb550455c11cc08310d3e577182a5be4d7d642b` on 2026-12-05.
+
+All nineteen qualification gates passed, including 834/834 unit tests across 92 files, 51/51 Chromium tests, five visual comparator tests and five evidence integrity tests.
+
+Preview and Export stage navigation is no longer sticky. The four targeted visual review screenshots demonstrated unobstructed live compositions, correctly proportioned published landscape and portrait video elements, and portrait sidecar subtitles constrained to the actual video area. Branded job progress indicators passed the full-width browser assertion.
+
+The retained landscape and portrait videos displayed at 896x504 and 283.5x504 CSS pixels respectively in a 720-pixel-high browser viewport. The source MP4 files and underlying composition renderer were unchanged.
+
+All eight newly sampled native-resolution preview frames have SHA-256 fingerprints identical to the accepted Slice 4e2 captures. Their corresponding render references and previously measured visual comparator results were preserved. All six native MP4/SRT/VTT downloads were independently rehashed successfully.
+
+Four original narration assets were decoded and sampled during preview playback. Average sampled audio timing deviation was 14.33 ms, with a maximum of 21.50 ms. All four samples were within one frame at 30 fps. Continuous frame-level synchronization remains uncertified.
+
+Both extended diagnostic sessions completed playback and approximately 30 seconds of idle observation each. All 120 sampled states retained the open and visible Preview workspace. Thirty successful idle polls and 140 successful HTTP responses were recorded. No diagnostic HTTP 5xx, server API errors, JavaScript runtime errors or unintended production jobs were observed.
+
+The earlier diagnostic's synthetic HTTP 503 was explained by incomplete fixture coverage for published export files. The corrected diagnostic uses verified retained media responses with intercepted API metadata. It is not a compiled database-backed integration test. The unexpected historical transition to Export and four earlier local API error messages were not reproduced; their root causes remain unverified.
+
+Ten aborted browser requests were recorded during initialization and media loading. The corresponding resources were subsequently delivered successfully.
+
+Official full regression evidence: `tmp/fp038-slice4f1a-ma6tuqup`.
+
+Manifest SHA-256: `a6733eca0e90b4d5e3e059ec467cb744697e2a39d038e8802d1efc88b8421299`.
+
+Targeted qualification and visual review: `tmp/fp038-slice4f1a-e8lx50e2`.
+
+Successful extended diagnostic: `tmp/fp038-slice4f1a-rc9em6wg`.
+
+Previous interrupted diagnostic evidence: `tmp/fp038-slice4f1a-b7kzvej2`.
+
+Remaining follow-ups:
+
+- Slice 4f1b: provide unobstructed published caption review without altering exported files.
+- Slice 4f2: qualify the compiled Studio, Worker, isolated database and real asset delivery workflow.
+- Retain the historical API and stage-transition observations for investigation if reproduced.
+- Review Remotion licensing eligibility before commercial deployment.
+
+Production identities, data and health remained unchanged. No additional inference, MP4 rendering, production migration or deployment occurred.
+
+Slice 4f1a is accepted within its defined scope. FP-038 remains open.
