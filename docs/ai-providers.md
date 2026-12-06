@@ -391,3 +391,13 @@ Build candidates from a clean Git archive with distinct private tags;
 retain exact image IDs and production fingerprints. Do not retag or
 replace deployed services. Candidate build acceptance does not imply
 security, migration, historical readback or deployment acceptance.
+
+## Exact candidate build acceptance
+
+At `ab8cbf6`, both private ARM64 Docker candidates built successfully. All seven uploaded evidence files independently matched manifest SHA-256 `acd075c9730dcd6af14c00b7248fe3232311ac27976669beef76f75980ed8a4c`; source tar embeds the exact commit and production snapshots are byte-identical. Evidence `tmp/fp061-candidates-2nbju3hg`. Studio image `sha256:4ecbeaa15a606bb4d5c250192a790c584c3bd6c8d1530a9fd7cbff89d74afc40`; Worker image `sha256:f901ced62185317ddb3a8ad63b16d48ba65cb4d48ea05c0172be87bf5093ac70`. Reuse these exact images. No deployment, migration or hosted inference. Exact-image security evidence collection and risk disposition remain separate gates.
+
+Collect local Docker Scout SARIF, SPDX, fixable critical/high and policy
+reports for exact candidate and deployed image IDs. Compare findings
+without assuming unchanged or fixed vulnerabilities are acceptable.
+The build used cached layers; do not infer fresh base patching or
+verified build attestations. No risk waiver or deployment authorization.
