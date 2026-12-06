@@ -220,3 +220,34 @@ storyboard validation. No fallback or unchecked normalization.
 At most two non-thinking attempts per remaining scene. Results
 remain detached, unapproved and subject to editorial/visual review.
 No deployment or new paid call; local verification pending.
+
+## Six-scene prefix recovery after HTTP 429
+
+At `355b887`, formatting, all workspace/E2E typechecks and lint,
+90 focused tests and 1,215 regression tests across 111 files passed.
+The saved API key loaded; both prior manifests verified. The actual
+hosted recovery tmp/fp061-benchmark-3YhmPJ accepted five additional
+scenes on first attempts. Six of eight scenes were saved; scene
+seven returned HTTP 429. Five settled requests used 2,656 input
+and 331 output tokens, estimated $0.00038476, with one additional
+unknown outcome and $0.02408448 reserved. Elapsed 4,831 ms.
+The final shell byte comparison failed on scene one's reserialized
+JSON and stopped before the new manifest was created. Its semantic
+equality and the new artifacts are not independently certified.
+Only the terminal log was supplied for this run.
+
+The next benchmark accepts an explicit locally sealed manifest
+SHA-256 for that specific recovery directory. It verifies all eight
+members, binds the recorded report and twelve journal events,
+revalidates the six ordered scene contracts and checks scene one
+against the original pinned scene using parsed deep equality.
+The new manifest establishes integrity from the local sealing step,
+not retrospective independent verification of the original bytes.
+The existing source/ID/model/type/narration/duration checks apply
+before any new inference. Only scenes seven and eight are requested.
+A conservative 15-second spacing between HTTP calls is used only
+in this detached prefix recovery, not a confirmed provider quota.
+HTTP errors still block the run with uncertain spend retained;
+no automatic retry, model fallback or new production integration.
+No paid request or deployment occurred in this commit. Source and
+live recovery verification remain pending.

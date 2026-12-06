@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { CreativeBriefSchema, SceneSchema } from "@framepilot/schemas";
 import { z } from "zod";
@@ -144,6 +145,136 @@ function retainedVisual(root: string) {
     .parse(visual);
 }
 
+// This specific recovery source was interrupted before its manifest was
+// written. The operator seals it locally and supplies the manifest digest.
+// Validate the report against the recorded run and the already pinned scene.
+function retainedVisualPrefix(root: string, manifestHash: string) {
+  assert(/^[a-f0-9]{64}$/.test(manifestHash), "Invalid resume manifest hash.");
+  const name = "fp061-benchmark-3YhmPJ";
+  const dir = realpathSync(join(root, "tmp", name));
+  assert.equal(dirname(dir), realpathSync(join(root, "tmp")));
+  assert.equal(basename(dir), name);
+  const sums = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(digest(sums), manifestHash);
+  const names = Array.from(
+    { length: 6 },
+    (_, index) => "visual-" + String(index + 1).padStart(2, "0") + ".json",
+  );
+  const expected = new Set(["report.json", "usage.jsonl", ...names]);
+  const files = new Map<string, Buffer>();
+  for (const line of sums.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  \.\/([a-z0-9.-]+)$/.exec(line);
+    assert(match, "Unexpected prefix manifest entry.");
+    const [, hash, member] = match;
+    assert(member && expected.delete(member));
+    const path = join(dir, member);
+    assert.equal(realpathSync(path), path);
+    const bytes = readFileSync(path);
+    assert.equal(digest(bytes), hash);
+    files.set(member, bytes);
+  }
+  assert.equal(expected.size, 0);
+  const report = JSON.parse(files.get("report.json")!.toString("utf8"));
+  assert.equal(report.passed, false);
+  assert.equal(report.mode, "hosted");
+  assert.equal(report.fixture, "recovered-visuals");
+  assert.equal(report.model, GATEWAY_MODEL);
+  assert.equal(report.fixtureSha256, FIXTURE_HASH);
+  assert.equal(report.recoveredEvidenceSha256, RECOVERY_HASH);
+  assert.equal(report.recoveredScriptSha256, SCRIPT_HASH);
+  assert.equal(report.retainedVisualSha256, VISUAL_HASH);
+  assert.equal(report.retainedVisualEvidenceSha256, VISUAL_RECOVERY_HASH);
+  assert.deepEqual(report.failure, {
+    code: "HTTP_ERROR",
+    detail: "storyboard: Gateway returned HTTP 429.",
+  });
+  assert.equal(report.persisted, false);
+  assert.equal(report.editorialApproval, false);
+  assert.equal(report.usage.requests, 6);
+  assert.equal(report.usage.unknownRequests, 1);
+  assert.equal(report.usage.blocked, true);
+  assert.equal(report.usage.reservedNanoUsd, 24084480);
+  assert.equal(report.usage.estimatedReportedUsageNanoUsd, 384760);
+  const journal = files
+    .get("usage.jsonl")!
+    .toString("utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  assert.equal(journal.length, 12);
+  const tokens = [
+    [603, 56, 80460],
+    [455, 59, 66740],
+    [349, 49, 52540],
+    [452, 57, 65720],
+    [797, 110, 119300],
+  ];
+  for (let i = 0; i < 6; i++) {
+    assert.deepEqual(journal[i * 2], {
+      event: "reserved",
+      request: i + 1,
+      inputTokenAllowance: 32768,
+      outputTokenAllowance: 2048,
+      reservedNanoUsd: 4014080,
+    });
+    if (i < 5) {
+      const [promptTokens, outputTokens, estimatedNanoUsd] = tokens[i]!;
+      assert.deepEqual(journal[i * 2 + 1], {
+        event: "settled",
+        request: i + 1,
+        promptTokens,
+        outputTokens,
+        reasoningTokens: 0,
+        estimatedNanoUsd,
+      });
+    } else {
+      assert.deepEqual(journal[i * 2 + 1], {
+        event: "unknown",
+        request: 6,
+        code: "HTTP_ERROR",
+      });
+    }
+  }
+  const stage = z.strictObject({
+    data: SceneSchema,
+    model: z.literal(GATEWAY_MODEL),
+    metrics: z.strictObject({
+      elapsedMs: z.number().nonnegative(),
+      promptTokens: z.number().int().nonnegative(),
+      outputTokens: z.number().int().nonnegative(),
+      attempts: z.literal(1),
+      reasoningRemoved: z.boolean(),
+    }),
+    attempts: z.literal(1),
+  });
+  const retained = names.map((member) =>
+    stage.parse(JSON.parse(files.get(member)!.toString("utf8"))),
+  );
+  assert.deepEqual(retained[0], retainedVisual(root));
+  for (const [index, result] of retained.slice(1).entries()) {
+    assert.equal(result.metrics.promptTokens, tokens[index]![0]);
+    assert.equal(result.metrics.outputTokens, tokens[index]![1]);
+  }
+  return retained;
+}
+
+// Conservative spacing for this detached recovery only. No automatic
+// retry after HTTP 429, and no assertion about the actual provider limit.
+function spacedFetch(): typeof fetch {
+  let lastCompleted: number | undefined;
+  return async (input, init) => {
+    if (lastCompleted !== undefined) {
+      const wait = Math.max(0, 15000 - (performance.now() - lastCompleted));
+      await delay(wait, undefined, { signal: init?.signal ?? undefined });
+    }
+    try {
+      return await fetch(input, init);
+    } finally {
+      lastCompleted = performance.now();
+    }
+  };
+}
+
 function integerEnv(key: string) {
   const raw = process.env[key] ?? "";
   if (!/^\d+$/.test(raw))
@@ -166,8 +297,15 @@ async function main() {
   const source = fixture !== "short" ? checkpoint(root) : undefined;
   const recovered =
     fixture === "recovered-visuals" ? recoveredScript(root) : undefined;
+  const prefixHash = process.env.FP061_VISUAL_RESUME_SHA256;
+  if (prefixHash !== undefined && fixture !== "recovered-visuals")
+    throw new AiError("INVALID_REQUEST", "Unexpected visual resume digest.");
   const retained =
-    fixture === "recovered-visuals" ? [retainedVisual(root)] : [];
+    fixture === "recovered-visuals"
+      ? prefixHash !== undefined
+        ? retainedVisualPrefix(root, prefixHash)
+        : [retainedVisual(root)]
+      : [];
   if (
     mode === "local" &&
     (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
@@ -220,6 +358,7 @@ async function main() {
               budgetNanoUsd: integerEnv("FP061_BUDGET_NANO_USD"),
               recordUsage,
               timeoutMs: config.inferenceTimeoutMs,
+              fetchImpl: prefixHash === undefined ? undefined : spacedFetch(),
             },
           });
     if (mode === "local") {
@@ -341,6 +480,9 @@ async function main() {
         fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
       retainedVisualEvidenceSha256:
         fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
+      retainedPrefixSha256: prefixHash,
+      retainedSceneCount: retained.length,
+      minimumRequestSpacingMs: prefixHash === undefined ? undefined : 15000,
       elapsedMs: Math.round(performance.now() - started),
       localModelDigest,
       rejections,
@@ -371,6 +513,9 @@ async function main() {
         fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
       retainedVisualEvidenceSha256:
         fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
+      retainedPrefixSha256: prefixHash,
+      retainedSceneCount: retained.length,
+      minimumRequestSpacingMs: prefixHash === undefined ? undefined : 15000,
       failure,
       localModelDigest,
       elapsedMs: Math.round(performance.now() - started),
