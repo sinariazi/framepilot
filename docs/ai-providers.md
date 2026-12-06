@@ -119,3 +119,16 @@ so a later visual failure does not lose that evidence. No invalid
 pose is silently replaced, no model is switched, and no rejected
 candidate payload is logged. Source verification and any further
 real hosted calls remain pending. No production deployment.
+
+## Hosted visual repair source verification
+
+At `be8e394`, workspace/E2E TypeScript and lint passed, as did
+114 focused tests and all 1,205 regression tests across 110 files.
+The single reported Prettier diagnostic in provider-benchmark.ts
+was corrected exactly without logic changes. The formatting gate
+stopped the command before another hosted request. Final formatting
+verification and the next authorized benchmark remain pending.
+The supplied dashboard screenshot shows five prior requests,
+227 average tokens/s, 4.39 s median duration, a $0 displayed cost
+and a $5 free-credit indicator. Exact provider billing and credit
+eligibility are not established by this rounded display.

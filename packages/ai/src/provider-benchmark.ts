@@ -159,7 +159,9 @@ async function main() {
           promptVersion:
             fixture === "section" ? DOCUMENTARY_PROMPT_VERSION : PROMPT_VERSION,
           scriptPolicyVersion:
-            fixture === "section" ? DOCUMENTARY_SCRIPT_POLICY_VERSION : undefined,
+            fixture === "section"
+              ? DOCUMENTARY_SCRIPT_POLICY_VERSION
+              : undefined,
           accepted,
           editorialApproval: false,
         });
