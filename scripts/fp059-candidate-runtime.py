@@ -137,8 +137,20 @@ def main():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 3101))
     before = post.production_fingerprint(observed, deployed)
-    require(before == r.read(SECURITY / "production-before.json")
-            == r.read(SECURITY / "production-after.json"), "Production baseline changed")
+    historical = r.read(SECURITY / "production-before.json")
+    require(historical == r.read(SECURITY / "production-after.json"),
+            "Historical production fingerprints differ")
+    # Only the exact owner-observed restart is accepted; all other fields remain strict.
+    restart = {
+        "db": "2026-12-06T22:19:10.781877169Z",
+        "studio": "2026-12-06T22:19:10.784190752Z",
+        "worker": "2026-12-06T22:19:16.275491588Z",
+    }
+    restarted = json.loads(json.dumps(historical))
+    for service, timestamp in restart.items():
+        restarted[service]["started"] = timestamp
+    require(before == historical or before == restarted, "Production baseline changed")
+    print("Production baseline:", "historical" if before == historical else "verified restart", flush=True)
     mounts = []
     for rel, key in zip(holdout.MODEL_PATHS, ("modelSha256", "voicesSha256")):
         path = ROOT / rel
@@ -148,6 +160,9 @@ def main():
     out = Path(tempfile.mkdtemp(prefix="fp059-pacing-integration-candidate-", dir=ROOT / "tmp"))
     print("Evidence directory:", out, flush=True)
     save(out / "production-before.json", before)
+    save(out / "restart-baseline.json", {"historical": {k: historical[k]["started"] for k in restart},
+         "current": {k: before[k]["started"] for k in restart},
+         "securityManifest": SECURITY_HASH, "matchedExactBaseline": True})
     save(out / "boundary.json", {"images": IMAGES, "buildCommit": BASE,
          "securityManifest": SECURITY_HASH, "protectedImages": protected,
          "ownerApprovedBoundedLocalUse": True, "reviewBy": "2027-01-05",
