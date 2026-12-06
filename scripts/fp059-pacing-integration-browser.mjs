@@ -68,15 +68,15 @@ try {
     assert.equal(request.kind, "generate-storyboard");
     assert.deepEqual(request.generationSelection, { provider: "ollama" });
     assert.equal(request.pacingProfileId, "kokoro-af-sarah-en-us-1.0-fp059-v1");
+    await expect(panel.getByText(/Submitted provider:.*Ollama/)).toBeVisible();
     await expect(
-      panel.getByText(/Submitted provider:.*Ollama/),
+      panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
-    await expect(panel.getByText(/Submitted pacing:.*162\.225 WPM/)).toBeVisible();
     await page.reload();
-    await expect(panel.getByText(/Submitted pacing:.*162\.225 WPM/)).toBeVisible();
     await expect(
-      panel.getByText(/Submitted provider:.*Ollama/),
+      panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
+    await expect(panel.getByText(/Submitted provider:.*Ollama/)).toBeVisible();
     await expect(
       panel.getByRole("button", { name: "Cancel generation" }),
     ).toBeVisible();
@@ -87,10 +87,10 @@ try {
     await expect(
       panel.getByText("Computer systems", { exact: true }),
     ).toBeVisible();
+    await expect(panel.getByText(/Submitted provider:.*Ollama/)).toBeVisible();
     await expect(
-      panel.getByText(/Submitted provider:.*Ollama/),
+      panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
-    await expect(panel.getByText(/Submitted pacing:.*162\.225 WPM/)).toBeVisible();
     await expect(panel.locator(".scene-list .scene-card")).toHaveCount(64);
   }
   assert.deepEqual(errors, []);

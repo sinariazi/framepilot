@@ -94,7 +94,10 @@ async function main() {
     );
     assert.deepEqual(queued.input.generationSelection, { provider: "ollama" });
     assert.equal(queued.input.pacingProfileId, profileId);
-    assert.equal((await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n, 1);
+    assert.equal(
+      (await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n,
+      1,
+    );
     await save("queued-state.json", before);
     const calls: string[] = [];
     const checkpointSectionsObserved: number[] = [];
@@ -129,7 +132,9 @@ async function main() {
         };
         calls.push("outline");
       } else {
-        const context = JSON.parse(message.split("Documentary context data: ")[1]!);
+        const context = JSON.parse(
+          message.split("Documentary context data: ")[1]!,
+        );
         const section = Number(context.sectionIndex);
         if (message.includes("Create exactly ")) {
           assert.equal(calls.length, section * 2 + 1);
@@ -147,11 +152,19 @@ async function main() {
             id: "scene-" + index,
             heading: "Section " + section + " detail " + index,
             narration:
-              "Section " + section + " detail " + index +
+              "Section " +
+              section +
+              " detail " +
+              index +
               " explores a distinct component. A clear interface keeps implementation separate so other parts can rely on predictable behavior over time." +
               " Its contract describes expected inputs, outputs, errors, and the responsibility of each participant.",
           }));
-          value = { schemaVersion: 1, title: "Section " + section, language: "en", segments };
+          value = {
+            schemaVersion: 1,
+            title: "Section " + section,
+            language: "en",
+            segments,
+          };
           calls.push("script");
         } else {
           assert.equal(calls.length, section * 2 + 2);
@@ -177,28 +190,32 @@ async function main() {
     const handlers = productionHandlers(service);
     // Inspect the last checkpoint after the real handler returns but before
     // runWorker atomically publishes the result.
-    await runWorker(service.queue, {
-      "generate-storyboard": async (context) => {
-        const completion = await handlers["generate-storyboard"]!(context);
-        const state = await service.get(project.revisionId);
-        const checkpoint = state.generationResult as {
-          kind: string;
-          data: { pacingProfileId: string; sections: unknown[] };
-        };
-        assert.equal(checkpoint.kind, "documentary-checkpoint");
-        assert.equal(checkpoint.data.pacingProfileId, profileId);
-        assert.equal(checkpoint.data.sections.length, 8);
-        checkpointSectionsObserved.push(8);
-        await save("final-checkpoint.json", checkpoint);
-        return completion;
+    await runWorker(
+      service.queue,
+      {
+        "generate-storyboard": async (context) => {
+          const completion = await handlers["generate-storyboard"]!(context);
+          const state = await service.get(project.revisionId);
+          const checkpoint = state.generationResult as {
+            kind: string;
+            data: { pacingProfileId: string; sections: unknown[] };
+          };
+          assert.equal(checkpoint.kind, "documentary-checkpoint");
+          assert.equal(checkpoint.data.pacingProfileId, profileId);
+          assert.equal(checkpoint.data.sections.length, 8);
+          checkpointSectionsObserved.push(8);
+          await save("final-checkpoint.json", checkpoint);
+          return completion;
+        },
       },
-    }, {
-      workerId: "fp059-private-worker",
-      projectId: project.projectId,
-      workflowOnly: true,
-      once: true,
-      signal: new AbortController().signal,
-    });
+      {
+        workerId: "fp059-private-worker",
+        projectId: project.projectId,
+        workflowOnly: true,
+        once: true,
+        signal: new AbortController().signal,
+      },
+    );
     const after = await service.get(project.revisionId);
     assert.equal(after.generation?.status, "completed");
     assert.equal(after.generation?.attempt, 1);
@@ -212,20 +229,41 @@ async function main() {
     assert.equal(board.scenes.length, 64);
     assert.equal(board.scenes[0]?.id, "section-01-scene-01");
     assert.equal(board.scenes.at(-1)?.id, "section-08-scene-08");
-    assert.equal(Math.round(board.scenes.reduce((n, scene) => n + scene.estimatedDurationSec, 0)), 900);
+    assert.equal(
+      Math.round(
+        board.scenes.reduce((n, scene) => n + scene.estimatedDurationSec, 0),
+      ),
+      900,
+    );
     const result = after.generationResult as {
-      documentary: { pacingProfile: { id: string; wordsPerMinute: number }; sections: unknown[]; modelDigest: string };
+      documentary: {
+        pacingProfile: { id: string; wordsPerMinute: number };
+        sections: unknown[];
+        modelDigest: string;
+      };
       storyboard: unknown;
     };
     assert.deepEqual(result.storyboard, board);
     assert.equal(result.documentary.pacingProfile.id, profileId);
-    assert.equal(result.documentary.pacingProfile.wordsPerMinute, 162.22523884841604);
+    assert.equal(
+      result.documentary.pacingProfile.wordsPerMinute,
+      162.22523884841604,
+    );
     assert.equal(result.documentary.modelDigest, digest);
     assert.equal(result.documentary.sections.length, 8);
-    assert.deepEqual(checkpointSectionsObserved, Array.from({length: 9}, (_, i) => i));
-    assert.deepEqual(calls, ["outline", ...Array.from({ length: 8 }, () => ["script", "visual"]).flat()]);
+    assert.deepEqual(
+      checkpointSectionsObserved,
+      Array.from({ length: 9 }, (_, i) => i),
+    );
+    assert.deepEqual(calls, [
+      "outline",
+      ...Array.from({ length: 8 }, () => ["script", "visual"]).flat(),
+    ]);
     assert(tags > 0);
-    assert.equal((await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n, 1);
+    assert.equal(
+      (await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n,
+      1,
+    );
     await save("terminal-state.json", after);
     await save("report.json", {
       passed: true,
@@ -246,6 +284,9 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error("FP-059 private worker failure:", error instanceof Error ? error.name : "Unknown");
+  console.error(
+    "FP-059 private worker failure:",
+    error instanceof Error ? error.name : "Unknown",
+  );
   process.exitCode = 1;
 });
