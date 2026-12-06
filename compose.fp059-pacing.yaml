@@ -1,0 +1,8 @@
+# Explicit local opt-in only. Never load automatically as a Compose override.
+services:
+  worker:
+    environment:
+      FRAMEPILOT_ENABLE_CALIBRATED_PACING: "1"
+      FRAMEPILOT_ENABLE_HOSTED_GENERATION: "0"
+      AI_GATEWAY_API_KEY: ""
+      FRAMEPILOT_ALLOW_REMOTE_OLLAMA: "0"
