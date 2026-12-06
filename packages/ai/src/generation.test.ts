@@ -989,3 +989,84 @@ describe("documentary visual planning integration", () => {
     expect(result.storyboard.scenes.at(-1)?.props).toMatchObject({ layout: "vertical", animation: "flow" });
   });
 });
+
+describe("documentary property-only intent routing", () => {
+  it("uses a mixed technical plan without additional model stages or narration changes", async () => {
+    const mixed = ScriptSchema.parse({
+      ...script,
+      title: "HTTP requests",
+      segments: [
+        {
+          id: "request",
+          heading: "Request transfer",
+          narration: "The browser sends an HTTP request to the server, carrying the information needed to identify the resource it wants.",
+        },
+        {
+          id: "methods",
+          heading: "Methods",
+          narration: "Unlike a GET request that retrieves a resource, a POST request can submit data for processing by the server.",
+        },
+        {
+          id: "review",
+          heading: "Review the response",
+          narration: "First inspect the status code, then check the headers and body when present, before deciding how the client should proceed.",
+        },
+      ],
+    });
+    const transfer = {
+      objectVersion: 1,
+      title: "HTTP request",
+      layout: "horizontal",
+      nodes: [{ id: "client", label: "Browser", kind: "browser" }, { id: "server", label: "Server", kind: "server" }],
+      groups: [],
+      edges: [{ from: "client", to: "server" }],
+      animation: "flow",
+    };
+    const { provider, fetchMock } = setup(
+      reply(mixed),
+      reply(transfer),
+      reply({
+        title: "GET and POST",
+        left: { label: "GET", detail: "Retrieve a resource", symbol: "sequence" },
+        right: { label: "POST", detail: "Submit data", symbol: "sequence" },
+        animation: "reveal",
+      }),
+      reply({
+        title: "Review response",
+        steps: [{ label: "Inspect status", symbol: "observe" }, { label: "Check headers and body", symbol: "check" }],
+        animation: "draw",
+      }),
+    );
+    const draft = await generatePropertiesDraft(provider, brief, {
+      documentaryVisualPlanning: true,
+    });
+    expect(draft.script).toEqual(mixed);
+    expect(draft.storyboard.scenes.map((scene) => scene.type)).toEqual(["diagram", "comparison", "whiteboard"]);
+    expect(draft.storyboard.scenes.map((scene) => scene.narration)).toEqual(mixed.segments.map((segment) => segment.narration));
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(draft.generation.storyboard.attempts).toBe(3);
+  });
+
+  it("gives a static diagram the matching layout and reveal example without another request", async () => {
+    const staticScript = {
+      ...script,
+      segments: script.segments.map((segment, i) => ({
+        ...segment,
+        ...(i === 2 ? { narration: "A service consists of a gateway and a database." } : {}),
+      })),
+    };
+    const { provider, fetchMock } = setup(
+      reply(plan.scenes[0]!.props),
+      reply({ headline: "Try reading", animation: "fade-up" }),
+      reply({ ...semanticScene.props, animation: "reveal" }),
+    );
+    await generateTechnicalVisuals(provider, brief, staticScript, {
+      documentaryVisualPlanning: true,
+    });
+    const system = bodyAt(fetchMock, 2).messages[0].content;
+    expect(system).toContain('"layout":"horizontal"');
+    expect(system).toContain('"animation":"reveal"');
+    expect(system).toContain("No explicit affirmative transfer cue");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});

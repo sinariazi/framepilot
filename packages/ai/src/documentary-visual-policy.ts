@@ -8,8 +8,14 @@ type TechnicalType = "typography" | "diagram" | "comparison" | "whiteboard";
 // These are conservative English lexical cues, not parsed factual relations.
 // Look at spoken content, not the heading or the documentary's global topic.
 export function hasDirectedTransferCue(narration: string): boolean {
-  return /\b(?:send(?:s|ing)?|sent|transmit(?:s|ted|ting)?|transfer(?:s|red|ring)?|forward(?:s|ed|ing)?|route(?:s|d|ing)?|pass(?:es|ed|ing)?|deliver(?:s|ed|ing)?|return(?:s|ed|ing)?|flow(?:s|ed|ing)?|travel(?:s|ed|ing)?|move(?:s|d|ing)?|propagat(?:e|es|ed|ing))\b[^.!?;\n]{0,100}\b(?:to|into|through|from|towards?)\b/i.test(narration) ||
-    /\b(?:receiv(?:e|es|ed|ing)|retriev(?:e|es|ed|ing)|read(?:s|ing)?|fetch(?:es|ed|ing)?)\b[^.!?;\n]{0,100}\bfrom\b/i.test(narration);
+  const cue = /\b(?:send(?:s|ing)?|sent|transmit(?:s|ted|ting)?|transfer(?:s|red|ring)?|forward(?:s|ed|ing)?|route(?:s|d|ing)?|pass(?:es|ed|ing)?|deliver(?:s|ed|ing)?|return(?:s|ed|ing)?|flow(?:s|ed|ing)?|travel(?:s|ed|ing)?|move(?:s|d|ing)?|propagat(?:e|es|ed|ing))\b[^.!?;\n]{0,100}\b(?:to|into|through|from|towards?)\b|\b(?:receiv(?:e|es|ed|ing)|retriev(?:e|es|ed|ing)|read(?:s|ing)?|fetch(?:es|ed|ing)?)\b[^.!?;\n]{0,100}\bfrom\b/gi;
+  // Conservative clause-level filter for explicit negation. This deliberately
+  // misses some valid negated/contrasted descriptions rather than certifying
+  // an animated transfer solely on a verb inside "does not send ... to".
+  return narration.normalize("NFC").replaceAll("’", "'").split(/[.!?;\n]+/).some((clause) =>
+    !/\b(?:not|never|cannot|no|without|neither|nor|[a-z]+n't)\b/i.test(clause) &&
+    Array.from(clause.matchAll(cue)).length > 0,
+  );
 }
 
 export function documentaryTechnicalType(narration: string): TechnicalType {

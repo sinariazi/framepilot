@@ -39,6 +39,7 @@ describe("documentary visual intent", () => {
   it.each([
     ["A request is an HTTP message.", "typography"],
     ["Network performance matters for users.", "typography"],
+    ["The server does not send data to the client.", "typography"],
     ["The browser sends a request to the server.", "diagram"],
     ["The client receives data from the server.", "diagram"],
     ["The service consists of a gateway and a database.", "diagram"],
@@ -52,6 +53,10 @@ describe("documentary visual intent", () => {
   it("does not treat a topic noun as a directed transfer", () => {
     expect(hasDirectedTransferCue("Request and response are HTTP concepts.")).toBe(false);
     expect(hasDirectedTransferCue("The server returns a response to the client.")).toBe(true);
+    expect(hasDirectedTransferCue("The server never sends a response to the client.")).toBe(false);
+    expect(hasDirectedTransferCue("The server doesn’t send data to the client.")).toBe(false);
+    expect(hasDirectedTransferCue("No data is sent to the server.")).toBe(false);
+    expect(hasDirectedTransferCue("No request is needed. The server sends data to the client.")).toBe(true);
   });
 });
 
