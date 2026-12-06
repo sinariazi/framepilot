@@ -365,3 +365,20 @@ as hosted checkpoints. Downstream media, rewrite and choreography
 operations retain existing local behavior. No production migration,
 restart, deployment or new API request. Added simulated full documentary and worker reservation/replay
 regressions. Source and isolated workflow qualification pending.
+
+## Private application qualification
+
+Run scripts/fp061-integration-qualification.py from synchronized
+main after passing source checks. It uses the retained narrated
+export evidence, an isolated PostgreSQL container with migrations
+1–17, actual Studio on loopback port 3101, Playwright submission
+and reload, and the actual production worker with a fixed
+simulated Gateway transport. The real key is overridden with a
+fixture value; unexpected network requests fail closed. It checks
+default local selection, consent revocation on budget changes,
+immutable submitted hosted configuration, one queue attempt,
+fsynced reservations, successful atomic draft publication and
+persisted Studio state. The original deployed containers and
+production database are not modified. No paid calls are made.
+Actual local execution is pending; this is not live hosted
+production-path or editorial qualification.
