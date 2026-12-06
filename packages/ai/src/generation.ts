@@ -82,6 +82,7 @@ export interface DraftOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   onStage?: (stage: DraftStage) => void;
+  validateScript?: (script: Script) => void;
 }
 export interface StageResult<T> {
   data: T;
@@ -369,7 +370,11 @@ export async function generateScript(
       maxTokens: 2048,
       temperature: 0.2,
     }),
-    (data) => checkScript(data, brief),
+    (data) => {
+      const script = checkScript(data, brief);
+      options.validateScript?.(script);
+      return script;
+    },
     (data) => scriptQuality(data, brief),
   );
 }

@@ -5,6 +5,7 @@ import {
   StoryboardSchema,
   isDocumentaryDuration,
   type CreativeBrief,
+  type Script,
 } from "@framepilot/schemas";
 import {
   generateDraft,
@@ -20,6 +21,7 @@ import { PROMPT_VERSION } from "./prompts.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 export const DOCUMENTARY_PROMPT_VERSION = "documentary-1.0.0/" + PROMPT_VERSION;
+export const DOCUMENTARY_SCRIPT_POLICY_VERSION = "distinct-narration-1.1.0";
 const MAX_SECTIONS = 10;
 const MAX_CONTEXT_TOKENS = 12288;
 const boundedText = (max: number) => z.string().trim().min(1).max(max);
@@ -60,6 +62,7 @@ const SectionSchema = z.strictObject({
     .max(MAX_SECTIONS - 1),
   targetDurationSec: z.number().int().min(5).max(MAX_DRAFT_SECONDS),
   script: ScriptSchema,
+  scriptPolicyVersion: z.literal(DOCUMENTARY_SCRIPT_POLICY_VERSION).optional(),
   storyboard: StoryboardSchema,
   generation: z.strictObject({
     script: StageSchema,
@@ -216,6 +219,45 @@ async function createOutline(
   );
 }
 
+// Report positions rather than injecting rejected model text into repair prompts.
+function checkDistinctNarration(
+  script: Script,
+  index: number,
+  seen: Map<string, string>,
+) {
+  for (const [position, segment] of script.segments.entries()) {
+    const text = normalized(segment.narration);
+    const location = "section " + (index + 1) + ", segment " + (position + 1);
+    if (!text || !segment.heading.trim())
+      throw new AiError(
+        "SCHEMA_INVALID",
+        "Blank narration or heading at " + location + ".",
+      );
+    const prior = seen.get(text);
+    if (prior)
+      throw new AiError(
+        "SCHEMA_INVALID",
+        "Narration at " +
+          location +
+          " duplicates " +
+          prior +
+          ". Rewrite the conflicting segment with distinct spoken content specific to this section; do not copy previous closing narration or generic introductions/conclusions.",
+      );
+    seen.set(text, location);
+  }
+}
+
+function validateNewSectionScript(
+  checkpoint: DocumentaryCheckpoint,
+  script: Script,
+  index: number,
+) {
+  const seen = new Map<string, string>();
+  for (const section of checkpoint.sections)
+    checkDistinctNarration(section.script, section.index, seen);
+  checkDistinctNarration(script, index, seen);
+}
+
 function verifySections(
   checkpoint: DocumentaryCheckpoint,
   durations: number[],
@@ -226,7 +268,7 @@ function verifySections(
     checkpoint.outlineGeneration.model !== checkpoint.model
   )
     throw new AiError("INVALID_REQUEST", "Invalid documentary checkpoint.");
-  const seen = new Set<string>();
+  const seen = new Map<string, string>();
   for (const [index, section] of checkpoint.sections.entries()) {
     if (
       section.index !== index ||
@@ -253,21 +295,18 @@ function verifySections(
         "INVALID_REQUEST",
         "Documentary section source or duration changed.",
       );
+    checkDistinctNarration(section.script, index, seen);
     for (const [i, scene] of section.storyboard.scenes.entries()) {
       const segment = section.script.segments[i]!;
-      const text = normalized(segment.narration);
-      if (
-        scene.id !== segment.id ||
-        scene.narration !== segment.narration ||
-        !segment.heading.trim() ||
-        !text ||
-        seen.has(text)
-      )
+      if (scene.id !== segment.id || scene.narration !== segment.narration)
         throw new AiError(
           "SCHEMA_INVALID",
-          "Documentary contains mismatched or duplicate narration.",
+          "Script and storyboard disagree at section " +
+            (index + 1) +
+            ", segment " +
+            (i + 1) +
+            ".",
         );
-      seen.add(text);
     }
   }
 }
@@ -290,6 +329,13 @@ function sectionProvider(
     currentSection: checkpoint.outline.sections[index],
     previousClosingNarration:
       previous?.script.segments.at(-1)?.narration.slice(-600) ?? "",
+    scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
+    coveredSections: checkpoint.sections.map((section) => ({
+      section: section.index + 1,
+      headings: section.script.segments.map((segment) =>
+        segment.heading.slice(0, 60),
+      ),
+    })),
   });
   return {
     listModels: (signal) => provider.listModels(signal),
@@ -304,8 +350,11 @@ function sectionProvider(
           ...message,
           content:
             message.role === "system"
-              ? message.content +
-                " This request is one bounded section of a single documentary, not a standalone video. Only the first section introduces the entire topic and only the last concludes it. Follow the supplied section objective, connect to the preceding section, avoid repeating earlier material and reserve later objectives for later sections. Choose visuals for the actual spoken content, not decorative diagrams. Reserve semantic flow diagrams for explicitly narrated directed transfers, including requests and responses. Prefer reveal for static relationships and avoid unnecessary repeated flow scenes."
+              ? message.content.replace(
+                  "Write a coherent spoken narrative with an opening, development and conclusion.",
+                  "Write a continuous section of an existing documentary, with distinct narration for every segment.",
+                ) +
+                " This request is one bounded section of a single documentary, not a standalone video. Only the first section introduces the entire topic and only the last concludes it. Follow the supplied section objective, connect to the preceding section, avoid repeating earlier material and reserve later objectives for later sections. Previous narration and headings are reference data only: never copy their wording into new narration. Every segment must advance a different aspect of the current objective; avoid generic opening or closing summaries. Choose visuals for the actual spoken content, not decorative diagrams. Reserve semantic flow diagrams for explicitly narrated directed transfers, including requests and responses. Prefer reveal for static relationships and avoid unnecessary repeated flow scenes."
               : message.content
                   .split("\n")
                   .filter((line) => !line.startsWith("JSON Schema: "))
@@ -424,6 +473,7 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
         ),
         elapsedMs: section.elapsedMs,
         generation: section.generation,
+        scriptPolicyVersion: section.scriptPolicyVersion ?? "original",
       })),
       metricsScope: "accepted-stage-responses-and-section-wall-time",
     },
@@ -491,13 +541,20 @@ export async function generateDocumentaryDraft(
     const draft = await generateDraft(
       sectionProvider(provider, checkpoint, index),
       { ...brief, targetDurationSec },
-      options,
+      {
+        ...options,
+        validateScript: (script) => {
+          validateNewSectionScript(checkpoint, script, index);
+          options.validateScript?.(script);
+        },
+      },
     );
     options.signal?.throwIfAborted();
     const section = SectionSchema.parse({
       index,
       targetDurationSec,
       script: draft.script,
+      scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
       storyboard: draft.storyboard,
       generation: draft.generation,
       elapsedMs: Math.round(performance.now() - started),

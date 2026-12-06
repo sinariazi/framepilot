@@ -24,9 +24,13 @@ const brief = CreativeBriefSchema.parse({
 const model = "qwen3:4b";
 const digest = "a".repeat(64);
 
-function provider(failAt?: number) {
+function provider(
+  failAt?: number,
+  duplicate?: "once" | "always" | "within",
+) {
   const calls: GenerationRequest<unknown>[] = [];
   let section = 0;
+  let duplicateAttempts = 0;
   let script: { id: string; heading: string; narration: string }[] = [];
   const ai: AiProvider = {
     listModels: async () => [{ name: model, digest }],
@@ -64,6 +68,17 @@ function provider(failAt?: number) {
               index +
               " explores a distinct component and its responsibilities. A clear interface keeps internal implementation separate so other parts can rely on predictable behavior over time.",
           }));
+          if (
+            section === 3 &&
+            duplicate &&
+            (duplicate !== "once" || duplicateAttempts === 0)
+          ) {
+            duplicateAttempts++;
+            script[7]!.narration =
+              duplicate === "within"
+                ? script[0]!.narration
+                : script[7]!.narration.replace("Section 3", "Section 2");
+          }
           value = {
             schemaVersion: 1,
             title: "Section " + section,
@@ -244,6 +259,85 @@ describe("bounded documentary generation", () => {
       generateDocumentaryDraft(next.ai, brief, { model, resume: saved }),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(next.calls).toHaveLength(0);
+  });
+
+  it("repairs duplicate narration before requesting any visuals for the section", async () => {
+    const { ai, calls } = provider(undefined, "once");
+    const result = await generateDocumentaryDraft(ai, brief, { model });
+    const sectionCalls = calls.filter((call) =>
+      call.messages.at(-1)!.content.includes('"sectionIndex":3'),
+    );
+    expect(sectionCalls).toHaveLength(3);
+    expect(sectionCalls[1]!.messages.at(-1)!.content).toContain(
+      "section 3, segment 8 duplicates section 2, segment 8",
+    );
+    expect(sectionCalls[2]!.messages.at(-1)!.content).toContain("Script data:");
+    expect(result.documentary.sections[2]!.generation.script.attempts).toBe(2);
+    expect(result.storyboard.scenes[23]!.narration).toContain("Section 3");
+  });
+
+  it.each(["always", "within"] as const)(
+    "fails closed after bounded duplicate repair (%s)",
+    async (duplicate) => {
+      const { ai, calls } = provider(undefined, duplicate);
+      let saved: DocumentaryCheckpoint | undefined;
+      await expect(
+        generateDocumentaryDraft(ai, brief, {
+          model,
+          onCheckpoint: async (value) => {
+            saved = value;
+          },
+        }),
+      ).rejects.toMatchObject({
+        stage: "script",
+        code: "SCHEMA_INVALID",
+        attempts: 2,
+      });
+      expect(saved?.sections).toHaveLength(2);
+      const sectionCalls = calls.filter((call) =>
+        call.messages.at(-1)!.content.includes('"sectionIndex":3'),
+      );
+      expect(sectionCalls).toHaveLength(2);
+      expect(
+        sectionCalls.every((call) =>
+          call.messages.at(-1)!.content.includes("Create exactly "),
+        ),
+      ).toBe(true);
+    },
+  );
+
+  it("resumes legacy sections without rewriting their content or provenance", async () => {
+    const first = provider(3);
+    let saved: DocumentaryCheckpoint | undefined;
+    await expect(
+      generateDocumentaryDraft(first.ai, brief, {
+        model,
+        onCheckpoint: async (value) => {
+          saved = value;
+        },
+      }),
+    ).rejects.toThrow();
+    for (const section of saved!.sections) delete section.scriptPolicyVersion;
+    const before = structuredClone(saved!);
+    const next = provider(undefined, "once");
+    const result = await generateDocumentaryDraft(next.ai, brief, {
+      model,
+      resume: saved,
+    });
+    expect(saved).toEqual(before);
+    expect(result.documentary.sections[0]!.scriptPolicyVersion).toBe(
+      "original",
+    );
+    expect(result.documentary.sections[2]!.scriptPolicyVersion).toBe(
+      "distinct-narration-1.1.0",
+    );
+    expect(
+      result.script.segments.slice(0, 16).map((item) => item.narration),
+    ).toEqual(
+      before.sections.flatMap((item) =>
+        item.script.segments.map((segment) => segment.narration),
+      ),
+    );
   });
 
   it("stops at a checkpoint on cancellation and never returns a partial draft", async () => {

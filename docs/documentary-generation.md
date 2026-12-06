@@ -103,3 +103,28 @@ not a new live cancellation test; the first attempt already
 exercised actual cancellation and resumption. Bounded failure
 and queue diagnostics are emitted. No generation prompt or
 acceptance rule changes. No production deployment.
+
+## Documentary script repair before visual inference
+
+At `964d286`, formatting, typecheck, lint and all 1,175 tests passed.
+The two retained sections were restored, but the third candidate
+failed the combined narration consistency/duplicate check. The
+old diagnostic does not establish which segment conflicted.
+The model was released and production remained unchanged.
+Evidence: `tmp/fp059-generation-h_f4to_9`; manifest SHA-256
+`5581c000e44104ecf85298ce5d8639f5117fdd430f114536d610f65d5ef6d1c7`.
+
+Distinct normalized narration is now checked within the existing
+script-stage validator, before any visual generation. The original
+one-repair limit is retained. Repair feedback identifies conflicting
+section and segment positions without quoting rejected model output.
+The documentary script prompt replaces the standalone opening and
+conclusion instruction with continuity guidance and bounded prior
+headings. Final assembly still validates all accepted sections and
+script/storyboard agreement, with distinct diagnostics for mismatches.
+The existing short-video path is unchanged unless a caller opts in
+with a script validation callback. Repeated duplicates fail closed.
+The original outline/checkpoint prompt version remains compatible;
+new sections record the separate distinct-narration-1.1.0 policy,
+while old sections remain unchanged and are reported as original.
+Actual inference and final documentary acceptance remain pending.
