@@ -514,3 +514,25 @@ Manual playback and visual acceptance remain pending; technical
 checks do not establish aesthetic quality or visible packet accuracy.
 Narration synchronization and automatic measured-duration workflow
 integration are not certified. FP-057 remains open.
+
+### Slice 7: distributed portrait visual acceptance
+
+The supplied distributed MP4 and render-props JSON match their
+recorded SHA-256 values. The supplied manifest matches the render
+props and storyboard scene. Independent probing confirmed silent
+H.264, 1080 × 1920, 30 fps, 450 frames and 15 seconds.
+
+Review of 18 sampled decoded frames and three supplied screenshots
+accepts the functional portrait visualization. All three intended
+packet paths appear in order (gateway to queue, queue to worker,
+worker to database); the active path is distinct from muted
+connections. Remaining visual limitations include small group labels,
+extra routing bends and limited movement over the short queue-worker
+path during its four-second interval. Documentary polish and measured
+speech synchronization remain later work.
+
+Only the distributed portrait export was supplied for this review.
+Landscape agent visual acceptance remains pending. No claim of
+continuous real-time playback review, narration synchronization,
+automatic workflow integration or publication readiness. FP-057
+remains open.
