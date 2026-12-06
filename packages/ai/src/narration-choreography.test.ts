@@ -95,7 +95,7 @@ function input(fps: VideoFormat["fps"] = 30) {
 }
 
 const request = {
-  type: "packet",
+  type: "packet" as const,
   edge: "browser:api",
   startCaptionId: "cue-1",
   endCaptionId: "cue-1",
@@ -405,7 +405,6 @@ describe("caption-grounded narration choreography", () => {
   });
 });
 
-
 describe("frozen measured choreography", () => {
   const provenance = {
     origin: "ai" as const,
@@ -427,9 +426,12 @@ describe("frozen measured choreography", () => {
     expect(data.manifest).toEqual(before);
     expect(effectiveScene(entry)).toEqual({
       ...entry.scene,
-      objectAnimation: compileNarrationChoreography(data, candidate).objectAnimation,
+      objectAnimation: compileNarrationChoreography(data, candidate)
+        .objectAnimation,
     });
-    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(manifest)))).toEqual(manifest);
+    expect(
+      VideoManifestSchema.parse(JSON.parse(JSON.stringify(manifest))),
+    ).toEqual(manifest);
   });
 
   it.each(["caption", "audio", "scene", "plan", "revision"] as const)(
@@ -440,7 +442,8 @@ describe("frozen measured choreography", () => {
       if (kind === "caption") entry.captions[0]!.endMs = 1000;
       if (kind === "audio") manifest.assets[0]!.sha256 = "b".repeat(64);
       if (kind === "scene") entry.scene.narration += " More.";
-      if (kind === "plan") entry.choreography!.objectAnimation.plan.events[0]!.endFrame -= 1;
+      if (kind === "plan")
+        entry.choreography!.objectAnimation.plan.events[0]!.endFrame -= 1;
       if (kind === "revision") manifest.revisionId = "different";
       expect(VideoManifestSchema.safeParse(manifest).success).toBe(false);
     },
@@ -451,12 +454,18 @@ describe("frozen measured choreography", () => {
     const before = structuredClone(source);
     const captions = structuredClone(source.scenes[0]!.captions);
     captions[0]!.endMs = 1000;
-    const updated = replaceSceneCaptions(source, {
-      expectedManifestId: source.id,
-      sceneId: "request",
-      captions,
-    }, "new-manifest");
-    expect(updated.scenes[0]!.choreography!.objectAnimation.plan.events[0]!.endFrame).toBe(30);
+    const updated = replaceSceneCaptions(
+      source,
+      {
+        expectedManifestId: source.id,
+        sceneId: "request",
+        captions,
+      },
+      "new-manifest",
+    );
+    expect(
+      updated.scenes[0]!.choreography!.objectAnimation.plan.events[0]!.endFrame,
+    ).toBe(30);
     expect(updated.scenes[0]!.choreography!.origin).toBe("ai");
     expect(updated.scenes[0]!.scene).toEqual(source.scenes[0]!.scene);
     expect(source).toEqual(before);
@@ -466,19 +475,35 @@ describe("frozen measured choreography", () => {
     const source = bound();
     const captions = structuredClone(source.scenes[0]!.captions);
     captions[0]!.text += " Corrected.";
-    const edit = { expectedManifestId: source.id, sceneId: "request", captions };
-    expect(() => replaceSceneCaptions(source, edit, "new-manifest")).toThrow("explicit choreography");
-    const updated = replaceSceneCaptions(source, {
-      ...edit,
-      choreographyCues: candidate,
-    }, "new-manifest");
+    const edit = {
+      expectedManifestId: source.id,
+      sceneId: "request",
+      captions,
+    };
+    expect(() => replaceSceneCaptions(source, edit, "new-manifest")).toThrow(
+      "explicit choreography",
+    );
+    const updated = replaceSceneCaptions(
+      source,
+      {
+        ...edit,
+        choreographyCues: candidate,
+      },
+      "new-manifest",
+    );
     expect(updated.scenes[0]!.choreography!.origin).toBe("creator");
     expect(updated.scenes[0]!.choreography!.model).toBeUndefined();
     expect(updated.scenes[0]!.choreography!.source.captions).toEqual(captions);
-    expect(() => replaceSceneCaptions(source, {
-      ...edit,
-      expectedManifestId: "stale",
-      choreographyCues: candidate,
-    }, "new-manifest")).toThrow("snapshot conflict");
+    expect(() =>
+      replaceSceneCaptions(
+        source,
+        {
+          ...edit,
+          expectedManifestId: "stale",
+          choreographyCues: candidate,
+        },
+        "new-manifest",
+      ),
+    ).toThrow("snapshot conflict");
   });
 });

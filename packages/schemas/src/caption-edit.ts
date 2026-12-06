@@ -3,7 +3,10 @@ import { CaptionSchema } from "./media.ts";
 import { IdSchema, LIMITS } from "./primitives.ts";
 import { VideoManifestSchema, type VideoManifest } from "./manifest.ts";
 import { ChoreographyCuesSchema } from "./choreography.ts";
-import { bindChoreography, withoutChoreography } from "./manifest-choreography.ts";
+import {
+  bindChoreography,
+  withoutChoreography,
+} from "./manifest-choreography.ts";
 
 export const CaptionEditRequestSchema = z.strictObject({
   expectedManifestId: IdSchema,
@@ -64,11 +67,16 @@ export function replaceSceneCaptions(
         "Caption text or identities changed; explicit choreography cues required.",
       );
     const { origin, model, promptVersion, cues } = entry.choreography;
-    return bindChoreography(next, edit.sceneId, { cues }, {
-      origin,
-      model,
-      promptVersion,
-    });
+    return bindChoreography(
+      next,
+      edit.sceneId,
+      { cues },
+      {
+        origin,
+        model,
+        promptVersion,
+      },
+    );
   }
   return next;
 }

@@ -168,16 +168,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           );
         } else if (entry.choreography) {
           result = await planMeasuredChoreography(
-              new OllamaProvider({
-                baseUrl: config.ollamaBaseUrl,
-                access: config.ollamaAccess,
-                model: config.ollamaModel,
-                timeoutMs: config.inferenceTimeoutMs,
-              }),
-              regenerated,
-              signal,
-              sceneId,
-            );
+            new OllamaProvider({
+              baseUrl: config.ollamaBaseUrl,
+              access: config.ollamaAccess,
+              model: config.ollamaModel,
+              timeoutMs: config.inferenceTimeoutMs,
+            }),
+            regenerated,
+            signal,
+            sceneId,
+          );
         }
         selectNarratedRender(result, "burned-in");
         signal.throwIfAborted();

@@ -55,7 +55,9 @@ function fixture() {
         createdAt: "2026-12-06T09:00:00Z",
         provenance: { source: "generated" as const },
       },
-      captions: [{ id: "cue-1", startMs: 0, endMs: 1900, text: scene.narration }],
+      captions: [
+        { id: "cue-1", startMs: 0, endMs: 1900, text: scene.narration },
+      ],
       pauseAfterMs: 0,
     })),
     {
@@ -70,27 +72,28 @@ function fixture() {
 }
 
 function provider() {
-  const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () =>
-    new Response(
-      JSON.stringify({
-        model: "qwen3:4b",
-        done: true,
-        done_reason: "stop",
-        message: {
-          role: "assistant",
-          content: JSON.stringify({
-            cues: [
-              {
-                type: "packet",
-                edge: "browser:api",
-                startCaptionId: "cue-1",
-                endCaptionId: "cue-1",
-              },
-            ],
-          }),
-        },
-      }),
-    ),
+  const fetchImpl = vi.fn<typeof fetch>().mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          model: "qwen3:4b",
+          done: true,
+          done_reason: "stop",
+          message: {
+            role: "assistant",
+            content: JSON.stringify({
+              cues: [
+                {
+                  type: "packet",
+                  edge: "browser:api",
+                  startCaptionId: "cue-1",
+                  endCaptionId: "cue-1",
+                },
+              ],
+            }),
+          },
+        }),
+      ),
   );
   return {
     fetchImpl,
@@ -117,7 +120,9 @@ describe("worker measured choreography integration", () => {
     expect(manifest).toEqual(before);
     expect(next.scenes[1]).toEqual(before.scenes[1]);
     expect(automaticallyChoreograph(next.scenes[0]!)).toBe(false);
-    expect(next.scenes[0]!.choreography!.objectAnimation.plan.events[0]).toMatchObject({
+    expect(
+      next.scenes[0]!.choreography!.objectAnimation.plan.events[0],
+    ).toMatchObject({
       startFrame: 0,
       endFrame: 57,
       from: "browser",
@@ -125,7 +130,9 @@ describe("worker measured choreography integration", () => {
     });
     expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
     const split = splitIllustratedNarration(next, "burned-in");
-    expect(split.visuals.scenes[0]!.scene).toEqual(effectiveScene(next.scenes[0]!));
+    expect(split.visuals.scenes[0]!.scene).toEqual(
+      effectiveScene(next.scenes[0]!),
+    );
     expect(split.visuals.scenes[0]!.choreography).toBeUndefined();
     expect(split.narration).toEqual(next);
   });
@@ -138,7 +145,12 @@ describe("worker measured choreography integration", () => {
     const before = structuredClone(source);
     const old = source.assets[0]!;
     if (old.kind !== "audio") throw Error("Expected audio");
-    const replacement = { ...old, id: "new-audio", durationMs: 3000, sha256: "b".repeat(64) };
+    const replacement = {
+      ...old,
+      id: "new-audio",
+      durationMs: 3000,
+      sha256: "b".repeat(64),
+    };
     const regenerated = replaceRegeneratedScene(
       source,
       "agent",
@@ -148,10 +160,19 @@ describe("worker measured choreography integration", () => {
       "narration",
     );
     expect(regenerated.scenes[0]!.choreography).toBeUndefined();
-    const next = await planMeasuredChoreography(ai, regenerated, signal, "agent");
+    const next = await planMeasuredChoreography(
+      ai,
+      regenerated,
+      signal,
+      "agent",
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(next.scenes[0]!.choreography!.source.audioSha256).toBe(replacement.sha256);
-    expect(next.scenes[0]!.choreography!.objectAnimation.plan.events[0]!.endFrame).toBe(87);
+    expect(next.scenes[0]!.choreography!.source.audioSha256).toBe(
+      replacement.sha256,
+    );
+    expect(
+      next.scenes[0]!.choreography!.objectAnimation.plan.events[0]!.endFrame,
+    ).toBe(87);
     expect(next.scenes[1]).toEqual({ ...source.scenes[1], startFrame: 90 });
     expect(source).toEqual(before);
     expect(VideoManifestSchema.safeParse(next).success).toBe(true);
@@ -162,7 +183,9 @@ describe("worker measured choreography integration", () => {
     const { ai, fetchImpl } = provider();
     const controller = new AbortController();
     controller.abort();
-    await expect(planMeasuredChoreography(ai, manifest, controller.signal)).rejects.toThrow();
+    await expect(
+      planMeasuredChoreography(ai, manifest, controller.signal),
+    ).rejects.toThrow();
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(manifest.scenes.every((entry) => !entry.choreography)).toBe(true);
   });
@@ -172,7 +195,9 @@ describe("worker measured choreography integration", () => {
     const before = structuredClone(manifest);
     const { ai, fetchImpl } = provider();
     fetchImpl.mockImplementation(async () => new Response("", { status: 500 }));
-    await expect(planMeasuredChoreography(ai, manifest, new AbortController().signal)).rejects.toThrow();
+    await expect(
+      planMeasuredChoreography(ai, manifest, new AbortController().signal),
+    ).rejects.toThrow();
     expect(manifest).toEqual(before);
   });
 });

@@ -32,7 +32,9 @@ export const ChoreographyCuesSchema = z.strictObject({
           type: z.enum(["draw", "packet"]),
           edge: z
             .string()
-            .regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/),
+            .regex(
+              /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/,
+            ),
         }),
       ]),
     )

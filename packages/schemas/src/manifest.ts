@@ -183,7 +183,10 @@ export const VideoManifestSchema = z
             durationInFrames: entry.durationInFrames,
           })
         )
-          issue([...path, "choreography"], "Stale or invalid resolved choreography.");
+          issue(
+            [...path, "choreography"],
+            "Stale or invalid resolved choreography.",
+          );
       }
       if (hasDuplicateIds(entry.captions))
         issue(

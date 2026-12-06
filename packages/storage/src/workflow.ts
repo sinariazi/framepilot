@@ -892,12 +892,14 @@ export class WorkflowService {
                 old.choreography.cues,
                 next.choreography?.cues,
               ) ||
-              !isDeepStrictEqual(
-                old.captions.map(({ id, text }) => ({ id, text })),
-                next.captions.map(({ id, text }) => ({ id, text })),
-              ))))
+                !isDeepStrictEqual(
+                  old.captions.map(({ id, text }) => ({ id, text })),
+                  next.captions.map(({ id, text }) => ({ id, text })),
+                ))))
         )
-          throw new WorkflowError("Regeneration changed choreography presence.");
+          throw new WorkflowError(
+            "Regeneration changed choreography presence.",
+          );
         if (
           job.input.mode === "captions" &&
           !isDeepStrictEqual(
