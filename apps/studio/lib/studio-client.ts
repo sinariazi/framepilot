@@ -5,6 +5,7 @@ import {
   ExportFileNameSchema,
   type ExportFileName,
   SubmitJobRequestSchema,
+  type GenerationSelection,
   type NarrationSettings,
   FrozenManifestResponseSchema,
   IllustrationEditRequestSchema,
@@ -115,14 +116,22 @@ export function errorMessage(error: unknown) {
     : "Unable to reach the local service or read its response. Check diagnostics and try again.";
 }
 
-export const submitGeneration = (revisionId: string) =>
+export const submitGeneration = (
+  revisionId: string,
+  generationSelection?: GenerationSelection,
+) =>
   apiRequest(
     "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/jobs",
     SubmitJobResponseSchema,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "generate-storyboard" }),
+      body: JSON.stringify(
+        SubmitJobRequestSchema.parse({
+          kind: "generate-storyboard",
+          generationSelection,
+        }),
+      ),
     },
   );
 export const cancelGeneration = (jobId: string) =>

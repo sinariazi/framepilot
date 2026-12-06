@@ -1071,6 +1071,9 @@ export function createLocalApi(
                   parsed.data.kind === "render"
                     ? parsed.data.expectedManifestId
                     : undefined,
+                  parsed.data.kind === "generate-storyboard"
+                    ? parsed.data.generationSelection
+                    : undefined,
                 ),
               ),
             ),
@@ -1146,6 +1149,7 @@ export function createLocalApi(
             theme: state.theme,
             sourceRevisionId: state.sourceRevisionId,
             generation: state.generation,
+            generationSelection: state.generationSelection,
             media: state.media,
             narrationSettings: state.narrationSettings,
             render: state.render,

@@ -10,6 +10,7 @@ import {
   ProjectSchema,
   ProjectRevisionSchema,
   RegenerateMediaRequestSchema,
+  GenerationSelectionSchema,
 } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
@@ -72,7 +73,10 @@ export const JobKindSchema = z.enum([
   "regenerate-media",
 ]);
 export const SubmitJobRequestSchema = z.discriminatedUnion("kind", [
-  z.strictObject({ kind: z.literal("generate-storyboard") }),
+  z.strictObject({
+    kind: z.literal("generate-storyboard"),
+    generationSelection: GenerationSelectionSchema.optional(),
+  }),
   z.strictObject({
     kind: z.literal("prepare-media"),
     narrationSettings: NarrationSettingsSchema.optional(),
@@ -176,6 +180,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   theme: ThemeSchema,
   sourceRevisionId: IdSchema.nullable(),
   generation: JobStageSchema.nullable(),
+  generationSelection: GenerationSelectionSchema.optional(),
   media: JobStageSchema.nullable(),
   narrationSettings: NarrationSettingsSchema.optional(),
   render: JobStageSchema.nullable(),

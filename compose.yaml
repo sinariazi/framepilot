@@ -82,7 +82,10 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    environment: *app_environment
+    environment:
+      <<: *app_environment
+      FRAMEPILOT_ENABLE_HOSTED_GENERATION: ${FRAMEPILOT_ENABLE_HOSTED_GENERATION:-0}
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
     volumes:
       - ./data:/app/data
       - ./models/kokoro/kokoro-v1.0.onnx:/app/models/kokoro/kokoro-v1.0.onnx:ro

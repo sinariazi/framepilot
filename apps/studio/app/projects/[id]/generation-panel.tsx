@@ -2,7 +2,11 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import type { RevisionDetailResponse, Scene } from "@framepilot/schemas";
+import {
+  GenerationSelectionSchema,
+  type RevisionDetailResponse,
+  type Scene,
+} from "@framepilot/schemas";
 import {
   getRevision,
   submitGeneration,
@@ -107,6 +111,31 @@ export function GenerationPanel({
   const [error, setError] = useState("");
   const [pollError, setPollError] = useState("");
   const [statusNote, setStatusNote] = useState("");
+  const [provider, setProvider] = useState<"ollama" | "vercel-ai-gateway">(
+    "ollama",
+  );
+  const [budget, setBudget] = useState(
+    state.revision.brief.targetDurationSec >= 900 ? "0.75" : "0.10",
+  );
+  const [inputRate, setInputRate] = useState("0.10");
+  const [outputRate, setOutputRate] = useState("0.36");
+  const [authorized, setAuthorized] = useState(false);
+  const selection = GenerationSelectionSchema.safeParse(
+    provider === "ollama"
+      ? { provider }
+      : {
+          provider,
+          model: "alibaba/qwen4-35b-a3b",
+          upstream: "alibaba",
+          authorized,
+          budgetNanoUsd: Math.round(Number(budget) * 1_000_000_000),
+          rates: {
+            inputNanoUsd: Math.round(Number(inputRate) * 1000),
+            outputNanoUsd: Math.round(Number(outputRate) * 1000),
+            verifiedDate: new Date().toISOString().slice(0, 10),
+          },
+        },
+  );
   const locked = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
   const active = generationActive(state);
@@ -157,7 +186,10 @@ export function GenerationPanel({
       if (signal.aborted) return;
       onUpdate(current);
       if (action === "generate" && canGenerate(current)) {
-        const job = await submitGeneration(revisionId);
+        if (!selection.success)
+          throw new Error("Confirm the provider, prices and budget first.");
+        const job = await submitGeneration(revisionId, selection.data);
+        setAuthorized(false);
         if (signal.aborted) return;
         if (job.revisionId !== revisionId || job.kind !== "generate-storyboard")
           throw new Error("Unexpected submission response.");
@@ -219,7 +251,8 @@ export function GenerationPanel({
           <p className="eyebrow">Step 1 · Storyboard</p>
           <h2 id="generation-title">Creative generation</h2>
           <p className="muted">
-            Generate a structured draft using the configured local Ollama model.
+            Generate a structured draft using local or explicitly authorized
+            hosted inference.
           </p>
         </div>
         {!board && (
@@ -303,12 +336,109 @@ export function GenerationPanel({
             {statusNote}
           </p>
         )}
+        {state.generationSelection && (
+          <p className="small">
+            Submitted provider:{" "}
+            {state.generationSelection.provider === "ollama"
+              ? "Ollama"
+              : state.generationSelection.model +
+                " · authorized USD " +
+                (state.generationSelection.budgetNanoUsd / 1e9).toFixed(2)}
+          </p>
+        )}
+        {canGenerate(state) && (
+          <fieldset disabled={pending !== null || reconcile || !!pollError}>
+            <legend>Generation provider</legend>
+            <label>
+              <select
+                aria-label="Generation provider"
+                value={provider}
+                onChange={(event) => {
+                  setProvider(
+                    event.target.value === "vercel-ai-gateway"
+                      ? "vercel-ai-gateway"
+                      : "ollama",
+                  );
+                  setAuthorized(false);
+                }}
+              >
+                <option value="ollama">Ollama (configured local model)</option>
+                <option value="vercel-ai-gateway">
+                  Qwen4 35B A3B (Vercel AI Gateway)
+                </option>
+              </select>
+            </label>
+            {provider === "vercel-ai-gateway" && (
+              <>
+                <p className="muted small">
+                  Experimental hosted generation requires an enabled worker and
+                  a server-side API key. Creative brief and narration data are
+                  sent to Vercel and Alibaba Cloud. Media preparation and other
+                  AI actions keep their existing local configuration. Each
+                  hosted submission starts a fresh generation with a new budget.
+                </p>
+                <label>
+                  Input USD per million tokens
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={inputRate}
+                    onChange={(event) => {
+                      setInputRate(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
+                </label>
+                <label>
+                  Output USD per million tokens
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={outputRate}
+                    onChange={(event) => {
+                      setOutputRate(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
+                </label>
+                <label>
+                  Maximum estimated reservation (USD, up to 1)
+                  <input
+                    type="number"
+                    min="0.01"
+                    max="1"
+                    step="0.01"
+                    value={budget}
+                    onChange={(event) => {
+                      setBudget(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={authorized}
+                    onChange={(event) => setAuthorized(event.target.checked)}
+                  />
+                  I verified current prices, accept hosted data processing and
+                  authorize this run. The local reservation is not a provider
+                  billing cap.
+                </label>
+              </>
+            )}
+          </fieldset>
+        )}
         <div className="generation-actions">
           {canGenerate(state) && (
             <button
               type="button"
               className="button primary"
-              disabled={pending !== null || reconcile || !!pollError}
+              disabled={
+                pending !== null || reconcile || !!pollError || !selection.success
+              }
               onClick={() => void act("generate")}
             >
               {pending === "generate"

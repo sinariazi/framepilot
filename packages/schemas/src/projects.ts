@@ -55,6 +55,24 @@ export const ProjectRevisionSchema = z
       });
   });
 
+// Non-secret authorization attached to the immutable generation job.
+export const GenerationSelectionSchema = z.discriminatedUnion("provider", [
+  z.strictObject({ provider: z.literal("ollama") }),
+  z.strictObject({
+    provider: z.literal("vercel-ai-gateway"),
+    model: z.literal("alibaba/qwen4-35b-a3b"),
+    upstream: z.literal("alibaba"),
+    authorized: z.literal(true),
+    budgetNanoUsd: z.number().int().min(1).max(1_000_000_000),
+    rates: z.strictObject({
+      inputNanoUsd: z.number().int().min(1).max(1_000_000),
+      outputNanoUsd: z.number().int().min(1).max(1_000_000),
+      verifiedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }),
+  }),
+]);
+export type GenerationSelection = z.infer<typeof GenerationSelectionSchema>;
+
 const job = {
   schemaVersion: VersionSchema,
   projectId: IdSchema,
@@ -73,6 +91,7 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
     ...job,
     kind: z.literal("generate-storyboard"),
     brief: CreativeBriefSchema,
+    generationSelection: GenerationSelectionSchema.optional(),
   }),
   z.strictObject({
     ...job,

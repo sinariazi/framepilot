@@ -329,3 +329,39 @@ is no reason to repeat this render for a formatting-only change.
 No additional AI requests, migration or deployment. Proceed to
 actual provider selection, durable accounting and generation
 integration rather than another isolated model benchmark.
+
+## Studio and worker integration candidate
+
+The existing immutable generation job input now accepts optional
+non-secret provider selection, with a fixed qualified hosted model,
+upstream, explicitly confirmed rates and a per-job reservation limit.
+The Studio selector defaults to local Ollama; a hosted submission
+requires explicit data-processing/spending consent. Persisted job
+selection is shown on reload. Hosted jobs have exactly one queue
+attempt. The worker must be explicitly enabled by setting
+FRAMEPILOT_ENABLE_HOSTED_GENERATION=1. The existing ignored .env
+provides the key; Compose passes it only to the worker. A configured
+credential or worker flag alone does not authorize a hosted call.
+
+Each hosted job creates an exclusive private journal under the
+configured data directory, with fsynced reservations, settlements,
+unknown outcomes and accepted content. A repeated job ID cannot
+create another budget. The worker checks its active database lease
+and cancellation before transmission and spaces calls by 15 seconds.
+A cancellation/transport failure can still have unknown billing.
+Reservations are conservative estimates, not provider billing caps.
+No automatic paid retry or model fallback. An explicit retry is a
+new job with new authorization; it does not resume the old hosted
+checkpoint. Old journals remain evidence. The database still
+publishes the final storyboard atomically.
+
+Hosted short and fresh long generation use the qualified
+properties-only wire contract with deterministic type selection.
+Automatic type selection and full hosted documentary generation
+are not yet qualified. Hosted checkpoint identity records the
+unpinned upstream and visual policy rather than a fictitious digest;
+local checkpoints keep their verified digest and cannot be resumed
+as hosted checkpoints. Downstream media, rewrite and choreography
+operations retain existing local behavior. No production migration,
+restart, deployment or new API request. Source and isolated workflow
+qualification pending.

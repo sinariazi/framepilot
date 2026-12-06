@@ -49,6 +49,7 @@ import { brandCompositionInputs } from "@framepilot/video/brand-composition-cont
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
+import { hostedGeneration } from "./hosted-generation.ts";
 import {
   providerFingerprints,
   speechFingerprint,
@@ -265,6 +266,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new WorkflowError("Draft differs from generation input.");
         const config = loadRuntimeConfig();
         await progress(5);
+        if (job.input.generationSelection?.provider === "vercel-ai-gateway")
+          return await hostedGeneration(service, job, signal, progress, config);
         const provider = new OllamaProvider({
           baseUrl: config.ollamaBaseUrl,
           access: config.ollamaAccess,
@@ -284,10 +287,18 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "data" in checkpoint
             ? checkpoint.data
             : undefined;
+        // A hosted checkpoint is evidence only and cannot be resumed locally.
+        const localResume =
+          resume &&
+          typeof resume === "object" &&
+          "hostedIdentity" in resume &&
+          resume.hostedIdentity !== undefined
+            ? undefined
+            : resume;
         const draft = isDocumentaryDuration(job.input.brief.targetDurationSec)
           ? await generateDocumentaryDraft(provider, job.input.brief, {
               ...options,
-              resume,
+              resume: localResume,
               onSectionAttemptRejected: (section, rejection) => {
                 console.error(
                   JSON.stringify({

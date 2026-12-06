@@ -1,0 +1,141 @@
+import { fsyncSync, writeFileSync } from "node:fs";
+import { mkdir, open, realpath } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+  GatewayProvider,
+  generateDocumentaryDraft,
+  generatePropertiesDraft,
+  loadGatewayApiKey,
+  type DraftOptions,
+} from "@framepilot/ai";
+import { findWorkspaceRoot, type RuntimeConfig } from "@framepilot/runtime";
+import { IdSchema, isDocumentaryDuration } from "@framepilot/schemas";
+import {
+  leaseFor,
+  type QueueJob,
+  type WorkflowService,
+} from "@framepilot/storage";
+import { PermanentJobError } from "./worker.ts";
+
+// Exclusive durable journal per job. A replay cannot create another budget.
+export async function hostedGeneration(
+  service: WorkflowService,
+  job: QueueJob,
+  signal: AbortSignal,
+  progress: (value: number) => Promise<void>,
+  config: RuntimeConfig,
+) {
+  if (
+    job.input.kind !== "generate-storyboard" ||
+    job.input.generationSelection?.provider !== "vercel-ai-gateway" ||
+    job.maxAttempts !== 1 ||
+    job.attempt !== 1 ||
+    process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1"
+  )
+    throw new PermanentJobError(
+      "Hosted generation is disabled or not authorized.",
+    );
+  const selection = job.input.generationSelection;
+  const brief = job.input.brief;
+  const apiKey = loadGatewayApiKey(findWorkspaceRoot());
+  signal.throwIfAborted();
+  const root = resolve(config.dataDir);
+  await mkdir(root, { recursive: true, mode: 0o700 });
+  const data = await realpath(root);
+  const dir = join(data, "hosted-generation");
+  await mkdir(dir, { recursive: true, mode: 0o700 });
+  if ((await realpath(dir)) !== dir)
+    throw new PermanentJobError("Hosted journal directory is not private.");
+  const path = join(dir, IdSchema.parse(job.id) + ".jsonl");
+  const journal = await open(path, "wx", 0o600);
+  // Synchronous persistence is required before GatewayProvider transmits data.
+  const append = (value: unknown) => {
+    writeFileSync(journal.fd, JSON.stringify(value) + "\n");
+    fsyncSync(journal.fd);
+  };
+  try {
+    append({
+      event: "authorized",
+      jobId: job.id,
+      revisionId: job.input.revisionId,
+      selection,
+    });
+    const directory = await open(dir, "r");
+    try {
+      await directory.sync();
+    } finally {
+      await directory.close();
+    }
+    let previousCall: number | undefined;
+    const provider = new GatewayProvider({
+      authorized: true,
+      apiKey,
+      model: selection.model,
+      rates: selection.rates,
+      budgetNanoUsd: selection.budgetNanoUsd,
+      timeoutMs: config.inferenceTimeoutMs,
+      recordUsage: append,
+      fetchImpl: async (url, init) => {
+        if (previousCall !== undefined)
+          await sleep(
+            Math.max(0, 15000 - (performance.now() - previousCall)),
+            undefined,
+            { signal: init?.signal ?? undefined },
+          );
+        // A reservation exists; check the current DB lease before transmission.
+        await service.queue.withLease(leaseFor(job), async () => {
+          signal.throwIfAborted();
+        });
+        signal.throwIfAborted();
+        init?.signal?.throwIfAborted();
+        try {
+          return await fetch(url, init);
+        } finally {
+          previousCall = performance.now();
+        }
+      },
+    });
+    const options: DraftOptions & { model: string } = {
+      model: selection.model,
+      signal,
+      onScriptAccepted: (stage) => append({ event: "script-accepted", stage }),
+      onTechnicalVisualAccepted: (index, stage) =>
+        append({ event: "visual-accepted", index, stage }),
+      onAttemptRejected: (rejection) =>
+        append({ event: "attempt-rejected", rejection }),
+    };
+    const draft = isDocumentaryDuration(brief.targetDurationSec)
+      ? await generateDocumentaryDraft(provider, brief, {
+          ...options,
+          hosted: true,
+          onCheckpoint: async (checkpoint) => {
+            append({ event: "documentary-checkpoint", checkpoint });
+            await service.saveDocumentaryCheckpoint(job, checkpoint);
+            await progress(
+              5 +
+                Math.floor(
+                  (checkpoint.sections.length / checkpoint.outline.sections.length) *
+                    80,
+                ),
+            );
+          },
+        })
+      : await generatePropertiesDraft(provider, brief, options);
+    signal.throwIfAborted();
+    const usage = provider.summary();
+    append({ event: "generation-ready", usage });
+    await progress(90);
+    return service.generationCompletion(
+      job,
+      draft.storyboard,
+      {
+        model: draft.generation.storyboard.model,
+        promptVersion: draft.promptVersion,
+      },
+      { ...draft, hostedUsage: usage, generationSelection: selection },
+    );
+  } finally {
+    await journal.close();
+  }
+}

@@ -23,6 +23,8 @@ import {
   AssetSchema,
   IdSchema,
   JobInputSchema,
+  GenerationSelectionSchema,
+  type GenerationSelection,
   NarrationSettingsSchema,
   DEFAULT_NARRATION_SETTINGS,
   type NarrationSettings,
@@ -510,6 +512,10 @@ export class WorkflowService {
       ...state,
       sourceRevisionId: run.source_revision_id,
       generation: safe[0],
+      generationSelection:
+        jobs[0]?.input.kind === "generate-storyboard"
+          ? jobs[0].input.generationSelection
+          : undefined,
       media: safe[1],
       narrationSettings:
         jobs[1]?.input.kind === "prepare-media" ||
@@ -577,7 +583,15 @@ export class WorkflowService {
     maxAttempts = 3,
     narrationSettings?: NarrationSettings,
     expectedManifestId?: string,
+    generationSelection?: GenerationSelection,
   ) {
+    const selection =
+      generationSelection === undefined
+        ? undefined
+        : GenerationSelectionSchema.parse(generationSelection);
+    if (selection && kind !== "generate-storyboard")
+      throw new WorkflowError("Provider selection requires generation.");
+    if (selection?.provider === "vercel-ai-gateway") maxAttempts = 1;
     if (
       kind === "regenerate-scene" ||
       kind === "voice-preview" ||
@@ -621,7 +635,12 @@ export class WorkflowService {
           "UPDATE workflow_runs SET generation_version=$2 WHERE revision_id=$1",
           [revisionId, required(v.rows[0]).edit_version],
         );
-        input = { ...base, kind, brief: revision.brief };
+        input = {
+          ...base,
+          kind,
+          brief: revision.brief,
+          generationSelection: selection,
+        };
       } else {
         const generated = run.generation_job_id
           ? await repo.jobs.get(run.generation_job_id)
