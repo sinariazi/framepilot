@@ -16,12 +16,15 @@ import {
   type DraftOptions,
   type StageResult,
 } from "./generation.ts";
-import { estimateNarrationSeconds } from "./pacing.ts";
+import {
+  estimateNarrationSeconds,
+  productionNarrationBudget,
+} from "./pacing.ts";
 import { PROMPT_VERSION } from "./prompts.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
-export const DOCUMENTARY_PROMPT_VERSION = "documentary-1.0.0/" + PROMPT_VERSION;
-export const DOCUMENTARY_SCRIPT_POLICY_VERSION = "distinct-narration-1.1.0";
+export const DOCUMENTARY_PROMPT_VERSION = "documentary-2.0.0/" + PROMPT_VERSION;
+export const DOCUMENTARY_SCRIPT_POLICY_VERSION = "section-scoped-2.0.0";
 const MAX_SECTIONS = 10;
 const MAX_CONTEXT_TOKENS = 12288;
 const boundedText = (max: number) => z.string().trim().min(1).max(max);
@@ -62,7 +65,7 @@ const SectionSchema = z.strictObject({
     .max(MAX_SECTIONS - 1),
   targetDurationSec: z.number().int().min(5).max(MAX_DRAFT_SECONDS),
   script: ScriptSchema,
-  scriptPolicyVersion: z.literal(DOCUMENTARY_SCRIPT_POLICY_VERSION).optional(),
+  scriptPolicyVersion: z.literal(DOCUMENTARY_SCRIPT_POLICY_VERSION),
   storyboard: StoryboardSchema,
   generation: z.strictObject({
     script: StageSchema,
@@ -253,9 +256,58 @@ function validateNewSectionScript(
   index: number,
 ) {
   const seen = new Map<string, string>();
-  for (const section of checkpoint.sections)
+  for (const section of checkpoint.sections.slice(0, index))
     checkDistinctNarration(section.script, section.index, seen);
   checkDistinctNarration(script, index, seen);
+  const duration = documentarySectionDurations(
+    checkpoint.brief.targetDurationSec,
+  )[index]!;
+  const budget = productionNarrationBudget(
+    duration,
+    checkpoint.brief.language,
+    script.segments.length,
+  );
+  const words = script.segments.reduce(
+    (sum, segment) =>
+      sum + wordCount(segment.narration, checkpoint.brief.language),
+    0,
+  );
+  if (words < budget.minWords || words > budget.maxWords)
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Section " +
+        (index + 1) +
+        " contains " +
+        words +
+        " spoken words. Required range: " +
+        budget.minWords +
+        "–" +
+        budget.maxWords +
+        "; target " +
+        budget.targetWords +
+        ". Rewrite this section within the range; aim for " +
+        Math.round(budget.targetWords / script.segments.length) +
+        " words per segment without padding or repeating content.",
+    );
+  const headings = new Set(
+    script.segments.map((segment) => normalized(segment.heading)),
+  );
+  for (const previous of checkpoint.sections.slice(0, index)) {
+    const overlap = new Set(
+      previous.script.segments
+        .map((segment) => normalized(segment.heading))
+        .filter((heading) => headings.has(heading)),
+    ).size;
+    if (overlap >= Math.ceil(script.segments.length / 2))
+      throw new AiError(
+        "SCHEMA_INVALID",
+        "Section " +
+          (index + 1) +
+          " repeats at least half the headings from section " +
+          (previous.index + 1) +
+          ". Explain the current objective using new substantive subtopics, not the earlier overview.",
+      );
+  }
 }
 
 function verifySections(
@@ -268,7 +320,6 @@ function verifySections(
     checkpoint.outlineGeneration.model !== checkpoint.model
   )
     throw new AiError("INVALID_REQUEST", "Invalid documentary checkpoint.");
-  const seen = new Map<string, string>();
   for (const [index, section] of checkpoint.sections.entries()) {
     if (
       section.index !== index ||
@@ -295,8 +346,13 @@ function verifySections(
         "INVALID_REQUEST",
         "Documentary section source or duration changed.",
       );
-    checkDistinctNarration(section.script, index, seen);
+    validateNewSectionScript(checkpoint, section.script, index);
     for (const [i, scene] of section.storyboard.scenes.entries()) {
+      if (scene.type === "diagram" && !("objectVersion" in scene.props))
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Documentary checkpoint contains a legacy diagram.",
+        );
       const segment = section.script.segments[i]!;
       if (scene.id !== segment.id || scene.narration !== segment.narration)
         throw new AiError(
@@ -318,17 +374,18 @@ function sectionProvider(
   checkpoint: DocumentaryCheckpoint,
   index: number,
 ): AiProvider {
-  const previous = checkpoint.sections.at(-1);
+  const previous = checkpoint.sections[index - 1];
   const context = JSON.stringify({
     documentaryTitle: checkpoint.outline.title,
     thesis: checkpoint.outline.thesis,
     terminology: checkpoint.outline.terminology,
-    outline: checkpoint.outline.sections,
     sectionIndex: index + 1,
     sectionCount: checkpoint.outline.sections.length,
     currentSection: checkpoint.outline.sections[index],
-    previousClosingNarration:
-      previous?.script.segments.at(-1)?.narration.slice(-600) ?? "",
+    previousSection: previous
+      ? checkpoint.outline.sections[previous.index]?.heading
+      : undefined,
+    nextSection: checkpoint.outline.sections[index + 1]?.heading,
     scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
     coveredSections: checkpoint.sections.map((section) => ({
       section: section.index + 1,
@@ -354,7 +411,7 @@ function sectionProvider(
                   "Write a coherent spoken narrative with an opening, development and conclusion.",
                   "Write a continuous section of an existing documentary, with distinct narration for every segment.",
                 ) +
-                " This request is one bounded section of a single documentary, not a standalone video. Only the first section introduces the entire topic and only the last concludes it. Follow the supplied section objective, connect to the preceding section, avoid repeating earlier material and reserve later objectives for later sections. Previous narration and headings are reference data only: never copy their wording into new narration. Every segment must advance a different aspect of the current objective; avoid generic opening or closing summaries. Choose visuals for the actual spoken content, not decorative diagrams. Reserve semantic flow diagrams for explicitly narrated directed transfers, including requests and responses. Prefer reveal for static relationships and avoid unnecessary repeated flow scenes."
+                " The brief topic is this section's exclusive scope. Do not write an outline or retell the documentary's global topic. The documentary title and thesis are background only. Cover eight distinct aspects of the current objective; do not turn other section headings into segments. Prior headings indicate material already covered, not a template. A short transition is allowed, but do not repeat earlier explanations. Respect the required total spoken-word range; distribute words across segments. Do not invent numerical performance claims or guarantees. Choose visuals for the actual spoken content: use typed semantic diagrams with short labels, comparisons for alternatives, whiteboards for ordered steps, and typography for takeaways. Prefer horizontal diagrams in landscape and vertical in portrait. Reserve flow for explicitly narrated directed transfers; never connect alternatives just to create motion."
               : message.content
                   .split("\n")
                   .filter((line) => !line.startsWith("JSON Schema: "))
@@ -473,7 +530,7 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
         ),
         elapsedMs: section.elapsedMs,
         generation: section.generation,
-        scriptPolicyVersion: section.scriptPolicyVersion ?? "original",
+        scriptPolicyVersion: section.scriptPolicyVersion,
       })),
       metricsScope: "accepted-stage-responses-and-section-wall-time",
     },
@@ -538,11 +595,17 @@ export async function generateDocumentaryDraft(
     options.signal?.throwIfAborted();
     const started = performance.now();
     const targetDurationSec = durations[index]!;
+    const objective = checkpoint.outline.sections[index]!;
     const draft = await generateDraft(
       sectionProvider(provider, checkpoint, index),
-      { ...brief, targetDurationSec },
+      {
+        ...brief,
+        topic: objective.heading + ": " + objective.objective,
+        targetDurationSec,
+      },
       {
         ...options,
+        requireSemanticDiagrams: true,
         validateScript: (script) => {
           validateNewSectionScript(checkpoint, script, index);
           options.validateScript?.(script);

@@ -19,7 +19,10 @@ import {
 } from "./types.ts";
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
-import { ModelDiagramPropsSchema } from "./model-diagram-schema.ts";
+import {
+  ModelDiagramPropsSchema,
+  ModelObjectDiagramPropsSchema,
+} from "./model-diagram-schema.ts";
 
 import {
   estimateNarrationSeconds,
@@ -83,6 +86,7 @@ export interface DraftOptions {
   timeoutMs?: number;
   onStage?: (stage: DraftStage) => void;
   validateScript?: (script: Script) => void;
+  requireSemanticDiagrams?: boolean;
 }
 export interface StageResult<T> {
   data: T;
@@ -390,8 +394,18 @@ export async function generateStoryboard(
   const wire = VisualPlanSchema.extend({
     scenes: VisualPlanSchema.shape.scenes.length(script.segments.length),
   });
+  const semanticVisualScene = z.discriminatedUnion("type", [
+    textVisual,
+    figureVisual,
+    diagramVisual.extend({ props: ModelObjectDiagramPropsSchema }),
+    ...otherVisuals,
+  ]);
   const modelWire = VisualPlanSchema.extend({
-    scenes: z.array(modelVisualScene).length(script.segments.length),
+    scenes: z
+      .array(
+        options.requireSemanticDiagrams ? semanticVisualScene : modelVisualScene,
+      )
+      .length(script.segments.length),
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
   return runStage(
@@ -405,7 +419,36 @@ export async function generateStoryboard(
       maxTokens: 2048,
       temperature: 0.2,
     }),
-    (data) => buildStoryboard(data, script, brief),
+    (data) => {
+      const storyboard = buildStoryboard(data, script, brief);
+      if (options.requireSemanticDiagrams) {
+        for (const [index, scene] of storyboard.scenes.entries()) {
+          if (scene.type !== "diagram") continue;
+          if (!("objectVersion" in scene.props))
+            throw new AiError(
+              "SCHEMA_INVALID",
+              "Use a typed semantic diagram at position " + (index + 1) + ".",
+            );
+          if (
+            scene.props.nodes.some(
+              (node) =>
+                node.label.length > 40 ||
+                /\d{7,}/.test(node.label) ||
+                /\([^)]*(?:generic|cloud|server|browser)[^)]*,\s*1\.0\)/i.test(
+                  node.label,
+                ),
+            )
+          )
+            throw new AiError(
+              "SCHEMA_INVALID",
+              "Use concise audience-facing node labels at position " +
+                (index + 1) +
+                "; omit internal metadata and long digit sequences.",
+            );
+        }
+      }
+      return storyboard;
+    },
     visualQuality,
   );
 }

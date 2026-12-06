@@ -154,3 +154,39 @@ formatting verification remains pending. Preserve the completed
 script, storyboard and draft for review and subsequent isolated
 media qualification; do not repeat expensive generation just to
 verify formatting. No production deployment or publication.
+
+## Editorial rejection and section-scoped policy 2.0.0
+
+The final formatting check and retained evidence verification passed
+at `e13c49a`. Independent review of the uploaded files verified all
+11 evidence checksums, identical production snapshots and exact
+script/storyboard agreement with the published draft. The draft is
+technically valid but editorially rejected: 2,418 words imply 1,209
+seconds of narration at the planning rate, versus 900 planned.
+Sections one and two repeat the same eight headings; sections three
+and eight largely repeat the overview. Unsupported 90 percent and
+throughput claims, misleading HTTP/transport/TLS and queue language,
+and inaccurate diagram connectivity require review. Of 49 diagrams,
+43 are legacy and six semantic (all in section four); 47 are vertical
+in landscape. One queue diagram contains malformed long digit labels.
+The original evidence remains immutable; do not render it for release.
+
+Policy 2.0.0 passes the individual section heading and objective as
+the actual short-form brief topic, removes the full outline and
+previous verbatim narration from each section context, and retains
+bounded prior headings and neighboring section titles. A hard
+script-stage gate uses the existing preferred word range and rejects
+repeated heading patterns covering at least half of any earlier
+section. Exact narration duplicates still fail. These are bounded
+heuristics, not semantic or factual verification. Documentary visual
+requests use only the semantic diagram variant when choosing diagrams,
+and reject legacy outputs, long labels, digit runs and common leaked
+metadata patterns. Other supported scene types remain available.
+The prompt prefers landscape horizontal and meaningful comparisons or
+whiteboards; visual variety and direction are not guaranteed.
+
+The documentary prompt version changes, so previous checkpoints are
+not eligible for continuation under the new policy. A fresh private
+qualification is necessary; the prior generation and recovery result
+remains accepted as technical evidence. The short-form path retains
+its original behavior. No dependencies, migrations or deployment.

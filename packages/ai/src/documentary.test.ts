@@ -24,7 +24,10 @@ const brief = CreativeBriefSchema.parse({
 const model = "qwen3:4b";
 const digest = "a".repeat(64);
 
-function provider(failAt?: number, duplicate?: "once" | "always" | "within") {
+function provider(
+  failAt?: number,
+  duplicate?: "once" | "always" | "within" | "length" | "headings",
+) {
   const calls: GenerationRequest<unknown>[] = [];
   let section = 0;
   let duplicateAttempts = 0;
@@ -57,13 +60,13 @@ function provider(failAt?: number, duplicate?: "once" | "always" | "within") {
         if (message.includes("Create exactly ")) {
           script = Array.from({ length: 8 }, (_, index) => ({
             id: "scene-" + index,
-            heading: "Detail " + index,
+            heading: "Section " + section + " detail " + index,
             narration:
               "Section " +
               section +
               " detail " +
               index +
-              " explores a distinct component and its responsibilities. A clear interface keeps internal implementation separate so other parts can rely on predictable behavior over time.",
+              " explores a distinct component. A clear interface keeps implementation separate so other parts can rely on predictable behavior over time.",
           }));
           if (
             section === 3 &&
@@ -71,10 +74,17 @@ function provider(failAt?: number, duplicate?: "once" | "always" | "within") {
             (duplicate !== "once" || duplicateAttempts === 0)
           ) {
             duplicateAttempts++;
-            script[7]!.narration =
-              duplicate === "within"
-                ? script[0]!.narration
-                : script[7]!.narration.replace("Section 3", "Section 2");
+            if (duplicate === "length") {
+              script[7]!.narration += " More content.".repeat(80);
+            } else if (duplicate === "headings") {
+              for (const item of script)
+                item.heading = item.heading.replace("Section 3", "Section 2");
+            } else {
+              script[7]!.narration =
+                duplicate === "within"
+                  ? script[0]!.narration
+                  : script[7]!.narration.replace("Section 3", "Section 2");
+            }
           }
           value = {
             schemaVersion: 1,
@@ -160,6 +170,10 @@ describe("bounded documentary generation", () => {
     expect(calls).toHaveLength(17);
     expect(calls.every((call) => (call.maxTokens ?? 0) <= 4096)).toBe(true);
     expect(calls[3]!.messages.at(-1)!.content).toContain("Section 1 detail 7");
+    const scoped = calls[3]!.messages.at(-1)!.content;
+    expect(scoped).toContain('"topic":"Heading 1: Explain aspect 1"');
+    expect(scoped).not.toContain('"topic":"How computer systems work"');
+    expect(scoped).not.toContain('"outline":');
     expect(result.generation.script.metrics.outputTokens).toBe(1600);
   });
 
@@ -303,7 +317,7 @@ describe("bounded documentary generation", () => {
     },
   );
 
-  it("resumes legacy sections without rewriting their content or provenance", async () => {
+  it("rejects older editorial policy checkpoints before inference", async () => {
     const first = provider(3);
     let saved: DocumentaryCheckpoint | undefined;
     await expect(
@@ -314,28 +328,43 @@ describe("bounded documentary generation", () => {
         },
       }),
     ).rejects.toThrow();
-    for (const section of saved!.sections) delete section.scriptPolicyVersion;
-    const before = structuredClone(saved!);
-    const next = provider(undefined, "once");
-    const result = await generateDocumentaryDraft(next.ai, brief, {
-      model,
-      resume: saved,
-    });
-    expect(saved).toEqual(before);
-    expect(result.documentary.sections[0]!.scriptPolicyVersion).toBe(
-      "original",
-    );
-    expect(result.documentary.sections[2]!.scriptPolicyVersion).toBe(
-      "distinct-narration-1.1.0",
-    );
-    expect(
-      result.script.segments.slice(0, 16).map((item) => item.narration),
-    ).toEqual(
-      before.sections.flatMap((item) =>
-        item.script.segments.map((segment) => segment.narration),
-      ),
-    );
+    const next = provider();
+    await expect(
+      generateDocumentaryDraft(next.ai, brief, {
+        model,
+        resume: { ...saved, promptVersion: "documentary-1.0.0/1.13.1" },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(next.calls).toHaveLength(0);
   });
+
+  it.each(["length", "headings"] as const)(
+    "rejects editorial defects before visual inference (%s)",
+    async (defect) => {
+      const { ai, calls } = provider(undefined, defect);
+      let saved: DocumentaryCheckpoint | undefined;
+      await expect(
+        generateDocumentaryDraft(ai, brief, {
+          model,
+          onCheckpoint: async (value) => {
+            saved = value;
+          },
+        }),
+      ).rejects.toMatchObject({
+        stage: "script",
+        code: "SCHEMA_INVALID",
+        attempts: 2,
+      });
+      expect(saved?.sections).toHaveLength(2);
+      const sectionCalls = calls.filter((call) =>
+        call.messages.at(-1)!.content.includes('"sectionIndex":3'),
+      );
+      expect(sectionCalls).toHaveLength(2);
+      expect(
+        sectionCalls[1]!.messages.at(-1)!.content,
+      ).toContain(defect === "length" ? "Required range" : "repeats at least half");
+    },
+  );
 
   it("stops at a checkpoint on cancellation and never returns a partial draft", async () => {
     const { ai, calls } = provider();
