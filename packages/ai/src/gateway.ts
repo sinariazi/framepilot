@@ -1,0 +1,399 @@
+import { z } from "zod";
+import { schemaIssueSummary } from "./ollama.ts";
+import {
+  AiError,
+  type AiProvider,
+  type GenerationRequest,
+  type GenerationResult,
+  type ModelInfo,
+} from "./types.ts";
+
+export const GATEWAY_MODEL = "alibaba/qwen4-35b-a3b";
+const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
+const UPSTREAM = "alibaba";
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const MAX_REQUEST_BYTES = 128 * 1024;
+const tokenCount = z.number().int().min(0).max(10_000_000);
+const EnvelopeSchema = z.object({
+  model: z.string().min(1),
+  choices: z
+    .array(
+      z.object({
+        finish_reason: z.string(),
+        message: z.object({
+          role: z.literal("assistant"),
+          content: z.string().nullable(),
+          refusal: z.string().nullish(),
+          reasoning: z.string().nullish(),
+        }),
+      }),
+    )
+    .length(1),
+  usage: z
+    .object({
+      prompt_tokens: tokenCount,
+      completion_tokens: tokenCount,
+      completion_tokens_details: z
+        .object({ reasoning_tokens: tokenCount.optional() })
+        .nullish(),
+    })
+    .nullish(),
+});
+
+export interface GatewayRates {
+  // Nano-US dollars per token; e.g. $0.48 / million tokens = 480.
+  inputNanoUsd: number;
+  outputNanoUsd: number;
+  verifiedDate: string;
+}
+
+export type GatewayUsageEvent =
+  | {
+      event: "reserved";
+      request: number;
+      inputTokenAllowance: number;
+      outputTokenAllowance: number;
+      reservedNanoUsd: number;
+    }
+  | {
+      event: "settled";
+      request: number;
+      promptTokens: number;
+      outputTokens: number;
+      reasoningTokens?: number;
+      estimatedNanoUsd: number;
+    }
+  | {
+      event: "unknown";
+      request: number;
+      code: string;
+    };
+
+export interface GatewayOptions {
+  authorized: true;
+  apiKey: string;
+  model: typeof GATEWAY_MODEL;
+  rates: GatewayRates;
+  budgetNanoUsd: number;
+  // Must synchronously persist reservations before any network call.
+  recordUsage: (event: GatewayUsageEvent) => void;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+function integer(value: number, min: number, max: number, label: string) {
+  if (!Number.isSafeInteger(value) || value < min || value > max)
+    throw new AiError("INVALID_REQUEST", label + " is outside its limit.");
+  return value;
+}
+
+function validateRates(rates: GatewayRates) {
+  integer(rates.inputNanoUsd, 1, 1_000_000, "Input rate");
+  integer(rates.outputNanoUsd, 1, 1_000_000, "Output rate");
+  const parsed = Date.parse(rates.verifiedDate + "T00:00:00Z");
+  const age = Date.now() - parsed;
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(rates.verifiedDate) ||
+    !Number.isFinite(age) ||
+    new Date(parsed).toISOString().slice(0, 10) !== rates.verifiedDate ||
+    age < 0 ||
+    age >= 7 * 86400000
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Hosted prices must be explicitly verified within the last seven days.",
+    );
+}
+
+async function readEnvelope(response: Response): Promise<unknown> {
+  if (
+    !response.body ||
+    Number(response.headers.get("content-length") ?? 0) > MAX_RESPONSE_BYTES
+  ) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new AiError("INVALID_RESPONSE", "Empty or oversized gateway response.");
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let body = "";
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      total += chunk.value.byteLength;
+      if (total > MAX_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new AiError("INVALID_RESPONSE", "Gateway response too large.");
+      }
+      body += decoder.decode(chunk.value, { stream: true });
+    }
+    body += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new AiError("INVALID_RESPONSE", "Invalid gateway HTTP JSON.");
+  }
+}
+
+// Qualification-only adapter. No automatic retries or provider/model fallback.
+// Reservations are retained even after successful responses; they are not bills.
+export class GatewayProvider implements AiProvider {
+  #apiKey: string;
+  #rates: GatewayRates;
+  #budget: number;
+  #recordUsage: GatewayOptions["recordUsage"];
+  #fetch: typeof fetch;
+  #timeout: number;
+  #reserved = 0;
+  #estimated = 0;
+  #requests = 0;
+  #blocked = false;
+  #active = false;
+
+  constructor(options: GatewayOptions) {
+    if (
+      options.authorized !== true ||
+      options.model !== GATEWAY_MODEL ||
+      !options.apiKey ||
+      options.apiKey.length > 4096 ||
+      /\s/.test(options.apiKey) ||
+      typeof options.recordUsage !== "function"
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted inference requires explicit authorization, configured credentials and usage recording.",
+      );
+    validateRates(options.rates);
+    this.#apiKey = options.apiKey;
+    this.#rates = { ...options.rates };
+    this.#budget = integer(options.budgetNanoUsd, 1, 1_000_000_000, "Run budget");
+    this.#recordUsage = options.recordUsage;
+    this.#fetch = options.fetchImpl ?? fetch;
+    this.#timeout = integer(options.timeoutMs ?? 120000, 1, 900000, "Timeout");
+  }
+
+  summary() {
+    return {
+      provider: "vercel-ai-gateway",
+      upstream: UPSTREAM,
+      model: GATEWAY_MODEL,
+      modelRevision: "unpinned-upstream",
+      rates: { ...this.#rates },
+      budgetNanoUsd: this.#budget,
+      reservedNanoUsd: this.#reserved,
+      estimatedReportedUsageNanoUsd: this.#estimated,
+      requests: this.#requests,
+      blocked: this.#blocked,
+    };
+  }
+
+  async listModels(signal?: AbortSignal): Promise<ModelInfo[]> {
+    signal?.throwIfAborted();
+    // Configured candidate only, not a discovery/entitlement assertion.
+    return [{ name: GATEWAY_MODEL }];
+  }
+
+  async unload(): Promise<void> {
+    // No local weights are loaded by this adapter.
+  }
+
+  async generate<T>(request: GenerationRequest<T>): Promise<GenerationResult<T>> {
+    if (request.signal?.aborted)
+      throw new AiError("ABORTED", "Hosted request cancelled.");
+    if (this.#blocked || this.#active)
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted run is blocked or another request is active.",
+      );
+    validateRates(this.#rates);
+    if (
+      (request.model !== undefined && request.model !== GATEWAY_MODEL) ||
+      !request.messages.length ||
+      request.messages.length > 32 ||
+      request.messages.some(
+        (message) =>
+          !["system", "user", "assistant"].includes(message.role) ||
+          typeof message.content !== "string",
+      )
+    )
+      throw new AiError("INVALID_REQUEST", "Invalid hosted model or messages.");
+    const maxTokens = integer(request.maxTokens ?? 2048, 1, 16384, "Output tokens");
+    const timeoutMs = integer(
+      request.timeoutMs ?? this.#timeout,
+      1,
+      900000,
+      "Timeout",
+    );
+    const temperature = request.temperature ?? 0;
+    if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2)
+      throw new AiError("INVALID_REQUEST", "Invalid hosted temperature.");
+    if (request.contextTokens !== undefined)
+      integer(request.contextTokens, 2048, 32768, "Context allowance");
+    if (request.contextTokens !== undefined && request.contextTokens <= maxTokens)
+      throw new AiError("INVALID_REQUEST", "Context must exceed output limit.");
+
+    // Chat Completions extensions documented by Vercel. Actual model support
+    // for the structured schema and reasoning controls requires live evidence.
+    const body = JSON.stringify({
+      model: GATEWAY_MODEL,
+      messages: request.messages,
+      stream: false,
+      n: 1,
+      max_tokens: maxTokens,
+      temperature,
+      reasoning: { effort: request.think === true ? "medium" : "none" },
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "framepilot_output",
+          strict: true,
+          schema: request.jsonSchema,
+        },
+      },
+      providerOptions: { gateway: { only: [UPSTREAM] } },
+    });
+    const bytes = Buffer.byteLength(body, "utf8");
+    if (bytes > MAX_REQUEST_BYTES)
+      throw new AiError("INVALID_REQUEST", "Hosted request exceeds size limit.");
+    // Conservative local estimate, not a tokenizer or provider hard cap.
+    const inputTokenAllowance = Math.max(32768, bytes + 4096);
+    const reservedNanoUsd =
+      inputTokenAllowance * this.#rates.inputNanoUsd +
+      maxTokens * this.#rates.outputNanoUsd;
+    if (this.#reserved + reservedNanoUsd > this.#budget)
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted spending reservation would exceed the authorized run budget.",
+      );
+    this.#active = true;
+    const id = this.#requests + 1;
+    let reserved = false;
+    let settled = false;
+    const start = performance.now();
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const signal = request.signal
+      ? AbortSignal.any([request.signal, timeout])
+      : timeout;
+    try {
+      this.#recordUsage({
+        event: "reserved",
+        request: id,
+        inputTokenAllowance,
+        outputTokenAllowance: maxTokens,
+        reservedNanoUsd,
+      });
+      this.#reserved += reservedNanoUsd;
+      this.#requests = id;
+      reserved = true;
+      if (signal.aborted)
+        throw new AiError("ABORTED", "Hosted request cancelled.");
+      const response = await this.#fetch(ENDPOINT, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + this.#apiKey,
+          "content-type": "application/json",
+        },
+        redirect: "error",
+        signal,
+        body,
+      });
+      if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new AiError(
+          response.status === 404 ? "MODEL_NOT_FOUND" : "HTTP_ERROR",
+          "Gateway returned HTTP " + response.status + ".",
+          response.status,
+        );
+      }
+      const parsed = EnvelopeSchema.safeParse(await readEnvelope(response));
+      if (signal.aborted)
+        throw new AiError("ABORTED", "Hosted request cancelled.");
+      if (!parsed.success)
+        throw new AiError("INVALID_RESPONSE", "Invalid gateway response shape.");
+      const output = parsed.data;
+      if (output.model !== GATEWAY_MODEL)
+        throw new AiError("INVALID_RESPONSE", "Gateway model identity changed.");
+      const usage = output.usage;
+      if (!usage)
+        throw new AiError("INVALID_RESPONSE", "Gateway usage was not reported.");
+      const reasoning = usage.completion_tokens_details?.reasoning_tokens;
+      const estimatedNanoUsd =
+        usage.prompt_tokens * this.#rates.inputNanoUsd +
+        usage.completion_tokens * this.#rates.outputNanoUsd;
+      this.#recordUsage({
+        event: "settled",
+        request: id,
+        promptTokens: usage.prompt_tokens,
+        outputTokens: usage.completion_tokens,
+        reasoningTokens: reasoning,
+        estimatedNanoUsd,
+      });
+      this.#estimated += estimatedNanoUsd;
+      settled = true;
+      if (
+        usage.prompt_tokens > inputTokenAllowance ||
+        usage.completion_tokens > maxTokens ||
+        (reasoning !== undefined && reasoning > usage.completion_tokens)
+      ) {
+        this.#blocked = true;
+        throw new AiError(
+          "INVALID_RESPONSE",
+          "Reported usage exceeded the reserved allowance.",
+        );
+      }
+      const choice = output.choices[0]!;
+      if (choice.finish_reason !== "stop" || choice.message.refusal)
+        throw new AiError(
+          "GENERATION_FAILED",
+          "Gateway generation did not finish normally.",
+          undefined,
+          choice.finish_reason === "length" ? "length" : undefined,
+        );
+      let value: unknown;
+      try {
+        value = JSON.parse(choice.message.content ?? "");
+      } catch {
+        throw new AiError("INVALID_JSON", "Gateway did not return valid JSON.");
+      }
+      const validated = request.validator.safeParse(value);
+      if (!validated.success)
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Gateway JSON failed domain validation: " +
+            schemaIssueSummary(validated.error),
+        );
+      return {
+        data: validated.data,
+        model: output.model,
+        metrics: {
+          elapsedMs: Math.round(performance.now() - start),
+          promptTokens: usage.prompt_tokens,
+          outputTokens: usage.completion_tokens,
+          attempts: 1,
+          reasoningRemoved: Boolean(choice.message.reasoning),
+        },
+      };
+    } catch (error) {
+      const failure = request.signal?.aborted
+        ? new AiError("ABORTED", "Hosted request cancelled.")
+        : timeout.aborted
+          ? new AiError("TIMEOUT", "Hosted request timed out; billing unknown.")
+          : error instanceof AiError
+            ? error
+            : new AiError("UNAVAILABLE", "Hosted request or usage recording failed.");
+      // An unknown outcome is not free and is never automatically retried.
+      if (!settled) {
+        this.#blocked = true;
+        if (reserved)
+          this.#recordUsage({ event: "unknown", request: id, code: failure.code });
+      }
+      throw failure;
+    } finally {
+      this.#active = false;
+    }
+  }
+}

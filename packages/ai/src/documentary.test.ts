@@ -4,6 +4,7 @@ import {
   supportsInitialDraftDuration,
 } from "@framepilot/schemas";
 import {
+  benchmarkNextDocumentarySection,
   documentarySectionDurations,
   generateDocumentaryDraft,
   type DocumentaryCheckpoint,
@@ -397,6 +398,30 @@ describe("bounded documentary generation", () => {
       );
     },
   );
+
+  it("benchmarks one remaining section without mutating the source checkpoint", async () => {
+    const first = provider(3);
+    let saved: DocumentaryCheckpoint | undefined;
+    await expect(
+      generateDocumentaryDraft(first.ai, brief, {
+        model,
+        onCheckpoint: async (value) => {
+          saved = value;
+        },
+      }),
+    ).rejects.toThrow();
+    const before = structuredClone(saved!);
+    const next = provider();
+    const result = await benchmarkNextDocumentarySection(next.ai, saved, {
+      model,
+    });
+    expect(result.section).toBe(3);
+    expect(result.persisted).toBe(false);
+    expect(result.editorialApproval).toBe(false);
+    expect(next.calls).toHaveLength(2);
+    expect(saved).toEqual(before);
+    expect(result.draft.storyboard.scenes).toHaveLength(8);
+  });
 
   it("stops at a checkpoint on cancellation and never returns a partial draft", async () => {
     const { ai, calls } = provider();

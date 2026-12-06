@@ -7,3 +7,5 @@ export * from "./narration-rewrite.ts";
 export * from "./object-animation-planning.ts";
 export * from "./narration-choreography.ts";
 export * from "./documentary.ts";
+export * from "./gateway.ts";
+export * from "./provider-selection.ts";

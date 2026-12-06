@@ -1,0 +1,204 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import {
+  closeSync,
+  fsyncSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+import { CreativeBriefSchema } from "@framepilot/schemas";
+import {
+  AiError,
+  DraftGenerationError,
+  GatewayProvider,
+  GATEWAY_MODEL,
+  benchmarkNextDocumentarySection,
+  createAiProvider,
+  generateDraft,
+  proposeScene,
+  type GatewayUsageEvent,
+} from "./index.ts";
+
+const FIXTURE = "fp059-generation-p7fzre9t";
+const FIXTURE_HASH =
+  "5c90eed2e7384b0ca3df5a425a48c5ed280d2af08b0d99b0988bd0794006667a";
+const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+
+function checkpoint(root: string): unknown {
+  const dir = realpathSync(join(root, "tmp", FIXTURE));
+  assert.equal(dirname(dir), realpathSync(join(root, "tmp")));
+  assert.equal(basename(dir), FIXTURE);
+  const sums = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(digest(sums), FIXTURE_HASH);
+  const members = new Set<string>();
+  for (const line of sums.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  ([a-zA-Z0-9._-]+)$/.exec(line);
+    assert(match, "Unexpected evidence manifest entry.");
+    const [, hash, name] = match;
+    assert(name && name !== "." && name !== ".." && !members.has(name));
+    const path = join(dir, name);
+    assert.equal(realpathSync(path), path);
+    assert.equal(digest(readFileSync(path)), hash);
+    members.add(name);
+  }
+  assert(members.has("interrupted-generation.json"));
+  const value = JSON.parse(
+    readFileSync(join(dir, "interrupted-generation.json"), "utf8"),
+  );
+  assert.equal(value.kind, "documentary-checkpoint");
+  assert.equal(value.data.sections.length, 2);
+  return value.data;
+}
+
+function integerEnv(key: string) {
+  const raw = process.env[key] ?? "";
+  if (!/^\d+$/.test(raw))
+    throw new AiError("INVALID_REQUEST", key + " must be explicitly set.");
+  return Number(raw);
+}
+
+async function main() {
+  const [mode = "local", fixture = "section", ...extra] = process.argv.slice(2);
+  assert(
+    (mode === "local" || mode === "hosted") &&
+      (fixture === "section" || fixture === "short") &&
+      extra.length === 0,
+    "Usage: provider:benchmark local|hosted section|short",
+  );
+  const root = findWorkspaceRoot();
+  const config = loadRuntimeConfig();
+  const source = fixture === "section" ? checkpoint(root) : undefined;
+  if (mode === "hosted" && process.env.FP061_AUTHORIZE_HOSTED !== "1")
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Explicit hosted benchmark and spending authorization is required.",
+    );
+  mkdirSync(resolve(root, "tmp"), { recursive: true });
+  const dir = mkdtempSync(join(root, "tmp", "fp061-benchmark-"));
+  const journal = openSync(join(dir, "usage.jsonl"), "wx", 0o600);
+  const recordUsage = (event: GatewayUsageEvent) => {
+    writeSync(journal, JSON.stringify(event) + "\n");
+    fsyncSync(journal);
+  };
+  const save = (name: string, value: unknown) =>
+    writeFileSync(join(dir, name), JSON.stringify(value, null, 2) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  process.once("SIGINT", cancel);
+  process.once("SIGTERM", cancel);
+  let provider: ReturnType<typeof createAiProvider> | undefined;
+  const model = mode === "local" ? config.ollamaModel : GATEWAY_MODEL;
+  try {
+    provider =
+      mode === "local"
+        ? createAiProvider({ provider: "ollama", config })
+        : createAiProvider({
+            provider: "vercel-ai-gateway",
+            options: {
+              authorized: true,
+              model: GATEWAY_MODEL,
+              apiKey: process.env.AI_GATEWAY_API_KEY ?? "",
+              rates: {
+                inputNanoUsd: integerEnv("FP061_INPUT_NANO_USD_PER_TOKEN"),
+                outputNanoUsd: integerEnv("FP061_OUTPUT_NANO_USD_PER_TOKEN"),
+                verifiedDate: process.env.FP061_PRICE_VERIFIED_DATE ?? "",
+              },
+              budgetNanoUsd: integerEnv("FP061_BUDGET_NANO_USD"),
+              recordUsage,
+              timeoutMs: config.inferenceTimeoutMs,
+            },
+          });
+    const rejections: unknown[] = [];
+    const options = {
+      model,
+      signal: controller.signal,
+      onAttemptRejected: (rejection: unknown) => {
+        rejections.push(rejection);
+        console.error(JSON.stringify({ event: "attempt.rejected", rejection }));
+      },
+    };
+    console.log("Evidence directory: " + dir);
+    const started = performance.now();
+    let result: unknown;
+    if (fixture === "section") {
+      result = await benchmarkNextDocumentarySection(provider, source, options);
+    } else {
+      const brief = CreativeBriefSchema.parse({
+        schemaVersion: 1,
+        topic: "How a browser sends a request to an API and receives a response",
+        audience: "Beginner software engineers",
+        tone: "educational",
+        language: "en",
+        targetDurationSec: 30,
+        format: { width: 1920, height: 1080, fps: 30 },
+        themeId: "minimal-ink",
+      });
+      const draft = await generateDraft(provider, brief, options);
+      const proposal = await proposeScene(
+        provider,
+        {
+          brief,
+          storyboard: draft.storyboard,
+          sceneId: draft.storyboard.scenes[0]!.id,
+          instructions:
+            "Make this scene concise and explain only its actual narration using accurate visual relationships.",
+        },
+        options,
+      );
+      result = { draft, proposal };
+    }
+    save("result.json", result);
+    save("report.json", {
+      passed: true,
+      mode,
+      model,
+      fixture,
+      fixtureSha256: fixture === "section" ? FIXTURE_HASH : undefined,
+      elapsedMs: Math.round(performance.now() - started),
+      rejections,
+      usage: provider instanceof GatewayProvider ? provider.summary() : undefined,
+      persisted: false,
+      editorialApproval: false,
+    });
+    console.log("FP-061 BOUNDED GENERATION BENCHMARK PASSED");
+  } catch (error) {
+    const failure =
+      error instanceof AiError || error instanceof DraftGenerationError
+        ? { code: error.code, detail: error.message.slice(0, 500) }
+        : { code: "BENCHMARK_FAILED" };
+    save("report.json", {
+      passed: false,
+      mode,
+      model,
+      fixture,
+      failure,
+      usage: provider instanceof GatewayProvider ? provider.summary() : undefined,
+      persisted: false,
+      editorialApproval: false,
+    });
+    console.error(JSON.stringify(failure));
+    console.error("Evidence directory: " + dir);
+    process.exitCode = 1;
+  } finally {
+    process.removeListener("SIGINT", cancel);
+    process.removeListener("SIGTERM", cancel);
+    closeSync(journal);
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(
+    error instanceof AiError ? error.code + ": " + error.message : "Benchmark setup failed.",
+  );
+  process.exitCode = 1;
+});

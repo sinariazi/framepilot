@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "smoke": "tsx src/smoke.ts",
     "draft:smoke": "tsx src/draft-smoke.ts",
-    "scene:smoke": "tsx src/scene-proposal-smoke.ts"
+    "scene:smoke": "tsx src/scene-proposal-smoke.ts",
+    "provider:benchmark": "tsx src/provider-benchmark.ts"
   },
   "dependencies": {
     "@framepilot/runtime": "workspace:*",

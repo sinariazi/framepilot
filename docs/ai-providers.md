@@ -1,0 +1,70 @@
+# FP-061 — Selectable AI providers
+
+## Initial provider qualification
+
+Ollama remains the only production generation provider until the
+durable selection and budget integration is qualified. The shared
+provider factory accepts the existing local runtime configuration or
+an explicitly authorized hosted qualification configuration.
+The initial hosted adapter targets only
+`alibaba/qwen4-35b-a3b` via
+`https://ai-gateway.vercel.sh/v1/chat/completions`, with the
+documented Alibaba upstream allowlist and redirects disabled.
+It sends the existing JSON Schema and independently validates the
+result with the supplied Zod contract. It does not replace a failed
+model, silently remove schema constraints or automatically retry
+transport failures. Model response identity must match exactly;
+a remote model is an unpinned upstream revision, not a local digest.
+
+References: [model detail](https://vercel.com/ai-gateway/models/alibaba/qwen4-35b-a3b),
+[structured outputs](https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions/structured-outputs),
+[provider options](https://vercel.com/docs/ai-gateway/models-and-providers/provider-options).
+Verify pricing, routing, account eligibility, terms and exact
+structured-output/reasoning behavior before accepting this candidate.
+
+The adapter reserves estimated nano-USD for every request before
+transmitting creative data. The conservative input allowance is
+the greater of 32,768 and serialized request bytes plus 4,096;
+output allowance is the requested maximum, including reasoning
+where counted by the provider. This is not a tokenizer or provider
+billing cap. The run never refunds reservations, even on a known
+successful response. Actual reported prompt/output usage is
+recorded separately at configured rates. Missing usage, unknown
+transport outcomes and allowance overruns block further requests.
+Unknown spend is not zero. The benchmark fsyncs a private usage
+journal before each call. There is no automatic restart or retry
+of a billable benchmark. Each invocation needs explicit approval.
+A provider-side limit is recommended as a separate safeguard.
+
+## Isolated benchmark
+
+`pnpm --filter @framepilot/ai provider:benchmark local section`
+replays the next section of the checksum-verified FP-059 partial
+checkpoint in tmp/fp059-generation-p7fzre9t. Both completed
+sections supply read-only narrative context. The same section
+generation helper and validation rules are used by the normal
+documentary path. The result is a detached draft, not a checkpoint,
+approval or model switch. Source evidence is never overwritten.
+The optional short fixture exercises draft and selected scene
+proposal using a small technical brief. No database or render
+publication occurs.
+
+Hosted mode requires `FP061_AUTHORIZE_HOSTED=1`, a server-side
+`AI_GATEWAY_API_KEY`, explicitly verified input/output nano-USD
+rates per token, ISO UTC price verification date within seven days
+and a positive per-run budget in nano-USD (maximum one USD).
+For example, one million nano-USD equals $0.001. Do not copy
+credentials into logs, Git, chat, or a browser bundle. Do not run
+hosted mode until terms, pricing and spending are authorized.
+The actual model may not support all requested schema or reasoning
+settings; any rejection is evidence rather than authorization to
+weaken the contract. A successful response proves technical
+generation only. Editorial review remains required.
+
+The initial source tests exercise the fixed transport, strict
+schema, cost reservation, unknown billing, model mismatch and
+cancellation. Local execution is pending. No real hosted request
+has been made. Production Worker/Studio selection, durable
+job-level billing and hosted documentary checkpoint identity
+remain intentionally disconnected until the qualification and
+integration are completed. No migrations or deployment.

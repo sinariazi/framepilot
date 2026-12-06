@@ -1,0 +1,209 @@
+import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
+import { GatewayProvider, GATEWAY_MODEL, type GatewayOptions } from "./gateway.ts";
+
+const validator = z.strictObject({ text: z.string() });
+const request = {
+  model: GATEWAY_MODEL,
+  messages: [{ role: "user" as const, content: "Return an object." }],
+  jsonSchema: z.toJSONSchema(validator),
+  validator,
+  maxTokens: 2048,
+};
+const reply = (overrides: Record<string, unknown> = {}) =>
+  new Response(
+    JSON.stringify({
+      model: GATEWAY_MODEL,
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { role: "assistant", content: '{"text":"ok"}' },
+        },
+      ],
+      usage: { prompt_tokens: 100, completion_tokens: 20 },
+      ...overrides,
+    }),
+  );
+
+function setup(overrides: Partial<GatewayOptions> = {}) {
+  const fetchImpl = vi.fn<typeof fetch>();
+  const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
+  const options: GatewayOptions = {
+    authorized: true,
+    apiKey: "test-key-not-real",
+    model: GATEWAY_MODEL,
+    rates: {
+      inputNanoUsd: 60,
+      outputNanoUsd: 480,
+      verifiedDate: new Date().toISOString().slice(0, 10),
+    },
+    budgetNanoUsd: 100_000_000,
+    recordUsage,
+    fetchImpl,
+    ...overrides,
+  };
+  return { provider: new GatewayProvider(options), fetchImpl, recordUsage };
+}
+
+describe("explicit hosted qualification adapter", () => {
+  it("uses fixed HTTPS, a pinned routing allowlist and structured output", async () => {
+    const { provider, fetchImpl, recordUsage } = setup();
+    fetchImpl.mockResolvedValueOnce(reply());
+    const result = await provider.generate(request);
+    expect(result.data).toEqual({ text: "ok" });
+    expect(result.metrics.promptTokens).toBe(100);
+    expect(result.metrics.outputTokens).toBe(20);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(url).toBe("https://ai-gateway.vercel.sh/v1/chat/completions");
+    expect(init?.redirect).toBe("error");
+    expect(init?.headers).toMatchObject({
+      authorization: "Bearer test-key-not-real",
+    });
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      model: GATEWAY_MODEL,
+      max_tokens: 2048,
+      providerOptions: { gateway: { only: ["alibaba"] } },
+      response_format: {
+        type: "json_schema",
+        json_schema: { strict: true, schema: request.jsonSchema },
+      },
+      reasoning: { effort: "none" },
+    });
+    expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(
+      fetchImpl.mock.invocationCallOrder[0]!,
+    );
+    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(15600);
+    expect(JSON.stringify(provider)).not.toContain("test-key");
+  });
+
+  it("does not imply catalog access or unload remote weights", async () => {
+    const { provider, fetchImpl } = setup();
+    expect(await provider.listModels()).toEqual([{ name: GATEWAY_MODEL }]);
+    await provider.unload();
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("refuses a request before network access if the budget cannot cover it", async () => {
+    const { provider, fetchImpl, recordUsage } = setup({ budgetNanoUsd: 1 });
+    await expect(provider.generate(request)).rejects.toThrow("budget");
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(recordUsage).not.toHaveBeenCalled();
+  });
+
+  it("does not refund reservations for a successful response", async () => {
+    const { provider, fetchImpl } = setup({ budgetNanoUsd: 3_000_000 });
+    fetchImpl.mockResolvedValueOnce(reply());
+    await provider.generate(request);
+    await expect(provider.generate(request)).rejects.toThrow("budget");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses to transmit data if the durable reservation write fails", async () => {
+    const { provider, fetchImpl } = setup({
+      recordUsage: () => { throw new Error("private journal failure"); },
+    });
+    await expect(provider.generate(request)).rejects.toMatchObject({
+      code: "UNAVAILABLE",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(provider.summary().blocked).toBe(true);
+  });
+
+  it.each([401, 403, 404, 429, 503])(
+    "maps HTTP %i without logging remote bodies or retrying",
+    async (status) => {
+      const { provider, fetchImpl, recordUsage } = setup();
+      fetchImpl.mockResolvedValueOnce(new Response("secret response", { status }));
+      await expect(provider.generate({ ...request, maxAttempts: 2 })).rejects.toMatchObject({
+        status,
+        code: status === 404 ? "MODEL_NOT_FOUND" : "HTTP_ERROR",
+      });
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(recordUsage).toHaveBeenLastCalledWith({
+        event: "unknown",
+        request: 1,
+        code: status === 404 ? "MODEL_NOT_FOUND" : "HTTP_ERROR",
+      });
+      await expect(provider.generate(request)).rejects.toThrow("blocked");
+    },
+  );
+
+  it("rejects model changes and missing usage without further calls", async () => {
+    for (const overrides of [{ model: "different/model" }, { usage: null }]) {
+      const { provider, fetchImpl } = setup();
+      fetchImpl.mockResolvedValueOnce(reply(overrides));
+      await expect(provider.generate(request)).rejects.toMatchObject({
+        code: "INVALID_RESPONSE",
+      });
+      expect(provider.summary().blocked).toBe(true);
+    }
+  });
+
+  it("rejects invalid domain data but retains its reported usage for a bounded repair", async () => {
+    const { provider, fetchImpl, recordUsage } = setup();
+    fetchImpl.mockResolvedValueOnce(
+      reply({
+        choices: [
+          { finish_reason: "stop", message: { role: "assistant", content: "{}" } },
+        ],
+      }),
+    );
+    await expect(provider.generate(request)).rejects.toMatchObject({
+      code: "SCHEMA_INVALID",
+    });
+    expect(recordUsage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ event: "settled", outputTokens: 20 }),
+    );
+    expect(provider.summary().blocked).toBe(false);
+  });
+
+  it("fails closed on truncation and records usage", async () => {
+    const { provider, fetchImpl } = setup();
+    fetchImpl.mockResolvedValueOnce(
+      reply({
+        choices: [
+          { finish_reason: "length", message: { role: "assistant", content: "{" } },
+        ],
+      }),
+    );
+    await expect(provider.generate(request)).rejects.toMatchObject({
+      code: "GENERATION_FAILED",
+      completionReason: "length",
+    });
+    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(15600);
+  });
+
+  it("rejects pre-cancellation and a model override without sending a request", async () => {
+    const { provider, fetchImpl } = setup();
+    const abort = new AbortController();
+    abort.abort();
+    await expect(provider.generate({ ...request, signal: abort.signal })).rejects.toMatchObject({
+      code: "ABORTED",
+    });
+    await expect(provider.generate({ ...request, model: "other/model" })).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("locks the run after an ambiguous transport failure", async () => {
+    const { provider, fetchImpl } = setup();
+    fetchImpl.mockRejectedValueOnce(new Error("secret transport detail"));
+    await expect(provider.generate(request)).rejects.toMatchObject({
+      code: "UNAVAILABLE",
+    });
+    expect(provider.summary().blocked).toBe(true);
+    await expect(provider.generate(request)).rejects.toThrow("blocked");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires nonempty credentials and current positive rates", () => {
+    expect(() => setup({ apiKey: "" })).toThrow("authorization");
+    expect(() => setup({
+      rates: { inputNanoUsd: 60, outputNanoUsd: 480, verifiedDate: "2020-01-01" },
+    })).toThrow("verified");
+    expect(() => setup({
+      rates: { inputNanoUsd: 0, outputNanoUsd: 480, verifiedDate: new Date().toISOString().slice(0, 10) },
+    })).toThrow("rate");
+  });
+});

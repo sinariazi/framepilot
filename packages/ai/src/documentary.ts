@@ -542,6 +542,75 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
   };
 }
 
+async function generateScopedSection(
+  provider: AiProvider,
+  checkpoint: DocumentaryCheckpoint,
+  index: number,
+  options: DocumentaryOptions,
+) {
+  const objective = checkpoint.outline.sections[index]!;
+  const targetDurationSec = documentarySectionDurations(
+    checkpoint.brief.targetDurationSec,
+  )[index]!;
+  return generateDraft(
+    sectionProvider(provider, checkpoint, index),
+    {
+      ...checkpoint.brief,
+      topic: objective.heading + ": " + objective.objective,
+      targetDurationSec,
+    },
+    {
+      ...options,
+      requireSemanticDiagrams: true,
+      finalScriptReasoningRepair: true,
+      onAttemptRejected: (rejection) => {
+        options.onSectionAttemptRejected?.(index + 1, rejection);
+        options.onAttemptRejected?.(rejection);
+      },
+      validateScript: (script) => {
+        validateNewSectionScript(checkpoint, script, index);
+        options.validateScript?.(script);
+      },
+    },
+  );
+}
+
+// A comparison fixture, NOT a cross-model checkpoint migration. The old
+// accepted sections are read-only context; the candidate is never appended.
+export async function benchmarkNextDocumentarySection(
+  provider: AiProvider,
+  input: unknown,
+  options: Omit<DocumentaryOptions, "resume" | "onCheckpoint">,
+) {
+  const checkpoint = DocumentaryCheckpointSchema.parse(input);
+  const durations = documentarySectionDurations(
+    checkpoint.brief.targetDurationSec,
+  );
+  verifySections(checkpoint, durations);
+  const index = checkpoint.sections.length;
+  if (index >= durations.length)
+    throw new AiError("INVALID_REQUEST", "The fixture has no remaining section.");
+  options.signal?.throwIfAborted();
+  const draft = await generateScopedSection(provider, checkpoint, index, options);
+  options.signal?.throwIfAborted();
+  if (
+    draft.generation.script.model !== options.model ||
+    draft.generation.storyboard.model !== options.model
+  )
+    throw new AiError("INVALID_REQUEST", "Benchmark model identity changed.");
+  return {
+    fixtureModel: checkpoint.model,
+    fixtureModelDigest: checkpoint.modelDigest,
+    candidateModel: options.model,
+    section: index + 1,
+    promptVersion: DOCUMENTARY_PROMPT_VERSION,
+    scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
+    persisted: false,
+    editorialApproval: false,
+    draft,
+  };
+}
+
 export async function generateDocumentaryDraft(
   provider: AiProvider,
   input: unknown,
@@ -600,27 +669,11 @@ export async function generateDocumentaryDraft(
     options.signal?.throwIfAborted();
     const started = performance.now();
     const targetDurationSec = durations[index]!;
-    const objective = checkpoint.outline.sections[index]!;
-    const draft = await generateDraft(
-      sectionProvider(provider, checkpoint, index),
-      {
-        ...brief,
-        topic: objective.heading + ": " + objective.objective,
-        targetDurationSec,
-      },
-      {
-        ...options,
-        requireSemanticDiagrams: true,
-        finalScriptReasoningRepair: true,
-        onAttemptRejected: (rejection) => {
-          options.onSectionAttemptRejected?.(index + 1, rejection);
-          options.onAttemptRejected?.(rejection);
-        },
-        validateScript: (script) => {
-          validateNewSectionScript(checkpoint, script, index);
-          options.validateScript?.(script);
-        },
-      },
+    const draft = await generateScopedSection(
+      provider,
+      checkpoint,
+      index,
+      options,
     );
     options.signal?.throwIfAborted();
     const section = SectionSchema.parse({
