@@ -118,7 +118,12 @@ async function main() {
       voiceId: "af_sarah",
       speed: 1,
     });
-    const captionSource = await loadCaptionSource(scene, speech, "en-us", store);
+    const captionSource = await loadCaptionSource(
+      scene,
+      speech,
+      "en-us",
+      store,
+    );
     const loaded = await store.read(captionSource.asset.id);
     const pcm = inspectPcmWav(loaded.bytes);
     assert.equal(pcm.sampleRate, 24000);

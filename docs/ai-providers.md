@@ -294,3 +294,38 @@ No database changes, language-model inference or hosted calls.
 The existing flow animations are retained without new measured
 choreography; this is a technical review export, not a release.
 Local execution and audiovisual review remain pending.
+
+## Actual hosted storyboard, local narrated export
+
+At `958f822`, the detached section render passed all seven
+technical gates. CLI typecheck/lint and Python syntax passed.
+One reported Prettier wrapping diagnostic was corrected exactly;
+no runtime logic changed. Evidence tmp/fp061-render-_ln0hoxw,
+manifest SHA-256 f76cf0d239c1c5ab56050a6434cffb5d39690212b59266bf4a75f2967d1f3a84.
+All manifest members verified on the host. The uploaded MP4
+independently matches SHA-256
+89b472dd50ed08faca3646e041508677a9e264dd669ed1b7baf9e38934fefc77.
+Full video/audio decode and stream metadata independently passed:
+H.264 1920x1080, 30 fps, 2,285 frames; AAC stereo 48 kHz.
+Decoded peak -6.3 dBFS, mean -26.1 dBFS. Host reports thirty
+caption segments, 74,354 ms actual speech and 76.1667 s video.
+The planned 112 s duration exceeds actual duration by 35.83 s
+(32.0% shortfall). Calibrate word targets to measured local voice,
+language and speed, not silent padding, before FP-059 completion.
+This sample suggests roughly 160 whitespace-counted words per
+minute of video, not a universal pacing constant.
+
+Review of 38 evenly spaced frames at 1,3,...,75 seconds covers
+all eight scenes. Sampled captions and text are readable with no
+obvious clipping. Horizontal semantic diagrams render in a compact
+two-column arrangement rather than a full-width horizontal flow;
+whiteboard and typography scenes are sparse, and visual changes
+are limited. Carry layout and visual storytelling improvements
+into FP-060. No continuous playback, pronunciation assessment or
+independent render-props verification was performed; the render
+props, outcome and new manifest were not uploaded. The detached
+export is technically accepted, not editorially approved. There
+is no reason to repeat this render for a formatting-only change.
+No additional AI requests, migration or deployment. Proceed to
+actual provider selection, durable accounting and generation
+integration rather than another isolated model benchmark.
