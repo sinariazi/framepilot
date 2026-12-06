@@ -14,6 +14,7 @@ import {
   wordCount,
   type CreativeDraft,
   type DraftOptions,
+  type DraftAttemptRejection,
   type StageResult,
 } from "./generation.ts";
 import {
@@ -55,7 +56,7 @@ const MetricsSchema = z.strictObject({
 const StageSchema = z.strictObject({
   model: boundedText(200),
   metrics: MetricsSchema,
-  attempts: z.number().int().min(1).max(2),
+  attempts: z.number().int().min(1).max(3),
 });
 const SectionSchema = z.strictObject({
   index: z
@@ -92,6 +93,10 @@ export interface DocumentaryOptions extends DraftOptions {
   model: string;
   resume?: unknown;
   onCheckpoint?: (checkpoint: DocumentaryCheckpoint) => Promise<void>;
+  onSectionAttemptRejected?: (
+    sectionIndex: number,
+    rejection: DraftAttemptRejection,
+  ) => void;
 }
 
 // Allocate the target duration exactly, never raising the per-request ceiling.
@@ -401,8 +406,8 @@ function sectionProvider(
       return provider.generate({
         ...request,
         contextTokens: MAX_CONTEXT_TOKENS,
-        maxTokens: 4096,
-        think: false,
+        maxTokens: request.think === true ? 8192 : 4096,
+        think: request.think === true,
         messages: request.messages.map((message) => ({
           ...message,
           content:
@@ -606,6 +611,11 @@ export async function generateDocumentaryDraft(
       {
         ...options,
         requireSemanticDiagrams: true,
+        finalScriptReasoningRepair: true,
+        onAttemptRejected: (rejection) => {
+          options.onSectionAttemptRejected?.(index + 1, rejection);
+          options.onAttemptRejected?.(rejection);
+        },
         validateScript: (script) => {
           validateNewSectionScript(checkpoint, script, index);
           options.validateScript?.(script);

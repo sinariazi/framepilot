@@ -207,3 +207,35 @@ qualification at `cab6ccc` and policy 1.0.0. They are not new evidence.
 Keep the resource threshold unchanged; use the evidence directory
 reported by the current invocation, not the latest existing directory.
 No new live policy result, media preparation or deployment occurred.
+
+## Policy 2.0.0 live failure and bounded script recovery
+
+At `792143e`, formatting passed and the post-restart resource
+preflight succeeded (38.72 GiB available disk, 51 percent free
+memory, zero swap). Actual Qwen generated the outline and first
+section (67,322 ms; six semantic diagrams and two typography scenes).
+The first job was intentionally cancelled. The resumed job failed
+in script generation after two attempts with SCHEMA_INVALID;
+its rejected candidates and specific rejection reasons were not
+retained. All seven uploaded evidence checksums were independently
+verified; before/after production fingerprints were byte-identical
+and both checkpoint payloads were equal.
+
+Evidence: `tmp/fp059-generation-zuu42yr9`; manifest SHA-256
+`a381f62d214b638654014b5a5a1fa554d52065a6816267ff23ec3318d65086b7`.
+The retained section is a technical checkpoint only: an unsupported
+latency claim and incorrect semantic object kinds prevent editorial
+acceptance. Completing this technical recovery will not certify
+factual accuracy or publication readiness.
+
+Documentary script generation now records each rejected attempt
+with section, stage, attempt, error code and bounded validation
+feedback. No rejected model payload is logged. After the ordinary
+two attempts, a third and final script attempt is allowed for
+repairable validation/JSON errors, using thinking mode with 8,192
+output tokens and 12,288 context tokens. Initial requests and visual
+repair budgets are unchanged. Non-repairable failures and
+cancellation still stop immediately. Accepted-stage metadata allows
+three script attempts. Existing 2.0.0 checkpoints remain compatible
+because the initial prompt and acceptance policy are unchanged.
+The old policy 1.0.0 remains incompatible. No deployment.

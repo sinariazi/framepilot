@@ -26,7 +26,7 @@ const digest = "a".repeat(64);
 
 function provider(
   failAt?: number,
-  duplicate?: "once" | "always" | "within" | "length" | "headings",
+  duplicate?: "once" | "twice" | "always" | "within" | "length" | "headings",
 ) {
   const calls: GenerationRequest<unknown>[] = [];
   let section = 0;
@@ -71,7 +71,8 @@ function provider(
           if (
             section === 3 &&
             duplicate &&
-            (duplicate !== "once" || duplicateAttempts === 0)
+            (duplicate !== "once" || duplicateAttempts === 0) &&
+            (duplicate !== "twice" || duplicateAttempts < 2)
           ) {
             duplicateAttempts++;
             if (duplicate === "length") {
@@ -287,6 +288,37 @@ describe("bounded documentary generation", () => {
     expect(result.storyboard.scenes[23]!.narration).toContain("Section 3");
   });
 
+  it("uses reasoning only for the final bounded script repair", async () => {
+    const { ai, calls } = provider(undefined, "twice");
+    const rejected = vi.fn();
+    const result = await generateDocumentaryDraft(ai, brief, {
+      model,
+      onSectionAttemptRejected: rejected,
+    });
+    const sectionCalls = calls.filter((call) =>
+      call.messages.at(-1)!.content.includes('"sectionIndex":3'),
+    );
+    expect(sectionCalls).toHaveLength(4);
+    expect(sectionCalls.map((call) => call.think)).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
+    expect(sectionCalls[2]!.maxTokens).toBe(8192);
+    expect(sectionCalls[2]!.contextTokens).toBe(12288);
+    expect(result.documentary.sections[2]!.generation.script.attempts).toBe(3);
+    expect(rejected).toHaveBeenCalledWith(
+      3,
+      expect.objectContaining({
+        stage: "script",
+        attempt: 2,
+        code: "SCHEMA_INVALID",
+        detail: expect.stringContaining("duplicates"),
+      }),
+    );
+  });
+
   it.each(["always", "within"] as const)(
     "fails closed after bounded duplicate repair (%s)",
     async (duplicate) => {
@@ -302,13 +334,13 @@ describe("bounded documentary generation", () => {
       ).rejects.toMatchObject({
         stage: "script",
         code: "SCHEMA_INVALID",
-        attempts: 2,
+        attempts: 3,
       });
       expect(saved?.sections).toHaveLength(2);
       const sectionCalls = calls.filter((call) =>
         call.messages.at(-1)!.content.includes('"sectionIndex":3'),
       );
-      expect(sectionCalls).toHaveLength(2);
+      expect(sectionCalls).toHaveLength(3);
       expect(
         sectionCalls.every((call) =>
           call.messages.at(-1)!.content.includes("Create exactly "),
@@ -353,13 +385,13 @@ describe("bounded documentary generation", () => {
       ).rejects.toMatchObject({
         stage: "script",
         code: "SCHEMA_INVALID",
-        attempts: 2,
+        attempts: 3,
       });
       expect(saved?.sections).toHaveLength(2);
       const sectionCalls = calls.filter((call) =>
         call.messages.at(-1)!.content.includes('"sectionIndex":3'),
       );
-      expect(sectionCalls).toHaveLength(2);
+      expect(sectionCalls).toHaveLength(3);
       expect(sectionCalls[1]!.messages.at(-1)!.content).toContain(
         defect === "length" ? "Required range" : "repeats at least half",
       );

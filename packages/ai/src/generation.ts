@@ -80,6 +80,13 @@ export class DraftGenerationError extends Error {
   }
 }
 
+export interface DraftAttemptRejection {
+  stage: DraftStage;
+  attempt: number;
+  code: string;
+  detail: string;
+}
+
 export interface DraftOptions {
   model?: string;
   signal?: AbortSignal;
@@ -87,6 +94,8 @@ export interface DraftOptions {
   onStage?: (stage: DraftStage) => void;
   validateScript?: (script: Script) => void;
   requireSemanticDiagrams?: boolean;
+  finalScriptReasoningRepair?: boolean;
+  onAttemptRejected?: (rejection: DraftAttemptRejection) => void;
 }
 export interface StageResult<T> {
   data: T;
@@ -281,8 +290,12 @@ async function runStage<T, R>(
 ): Promise<StageResult<R>> {
   let repair: string | undefined;
   let best: { result: StageResult<R>; distance: number } | undefined;
+  const maxRepairs =
+    stage === "script" && options.finalScriptReasoningRepair
+      ? MAX_REPAIRS + 1
+      : MAX_REPAIRS;
   options.onStage?.(stage);
-  for (let attempt = 1; attempt <= MAX_REPAIRS + 1; attempt++) {
+  for (let attempt = 1; attempt <= maxRepairs + 1; attempt++) {
     if (options.signal?.aborted)
       throw new DraftGenerationError(
         stage,
@@ -298,6 +311,11 @@ async function runStage<T, R>(
         timeoutMs: options.timeoutMs,
         maxAttempts: 1,
         keepAlive: 0,
+        ...(stage === "script" &&
+        options.finalScriptReasoningRepair &&
+        attempt === 3
+          ? { think: true, maxTokens: 8192, contextTokens: 12288 }
+          : {}),
       });
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Generation cancelled.");
@@ -311,15 +329,30 @@ async function runStage<T, R>(
       if (!assessment || assessment.distance === 0) return candidate;
       if (!best || assessment.distance < best.distance)
         best = { result: candidate, distance: assessment.distance };
-      if (attempt <= MAX_REPAIRS) {
+      options.onAttemptRejected?.({
+        stage,
+        attempt,
+        code: "QUALITY",
+        detail: assessment.feedback,
+      });
+      if (attempt <= maxRepairs) {
         repair = assessment.feedback;
         continue;
       }
       return { ...best.result, attempts: attempt };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
+      options.onAttemptRejected?.({
+        stage,
+        attempt,
+        code: error.code,
+        detail:
+          error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID"
+            ? error.message.slice(0, 500)
+            : error.code,
+      });
       if (
-        attempt <= MAX_REPAIRS &&
+        attempt <= maxRepairs &&
         (error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID")
       ) {
         // Feedback contains only application-controlled messages, never the rejected model payload.
@@ -336,7 +369,7 @@ async function runStage<T, R>(
   }
   throw new DraftGenerationError(
     stage,
-    MAX_REPAIRS + 1,
+    maxRepairs + 1,
     "GENERATION_FAILED",
     "Repair limit reached.",
   );

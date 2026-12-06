@@ -288,6 +288,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           ? await generateDocumentaryDraft(provider, job.input.brief, {
               ...options,
               resume,
+              onSectionAttemptRejected: (section, rejection) => {
+                console.error(
+                  JSON.stringify({
+                    event: "documentary.attempt.rejected",
+                    jobId: job.id,
+                    section,
+                    ...rejection,
+                  }),
+                );
+              },
               onCheckpoint: async (value) => {
                 await service.saveDocumentaryCheckpoint(job, value);
                 console.log(
@@ -329,6 +339,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
               stage: error.stage,
               stageAttempts: error.attempts,
               code: error.code,
+              ...(job.input.kind === "generate-storyboard" &&
+              isDocumentaryDuration(job.input.brief.targetDurationSec) &&
+              ["SCHEMA_INVALID", "INVALID_JSON"].includes(error.code)
+                ? { detail: error.message.slice(0, 500) }
+                : {}),
             }),
           );
         }
