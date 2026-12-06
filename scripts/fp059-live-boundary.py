@@ -76,7 +76,7 @@ def verify_images(result):
     return protected
 
 
-def fingerprint(baseline, before, result):
+def fingerprint(baseline, before, result, *, worker_pacing_enabled=False):
     db = old.service_id("db")
     obj = old.verify_service(db, "db", baseline["db"]["image"])
     require(obj["State"]["Running"] and obj["State"]["Health"]["Status"] == "healthy"
@@ -92,7 +92,11 @@ def fingerprint(baseline, before, result):
         cid = old.service_id(service)
         obj = old.verify_service(cid, service, image)
         old.safe_runtime(obj, service)
-        require(obj["State"]["Running"] and deployment.disabled(old.environment(obj))
+        env = old.environment(obj)
+        pacing = "1" if service == "worker" and worker_pacing_enabled else "0"
+        require(obj["State"]["Running"]
+                and env.get("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "0") == pacing
+                and deployment.disabled(dict(env, FRAMEPILOT_ENABLE_CALIBRATED_PACING="0"))
                 and set(obj["NetworkSettings"]["Networks"]) == networks
                 and old.old_cutover.mounts(obj) == before[service]["mounts"],
                 "Application boundary differs")
