@@ -3,6 +3,7 @@ import {
   DOCUMENTARY_PACING_MARKER,
   DOCUMENTARY_PACING_PROFILE,
   DOCUMENTARY_PROMPT_VERSION,
+  DOCUMENTARY_VISUAL_PLANNING_VERSION,
   HOSTED_VISUAL_POLICY_VERSION,
 } from "@framepilot/ai";
 import { validateProvenance } from "@framepilot/storage";
@@ -39,7 +40,9 @@ const files = [
 ] as const;
 
 describe("calibrated documentary publication identity", () => {
-  it.each([promptVersion, hostedVersion])(
+  const freshVersion = DOCUMENTARY_PROMPT_VERSION + "/" +
+    DOCUMENTARY_VISUAL_PLANNING_VERSION + "/" + DOCUMENTARY_PACING_MARKER;
+  it.each([promptVersion, hostedVersion, freshVersion, HOSTED_VISUAL_POLICY_VERSION + "/" + freshVersion])(
     "fits the real storage provenance contract (%s)",
     (version) => {
       expect(validateProvenance({ promptVersion: version }).promptVersion).toBe(

@@ -2,6 +2,7 @@ import {
   DOCUMENTARY_PACING_MARKER,
   DOCUMENTARY_PACING_PROFILE,
   DOCUMENTARY_PROMPT_VERSION,
+  DOCUMENTARY_VISUAL_PLANNING_VERSION,
   HOSTED_VISUAL_POLICY_VERSION,
 } from "@framepilot/ai";
 import { KOKORO_ID } from "@framepilot/media";
@@ -16,13 +17,12 @@ import { fileDigest } from "./artifact-cache.ts";
 
 const profile = DOCUMENTARY_PACING_PROFILE;
 const calibratedVersions = [
-  DOCUMENTARY_PROMPT_VERSION + "/" + DOCUMENTARY_PACING_MARKER,
-  HOSTED_VISUAL_POLICY_VERSION +
-    "/" +
-    DOCUMENTARY_PROMPT_VERSION +
-    "/" +
-    DOCUMENTARY_PACING_MARKER,
-];
+  DOCUMENTARY_PROMPT_VERSION,
+  HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION,
+].flatMap((base) => [
+  base + "/" + DOCUMENTARY_PACING_MARKER,
+  base + "/" + DOCUMENTARY_VISUAL_PLANNING_VERSION + "/" + DOCUMENTARY_PACING_MARKER,
+]);
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)

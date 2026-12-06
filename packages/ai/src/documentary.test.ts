@@ -11,6 +11,7 @@ import {
   type DocumentaryCheckpoint,
 } from "./documentary.ts";
 import { generateDraft, wordCount } from "./generation.ts";
+import { DOCUMENTARY_VISUAL_PLANNING_VERSION } from "./documentary-visual-policy.ts";
 import {
   DOCUMENTARY_PACING_PROFILE,
   DOCUMENTARY_PACING_MARKER,
@@ -516,6 +517,14 @@ describe("bounded documentary generation", () => {
         modelRevision: "unpinned-upstream",
       });
       expect(checkpoint?.modelDigest).toBeUndefined();
+      expect(checkpoint?.visualPlanningVersion).toBe(DOCUMENTARY_VISUAL_PLANNING_VERSION);
+      expect(draft.documentary.visualPlanning).toMatchObject({
+        version: DOCUMENTARY_VISUAL_PLANNING_VERSION,
+        types: { typography: 64 },
+        longestSameTypeRun: 64,
+        flowDiagrams: 0,
+        editorialApproval: false,
+      });
       expect(checkpoint?.pacingProfileId).toBe(
         calibrated ? DOCUMENTARY_PACING_PROFILE.id : undefined,
       );
@@ -661,5 +670,28 @@ describe("opt-in documentary pacing", () => {
       saved!.sections[0]!.storyboard.scenes[0]!.narration,
     );
     expect(next.calls).toHaveLength(14);
+  });
+});
+
+describe("versioned documentary visual policy", () => {
+  it("binds the fresh local checkpoint and keeps the accepted legacy path readable", async () => {
+    const fresh = provider();
+    let checkpoint: DocumentaryCheckpoint | undefined;
+    const draft = await generateDocumentaryDraft(fresh.ai, brief, {
+      model,
+      onCheckpoint: async (value) => { checkpoint = value; },
+    });
+    expect(checkpoint?.visualPlanningVersion).toBe(DOCUMENTARY_VISUAL_PLANNING_VERSION);
+    expect(draft.promptVersion).toContain(DOCUMENTARY_VISUAL_PLANNING_VERSION);
+    expect(draft.documentary.visualPlanning).toMatchObject({
+      types: { typography: 64 }, longestSameTypeRun: 64, editorialApproval: false,
+    });
+    const legacy = { ...checkpoint!, visualPlanningVersion: undefined };
+    const reused = provider();
+    const oldDraft = await generateDocumentaryDraft(reused.ai, brief, { model, resume: legacy });
+    expect(reused.calls).toHaveLength(0);
+    expect(oldDraft.documentary.visualPlanning).toBeUndefined();
+    expect(oldDraft.promptVersion).not.toContain(DOCUMENTARY_VISUAL_PLANNING_VERSION);
+    expect(oldDraft.storyboard).toEqual(draft.storyboard);
   });
 });

@@ -20,6 +20,10 @@ import {
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
 import {
+  selectDocumentaryTechnicalTypes,
+  validateDocumentaryVisuals,
+} from "./documentary-visual-policy.ts";
+import {
   ModelDiagramPropsSchema,
   ModelObjectDiagramPropsSchema,
 } from "./model-diagram-schema.ts";
@@ -96,6 +100,7 @@ export interface DraftOptions {
   onStage?: (stage: DraftStage) => void;
   validateScript?: (script: Script) => void;
   requireSemanticDiagrams?: boolean;
+  documentaryVisualPlanning?: boolean;
   finalScriptReasoningRepair?: boolean;
   finalStoryboardReasoningRepair?: boolean;
   onScriptAccepted?: (result: StageResult<Script>) => void;
@@ -432,7 +437,11 @@ export async function generateScript(
   );
 }
 
-function validateSemanticVisuals(storyboard: Storyboard) {
+function validateSemanticVisuals(
+  storyboard: Storyboard,
+  documentaryVisualPlanning = false,
+) {
+  if (documentaryVisualPlanning) validateDocumentaryVisuals(storyboard);
   for (const [index, scene] of storyboard.scenes.entries()) {
     if (scene.type !== "diagram") continue;
     if (!("objectVersion" in scene.props))
@@ -552,7 +561,7 @@ export async function generateTechnicalVisuals(
       { ...brief, targetDurationSec: durations[index]! },
       options.narrationPlanning,
     );
-    validateSemanticVisuals(checked);
+    validateSemanticVisuals(checked, options.documentaryVisualPlanning);
     visuals.push(visual);
     stages.push(structuredClone(result));
     options.onVisualAccepted?.(index, structuredClone(result));
@@ -617,7 +626,7 @@ export async function generateTechnicalVisuals(
           { ...brief, targetDurationSec: durations[index]! },
           options.narrationPlanning,
         );
-        validateSemanticVisuals(board);
+        validateSemanticVisuals(board, options.documentaryVisualPlanning);
         return board.scenes[0]!;
       },
     );
@@ -630,8 +639,8 @@ export async function generateTechnicalVisuals(
     brief,
     options.narrationPlanning,
   );
-  validateSemanticVisuals(storyboard);
-  if (visualQuality(storyboard).distance !== 0)
+  validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
+  if (!options.documentaryVisualPlanning && visualQuality(storyboard).distance !== 0)
     throw new AiError(
       "SCHEMA_INVALID",
       "Technical benchmark needs a meaningful non-typography visual.",
@@ -694,7 +703,8 @@ export async function generateStoryboard(
         brief,
         options.narrationPlanning,
       );
-      if (options.requireSemanticDiagrams) validateSemanticVisuals(storyboard);
+      if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
+        validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
       return storyboard;
     },
     visualQuality,
@@ -750,7 +760,9 @@ export async function generatePropertiesDraft(
     script,
     {
       ...options,
-      visualTypes: selectTechnicalTypes(script),
+      visualTypes: options.documentaryVisualPlanning
+        ? selectDocumentaryTechnicalTypes(script)
+        : selectTechnicalTypes(script),
       onVisualAccepted: options.onTechnicalVisualAccepted,
     },
   );

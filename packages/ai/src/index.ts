@@ -14,3 +14,4 @@ export {
   DOCUMENTARY_PACING_MARKER,
   DOCUMENTARY_PACING_PROFILE,
 } from "./pacing.ts";
+export { DOCUMENTARY_VISUAL_PLANNING_VERSION } from "./documentary-visual-policy.ts";

@@ -29,6 +29,12 @@ import {
   type NarrationPlanning,
 } from "./pacing.ts";
 import { PROMPT_VERSION } from "./prompts.ts";
+import {
+  DOCUMENTARY_VISUAL_PLANNING_VERSION,
+  selectDocumentaryTechnicalTypes,
+  summarizeDocumentaryVisuals,
+  validateDocumentaryVisuals,
+} from "./documentary-visual-policy.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
 
@@ -92,6 +98,7 @@ export const DocumentaryCheckpointSchema = z
     schemaVersion: z.literal(1),
     promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
     pacingProfileId: z.literal(DOCUMENTARY_PACING_PROFILE.id).optional(),
+    visualPlanningVersion: z.literal(DOCUMENTARY_VISUAL_PLANNING_VERSION).optional(),
     brief: CreativeBriefSchema,
     model: boundedText(200),
     modelDigest: z
@@ -124,7 +131,7 @@ type Section = z.infer<typeof SectionSchema>;
 
 export interface DocumentaryOptions extends Omit<
   DraftOptions,
-  "narrationPlanning"
+  "narrationPlanning" | "documentaryVisualPlanning"
 > {
   // Explicit opt-in; legacy checkpoints retain the original rate.
   pacingProfileId?: typeof DOCUMENTARY_PACING_PROFILE.id;
@@ -407,6 +414,14 @@ function verifySections(
         "Documentary section source or duration changed.",
       );
     validateNewSectionScript(checkpoint, section.script, index);
+    if (checkpoint.visualPlanningVersion) {
+      validateDocumentaryVisuals(section.storyboard);
+      if (checkpoint.hostedIdentity) {
+        const types = selectDocumentaryTechnicalTypes(section.script);
+        if (section.storyboard.scenes.some((scene, i) => scene.type !== types[i]))
+          throw new AiError("SCHEMA_INVALID", "Documentary visual selection changed.");
+      }
+    }
     for (const [i, scene] of section.storyboard.scenes.entries()) {
       if (scene.type === "diagram" && !("objectVersion" in scene.props))
         throw new AiError(
@@ -447,6 +462,9 @@ function sectionProvider(
       : undefined,
     nextSection: checkpoint.outline.sections[index + 1]?.heading,
     scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
+    ...(checkpoint.visualPlanningVersion
+      ? { visualPlanningVersion: checkpoint.visualPlanningVersion }
+      : {}),
     ...(checkpoint.pacingProfileId
       ? { pacingProfileId: checkpoint.pacingProfileId }
       : {}),
@@ -482,7 +500,10 @@ function sectionProvider(
                   "Write a coherent spoken narrative with an opening, development and conclusion.",
                   "Write a continuous section of an existing documentary, with distinct narration for every segment.",
                 ) +
-                " The brief topic is this section's exclusive scope. Do not write an outline or retell the documentary's global topic. The documentary title and thesis are background only. Cover eight distinct aspects of the current objective; do not turn other section headings into segments. Prior headings indicate material already covered, not a template. A short transition is allowed, but do not repeat earlier explanations. Respect the required total spoken-word range; distribute words across segments. Do not invent numerical performance claims or guarantees. Choose visuals for the actual spoken content: use typed semantic diagrams with short labels, comparisons for alternatives, whiteboards for ordered steps, and typography for takeaways. Prefer horizontal diagrams in landscape and vertical in portrait. Reserve flow for explicitly narrated directed transfers; never connect alternatives just to create motion."
+                " The brief topic is this section's exclusive scope. Do not write an outline or retell the documentary's global topic. The documentary title and thesis are background only. Cover eight distinct aspects of the current objective; do not turn other section headings into segments. Prior headings indicate material already covered, not a template. A short transition is allowed, but do not repeat earlier explanations. Respect the required total spoken-word range; distribute words across segments. Do not invent numerical performance claims or guarantees. Choose visuals for the actual spoken content: use typed semantic diagrams with short labels, comparisons for alternatives, whiteboards for ordered steps, and typography for takeaways. Prefer horizontal diagrams in landscape and vertical in portrait. Reserve flow for explicitly narrated directed transfers; never connect alternatives just to create motion." +
+                (checkpoint.visualPlanningVersion
+                  ? " Visual policy: require orientation-matched diagram layout, distinct node labels, distinct comparison sides and distinct whiteboard step labels. Flow requires a directed edge and an explicit narrated transfer verb with a direction such as send to or receive from. Otherwise use reveal. A topic mention alone does not justify a sequence or a diagram. Prefer honest typography to invented relationships. These checks do not prove semantic accuracy."
+                  : "")
               : message.content
                   .split("\n")
                   .filter((line) => !line.startsWith("JSON Schema: "))
@@ -567,6 +588,7 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
       (checkpoint.hostedIdentity
         ? HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION
         : DOCUMENTARY_PROMPT_VERSION) +
+      (checkpoint.visualPlanningVersion ? "/" + checkpoint.visualPlanningVersion : "") +
       (checkpoint.pacingProfileId ? "/" + DOCUMENTARY_PACING_MARKER : ""),
     status: "review",
     brief: checkpoint.brief,
@@ -592,6 +614,9 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
   return {
     ...draft,
     documentary: {
+      ...(checkpoint.visualPlanningVersion
+        ? { visualPlanning: summarizeDocumentaryVisuals(storyboard) }
+        : {}),
       ...(checkpoint.pacingProfileId
         ? { pacingProfile: DOCUMENTARY_PACING_PROFILE }
         : {}),
@@ -647,6 +672,7 @@ async function generateScopedSection(
     {
       ...options,
       narrationPlanning: sectionPlanning(checkpoint, index),
+      documentaryVisualPlanning: !!checkpoint.visualPlanningVersion,
       requireSemanticDiagrams: true,
       finalScriptReasoningRepair: true,
       onAttemptRejected: (rejection) => {
@@ -856,6 +882,7 @@ export async function generateDocumentaryDraft(
     checkpoint = DocumentaryCheckpointSchema.parse({
       schemaVersion: 1,
       promptVersion: DOCUMENTARY_PROMPT_VERSION,
+      visualPlanningVersion: DOCUMENTARY_VISUAL_PLANNING_VERSION,
       ...(options.pacingProfileId
         ? { pacingProfileId: options.pacingProfileId }
         : {}),

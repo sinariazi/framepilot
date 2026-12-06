@@ -957,3 +957,35 @@ describe("creative generation", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("documentary visual planning integration", () => {
+  it("repairs incorrect orientation and unjustified flow within the existing call ceiling", async () => {
+    const bad = { ...semanticScene.props, layout: "vertical" };
+    const good = { ...semanticScene.props, animation: "reveal" };
+    const { provider, fetchMock } = setup(
+      reply(plan.scenes[0]!.props),
+      reply({ headline: "Try reading", animation: "fade-up" }),
+      reply(bad),
+      reply(good),
+    );
+    const result = await generateTechnicalVisuals(provider, brief, script, {
+      documentaryVisualPlanning: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(result.stages.map((stage) => stage.attempts)).toEqual([1, 1, 2]);
+    expect(result.storyboard.scenes.at(-1)?.props).toMatchObject({ layout: "horizontal", animation: "reveal" });
+    expect(bodyAt(fetchMock, 3).messages[1].content).toContain("horizontal layout");
+  });
+
+  it("does not apply the new documentary policy to legacy generation", async () => {
+    const vertical = { ...semanticScene.props, layout: "vertical" };
+    const { provider, fetchMock } = setup(
+      reply(plan.scenes[0]!.props),
+      reply({ headline: "Try reading", animation: "fade-up" }),
+      reply(vertical),
+    );
+    const result = await generateTechnicalVisuals(provider, brief, script);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(result.storyboard.scenes.at(-1)?.props).toMatchObject({ layout: "vertical", animation: "flow" });
+  });
+});
