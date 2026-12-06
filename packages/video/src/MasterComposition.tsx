@@ -7,7 +7,11 @@ import {
   staticFile,
   getRemotionEnvironment,
 } from "remotion";
-import { effectiveScene, type ResolvedScene, type VideoManifest } from "@framepilot/schemas";
+import {
+  effectiveScene,
+  type ResolvedScene,
+  type VideoManifest,
+} from "@framepilot/schemas";
 import { fadeOpacity } from "./animation.ts";
 import { sceneScale } from "./layout.ts";
 import {

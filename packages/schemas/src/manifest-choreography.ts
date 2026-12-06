@@ -4,9 +4,22 @@ import {
   type ChoreographyBinding,
   type ChoreographySource,
 } from "./choreography.ts";
-import { VideoManifestSchema, type VideoManifest } from "./manifest.ts";
+import {
+  VideoManifestSchema,
+  type ResolvedScene,
+  type VideoManifest,
+} from "./manifest.ts";
 
-export function choreographySource(manifest: VideoManifest, sceneId: string): ChoreographySource {
+export function withoutChoreography(entry: ResolvedScene): ResolvedScene {
+  const copy = { ...entry };
+  delete copy.choreography;
+  return copy;
+}
+
+export function choreographySource(
+  manifest: VideoManifest,
+  sceneId: string,
+): ChoreographySource {
   const entry = manifest.scenes.find((item) => item.scene.id === sceneId);
   const audio = manifest.assets.find((item) => item.id === entry?.audioAssetId);
   if (!entry || audio?.kind !== "audio" || audio.mimeType !== "audio/wav")

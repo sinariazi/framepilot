@@ -11,7 +11,10 @@ import {
   hasDuplicateIds,
 } from "./primitives.ts";
 import { SceneSchema, type Scene } from "./scenes.ts";
-import { ChoreographyBindingSchema, matchesChoreography } from "./choreography.ts";
+import {
+  ChoreographyBindingSchema,
+  matchesChoreography,
+} from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
 
 export const TransitionSchema = z.discriminatedUnion("type", [

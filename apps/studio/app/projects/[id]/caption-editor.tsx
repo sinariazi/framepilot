@@ -3,6 +3,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   replaceSceneCaptions,
+  ObjectDiagramPropsSchema,
+  MAX_CHOREOGRAPHY_CUES,
+  type ChoreographyBinding,
   FrozenManifestResponseSchema,
   type Caption,
   type ResolvedScene,
@@ -28,6 +31,14 @@ export function CaptionEditor({
 }) {
   const [editing, setEditing] = useState(false);
   const [cues, setCues] = useState<Caption[]>(entry.captions);
+  const [actions, setActions] = useState<ChoreographyBinding["cues"]>(
+    entry.choreography?.cues ?? [],
+  );
+  const [reviewed, setReviewed] = useState(false);
+  const diagram =
+    entry.scene.type === "diagram" && "objectVersion" in entry.scene.props
+      ? ObjectDiagramPropsSchema.parse(entry.scene.props)
+      : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -96,6 +107,7 @@ export function CaptionEditor({
     expectedManifestId: manifest.id,
     sceneId: entry.scene.id,
     captions: cues,
+    ...(reviewed ? { choreographyCues: { cues: actions } } : {}),
   };
   let valid = true;
   try {
@@ -166,7 +178,7 @@ export function CaptionEditor({
           setEditing(true);
         }}
       >
-        Edit subtitles only
+        {entry.choreography ? "Edit subtitles and choreography" : "Edit subtitles only"}
       </button>
     );
   return (
@@ -176,7 +188,7 @@ export function CaptionEditor({
       className="editor-fieldset"
       disabled={busy || saved}
     >
-      <legend>Edit on-screen subtitles</legend>
+      <legend>{entry.choreography ? "Edit subtitles and choreography" : "Edit on-screen subtitles"}</legend>
       <p className="notice">
         These edits affect only on-screen text and timing, not the script or
         spoken audio. Regenerating this scene’s captions will replace these
@@ -267,9 +279,117 @@ export function CaptionEditor({
         and adjust timing before saving. To add a cue, leave a gap in the audio
         timeline first.
       </p>
+      {entry.choreography && diagram && (
+        <div className="scene-narration">
+          <h3>Narration choreography</h3>
+          <p className="muted small">
+            Actions are anchored to caption segments. Review the actions before
+            changing caption text or splitting and deleting captions.
+            Saving reviewed actions marks them as creator-owned.
+          </p>
+          {actions.map((action, index) => {
+            const update = (next: ChoreographyBinding["cues"][number]) => {
+              setReviewed(true);
+              setActions((old) =>
+                old.map((item, i) => (index === i ? next : item)),
+              );
+            };
+            const anchors = {
+              startCaptionId: action.startCaptionId,
+              endCaptionId: action.endCaptionId,
+            };
+            return (
+              <div key={index} className="form-grid">
+                <label className="field">
+                  Action {index + 1}
+                  <select
+                    value={action.type}
+                    onChange={(event) => {
+                      const type = event.target.value;
+                      if (type === "packet" || type === "draw") {
+                        const edge = diagram.edges[0];
+                        if (edge) update({ ...anchors, type, edge: edge.from + ":" + edge.to });
+                      } else if (type === "move") {
+                        update({ ...anchors, type, nodeId: diagram.nodes[0]!.id, direction: "right" });
+                      } else if (
+                        type === "enter" || type === "exit" ||
+                        type === "highlight" || type === "pulse"
+                      ) {
+                        update({ ...anchors, type, nodeId: diagram.nodes[0]!.id });
+                      }
+                    }}
+                  >
+                    {["enter", "exit", "highlight", "pulse", "move", "draw", "packet"].map((type) => (
+                      <option key={type} value={type} disabled={!diagram.edges.length && (type === "draw" || type === "packet")}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  Target
+                  {"edge" in action ? (
+                    <select value={action.edge} onChange={(e) => update({ ...action, edge: e.target.value })}>
+                      {diagram.edges.map((edge) => (
+                        <option key={edge.from + ":" + edge.to} value={edge.from + ":" + edge.to}>
+                          {diagram.nodes.find((node) => node.id === edge.from)?.label} → {diagram.nodes.find((node) => node.id === edge.to)?.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <select value={action.nodeId} onChange={(e) => update({ ...action, nodeId: e.target.value })}>
+                      {diagram.nodes.map((node) => <option key={node.id} value={node.id}>{node.label}</option>)}
+                    </select>
+                  )}
+                </label>
+                {action.type === "move" && (
+                  <label className="field">
+                    Direction
+                    <select value={action.direction} onChange={(e) => {
+                      const direction = e.target.value;
+                      if (direction === "left" || direction === "right" || direction === "up" || direction === "down")
+                        update({ ...action, direction });
+                    }}>
+                      {["left", "right", "up", "down"].map((direction) => <option key={direction}>{direction}</option>)}
+                    </select>
+                  </label>
+                )}
+                {(["startCaptionId", "endCaptionId"] as const).map((field) => (
+                  <label key={field} className="field">
+                    {field === "startCaptionId" ? "Start caption" : "End caption"}
+                    <select value={action[field]} onChange={(e) => update({ ...action, [field]: e.target.value })}>
+                      {!cues.some((cue) => cue.id === action[field]) && <option value={action[field]} disabled>Missing caption — choose replacement</option>}
+                      {cues.map((cue, i) => (
+                        <option key={cue.id} value={cue.id}>{i + 1}: {cue.text}</option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <button type="button" className="button secondary" disabled={actions.length <= 1} onClick={() => {
+                  setReviewed(true);
+                  setActions((old) => old.filter((_, i) => i !== index));
+                }}>Remove action</button>
+              </div>
+            );
+          })}
+          <button type="button" className="button secondary" disabled={actions.length >= MAX_CHOREOGRAPHY_CUES || !cues.length} onClick={() => {
+            setReviewed(true);
+            setActions((old) => [...old, {
+              type: "highlight",
+              nodeId: diagram.nodes[0]!.id,
+              startCaptionId: cues.at(-1)!.id,
+              endCaptionId: cues.at(-1)!.id,
+            }]);
+          }}>Add action</button>
+          <label className="field">
+            <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+            Apply reviewed choreography
+          </label>
+        </div>
+      )}
       {!valid && (
         <p role="alert" className="notice error">
-          Invalid cue text or timing. Check duration, ordering and overlaps.
+          Invalid caption or choreography cues. Check duration, ordering, anchors and overlaps.
         </p>
       )}
       {error && (
@@ -284,7 +404,7 @@ export function CaptionEditor({
           disabled={!valid || busy || saved}
           onClick={(event) => void save(event.currentTarget)}
         >
-          {saved ? "Subtitles saved" : busy ? "Saving…" : "Save subtitles only"}
+          {saved ? "Subtitles saved" : busy ? "Saving…" : entry.choreography ? "Save subtitles and choreography" : "Save subtitles only"}
         </button>
         <button
           type="button"
@@ -292,6 +412,8 @@ export function CaptionEditor({
           onClick={() => {
             focusRequest.current = { target: "edit" };
             setCues(entry.captions);
+            setActions(entry.choreography?.cues ?? []);
+            setReviewed(false);
             setEditing(false);
             setError("");
           }}

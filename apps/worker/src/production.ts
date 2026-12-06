@@ -1,4 +1,4 @@
-import { narratedRenderDeadlines } from "@framepilot/schemas";
+import { bindChoreography, narratedRenderDeadlines } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
@@ -142,15 +142,32 @@ export function productionHandlers(service: WorkflowService): Handlers {
           signal,
         );
         const regenerated = replaceRegeneratedScene(
-            source,
-            entry.scene.id,
-            audio,
-            caption.cues,
-            randomUUID(),
-            job.input.mode,
+          source,
+          entry.scene.id,
+          audio,
+          caption.cues,
+          randomUUID(),
+          job.input.mode,
+        );
+        let result = regenerated;
+        if (entry.choreography?.origin === "creator") {
+          if (
+            !isDeepStrictEqual(
+              entry.captions.map(({ id, text }) => ({ id, text })),
+              caption.cues.map(({ id, text }) => ({ id, text })),
+            )
+          )
+            throw new WorkflowError(
+              "Regeneration changed creator cue anchors; preserve the current snapshot.",
+            );
+          result = bindChoreography(
+            regenerated,
+            sceneId,
+            { cues: entry.choreography.cues },
+            { origin: "creator" },
           );
-        const result = entry.choreography
-          ? await planMeasuredChoreography(
+        } else if (entry.choreography) {
+          result = await planMeasuredChoreography(
               new OllamaProvider({
                 baseUrl: config.ollamaBaseUrl,
                 access: config.ollamaAccess,
@@ -160,8 +177,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
               regenerated,
               signal,
               sceneId,
-            )
-          : regenerated;
+            );
+        }
         selectNarratedRender(result, "burned-in");
         signal.throwIfAborted();
         await progress(90);

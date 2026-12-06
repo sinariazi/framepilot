@@ -183,3 +183,11 @@ changed text or identities require explicit cue data. The existing
 caption edit request accepts explicit typed cues. Studio cue editing
 UI, real database and browser qualification, cancellation acceptance
 and continuous audio review remain pending. No migration or deployment.
+
+Studio's existing snapshot-fenced caption editor now exposes typed
+choreography controls for bound scenes. Explicitly reviewed cue edits
+are stored as creator-owned. Regeneration may retime creator cues
+only when the new captions preserve their identities and text;
+otherwise it fails closed and leaves the previous snapshot current.
+No silent AI replacement of creator cue selections. Source checks
+and actual UI/database qualification remain pending.

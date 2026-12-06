@@ -41,7 +41,13 @@ function context(input: NarrationChoreographyInput) {
   if (!asset || asset.kind !== "audio" || asset.mimeType !== "audio/wav")
     throw new AiError("INVALID_REQUEST", "Verified WAV narration required.");
   const fps = manifest.format.fps;
-  return { manifest, entry, asset, fps, ...choreographyCueContext(entry.scene, entry.captions) };
+  return {
+    manifest,
+    entry,
+    asset,
+    fps,
+    ...choreographyCueContext(entry.scene, entry.captions),
+  };
 }
 
 function compile(ctx: ReturnType<typeof context>, input: unknown) {

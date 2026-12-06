@@ -3,6 +3,7 @@ import {
   type Caption,
   type VideoManifest,
   VideoManifestSchema,
+  withoutChoreography,
 } from "@framepilot/schemas";
 import { WorkflowError } from "@framepilot/storage";
 
@@ -34,11 +35,10 @@ export function replaceRegeneratedScene(
     const next =
       entry.scene.id === sceneId
         ? {
-            ...entry,
+            ...withoutChoreography(entry),
             audioAssetId: audio.id,
             audioDurationMs: audio.durationMs,
             captions,
-            choreography: undefined,
             durationInFrames: duration,
           }
         : { ...entry };

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { VideoManifestSchema, type VideoFormat } from "@framepilot/schemas";
+import {
+  bindChoreography,
+  effectiveScene,
+  replaceSceneCaptions,
+  VideoManifestSchema,
+  type VideoFormat,
+} from "@framepilot/schemas";
 import { OllamaProvider } from "./ollama.ts";
 import {
   compileNarrationChoreography,
@@ -396,5 +402,83 @@ describe("caption-grounded narration choreography", () => {
       }),
     ).rejects.toMatchObject({ code: "ABORTED" });
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("frozen measured choreography", () => {
+  const provenance = {
+    origin: "ai" as const,
+    model: "qwen3:4b",
+    promptVersion: "narration-choreography-1.1.0",
+  };
+
+  function bound() {
+    const data = input();
+    return bindChoreography(data.manifest, data.sceneId, candidate, provenance);
+  }
+
+  it("preserves the approved scene and projects the exact compiled plan", () => {
+    const data = input();
+    const before = structuredClone(data.manifest);
+    const manifest = bound();
+    const entry = manifest.scenes[0]!;
+    expect(entry.scene).toEqual(before.scenes[0]!.scene);
+    expect(data.manifest).toEqual(before);
+    expect(effectiveScene(entry)).toEqual({
+      ...entry.scene,
+      objectAnimation: compileNarrationChoreography(data, candidate).objectAnimation,
+    });
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(manifest)))).toEqual(manifest);
+  });
+
+  it.each(["caption", "audio", "scene", "plan", "revision"] as const)(
+    "rejects a stale or tampered %s binding",
+    (kind) => {
+      const manifest = bound();
+      const entry = manifest.scenes[0]!;
+      if (kind === "caption") entry.captions[0]!.endMs = 1000;
+      if (kind === "audio") manifest.assets[0]!.sha256 = "b".repeat(64);
+      if (kind === "scene") entry.scene.narration += " More.";
+      if (kind === "plan") entry.choreography!.objectAnimation.plan.events[0]!.endFrame -= 1;
+      if (kind === "revision") manifest.revisionId = "different";
+      expect(VideoManifestSchema.safeParse(manifest).success).toBe(false);
+    },
+  );
+
+  it("recompiles timing without replacing or mutating the old snapshot", () => {
+    const source = bound();
+    const before = structuredClone(source);
+    const captions = structuredClone(source.scenes[0]!.captions);
+    captions[0]!.endMs = 1000;
+    const updated = replaceSceneCaptions(source, {
+      expectedManifestId: source.id,
+      sceneId: "request",
+      captions,
+    }, "new-manifest");
+    expect(updated.scenes[0]!.choreography!.objectAnimation.plan.events[0]!.endFrame).toBe(30);
+    expect(updated.scenes[0]!.choreography!.origin).toBe("ai");
+    expect(updated.scenes[0]!.scene).toEqual(source.scenes[0]!.scene);
+    expect(source).toEqual(before);
+  });
+
+  it("requires explicit reviewed cues for changed caption text", () => {
+    const source = bound();
+    const captions = structuredClone(source.scenes[0]!.captions);
+    captions[0]!.text += " Corrected.";
+    const edit = { expectedManifestId: source.id, sceneId: "request", captions };
+    expect(() => replaceSceneCaptions(source, edit, "new-manifest")).toThrow("explicit choreography");
+    const updated = replaceSceneCaptions(source, {
+      ...edit,
+      choreographyCues: candidate,
+    }, "new-manifest");
+    expect(updated.scenes[0]!.choreography!.origin).toBe("creator");
+    expect(updated.scenes[0]!.choreography!.model).toBeUndefined();
+    expect(updated.scenes[0]!.choreography!.source.captions).toEqual(captions);
+    expect(() => replaceSceneCaptions(source, {
+      ...edit,
+      expectedManifestId: "stale",
+      choreographyCues: candidate,
+    }, "new-manifest")).toThrow("snapshot conflict");
   });
 });

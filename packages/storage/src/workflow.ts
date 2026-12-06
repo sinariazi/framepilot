@@ -885,13 +885,20 @@ export class WorkflowService {
           throw new WorkflowError("Unaffected scene changed.");
         if (
           old.scene.id === selected &&
-          Boolean(old.choreography) !== Boolean(next.choreography)
+          (Boolean(old.choreography) !== Boolean(next.choreography) ||
+            old.choreography?.origin !== next.choreography?.origin ||
+            (old.choreography?.origin === "creator" &&
+              !isDeepStrictEqual(old.choreography.cues, next.choreography?.cues)))
         )
           throw new WorkflowError("Regeneration changed choreography presence.");
         if (
           job.input.mode === "captions" &&
           !isDeepStrictEqual(
-            { ...old, captions: next.captions, choreography: next.choreography },
+            {
+              ...old,
+              captions: next.captions,
+              ...(next.choreography ? { choreography: next.choreography } : {}),
+            },
             next,
           )
         )
