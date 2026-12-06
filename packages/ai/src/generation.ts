@@ -87,7 +87,7 @@ export class DraftGenerationError extends Error {
 }
 
 export interface DraftAttemptRejection {
-  stage: DraftStage;
+  stage: DraftStage | "outline";
   attempt: number;
   code: string;
   detail: string;
