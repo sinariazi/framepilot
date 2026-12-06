@@ -26,6 +26,8 @@ LABEL = "framepilot.fp059.pacing-integration"
 PRIOR = ROOT / "tmp/fp059-container-holdout-wn_zy_dg"
 PRIOR_HASH = "afbba9b66801fa845170b7b62bc3fb167db154a473c126b477d066c8d89a71e6"
 BASE = "b41680c637e08c6b3279ad708e1c1dedf9859d87"
+FAILED = ROOT / "tmp/fp059-pacing-integration-ylps4sxf"
+FAILED_HASH = "aaaa87c902bdfbf7d727c87ded6963b789d44346ceb1b29a8a9cdd3e4578de84"
 
 
 def main():
@@ -43,6 +45,15 @@ def main():
     require(prior["passed"] and prior["newHostedRequests"] == 0
             and prior["workerImage"] == post.ready.IMAGES["worker"]
             and not prior["productionPacingPolicyActivated"], "Prior qualification not accepted")
+    require(len(post.b.verify_manifest(FAILED, FAILED_HASH)) == 11, "Failed attempt evidence changed")
+    failed = post.r.read(FAILED / "outcome.json")
+    require(not failed["passed"] and failed["checks"]["actualStudioSubmission"]
+            and failed["checks"]["productionUnchanged"] and failed["checks"]["fixtureCleanup"]
+            and not failed["actualWorkerPublication"] and failed["realHostedRequests"] == 0
+            and failed["realLocalModelRequests"] == 0
+            and (FAILED / "production-before.json").read_bytes()
+                == (FAILED / "production-after.json").read_bytes(),
+            "Failed attempt boundary differs")
     observed, deployed = post.accepted_evidence()
     require(not run("git", "diff", "--name-only", BASE, head, "--",
                     "packages", "apps/studio", "Dockerfile", "compose.yaml",

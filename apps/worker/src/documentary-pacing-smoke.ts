@@ -104,7 +104,7 @@ async function main() {
     let segments: { id: string; heading: string; narration: string }[] = [];
     let tags = 0;
     // Intercept every Worker fetch. No fallback to a real transport, no paid key.
-    globalThis.fetch = async (input, init) => {
+    const simulatedFetch: typeof fetch = async (input, init) => {
       const url = String(input);
       if (url === "http://127.0.0.1:1/api/tags") {
         assert.equal(init?.method, "GET");
@@ -135,9 +135,21 @@ async function main() {
         const context = JSON.parse(
           message.split("Documentary context data: ")[1]!,
         );
-        const section = Number(context.sectionIndex);
+        // The wire context uses one-based section numbers; the checkpoint
+        // array and accepted request counts use zero-based section indices.
+        const sectionNumber: unknown = context.sectionIndex;
+        assert(
+          typeof sectionNumber === "number" &&
+            Number.isInteger(sectionNumber) &&
+            sectionNumber >= 1 &&
+            sectionNumber <= 8,
+          "Fixture section number must be in 1..8",
+        );
+        const section = sectionNumber - 1;
+        assert.equal(context.pacingProfileId, profileId, "Context profile");
+        assert.equal(context.sectionCount, 8, "Context section count");
         if (message.includes("Create exactly ")) {
-          assert.equal(calls.length, section * 2 + 1);
+          assert.equal(calls.length, section * 2 + 1, "Script request order");
           // Read the committed checkpoint through the actual DB, not a mock.
           const persisted = await service.get(project.revisionId);
           const checkpoint = persisted.generationResult as {
@@ -146,7 +158,7 @@ async function main() {
           };
           assert.equal(checkpoint.kind, "documentary-checkpoint");
           assert.equal(checkpoint.data.pacingProfileId, profileId);
-          assert.equal(checkpoint.data.sections.length, section);
+          assert.equal(checkpoint.data.sections.length, section, "Persisted checkpoint count");
           checkpointSectionsObserved.push(section);
           segments = Array.from({ length: 8 }, (_, index) => ({
             id: "scene-" + index,
@@ -167,7 +179,7 @@ async function main() {
           };
           calls.push("script");
         } else {
-          assert.equal(calls.length, section * 2 + 2);
+          assert.equal(calls.length, section * 2 + 2, "Visual request order");
           value = {
             scenes: segments.map((segment) => ({
               id: segment.id,
@@ -186,6 +198,27 @@ async function main() {
         prompt_eval_count: 100,
         eval_count: 200,
       });
+    };
+    globalThis.fetch = async (input, init) => {
+      try {
+        return await simulatedFetch(input, init);
+      } catch (error) {
+        // OllamaProvider translates transport exceptions into UNAVAILABLE.
+        // Keep a bounded, credential-free diagnostic before that boundary.
+        console.error(
+          JSON.stringify({
+            event: "fp059.fixture.transport.failure",
+            requestCount: calls.length,
+            discoveryCount: tags,
+            observedCheckpointCounts: checkpointSectionsObserved,
+            errorType: error instanceof Error ? error.name : "Unknown",
+            ...(error instanceof assert.AssertionError
+              ? { assertion: (error.stack ?? "").split("\n").slice(1, 4) }
+              : {}),
+          }),
+        );
+        throw error;
+      }
     };
     const handlers = productionHandlers(service);
     // Inspect the last checkpoint after the real handler returns but before
@@ -217,7 +250,9 @@ async function main() {
       },
     );
     const after = await service.get(project.revisionId);
-    assert.equal(after.generation?.status, "completed");
+    // Retain the terminal state even if the Worker failed before publication.
+    await save("terminal-state.json", after);
+    assert.equal(after.generation?.status, "completed", "Worker terminal status");
     assert.equal(after.generation?.attempt, 1);
     assert.equal(after.generation?.progress, 100);
     assert.equal(after.revision.status, "draft");
@@ -264,7 +299,6 @@ async function main() {
       (await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n,
       1,
     );
-    await save("terminal-state.json", after);
     await save("report.json", {
       passed: true,
       simulatedChatRequests: calls.length,
