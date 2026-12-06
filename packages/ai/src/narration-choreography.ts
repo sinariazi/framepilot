@@ -113,9 +113,7 @@ function compile(ctx: ReturnType<typeof context>, input: unknown) {
     const startFrame = Math.ceil(
       (ctx.captions[start]!.startMs * ctx.fps) / 1000,
     );
-    const endFrame = Math.ceil(
-      (ctx.captions[end]!.endMs * ctx.fps) / 1000,
-    );
+    const endFrame = Math.ceil((ctx.captions[end]!.endMs * ctx.fps) / 1000);
     const frames = endFrame - startFrame;
     const count = next - cursor;
     if (frames < count || endFrame > ctx.entry.durationInFrames)
@@ -128,8 +126,7 @@ function compile(ctx: ReturnType<typeof context>, input: unknown) {
       const timing = {
         id: "narration-" + (i + 1),
         startFrame: startFrame + Math.floor(((i - cursor) * frames) / count),
-        endFrame:
-          startFrame + Math.floor(((i - cursor + 1) * frames) / count),
+        endFrame: startFrame + Math.floor(((i - cursor + 1) * frames) / count),
       };
       if ("edge" in action) {
         const edge = ctx.edges.get(action.edge)!;
@@ -206,7 +203,9 @@ export async function proposeNarrationChoreography(
 ) {
   const ctx = context(input);
   const jsonSchema = z.toJSONSchema(ctx.wire, { target: "draft-2020-12" });
-  const labels = new Map(ctx.diagram.nodes.map((node) => [node.id, node.label]));
+  const labels = new Map(
+    ctx.diagram.nodes.map((node) => [node.id, node.label]),
+  );
   const creative = {
     narration: ctx.entry.scene.narration,
     captions: ctx.captions.map(({ id, text }) => ({ id, text })),
@@ -287,5 +286,8 @@ export async function proposeNarrationChoreography(
       throw error;
     }
   }
-  throw new AiError("GENERATION_FAILED", "Choreography planning limit reached.");
+  throw new AiError(
+    "GENERATION_FAILED",
+    "Choreography planning limit reached.",
+  );
 }

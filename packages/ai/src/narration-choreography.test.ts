@@ -236,9 +236,9 @@ describe("caption-grounded narration choreography", () => {
     const data = input();
     data.manifest.scenes[0]!.captions[0]!.startMs = 101;
     data.manifest.scenes[0]!.captions[0]!.endMs = 102;
-    expect(() =>
-      compileNarrationChoreography(data, candidate),
-    ).toThrow("insufficient frames");
+    expect(() => compileNarrationChoreography(data, candidate)).toThrow(
+      "insufficient frames",
+    );
   });
 
   it("rejects missing captions, unknown scenes and existing creator animation", () => {

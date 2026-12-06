@@ -43,3 +43,14 @@ snapshots must remain reproducible without AI inference.
 
 Source tests, actual model/media qualification and integration remain
 pending. No dependency, database or production deployment changes.
+
+## Initial local source verification
+
+At `cd2f59bd264978e48ba0f9183f6ee9681e98d6a3`, typecheck,
+lint, 22 focused tests and 1,145 full regression tests across
+107 files passed. Formatting alone failed in the two new TypeScript
+files. The exact five Prettier corrections from the local diagnostic
+diff have been applied; only whitespace and trailing commas in
+function calls changed. Final source checks remain pending.
+No actual model inference, narrated render or production integration
+was exercised by these tests.
