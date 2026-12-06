@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  DOCUMENTARY_PACING_PROFILE,
   narrationBudget,
   narrationRate,
   productionNarrationBudget,
@@ -42,5 +43,46 @@ describe("scene pause planning", () => {
     const durations = plannedSceneDurations(5, "en", [1, 100]);
     expect(durations.every((d) => d >= 1)).toBe(true);
     expect(durations.reduce((a, b) => a + b, 0)).toBeCloseTo(5);
+  });
+});
+
+describe("measured documentary pacing", () => {
+  const planning = { profileId: DOCUMENTARY_PACING_PROFILE.id };
+  it("uses the measured English rate only with explicit opt-in", () => {
+    expect(narrationRate("en", planning) * 60).toBeCloseTo(162.22523884841604);
+    expect(narrationRate("en") * 60).toBe(120);
+    expect(() => narrationRate("de", planning)).toThrow();
+    expect(() =>
+      narrationRate("en", { profileId: "unknown" } as typeof planning),
+    ).toThrow();
+  });
+
+  it("reserves all 63 pauses across a 900-second documentary", () => {
+    const targets = Array.from({ length: 8 }, (_, index) =>
+      productionNarrationBudget(index % 2 ? 113 : 112, "en", 8, {
+        ...planning,
+        trailingPause: index < 7,
+      }),
+    );
+    expect(targets.reduce((sum, item) => sum + item.targetWords, 0)).toBeCloseTo(
+      2391,
+      -1,
+    );
+    expect(productionNarrationBudget(112, "en", 8, planning).targetWords).toBe(298);
+    expect(
+      productionNarrationBudget(112, "en", 8, { ...planning, trailingPause: true }),
+    ).toEqual({ targetWords: 297, minWords: 268, maxWords: 326 });
+  });
+
+  it("preserves exact planned scene totals and the measured speech estimate", () => {
+    expect(estimateNarrationSeconds(63, "en", planning) + 0.5).toBeCloseTo(
+      23.80093656716418,
+    );
+    const durations = plannedSceneDurations(112, "en", [38, 40, 35, 36, 39, 38, 35, 37], {
+      ...planning,
+      trailingPause: true,
+    });
+    expect(durations.reduce((sum, value) => sum + value, 0)).toBeCloseTo(112);
+    expect(durations.every((value) => value >= 1)).toBe(true);
   });
 });

@@ -24,6 +24,8 @@ import {
 import {
   estimateNarrationSeconds,
   productionNarrationBudget,
+  DOCUMENTARY_PACING_PROFILE,
+  type NarrationPlanning,
 } from "./pacing.ts";
 import { PROMPT_VERSION } from "./prompts.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
@@ -88,6 +90,7 @@ export const DocumentaryCheckpointSchema = z
   .strictObject({
     schemaVersion: z.literal(1),
     promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
+    pacingProfileId: z.literal(DOCUMENTARY_PACING_PROFILE.id).optional(),
     brief: CreativeBriefSchema,
     model: boundedText(200),
     modelDigest: z
@@ -118,7 +121,12 @@ export type DocumentaryCheckpoint = z.infer<typeof DocumentaryCheckpointSchema>;
 type Outline = z.infer<typeof OutlineSchema>;
 type Section = z.infer<typeof SectionSchema>;
 
-export interface DocumentaryOptions extends DraftOptions {
+export interface DocumentaryOptions extends Omit<
+  DraftOptions,
+  "narrationPlanning"
+> {
+  // Explicit opt-in; legacy checkpoints retain the original rate.
+  pacingProfileId?: typeof DOCUMENTARY_PACING_PROFILE.id;
   model: string;
   hosted?: true;
   resume?: unknown;
@@ -285,6 +293,18 @@ function checkDistinctNarration(
   }
 }
 
+function sectionPlanning(
+  checkpoint: DocumentaryCheckpoint,
+  index: number,
+): NarrationPlanning | undefined {
+  return checkpoint.pacingProfileId
+    ? {
+        profileId: checkpoint.pacingProfileId,
+        trailingPause: index < checkpoint.outline.sections.length - 1,
+      }
+    : undefined;
+}
+
 function validateNewSectionScript(
   checkpoint: DocumentaryCheckpoint,
   script: Script,
@@ -301,6 +321,7 @@ function validateNewSectionScript(
     duration,
     checkpoint.brief.language,
     script.segments.length,
+    sectionPlanning(checkpoint, index),
   );
   const words = script.segments.reduce(
     (sum, segment) =>
@@ -425,6 +446,9 @@ function sectionProvider(
       : undefined,
     nextSection: checkpoint.outline.sections[index + 1]?.heading,
     scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
+    ...(checkpoint.pacingProfileId
+      ? { pacingProfileId: checkpoint.pacingProfileId }
+      : {}),
     coveredSections: checkpoint.sections.map((section) => ({
       section: section.index + 1,
       headings: section.script.segments.map((segment) =>
@@ -538,9 +562,11 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
   const countWords = (text: string) =>
     wordCount(text, checkpoint.brief.language);
   const draft: CreativeDraft = {
-    promptVersion: checkpoint.hostedIdentity
-      ? HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION
-      : DOCUMENTARY_PROMPT_VERSION,
+    promptVersion:
+      (checkpoint.hostedIdentity
+        ? HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION
+        : DOCUMENTARY_PROMPT_VERSION) +
+      (checkpoint.pacingProfileId ? "/" + checkpoint.pacingProfileId : ""),
     status: "review",
     brief: checkpoint.brief,
     script,
@@ -551,6 +577,7 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
         0,
       ),
       checkpoint.brief.language,
+      sectionPlanning(checkpoint, checkpoint.sections.length - 1),
     ),
     generation: {
       script: aggregate(
@@ -564,6 +591,9 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
   return {
     ...draft,
     documentary: {
+      ...(checkpoint.pacingProfileId
+        ? { pacingProfile: DOCUMENTARY_PACING_PROFILE }
+        : {}),
       outline: checkpoint.outline,
       outlineGeneration: checkpoint.outlineGeneration,
       ...(checkpoint.hostedIdentity
@@ -615,6 +645,7 @@ async function generateScopedSection(
     },
     {
       ...options,
+      narrationPlanning: sectionPlanning(checkpoint, index),
       requireSemanticDiagrams: true,
       finalScriptReasoningRepair: true,
       onAttemptRejected: (rejection) => {
@@ -637,6 +668,8 @@ export async function benchmarkNextDocumentarySection(
   options: Omit<DocumentaryOptions, "resume" | "onCheckpoint">,
 ) {
   const checkpoint = DocumentaryCheckpointSchema.parse(input);
+  if (options.pacingProfileId !== checkpoint.pacingProfileId)
+    throw new AiError("INVALID_REQUEST", "Benchmark pacing profile changed.");
   const durations = documentarySectionDurations(
     checkpoint.brief.targetDurationSec,
   );
@@ -689,6 +722,8 @@ export async function benchmarkRecoveredDocumentaryVisuals(
   );
   verifySections(checkpoint, durations);
   const index = checkpoint.sections.length;
+  if (checkpoint.pacingProfileId || options.narrationPlanning)
+    throw new AiError("INVALID_REQUEST", "Calibrated visual recovery is not supported.");
   const objective = checkpoint.outline.sections[index];
   if (!objective)
     throw new AiError(
@@ -750,6 +785,11 @@ export async function generateDocumentaryDraft(
   options: DocumentaryOptions,
 ) {
   const brief = CreativeBriefSchema.parse(input);
+  if (
+    options.pacingProfileId !== undefined &&
+    options.pacingProfileId !== DOCUMENTARY_PACING_PROFILE.id
+  )
+    throw new AiError("INVALID_REQUEST", "Unknown documentary pacing profile.");
   const durations = documentarySectionDurations(brief.targetDurationSec);
   if (
     !brief.topic.trim() ||
@@ -799,6 +839,7 @@ export async function generateDocumentaryDraft(
       JSON.stringify(parsed.data.brief) !== JSON.stringify(brief) ||
       parsed.data.model !== options.model ||
       parsed.data.modelDigest !== modelDigest ||
+      parsed.data.pacingProfileId !== options.pacingProfileId ||
       parsed.data.hostedIdentity !== undefined
     )
       throw new AiError(
@@ -811,6 +852,7 @@ export async function generateDocumentaryDraft(
     checkpoint = DocumentaryCheckpointSchema.parse({
       schemaVersion: 1,
       promptVersion: DOCUMENTARY_PROMPT_VERSION,
+      ...(options.pacingProfileId ? { pacingProfileId: options.pacingProfileId } : {}),
       brief,
       model: options.model,
       ...(hostedIdentity ? { hostedIdentity } : { modelDigest }),

@@ -10,7 +10,8 @@ import {
   generateDocumentaryDraft,
   type DocumentaryCheckpoint,
 } from "./documentary.ts";
-import { generateDraft } from "./generation.ts";
+import { generateDraft, wordCount } from "./generation.ts";
+import { DOCUMENTARY_PACING_PROFILE, productionNarrationBudget } from "./pacing.ts";
 import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
@@ -30,6 +31,7 @@ const digest = "a".repeat(64);
 function provider(
   failAt?: number,
   duplicate?: "once" | "twice" | "always" | "within" | "length" | "headings",
+  calibrated = false,
 ) {
   const calls: GenerationRequest<unknown>[] = [];
   let section = 0;
@@ -69,7 +71,10 @@ function provider(
               section +
               " detail " +
               index +
-              " explores a distinct component. A clear interface keeps implementation separate so other parts can rely on predictable behavior over time.",
+              " explores a distinct component. A clear interface keeps implementation separate so other parts can rely on predictable behavior over time." +
+              (calibrated
+                ? " Its contract describes expected inputs, outputs, errors, and the responsibility of each participant."
+                : ""),
           }));
           if (
             section === 3 &&
@@ -530,5 +535,72 @@ describe("bounded documentary generation", () => {
       }),
     ).rejects.toThrow();
     expect(calls).toHaveLength(3);
+  });
+});
+
+describe("opt-in documentary pacing", () => {
+  const pacingProfileId = DOCUMENTARY_PACING_PROFILE.id;
+
+  it("applies the same calibrated budget to prompts, validation and final provenance", async () => {
+    const fixture = provider(undefined, undefined, true);
+    let checkpoint: DocumentaryCheckpoint | undefined;
+    const result = await generateDocumentaryDraft(fixture.ai, brief, {
+      model,
+      pacingProfileId,
+      onCheckpoint: async (value) => {
+        checkpoint = value;
+      },
+    });
+    expect(checkpoint?.pacingProfileId).toBe(pacingProfileId);
+    expect(result.documentary).toMatchObject({
+      pacingProfile: DOCUMENTARY_PACING_PROFILE,
+    });
+    expect(result.promptVersion).toContain(pacingProfileId);
+    expect(result.storyboard.scenes).toHaveLength(64);
+    expect(result.estimatedNarrationSec).toBeCloseTo(
+      (result.script.segments.reduce(
+        (sum, segment) => sum + wordCount(segment.narration, "en"),
+        0,
+      ) * 60) / DOCUMENTARY_PACING_PROFILE.wordsPerMinute,
+    );
+    for (const section of checkpoint!.sections) {
+      const budget = productionNarrationBudget(section.targetDurationSec, "en", 8, {
+        profileId: pacingProfileId,
+        trailingPause: section.index < 7,
+      });
+      const words = section.script.segments.reduce(
+        (sum, segment) => sum + wordCount(segment.narration, "en"),
+        0,
+      );
+      expect(words).toBeGreaterThanOrEqual(budget.minWords);
+      expect(words).toBeLessThanOrEqual(budget.maxWords);
+      const prompt = fixture.calls
+        .filter((call) => call.messages.at(-1)!.content.includes("Create exactly "))
+        [section.index]!.messages.at(-1)!.content;
+      expect(prompt).toContain("approximately " + budget.targetWords + " spoken words");
+    }
+  });
+
+  it("rejects a legacy word budget before generating visuals", async () => {
+    const fixture = provider();
+    await expect(generateDocumentaryDraft(fixture.ai, brief, { model, pacingProfileId })).rejects.toThrow();
+    expect(fixture.calls.every((call) => !call.messages.at(-1)!.content.includes("Script data:"))).toBe(true);
+  });
+
+  it("resumes only when the exact pacing identity matches", async () => {
+    const first = provider(2, undefined, true);
+    let saved: DocumentaryCheckpoint | undefined;
+    await expect(generateDocumentaryDraft(first.ai, brief, {
+      model,
+      pacingProfileId,
+      onCheckpoint: async (value) => { saved = value; },
+    })).rejects.toThrow();
+    expect(saved?.sections).toHaveLength(1);
+    const next = provider(undefined, undefined, true);
+    await expect(generateDocumentaryDraft(next.ai, brief, { model, resume: saved })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(next.calls).toHaveLength(0);
+    const result = await generateDocumentaryDraft(next.ai, brief, { model, pacingProfileId, resume: saved });
+    expect(result.storyboard.scenes[0]!.narration).toBe(saved!.sections[0]!.storyboard.scenes[0]!.narration);
+    expect(next.calls).toHaveLength(14);
   });
 });

@@ -28,6 +28,7 @@ import {
   estimateNarrationSeconds,
   plannedSceneDurations,
   productionNarrationBudget,
+  type NarrationPlanning,
 } from "./pacing.ts";
 
 export const MAX_DRAFT_SECONDS = 120;
@@ -88,6 +89,7 @@ export interface DraftAttemptRejection {
 }
 
 export interface DraftOptions {
+  narrationPlanning?: NarrationPlanning;
   model?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -192,7 +194,11 @@ function checkScript(value: unknown, brief: CreativeBrief): Script {
   return script;
 }
 
-function scriptQuality(script: Script, brief: CreativeBrief) {
+function scriptQuality(
+  script: Script,
+  brief: CreativeBrief,
+  planning?: NarrationPlanning,
+) {
   const total = script.segments.reduce(
     (sum, segment) => sum + wordCount(segment.narration, brief.language),
     0,
@@ -201,6 +207,7 @@ function scriptQuality(script: Script, brief: CreativeBrief) {
     brief.targetDurationSec,
     brief.language,
     script.segments.length,
+    planning,
   );
   return {
     distance: Math.max(0, budget.minWords - total, total - budget.maxWords),
@@ -224,6 +231,7 @@ function scriptQuality(script: Script, brief: CreativeBrief) {
 export function allocateDurations(
   script: Script,
   brief: CreativeBrief,
+  planning?: NarrationPlanning,
 ): number[] {
   return plannedSceneDurations(
     brief.targetDurationSec,
@@ -231,6 +239,7 @@ export function allocateDurations(
     script.segments.map((segment) =>
       wordCount(segment.narration, brief.language),
     ),
+    planning,
   );
 }
 
@@ -238,6 +247,7 @@ function buildStoryboard(
   plan: unknown,
   script: Script,
   brief: CreativeBrief,
+  planning?: NarrationPlanning,
 ): Storyboard {
   const parsed = VisualPlanSchema.safeParse(plan);
   if (!parsed.success)
@@ -254,7 +264,7 @@ function buildStoryboard(
       "SCHEMA_INVALID",
       "Return exactly one visual per script segment, with the same IDs and order.",
     );
-  const durations = allocateDurations(script, brief);
+  const durations = allocateDurations(script, brief, planning);
   const resolved = scenes.map((scene, index) => {
     const full = {
       ...scene,
@@ -403,6 +413,7 @@ export async function generateScript(
           brief.targetDurationSec,
           brief.language,
           count,
+          options.narrationPlanning,
         ),
         schema,
         repair,
@@ -417,7 +428,7 @@ export async function generateScript(
       options.validateScript?.(script);
       return script;
     },
-    (data) => scriptQuality(data, brief),
+    (data) => scriptQuality(data, brief, options.narrationPlanning),
   );
 }
 
@@ -503,7 +514,11 @@ export async function generateTechnicalVisuals(
   const brief = checkedBrief(input);
   const script = checkScript(scriptInput, brief);
   options.validateScript?.(script);
-  const durations = allocateDurations(script, brief);
+  const durations = allocateDurations(
+    script,
+    brief,
+    options.narrationPlanning,
+  );
   const types =
     options.visualTypes ??
     script.segments.map((_, index) =>
@@ -539,6 +554,7 @@ export async function generateTechnicalVisuals(
       { scenes: [visual] },
       { ...script, segments: [segment] },
       { ...brief, targetDurationSec: durations[index]! },
+      options.narrationPlanning,
     );
     validateSemanticVisuals(checked);
     visuals.push(visual);
@@ -603,6 +619,7 @@ export async function generateTechnicalVisuals(
           { scenes: [{ id: segment.id, type, props: candidate.data }] },
           { ...script, segments: [segment] },
           { ...brief, targetDurationSec: durations[index]! },
+          options.narrationPlanning,
         );
         validateSemanticVisuals(board);
         return board.scenes[0]!;
@@ -611,7 +628,12 @@ export async function generateTechnicalVisuals(
     options.signal?.throwIfAborted();
     accept(index, result);
   }
-  const storyboard = buildStoryboard({ scenes: visuals }, script, brief);
+  const storyboard = buildStoryboard(
+    { scenes: visuals },
+    script,
+    brief,
+    options.narrationPlanning,
+  );
   validateSemanticVisuals(storyboard);
   if (visualQuality(storyboard).distance !== 0)
     throw new AiError(
@@ -670,7 +692,12 @@ export async function generateStoryboard(
       temperature: 0.2,
     }),
     (data) => {
-      const storyboard = buildStoryboard(data, script, brief);
+      const storyboard = buildStoryboard(
+        data,
+        script,
+        brief,
+        options.narrationPlanning,
+      );
       if (options.requireSemanticDiagrams) validateSemanticVisuals(storyboard);
       return storyboard;
     },
@@ -748,6 +775,7 @@ export async function generatePropertiesDraft(
         0,
       ),
       brief.language,
+      options.narrationPlanning,
     ),
     generation: {
       script: scriptGeneration,
@@ -797,6 +825,7 @@ export async function generateDraft(
         0,
       ),
       brief.language,
+      options.narrationPlanning,
     ),
     generation: { script: scriptGeneration, storyboard: storyboardGeneration },
   };
