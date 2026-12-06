@@ -187,20 +187,32 @@ describe("generation pacing preflight", () => {
   it("refuses calibrated generation until explicitly enabled", async () => {
     vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "0");
     const digest = vi.fn(async () => profile.modelSha256);
-    await expect(preflightGenerationPacing(root, brief, profile.id, signal(), digest)).rejects.toThrow("disabled");
+    await expect(
+      preflightGenerationPacing(root, brief, profile.id, signal(), digest),
+    ).rejects.toThrow("disabled");
     expect(digest).not.toHaveBeenCalled();
   });
 
   it("rejects out-of-scope jobs before reading files", async () => {
     vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "1");
     const digest = vi.fn(async () => profile.modelSha256);
-    await expect(preflightGenerationPacing(root, { ...brief, targetDurationSec: 30 }, profile.id, signal(), digest)).rejects.toThrow("Unsupported");
+    await expect(
+      preflightGenerationPacing(
+        root,
+        { ...brief, targetDurationSec: 30 },
+        profile.id,
+        signal(),
+        digest,
+      ),
+    ).rejects.toThrow("Unsupported");
     expect(digest).not.toHaveBeenCalled();
   });
 
   it("verifies the speech assets before permitted generation", async () => {
     vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "1");
-    const digest = vi.fn(async (path: string) => files.find(([name]) => name === path)![1]);
+    const digest = vi.fn(
+      async (path: string) => files.find(([name]) => name === path)![1],
+    );
     await preflightGenerationPacing(root, brief, profile.id, signal(), digest);
     expect(digest).toHaveBeenCalledTimes(3);
   });

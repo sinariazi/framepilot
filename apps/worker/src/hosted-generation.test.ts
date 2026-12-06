@@ -3,7 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseRuntimeConfig } from "@framepilot/runtime";
-import { DOCUMENTARY_PACING_PROFILE_ID, JobInputSchema } from "@framepilot/schemas";
+import {
+  DOCUMENTARY_PACING_PROFILE_ID,
+  JobInputSchema,
+} from "@framepilot/schemas";
 import { type QueueJob, type WorkflowService } from "@framepilot/storage";
 import { hostedGeneration } from "./hosted-generation.ts";
 

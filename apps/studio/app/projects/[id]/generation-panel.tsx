@@ -203,7 +203,9 @@ export function GenerationPanel({
           pacingProfileId &&
           !supportsCalibratedPacing(current.revision.brief)
         )
-          throw new Error("The current brief does not support calibrated pacing.");
+          throw new Error(
+            "The current brief does not support calibrated pacing.",
+          );
         const job = await submitGeneration(
           revisionId,
           selection.data,

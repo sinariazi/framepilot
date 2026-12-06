@@ -5,7 +5,10 @@ import {
   HOSTED_VISUAL_POLICY_VERSION,
 } from "@framepilot/ai";
 import { KOKORO_ID } from "@framepilot/media";
-import { supportsCalibratedPacing, type PacingProfileId } from "@framepilot/schemas";
+import {
+  supportsCalibratedPacing,
+  type PacingProfileId,
+} from "@framepilot/schemas";
 import { WorkflowError } from "@framepilot/storage";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -124,10 +127,7 @@ export async function preflightGenerationPacing(
   digest: typeof fileDigest = fileDigest,
 ): Promise<void> {
   if (pacingProfileId === undefined) return;
-  if (
-    pacingProfileId !== profile.id ||
-    !supportsCalibratedPacing(brief)
-  )
+  if (pacingProfileId !== profile.id || !supportsCalibratedPacing(brief))
     throw new WorkflowError("Unsupported documentary pacing selection.");
   if (process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING !== "1")
     throw new WorkflowError("Calibrated documentary pacing is disabled.");

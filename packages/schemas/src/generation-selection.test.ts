@@ -85,7 +85,9 @@ describe("documentary pacing selection", () => {
         revisionId: "r1",
         brief,
       });
-      expect(JSON.parse(JSON.stringify(job)).pacingProfileId).toBe(pacingProfileId);
+      expect(JSON.parse(JSON.stringify(job)).pacingProfileId).toBe(
+        pacingProfileId,
+      );
       expect(request).toMatchObject({ generationSelection, pacingProfileId });
     },
   );
@@ -102,8 +104,18 @@ describe("documentary pacing selection", () => {
 
   it("limits the calibrated planning scope to supported English documentary briefs", () => {
     expect(supportsCalibratedPacing(brief)).toBe(true);
-    expect(supportsCalibratedPacing({ ...brief, language: "en-US", targetDurationSec: 1200 })).toBe(true);
-    for (const change of [{ language: "de" }, { targetDurationSec: 30 }, { targetDurationSec: 899 }])
+    expect(
+      supportsCalibratedPacing({
+        ...brief,
+        language: "en-US",
+        targetDurationSec: 1200,
+      }),
+    ).toBe(true);
+    for (const change of [
+      { language: "de" },
+      { targetDurationSec: 30 },
+      { targetDurationSec: 899 },
+    ])
       expect(supportsCalibratedPacing({ ...brief, ...change })).toBe(false);
   });
 });

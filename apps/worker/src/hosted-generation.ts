@@ -40,7 +40,12 @@ export async function hostedGeneration(
   const selection = job.input.generationSelection;
   const brief = job.input.brief;
   const workspace = findWorkspaceRoot();
-  await preflightGenerationPacing(workspace, brief, job.input.pacingProfileId, signal);
+  await preflightGenerationPacing(
+    workspace,
+    brief,
+    job.input.pacingProfileId,
+    signal,
+  );
   const apiKey = loadGatewayApiKey(workspace);
   signal.throwIfAborted();
   const root = resolve(config.dataDir);
@@ -63,7 +68,9 @@ export async function hostedGeneration(
       jobId: job.id,
       revisionId: job.input.revisionId,
       selection,
-      ...(job.input.pacingProfileId ? { pacingProfileId: job.input.pacingProfileId } : {}),
+      ...(job.input.pacingProfileId
+        ? { pacingProfileId: job.input.pacingProfileId }
+        : {}),
     });
     const directory = await open(dir, "r");
     try {
