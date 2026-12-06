@@ -15,9 +15,12 @@ export const DOCUMENTARY_PACING_PROFILE = Object.freeze({
   language: "en-us",
   speed: 1,
   wordsPerMinute: 162.22523884841604,
-  modelSha256: "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
-  voicesSha256: "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
-  adapterSha256: "26ded66aebb66915ca8857f81bfbadd3dc1822eb1eaed37389f654423cd58b04",
+  modelSha256:
+    "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
+  voicesSha256:
+    "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+  adapterSha256:
+    "26ded66aebb66915ca8857f81bfbadd3dc1822eb1eaed37389f654423cd58b04",
   evidenceManifestSha256:
     "9288e882d6de6191a33ecfa46e4bf605a9232c6b999d4270988f0fa3f72371c5",
 } as const);

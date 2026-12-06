@@ -514,11 +514,7 @@ export async function generateTechnicalVisuals(
   const brief = checkedBrief(input);
   const script = checkScript(scriptInput, brief);
   options.validateScript?.(script);
-  const durations = allocateDurations(
-    script,
-    brief,
-    options.narrationPlanning,
-  );
+  const durations = allocateDurations(script, brief, options.narrationPlanning);
   const types =
     options.visualTypes ??
     script.segments.map((_, index) =>

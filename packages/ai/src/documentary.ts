@@ -723,7 +723,10 @@ export async function benchmarkRecoveredDocumentaryVisuals(
   verifySections(checkpoint, durations);
   const index = checkpoint.sections.length;
   if (checkpoint.pacingProfileId || options.narrationPlanning)
-    throw new AiError("INVALID_REQUEST", "Calibrated visual recovery is not supported.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Calibrated visual recovery is not supported.",
+    );
   const objective = checkpoint.outline.sections[index];
   if (!objective)
     throw new AiError(
@@ -852,7 +855,9 @@ export async function generateDocumentaryDraft(
     checkpoint = DocumentaryCheckpointSchema.parse({
       schemaVersion: 1,
       promptVersion: DOCUMENTARY_PROMPT_VERSION,
-      ...(options.pacingProfileId ? { pacingProfileId: options.pacingProfileId } : {}),
+      ...(options.pacingProfileId
+        ? { pacingProfileId: options.pacingProfileId }
+        : {}),
       brief,
       model: options.model,
       ...(hostedIdentity ? { hostedIdentity } : { modelDigest }),
