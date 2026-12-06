@@ -150,7 +150,10 @@ async function main() {
     syntheticFallback: false,
     outcomes,
   });
-  assert.ok(outcomes.every((item) => item.passed), "AI animation gate failed");
+  assert.ok(
+    outcomes.every((item) => item.passed),
+    "AI animation gate failed",
+  );
 }
 
 main().catch((error: unknown) => {
