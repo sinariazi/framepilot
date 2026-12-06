@@ -23,6 +23,7 @@ import {
   DOCUMENTARY_SCRIPT_POLICY_VERSION,
   PROMPT_VERSION,
   benchmarkNextDocumentarySection,
+  benchmarkRecoveredDocumentaryVisuals,
   createAiProvider,
   generateDraft,
   proposeScene,
@@ -33,6 +34,11 @@ import {
 const FIXTURE = "fp059-generation-p7fzre9t";
 const FIXTURE_HASH =
   "5c90eed2e7384b0ca3df5a425a48c5ed280d2af08b0d99b0988bd0794006667a";
+const RECOVERY = "fp061-benchmark-5VoMTT";
+const RECOVERY_HASH =
+  "5e9777bcd99960ac374b1b38b48844732362be59b5008b61ab43f7775a541120";
+const SCRIPT_HASH =
+  "b7262c9432dffdb6841c67c02d66333a19797b49eb0f95364a532e31f73e6cf7";
 const digest = (data: Buffer) =>
   createHash("sha256").update(data).digest("hex");
 
@@ -62,6 +68,37 @@ function checkpoint(root: string): unknown {
   return value.data;
 }
 
+function recoveredScript(root: string): unknown {
+  const dir = realpathSync(join(root, "tmp", RECOVERY));
+  assert.equal(dirname(dir), realpathSync(join(root, "tmp")));
+  assert.equal(basename(dir), RECOVERY);
+  const sums = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(digest(sums), RECOVERY_HASH);
+  const expected = new Set([
+    "accepted-script.json",
+    "report.json",
+    "usage.jsonl",
+  ]);
+  let script: unknown;
+  for (const line of sums.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  \.\/([a-z.-]+)$/.exec(line);
+    assert(match, "Unexpected recovery manifest entry.");
+    const [, hash, name] = match;
+    assert(name && expected.delete(name), "Unexpected recovery file.");
+    const path = join(dir, name);
+    assert.equal(realpathSync(path), path);
+    const bytes = readFileSync(path);
+    assert.equal(digest(bytes), hash);
+    if (name === "accepted-script.json") {
+      assert.equal(hash, SCRIPT_HASH);
+      script = JSON.parse(bytes.toString("utf8"));
+    }
+  }
+  assert.equal(expected.size, 0);
+  assert(script, "Recovered narration missing.");
+  return script;
+}
+
 function integerEnv(key: string) {
   const raw = process.env[key] ?? "";
   if (!/^\d+$/.test(raw))
@@ -73,13 +110,17 @@ async function main() {
   const [mode = "local", fixture = "section", ...extra] = process.argv.slice(2);
   assert(
     (mode === "local" || mode === "hosted") &&
-      (fixture === "section" || fixture === "short") &&
+      (fixture === "section" ||
+        fixture === "short" ||
+        (mode === "hosted" && fixture === "recovered-visuals")) &&
       extra.length === 0,
-    "Usage: provider:benchmark local|hosted section|short",
+    "Usage: provider:benchmark local|hosted section|short; hosted recovered-visuals",
   );
   const root = findWorkspaceRoot();
   const config = loadRuntimeConfig();
-  const source = fixture === "section" ? checkpoint(root) : undefined;
+  const source = fixture !== "short" ? checkpoint(root) : undefined;
+  const recovered =
+    fixture === "recovered-visuals" ? recoveredScript(root) : undefined;
   if (
     mode === "local" &&
     (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
@@ -174,7 +215,22 @@ async function main() {
     };
     console.log("Evidence directory: " + dir);
     let result: unknown;
-    if (fixture === "section") {
+    if (fixture === "recovered-visuals") {
+      result = await benchmarkRecoveredDocumentaryVisuals(
+        provider,
+        source,
+        recovered,
+        {
+          ...options,
+          fixtureSha256: FIXTURE_HASH,
+          onVisualAccepted: (index, accepted) =>
+            save(
+              "visual-" + String(index + 1).padStart(2, "0") + ".json",
+              accepted,
+            ),
+        },
+      );
+    } else if (fixture === "section") {
       result = await benchmarkNextDocumentarySection(provider, source, options);
     } else {
       const brief = CreativeBriefSchema.parse({
@@ -212,11 +268,16 @@ async function main() {
     save("result.json", result);
     save("report.json", {
       passed: true,
-      finalStoryboardReasoningRepair: mode === "hosted",
+      finalStoryboardReasoningRepair:
+        mode === "hosted" && fixture !== "recovered-visuals",
       mode,
       model,
       fixture,
-      fixtureSha256: fixture === "section" ? FIXTURE_HASH : undefined,
+      fixtureSha256: fixture !== "short" ? FIXTURE_HASH : undefined,
+      recoveredEvidenceSha256:
+        fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
+      recoveredScriptSha256:
+        fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
       elapsedMs: Math.round(performance.now() - started),
       localModelDigest,
       rejections,
@@ -233,11 +294,16 @@ async function main() {
         : { code: "BENCHMARK_FAILED" };
     save("report.json", {
       passed: false,
-      finalStoryboardReasoningRepair: mode === "hosted",
+      finalStoryboardReasoningRepair:
+        mode === "hosted" && fixture !== "recovered-visuals",
       mode,
       model,
       fixture,
-      fixtureSha256: fixture === "section" ? FIXTURE_HASH : undefined,
+      fixtureSha256: fixture !== "short" ? FIXTURE_HASH : undefined,
+      recoveredEvidenceSha256:
+        fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
+      recoveredScriptSha256:
+        fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
       failure,
       localModelDigest,
       elapsedMs: Math.round(performance.now() - started),

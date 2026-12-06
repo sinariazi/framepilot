@@ -9,6 +9,7 @@ import {
 } from "@framepilot/schemas";
 import {
   generateDraft,
+  generateTechnicalVisuals,
   MAX_DRAFT_SECONDS,
   segmentCount,
   wordCount,
@@ -616,6 +617,69 @@ export async function benchmarkNextDocumentarySection(
     persisted: false,
     editorialApproval: false,
     draft,
+  };
+}
+
+// Detached evidence recovery only. No local or hosted checkpoint is mutated.
+export async function benchmarkRecoveredDocumentaryVisuals(
+  provider: AiProvider,
+  input: unknown,
+  recovered: unknown,
+  options: Parameters<typeof generateTechnicalVisuals>[3] & {
+    model: string;
+    fixtureSha256: string;
+  },
+) {
+  const checkpoint = DocumentaryCheckpointSchema.parse(input);
+  const durations = documentarySectionDurations(
+    checkpoint.brief.targetDurationSec,
+  );
+  verifySections(checkpoint, durations);
+  const index = checkpoint.sections.length;
+  const objective = checkpoint.outline.sections[index];
+  if (!objective)
+    throw new AiError("INVALID_REQUEST", "The fixture has no remaining section.");
+  const evidence = z
+    .strictObject({
+      schemaVersion: z.literal(1),
+      fixture: z.literal("section"),
+      fixtureSha256: z.literal(options.fixtureSha256),
+      model: z.literal(options.model),
+      provider: z.literal("vercel-ai-gateway"),
+      promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
+      scriptPolicyVersion: z.literal(DOCUMENTARY_SCRIPT_POLICY_VERSION),
+      accepted: StageSchema.extend({ data: ScriptSchema }),
+      editorialApproval: z.literal(false),
+    })
+    .parse(recovered);
+  if (evidence.accepted.model !== options.model)
+    throw new AiError("INVALID_REQUEST", "Recovered script model changed.");
+  validateNewSectionScript(checkpoint, evidence.accepted.data, index);
+  const brief = {
+    ...checkpoint.brief,
+    topic: objective.heading + ": " + objective.objective,
+    targetDurationSec: durations[index]!,
+  };
+  const visuals = await generateTechnicalVisuals(
+    provider,
+    brief,
+    evidence.accepted.data,
+    options,
+  );
+  return {
+    fixtureModel: checkpoint.model,
+    fixtureModelDigest: checkpoint.modelDigest,
+    candidateModel: options.model,
+    section: index + 1,
+    promptVersion: DOCUMENTARY_PROMPT_VERSION,
+    scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
+    visualPolicyVersion: "technical-scene-1.0.0",
+    scriptReused: true,
+    script: evidence.accepted.data,
+    originalScriptGeneration: evidence.accepted,
+    ...visuals,
+    persisted: false,
+    editorialApproval: false,
   };
 }
 

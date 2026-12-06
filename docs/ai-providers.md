@@ -160,3 +160,35 @@ Local benchmarks do not resolve hosted credentials. Merely storing
 a key does not authorize a paid call: per-invocation authorization,
 price verification and budget remain mandatory process variables.
 No production Compose environment or deployment is changed.
+
+## Detached technical visual recovery
+
+At `e7fe497`, tmp/fp061-benchmark-5VoMTT completed the script
+on attempt two; the saved eight-segment HTTP request narration
+contains 203 whitespace-separated words. Its three uploaded
+files independently match SHA256SUMS (manifest SHA-256
+5e9777bcd99960ac374b1b38b48844732362be59b5008b61ab43f7775a541120).
+Five settled requests took 46,702 ms, 15,049 input tokens and
+11,662 output tokens, estimated $0.00570322 at configured rates.
+The last storyboard attempt used all 8,192 output tokens for
+reasoning and did not finish normally. No storyboard accepted.
+The script is section-specific and usable as technical evidence;
+POST and response-content simplifications still require review.
+
+The hosted-only recovered-visuals benchmark verifies all three
+source files and original FP-059 checkpoint, binds the original
+script/model/prompt identities, repeats script validation, then
+requests one visual per segment. The fixture restricts the model
+schema to semantic diagrams, comparisons, whiteboards and
+typography, without changing production scene capabilities.
+Each scene uses the existing domain contract, exact source ID,
+original narration and original allocated duration. At most two
+non-thinking requests per scene, no full-board retry; accepted
+visual evidence is saved privately before proceeding. The final
+board is validated again and remains detached and unapproved.
+The existing hosted adapter still enforces the explicitly
+authorized budget. No model switch or paid call in this commit.
+
+The credential setup at 38e426c stopped on Prettier before
+saving the key. Corrected the evident long test call formatting;
+local source checks and credential setup remain pending.

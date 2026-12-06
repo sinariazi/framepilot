@@ -38,7 +38,10 @@ describe("hosted-only credential resolution", () => {
 
   it("does not read the committed example as a credential", () => {
     withWorkspace((root) => {
-      writeFileSync(join(root, ".env.example"), "AI_GATEWAY_API_KEY=gw_example");
+      writeFileSync(
+        join(root, ".env.example"),
+        "AI_GATEWAY_API_KEY=gw_example",
+      );
       expect(() => loadGatewayApiKey(root, {})).toThrow(
         "Set AI_GATEWAY_API_KEY",
       );

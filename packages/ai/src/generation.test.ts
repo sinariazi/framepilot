@@ -9,6 +9,7 @@ import {
   generateDraft,
   generateScript,
   generateStoryboard,
+  generateTechnicalVisuals,
   allocateDurations,
   segmentCount,
 } from "./index.ts";
@@ -807,6 +808,60 @@ describe("creative generation", () => {
     expect(bodyAt(fetchMock, 1).messages[1].content).not.toContain(
       "Changed copy",
     );
+  });
+
+  it("generates one technical visual at a time and preserves narration", async () => {
+    const before = structuredClone(script);
+    const { provider, fetchMock } = setup(
+      reply({ scenes: [plan.scenes[0]] }),
+      reply({ scenes: [plan.scenes[1]] }),
+      reply({
+        scenes: [
+          {
+            id: "example",
+            type: "typography",
+            props: { headline: "Try reading", animation: "fade-up" },
+          },
+        ],
+      }),
+      reply({ scenes: [semanticScene] }),
+    );
+    const accepted = vi.fn();
+    const result = await generateTechnicalVisuals(provider, brief, script, {
+      model: "qwen3:4b",
+      onVisualAccepted: accepted,
+    });
+    expect(result.stages.map((stage) => stage.attempts)).toEqual([1, 2, 1]);
+    expect(result.storyboard.scenes.map((scene) => scene.narration)).toEqual(
+      script.segments.map((segment) => segment.narration),
+    );
+    expect(
+      result.storyboard.scenes.map((scene) => scene.estimatedDurationSec),
+    ).toEqual(allocateDurations(script, brief));
+    expect(accepted).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(bodyAt(fetchMock, 2).think).toBe(false);
+    expect(script).toEqual(before);
+  });
+
+  it("does not regenerate earlier visuals after a later scene fails", async () => {
+    const { provider, fetchMock } = setup(
+      reply({ scenes: [plan.scenes[0]] }),
+      reply({ scenes: [plan.scenes[1]] }),
+      reply({ scenes: [plan.scenes[1]] }),
+    );
+    const accepted = vi.fn();
+    await expect(
+      generateTechnicalVisuals(provider, brief, script, {
+        onVisualAccepted: accepted,
+      }),
+    ).rejects.toMatchObject({
+      stage: "storyboard",
+      attempts: 2,
+      code: "SCHEMA_INVALID",
+    });
+    expect(accepted).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("allows visual regeneration from an independently reviewed script", async () => {
