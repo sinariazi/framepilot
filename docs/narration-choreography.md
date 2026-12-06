@@ -197,3 +197,21 @@ editing, snapshot conflict, standard and split render projections,
 automatic worker selection, selected-scene regeneration and fail-closed
 cancellation/inference behavior. These tests are committed but not yet
 executed on the local repository.
+
+## Integrated source acceptance and final qualification harness
+
+At `1dbbbf68230e4e9f75245c229eacce3a3999e183`, all 1,161 tests
+across 108 files passed, together with workspace and E2E typecheck,
+lint, formatting and repository integrity. The final qualification
+harness starts an isolated PostgreSQL instance and runs the actual
+media worker on both orientations, with a second unaffected scene.
+It exercises selected narration regeneration, a real claimed-job
+cancellation publication fence, real HTTP Studio preview seeks and
+creator cue editing against that same database, reconnect validation,
+stale snapshot rejection and detached native rendering of the
+database-frozen manifests. No intercepted API or synthetic audio.
+The database and media fixtures are isolated and production identity
+is checked before and after. Native rendering uses the existing
+composition directly to avoid writes to the production CLI scratch
+directory. This does not certify standard or branded worker export
+publication or mid-inference cancellation. Local execution pending.
