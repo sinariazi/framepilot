@@ -32,7 +32,9 @@ successful response. Actual reported prompt/output usage is
 recorded separately at configured rates. Missing usage, unknown
 transport outcomes and allowance overruns block further requests.
 Unknown spend is not zero. The benchmark fsyncs a private usage
-journal before each call. There is no automatic restart or retry
+journal before each call and records uncertain request counts.
+Local benchmark mode requires loopback-only Ollama, records the
+installed digest and verifies it again before accepting the result. There is no automatic restart or retry
 of a billable benchmark. Each invocation needs explicit approval.
 A provider-side limit is recommended as a separate safeguard.
 

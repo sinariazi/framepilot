@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { GatewayProvider, GATEWAY_MODEL, type GatewayOptions } from "./gateway.ts";
+import {
+  GatewayProvider,
+  GATEWAY_MODEL,
+  type GatewayOptions,
+} from "./gateway.ts";
 
 const validator = z.strictObject({ text: z.string() });
 const request = {
@@ -100,7 +104,9 @@ describe("explicit hosted qualification adapter", () => {
 
   it("refuses to transmit data if the durable reservation write fails", async () => {
     const { provider, fetchImpl } = setup({
-      recordUsage: () => { throw new Error("private journal failure"); },
+      recordUsage: () => {
+        throw new Error("private journal failure");
+      },
     });
     await expect(provider.generate(request)).rejects.toMatchObject({
       code: "UNAVAILABLE",
@@ -113,8 +119,12 @@ describe("explicit hosted qualification adapter", () => {
     "maps HTTP %i without logging remote bodies or retrying",
     async (status) => {
       const { provider, fetchImpl, recordUsage } = setup();
-      fetchImpl.mockResolvedValueOnce(new Response("secret response", { status }));
-      await expect(provider.generate({ ...request, maxAttempts: 2 })).rejects.toMatchObject({
+      fetchImpl.mockResolvedValueOnce(
+        new Response("secret response", { status }),
+      );
+      await expect(
+        provider.generate({ ...request, maxAttempts: 2 }),
+      ).rejects.toMatchObject({
         status,
         code: status === 404 ? "MODEL_NOT_FOUND" : "HTTP_ERROR",
       });
@@ -177,10 +187,14 @@ describe("explicit hosted qualification adapter", () => {
     const { provider, fetchImpl } = setup();
     const abort = new AbortController();
     abort.abort();
-    await expect(provider.generate({ ...request, signal: abort.signal })).rejects.toMatchObject({
+    await expect(
+      provider.generate({ ...request, signal: abort.signal }),
+    ).rejects.toMatchObject({
       code: "ABORTED",
     });
-    await expect(provider.generate({ ...request, model: "other/model" })).rejects.toMatchObject({
+    await expect(
+      provider.generate({ ...request, model: "other/model" }),
+    ).rejects.toMatchObject({
       code: "INVALID_REQUEST",
     });
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -197,13 +211,85 @@ describe("explicit hosted qualification adapter", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("cancels active requests and retains the uncertain billing reservation", async () => {
+    const { provider, fetchImpl, recordUsage } = setup();
+    const controller = new AbortController();
+    fetchImpl.mockImplementationOnce(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener(
+            "abort",
+            () => reject(new Error("cancelled transport")),
+            { once: true },
+          );
+        }),
+    );
+    const running = provider.generate({
+      ...request,
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(running).rejects.toMatchObject({ code: "ABORTED" });
+    expect(recordUsage).toHaveBeenLastCalledWith({
+      event: "unknown",
+      request: 1,
+      code: "ABORTED",
+    });
+    expect(provider.summary().unknownRequests).toBe(1);
+    expect(provider.summary().reservedNanoUsd).toBeGreaterThan(0);
+    expect(provider.summary().blocked).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks further calls when reported usage exceeds the allowance", async () => {
+    const { provider, fetchImpl, recordUsage } = setup();
+    fetchImpl.mockResolvedValueOnce(
+      reply({ usage: { prompt_tokens: 100, completion_tokens: 2049 } }),
+    );
+    await expect(provider.generate(request)).rejects.toThrow("allowance");
+    expect(recordUsage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ event: "settled", outputTokens: 2049 }),
+    );
+    expect(provider.summary().blocked).toBe(true);
+    expect(provider.summary().unknownRequests).toBe(0);
+    await expect(provider.generate(request)).rejects.toThrow("blocked");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends a bounded reasoning request only when explicitly requested", async () => {
+    const { provider, fetchImpl } = setup();
+    fetchImpl.mockResolvedValueOnce(reply());
+    await provider.generate({
+      ...request,
+      think: true,
+      maxTokens: 8192,
+      contextTokens: 12288,
+    });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toMatchObject({
+      max_tokens: 8192,
+      reasoning: { effort: "medium" },
+    });
+  });
+
   it("requires nonempty credentials and current positive rates", () => {
     expect(() => setup({ apiKey: "" })).toThrow("authorization");
-    expect(() => setup({
-      rates: { inputNanoUsd: 60, outputNanoUsd: 480, verifiedDate: "2020-01-01" },
-    })).toThrow("verified");
-    expect(() => setup({
-      rates: { inputNanoUsd: 0, outputNanoUsd: 480, verifiedDate: new Date().toISOString().slice(0, 10) },
-    })).toThrow("rate");
+    expect(() =>
+      setup({
+        rates: {
+          inputNanoUsd: 60,
+          outputNanoUsd: 480,
+          verifiedDate: "2020-01-01",
+        },
+      }),
+    ).toThrow("verified");
+    expect(() =>
+      setup({
+        rates: {
+          inputNanoUsd: 0,
+          outputNanoUsd: 480,
+          verifiedDate: new Date().toISOString().slice(0, 10),
+        },
+      }),
+    ).toThrow("rate");
   });
 });

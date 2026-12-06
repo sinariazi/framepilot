@@ -9,7 +9,6 @@ import {
   readFileSync,
   realpathSync,
   writeFileSync,
-  writeSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
@@ -75,6 +74,14 @@ async function main() {
   const root = findWorkspaceRoot();
   const config = loadRuntimeConfig();
   const source = fixture === "section" ? checkpoint(root) : undefined;
+  if (
+    mode === "local" &&
+    (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "The local benchmark requires loopback Ollama with remote access disabled.",
+    );
   if (mode === "hosted" && process.env.FP061_AUTHORIZE_HOSTED !== "1")
     throw new AiError(
       "INVALID_REQUEST",
@@ -84,7 +91,7 @@ async function main() {
   const dir = mkdtempSync(join(root, "tmp", "fp061-benchmark-"));
   const journal = openSync(join(dir, "usage.jsonl"), "wx", 0o600);
   const recordUsage = (event: GatewayUsageEvent) => {
-    writeSync(journal, JSON.stringify(event) + "\n");
+    writeFileSync(journal, JSON.stringify(event) + "\n");
     fsyncSync(journal);
   };
   const save = (name: string, value: unknown) =>
@@ -98,6 +105,9 @@ async function main() {
   process.once("SIGTERM", cancel);
   let provider: ReturnType<typeof createAiProvider> | undefined;
   const model = mode === "local" ? config.ollamaModel : GATEWAY_MODEL;
+  const rejections: unknown[] = [];
+  let localModelDigest: string | undefined;
+  const started = performance.now();
   try {
     provider =
       mode === "local"
@@ -118,7 +128,16 @@ async function main() {
               timeoutMs: config.inferenceTimeoutMs,
             },
           });
-    const rejections: unknown[] = [];
+    if (mode === "local") {
+      const installed = (await provider.listModels(controller.signal)).find(
+        (entry) => entry.name === model,
+      );
+      assert(
+        installed?.digest && /^[a-f0-9]{64}$/.test(installed.digest),
+        "The local candidate needs an installed model digest.",
+      );
+      localModelDigest = installed.digest;
+    }
     const options = {
       model,
       signal: controller.signal,
@@ -128,7 +147,6 @@ async function main() {
       },
     };
     console.log("Evidence directory: " + dir);
-    const started = performance.now();
     let result: unknown;
     if (fixture === "section") {
       result = await benchmarkNextDocumentarySection(provider, source, options);
@@ -157,6 +175,13 @@ async function main() {
       );
       result = { draft, proposal };
     }
+    if (mode === "local") {
+      const installed = (await provider.listModels(controller.signal)).find(
+        (entry) => entry.name === model,
+      );
+      assert.equal(installed?.digest, localModelDigest);
+    }
+    controller.signal.throwIfAborted();
     save("result.json", result);
     save("report.json", {
       passed: true,
@@ -165,6 +190,7 @@ async function main() {
       fixture,
       fixtureSha256: fixture === "section" ? FIXTURE_HASH : undefined,
       elapsedMs: Math.round(performance.now() - started),
+      localModelDigest,
       rejections,
       usage: provider instanceof GatewayProvider ? provider.summary() : undefined,
       persisted: false,
@@ -181,7 +207,11 @@ async function main() {
       mode,
       model,
       fixture,
+      fixtureSha256: fixture === "section" ? FIXTURE_HASH : undefined,
       failure,
+      localModelDigest,
+      elapsedMs: Math.round(performance.now() - started),
+      rejections,
       usage: provider instanceof GatewayProvider ? provider.summary() : undefined,
       persisted: false,
       editorialApproval: false,
@@ -198,7 +228,9 @@ async function main() {
 
 main().catch((error: unknown) => {
   console.error(
-    error instanceof AiError ? error.code + ": " + error.message : "Benchmark setup failed.",
+    error instanceof AiError
+      ? error.code + ": " + error.message
+      : "Benchmark setup failed.",
   );
   process.exitCode = 1;
 });

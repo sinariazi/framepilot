@@ -151,6 +151,7 @@ export class GatewayProvider implements AiProvider {
   #reserved = 0;
   #estimated = 0;
   #requests = 0;
+  #unknownRequests = 0;
   #blocked = false;
   #active = false;
 
@@ -187,6 +188,7 @@ export class GatewayProvider implements AiProvider {
       reservedNanoUsd: this.#reserved,
       estimatedReportedUsageNanoUsd: this.#estimated,
       requests: this.#requests,
+      unknownRequests: this.#unknownRequests,
       blocked: this.#blocked,
     };
   }
@@ -221,7 +223,12 @@ export class GatewayProvider implements AiProvider {
       )
     )
       throw new AiError("INVALID_REQUEST", "Invalid hosted model or messages.");
-    const maxTokens = integer(request.maxTokens ?? 2048, 1, 16384, "Output tokens");
+    const maxTokens = integer(
+      request.maxTokens ?? 2048,
+      1,
+      16384,
+      "Output tokens",
+    );
     const timeoutMs = integer(
       request.timeoutMs ?? this.#timeout,
       1,
@@ -233,7 +240,10 @@ export class GatewayProvider implements AiProvider {
       throw new AiError("INVALID_REQUEST", "Invalid hosted temperature.");
     if (request.contextTokens !== undefined)
       integer(request.contextTokens, 2048, 32768, "Context allowance");
-    if (request.contextTokens !== undefined && request.contextTokens <= maxTokens)
+    if (
+      request.contextTokens !== undefined &&
+      request.contextTokens <= maxTokens
+    )
       throw new AiError("INVALID_REQUEST", "Context must exceed output limit.");
 
     // Chat Completions extensions documented by Vercel. Actual model support
@@ -384,12 +394,21 @@ export class GatewayProvider implements AiProvider {
           ? new AiError("TIMEOUT", "Hosted request timed out; billing unknown.")
           : error instanceof AiError
             ? error
-            : new AiError("UNAVAILABLE", "Hosted request or usage recording failed.");
+            : new AiError(
+                "UNAVAILABLE",
+                "Hosted request or usage recording failed.",
+              );
       // An unknown outcome is not free and is never automatically retried.
       if (!settled) {
         this.#blocked = true;
-        if (reserved)
-          this.#recordUsage({ event: "unknown", request: id, code: failure.code });
+        if (reserved) {
+          this.#unknownRequests++;
+          this.#recordUsage({
+            event: "unknown",
+            request: id,
+            code: failure.code,
+          });
+        }
       }
       throw failure;
     } finally {
