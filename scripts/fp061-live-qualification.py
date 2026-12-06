@@ -148,12 +148,12 @@ def main():
                     and env.get("FRAMEPILOT_ALLOW_REMOTE_OLLAMA", "0") == "0",
                     "Production runtime boundary differs")
             state[service] = {"id": cid, "image": image,
-                              "started": obj["State"]["StartedAt"], "mounts": old.mounts(obj)}
+                              "started": obj["State"]["StartedAt"], "mounts": old.old_cutover.mounts(obj)}
         db = old.verify_service(production_db, "db", old.pre.POSTGRES)
         require(old.service_id("db") == production_db and db["State"]["Running"]
                 and db["State"]["Health"]["Status"] == "healthy", "Production DB differs")
         state["db"] = {"id": production_db, "image": db["Image"],
-                       "started": db["State"]["StartedAt"], "mounts": old.mounts(db)}
+                       "started": db["State"]["StartedAt"], "mounts": old.old_cutover.mounts(db)}
         state["oids"] = json.loads(cutover.db_sql(production_db, "postgres",
             "SELECT json_object_agg(datname,oid::int) FROM pg_database WHERE datname IN "
             "('framepilot','fp061_previous','fp061_shadow','fp061_migrated')"))
@@ -176,9 +176,16 @@ def main():
     # Read individual health checks without making hosted inference requests.
     with r.request("http://127.0.0.1:3000", "/api/health") as response:
         health = json.load(response)
-    require(health["status"] in ("healthy", "degraded")
-            and all(x["status"] == "ok" or (x["id"] == "storage" and x["status"] == "warning")
-                    for x in health["checks"]), "Unexpected production health warning")
+    statuses = {x["id"]: x["status"] for x in health["checks"]}
+    print("Production health checks:", json.dumps(
+        {"status": health["status"], "checks": statuses}, sort_keys=True), flush=True)
+    require(health["status"] in ("ready", "degraded")
+            and len(statuses) == len(health["checks"]) == 10
+            and statuses.get("storage") in ("ok", "warning")
+            and all(status == "ok" for name, status in statuses.items() if name != "storage")
+            and health["limits"]["inferenceConcurrency"] == 1
+            and health["limits"]["renderConcurrency"] == 1,
+            "Unexpected production health warning")
     # Use Node's .env parser, just as the real adapter does. Never print the key.
     proc = subprocess.run(["node", "--input-type=module", "-e",
         'import {readFileSync} from "node:fs"; import {parseEnv} from "node:util";'
