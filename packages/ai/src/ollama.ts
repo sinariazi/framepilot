@@ -453,10 +453,10 @@ export class OllamaProvider implements AiProvider {
           "GENERATION_FAILED",
           output.done && output.done_reason === "length"
             ? "Ollama reached the generation length limit (output tokens: " +
-              (output.eval_count ?? "unreported") +
-              ", prompt tokens: " +
-              (output.prompt_eval_count ?? "unreported") +
-              ")."
+                (output.eval_count ?? "unreported") +
+                ", prompt tokens: " +
+                (output.prompt_eval_count ?? "unreported") +
+                ")."
             : "Ollama did not complete generation normally. Check the token budget and model.",
           undefined,
           output.done && output.done_reason === "length" ? "length" : undefined,

@@ -332,8 +332,8 @@ describe("caption-grounded narration choreography", () => {
     const result = await proposeNarrationChoreography(provider, input());
     expect(result.attempts).toBe(2);
     expect(
-      fetchImpl.mock.calls.map((call) =>
-        JSON.parse(String(call[1]?.body)).options.num_predict,
+      fetchImpl.mock.calls.map(
+        (call) => JSON.parse(String(call[1]?.body)).options.num_predict,
       ),
     ).toEqual([4096, 8192]);
   });

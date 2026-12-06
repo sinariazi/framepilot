@@ -78,7 +78,9 @@ describe("Ollama adapter", () => {
   });
 
   it("supports bounded opt-in context without changing defaults", async () => {
-    const mock = vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
+    const mock = vi
+      .fn<typeof fetch>()
+      .mockImplementation(async () => response(envelope()));
     const provider = setup(mock);
     await provider.generate(input);
     await provider.generate({ ...input, contextTokens: 12288 });
