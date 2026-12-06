@@ -1,0 +1,6 @@
+# Explicit hosted generation opt-in. Load after compose.fp059-pacing.yaml.
+services:
+  worker:
+    environment:
+      FRAMEPILOT_ENABLE_HOSTED_GENERATION: "1"
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:?Set the local Gateway key}
