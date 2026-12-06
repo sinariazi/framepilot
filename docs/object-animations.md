@@ -563,3 +563,20 @@ integration together with FP-058 to avoid temporary estimated timing
 integration. Keep FP-057 open until this integration is qualified.
 Further cosmetic refinements are deferred unless a functional
 defect is identified. No production deployment.
+
+## Final functional acceptance — 2026-12-06
+
+At `829e9cba44278dc6c56ed1dd3229cbaf0ed2b1b3`, formatting,
+all ten workspace typechecks, E2E typecheck, lint and all 1,161
+regression tests across 108 files passed. All retained integration
+evidence checksums and all 11 qualification gates were verified.
+The successful media qualification at `bdf2d19` was not repeated
+for formatting-only corrections. The repository remained clean.
+
+Evidence: `tmp/fp058-integration-s95swa15`; manifest SHA-256
+`314426527896d2a8f78e1ab882536cfd9595217e9253d56273798c24712a1065`.
+FP-057 and FP-058 are completed within their qualified functional
+scope. Exact word-level alignment, continuous listening, actual
+standard/branded worker export publication and mid-inference
+cancellation remain outside this certification. Applicable remaining
+production checks carry forward to FP-059. No production deployment.
