@@ -97,3 +97,32 @@ The local harness applies a five-minute inference timeout and a bounded
 formatting fixes are also included. No model change, dependency change,
 production workflow integration or deployment. Local requalification
 remains pending.
+
+## Live narrated technical qualification accepted
+
+At `71253c25d5354057569086d649ea2cc05e75b31e`, formatting,
+typecheck, lint, 90 focused tests and all 1,149 regression tests
+across 107 files passed. Both actual Qwen3:4b responses completed on
+their first attempt with 2,853 and 1,840 output tokens respectively.
+All seven required directed packet transfers were generated in order,
+without unrelated transfers. Each transfer was anchored to its
+corresponding caption segment. The compiled ranges (half-open,
+30 fps) were 0–100, 100–171, 171–255 and 255–338 for agent;
+0–101, 101–162 and 162–236 for distributed.
+
+Measured narration was 11,274 ms and 7,893 ms, with 339 and
+237 rendered frames respectively. Both native H.264/AAC exports
+passed metadata and complete audio/video decoding. Decoded peaks
+were −8.8 and −8.1 dBFS. Inference elapsed times were 92.863 and
+74.377 seconds. All seven technical checks passed, including model
+release and unchanged production and source.
+
+Evidence: `tmp/fp058-live-9_ayshmr`; manifest SHA-256
+`95687cb773bb542e1b992098ced5f1b65d4ed8d9c3ed14c14865085129c2643f`.
+
+Manual audiovisual review remains pending. Caption-derived timing
+bounds are verified, but spoken word-level accuracy, perceived
+synchronization, caption readability and preview seeking are not
+yet certified. This detached qualification does not certify
+automatic workflow integration, editing, regeneration isolation
+or end-to-end cancellation. FP-057 and FP-058 remain open.
