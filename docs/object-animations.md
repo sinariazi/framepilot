@@ -536,3 +536,30 @@ Landscape agent visual acceptance remains pending. No claim of
 continuous real-time playback review, narration synchronization,
 automatic workflow integration or publication readiness. FP-057
 remains open.
+
+### Slice 7: agent landscape visual acceptance
+
+The supplied agent MP4 and render-props JSON match their recorded
+SHA-256 values. The supplied manifest matches the render properties
+and storyboard scene. Independent probing and complete decoding
+confirmed silent H.264, 1920 × 1080, 30 fps, 450 frames and 15 seconds.
+
+Review of 24 sampled decoded frames (including event boundaries and
+intermediate positions) and four supplied screenshots accepts the
+functional landscape visualization. The browser-to-gateway,
+gateway-to-agent, agent-to-gateway and gateway-to-browser packet
+movements follow the intended sequence and direction. Inactive
+routes remain muted during the four transfers. The route separation
+is adequate, but the diagram could use more horizontal space and
+the packet-only motion remains basic.
+
+Both native export visual reviews are now accepted. This is sampled
+frame review, not continuous real-time playback or certification of
+all animation primitives in native video. No narration, publication
+readiness or automatic production integration is certified.
+
+Implement the remaining FP-057 automatic measured-duration workflow
+integration together with FP-058 to avoid temporary estimated timing
+integration. Keep FP-057 open until this integration is qualified.
+Further cosmetic refinements are deferred unless a functional
+defect is identified. No production deployment.
