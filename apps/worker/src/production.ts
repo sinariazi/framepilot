@@ -1,4 +1,8 @@
-import { bindChoreography, narratedRenderDeadlines } from "@framepilot/schemas";
+import {
+  bindChoreography,
+  isDocumentaryDuration,
+  narratedRenderDeadlines,
+} from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
@@ -16,6 +20,7 @@ import {
   DraftGenerationError,
   OllamaProvider,
   generateDraft,
+  generateDocumentaryDraft,
   proposeScene,
   proposeNarrationRewrite,
 } from "@framepilot/ai";
@@ -250,7 +255,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
     },
     "generate-storyboard": async ({ job, signal, progress }) => {
       try {
-        const { state } = await service.context(job);
+        const { state, run } = await service.context(job);
         if (
           job.input.kind !== "generate-storyboard" ||
           state.revision.status !== "draft" ||
@@ -267,10 +272,31 @@ export function productionHandlers(service: WorkflowService): Handlers {
           timeoutMs: config.inferenceTimeoutMs,
           discoveryTimeoutMs: config.diagnosticTimeoutMs,
         });
-        const draft = await generateDraft(provider, job.input.brief, {
-          model: config.ollamaModel,
-          signal,
-        });
+        const options = { model: config.ollamaModel, signal };
+        const checkpoint = run.generation_result;
+        const resume =
+          checkpoint &&
+          typeof checkpoint === "object" &&
+          "kind" in checkpoint &&
+          checkpoint.kind === "documentary-checkpoint" &&
+          "editVersion" in checkpoint &&
+          checkpoint.editVersion === run.generation_version &&
+          "data" in checkpoint
+            ? checkpoint.data
+            : undefined;
+        const draft = isDocumentaryDuration(job.input.brief.targetDurationSec)
+          ? await generateDocumentaryDraft(provider, job.input.brief, {
+              ...options,
+              resume,
+              onCheckpoint: async (value) => {
+                await service.saveDocumentaryCheckpoint(job, value);
+                await progress(
+                  5 + Math.floor((value.sections.length / value.outline.sections.length) * 80),
+                );
+              },
+            })
+          : await generateDraft(provider, job.input.brief, options);
+        signal.throwIfAborted();
         await progress(90);
         return service.generationCompletion(
           job,

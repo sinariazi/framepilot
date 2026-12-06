@@ -37,7 +37,7 @@ export function NewProjectForm() {
     const result = buildProjectRequest(values);
     if (!result.success) {
       setError(
-        "Enter a valid title, topic, audience, theme and whole-number duration from 5 to 120 seconds.",
+        "Enter a valid title, topic, audience, theme and whole-number duration of 5–120 or 900–1200 seconds.",
       );
       return;
     }
@@ -128,12 +128,15 @@ export function NewProjectForm() {
                 type="number"
                 name="duration"
                 min={5}
-                max={120}
+                max={1200}
                 step={1}
                 required
                 value={values.duration}
                 onChange={(e) => update("duration", e.target.value)}
               />
+              <span className="muted small">
+                Short videos: 5–120 seconds. Documentaries: 900–1200 seconds.
+              </span>
             </label>
           </div>
           <label className="field">

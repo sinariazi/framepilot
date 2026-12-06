@@ -39,6 +39,25 @@ export const CreativeBriefSchema = z.strictObject({
   instructions: z.string().max(2000).optional(),
 });
 
+// The long-form path is deliberately bounded separately from short drafts.
+export const MIN_DOCUMENTARY_SECONDS = 900;
+export const MAX_DOCUMENTARY_SECONDS = 1200;
+
+export function isDocumentaryDuration(seconds: number): boolean {
+  return (
+    Number.isInteger(seconds) &&
+    seconds >= MIN_DOCUMENTARY_SECONDS &&
+    seconds <= MAX_DOCUMENTARY_SECONDS
+  );
+}
+
+export function supportsInitialDraftDuration(seconds: number): boolean {
+  return (
+    (Number.isInteger(seconds) && seconds >= 5 && seconds <= 120) ||
+    isDocumentaryDuration(seconds)
+  );
+}
+
 export const ScriptWireSchema = z.strictObject({
   schemaVersion: VersionSchema,
   title: z.string().min(1).max(160),

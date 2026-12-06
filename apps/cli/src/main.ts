@@ -14,7 +14,9 @@ import {
   DraftGenerationError,
   OllamaProvider,
   generateDraft,
+  generateDocumentaryDraft,
 } from "@framepilot/ai";
+import { isDocumentaryDuration } from "@framepilot/schemas";
 import {
   ConfigError,
   findWorkspaceRoot,
@@ -101,14 +103,17 @@ async function main() {
         timeoutMs: config.inferenceTimeoutMs,
         discoveryTimeoutMs: config.diagnosticTimeoutMs,
       });
-      const draft = await generateDraft(provider, brief, {
+      const options = {
         model: config.ollamaModel,
         signal: controller.signal,
-        onStage: (stage) => {
+        onStage: (stage: "script" | "storyboard") => {
           console.error("Generating " + stage + "...");
           log(dir, "generation.stage", { stage });
         },
-      });
+      };
+      const draft = isDocumentaryDuration(brief.targetDurationSec)
+        ? await generateDocumentaryDraft(provider, brief, options)
+        : await generateDraft(provider, brief, options);
       writeJson(dir, "draft.json", draft);
       writeJson(dir, "script.json", draft.script);
       writeJson(dir, "storyboard.json", draft.storyboard);

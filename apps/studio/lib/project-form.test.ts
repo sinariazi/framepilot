@@ -39,9 +39,18 @@ describe("studio project form", () => {
       );
   });
   it("rejects invalid durations", () => {
-    for (const duration of ["", "4", "121", "30.5", "abc"])
+    for (const duration of ["", "4", "121", "899", "1201", "30.5", "abc"])
       expect(buildProjectRequest({ ...input, duration }).success).toBe(false);
   });
+  it.each(["900", "1050", "1200"])(
+    "accepts bounded documentary duration %s",
+    (duration) => {
+      const result = buildProjectRequest({ ...input, duration });
+      expect(result.success && result.data.brief.targetDurationSec).toBe(
+        Number(duration),
+      );
+    },
+  );
   it("omits blank instructions", () => {
     const result = buildProjectRequest({ ...input, instructions: "  " });
     expect(result.success && result.data.brief.instructions).toBeUndefined();

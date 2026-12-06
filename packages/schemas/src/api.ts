@@ -2,6 +2,7 @@ import { z } from "zod";
 import { IdSchema, TimestampSchema } from "./primitives.ts";
 import {
   CreativeBriefSchema,
+  supportsInitialDraftDuration,
   ThemeSchema,
   StoryboardSchema,
 } from "./storyboard.ts";
@@ -204,7 +205,7 @@ export const CreateProjectRequestSchema = z
     if (
       brief.themeId !== theme.id ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
-      brief.targetDurationSec > 120 ||
+      !supportsInitialDraftDuration(brief.targetDurationSec) ||
       !brief.topic.trim() ||
       !brief.audience.trim()
     )
@@ -212,7 +213,7 @@ export const CreateProjectRequestSchema = z
         code: "custom",
         path: ["brief"],
         message:
-          "Workflow requires matching theme, English and a valid brief up to 120 seconds.",
+          "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       });
   });
 export const ListRequestSchema = z.strictObject({

@@ -1,0 +1,62 @@
+# FP-059 — Long-form documentary generation
+
+## First integrated implementation
+
+The existing short-video generator remains limited to 120 seconds.
+The documentary path accepts English briefs of 900–1200 seconds.
+It partitions the requested duration exactly across eight to ten
+sections, with no section over 120 seconds and at most 80 scenes.
+Intermediate durations of 121–899 seconds and durations above
+1200 seconds are not enabled in the initial generation workflow.
+Existing 120-scene and 30-minute hard contracts are unchanged.
+
+A bounded structured outline contains the documentary title, thesis,
+terminology and ordered distinct section objectives. Each section
+reuses the existing script and visual generation/validation path.
+It receives the global outline, current section objective and up to
+600 characters of the preceding section's closing narration, not
+every previously generated scene. Structured output schemas remain
+enabled; the documentary path does not duplicate them as prompt
+text. Each section request uses a 12,288-token context, at most
+4,096 output tokens, non-reasoning mode and the existing bounded
+repair behavior. The outline uses at most 2,048 output tokens.
+No paid provider, new dependency or database migration is required.
+
+The compiler validates matching narration, stable order, unique
+narration and section durations before assembly. Final scene IDs
+are allocated deterministically by section and position. The
+existing editable storyboard, review and immutable approval flow
+remain authoritative. Audio measurement still determines final
+duration. Estimated narration length and visual fidelity are not
+guaranteed by the duration partition.
+
+## Recovery and metrics
+
+The production worker saves the outline and each complete validated
+section in the existing workflow generation_result field under the
+current queue lease and draft edit-version fence. Checkpoints are
+limited to 2 MiB. The draft's storyboard is not published until all
+sections pass and the existing generation completion transaction
+succeeds. Restart/retry can reuse completed sections only if the
+brief, prompt version, model name and installed model digest match.
+Partial sections may be regenerated. A changed revision edit version
+does not reuse the previous checkpoint. The final completion replaces
+the checkpoint with the review draft and documentary metadata.
+
+The CLI supports documentary generation but retains its existing
+new-run-only behavior; durable checkpoint recovery is the Studio
+worker path. The result records section wall time, accepted-stage
+metrics and attempts, outline metrics, estimated spoken words and
+stable scene IDs. Provider metrics for failed requests or discarded
+repairs are not all available; do not interpret accepted-stage
+token totals as total inference consumption.
+
+## Remaining qualification
+
+Source tests, actual Qwen generation, checkpoint recovery against
+private PostgreSQL, measured audio duration, visual semantic fidelity,
+section-level correction and full documentary rendering/publication
+are unqualified. Existing scene-level editing and immutable approval
+remain in place. Selective choreography throughput, factual review,
+active cancellation and listening require live qualification.
+No production deployment.

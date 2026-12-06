@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
+  isDocumentaryDuration,
+  supportsInitialDraftDuration,
   BrandRenderPlanSchema,
   type BrandRenderPlan,
   applyBrandPresetToDraft,
@@ -302,12 +304,12 @@ export class WorkflowService {
     if (
       brief.themeId !== theme.id ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
-      brief.targetDurationSec > 120 ||
+      !supportsInitialDraftDuration(brief.targetDurationSec) ||
       !brief.topic.trim() ||
       !brief.audience.trim()
     )
       throw new WorkflowError(
-        "Workflow requires matching theme, English and a valid brief up to 120 seconds.",
+        "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       );
     return transaction(this.pool, async (client) => {
       const repo = repositories(client),
@@ -1494,6 +1496,57 @@ export class WorkflowService {
       state: await this.lifecycle.getRevision(run.revision_id),
     };
   }
+  // A checkpoint is not a storyboard or approval. Keep it private in the
+  // existing generation_result field until the final atomic publication.
+  async saveDocumentaryCheckpoint(job: QueueJob, checkpoint: unknown) {
+    if (
+      job.input.kind !== "generate-storyboard" ||
+      !isDocumentaryDuration(job.input.brief.targetDurationSec) ||
+      !checkpoint ||
+      typeof checkpoint !== "object" ||
+      Array.isArray(checkpoint)
+    )
+      throw new WorkflowError("Invalid documentary checkpoint.");
+    const input = job.input;
+    const serialized = JSON.stringify(checkpoint);
+    if (!serialized || Buffer.byteLength(serialized, "utf8") > 2 * 1024 * 1024)
+      throw new WorkflowError("Documentary checkpoint exceeds its limit.");
+    await this.queue.withLease(leaseFor(job), async (client) => {
+      const run = await locked(client, input.revisionId);
+      const revision = required(
+        await repositories(client).revisions.get(run.revision_id),
+      );
+      const version = required(
+        (
+          await client.query<{ edit_version: number }>(
+            "SELECT edit_version FROM revisions WHERE id=$1 FOR UPDATE",
+            [run.revision_id],
+          )
+        ).rows[0],
+      ).edit_version;
+      if (
+        run.project_id !== input.projectId ||
+        run.generation_job_id !== job.id ||
+        run.generation_version !== version ||
+        revision.status !== "draft" ||
+        revision.storyboard ||
+        !isDeepStrictEqual(revision.brief, input.brief)
+      )
+        throw new WorkflowError("Documentary generation source changed.");
+      await client.query(
+        "UPDATE workflow_runs SET generation_result=$2,updated_at=now() WHERE revision_id=$1",
+        [
+          run.revision_id,
+          JSON.stringify({
+            kind: "documentary-checkpoint",
+            editVersion: version,
+            data: JSON.parse(serialized),
+          }),
+        ],
+      );
+    });
+  }
+
   generationCompletion(
     job: QueueJob,
     storyboardInput: Storyboard,

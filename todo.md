@@ -117,15 +117,6 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: document measured needs and architecture decisions; do not introduce distributed infrastructure without evidence. Create follow-up implementation tasks for approved changes.
 
 
-#### [ ] FP-059 — Improve long-form documentary generation
-- Priority: High.
-- Depends on: FP-058, FP-040, FP-033, FP-047, FP-048, FP-052.
-- Extend the current 120-second initial draft-generation path with bounded section-based planning and generation for coherent 15–20-minute documentaries. Preserve shared narrative context, section continuity, stable IDs, pacing and visual diversity; use the existing validated scene contracts, audio-first timeline, durable jobs and review/approval workflow. Avoid simply lifting existing safety limits or issuing a single unbounded model request.
-- Start with the existing local qwen3:4b model; measure input/output tokens, repairs, generation time, resource use and editorial quality before considering a larger model or optional paid API. Keep cloud integration and AI upgrades deferred until the current milestones and this baseline are qualified.
-- FP-056 follow-up: evaluate narration-to-visual semantic fidelity, meaningful connectivity, group selection and aspect-ratio-appropriate layout. Schema validation alone is insufficient; live simple-diagram success does not establish documentary quality.
-- Acceptance: produce and review a complete 15–20-minute narrated documentary with meaningful animated visuals, captions and verified playable export on the supported local hardware. Demonstrate bounded generation, recovery/cancellation, section-level correction isolation, immutable approval, and measured end-to-end resource and quality results. No claim of factual accuracy or publication readiness without editorial review.
-- Qualification follow-up from FP-057/FP-058: include actual standard/branded worker export publication where applicable, cancellation during active inference, and continuous audiovisual listening in the first full documentary production qualification. Keep caption-segment alignment limitations explicit; do not claim word-level accuracy.
-
 #### [ ] FP-060 — Expand reusable visual packs and illustrated motion graphics
 - Priority: High; implement after FP-057, FP-058 and FP-059, before deferred multilingual production. Use completed videos to identify the most useful assets and visual gaps rather than delaying initial channel production.
 - Depends on: FP-038, FP-056, FP-057, FP-058, FP-059.
@@ -148,6 +139,18 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-059 — Improve long-form documentary generation
+- Priority: High.
+- Depends on: FP-058, FP-040, FP-033, FP-047, FP-048, FP-052.
+- Extend the current 120-second initial draft-generation path with bounded section-based planning and generation for coherent 15–20-minute documentaries. Preserve shared narrative context, section continuity, stable IDs, pacing and visual diversity; use the existing validated scene contracts, audio-first timeline, durable jobs and review/approval workflow. Avoid simply lifting existing safety limits or issuing a single unbounded model request.
+- Start with the existing local qwen3:4b model; measure input/output tokens, repairs, generation time, resource use and editorial quality before considering a larger model or optional paid API. Keep cloud integration and AI upgrades deferred until the current milestones and this baseline are qualified.
+- FP-056 follow-up: evaluate narration-to-visual semantic fidelity, meaningful connectivity, group selection and aspect-ratio-appropriate layout. Schema validation alone is insufficient; live simple-diagram success does not establish documentary quality.
+- Acceptance: produce and review a complete 15–20-minute narrated documentary with meaningful animated visuals, captions and verified playable export on the supported local hardware. Demonstrate bounded generation, recovery/cancellation, section-level correction isolation, immutable approval, and measured end-to-end resource and quality results. No claim of factual accuracy or publication readiness without editorial review.
+- Qualification follow-up from FP-057/FP-058: include actual standard/branded worker export publication where applicable, cancellation during active inference, and continuous audiovisual listening in the first full documentary production qualification. Keep caption-segment alignment limitations explicit; do not claim word-level accuracy.
+- Started: 2026-12-06.
+- Branch: main.
+- Source implementation: bounded documentary outline, 8–10 sequential sections, shared narrative context, deterministic IDs, existing short-draft validators, source/model-fenced checkpoint recovery using the existing workflow generation result field and lease, and bounded Studio/API/CLI duration routing. Tests added for partitioning, assembly, recovery, cancellation and source identity. Local source, actual Qwen, measured duration, section corrections, worker publication and full documentary qualification pending.
 
 When starting a task, move its full entry here and add:
 - Started: YYYY-MM-DD
