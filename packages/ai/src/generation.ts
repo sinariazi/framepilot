@@ -700,8 +700,10 @@ export function selectTechnicalTypes(script: Script): TechnicalType[] {
       return "typography";
     return "whiteboard";
   });
-  if (types.every((type) => type === "typography"))
+  const onlyTypography: boolean = types.every((type) => type === "typography");
+  if (onlyTypography) {
     types[types.length - 1] = "whiteboard";
+  }
   return types;
 }
 
@@ -741,7 +743,8 @@ export async function generatePropertiesDraft(
     storyboard,
     estimatedNarrationSec: estimateNarrationSeconds(
       script.segments.reduce(
-        (total, segment) => total + wordCount(segment.narration, brief.language),
+        (total, segment) =>
+          total + wordCount(segment.narration, brief.language),
         0,
       ),
       brief.language,
@@ -762,7 +765,9 @@ export async function generatePropertiesDraft(
             (total, stage) => total + stage.metrics.attempts,
             0,
           ),
-          reasoningRemoved: stages.some((stage) => stage.metrics.reasoningRemoved),
+          reasoningRemoved: stages.some(
+            (stage) => stage.metrics.reasoningRemoved,
+          ),
         },
       },
     },

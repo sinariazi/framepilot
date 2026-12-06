@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { CreativeBriefSchema, StoryboardSchema, ThemeSchema } from "@framepilot/schemas";
+import {
+  CreativeBriefSchema,
+  StoryboardSchema,
+  ThemeSchema,
+} from "@framepilot/schemas";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, createPool, migrate } from "@framepilot/storage";
 import { productionHandlers } from "./production.ts";
@@ -63,11 +67,18 @@ async function main() {
   const service = new WorkflowService(pool);
   try {
     assert.deepEqual(
-      (await pool.query("SELECT current_database() AS name,current_user AS role")).rows,
+      (
+        await pool.query(
+          "SELECT current_database() AS name,current_user AS role",
+        )
+      ).rows,
       [{ name: role, role }],
     );
     if (process.argv[2] === "seed") {
-      assert.deepEqual(await migrate(pool), Array.from({ length: 17 }, (_, i) => i + 1));
+      assert.deepEqual(
+        await migrate(pool),
+        Array.from({ length: 17 }, (_, i) => i + 1),
+      );
       const project = await service.create(
         "FP-061 hosted Studio fixture",
         CreativeBriefSchema.parse({
@@ -86,7 +97,9 @@ async function main() {
       return;
     }
     assert.equal(process.argv[2], "verify");
-    const project = JSON.parse(await readFile(join(out, "project.json"), "utf8"));
+    const project = JSON.parse(
+      await readFile(join(out, "project.json"), "utf8"),
+    );
     const before = await service.get(project.revisionId);
     assert(before.generation && before.generation.status === "queued");
     assert.equal(before.generation.maxAttempts, 1);
@@ -94,7 +107,10 @@ async function main() {
     assert.equal(before.revision.storyboard, undefined);
     const queued = await service.getWorkflowJob(before.generation.id);
     assert(queued && queued.input.kind === "generate-storyboard");
-    assert.deepEqual(queued.input.generationSelection, before.generationSelection);
+    assert.deepEqual(
+      queued.input.generationSelection,
+      before.generationSelection,
+    );
     assert.deepEqual(queued.input.generationSelection, {
       provider: "vercel-ai-gateway",
       model: "alibaba/qwen4-35b-a3b",
@@ -107,7 +123,11 @@ async function main() {
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
     });
-    const journal = join(config.dataDir, "hosted-generation", queued.id + ".jsonl");
+    const journal = join(
+      config.dataDir,
+      "hosted-generation",
+      queued.id + ".jsonl",
+    );
     const events = async () =>
       (await readFile(journal, "utf8"))
         .trim()
@@ -116,8 +136,14 @@ async function main() {
     const calls: string[] = [];
     // Never delegate to global fetch: even an unexpected URL fails closed.
     globalThis.fetch = async (input, init) => {
-      assert.equal(String(input), "https://ai-gateway.vercel.sh/v1/chat/completions");
-      assert.equal(new Headers(init?.headers).get("authorization"), "Bearer test-key-not-real");
+      assert.equal(
+        String(input),
+        "https://ai-gateway.vercel.sh/v1/chat/completions",
+      );
+      assert.equal(
+        new Headers(init?.headers).get("authorization"),
+        "Bearer test-key-not-real",
+      );
       const body = JSON.parse(String(init?.body));
       assert.equal(body.model, "alibaba/qwen4-35b-a3b");
       assert.deepEqual(body.providerOptions.gateway.only, ["alibaba"]);
@@ -125,7 +151,11 @@ async function main() {
       assert.equal(reservation.event, "reserved");
       assert.equal(reservation.request, calls.length + 1);
       const system = body.messages[0].content as string;
-      calls.push(system.startsWith("Create the properties of one ") ? "visual" : "script");
+      calls.push(
+        system.startsWith("Create the properties of one ")
+          ? "visual"
+          : "script",
+      );
       let data: unknown;
       if (calls.length === 1) {
         data = script;
@@ -141,24 +171,44 @@ async function main() {
             { id: "server", label: "Server", kind: "server" },
           ],
           groups: [],
-          edges: [{ from: response ? "server" : "browser", to: response ? "browser" : "server" }],
+          edges: [
+            {
+              from: response ? "server" : "browser",
+              to: response ? "browser" : "server",
+            },
+          ],
           animation: "flow",
         };
       } else if (system.startsWith("Create the properties of one comparison")) {
         data = {
           title: "HTTP methods",
-          left: { label: "GET", detail: "Retrieve a representation", symbol: "hub" },
-          right: { label: "POST", detail: "Submit data for processing", symbol: "sequence" },
+          left: {
+            label: "GET",
+            detail: "Retrieve a representation",
+            symbol: "hub",
+          },
+          right: {
+            label: "POST",
+            detail: "Submit data for processing",
+            symbol: "sequence",
+          },
           animation: "reveal",
         };
       } else {
         throw new Error("Unexpected simulated request.");
       }
-      return new Response(JSON.stringify({
-        model: body.model,
-        choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(data) } }],
-        usage: { prompt_tokens: 100, completion_tokens: 50 },
-      }));
+      return new Response(
+        JSON.stringify({
+          model: body.model,
+          choices: [
+            {
+              finish_reason: "stop",
+              message: { role: "assistant", content: JSON.stringify(data) },
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 50 },
+        }),
+      );
     };
     const handlers = productionHandlers(service);
     await runWorker(
@@ -179,13 +229,28 @@ async function main() {
     assert.equal(after.provenance.model, "alibaba/qwen4-35b-a3b");
     assert.equal(after.revision.status, "draft");
     const board = StoryboardSchema.parse(after.revision.storyboard);
-    assert.deepEqual(board.scenes.map(({ id, narration }) => ({ id, narration })), script.segments.map(({ id, narration }) => ({ id, narration })));
-    assert.deepEqual(board.scenes.map((scene) => scene.type), ["diagram", "comparison", "diagram"]);
+    assert.deepEqual(
+      board.scenes.map(({ id, narration }) => ({ id, narration })),
+      script.segments.map(({ id, narration }) => ({ id, narration })),
+    );
+    assert.deepEqual(
+      board.scenes.map((scene) => scene.type),
+      ["diagram", "comparison", "diagram"],
+    );
     assert.deepEqual(calls, ["script", "visual", "visual", "visual"]);
     const journalEvents = await events();
-    assert.equal(journalEvents.filter((event) => event.event === "reserved").length, 4);
-    assert.equal(journalEvents.filter((event) => event.event === "settled").length, 4);
-    assert.equal(journalEvents.filter((event) => event.event === "unknown").length, 0);
+    assert.equal(
+      journalEvents.filter((event) => event.event === "reserved").length,
+      4,
+    );
+    assert.equal(
+      journalEvents.filter((event) => event.event === "settled").length,
+      4,
+    );
+    assert.equal(
+      journalEvents.filter((event) => event.event === "unknown").length,
+      0,
+    );
     assert.equal(journalEvents.at(-1).event, "generation-ready");
     assert(!JSON.stringify(journalEvents).includes("test-key-not-real"));
     await save("storyboard.json", board);
@@ -206,6 +271,9 @@ async function main() {
 
 main().catch((error: unknown) => {
   // Avoid printing connection strings or credential-bearing request headers.
-  console.error("FP-061 private worker failure:", error instanceof Error ? error.name : "Unknown");
+  console.error(
+    "FP-061 private worker failure:",
+    error instanceof Error ? error.name : "Unknown",
+  );
   process.exitCode = 1;
 });

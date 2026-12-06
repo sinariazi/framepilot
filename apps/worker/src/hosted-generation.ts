@@ -115,7 +115,8 @@ export async function hostedGeneration(
             await progress(
               5 +
                 Math.floor(
-                  (checkpoint.sections.length / checkpoint.outline.sections.length) *
+                  (checkpoint.sections.length /
+                    checkpoint.outline.sections.length) *
                     80,
                 ),
             );

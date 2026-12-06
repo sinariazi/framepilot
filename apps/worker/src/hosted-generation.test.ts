@@ -12,7 +12,9 @@ afterEach(async () => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   await Promise.all(
-    workspaces.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+    workspaces
+      .splice(0)
+      .map((root) => rm(root, { recursive: true, force: true })),
   );
 });
 

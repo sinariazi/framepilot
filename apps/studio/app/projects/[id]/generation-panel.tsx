@@ -439,7 +439,10 @@ export function GenerationPanel({
               type="button"
               className="button primary"
               disabled={
-                pending !== null || reconcile || !!pollError || !selection.success
+                pending !== null ||
+                reconcile ||
+                !!pollError ||
+                !selection.success
               }
               onClick={() => void act("generate")}
             >

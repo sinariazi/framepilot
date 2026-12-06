@@ -84,30 +84,35 @@ const SectionSchema = z.strictObject({
   }),
   elapsedMs: z.number().finite().nonnegative(),
 });
-export const DocumentaryCheckpointSchema = z.strictObject({
-  schemaVersion: z.literal(1),
-  promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
-  brief: CreativeBriefSchema,
-  model: boundedText(200),
-  modelDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
-  hostedIdentity: z
-    .strictObject({
-      provider: z.literal("vercel-ai-gateway"),
-      upstream: z.literal("alibaba"),
-      modelRevision: z.literal("unpinned-upstream"),
-      visualPolicyVersion: z.literal(HOSTED_VISUAL_POLICY_VERSION),
-    })
-    .optional(),
-  outline: OutlineSchema,
-  outlineGeneration: StageSchema,
-  sections: z.array(SectionSchema).max(MAX_SECTIONS),
-}).refine(
-  (value) =>
-    value.hostedIdentity
-      ? value.model === GATEWAY_MODEL && value.modelDigest === undefined
-      : value.modelDigest !== undefined,
-  { message: "Invalid documentary provider identity." },
-);
+export const DocumentaryCheckpointSchema = z
+  .strictObject({
+    schemaVersion: z.literal(1),
+    promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
+    brief: CreativeBriefSchema,
+    model: boundedText(200),
+    modelDigest: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
+    hostedIdentity: z
+      .strictObject({
+        provider: z.literal("vercel-ai-gateway"),
+        upstream: z.literal("alibaba"),
+        modelRevision: z.literal("unpinned-upstream"),
+        visualPolicyVersion: z.literal(HOSTED_VISUAL_POLICY_VERSION),
+      })
+      .optional(),
+    outline: OutlineSchema,
+    outlineGeneration: StageSchema,
+    sections: z.array(SectionSchema).max(MAX_SECTIONS),
+  })
+  .refine(
+    (value) =>
+      value.hostedIdentity
+        ? value.model === GATEWAY_MODEL && value.modelDigest === undefined
+        : value.modelDigest !== undefined,
+    { message: "Invalid documentary provider identity." },
+  );
 
 export type DocumentaryCheckpoint = z.infer<typeof DocumentaryCheckpointSchema>;
 type Outline = z.infer<typeof OutlineSchema>;
@@ -436,7 +441,9 @@ function sectionProvider(
         contextTokens: MAX_CONTEXT_TOKENS,
         maxTokens:
           checkpoint.hostedIdentity &&
-          request.messages[0]?.content.startsWith("Create the properties of one ")
+          request.messages[0]?.content.startsWith(
+            "Create the properties of one ",
+          )
             ? 2048
             : request.think === true
               ? 8192
@@ -560,8 +567,14 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
       outline: checkpoint.outline,
       outlineGeneration: checkpoint.outlineGeneration,
       ...(checkpoint.hostedIdentity
-        ? { hostedIdentity: checkpoint.hostedIdentity }
-        : { modelDigest: checkpoint.modelDigest }),
+        ? {
+            hostedIdentity: checkpoint.hostedIdentity,
+            modelDigest: undefined,
+          }
+        : {
+            hostedIdentity: undefined,
+            modelDigest: checkpoint.modelDigest,
+          }),
       sections: sections.map(({ section, ids }) => ({
         index: section.index,
         heading: checkpoint.outline.sections[section.index]!.heading,
@@ -758,12 +771,12 @@ export async function generateDocumentaryDraft(
       "Hosted documentaries require a fresh authorized Gateway run.",
     );
   const hostedIdentity = options.hosted
-    ? {
+    ? ({
         provider: "vercel-ai-gateway",
         upstream: "alibaba",
         modelRevision: "unpinned-upstream",
         visualPolicyVersion: HOSTED_VISUAL_POLICY_VERSION,
-      } as const
+      } as const)
     : undefined;
   const modelDigest = options.hosted
     ? undefined
