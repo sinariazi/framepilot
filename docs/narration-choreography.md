@@ -126,3 +126,37 @@ synchronization, caption readability and preview seeking are not
 yet certified. This detached qualification does not certify
 automatic workflow integration, editing, regeneration isolation
 or end-to-end cancellation. FP-057 and FP-058 remain open.
+
+## Independent uploaded-video review
+
+Both supplied native MP4 files matched the SHA-256 values recorded
+in the successful technical qualification. Both streams of each
+video were independently decoded in full. Metadata confirmed
+339 landscape and 237 portrait frames at 30 fps, H.264 video,
+48 kHz stereo AAC audio and zero stream start offset.
+
+Reviewed 21 agent and 16 distributed sampled frames, covering
+event boundaries and intermediate packet positions. The seven
+caption-to-event associations match the render-props JSON and
+the visible active routes. Caption changes follow the same
+half-open frame ranges as the packet events. The maximum measured
+caption-boundary quantization error is 26.7 ms. All five internal
+transitions occur within 31 ms of the end of corresponding
+detected audio pauses (FFmpeg silencedetect, threshold -40 dB,
+minimum duration 150 ms). This is an acoustic timing proxy, not
+word-level alignment or an assessment of spoken pronunciation.
+
+Captions are readable with strong contrast and no observed diagram
+overlap. The caption reservation reduces diagram size, particularly
+in portrait, and leaves unused space. Motion remains packet-centric;
+documentary polish is deferred. Sampled visual review and measured
+audio timing are accepted within this scope. Continuous listening,
+perceived audio quality and exact speech alignment were not assessed.
+The uploaded render-props files were inspected for consistency,
+but their original evidence checksums were not independently supplied.
+
+Next implementation: integrate resolved choreography into frozen
+media manifests without changing approved storyboard scenes, and
+ensure shared preview/export behavior, cue editing and stale-source
+protection during regeneration. FP-057 and FP-058 remain open.
+No production deployment.
