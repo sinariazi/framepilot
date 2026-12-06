@@ -7,21 +7,25 @@ export function narrationCorrectionBounds(currentWords: number) {
   };
 }
 
-
 // The documentary-specific policy is deliberately conservative. These are
 // lexical invariants, not a proof of factual or semantic equivalence.
-export const DOCUMENTARY_REWRITE_VERSION = "narration-rewrite-1.2.0/fp059-anchors-v1";
+export const DOCUMENTARY_REWRITE_VERSION =
+  "narration-rewrite-1.2.0/fp059-anchors-v1";
 
 function anchors(text: string) {
   const normalized = text.normalize("NFC").toLowerCase().replaceAll("’", "'");
   const numbers = Array.from(
-    normalized.matchAll(/(?:[$€£¥]\s*)?[+\-−]?\d+(?:[.,:/]\d+)*(?:\s*[%‰])?|[$€£¥%‰]/gu),
+    normalized.matchAll(
+      /(?:[$€£¥]\s*)?[+\-−]?\d+(?:[.,:/]\d+)*(?:\s*[%‰])?|[$€£¥%‰]/gu,
+    ),
     (match) => match[0].replace(/\s+/g, ""),
   );
   // Exact ordered occurrences. A model must not introduce, drop or reorder
   // these explicit markers to meet a word target. Safe paraphrases can fail.
   const qualifiers = Array.from(
-    normalized.matchAll(/\b(?:at least|at most|up to|no more than|no less than|more than|less than|fewer than|only if|even if|as long as|rather than|not|never|no|none|cannot|without|unless|except|only|always|usually|sometimes|often|rarely|may|might|could|can|must|should|would|approximately|about|roughly|exactly|all|some|every|any|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion|half|quarter|once|twice|thrice|percent|percentage|dollars?|euros?|seconds?|minutes?|hours?|days?|years?|[a-z]+n't)\b/gu),
+    normalized.matchAll(
+      /\b(?:at least|at most|up to|no more than|no less than|more than|less than|fewer than|only if|even if|as long as|rather than|not|never|no|none|cannot|without|unless|except|only|always|usually|sometimes|often|rarely|may|might|could|can|must|should|would|approximately|about|roughly|exactly|all|some|every|any|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion|half|quarter|once|twice|thrice|percent|percentage|dollars?|euros?|seconds?|minutes?|hours?|days?|years?|[a-z]+n't)\b/gu,
+    ),
     (match) => match[0],
   );
   return { numbers, qualifiers };

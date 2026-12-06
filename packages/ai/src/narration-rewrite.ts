@@ -293,9 +293,16 @@ export async function proposeNarrationRewrite(
             candidate.narration,
           );
           if (issues.length) {
-            report("rejected", "SCHEMA_INVALID", proposedWords, candidateIndex, issues);
+            report(
+              "rejected",
+              "SCHEMA_INVALID",
+              proposedWords,
+              candidateIndex,
+              issues,
+            );
             observations.push(
-              "Previous candidate changed protected " + issues.join(" and ") +
+              "Previous candidate changed protected " +
+                issues.join(" and ") +
                 ". Retain the original markers; edit surrounding wording only.",
             );
             continue;

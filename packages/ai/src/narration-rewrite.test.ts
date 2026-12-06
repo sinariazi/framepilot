@@ -430,9 +430,16 @@ describe("measured narration rewrite", () => {
 });
 
 describe("documentary narration anchor policy", () => {
-  const original = "A server may return 200 when a requested resource is available and does not guarantee permanent storage.";
-  const safe = { narration: "A server may return 200 for a resource and does not guarantee storage." };
-  const altered = { narration: "A server may return 404 for a resource and does not guarantee storage." };
+  const original =
+    "A server may return 200 when a requested resource is available and does not guarantee permanent storage.";
+  const safe = {
+    narration:
+      "A server may return 200 for a resource and does not guarantee storage.",
+  };
+  const altered = {
+    narration:
+      "A server may return 404 for a resource and does not guarantee storage.",
+  };
   const docInput = {
     ...input,
     brief: { ...brief, targetDurationSec: 900 },
@@ -448,29 +455,43 @@ describe("documentary narration anchor policy", () => {
   it("rejects a numerically changed candidate even when its word count is preferred", async () => {
     const { provider, fetchImpl } = setup([altered, safe]);
     const onAttempt = vi.fn();
-    const result = await proposeNarrationRewrite(provider, docInput, { onAttempt });
+    const result = await proposeNarrationRewrite(provider, docInput, {
+      onAttempt,
+    });
     expect(result.proposed.narration).toBe(safe.narration);
     expect(result.promptVersion).toBe(DOCUMENTARY_REWRITE_VERSION);
-    expect(onAttempt).toHaveBeenNthCalledWith(1, expect.objectContaining({
-      outcome: "rejected",
-      anchorIssues: ["numerical-expressions"],
-    }));
+    expect(onAttempt).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        outcome: "rejected",
+        anchorIssues: ["numerical-expressions"],
+      }),
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the existing two-call repair ceiling and rejects qualifier changes", async () => {
-    const changed = { narration: "A server will return 200 for a resource and does guarantee storage." };
+    const changed = {
+      narration:
+        "A server will return 200 for a resource and does guarantee storage.",
+    };
     const { provider, fetchImpl } = setup(changed, altered);
-    await expect(proposeNarrationRewrite(provider, docInput)).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    await expect(
+      proposeNarrationRewrite(provider, docInput),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    const repair = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body)).messages[1].content;
+    const repair = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body))
+      .messages[1].content;
     expect(repair).toContain("changed protected qualifiers");
     expect(repair).not.toContain(changed.narration);
   });
 
   it("preserves the legacy short-form candidate selection", async () => {
     const { provider } = setup(altered);
-    const result = await proposeNarrationRewrite(provider, { ...docInput, brief });
+    const result = await proposeNarrationRewrite(provider, {
+      ...docInput,
+      brief,
+    });
     expect(result.proposed.narration).toBe(altered.narration);
     expect(result.promptVersion).not.toBe(DOCUMENTARY_REWRITE_VERSION);
   });

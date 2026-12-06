@@ -258,9 +258,15 @@ function replacement(
   if (
     result.correction &&
     isDocumentaryDuration(targetDurationSec) &&
-    !validDocumentaryRewrite(original.narration, result.proposed.narration, result.promptVersion)
+    !validDocumentaryRewrite(
+      original.narration,
+      result.proposed.narration,
+      result.promptVersion,
+    )
   )
-    throw new WorkflowError("Documentary narration correction violates protected anchors.");
+    throw new WorkflowError(
+      "Documentary narration correction violates protected anchors.",
+    );
   return StoryboardSchema.parse({
     ...board,
     scenes: board.scenes.map((scene) =>
