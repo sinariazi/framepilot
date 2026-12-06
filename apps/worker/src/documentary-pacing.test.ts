@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   DOCUMENTARY_PACING_MARKER,
   DOCUMENTARY_PACING_PROFILE,
@@ -9,6 +9,7 @@ import { validateProvenance } from "@framepilot/storage";
 import { resolve } from "node:path";
 import {
   requiresCalibratedSpeech,
+  preflightGenerationPacing,
   verifyCalibratedSpeech,
 } from "./documentary-pacing.ts";
 
@@ -169,5 +170,38 @@ describe("calibrated speech identity", () => {
       verifyCalibratedSpeech(root, settings, controller.signal, digest),
     ).rejects.toThrow();
     expect(digest).not.toHaveBeenCalled();
+  });
+});
+
+describe("generation pacing preflight", () => {
+  afterEach(() => vi.unstubAllEnvs());
+  const brief = { targetDurationSec: 900, language: "en" };
+  const signal = () => new AbortController().signal;
+  it("does not read model files for legacy jobs", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "0");
+    const digest = vi.fn(async () => profile.modelSha256);
+    await preflightGenerationPacing(root, brief, undefined, signal(), digest);
+    expect(digest).not.toHaveBeenCalled();
+  });
+
+  it("refuses calibrated generation until explicitly enabled", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "0");
+    const digest = vi.fn(async () => profile.modelSha256);
+    await expect(preflightGenerationPacing(root, brief, profile.id, signal(), digest)).rejects.toThrow("disabled");
+    expect(digest).not.toHaveBeenCalled();
+  });
+
+  it("rejects out-of-scope jobs before reading files", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "1");
+    const digest = vi.fn(async () => profile.modelSha256);
+    await expect(preflightGenerationPacing(root, { ...brief, targetDurationSec: 30 }, profile.id, signal(), digest)).rejects.toThrow("Unsupported");
+    expect(digest).not.toHaveBeenCalled();
+  });
+
+  it("verifies the speech assets before permitted generation", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "1");
+    const digest = vi.fn(async (path: string) => files.find(([name]) => name === path)![1]);
+    await preflightGenerationPacing(root, brief, profile.id, signal(), digest);
+    expect(digest).toHaveBeenCalledTimes(3);
   });
 });

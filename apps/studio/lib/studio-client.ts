@@ -6,6 +6,7 @@ import {
   type ExportFileName,
   SubmitJobRequestSchema,
   type GenerationSelection,
+  type PacingProfileId,
   type NarrationSettings,
   FrozenManifestResponseSchema,
   IllustrationEditRequestSchema,
@@ -119,6 +120,7 @@ export function errorMessage(error: unknown) {
 export const submitGeneration = (
   revisionId: string,
   generationSelection?: GenerationSelection,
+  pacingProfileId?: PacingProfileId,
 ) =>
   apiRequest(
     "revisions/" + encodeURIComponent(IdSchema.parse(revisionId)) + "/jobs",
@@ -130,6 +132,7 @@ export const submitGeneration = (
         SubmitJobRequestSchema.parse({
           kind: "generate-storyboard",
           generationSelection,
+          pacingProfileId,
         }),
       ),
     },

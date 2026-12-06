@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseRuntimeConfig } from "@framepilot/runtime";
-import { JobInputSchema } from "@framepilot/schemas";
+import { DOCUMENTARY_PACING_PROFILE_ID, JobInputSchema } from "@framepilot/schemas";
 import { type QueueJob, type WorkflowService } from "@framepilot/storage";
 import { hostedGeneration } from "./hosted-generation.ts";
 
@@ -92,6 +92,26 @@ async function fixture(budgetNanoUsd = 100_000_000) {
 }
 
 describe("hosted generation job fences (no real network)", () => {
+  it("refuses calibrated hosted generation before opening a journal or transmitting", async () => {
+    const f = await fixture();
+    vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "0");
+    const input = f.job.input;
+    if (input.kind !== "generate-storyboard") throw new Error("Wrong fixture");
+    await expect(
+      f.run({
+        ...f.job,
+        input: {
+          ...input,
+          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+          brief: { ...input.brief, targetDurationSec: 900 },
+        },
+      }),
+    ).rejects.toThrow("pacing is disabled");
+    expect(await readdir(f.root)).toEqual([]);
+    expect(f.fetcher).not.toHaveBeenCalled();
+    expect(f.withLease).not.toHaveBeenCalled();
+  });
+
   it("does not transmit if worker enablement is absent", async () => {
     const f = await fixture();
     vi.stubEnv("FRAMEPILOT_ENABLE_HOSTED_GENERATION", "0");

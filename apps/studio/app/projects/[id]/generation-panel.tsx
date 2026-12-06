@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   GenerationSelectionSchema,
+  DOCUMENTARY_PACING_PROFILE_ID,
+  supportsCalibratedPacing,
   type RevisionDetailResponse,
   type Scene,
 } from "@framepilot/schemas";
@@ -120,6 +122,12 @@ export function GenerationPanel({
   const [inputRate, setInputRate] = useState("0.10");
   const [outputRate, setOutputRate] = useState("0.36");
   const [authorized, setAuthorized] = useState(false);
+  const [calibrated, setCalibrated] = useState(
+    state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
+  );
+  const pacingAvailable = supportsCalibratedPacing(state.revision.brief);
+  const pacingProfileId =
+    calibrated && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
   const selection = GenerationSelectionSchema.safeParse(
     provider === "ollama"
       ? { provider }
@@ -191,7 +199,16 @@ export function GenerationPanel({
         // A lost response can still mean the job was submitted. Require new
         // consent before any subsequent hosted submission.
         setAuthorized(false);
-        const job = await submitGeneration(revisionId, selection.data);
+        if (
+          pacingProfileId &&
+          !supportsCalibratedPacing(current.revision.brief)
+        )
+          throw new Error("The current brief does not support calibrated pacing.");
+        const job = await submitGeneration(
+          revisionId,
+          selection.data,
+          pacingProfileId,
+        );
         if (signal.aborted) return;
         if (job.revisionId !== revisionId || job.kind !== "generate-storyboard")
           throw new Error("Unexpected submission response.");
@@ -348,6 +365,11 @@ export function GenerationPanel({
                 (state.generationSelection.budgetNanoUsd / 1e9).toFixed(2)}
           </p>
         )}
+        {state.pacingProfileId && (
+          <p className="small">
+            Submitted pacing: Kokoro af_sarah · 162.225 WPM · 1.0×
+          </p>
+        )}
         {canGenerate(state) && (
           <fieldset disabled={pending !== null || reconcile || !!pollError}>
             <legend>Generation provider</legend>
@@ -370,6 +392,28 @@ export function GenerationPanel({
                 </option>
               </select>
             </label>
+            {pacingAvailable && (
+              <>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={calibrated}
+                    onChange={(event) => {
+                      setCalibrated(event.target.checked);
+                      setAuthorized(false);
+                    }}
+                  />
+                  Use measured documentary pacing (Kokoro af_sarah, 1.0×)
+                </label>
+                <p className="muted small">
+                  Experimental opt-in for English documentaries. Requires a
+                  separately enabled, qualified Worker. The selected profile
+                  binds the narration voice and speed; measured audio remains
+                  authoritative. Local checkpoint retries must keep the same
+                  pacing profile.
+                </p>
+              </>
+            )}
             {provider === "vercel-ai-gateway" && (
               <>
                 <p className="muted small">

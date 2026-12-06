@@ -5,6 +5,7 @@ import {
   HOSTED_VISUAL_POLICY_VERSION,
 } from "@framepilot/ai";
 import { KOKORO_ID } from "@framepilot/media";
+import { supportsCalibratedPacing, type PacingProfileId } from "@framepilot/schemas";
 import { WorkflowError } from "@framepilot/storage";
 import { resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -111,4 +112,34 @@ export async function verifyCalibratedSpeech(
       throw new WorkflowError("Calibrated speech fingerprint changed.");
   }
   signal.throwIfAborted();
+}
+
+// No generation request may use this profile until the operator explicitly
+// enables a qualified speech runtime. Legacy jobs do not touch model files.
+export async function preflightGenerationPacing(
+  root: string,
+  brief: { targetDurationSec: number; language: string },
+  pacingProfileId: PacingProfileId | undefined,
+  signal: AbortSignal,
+  digest: typeof fileDigest = fileDigest,
+): Promise<void> {
+  if (pacingProfileId === undefined) return;
+  if (
+    pacingProfileId !== profile.id ||
+    !supportsCalibratedPacing(brief)
+  )
+    throw new WorkflowError("Unsupported documentary pacing selection.");
+  if (process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING !== "1")
+    throw new WorkflowError("Calibrated documentary pacing is disabled.");
+  await verifyCalibratedSpeech(
+    root,
+    {
+      provider: profile.provider,
+      voiceId: profile.voiceId,
+      speed: profile.speed,
+      language: brief.language,
+    },
+    signal,
+    digest,
+  );
 }

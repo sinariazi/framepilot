@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { GenerationSelectionSchema, SubmitJobRequestSchema } from "./index.ts";
+import {
+  DOCUMENTARY_PACING_PROFILE_ID,
+  GenerationSelectionSchema,
+  JobInputSchema,
+  SubmitJobRequestSchema,
+  supportsCalibratedPacing,
+} from "./index.ts";
 
 const hosted = {
   provider: "vercel-ai-gateway",
@@ -49,5 +55,55 @@ describe("generation provider authorization", () => {
         generationSelection: hosted,
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("documentary pacing selection", () => {
+  const pacingProfileId = DOCUMENTARY_PACING_PROFILE_ID;
+  const brief = {
+    schemaVersion: 1,
+    topic: "HTTP requests",
+    audience: "Beginners",
+    tone: "educational",
+    language: "en",
+    targetDurationSec: 900,
+    format: { width: 1920, height: 1080, fps: 30 },
+    themeId: "minimal-ink",
+  };
+  it.each([{ provider: "ollama" }, hosted])(
+    "preserves explicit pacing in the submission and persisted job (%#)",
+    (generationSelection) => {
+      const request = SubmitJobRequestSchema.parse({
+        kind: "generate-storyboard",
+        generationSelection,
+        pacingProfileId,
+      });
+      const job = JobInputSchema.parse({
+        ...request,
+        schemaVersion: 1,
+        projectId: "p1",
+        revisionId: "r1",
+        brief,
+      });
+      expect(JSON.parse(JSON.stringify(job)).pacingProfileId).toBe(pacingProfileId);
+      expect(request).toMatchObject({ generationSelection, pacingProfileId });
+    },
+  );
+
+  it("rejects unknown profiles, extra fields and non-generation selection", () => {
+    for (const request of [
+      { kind: "generate-storyboard", pacingProfileId: "unknown" },
+      { kind: "generate-storyboard", pacingProfileId, wordsPerMinute: 200 },
+      { kind: "prepare-media", pacingProfileId },
+      { kind: "render", pacingProfileId },
+    ])
+      expect(SubmitJobRequestSchema.safeParse(request).success).toBe(false);
+  });
+
+  it("limits the calibrated planning scope to supported English documentary briefs", () => {
+    expect(supportsCalibratedPacing(brief)).toBe(true);
+    expect(supportsCalibratedPacing({ ...brief, language: "en-US", targetDurationSec: 1200 })).toBe(true);
+    for (const change of [{ language: "de" }, { targetDurationSec: 30 }, { targetDurationSec: 899 }])
+      expect(supportsCalibratedPacing({ ...brief, ...change })).toBe(false);
   });
 });

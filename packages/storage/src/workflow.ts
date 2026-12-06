@@ -24,6 +24,9 @@ import {
   IdSchema,
   JobInputSchema,
   GenerationSelectionSchema,
+  PacingProfileIdSchema,
+  supportsCalibratedPacing,
+  type PacingProfileId,
   type GenerationSelection,
   NarrationSettingsSchema,
   DEFAULT_NARRATION_SETTINGS,
@@ -516,6 +519,10 @@ export class WorkflowService {
         jobs[0]?.input.kind === "generate-storyboard"
           ? jobs[0].input.generationSelection
           : undefined,
+      pacingProfileId:
+        jobs[0]?.input.kind === "generate-storyboard"
+          ? jobs[0].input.pacingProfileId
+          : undefined,
       media: safe[1],
       narrationSettings:
         jobs[1]?.input.kind === "prepare-media" ||
@@ -584,6 +591,7 @@ export class WorkflowService {
     narrationSettings?: NarrationSettings,
     expectedManifestId?: string,
     generationSelection?: GenerationSelection,
+    pacingProfileId?: PacingProfileId,
   ) {
     const selection =
       generationSelection === undefined
@@ -591,6 +599,11 @@ export class WorkflowService {
         : GenerationSelectionSchema.parse(generationSelection);
     if (selection && kind !== "generate-storyboard")
       throw new WorkflowError("Provider selection requires generation.");
+    const pacing = pacingProfileId === undefined
+      ? undefined
+      : PacingProfileIdSchema.parse(pacingProfileId);
+    if (pacing && kind !== "generate-storyboard")
+      throw new WorkflowError("Pacing profile requires generation.");
     if (selection?.provider === "vercel-ai-gateway") maxAttempts = 1;
     if (
       kind === "regenerate-scene" ||
@@ -631,6 +644,8 @@ export class WorkflowService {
       if (kind === "generate-storyboard") {
         if (revision.status !== "draft" || revision.storyboard)
           throw new WorkflowError("Generation requires an empty draft.");
+        if (pacing && !supportsCalibratedPacing(revision.brief))
+          throw new WorkflowError("Calibrated pacing requires an English documentary.");
         await client.query(
           "UPDATE workflow_runs SET generation_version=$2 WHERE revision_id=$1",
           [revisionId, required(v.rows[0]).edit_version],
@@ -640,6 +655,7 @@ export class WorkflowService {
           kind,
           brief: revision.brief,
           generationSelection: selection,
+          pacingProfileId: pacing,
         };
       } else {
         const generated = run.generation_job_id
@@ -1533,6 +1549,9 @@ export class WorkflowService {
     )
       throw new WorkflowError("Invalid documentary checkpoint.");
     const input = job.input;
+    const profileId = (checkpoint as Record<string, unknown>).pacingProfileId;
+    if (profileId !== input.pacingProfileId)
+      throw new WorkflowError("Documentary checkpoint pacing selection changed.");
     const serialized = JSON.stringify(checkpoint);
     if (!serialized || Buffer.byteLength(serialized, "utf8") > 2 * 1024 * 1024)
       throw new WorkflowError("Documentary checkpoint exceeds its limit.");

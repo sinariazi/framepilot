@@ -17,6 +17,7 @@ import {
   type WorkflowService,
 } from "@framepilot/storage";
 import { PermanentJobError } from "./worker.ts";
+import { preflightGenerationPacing } from "./documentary-pacing.ts";
 
 // Exclusive durable journal per job. A replay cannot create another budget.
 export async function hostedGeneration(
@@ -38,7 +39,9 @@ export async function hostedGeneration(
     );
   const selection = job.input.generationSelection;
   const brief = job.input.brief;
-  const apiKey = loadGatewayApiKey(findWorkspaceRoot());
+  const workspace = findWorkspaceRoot();
+  await preflightGenerationPacing(workspace, brief, job.input.pacingProfileId, signal);
+  const apiKey = loadGatewayApiKey(workspace);
   signal.throwIfAborted();
   const root = resolve(config.dataDir);
   await mkdir(root, { recursive: true, mode: 0o700 });
@@ -60,6 +63,7 @@ export async function hostedGeneration(
       jobId: job.id,
       revisionId: job.input.revisionId,
       selection,
+      ...(job.input.pacingProfileId ? { pacingProfileId: job.input.pacingProfileId } : {}),
     });
     const directory = await open(dir, "r");
     try {
@@ -109,6 +113,7 @@ export async function hostedGeneration(
       ? await generateDocumentaryDraft(provider, brief, {
           ...options,
           hosted: true,
+          pacingProfileId: job.input.pacingProfileId,
           onCheckpoint: async (checkpoint) => {
             append({ event: "documentary-checkpoint", checkpoint });
             await service.saveDocumentaryCheckpoint(job, checkpoint);

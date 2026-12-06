@@ -11,6 +11,7 @@ import {
   ProjectRevisionSchema,
   RegenerateMediaRequestSchema,
   GenerationSelectionSchema,
+  PacingProfileIdSchema,
 } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
@@ -76,6 +77,7 @@ export const SubmitJobRequestSchema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("generate-storyboard"),
     generationSelection: GenerationSelectionSchema.optional(),
+    pacingProfileId: PacingProfileIdSchema.optional(),
   }),
   z.strictObject({
     kind: z.literal("prepare-media"),
@@ -181,6 +183,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   sourceRevisionId: IdSchema.nullable(),
   generation: JobStageSchema.nullable(),
   generationSelection: GenerationSelectionSchema.optional(),
+  pacingProfileId: PacingProfileIdSchema.optional(),
   media: JobStageSchema.nullable(),
   narrationSettings: NarrationSettingsSchema.optional(),
   render: JobStageSchema.nullable(),

@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { IdSchema, TimestampSchema, VersionSchema } from "./primitives.ts";
-import { CreativeBriefSchema, StoryboardSchema } from "./storyboard.ts";
+import {
+  CreativeBriefSchema,
+  StoryboardSchema,
+  isDocumentaryDuration,
+} from "./storyboard.ts";
 import { SceneProposalRequestSchema } from "./scene-proposals.ts";
 import { NarrationSettingsSchema } from "./media.ts";
 
@@ -55,6 +59,22 @@ export const ProjectRevisionSchema = z
       });
   });
 
+// Durable non-secret opt-in, independent of the inference provider.
+export const DOCUMENTARY_PACING_PROFILE_ID =
+  "kokoro-af-sarah-en-us-1.0-fp059-v1";
+export const PacingProfileIdSchema = z.literal(DOCUMENTARY_PACING_PROFILE_ID);
+export type PacingProfileId = z.infer<typeof PacingProfileIdSchema>;
+
+export function supportsCalibratedPacing(brief: {
+  targetDurationSec: number;
+  language: string;
+}): boolean {
+  return (
+    isDocumentaryDuration(brief.targetDurationSec) &&
+    ["en", "en-us"].includes(brief.language.toLowerCase())
+  );
+}
+
 // Non-secret authorization attached to the immutable generation job.
 export const GenerationSelectionSchema = z.discriminatedUnion("provider", [
   z.strictObject({ provider: z.literal("ollama") }),
@@ -92,6 +112,7 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
     kind: z.literal("generate-storyboard"),
     brief: CreativeBriefSchema,
     generationSelection: GenerationSelectionSchema.optional(),
+    pacingProfileId: PacingProfileIdSchema.optional(),
   }),
   z.strictObject({
     ...job,

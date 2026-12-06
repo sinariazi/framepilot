@@ -1074,6 +1074,9 @@ export function createLocalApi(
                   parsed.data.kind === "generate-storyboard"
                     ? parsed.data.generationSelection
                     : undefined,
+                  parsed.data.kind === "generate-storyboard"
+                    ? parsed.data.pacingProfileId
+                    : undefined,
                 ),
               ),
             ),
@@ -1150,6 +1153,7 @@ export function createLocalApi(
             sourceRevisionId: state.sourceRevisionId,
             generation: state.generation,
             generationSelection: state.generationSelection,
+            pacingProfileId: state.pacingProfileId,
             media: state.media,
             narrationSettings: state.narrationSettings,
             render: state.render,

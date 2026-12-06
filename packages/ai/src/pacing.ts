@@ -1,3 +1,5 @@
+import { DOCUMENTARY_PACING_PROFILE_ID } from "@framepilot/schemas";
+
 // Planning heuristics, not measured speech rates. Final audio remains authoritative.
 const wordsPerMinute: Readonly<Record<string, number>> = {
   en: 120,
@@ -9,7 +11,7 @@ const wordsPerMinute: Readonly<Record<string, number>> = {
 };
 // Opt-in documentary calibration, not a general speech rate.
 export const DOCUMENTARY_PACING_PROFILE = Object.freeze({
-  id: "kokoro-af-sarah-en-us-1.0-fp059-v1",
+  id: DOCUMENTARY_PACING_PROFILE_ID,
   provider: "kokoro-onnx-v1.0",
   voiceId: "af_sarah",
   language: "en-us",

@@ -53,6 +53,7 @@ import { PermanentJobError, type Handlers } from "./worker.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
 import {
   requiresCalibratedSpeech,
+  preflightGenerationPacing,
   verifyCalibratedSpeech,
 } from "./documentary-pacing.ts";
 import {
@@ -290,6 +291,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
         await progress(5);
         if (job.input.generationSelection?.provider === "vercel-ai-gateway")
           return await hostedGeneration(service, job, signal, progress, config);
+        await preflightGenerationPacing(
+          findWorkspaceRoot(),
+          job.input.brief,
+          job.input.pacingProfileId,
+          signal,
+        );
         const provider = new OllamaProvider({
           baseUrl: config.ollamaBaseUrl,
           access: config.ollamaAccess,
@@ -321,6 +328,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           ? await generateDocumentaryDraft(provider, job.input.brief, {
               ...options,
               resume: localResume,
+              pacingProfileId: job.input.pacingProfileId,
               onSectionAttemptRejected: (section, rejection) => {
                 console.error(
                   JSON.stringify({
