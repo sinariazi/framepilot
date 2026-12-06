@@ -382,3 +382,12 @@ persisted Studio state. The original deployed containers and
 production database are not modified. No paid calls are made.
 Actual local execution is pending; this is not live hosted
 production-path or editorial qualification.
+
+## Accepted private integration and next gate
+
+At `ad1fec9`, formatting, workspace/E2E TypeScript, lint and all 1,232 regression tests (113 files) passed. Private Studio/worker qualification passed 8/8 at the same commit: actual browser submission/reload, isolated PostgreSQL migrations 1–17, actual worker publication, three scenes and four simulated Gateway requests, zero real hosted requests. Evidence `tmp/fp061-integration-s2ad2b4b`, manifest SHA-256 `51119ceb7140e0fa92298f71474de8bfd19ba9ef9980083e35de75ddcd690b97`. Host checksum verification and production fingerprint equality passed. Editorial approval remains false; no production deployment or migration. The initial qualification failed because Python imports created untracked bytecode; local exclusions and `-B` resolved it. FP-061 remains open for exact-image qualification, isolated migration rehearsal, controlled cutover and separately authorized live Studio inference. Do not repeat accepted integration tests.
+
+Build candidates from a clean Git archive with distinct private tags;
+retain exact image IDs and production fingerprints. Do not retag or
+replace deployed services. Candidate build acceptance does not imply
+security, migration, historical readback or deployment acceptance.

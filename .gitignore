@@ -65,3 +65,8 @@ next-env.d.ts
 # Browser acceptance artifacts
 /playwright-report/
 /test-results/
+
+# Python qualification bytecode
+__pycache__/
+*.pyc
+*.pyo
