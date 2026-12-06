@@ -13,6 +13,8 @@ import sys
 import tempfile
 import time
 import urllib.request
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import wave
 from datetime import date
 from pathlib import Path
@@ -175,6 +177,8 @@ def main():
     label = LABEL + "=" + nonce
     db_url = f"postgresql://{role}:{password}@fixture-db:5432/{role}"
     network = None
+    relay = None
+    relay_thread = None
     containers = {}
     checks = {}
     cleanup = []
@@ -250,6 +254,85 @@ def main():
             (out / "database-cli-error.log").write_text(redact((proc.stdout + proc.stderr).decode(errors="replace")[-16000:]))
             raise RuntimeError("Private database CLI failed")
         return json.loads(proc.stdout)
+
+    def start_relay():
+        # Docker Desktop may not forward published ports on an internal-only
+        # bridge. Keep the bridge internal and use a loopback-only host relay
+        # through docker exec into the owned Studio's loopback interface.
+        node = r"""
+const http = require("node:http");
+const fs = require("node:fs");
+const input = JSON.parse(fs.readFileSync(0, "utf8"));
+const request = http.request({
+  hostname: "127.0.0.1", port: 3000, method: input.method,
+  path: input.path, headers: input.headers, timeout: 20000,
+}, response => {
+  const chunks = [];
+  let size = 0;
+  response.on("data", chunk => {
+    size += chunk.length;
+    if (size > 32 * 1024 * 1024) response.destroy(new Error("Response too large"));
+    else chunks.push(chunk);
+  });
+  response.on("error", () => { process.exitCode = 1; });
+  response.on("end", () => process.stdout.write(JSON.stringify({
+    status: response.statusCode, headers: response.rawHeaders,
+    body: Buffer.concat(chunks).toString("base64"),
+  })));
+});
+request.on("timeout", () => request.destroy(new Error("Timeout")));
+request.on("error", () => { process.exitCode = 1; });
+request.end(Buffer.from(input.body, "base64"));
+"""
+        hop = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
+               "te", "trailer", "transfer-encoding", "upgrade", "content-length"}
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def forward(self):
+                try:
+                    require(self.headers.get("Host") == "127.0.0.1:3101"
+                            and self.path.startswith("/") and not self.path.startswith("//")
+                            and not self.headers.get("Transfer-Encoding"),
+                            "Invalid relay request")
+                    length = int(self.headers.get("Content-Length", "0"))
+                    require(0 <= length <= 2 * 1024 * 1024, "Relay request too large")
+                    self.connection.settimeout(30)
+                    body = self.rfile.read(length)
+                    require(len(body) == length, "Incomplete relay request")
+                    headers = {k: v for k, v in self.headers.items()
+                               if k.lower() not in hop}
+                    headers["Content-Length"] = str(length)
+                    cid = owned("studio")["Id"]
+                    proc = subprocess.run(["docker", "exec", "-i", cid, "node", "-e", node],
+                        input=json.dumps({"method": self.command, "path": self.path,
+                            "headers": headers, "body": base64.b64encode(body).decode()}).encode(),
+                        capture_output=True, timeout=30)
+                    require(proc.returncode == 0, "Studio relay upstream failed")
+                    result = json.loads(proc.stdout)
+                    data = base64.b64decode(result["body"], validate=True)
+                    require(100 <= result["status"] <= 599 and len(data) <= 32 * 1024 * 1024,
+                            "Invalid relay response")
+                except Exception as error:
+                    self.send_error(502, "Private Studio relay failed: " + type(error).__name__)
+                    return
+                self.send_response(result["status"])
+                for key, value in zip(result["headers"][::2], result["headers"][1::2]):
+                    if key.lower() not in hop:
+                        self.send_header(key, value)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                if self.command != "HEAD":
+                    self.wfile.write(data)
+
+            do_GET = do_POST = do_HEAD = do_PATCH = do_PUT = do_DELETE = forward
+
+        server = ThreadingHTTPServer(("127.0.0.1", 3101), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        return server, thread
 
     def browser(mode):
         proc = subprocess.run(["node", "scripts/fp059-pacing-integration-browser.mjs", mode],
@@ -342,8 +425,8 @@ def main():
                       FRAMEPILOT_RENDER_CONCURRENCY="1", FRAMEPILOT_INFERENCE_CONCURRENCY="1",
                       FRAMEPILOT_INFERENCE_TIMEOUT_MS="120000")
         studio = create("studio", IMAGES["studio"], network,
-                       hardening + ["--publish", "127.0.0.1:3101:3000"], common)
-        app_boundary("studio", {}, {"3000/tcp": [{"HostIp":"127.0.0.1","HostPort":"3101"}]}, db_url, network, "0")
+                       hardening, common)
+        app_boundary("studio", {}, {}, db_url, network, "0")
         run("docker", "start", studio)
         project = node_exec(SEED, role)
         require(set(project) == {"projectId", "revisionId"}
@@ -351,6 +434,10 @@ def main():
                 "Unexpected project identity")
         save(out / "project.json", project)
         checks["privateDatabaseSeed"] = True
+        relay, relay_thread = start_relay()
+        save(out / "studio-transport.json", {"transport": "loopback-docker-exec-http",
+             "hostBind": "127.0.0.1:3101", "containerBind": "127.0.0.1:3000",
+             "publishedPorts": False, "internalNetwork": True})
         deadline = time.monotonic() + 120
         while True:
             require(owned("studio")["State"]["Running"] and time.monotonic() < deadline,
@@ -438,6 +525,17 @@ def main():
         failure = redact(str(error)) if isinstance(error,RuntimeError) else type(error).__name__
         print("Qualification failure:", failure, flush=True)
     finally:
+        if relay is not None:
+            try:
+                relay.shutdown()
+                relay.server_close()
+                relay_thread.join(timeout=5)
+                require(not relay_thread.is_alive(), "Studio relay did not stop")
+                with socket.socket() as sock:
+                    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    sock.bind(("127.0.0.1", 3101))
+            except BaseException as error:
+                cleanup.append("Studio relay cleanup: " + type(error).__name__)
         if "studio" in containers:
             try:
                 proc = subprocess.run(["docker","logs",owned("studio")["Id"]],
