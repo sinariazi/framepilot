@@ -239,3 +239,37 @@ cancellation still stop immediately. Accepted-stage metadata allows
 three script attempts. Existing 2.0.0 checkpoints remain compatible
 because the initial prompt and acceptance policy are unchanged.
 The old policy 1.0.0 remains incompatible. No deployment.
+
+## Latest local baseline and provider-selection priority
+
+At `35ec97b`, formatting, workspace/E2E typecheck, lint, 57 focused
+and all 1,182 regression tests across 109 files passed. Resource
+preflight succeeded (35.69 GiB disk, 66 percent free memory,
+1,924.19 MiB swap). The restored section-one checkpoint was retained;
+section two was accepted after a pacing repair (initial 299 words,
+required 179–256). Section three failed at 329 words and then at
+255 words against a maximum of 254 (minimum 177); the final
+thinking-mode attempt timed out. Two sections remain saved, with
+wall times of 67,322 and 87,513 ms. The host verified all eight
+new evidence checksums, prior evidence, model release, fixture
+cleanup and production/source preservation. The final fetch found
+remote main had advanced to `e4b1014`; the wrapper stopped at the
+exact remote-HEAD guard rather than reporting its final banner.
+
+Evidence: `tmp/fp059-generation-p7fzre9t`; manifest SHA-256
+`5c90eed2e7384b0ca3df5a425a48c5ed280d2af08b0d99b0988bd0794006667a`.
+The current terminal log establishes these results; the eight raw
+evidence files were not independently supplied for this run.
+No measured audio, native video or editorial acceptance.
+
+FP-061 now precedes full FP-059 live qualification. Use the existing
+AI provider interface, explicitly selected local or hosted model,
+bounded cost authorization and versioned provenance. Preserve all
+local checkpoints and rejected material. Compare representative
+pacing and semantic failures on bounded fixtures before a complete
+new documentary; do not repeat full Qwen3:4b runs solely to force
+a pass. Consider a meaning-preserving narrow pacing repair for
+near-boundary errors rather than escalating the whole script to
+reasoning mode. A different model starts a new generation run,
+not a silently mixed-model continuation of the retained checkpoint.
+No paid call or deployment authorized by this record.
