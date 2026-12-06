@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Collect exact-image security evidence; no rebuild, migration or deployment."""
+import argparse
 import importlib.util
 import json
 import os
@@ -21,16 +22,26 @@ def load(name, file):
 binding = load("fp061_binding", "fp038-brand-binding.py")
 security = load("fp061_security", "fp036-docker-security.py")
 run, require, save = binding.run, binding.require, binding.save
-BASE = "ab8cbf6158adf6cca011f76ef3a1d22dc4946c32"
-PRIOR = ROOT / "tmp/fp061-candidates-2nbju3hg"
-MANIFEST = "acd075c9730dcd6af14c00b7248fe3232311ac27976669beef76f75980ed8a4c"
-EXPECTED = {
-    "studio": "sha256:4ecbeaa15a606bb4d5c250192a790c584c3bd6c8d1530a9fd7cbff89d74afc40",
-    "worker": "sha256:f901ced62185317ddb3a8ad63b16d48ba65cb4d48ea05c0172be87bf5093ac70",
-}
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--candidate-dir", required=True, type=Path)
+    parser.add_argument("--manifest-sha256", required=True)
+    args = parser.parse_args()
+    PRIOR = args.candidate_dir.resolve()
+    MANIFEST = args.manifest_sha256
+    require(PRIOR.parent == ROOT / "tmp" and PRIOR.name.startswith("fp061-candidates-"),
+            "Unexpected candidate directory")
+    require(binding.r.digest(PRIOR / "SHA256SUMS") == MANIFEST, "Prior manifest changed")
+    subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"],
+                   cwd=PRIOR, check=True, stdin=subprocess.DEVNULL, timeout=120)
+    record = json.loads((PRIOR / "outcome.json").read_text())
+    BASE = record["commit"]
+    EXPECTED = {k: v["id"] for k, v in record["candidateImages"].items()}
+    require(set(EXPECTED) == {"studio", "worker"}, "Unexpected candidate services")
+    require(BASE == run("git", "rev-parse", "HEAD"), "Candidate commit mismatch")
+    require(binding.r.digest(ROOT / "pnpm-lock.yaml") == "e3d7b67eabadd215d05e9efe09af53bd40eb5994afe07134b1fe3d6c025c6e2b", "Unreviewed lockfile")
     require(run("uname", "-m") == "arm64"
             and run("docker", "context", "show") == "desktop-linux"
             and not os.environ.get("DOCKER_HOST"), "Unexpected Docker environment")

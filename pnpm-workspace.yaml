@@ -7,6 +7,6 @@ allowBuilds:
   sharp: true
 
 overrides:
-  "cross-spawn@>=7.0.0 <7.1.0": 7.1.0
+  "cross-spawn@>=7.0.0 <7.1.1": 7.1.1
   "@remotion/renderer@4.0.547>ws": 8.23.0
   "@remotion/bundler@4.0.547>@rspack/core": 2.3.5

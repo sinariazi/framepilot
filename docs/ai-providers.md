@@ -405,3 +405,7 @@ verified build attestations. No risk waiver or deployment authorization.
 ## Security remediation required
 
 Security evidence collection passed at `432b205`: manifest SHA-256 `38756eaeec5ecb32006a6530f57b247c95eebaca8c3bcd9a87f4f2b3fe1d78a8`, evidence `tmp/fp061-security-mpdphoyh`. Eight uploaded evidence files independently matched the manifest. Studio 156 records (7 high, 16 medium, 112 low, 21 unspecified); Worker 180 (7 high, 27 medium, 125 low, 21 unspecified); zero critical in both. Each contains one fixable high finding, Scout-reported CVE-2026-137197 in workspace cross-spawn 7.1.0, reported fixed in 7.1.1. Do not approve either image for deployment. Generate a registry-resolved lockfile proposal in a disposable checkout, review and commit the override and lock together, then repeat source and exact-image qualification. Six other high findings per image have no reported fix and require explicit risk review. Policy reports were not supplied; attestations remain unverified.
+
+## Cross-spawn remediation proposal accepted
+
+Registry-resolved cross-spawn 7.1.1 proposal accepted: four uploaded evidence files match their SHA-256 manifest; lockfile SHA-256 `e3d7b67eabadd215d05e9efe09af53bd40eb5994afe07134b1fe3d6c025c6e2b`. Frozen install, formatting, TypeScript, lint, 113 test files / 1,232 tests and Studio production build passed locally. Two Turbopack filesystem tracing warnings, ESLint deprecation and two peer dependency warnings remain. Rebuild isolated candidates and rescan; old images are not approved. No production deployment or risk waiver.

@@ -29,8 +29,13 @@ def main():
             and not run("git", "status", "--porcelain"), "Expected clean main")
     require(not run("git", "diff", "--name-only", BASE, head, "--",
                     "apps", "packages", "Dockerfile", "compose.yaml",
-                    "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"),
+                    "package.json"),
             "Runtime source differs from accepted integration")
+    for name, digest in (
+        ("pnpm-workspace.yaml", "f0cf0e4bc6676ecd2c5f0a5a95a7660b1aef9cdbeceb12d24bff3d7c2250b4f5"),
+        ("pnpm-lock.yaml", "e3d7b67eabadd215d05e9efe09af53bd40eb5994afe07134b1fe3d6c025c6e2b"),
+    ):
+        require(binding.r.digest(ROOT / name) == digest, "Unreviewed dependency change: " + name)
     require(binding.r.digest(PRIOR / "SHA256SUMS") == MANIFEST,
             "Prior manifest changed")
     subprocess.run(["shasum", "-a", "256", "-c", "SHA256SUMS"],
@@ -74,6 +79,10 @@ def main():
                 require(image["Id"] not in [before["production"][k][1]
                                           for k in ("studio", "worker", "db")],
                         "Candidate aliases a production image")
+                version = run("docker", "run", "--rm", "--network", "none",
+                              "--entrypoint", "node", image["Id"], "-p",
+                              "require('/app/node_modules/.pnpm/cross-spawn@7.1.1/node_modules/cross-spawn/package.json').version")
+                require(version == "7.1.1", "Patched dependency missing")
                 images[service] = {"tag": tag, "id": image["Id"]}
                 save(out / "candidate-images.json", images)
                 print(service, image["Id"], flush=True)
