@@ -158,7 +158,11 @@ async function main() {
           };
           assert.equal(checkpoint.kind, "documentary-checkpoint");
           assert.equal(checkpoint.data.pacingProfileId, profileId);
-          assert.equal(checkpoint.data.sections.length, section, "Persisted checkpoint count");
+          assert.equal(
+            checkpoint.data.sections.length,
+            section,
+            "Persisted checkpoint count",
+          );
           checkpointSectionsObserved.push(section);
           segments = Array.from({ length: 8 }, (_, index) => ({
             id: "scene-" + index,
@@ -252,7 +256,11 @@ async function main() {
     const after = await service.get(project.revisionId);
     // Retain the terminal state even if the Worker failed before publication.
     await save("terminal-state.json", after);
-    assert.equal(after.generation?.status, "completed", "Worker terminal status");
+    assert.equal(
+      after.generation?.status,
+      "completed",
+      "Worker terminal status",
+    );
     assert.equal(after.generation?.attempt, 1);
     assert.equal(after.generation?.progress, 100);
     assert.equal(after.revision.status, "draft");
