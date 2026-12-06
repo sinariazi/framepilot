@@ -117,12 +117,6 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Acceptance: document measured needs and architecture decisions; do not introduce distributed infrastructure without evidence. Create follow-up implementation tasks for approved changes.
 
 
-#### [ ] FP-058 — Implement narration-synchronized choreography
-- Priority: High.
-- Depends on: FP-057, FP-013, FP-014, FP-027. Implement the outstanding FP-057 automatic measured-duration workflow integration jointly with FP-058, using a shared qualification rather than a temporary estimated-duration path. Do not mark either task complete before its applicable gates pass.
-- Add bounded, validated visual cues that associate narration segments or aligned phrases with object reveals, emphasis, movement and data-flow events. Compile cue timing against measured audio and available alignment data; support explicit editing, safe fallback to segment-level timing where phrase alignment is unavailable, and recomputation after narration edits without mutating approved historical revisions.
-- Acceptance: generate a narrated architecture explainer using the existing Qwen3 4B provider, inspect actual preview and exported MP4 against the spoken explanation, and verify cue order, measured timing, caption readability, seek consistency, regeneration isolation and cancellation. Document measured synchronization accuracy and any alignment limitations.
-
 #### [ ] FP-059 — Improve long-form documentary generation
 - Priority: High.
 - Depends on: FP-058, FP-040, FP-033, FP-047, FP-048, FP-052.
@@ -153,6 +147,15 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 ---
 
 ## In progress
+
+#### [ ] FP-058 — Implement narration-synchronized choreography
+- Priority: High.
+- Depends on: FP-057, FP-013, FP-014, FP-027. Implement the outstanding FP-057 automatic measured-duration workflow integration jointly with FP-058, using a shared qualification rather than a temporary estimated-duration path. Do not mark either task complete before its applicable gates pass.
+- Add bounded, validated visual cues that associate narration segments or aligned phrases with object reveals, emphasis, movement and data-flow events. Compile cue timing against measured audio and available alignment data; support explicit editing, safe fallback to segment-level timing where phrase alignment is unavailable, and recomputation after narration edits without mutating approved historical revisions.
+- Acceptance: generate a narrated architecture explainer using the existing Qwen3 4B provider, inspect actual preview and exported MP4 against the spoken explanation, and verify cue order, measured timing, caption readability, seek consistency, regeneration isolation and cancellation. Document measured synchronization accuracy and any alignment limitations.
+- Started: 2026-12-06.
+- Branch: main.
+- Source implementation: detached caption-segment cue planning and deterministic compilation, preserving existing creator-owned animation. Focused and full regression, actual AI/media qualification, frozen-manifest integration, editing and cancellation acceptance pending.
 
 #### [ ] FP-057 — Implement object-level animations
 - Priority: High.

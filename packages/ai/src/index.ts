@@ -5,3 +5,4 @@ export * from "./prompts.ts";
 export * from "./scene-proposal.ts";
 export * from "./narration-rewrite.ts";
 export * from "./object-animation-planning.ts";
+export * from "./narration-choreography.ts";

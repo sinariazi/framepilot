@@ -1,0 +1,314 @@
+import { describe, expect, it, vi } from "vitest";
+import { VideoManifestSchema, type VideoFormat } from "@framepilot/schemas";
+import { OllamaProvider } from "./ollama.ts";
+import {
+  compileNarrationChoreography,
+  proposeNarrationChoreography,
+} from "./narration-choreography.ts";
+
+function input(fps: VideoFormat["fps"] = 30) {
+  const manifest = VideoManifestSchema.parse({
+    schemaVersion: 1,
+    id: "manifest",
+    projectId: "project",
+    revisionId: "revision",
+    componentVersion: "0.1.0",
+    seed: 42,
+    title: "Request and response",
+    format: { width: 1920, height: 1080, fps },
+    theme: {
+      schemaVersion: 1,
+      id: "minimal-ink",
+      name: "Minimal Ink",
+      background: "#F5F2EA",
+      foreground: "#202020",
+      accent: "#285C75",
+      font: "sans",
+    },
+    durationInFrames: Math.ceil(3.5 * fps),
+    assets: [
+      {
+        schemaVersion: 1,
+        id: "audio",
+        kind: "audio",
+        mimeType: "audio/wav",
+        durationMs: 3200,
+        sha256: "a".repeat(64),
+        sizeBytes: 1000,
+        createdAt: "2026-12-06T09:00:00Z",
+        provenance: { source: "generated" },
+      },
+    ],
+    scenes: [
+      {
+        scene: {
+          id: "request",
+          type: "diagram",
+          estimatedDurationSec: 8,
+          narration: "The browser sends a request. The API returns a response.",
+          props: {
+            objectVersion: 1,
+            title: "Request and response",
+            layout: "horizontal",
+            animation: "flow",
+            nodes: [
+              { id: "browser", label: "Browser", kind: "browser" },
+              { id: "api", label: "API", kind: "api" },
+            ],
+            groups: [],
+            edges: [
+              { from: "browser", to: "api" },
+              { from: "api", to: "browser" },
+            ],
+          },
+        },
+        startFrame: 0,
+        durationInFrames: Math.ceil(3.5 * fps),
+        audioAssetId: "audio",
+        audioDurationMs: 3200,
+        assetIds: [],
+        captions: [
+          {
+            id: "cue-1",
+            startMs: 100,
+            endMs: 900,
+            text: "The browser sends a request.",
+          },
+          {
+            id: "cue-2",
+            startMs: 1200,
+            endMs: 3100,
+            text: "The API returns a response.",
+          },
+        ],
+        transition: { type: "cut" },
+      },
+    ],
+  });
+  return { manifest, sceneId: "request" };
+}
+
+const request = {
+  type: "packet",
+  edge: "browser:api",
+  startCaptionId: "cue-1",
+  endCaptionId: "cue-1",
+};
+const response = {
+  ...request,
+  edge: "api:browser",
+  startCaptionId: "cue-2",
+  endCaptionId: "cue-2",
+};
+const candidate = { cues: [request, response] };
+
+function setup(...responses: unknown[]) {
+  const fetchImpl = vi.fn<typeof fetch>();
+  for (const data of responses)
+    fetchImpl.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: "qwen3:4b",
+          done: true,
+          done_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify(data) },
+        }),
+      ),
+    );
+  const provider = new OllamaProvider({
+    baseUrl: "http://localhost:11434",
+    model: "qwen3:4b",
+    fetchImpl,
+  });
+  return { provider, fetchImpl };
+}
+
+describe("caption-grounded narration choreography", () => {
+  it.each([24, 30, 60] as const)(
+    "compiles measured caption boundaries at %i fps without mutation",
+    (fps) => {
+      const data = input(fps);
+      const before = structuredClone(data);
+      const result = compileNarrationChoreography(data, candidate);
+      expect(result.timingPrecision).toBe("caption-segment");
+      expect(result.objectAnimation.plan.durationInFrames).toBe(
+        Math.ceil(3.5 * fps),
+      );
+      expect(result.objectAnimation.plan.events).toEqual([
+        {
+          id: "narration-1",
+          type: "packet",
+          from: "browser",
+          to: "api",
+          startFrame: Math.ceil(0.1 * fps),
+          endFrame: Math.ceil(0.9 * fps),
+        },
+        {
+          id: "narration-2",
+          type: "packet",
+          from: "api",
+          to: "browser",
+          startFrame: Math.ceil(1.2 * fps),
+          endFrame: Math.ceil(3.1 * fps),
+        },
+      ]);
+      expect(result.source.audioSha256).toBe("a".repeat(64));
+      expect(result.source.revisionId).toBe("revision");
+      expect(data).toEqual(before);
+      expect(compileNarrationChoreography(data, candidate)).toEqual(result);
+    },
+  );
+
+  it("allocates successive actions inside the same caption window", () => {
+    const result = compileNarrationChoreography(input(), {
+      cues: [request, { ...response, startCaptionId: "cue-1", endCaptionId: "cue-1" }],
+    });
+    expect(
+      result.objectAnimation.plan.events.map((e) => [e.startFrame, e.endFrame]),
+    ).toEqual([
+      [3, 15],
+      [15, 27],
+    ]);
+  });
+
+  it("allows a spoken action to span consecutive caption segments", () => {
+    const result = compileNarrationChoreography(input(), {
+      cues: [{ ...request, endCaptionId: "cue-2" }],
+    });
+    expect(result.objectAnimation.plan.events[0]).toMatchObject({
+      startFrame: 3,
+      endFrame: 93,
+    });
+  });
+
+  it("supports typed node actions without arbitrary animation parameters", () => {
+    const result = compileNarrationChoreography(input(), {
+      cues: [
+        {
+          type: "highlight",
+          nodeId: "api",
+          startCaptionId: "cue-1",
+          endCaptionId: "cue-1",
+        },
+        {
+          type: "move",
+          nodeId: "browser",
+          direction: "right",
+          startCaptionId: "cue-2",
+          endCaptionId: "cue-2",
+        },
+      ],
+    });
+    expect(result.objectAnimation.plan.events.map((e) => e.type)).toEqual([
+      "highlight",
+      "move",
+    ]);
+  });
+
+  it.each([
+    { cues: [] },
+    { cues: [{ ...request, edge: "api:api" }] },
+    { cues: [{ ...request, startCaptionId: "missing" }] },
+    { cues: [{ ...request, startFrame: 1 }] },
+    { cues: [{ ...request, startCaptionId: "cue-2" }] },
+    { cues: [response, request] },
+    { cues: [{ ...request, endCaptionId: "cue-2" }, response] },
+    { cues: Array.from({ length: 13 }, () => request) },
+    {
+      cues: [
+        request,
+        {
+          type: "draw",
+          edge: "browser:api",
+          startCaptionId: "cue-2",
+          endCaptionId: "cue-2",
+        },
+      ],
+    },
+  ])("rejects malformed or incompatible cue sequences", (cues) => {
+    expect(() => compileNarrationChoreography(input(), cues)).toThrow();
+  });
+
+  it("rejects more actions than the caption window has visible frames", () => {
+    const data = input();
+    data.manifest.scenes[0]!.captions[0]!.endMs = 101;
+    expect(() =>
+      compileNarrationChoreography(data, candidate),
+    ).toThrow("insufficient frames");
+  });
+
+  it("rejects missing captions, unknown scenes and existing creator animation", () => {
+    const data = input();
+    expect(() =>
+      compileNarrationChoreography({ ...data, sceneId: "missing" }, candidate),
+    ).toThrow();
+    const animation = compileNarrationChoreography(data, candidate).objectAnimation;
+    const entry = data.manifest.scenes[0]!;
+    if (entry.scene.type !== "diagram") throw Error("Unexpected fixture");
+    entry.scene.objectAnimation = animation;
+    expect(() => compileNarrationChoreography(data, candidate)).toThrow();
+    const missing = input();
+    missing.manifest.scenes[0]!.captions = [];
+    expect(() => compileNarrationChoreography(missing, candidate)).toThrow();
+  });
+
+  it("recompiles explicitly supplied cues against changed measured caption timing", () => {
+    const data = input();
+    const previous = compileNarrationChoreography(data, candidate);
+    data.manifest.scenes[0]!.captions[0]!.endMs = 1000;
+    const next = compileNarrationChoreography(data, candidate);
+    expect(next.objectAnimation.plan.events[0]!.endFrame).toBe(30);
+    expect(previous.objectAnimation.plan.events[0]!.endFrame).toBe(27);
+    expect(previous.source.captions[0]!.endMs).toBe(900);
+  });
+
+  it("requests only semantic caption and graph references, then compiles the result", async () => {
+    const { provider, fetchImpl } = setup(candidate);
+    const result = await proposeNarrationChoreography(provider, input());
+    expect(result.attempts).toBe(1);
+    expect(result.objectAnimation.plan.events).toHaveLength(2);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.think).toBe(true);
+    expect(body.options.num_predict).toBe(4096);
+    expect(body.keep_alive).toBe(0);
+    const creative = JSON.parse(body.messages[1].content);
+    expect(creative.captions).toEqual([
+      { id: "cue-1", text: "The browser sends a request." },
+      { id: "cue-2", text: "The API returns a response." },
+    ]);
+    expect(creative.edges[0]).toEqual({
+      id: "browser:api",
+      source: "Browser",
+      destination: "API",
+    });
+    expect(JSON.stringify(creative)).not.toContain("audioSha256");
+  });
+
+  it("repairs one invalid response without synthetic fallback", async () => {
+    const { provider, fetchImpl } = setup({ cues: [response, request] }, candidate);
+    const result = await proposeNarrationChoreography(provider, input());
+    expect(result.attempts).toBe(2);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails closed after two invalid responses", async () => {
+    const invalid = { cues: [{ ...request, edge: "unknown:api" }] };
+    const { provider, fetchImpl } = setup(invalid, invalid);
+    await expect(
+      proposeNarrationChoreography(provider, input()),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("honors cancellation without inference", async () => {
+    const { provider, fetchImpl } = setup(candidate);
+    const controller = new AbortController();
+    controller.abort();
+    await expect(
+      proposeNarrationChoreography(provider, input(), {
+        signal: controller.signal,
+      }),
+    ).rejects.toMatchObject({ code: "ABORTED" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
