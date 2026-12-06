@@ -17,12 +17,7 @@ import {
 } from "./generation.ts";
 import { estimateNarrationSeconds } from "./pacing.ts";
 import { PROMPT_VERSION } from "./prompts.ts";
-import {
-  AiError,
-  type AiProvider,
-  type GenerationRequest,
-  type GenerationResult,
-} from "./types.ts";
+import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 export const DOCUMENTARY_PROMPT_VERSION = "documentary-1.0.0/" + PROMPT_VERSION;
 const MAX_SECTIONS = 10;
@@ -68,7 +63,7 @@ const SectionSchema = z.strictObject({
   }),
   elapsedMs: z.number().finite().nonnegative(),
 });
-const CheckpointSchema = z.strictObject({
+export const DocumentaryCheckpointSchema = z.strictObject({
   schemaVersion: z.literal(1),
   promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
   brief: CreativeBriefSchema,
@@ -79,7 +74,7 @@ const CheckpointSchema = z.strictObject({
   sections: z.array(SectionSchema).max(MAX_SECTIONS),
 });
 
-export type DocumentaryCheckpoint = z.infer<typeof CheckpointSchema>;
+export type DocumentaryCheckpoint = z.infer<typeof DocumentaryCheckpointSchema>;
 type Outline = z.infer<typeof OutlineSchema>;
 type Section = z.infer<typeof SectionSchema>;
 
@@ -92,11 +87,16 @@ export interface DocumentaryOptions extends DraftOptions {
 // Allocate the target duration exactly, never raising the per-request ceiling.
 export function documentarySectionDurations(seconds: number): number[] {
   if (!isDocumentaryDuration(seconds))
-    throw new AiError("INVALID_REQUEST", "Documentary duration must be 900–1200 seconds.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Documentary duration must be 900–1200 seconds.",
+    );
   const count = Math.ceil(seconds / MAX_DRAFT_SECONDS);
-  return Array.from({ length: count }, (_, index) =>
-    Math.floor(((index + 1) * seconds) / count) -
-    Math.floor((index * seconds) / count),
+  return Array.from(
+    { length: count },
+    (_, index) =>
+      Math.floor(((index + 1) * seconds) / count) -
+      Math.floor((index * seconds) / count),
   );
 }
 
@@ -107,10 +107,15 @@ function normalized(text: string): string {
 function checkOutline(outline: Outline, count: number) {
   if (
     outline.sections.length !== count ||
-    new Set(outline.sections.map((section) => normalized(section.heading))).size !== count ||
-    new Set(outline.sections.map((section) => normalized(section.objective))).size !== count
+    new Set(outline.sections.map((section) => normalized(section.heading)))
+      .size !== count ||
+    new Set(outline.sections.map((section) => normalized(section.objective)))
+      .size !== count
   )
-    throw new AiError("SCHEMA_INVALID", "Outline needs distinct sections in the requested order.");
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Outline needs distinct sections in the requested order.",
+    );
 }
 
 async function currentDigest(provider: AiProvider, options: DocumentaryOptions) {
@@ -119,7 +124,10 @@ async function currentDigest(provider: AiProvider, options: DocumentaryOptions) 
     (entry) => entry.name === options.model,
   );
   if (!model?.digest || !/^[a-f0-9]{64}$/.test(model.digest))
-    throw new AiError("INVALID_REQUEST", "Documentary generation requires an installed model with a verified digest.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Documentary generation requires an installed model with a verified digest.",
+    );
   return model.digest;
 }
 
@@ -157,9 +165,14 @@ async function createOutline(
             content: JSON.stringify({
               promptVersion: DOCUMENTARY_PROMPT_VERSION,
               brief,
-              sectionDurations: documentarySectionDurations(brief.targetDurationSec),
+              sectionDurations: documentarySectionDurations(
+                brief.targetDurationSec,
+              ),
               sectionCount: count,
-              repair: attempt === 2 ? "Use distinct short headings and objectives." : undefined,
+              repair:
+                attempt === 2
+                  ? "Use distinct short headings and objectives."
+                  : undefined,
             }),
           },
         ],
@@ -186,7 +199,10 @@ async function createOutline(
       throw error;
     }
   }
-  throw new AiError("GENERATION_FAILED", "Documentary outline repair limit reached.");
+  throw new AiError(
+    "GENERATION_FAILED",
+    "Documentary outline repair limit reached.",
+  );
 }
 
 function verifySections(checkpoint: DocumentaryCheckpoint, durations: number[]) {
@@ -201,16 +217,26 @@ function verifySections(checkpoint: DocumentaryCheckpoint, durations: number[]) 
     if (
       section.index !== index ||
       section.targetDurationSec !== durations[index] ||
-      section.script.language.toLowerCase() !== checkpoint.brief.language.toLowerCase() ||
+      section.script.language.toLowerCase() !==
+        checkpoint.brief.language.toLowerCase() ||
       section.storyboard.themeId !== checkpoint.brief.themeId ||
-      JSON.stringify(section.storyboard.format) !== JSON.stringify(checkpoint.brief.format) ||
+      JSON.stringify(section.storyboard.format) !==
+        JSON.stringify(checkpoint.brief.format) ||
       section.storyboard.scenes.length !== segmentCount(section.targetDurationSec) ||
       section.script.segments.length !== section.storyboard.scenes.length ||
-      Math.round(section.storyboard.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0) * 10) !== section.targetDurationSec * 10 ||
+      Math.round(
+        section.storyboard.scenes.reduce(
+          (sum, scene) => sum + scene.estimatedDurationSec,
+          0,
+        ) * 10,
+      ) !== section.targetDurationSec * 10 ||
       section.generation.script.model !== checkpoint.model ||
       section.generation.storyboard.model !== checkpoint.model
     )
-      throw new AiError("INVALID_REQUEST", "Documentary section source or duration changed.");
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Documentary section source or duration changed.",
+      );
     for (const [i, scene] of section.storyboard.scenes.entries()) {
       const segment = section.script.segments[i]!;
       const text = normalized(segment.narration);
@@ -221,7 +247,10 @@ function verifySections(checkpoint: DocumentaryCheckpoint, durations: number[]) 
         !text ||
         seen.has(text)
       )
-        throw new AiError("SCHEMA_INVALID", "Documentary contains mismatched or duplicate narration.");
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Documentary contains mismatched or duplicate narration.",
+        );
       seen.add(text);
     }
   }
@@ -243,7 +272,8 @@ function sectionProvider(
     sectionIndex: index + 1,
     sectionCount: checkpoint.outline.sections.length,
     currentSection: checkpoint.outline.sections[index],
-    previousClosingNarration: previous?.script.segments.at(-1)?.narration.slice(-600) ?? "",
+    previousClosingNarration:
+      previous?.script.segments.at(-1)?.narration.slice(-600) ?? "",
   });
   return {
     listModels: (signal) => provider.listModels(signal),
@@ -258,16 +288,25 @@ function sectionProvider(
           ...message,
           content:
             message.role === "system"
-              ? message.content + " This request is one bounded section of a single documentary, not a standalone video. Only the first section introduces the entire topic and only the last concludes it. Follow the supplied section objective, connect to the preceding section, avoid repeating earlier material and reserve later objectives for later sections. Choose visuals for the actual spoken content, not decorative diagrams."
-              : message.content.split("\n").filter((line) => !line.startsWith("JSON Schema: ")).join("\n") + "\nDocumentary context data: " + context,
+              ? message.content + " This request is one bounded section of a single documentary, not a standalone video. Only the first section introduces the entire topic and only the last concludes it. Follow the supplied section objective, connect to the preceding section, avoid repeating earlier material and reserve later objectives for later sections. Choose visuals for the actual spoken content, not decorative diagrams. Reserve semantic flow diagrams for explicitly narrated directed transfers, including requests and responses. Prefer reveal for static relationships and avoid unnecessary repeated flow scenes."
+              : message.content
+                  .split("\n")
+                  .filter((line) => !line.startsWith("JSON Schema: "))
+                  .join("\n") +
+                "\nDocumentary context data: " +
+                context,
         })),
       });
     },
   };
 }
 
-function aggregate(stages: Section["generation"]["script"][]): Omit<StageResult<unknown>, "data"> {
-  const sum = (field: "promptTokens" | "outputTokens" | "serverTotalMs" | "loadMs") =>
+function aggregate(
+  stages: Section["generation"]["script"][],
+): Omit<StageResult<unknown>, "data"> {
+  const sum = (
+    field: "promptTokens" | "outputTokens" | "serverTotalMs" | "loadMs",
+  ) =>
     stages.every((stage) => stage.metrics[field] !== undefined)
       ? stages.reduce((total, stage) => total + stage.metrics[field]!, 0)
       : undefined;
@@ -275,7 +314,10 @@ function aggregate(stages: Section["generation"]["script"][]): Omit<StageResult<
     model: stages[0]!.model,
     attempts: stages.reduce((total, stage) => total + stage.attempts, 0),
     metrics: {
-      elapsedMs: stages.reduce((total, stage) => total + stage.metrics.elapsedMs, 0),
+      elapsedMs: stages.reduce(
+        (total, stage) => total + stage.metrics.elapsedMs,
+        0,
+      ),
       promptTokens: sum("promptTokens"),
       outputTokens: sum("outputTokens"),
       serverTotalMs: sum("serverTotalMs"),
@@ -288,14 +330,24 @@ function aggregate(stages: Section["generation"]["script"][]): Omit<StageResult<
 
 function assemble(checkpoint: DocumentaryCheckpoint) {
   const sections = checkpoint.sections.map((section) => {
-    const ids = section.storyboard.scenes.map((_, index) =>
-      "section-" + String(section.index + 1).padStart(2, "0") + "-scene-" + String(index + 1).padStart(2, "0"),
+    const ids = section.storyboard.scenes.map(
+      (_, index) =>
+        "section-" +
+        String(section.index + 1).padStart(2, "0") +
+        "-scene-" +
+        String(index + 1).padStart(2, "0"),
     );
     return {
       section,
       ids,
-      segments: section.script.segments.map((segment, index) => ({ ...segment, id: ids[index]! })),
-      scenes: section.storyboard.scenes.map((scene, index) => ({ ...scene, id: ids[index]! })),
+      segments: section.script.segments.map((segment, index) => ({
+        ...segment,
+        id: ids[index]!,
+      })),
+      scenes: section.storyboard.scenes.map((scene, index) => ({
+        ...scene,
+        id: ids[index]!,
+      })),
     };
   });
   const script = ScriptSchema.parse({
@@ -319,12 +371,19 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
     script,
     storyboard,
     estimatedNarrationSec: estimateNarrationSeconds(
-      script.segments.reduce((sum, segment) => sum + countWords(segment.narration), 0),
+      script.segments.reduce(
+        (sum, segment) => sum + countWords(segment.narration),
+        0,
+      ),
       checkpoint.brief.language,
     ),
     generation: {
-      script: aggregate(checkpoint.sections.map((section) => section.generation.script)),
-      storyboard: aggregate(checkpoint.sections.map((section) => section.generation.storyboard)),
+      script: aggregate(
+        checkpoint.sections.map((section) => section.generation.script),
+      ),
+      storyboard: aggregate(
+        checkpoint.sections.map((section) => section.generation.storyboard),
+      ),
     },
   };
   return {
@@ -338,7 +397,10 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
         heading: checkpoint.outline.sections[section.index]!.heading,
         targetDurationSec: section.targetDurationSec,
         sceneIds: ids,
-        words: section.script.segments.reduce((sum, segment) => sum + countWords(segment.narration), 0),
+        words: section.script.segments.reduce(
+          (sum, segment) => sum + countWords(segment.narration),
+          0,
+        ),
         elapsedMs: section.elapsedMs,
         generation: section.generation,
       })),
@@ -359,22 +421,28 @@ export async function generateDocumentaryDraft(
     !brief.audience.trim() ||
     !["en", "en-us"].includes(brief.language.toLowerCase())
   )
-    throw new AiError("INVALID_REQUEST", "Documentary generation requires a nonblank English brief.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Documentary generation requires a nonblank English brief.",
+    );
   const modelDigest = await currentDigest(provider, options);
   let checkpoint: DocumentaryCheckpoint;
   if (options.resume !== undefined && options.resume !== null) {
-    const parsed = CheckpointSchema.safeParse(options.resume);
+    const parsed = DocumentaryCheckpointSchema.safeParse(options.resume);
     if (
       !parsed.success ||
       JSON.stringify(parsed.data.brief) !== JSON.stringify(brief) ||
       parsed.data.model !== options.model ||
       parsed.data.modelDigest !== modelDigest
     )
-      throw new AiError("INVALID_REQUEST", "Documentary checkpoint source, model or prompt changed.");
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Documentary checkpoint source, model or prompt changed.",
+      );
     checkpoint = parsed.data;
     verifySections(checkpoint, durations);
   } else {
-    checkpoint = CheckpointSchema.parse({
+    checkpoint = DocumentaryCheckpointSchema.parse({
       schemaVersion: 1,
       promptVersion: DOCUMENTARY_PROMPT_VERSION,
       brief,
@@ -383,6 +451,8 @@ export async function generateDocumentaryDraft(
       ...(await createOutline(provider, brief, durations.length, options)),
       sections: [],
     });
+    if (await currentDigest(provider, options) !== modelDigest)
+      throw new AiError("INVALID_REQUEST", "Documentary model identity changed.");
     options.signal?.throwIfAborted();
     await options.onCheckpoint?.(structuredClone(checkpoint));
   }

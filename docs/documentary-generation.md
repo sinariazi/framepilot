@@ -60,3 +60,22 @@ are unqualified. Existing scene-level editing and immutable approval
 remain in place. Selective choreography throughput, factual review,
 active cancellation and listening require live qualification.
 No production deployment.
+
+## Actual generation and recovery qualification
+
+Run `scripts/fp059-generation-qualification.py` on the qualified
+Apple Silicon host after source verification. It uses a fresh private
+PostgreSQL database, the real production generation handler, a
+900-second technical documentary brief, actual Qwen3:4b inference,
+and the existing durable queue. It requests cancellation after at
+least one complete section is persisted, then submits a fresh job
+against the same draft and checks all retained scene content,
+64 stable scene IDs, exact planned duration, script/scene agreement
+and isolated fixture approval. Evidence includes a saved checkpoint,
+final draft, script, storyboard, model/section metrics and visual
+inventory. Any interrupted generation result is retained privately
+for diagnosis. Production fingerprints, fixture cleanup, model
+release and source integrity are verified. No speech synthesis,
+actual measured video duration, native rendering or publication is
+certified by this harness. Timing of cancellation relative to an
+active HTTP inference is not asserted.

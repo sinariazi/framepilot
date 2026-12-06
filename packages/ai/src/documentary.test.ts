@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { CreativeBriefSchema, supportsInitialDraftDuration } from "@framepilot/schemas";
+import {
+  CreativeBriefSchema,
+  supportsInitialDraftDuration,
+} from "@framepilot/schemas";
 import {
   documentarySectionDurations,
   generateDocumentaryDraft,
@@ -119,6 +122,28 @@ describe("bounded documentary generation", () => {
     expect(result.generation.script.metrics.outputTokens).toBe(1600);
   });
 
+  it("assembles 80 scenes at the 20-minute ceiling and reuses a complete checkpoint", async () => {
+    const { ai, calls } = provider();
+    let saved: DocumentaryCheckpoint | undefined;
+    const input = { ...brief, targetDurationSec: 1200 };
+    const result = await generateDocumentaryDraft(ai, input, {
+      model,
+      onCheckpoint: async (value) => {
+        saved = value;
+      },
+    });
+    expect(result.storyboard.scenes).toHaveLength(80);
+    expect(result.documentary.sections).toHaveLength(10);
+    expect(calls).toHaveLength(21);
+    const next = provider();
+    const resumed = await generateDocumentaryDraft(next.ai, input, {
+      model,
+      resume: JSON.parse(JSON.stringify(saved)),
+    });
+    expect(resumed).toEqual(result);
+    expect(next.calls).toHaveLength(0);
+  });
+
   it("resumes a failed job without regenerating accepted sections", async () => {
     const first = provider(2);
     let saved: DocumentaryCheckpoint | undefined;
@@ -148,6 +173,25 @@ describe("bounded documentary generation", () => {
     const next = provider();
     await expect(generateDocumentaryDraft(next.ai, { ...brief, topic: "Different topic" }, { model, resume: saved })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     await expect(generateDocumentaryDraft(next.ai, brief, { model, resume: { ...saved, modelDigest: "b".repeat(64) } })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(next.calls).toHaveLength(0);
+  });
+
+  it("rejects a tampered saved section instead of silently publishing it", async () => {
+    const first = provider(2);
+    let saved: DocumentaryCheckpoint | undefined;
+    await expect(
+      generateDocumentaryDraft(first.ai, brief, {
+        model,
+        onCheckpoint: async (value) => {
+          saved = value;
+        },
+      }),
+    ).rejects.toThrow();
+    saved!.sections[0]!.storyboard.scenes[0]!.narration = "Tampered.";
+    const next = provider();
+    await expect(
+      generateDocumentaryDraft(next.ai, brief, { model, resume: saved }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(next.calls).toHaveLength(0);
   });
 

@@ -1509,7 +1509,10 @@ export class WorkflowService {
       throw new WorkflowError("Invalid documentary checkpoint.");
     const input = job.input;
     const serialized = JSON.stringify(checkpoint);
-    if (!serialized || Buffer.byteLength(serialized, "utf8") > 2 * 1024 * 1024)
+    if (
+      !serialized ||
+      Buffer.byteLength(serialized, "utf8") > 2 * 1024 * 1024
+    )
       throw new WorkflowError("Documentary checkpoint exceeds its limit.");
     await this.queue.withLease(leaseFor(job), async (client) => {
       const run = await locked(client, input.revisionId);

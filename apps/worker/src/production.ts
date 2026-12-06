@@ -291,7 +291,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
               onCheckpoint: async (value) => {
                 await service.saveDocumentaryCheckpoint(job, value);
                 await progress(
-                  5 + Math.floor((value.sections.length / value.outline.sections.length) * 80),
+                  5 +
+                    Math.floor(
+                      (value.sections.length / value.outline.sections.length) *
+                        80,
+                    ),
                 );
               },
             })
