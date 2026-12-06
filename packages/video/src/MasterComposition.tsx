@@ -7,7 +7,7 @@ import {
   staticFile,
   getRemotionEnvironment,
 } from "remotion";
-import type { ResolvedScene, VideoManifest } from "@framepilot/schemas";
+import { effectiveScene, type ResolvedScene, type VideoManifest } from "@framepilot/schemas";
 import { fadeOpacity } from "./animation.ts";
 import { sceneScale } from "./layout.ts";
 import {
@@ -54,7 +54,7 @@ function SceneLayer({
         }}
       >
         <SceneView
-          scene={entry.scene}
+          scene={effectiveScene(entry)}
           theme={manifest.theme}
           format={manifest.format}
           durationInFrames={entry.durationInFrames}

@@ -2,11 +2,14 @@ import { z } from "zod";
 import { CaptionSchema } from "./media.ts";
 import { IdSchema, LIMITS } from "./primitives.ts";
 import { VideoManifestSchema, type VideoManifest } from "./manifest.ts";
+import { ChoreographyCuesSchema } from "./choreography.ts";
+import { bindChoreography } from "./manifest-choreography.ts";
 
 export const CaptionEditRequestSchema = z.strictObject({
   expectedManifestId: IdSchema,
   sceneId: IdSchema,
   captions: z.array(CaptionSchema).min(1).max(LIMITS.maxCaptionsPerScene),
+  choreographyCues: ChoreographyCuesSchema.optional(),
 });
 export type CaptionEditRequest = z.infer<typeof CaptionEditRequestSchema>;
 
@@ -39,13 +42,31 @@ export function replaceSceneCaptions(
     )
   )
     throw Error("Invalid caption text or frame duration.");
-  return VideoManifestSchema.parse({
+  const next = VideoManifestSchema.parse({
     ...manifest,
     id: newId,
     scenes: manifest.scenes.map((item) =>
       item.scene.id === edit.sceneId
-        ? { ...item, captions: edit.captions }
+        ? { ...item, captions: edit.captions, choreography: undefined }
         : item,
     ),
   });
+  if (edit.choreographyCues)
+    return bindChoreography(next, edit.sceneId, edit.choreographyCues, {
+      origin: "creator",
+    });
+  if (entry.choreography) {
+    if (
+      JSON.stringify(entry.captions.map(({ id, text }) => ({ id, text }))) !==
+      JSON.stringify(edit.captions.map(({ id, text }) => ({ id, text })))
+    )
+      throw new Error("Caption text or identities changed; explicit choreography cues required.");
+    const { origin, model, promptVersion, cues } = entry.choreography;
+    return bindChoreography(next, edit.sceneId, { cues }, {
+      origin,
+      model,
+      promptVersion,
+    });
+  }
+  return next;
 }

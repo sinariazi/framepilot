@@ -10,7 +10,8 @@ import {
   VersionSchema,
   hasDuplicateIds,
 } from "./primitives.ts";
-import { SceneSchema } from "./scenes.ts";
+import { SceneSchema, type Scene } from "./scenes.ts";
+import { ChoreographyBindingSchema, matchesChoreography } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
 
 export const TransitionSchema = z.discriminatedUnion("type", [
@@ -46,6 +47,7 @@ export const ResolvedSceneSchema = z.strictObject({
   audioDurationMs: MillisecondsSchema.min(1).optional(),
   assetIds: z.array(IdSchema).max(30),
   illustration: IllustrationBindingSchema.optional(),
+  choreography: ChoreographyBindingSchema.optional(),
   captions: z.array(CaptionSchema).max(LIMITS.maxCaptionsPerScene),
   transition: TransitionSchema,
 });
@@ -162,6 +164,24 @@ export const VideoManifestSchema = z
             "Audio must fit within the scene.",
           );
       }
+      if (entry.choreography) {
+        const audio = assets.get(entry.audioAssetId ?? "");
+        if (
+          audio?.kind !== "audio" ||
+          audio.mimeType !== "audio/wav" ||
+          !matchesChoreography(entry.choreography, {
+            revisionId: manifest.revisionId,
+            scene: entry.scene,
+            audioAssetId: audio.id,
+            audioSha256: audio.sha256,
+            audioDurationMs: audio.durationMs,
+            captions: entry.captions,
+            fps,
+            durationInFrames: entry.durationInFrames,
+          })
+        )
+          issue([...path, "choreography"], "Stale or invalid resolved choreography.");
+      }
       if (hasDuplicateIds(entry.captions))
         issue(
           [...path, "captions"],
@@ -194,3 +214,13 @@ export const VideoManifestSchema = z
 export type IllustrationBinding = z.infer<typeof IllustrationBindingSchema>;
 export type ResolvedScene = z.infer<typeof ResolvedSceneSchema>;
 export type VideoManifest = z.infer<typeof VideoManifestSchema>;
+
+// Render-only projection; never use this to replace an approved storyboard.
+export function effectiveScene(entry: ResolvedScene): Scene {
+  return entry.choreography
+    ? SceneSchema.parse({
+        ...entry.scene,
+        objectAnimation: entry.choreography.objectAnimation,
+      })
+    : entry.scene;
+}

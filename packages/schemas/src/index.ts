@@ -16,3 +16,5 @@ export * from "./brand-render-plan.ts";
 export * from "./brand-api.ts";
 export * from "./diagram-objects.ts";
 export * from "./object-animations.ts";
+export * from "./choreography.ts";
+export * from "./manifest-choreography.ts";

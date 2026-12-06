@@ -1,8 +1,7 @@
 import { z } from "zod";
 import {
-  ObjectDiagramPropsSchema,
-  SceneObjectAnimationSchema,
-  SceneSchema,
+  choreographyCueContext,
+  compileChoreographyCues,
   VideoManifestSchema,
   type VideoManifest,
 } from "@framepilot/schemas";
@@ -42,149 +41,32 @@ function context(input: NarrationChoreographyInput) {
   if (!asset || asset.kind !== "audio" || asset.mimeType !== "audio/wav")
     throw new AiError("INVALID_REQUEST", "Verified WAV narration required.");
   const fps = manifest.format.fps;
-  const diagram = ObjectDiagramPropsSchema.parse(entry.scene.props);
-  const captions = entry.captions;
-  const edges = new Map(
-    diagram.edges.map((edge) => [edge.from + ":" + edge.to, edge]),
-  );
-  const captionId = z.enum(captions.map((caption) => caption.id));
-  const common = {
-    startCaptionId: captionId,
-    endCaptionId: captionId,
-  };
-  const nodeId = z.enum(diagram.nodes.map((node) => node.id));
-  const nodeAction = z.strictObject({
-    ...common,
-    type: z.enum(["enter", "exit", "highlight", "pulse"]),
-    nodeId,
-  });
-  const moveAction = z.strictObject({
-    ...common,
-    type: z.literal("move"),
-    nodeId,
-    direction: z.enum(["left", "right", "up", "down"]),
-  });
-  const edgeAction = z.strictObject({
-    ...common,
-    type: z.enum(["draw", "packet"]),
-    edge: z.enum([...edges.keys()]),
-  });
-  const wire = z.strictObject({
-    cues: z
-      .array(
-        edges.size
-          ? z.union([nodeAction, moveAction, edgeAction])
-          : z.union([nodeAction, moveAction]),
-      )
-      .min(1)
-      .max(MAX_GENERATED_ANIMATION_EVENTS),
-  });
-  return { manifest, entry, asset, fps, diagram, captions, edges, wire };
+  return { manifest, entry, asset, fps, ...choreographyCueContext(entry.scene, entry.captions) };
 }
 
 function compile(ctx: ReturnType<typeof context>, input: unknown) {
-  const candidate = ctx.wire.safeParse(input);
-  if (!candidate.success)
-    throw new AiError("SCHEMA_INVALID", "Invalid narration choreography cues.");
-  const cues = candidate.data.cues;
-  const events = [];
-  const indices = new Map(
-    ctx.captions.map((caption, index) => [caption.id, index]),
-  );
-  let previousEnd = -1;
-  let cursor = 0;
-  while (cursor < cues.length) {
-    const first = cues[cursor]!;
-    const start = indices.get(first.startCaptionId)!;
-    const end = indices.get(first.endCaptionId)!;
-    if (start > end || start <= previousEnd)
-      throw new AiError(
-        "SCHEMA_INVALID",
-        "Cue windows must be chronological and disjoint or identical.",
-      );
-    let next = cursor + 1;
-    while (
-      next < cues.length &&
-      cues[next]!.startCaptionId === first.startCaptionId &&
-      cues[next]!.endCaptionId === first.endCaptionId
-    )
-      next++;
-    // Use the same half-open timestamp-to-frame convention as captions.
-    const startFrame = Math.ceil(
-      (ctx.captions[start]!.startMs * ctx.fps) / 1000,
-    );
-    const endFrame = Math.ceil((ctx.captions[end]!.endMs * ctx.fps) / 1000);
-    const frames = endFrame - startFrame;
-    const count = next - cursor;
-    if (frames < count || endFrame > ctx.entry.durationInFrames)
-      throw new AiError(
-        "SCHEMA_INVALID",
-        "Caption window has insufficient frames for its actions.",
-      );
-    for (let i = cursor; i < next; i++) {
-      const action = cues[i]!;
-      const timing = {
-        id: "narration-" + (i + 1),
-        startFrame: startFrame + Math.floor(((i - cursor) * frames) / count),
-        endFrame: startFrame + Math.floor(((i - cursor + 1) * frames) / count),
-      };
-      if ("edge" in action) {
-        const edge = ctx.edges.get(action.edge)!;
-        events.push({
-          ...timing,
-          type: action.type,
-          from: edge.from,
-          to: edge.to,
-        });
-      } else if (action.type === "move") {
-        events.push({
-          ...timing,
-          type: action.type,
-          nodeId: action.nodeId,
-          direction: action.direction,
-        });
-      } else {
-        events.push({ ...timing, type: action.type, nodeId: action.nodeId });
-      }
-    }
-    previousEnd = end;
-    cursor = next;
-  }
-  const animation = SceneObjectAnimationSchema.safeParse({
+  const source = {
+    revisionId: ctx.manifest.revisionId,
+    scene: ctx.entry.scene,
+    audioAssetId: ctx.asset.id,
+    audioSha256: ctx.asset.sha256,
+    audioDurationMs: ctx.asset.durationMs,
+    captions: ctx.captions,
     fps: ctx.fps,
-    plan: {
-      animationVersion: 1,
-      durationInFrames: ctx.entry.durationInFrames,
-      events,
-    },
-  });
-  if (
-    !animation.success ||
-    !SceneSchema.safeParse({
-      ...ctx.entry.scene,
-      objectAnimation: animation.data,
-    }).success
-  )
+    durationInFrames: ctx.entry.durationInFrames,
+  };
+  try {
+    return {
+      source: { manifestId: ctx.manifest.id, ...source },
+      timingPrecision: "caption-segment" as const,
+      ...compileChoreographyCues(source, input),
+    };
+  } catch (error) {
     throw new AiError(
       "SCHEMA_INVALID",
-      "Choreography violates diagram references or animation prerequisites.",
+      error instanceof Error ? error.message : "Invalid choreography.",
     );
-  return {
-    source: {
-      manifestId: ctx.manifest.id,
-      revisionId: ctx.manifest.revisionId,
-      scene: ctx.entry.scene,
-      audioAssetId: ctx.asset.id,
-      audioSha256: ctx.asset.sha256,
-      audioDurationMs: ctx.asset.durationMs,
-      captions: ctx.captions,
-      fps: ctx.fps,
-      durationInFrames: ctx.entry.durationInFrames,
-    },
-    timingPrecision: "caption-segment" as const,
-    cues,
-    objectAnimation: animation.data,
-  };
+  }
 }
 
 // Pure compilation for AI proposals and explicitly edited cue sequences.

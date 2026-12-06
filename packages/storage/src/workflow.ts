@@ -884,8 +884,16 @@ export class WorkflowService {
         )
           throw new WorkflowError("Unaffected scene changed.");
         if (
+          old.scene.id === selected &&
+          Boolean(old.choreography) !== Boolean(next.choreography)
+        )
+          throw new WorkflowError("Regeneration changed choreography presence.");
+        if (
           job.input.mode === "captions" &&
-          !isDeepStrictEqual({ ...old, captions: next.captions }, next)
+          !isDeepStrictEqual(
+            { ...old, captions: next.captions, choreography: next.choreography },
+            next,
+          )
         )
           throw new WorkflowError(
             "Caption regeneration changed audio or timing.",

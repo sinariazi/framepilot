@@ -160,3 +160,26 @@ media manifests without changing approved storyboard scenes, and
 ensure shared preview/export behavior, cue editing and stale-source
 protection during regeneration. FP-057 and FP-058 remain open.
 No production deployment.
+
+## Frozen media integration (source implementation)
+
+The shared schema compiler now validates the same cue timing used by
+the AI planner, persistence and explicit edits. A separate optional
+resolved choreography binding stores the source revision, original
+scene, measured audio identity/hash, captions, FPS, duration, cues
+and compiled animation. Manifest parsing rejects stale sources or
+non-reproducible compiled plans. The approved storyboard scene is
+unchanged. Standard preview/render uses a validated effective scene;
+brand and illustrated rendering project the same effective scene
+before removing audio from the visual-only projection.
+
+Automatic media preparation is enabled only for unanimated semantic
+flow diagrams with declared edges, matching the actual qualified
+inference path. Other scene types and creator plans are preserved.
+Regenerating a bound scene removes its stale binding and replans it
+before publication. Unaffected scenes retain their exact bindings.
+Caption edits with unchanged caption identities/text recompile timing;
+changed text or identities require explicit cue data. The existing
+caption edit request accepts explicit typed cues. Studio cue editing
+UI, real database and browser qualification, cancellation acceptance
+and continuous audio review remain pending. No migration or deployment.

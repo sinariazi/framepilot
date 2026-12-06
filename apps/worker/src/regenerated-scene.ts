@@ -38,6 +38,7 @@ export function replaceRegeneratedScene(
             audioAssetId: audio.id,
             audioDurationMs: audio.durationMs,
             captions,
+            choreography: undefined,
             durationInFrames: duration,
           }
         : { ...entry };

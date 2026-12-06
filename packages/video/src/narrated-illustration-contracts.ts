@@ -1,4 +1,4 @@
-import { VideoManifestSchema } from "@framepilot/schemas";
+import { effectiveScene, VideoManifestSchema } from "@framepilot/schemas";
 import {
   COMPOSITION_ID,
   validateNarratedManifest,
@@ -20,6 +20,8 @@ export function splitIllustratedNarration(input: unknown, mode: CaptionMode) {
     assets: manifest.assets.filter((asset) => asset.kind !== "audio"),
     scenes: manifest.scenes.map((entry) => ({
       ...entry,
+      scene: effectiveScene(entry),
+      choreography: undefined,
       audioAssetId: undefined,
       audioDurationMs: undefined,
       captions: [],

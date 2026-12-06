@@ -2,6 +2,7 @@ import { narratedRenderDeadlines } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
+import { planMeasuredChoreography } from "./measured-choreography.ts";
 import { runSupervised } from "./process-supervisor.ts";
 import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
 import {
@@ -140,17 +141,28 @@ export function productionHandlers(service: WorkflowService): Handlers {
           },
           signal,
         );
-        const { manifest: result } = selectNarratedRender(
-          replaceRegeneratedScene(
+        const regenerated = replaceRegeneratedScene(
             source,
             entry.scene.id,
             audio,
             caption.cues,
             randomUUID(),
             job.input.mode,
-          ),
-          "burned-in",
-        );
+          );
+        const result = entry.choreography
+          ? await planMeasuredChoreography(
+              new OllamaProvider({
+                baseUrl: config.ollamaBaseUrl,
+                access: config.ollamaAccess,
+                model: config.ollamaModel,
+                timeoutMs: config.inferenceTimeoutMs,
+              }),
+              regenerated,
+              signal,
+              sceneId,
+            )
+          : regenerated;
+        selectNarratedRender(result, "burned-in");
         signal.throwIfAborted();
         await progress(90);
         return service.mediaRegenerationCompletion(job, result);
@@ -561,15 +573,27 @@ export function productionHandlers(service: WorkflowService): Handlers {
           }),
           "burned-in",
         );
+        phase = "choreography";
+        const resolved = await planMeasuredChoreography(
+          new OllamaProvider({
+            baseUrl: config.ollamaBaseUrl,
+            access: config.ollamaAccess,
+            model: config.ollamaModel,
+            timeoutMs: config.inferenceTimeoutMs,
+          }),
+          manifest,
+          signal,
+        );
+        signal.throwIfAborted();
         phase = "publication-setup";
         if (job.input.kind === "prepare-brand-media") {
           if (!binding) throw new WorkflowError("Missing brand binding.");
-          const plan = compileBrandRenderPlan(manifest, binding.preset);
+          const plan = compileBrandRenderPlan(resolved, binding.preset);
           brandCompositionInputs(plan, "burned-in");
           brandCompositionInputs(plan, "sidecar");
           return service.brandMediaCompletion(job, plan);
         }
-        return service.mediaCompletion(job, manifest);
+        return service.mediaCompletion(job, resolved);
       } catch (error) {
         console.error(
           JSON.stringify({
