@@ -429,3 +429,20 @@ First isolated migration rehearsal at `c18f7ce` stopped at fresh worker-apply; e
 ## Isolated migration accepted; historical readback
 
 Isolated migration rehearsal accepted at `ba750a9`: evidence `tmp/fp061-migration-rzk3nb0x`, manifest `18f9df775bbe2085a9a78eba3112684aa2bfff825be2e85ffa27a12541ccc9ac`, uploaded ZIP SHA-256 `8cdca6a24e6d8bf0fd6cdb717475a1d1a50b00d75d3a0716eb76b84c4dce8c9c`. All 14 files independently verified; production fingerprints byte-identical. Fresh 1–17 Worker, repeat Studio; historical 13–17 Studio, repeat Worker; four clean exits, 24 public tables, six new empty tables, 17 historical data tables, one sequence and all 12 old ledger entries preserved. Prior failed run retained. Direct Node/tsx invocation works; original pnpm failure cause not conclusively known. Next historical-only mode restores the accepted backup and applies migrations to its disposable database, starts exact compiled Studio on an internal network without published ports, verifies historical JSON and export bytes/ranges against retained baseline and checks database/media immutability. No fresh database rerun, rebuild, rescan, inference or production changes. Risk and attestation approval pending.
+
+## Historical compatibility accepted
+
+Historical API and export compatibility accepted at `01fd4c3`. Evidence `tmp/fp061-historical-4161mwna`, manifest SHA-256 `f589457c2c3a5772847dd96a2cbdb0f6089082bc2d20cca4211c18a806558e77`, ZIP SHA-256 `87eaa43ba895e134c5fd223dfa43b85f379056a4bb021847cd97e3acf11824b9`. All 11 manifest-listed files independently verified; production fingerprints identical, 17 historical table fingerprints and one sequence preserved, 12 ledger entries preserved. Exact baseline/observed API hash `f439277516a8e4ac53386b1f1040e2575798e8039fc4194b5b39a4ba69c02797`; 10 projects, 26 revisions, 15 exports, 120 full files and 120 range responses, 120 additional boundary checks per type, 807 archived media files, cross-origin guards and restored data immutability passed. Zero real hosted requests, no production changes. No further historical rehearsal needed for these identities. Next read-only deployment readiness verifies the retained evidence, rollback baseline and prospective local-only Compose configuration. Fresh maintenance-window backup and explicit maintainer residual security/attestation disposition remain required; no deployment authorization is implied.
+
+### Deployment readiness boundary
+
+The readiness script is read-only with respect to production. It inspects the
+resolved Compose configuration with hosted generation and the Gateway key
+forced off in the subprocess only, and writes a private readiness report.
+It does not create a fresh backup, apply a migration, retag an image, or stop
+any service. A later maintenance-window cutover must create and verify a fresh
+backup before migration, retain the original images, and provide database and
+media restoration on failure. The known six unpatched high CVEs, unspecified
+Mbed TLS records, copyleft flags and missing SPDX build attestation remain open.
+A private loopback-only exception requires explicit owner disposition; external
+hosting or image distribution is outside that exception.
