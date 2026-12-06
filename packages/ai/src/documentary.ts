@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   CreativeBriefSchema,
   ScriptSchema,
+  SceneSchema,
   StoryboardSchema,
   isDocumentaryDuration,
   type CreativeBrief,
@@ -638,7 +639,10 @@ export async function benchmarkRecoveredDocumentaryVisuals(
   const index = checkpoint.sections.length;
   const objective = checkpoint.outline.sections[index];
   if (!objective)
-    throw new AiError("INVALID_REQUEST", "The fixture has no remaining section.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "The fixture has no remaining section.",
+    );
   const evidence = z
     .strictObject({
       schemaVersion: z.literal(1),
@@ -664,7 +668,12 @@ export async function benchmarkRecoveredDocumentaryVisuals(
     provider,
     brief,
     evidence.accepted.data,
-    options,
+    {
+      ...options,
+      retainedVisuals: options.retainedVisuals?.map((value) =>
+        StageSchema.extend({ data: SceneSchema }).parse(value),
+      ),
+    },
   );
   return {
     fixtureModel: checkpoint.model,
@@ -673,7 +682,7 @@ export async function benchmarkRecoveredDocumentaryVisuals(
     section: index + 1,
     promptVersion: DOCUMENTARY_PROMPT_VERSION,
     scriptPolicyVersion: DOCUMENTARY_SCRIPT_POLICY_VERSION,
-    visualPolicyVersion: "technical-scene-1.0.0",
+    visualPolicyVersion: "technical-props-2.0.0",
     scriptReused: true,
     script: evidence.accepted.data,
     originalScriptGeneration: evidence.accepted,

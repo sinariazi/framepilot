@@ -30,9 +30,9 @@ describe("hosted-only credential resolution", () => {
       expect(
         loadGatewayApiKey(root, { AI_GATEWAY_API_KEY: "gw_override" }),
       ).toBe("gw_override");
-      expect(() =>
-        loadGatewayApiKey(root, { AI_GATEWAY_API_KEY: "" }),
-      ).toThrow("Set AI_GATEWAY_API_KEY");
+      expect(() => loadGatewayApiKey(root, { AI_GATEWAY_API_KEY: "" })).toThrow(
+        "Set AI_GATEWAY_API_KEY",
+      );
     });
   });
 

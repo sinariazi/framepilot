@@ -813,18 +813,10 @@ describe("creative generation", () => {
   it("generates one technical visual at a time and preserves narration", async () => {
     const before = structuredClone(script);
     const { provider, fetchMock } = setup(
-      reply({ scenes: [plan.scenes[0]] }),
-      reply({ scenes: [plan.scenes[1]] }),
-      reply({
-        scenes: [
-          {
-            id: "example",
-            type: "typography",
-            props: { headline: "Try reading", animation: "fade-up" },
-          },
-        ],
-      }),
-      reply({ scenes: [semanticScene] }),
+      reply(plan.scenes[0]!.props),
+      reply(plan.scenes[1]!.props),
+      reply({ headline: "Try reading", animation: "fade-up" }),
+      reply(semanticScene.props),
     );
     const accepted = vi.fn();
     const result = await generateTechnicalVisuals(provider, brief, script, {
@@ -846,9 +838,9 @@ describe("creative generation", () => {
 
   it("does not regenerate earlier visuals after a later scene fails", async () => {
     const { provider, fetchMock } = setup(
-      reply({ scenes: [plan.scenes[0]] }),
-      reply({ scenes: [plan.scenes[1]] }),
-      reply({ scenes: [plan.scenes[1]] }),
+      reply(plan.scenes[0]!.props),
+      reply(plan.scenes[1]!.props),
+      reply(plan.scenes[1]!.props),
     );
     const accepted = vi.fn();
     await expect(
@@ -862,6 +854,50 @@ describe("creative generation", () => {
     });
     expect(accepted).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("reuses a verified visual without another request and rejects a stale source", async () => {
+    const retained = {
+      data: StoryboardSchema.parse({
+        schemaVersion: 1,
+        title: script.title,
+        format: brief.format,
+        themeId: brief.themeId,
+        scenes: [
+          {
+            ...plan.scenes[0],
+            narration: script.segments[0]!.narration,
+            estimatedDurationSec: allocateDurations(script, brief)[0],
+          },
+        ],
+      }).scenes[0]!,
+      model: "qwen3:4b",
+      metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+      attempts: 1,
+    };
+    const { provider, fetchMock } = setup(
+      reply({ headline: "Try reading", animation: "fade-up" }),
+      reply(semanticScene.props),
+    );
+    const options = { model: "qwen3:4b", retainedVisuals: [retained] };
+    const result = await generateTechnicalVisuals(
+      provider,
+      brief,
+      script,
+      options,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.stages[0]).toEqual(retained);
+    expect(result.storyboard.scenes[0]).toEqual(retained.data);
+    await expect(
+      generateTechnicalVisuals(provider, brief, script, {
+        ...options,
+        retainedVisuals: [
+          { ...retained, data: { ...retained.data, narration: "Stale" } },
+        ],
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("allows visual regeneration from an independently reviewed script", async () => {

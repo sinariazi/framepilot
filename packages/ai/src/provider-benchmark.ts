@@ -12,7 +12,8 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { CreativeBriefSchema } from "@framepilot/schemas";
+import { CreativeBriefSchema, SceneSchema } from "@framepilot/schemas";
+import { z } from "zod";
 import { loadGatewayApiKey } from "./gateway-credentials.ts";
 import {
   AiError,
@@ -39,6 +40,11 @@ const RECOVERY_HASH =
   "5e9777bcd99960ac374b1b38b48844732362be59b5008b61ab43f7775a541120";
 const SCRIPT_HASH =
   "b7262c9432dffdb6841c67c02d66333a19797b49eb0f95364a532e31f73e6cf7";
+const VISUAL_RECOVERY = "fp061-benchmark-z6iWjf";
+const VISUAL_RECOVERY_HASH =
+  "aafc7d4df10ff9c5c1fbb55678fef7dfa528a3c8edba5d4e54350494ccc58e4e";
+const VISUAL_HASH =
+  "e047682e85705bf3b8b45b95efab63c5225b01860790f5c2407484e40a227ac0";
 const digest = (data: Buffer) =>
   createHash("sha256").update(data).digest("hex");
 
@@ -99,6 +105,45 @@ function recoveredScript(root: string): unknown {
   return script;
 }
 
+function retainedVisual(root: string) {
+  const dir = realpathSync(join(root, "tmp", VISUAL_RECOVERY));
+  assert.equal(dirname(dir), realpathSync(join(root, "tmp")));
+  assert.equal(basename(dir), VISUAL_RECOVERY);
+  const sums = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(digest(sums), VISUAL_RECOVERY_HASH);
+  const expected = new Set(["report.json", "usage.jsonl", "visual-01.json"]);
+  let visual: unknown;
+  for (const line of sums.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  \.\/([a-z0-9.-]+)$/.exec(line);
+    assert(match, "Unexpected visual recovery manifest entry.");
+    const [, hash, name] = match;
+    assert(name && expected.delete(name));
+    const path = join(dir, name);
+    assert.equal(realpathSync(path), path);
+    const bytes = readFileSync(path);
+    assert.equal(digest(bytes), hash);
+    if (name === "visual-01.json") {
+      assert.equal(hash, VISUAL_HASH);
+      visual = JSON.parse(bytes.toString("utf8"));
+    }
+  }
+  assert.equal(expected.size, 0);
+  return z
+    .strictObject({
+      data: SceneSchema,
+      model: z.literal(GATEWAY_MODEL),
+      metrics: z.strictObject({
+        elapsedMs: z.number().nonnegative(),
+        promptTokens: z.number().int().nonnegative(),
+        outputTokens: z.number().int().nonnegative(),
+        attempts: z.literal(1),
+        reasoningRemoved: z.boolean(),
+      }),
+      attempts: z.literal(1),
+    })
+    .parse(visual);
+}
+
 function integerEnv(key: string) {
   const raw = process.env[key] ?? "";
   if (!/^\d+$/.test(raw))
@@ -121,6 +166,8 @@ async function main() {
   const source = fixture !== "short" ? checkpoint(root) : undefined;
   const recovered =
     fixture === "recovered-visuals" ? recoveredScript(root) : undefined;
+  const retained =
+    fixture === "recovered-visuals" ? [retainedVisual(root)] : [];
   if (
     mode === "local" &&
     (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
@@ -223,6 +270,18 @@ async function main() {
         {
           ...options,
           fixtureSha256: FIXTURE_HASH,
+          retainedVisuals: retained,
+          // Explicit fixture-only selection, not automatic production policy.
+          visualTypes: [
+            "diagram",
+            "comparison",
+            "whiteboard",
+            "typography",
+            "whiteboard",
+            "diagram",
+            "diagram",
+            "typography",
+          ],
           onVisualAccepted: (index, accepted) =>
             save(
               "visual-" + String(index + 1).padStart(2, "0") + ".json",
@@ -278,6 +337,10 @@ async function main() {
         fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
       recoveredScriptSha256:
         fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
+      retainedVisualSha256:
+        fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
+      retainedVisualEvidenceSha256:
+        fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
       elapsedMs: Math.round(performance.now() - started),
       localModelDigest,
       rejections,
@@ -304,6 +367,10 @@ async function main() {
         fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
       recoveredScriptSha256:
         fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
+      retainedVisualSha256:
+        fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
+      retainedVisualEvidenceSha256:
+        fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
       failure,
       localModelDigest,
       elapsedMs: Math.round(performance.now() - started),

@@ -192,3 +192,31 @@ authorized budget. No model switch or paid call in this commit.
 The credential setup at 38e426c stopped on Prettier before
 saving the key. Corrected the evident long test call formatting;
 local source checks and credential setup remain pending.
+
+## Properties-only visual recovery
+
+At `aa022eb`, workspace/E2E typecheck and lint, 89 focused tests
+and 1,214 regression tests across 111 files passed. The two exact
+Prettier diagnostics were corrected. The ignored workspace .env
+credential loaded successfully without printing its value. Actual
+hosted visual recovery tmp/fp061-benchmark-z6iWjf retained the
+original narration and accepted the first visual on attempt one
+(1,807 ms). It is a horizontal semantic browser/request/server
+flow with a planned 11.9-second duration. Scene two failed on array
+length and missing/malformed props. All three uploaded files match
+manifest SHA-256 aafc7d4df10ff9c5c1fbb55678fef7dfa528a3c8edba5d4e54350494ccc58e4e.
+Three settled requests took 4,555 ms, 4,578 input and 247 output
+tokens, estimated $0.00054672; no unknown outcomes or new narration.
+
+The next detached fixture verifies the retained scene and source
+hashes, exact ID, narration, model, type and planned duration.
+It skips already accepted scene one. The operator-independent
+fixture selection of eight visual types is explicit in the benchmark
+source, not automatic production visual selection. The hosted model
+now returns only properties for the selected type, without array,
+ID, type or props wrapper. FramePilot supplies those fields and the
+original timing/narration, then applies the full existing scene and
+storyboard validation. No fallback or unchecked normalization.
+At most two non-thinking attempts per remaining scene. Results
+remain detached, unapproved and subject to editorial/visual review.
+No deployment or new paid call; local verification pending.
