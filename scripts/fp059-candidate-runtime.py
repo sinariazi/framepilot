@@ -197,7 +197,8 @@ def main():
         actual_mounts = {m["Destination"]: (m["Source"], m["RW"], m["Type"]) for m in obj["Mounts"]}
         require(obj["Config"]["User"] == "node" and actual_mounts == expected_mounts
                 and (host["PortBindings"] or {}) == expected_ports
-                and host["NetworkMode"] == net and "ALL" in host["CapDrop"]
+                and host["NetworkMode"] in ({"none"} if net == "none" else {net, name})
+                and "ALL" in host["CapDrop"]
                 and env.get("DATABASE_URL", "") == expected_db and not env.get("AI_GATEWAY_API_KEY")
                 and env.get("FRAMEPILOT_ENABLE_HOSTED_GENERATION") == "0"
                 and env.get("FRAMEPILOT_ENABLE_CALIBRATED_PACING") == pacing
@@ -230,7 +231,9 @@ def main():
         proc = subprocess.run(["docker", "exec", "-w", "/app/packages/storage", cid,
               "node", "--import", "tsx", "--input-type=module", "-e", code, *args],
               stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
-        require(proc.returncode == 0, "Private database CLI failed")
+        if proc.returncode != 0:
+            (out / "database-cli-error.log").write_text(redact((proc.stdout + proc.stderr).decode(errors="replace")[-16000:]))
+            raise RuntimeError("Private database CLI failed")
         return json.loads(proc.stdout)
 
     def browser(mode):
@@ -374,6 +377,10 @@ def main():
         app_boundary("worker", model_mounts, {}, db_url, network, "1")
         fixture = ROOT / "scripts/fp059-candidate-runtime-fixture.ts"
         run("docker", "cp", str(fixture), worker + ":/app/apps/worker/src/candidate-runtime-fixture.ts")
+        net = json.loads(run("docker", "network", "inspect", network))[0]
+        require(net["Internal"] and net["Labels"].get(LABEL) == nonce
+                and set(net.get("Containers") or {}) <= {containers[k][0] for k in ("studio","db","worker")},
+                "Unexpected private network membership before Worker")
         require(post.production_fingerprint(observed, deployed) == before, "Production changed before Worker")
         proc = subprocess.run(["docker","start","-a",worker],stdin=subprocess.DEVNULL,
                               capture_output=True,timeout=300)
