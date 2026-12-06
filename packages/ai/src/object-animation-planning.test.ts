@@ -22,7 +22,7 @@ const storyboard = StoryboardSchema.parse({
         objectVersion: 1,
         title: "Request and response",
         layout: "horizontal",
-        animation: "flow",
+        animation: "reveal",
         nodes: [
           { id: "client", label: "Browser", kind: "browser" },
           { id: "api", label: "API", kind: "api" },
@@ -93,7 +93,7 @@ describe("bounded AI object animation planning", () => {
     const before = structuredClone(storyboard);
     const result = await proposeObjectAnimation(provider, input);
     expect(result.attempts).toBe(1);
-    expect(result.promptVersion).toBe("object-animation-1.0.0");
+    expect(result.promptVersion).toBe("object-animation-1.1.0");
     expect(result.model).toBe("qwen3:4b");
     expect(result.objectAnimation).toEqual({
       fps: 30,
@@ -237,5 +237,174 @@ describe("bounded AI object animation planning", () => {
       proposeObjectAnimation(provider, input, { signal: controller.signal }),
     ).rejects.toMatchObject({ code: "ABORTED" });
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("semantic flow animation planning", () => {
+  const flowStoryboard = StoryboardSchema.parse({
+    ...storyboard,
+    scenes: storyboard.scenes.map((scene) =>
+      scene.type === "diagram"
+        ? {
+            ...scene,
+            props: {
+              ...scene.props,
+              animation: "flow",
+            },
+          }
+        : scene,
+    ),
+  });
+
+  const flowInput = {
+    ...input,
+    storyboard: flowStoryboard,
+  };
+
+  const transfers = {
+    transfers: ["client:api", "api:client"],
+  };
+
+  it("compiles AI-selected edges into ordered packet events", async () => {
+    const { provider, fetchImpl } = setup(transfers);
+    const before = structuredClone(flowStoryboard);
+
+    const result = await proposeObjectAnimation(provider, flowInput);
+
+    expect(result.attempts).toBe(1);
+
+    expect(result.objectAnimation.plan.events).toEqual([
+      {
+        id: "animation-1",
+        type: "packet",
+        from: "client",
+        to: "api",
+        startFrame: 15,
+        endFrame: 75,
+      },
+      {
+        id: "animation-2",
+        type: "packet",
+        from: "api",
+        to: "client",
+        startFrame: 75,
+        endFrame: 135,
+      },
+    ]);
+
+    expect(flowStoryboard).toEqual(before);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    const applied = applyObjectAnimationProposal(
+      flowStoryboard,
+      result.original,
+      result.objectAnimation,
+      150,
+    );
+
+    expect(applied.scenes[0]).toEqual({
+      ...before.scenes[0],
+      objectAnimation: result.objectAnimation,
+    });
+
+    expect(applied.scenes[1]).toEqual(before.scenes[1]);
+  });
+
+  it.each([
+    { transfers: [] },
+    { transfers: ["api:unknown"] },
+    { transfers: ["client:client"] },
+    { events: candidate.events },
+    { transfers: ["client:api"], startFrame: 5 },
+    {
+      transfers: Array.from(
+        { length: MAX_GENERATED_ANIMATION_EVENTS + 1 },
+        () => "client:api",
+      ),
+    },
+  ])("repairs an invalid semantic response once", async (invalid) => {
+    const { provider, fetchImpl } = setup(invalid, transfers);
+
+    const result = await proposeObjectAnimation(provider, flowInput);
+
+    expect(result.attempts).toBe(2);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(result.objectAnimation.plan.events).toHaveLength(2);
+  });
+
+  it("rejects repeated invalid semantic responses without fallback", async () => {
+    const invalid = { transfers: ["api:unknown"] };
+    const { provider, fetchImpl } = setup(invalid, invalid);
+
+    await expect(
+      proposeObjectAnimation(provider, flowInput),
+    ).rejects.toMatchObject({
+      code: "SCHEMA_INVALID",
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("preserves repeated narrated transfers", async () => {
+    const { provider } = setup({
+      transfers: ["client:api", "api:client", "client:api"],
+    });
+
+    const result = await proposeObjectAnimation(provider, flowInput);
+
+    expect(result.objectAnimation.plan.events).toEqual([
+      {
+        id: "animation-1",
+        type: "packet",
+        from: "client",
+        to: "api",
+        startFrame: 15,
+        endFrame: 55,
+      },
+      {
+        id: "animation-2",
+        type: "packet",
+        from: "api",
+        to: "client",
+        startFrame: 55,
+        endFrame: 95,
+      },
+      {
+        id: "animation-3",
+        type: "packet",
+        from: "client",
+        to: "api",
+        startFrame: 95,
+        endFrame: 135,
+      },
+    ]);
+  });
+
+  it("allocates positive frame ranges for very short scenes", async () => {
+    const { provider } = setup(transfers);
+
+    const result = await proposeObjectAnimation(provider, {
+      ...flowInput,
+      durationInFrames: 2,
+    });
+
+    expect(result.objectAnimation.plan.events).toEqual([
+      {
+        id: "animation-1",
+        type: "packet",
+        from: "client",
+        to: "api",
+        startFrame: 0,
+        endFrame: 1,
+      },
+      {
+        id: "animation-2",
+        type: "packet",
+        from: "api",
+        to: "client",
+        startFrame: 1,
+        endFrame: 2,
+      },
+    ]);
   });
 });

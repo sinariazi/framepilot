@@ -413,3 +413,29 @@ production/source state. The installed model is not pulled or
 replaced. Native video, actual speech alignment and automatic
 workflow invocation remain outside this qualification.
 Local execution pending.
+
+### Slice 6b: semantic flow planner correction
+
+The first actual Qwen3:4b qualification produced structurally valid
+entrance, drawing and highlight events but no narrated packet
+transfers. Both semantic qualification cases failed.
+
+Flow diagrams with declared directed edges now request an ordered
+array of existing edge IDs rather than arbitrary frame events.
+FramePilot deterministically compiles the returned sequence into
+positive, nonoverlapping packet intervals, assigns stable event
+IDs and applies the existing authoritative domain validation.
+
+The original general event planner remains available for reveal
+diagrams and diagrams without edges. The correction retains the
+bounded two-attempt policy and does not introduce synthetic fallback,
+fixture-specific answers or new dependencies.
+
+Equal-duration packet allocation is not speech synchronization.
+The model remains responsible for selecting the correct narrated
+connections and their order. Structural validation alone cannot
+guarantee complete semantic accuracy for arbitrary narration.
+The existing actual-model fixture qualification remains unchanged.
+
+Source regression and repeated real Qwen qualification pending.
+No production deployment or database migration.
