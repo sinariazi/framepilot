@@ -73,7 +73,7 @@ def identity(value):
     return value
 
 
-def preflight():
+def preflight(*, qualified_source=None):
     require(date.today() < date(2027, 1, 5), "Security exception requires review")
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux"
             and not os.environ.get("DOCKER_HOST"), "Unexpected Docker environment")
@@ -83,7 +83,9 @@ def preflight():
     head = run("git", "rev-parse", "HEAD")
     require(head == run("git", "rev-parse", "origin/main") and run("git", "branch", "--show-current") == "main"
             and not run("git", "status", "--porcelain"), "Expected synchronized clean main")
-    require(not run("git", "diff", "--name-only", live.candidate.BASE, head, "--",
+    require(qualified_source in (None, "5d601df78cd6f167d39bbd3c5e8ae8ec2d597ffc"),
+            "Unknown source qualification")
+    require(not run("git", "diff", "--name-only", qualified_source or live.candidate.BASE, head, "--",
                     "apps", "packages", "examples", "Dockerfile", ".dockerignore", "compose.yaml",
                     "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc"),
             "Candidate application source changed")
