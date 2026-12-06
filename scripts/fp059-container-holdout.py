@@ -34,6 +34,8 @@ NATIVE = ROOT / "tmp/fp059-calibration-6qfec42v"
 NATIVE_HASH = "9288e882d6de6191a33ecfa46e4bf605a9232c6b999d4270988f0fa3f72371c5"
 IDENTITY = ROOT / "tmp/fp059-speech-identity-lNR1Kzco"
 IDENTITY_HASH = "fead70d927fe7354a862ab4f754fe1e56cd3ee13222f147e984e8cfb1bf52924"
+FAILED = ROOT / "tmp/fp059-container-holdout-i9ohi42b"
+FAILED_HASH = "5217c0a1292938efa077277339e57a3347366796f4a7de5810dc8fbf67242772"
 LABEL = "framepilot.fp059.speech-holdout"
 IMAGE = post.ready.IMAGES["worker"]
 WPM = 162.22523884841604
@@ -41,7 +43,10 @@ MODEL_PATHS = ("models/kokoro/kokoro-v1.0.onnx", "models/kokoro/voices-v1.0.bin"
 
 NODE = r"""
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { KokoroSpeechProvider, inspectPcmWav } from "@framepilot/media";
 import { fileDigest, speechFingerprint } from "./src/artifact-cache.ts";
 const input = JSON.parse(process.argv[1]);
@@ -70,12 +75,51 @@ const pythonInfo = JSON.parse(execFileSync(python, ["-c",
   "import sys, importlib.metadata as m, json; print(json.dumps([sys.version, sorted((d.metadata.get('Name',''), d.version) for d in m.distributions())]))"
 ], {encoding:"utf8", timeout:15000}));
 const provider = new KokoroSpeechProvider({pythonPath:python, scriptPath, modelPath, voicesPath});
+// Diagnostic replay is confined to the same disposable, networkless container
+// and synthetic text. Do not change the production adapter's privacy boundary.
+// Invoke its main() directly only to expose the Python exception for this fixture.
+async function diagnose(scene) {
+  const dir = await mkdtemp(join(tmpdir(), "fp059-speech-diagnostic-"));
+  try {
+    const request = join(dir, "request.json");
+    await writeFile(request, JSON.stringify({
+      text:scene.narration, language:"en-us", voiceId:"af_sarah", speed:1
+    }), {mode:0o600, flag:"wx"});
+    const diagnostic = spawnSync(python, ["-c",
+      "import runpy,sys; p=sys.argv[1]; sys.argv=sys.argv[1:]; runpy.run_path(p,run_name='fp059_diagnostic')['main']()",
+      scriptPath,modelPath,voicesPath,request,join(dir,"diagnostic.wav")
+    ], {encoding:"utf8",timeout:120000,maxBuffer:256*1024,
+      killSignal:"SIGKILL",env:{...process.env,ONNX_PROVIDER:"CPUExecutionProvider"}});
+    console.error("PYTHON_DIAGNOSTIC " + JSON.stringify({
+      sceneId:scene.sceneId,exitCode:diagnostic.status,signal:diagnostic.signal,
+      errorCode:diagnostic.error?.code ?? null,
+      stdout:(diagnostic.stdout ?? "").slice(-4000),
+      stderr:(diagnostic.stderr ?? "").slice(-12000),
+      diagnosticOnly:true
+    }));
+  } finally {
+    await rm(dir,{recursive:true,force:true});
+  }
+}
 const rows = [];
 for (const scene of input.scenes) {
   const started = performance.now();
-  const audio = await provider.synthesize({
-    text:scene.narration, language:"en-us", voiceId:"af_sarah", speed:1, signal
-  });
+  console.error("SYNTHESIS_BEGIN " + scene.sceneId);
+  let audio;
+  try {
+    audio = await provider.synthesize({
+      text:scene.narration, language:"en-us", voiceId:"af_sarah", speed:1, signal
+    });
+  } catch (error) {
+    if (error?.code === "SYNTHESIS_FAILED") {
+      try { await diagnose(scene); }
+      catch (diagnosticError) {
+        console.error("PYTHON_DIAGNOSTIC_UNAVAILABLE " + (diagnosticError?.code ?? diagnosticError?.name ?? "unknown"));
+      }
+    }
+    throw error;
+  }
+  console.error("SYNTHESIS_COMPLETE " + scene.sceneId);
   const info = inspectPcmWav(audio.bytes);
   assert(info.sampleRate === 24000 && info.peak > 0);
   assert.equal(audio.description.durationMs, info.durationMs);
@@ -138,6 +182,18 @@ def accepted():
                 "Earlier qualification not accepted")
         require((path / "production-before.json").read_bytes()
                 == (path / "production-after.json").read_bytes(), "Earlier production differs")
+    require(len(post.b.verify_manifest(FAILED, FAILED_HASH)) == 6,
+            "Previous failed evidence differs")
+    failed = r.read(FAILED / "outcome.json")
+    diagnostic = r.read(FAILED / "container-diagnostics.json")
+    require(failed["passed"] is False and failed["failure"] == "Container speech failed"
+            and failed["workerImage"] == IMAGE and failed["checks"]["productionUnchanged"]
+            and not failed["cleanupErrors"] and failed["newHostedRequests"] == 0
+            and diagnostic["exitCode"] == diagnostic["containerExitCode"] == 1
+            and not diagnostic["oomKilled"] and "SYNTHESIS_FAILED" in diagnostic["stderr"]
+            and (FAILED / "production-before.json").read_bytes()
+                == (FAILED / "production-after.json").read_bytes(),
+            "Previous failed qualification binding differs")
     outcome = r.read(DURABLE / "outcome.json")
     require(outcome["commit"] == BASE and outcome["fullTestsPassed"] == 1270
             and outcome["focusedTestsPassed"] == 127
@@ -198,7 +254,8 @@ def main():
     save(out/"production-before.json",before)
     save(out/"source-binding.json",{"sourceCommit":BASE,"workerImage":IMAGE,
         "nativeManifest":NATIVE_HASH,"speechIdentityManifest":IDENTITY_HASH,
-        "durableManifest":DURABLE_HASH,"hashes":hashes,"native":native,
+        "durableManifest":DURABLE_HASH,"failedAttemptManifest":FAILED_HASH,
+        "hashes":hashes,"native":native,
         "sceneNarrationHashes":[cal.sha_text(s["narration"]) for s in scenes]})
     nonce = secrets.token_hex(8)
     name = "fp059-speech-" + nonce
@@ -216,9 +273,9 @@ def main():
         return obj
     try:
         args = ["docker","create","--pull=never","--name",name,"--label",LABEL+"="+nonce,
-                "--network","none","--read-only","--tmpfs","/tmp:rw,nosuid,nodev,size=128m",
+                "--network","none",
                 "--init","--memory","2g","--cpus","2","--cap-drop","ALL",
-                "--security-opt","no-new-privileges","--env","HOME=/tmp",
+                "--security-opt","no-new-privileges",
                 "--env","AI_GATEWAY_API_KEY=","--env","FRAMEPILOT_ENABLE_HOSTED_GENERATION=0",
                 "--env","FRAMEPILOT_ENABLE_CALIBRATED_PACING=0","--env","FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0",
                 "--env","PYTHONDONTWRITEBYTECODE=1","--env","ONNX_PROVIDER=CPUExecutionProvider"]
@@ -235,21 +292,28 @@ def main():
         binds = {m["Destination"]:(m["Source"],m["RW"],m["Type"]) for m in obj["Mounts"]}
         require(binds == {"/app/"+rel:(str(ROOT/rel),False,"bind") for rel in MODEL_PATHS}
                 and host["NetworkMode"] == "none" and not host["PortBindings"]
-                and host["ReadonlyRootfs"] and not host["Privileged"] and host["Memory"] == 2*1024**3
+                and not host["ReadonlyRootfs"] and not host["Privileged"] and host["Memory"] == 2*1024**3
                 and "ALL" in host["CapDrop"] and obj["Config"]["User"] == "node"
                 and not env.get("DATABASE_URL") and not env.get("AI_GATEWAY_API_KEY")
-                and env.get("FRAMEPILOT_ENABLE_HOSTED_GENERATION") == "0",
+                and env.get("FRAMEPILOT_ENABLE_HOSTED_GENERATION") == "0"
+                and env.get("FRAMEPILOT_ENABLE_CALIBRATED_PACING") == "0"
+                and env.get("FRAMEPILOT_ALLOW_REMOTE_OLLAMA") == "0"
+                and host["NetworkMode"] == "none"
+                and not host.get("Tmpfs")
+                and env.get("HOME") != "/tmp",
                 "Unsafe private speech runtime")
         save(out/"container-boundary.json",{"id":cid,"image":IMAGE,"network":"none",
-             "readOnlyRoot":True,"modelMountsReadOnly":True,"user":"node","memoryBytes":host["Memory"],
+             "readOnlyRoot":False,"disposableWritableLayer":True,
+             "temporaryHomeOverride":False,"temporaryFilesystemOverride":False,
+             "modelMountsReadOnly":True,"user":"node","memoryBytes":host["Memory"],
              "databaseConfigured":False,"gatewayKeyConfigured":False,"productionMediaMounted":False})
         checks["isolatedRuntime"] = True
         proc = subprocess.run(["docker","start","-a",cid],stdin=subprocess.DEVNULL,
-                              capture_output=True,timeout=600)
+                              capture_output=True,timeout=780)
         state = owned()["State"]
         save(out/"container-diagnostics.json",{"exitCode":proc.returncode,
              "containerExitCode":state["ExitCode"],"oomKilled":state["OOMKilled"],
-             "stderr":proc.stderr.decode(errors="replace")[-8000:]})
+             "stderr":proc.stderr.decode(errors="replace")[-32000:]})
         require(proc.returncode == state["ExitCode"] == 0 and not state["OOMKilled"]
                 and not state["Running"],"Container speech failed")
         result = json.loads(proc.stdout)
@@ -311,7 +375,8 @@ def main():
              "commit":head,"passed":passed,"failure":failure,"cleanupErrors":cleanup,
              "checks":checks,"workerImage":IMAGE,"newHostedRequests":0,"newLanguageModelRequests":0,
              "productionDeploymentPerformed":False,"productionPacingPolicyActivated":False,
-             "candidateImageQualificationPerformed":False,"editorialApproval":False})
+             "candidateImageQualificationPerformed":False,"editorialApproval":False,
+             "fixtureMode":"production-like-disposable-writable-layer"})
         with (out/"SHA256SUMS").open("x") as stream:
             for path in sorted(out.iterdir()):
                 if path.is_file() and not path.is_symlink() and path.name!="SHA256SUMS":
