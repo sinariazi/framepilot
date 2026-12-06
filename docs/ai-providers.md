@@ -446,3 +446,7 @@ media restoration on failure. The known six unpatched high CVEs, unspecified
 Mbed TLS records, copyleft flags and missing SPDX build attestation remain open.
 A private loopback-only exception requires explicit owner disposition; external
 hosting or image distribution is outside that exception.
+
+### Historical backup comparison correction
+
+Readiness attempt at `a602a15` passed all 63 retained evidence checksums, exact-image and rollback checks, resource gate and historical backup archive integrity, but stopped at the aggregate historical backup equivalence assertion. Current production matched all four accepted FP-061 baselines. The specific mismatch is not established by that transcript. Separate the six comparisons and report inventory difference counts without exposing credentials. Require database, sequence, ledger, media and model equality; allow a historical .env fingerprint difference only for read-only readiness because current configuration is independently bound to accepted FP-061 fingerprints and checked against effective Compose and the deployed database endpoint. Historical .env is not a deployment or rollback configuration source. Fresh verified maintenance-window backup remains mandatory; no production changes or risk waiver.
