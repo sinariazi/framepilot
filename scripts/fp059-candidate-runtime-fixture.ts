@@ -271,7 +271,11 @@ async function main() {
     assert.equal(after.pacingProfileId, profileId);
     assert.deepEqual(after.generationSelection, before.generationSelection);
     assert.equal(after.provenance.model, model);
-    assert(after.provenance.promptVersion?.endsWith("/fp059-visual-v1/fp059-pacing-v1"));
+    assert(
+      after.provenance.promptVersion?.endsWith(
+        "/fp059-visual-v1/fp059-pacing-v1",
+      ),
+    );
     const board = StoryboardSchema.parse(after.revision.storyboard);
     assert.equal(board.scenes.length, 64);
     assert.equal(board.scenes[0]?.id, "section-01-scene-01");
@@ -291,9 +295,25 @@ async function main() {
       storyboard: unknown;
     };
     assert.deepEqual(result.storyboard, board);
-    assert.deepEqual((result.documentary as unknown as { visualPlanning: { version: string; types: Record<string, number>; editorialApproval: boolean } }).visualPlanning, {
-      version: "fp059-visual-v1", types: { typography: 64 }, flowDiagrams: 0, longestSameTypeRun: 64, semanticEquivalenceVerified: false, editorialApproval: false,
-    });
+    assert.deepEqual(
+      (
+        result.documentary as unknown as {
+          visualPlanning: {
+            version: string;
+            types: Record<string, number>;
+            editorialApproval: boolean;
+          };
+        }
+      ).visualPlanning,
+      {
+        version: "fp059-visual-v1",
+        types: { typography: 64 },
+        flowDiagrams: 0,
+        longestSameTypeRun: 64,
+        semanticEquivalenceVerified: false,
+        editorialApproval: false,
+      },
+    );
     assert.equal(result.documentary.pacingProfile.id, profileId);
     assert.equal(
       result.documentary.pacingProfile.wordsPerMinute,
