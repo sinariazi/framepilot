@@ -10,6 +10,8 @@ import {
   generateScript,
   generateStoryboard,
   generateTechnicalVisuals,
+  generatePropertiesDraft,
+  selectTechnicalTypes,
   allocateDurations,
   segmentCount,
 } from "./index.ts";
@@ -808,6 +810,44 @@ describe("creative generation", () => {
     expect(bodyAt(fetchMock, 1).messages[1].content).not.toContain(
       "Changed copy",
     );
+  });
+
+  it("uses automatic types and properties-only calls for a new draft", async () => {
+    expect(selectTechnicalTypes(script)).toEqual([
+      "typography",
+      "whiteboard",
+      "typography",
+    ]);
+    const { provider, fetchMock } = setup(
+      reply(script),
+      reply(plan.scenes[0]!.props),
+      reply({
+        title: "Read a little",
+        steps: [
+          { label: "Choose a book", symbol: "observe" },
+          { label: "Read a page", symbol: "action" },
+        ],
+        animation: "draw",
+      }),
+      reply({ headline: "Keep going", animation: "fade-up" }),
+    );
+    const scriptAccepted = vi.fn();
+    const visualAccepted = vi.fn();
+    const draft = await generatePropertiesDraft(provider, brief, {
+      model: "qwen3:4b",
+      onScriptAccepted: scriptAccepted,
+      onTechnicalVisualAccepted: visualAccepted,
+    });
+    expect(draft.storyboard.scenes.map((scene) => scene.type)).toEqual([
+      "typography",
+      "whiteboard",
+      "typography",
+    ]);
+    expect(draft.script).toEqual(script);
+    expect(draft.generation.storyboard.attempts).toBe(3);
+    expect(scriptAccepted).toHaveBeenCalledTimes(1);
+    expect(visualAccepted).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
   it("generates one technical visual at a time and preserves narration", async () => {

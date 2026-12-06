@@ -10,6 +10,8 @@ import {
 } from "@framepilot/schemas";
 import {
   generateDraft,
+  generatePropertiesDraft,
+  HOSTED_VISUAL_POLICY_VERSION,
   generateTechnicalVisuals,
   MAX_DRAFT_SECONDS,
   segmentCount,
@@ -25,6 +27,7 @@ import {
 } from "./pacing.ts";
 import { PROMPT_VERSION } from "./prompts.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
+import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
 
 export const DOCUMENTARY_PROMPT_VERSION = "documentary-2.0.0/" + PROMPT_VERSION;
 export const DOCUMENTARY_SCRIPT_POLICY_VERSION = "section-scoped-2.0.0";
@@ -72,7 +75,12 @@ const SectionSchema = z.strictObject({
   storyboard: StoryboardSchema,
   generation: z.strictObject({
     script: StageSchema,
-    storyboard: StageSchema,
+    storyboard: StageSchema.extend({
+      attempts: z.number().int().min(1).max(16),
+      metrics: MetricsSchema.extend({
+        attempts: z.number().int().min(1).max(16),
+      }),
+    }),
   }),
   elapsedMs: z.number().finite().nonnegative(),
 });
@@ -81,11 +89,25 @@ export const DocumentaryCheckpointSchema = z.strictObject({
   promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
   brief: CreativeBriefSchema,
   model: boundedText(200),
-  modelDigest: z.string().regex(/^[a-f0-9]{64}$/),
+  modelDigest: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  hostedIdentity: z
+    .strictObject({
+      provider: z.literal("vercel-ai-gateway"),
+      upstream: z.literal("alibaba"),
+      modelRevision: z.literal("unpinned-upstream"),
+      visualPolicyVersion: z.literal(HOSTED_VISUAL_POLICY_VERSION),
+    })
+    .optional(),
   outline: OutlineSchema,
   outlineGeneration: StageSchema,
   sections: z.array(SectionSchema).max(MAX_SECTIONS),
-});
+}).refine(
+  (value) =>
+    value.hostedIdentity
+      ? value.model === GATEWAY_MODEL && value.modelDigest === undefined
+      : value.modelDigest !== undefined,
+  { message: "Invalid documentary provider identity." },
+);
 
 export type DocumentaryCheckpoint = z.infer<typeof DocumentaryCheckpointSchema>;
 type Outline = z.infer<typeof OutlineSchema>;
@@ -93,6 +115,7 @@ type Section = z.infer<typeof SectionSchema>;
 
 export interface DocumentaryOptions extends DraftOptions {
   model: string;
+  hosted?: true;
   resume?: unknown;
   onCheckpoint?: (checkpoint: DocumentaryCheckpoint) => Promise<void>;
   onSectionAttemptRejected?: (
@@ -347,7 +370,10 @@ function verifySections(
       ) !==
         section.targetDurationSec * 10 ||
       section.generation.script.model !== checkpoint.model ||
-      section.generation.storyboard.model !== checkpoint.model
+      section.generation.storyboard.model !== checkpoint.model ||
+      (!checkpoint.hostedIdentity &&
+        (section.generation.storyboard.attempts > 3 ||
+          section.generation.storyboard.metrics.attempts > 2))
     )
       throw new AiError(
         "INVALID_REQUEST",
@@ -408,7 +434,13 @@ function sectionProvider(
       return provider.generate({
         ...request,
         contextTokens: MAX_CONTEXT_TOKENS,
-        maxTokens: request.think === true ? 8192 : 4096,
+        maxTokens:
+          checkpoint.hostedIdentity &&
+          request.messages[0]?.content.startsWith("Create the properties of one ")
+            ? 2048
+            : request.think === true
+              ? 8192
+              : 4096,
         think: request.think === true,
         messages: request.messages.map((message) => ({
           ...message,
@@ -499,7 +531,9 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
   const countWords = (text: string) =>
     wordCount(text, checkpoint.brief.language);
   const draft: CreativeDraft = {
-    promptVersion: DOCUMENTARY_PROMPT_VERSION,
+    promptVersion: checkpoint.hostedIdentity
+      ? HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION
+      : DOCUMENTARY_PROMPT_VERSION,
     status: "review",
     brief: checkpoint.brief,
     script,
@@ -526,6 +560,7 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
       outline: checkpoint.outline,
       outlineGeneration: checkpoint.outlineGeneration,
       modelDigest: checkpoint.modelDigest,
+      hostedIdentity: checkpoint.hostedIdentity,
       sections: sections.map(({ section, ids }) => ({
         index: section.index,
         heading: checkpoint.outline.sections[section.index]!.heading,
@@ -554,7 +589,10 @@ async function generateScopedSection(
   const targetDurationSec = documentarySectionDurations(
     checkpoint.brief.targetDurationSec,
   )[index]!;
-  return generateDraft(
+  const generate = checkpoint.hostedIdentity
+    ? generatePropertiesDraft
+    : generateDraft;
+  return generate(
     sectionProvider(provider, checkpoint, index),
     {
       ...checkpoint.brief,
@@ -708,7 +746,37 @@ export async function generateDocumentaryDraft(
       "INVALID_REQUEST",
       "Documentary generation requires a nonblank English brief.",
     );
-  const modelDigest = await currentDigest(provider, options);
+  if (
+    options.hosted &&
+    (!(provider instanceof GatewayProvider) ||
+      options.model !== GATEWAY_MODEL ||
+      options.resume !== undefined)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Hosted documentaries require a fresh authorized Gateway run.",
+    );
+  const hostedIdentity = options.hosted
+    ? {
+        provider: "vercel-ai-gateway",
+        upstream: "alibaba",
+        modelRevision: "unpinned-upstream",
+        visualPolicyVersion: HOSTED_VISUAL_POLICY_VERSION,
+      } as const
+    : undefined;
+  const modelDigest = options.hosted
+    ? undefined
+    : await currentDigest(provider, options);
+  const checkIdentity = async () => {
+    if (
+      !options.hosted &&
+      (await currentDigest(provider, options)) !== modelDigest
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Documentary model identity changed.",
+      );
+  };
   let checkpoint: DocumentaryCheckpoint;
   if (options.resume !== undefined && options.resume !== null) {
     const parsed = DocumentaryCheckpointSchema.safeParse(options.resume);
@@ -716,7 +784,8 @@ export async function generateDocumentaryDraft(
       !parsed.success ||
       JSON.stringify(parsed.data.brief) !== JSON.stringify(brief) ||
       parsed.data.model !== options.model ||
-      parsed.data.modelDigest !== modelDigest
+      parsed.data.modelDigest !== modelDigest ||
+      parsed.data.hostedIdentity !== undefined
     )
       throw new AiError(
         "INVALID_REQUEST",
@@ -731,14 +800,11 @@ export async function generateDocumentaryDraft(
       brief,
       model: options.model,
       modelDigest,
+      hostedIdentity,
       ...(await createOutline(provider, brief, durations.length, options)),
       sections: [],
     });
-    if ((await currentDigest(provider, options)) !== modelDigest)
-      throw new AiError(
-        "INVALID_REQUEST",
-        "Documentary model identity changed.",
-      );
+    await checkIdentity();
     options.signal?.throwIfAborted();
     await options.onCheckpoint?.(structuredClone(checkpoint));
   }
@@ -768,18 +834,13 @@ export async function generateDocumentaryDraft(
     });
     const next = { ...checkpoint, sections: [...checkpoint.sections, section] };
     verifySections(next, durations);
-    if ((await currentDigest(provider, options)) !== modelDigest)
-      throw new AiError(
-        "INVALID_REQUEST",
-        "Documentary model identity changed.",
-      );
+    await checkIdentity();
     options.signal?.throwIfAborted();
     await options.onCheckpoint?.(structuredClone(next));
     checkpoint = next;
   }
   options.signal?.throwIfAborted();
-  if ((await currentDigest(provider, options)) !== modelDigest)
-    throw new AiError("INVALID_REQUEST", "Documentary model identity changed.");
+  await checkIdentity();
   options.signal?.throwIfAborted();
   return assemble(checkpoint);
 }

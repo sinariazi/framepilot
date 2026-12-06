@@ -97,6 +97,10 @@ export interface DraftOptions {
   finalScriptReasoningRepair?: boolean;
   finalStoryboardReasoningRepair?: boolean;
   onScriptAccepted?: (result: StageResult<Script>) => void;
+  onTechnicalVisualAccepted?: (
+    index: number,
+    result: StageResult<Storyboard["scenes"][number]>,
+  ) => void;
   onAttemptRejected?: (rejection: DraftAttemptRejection) => void;
 }
 export interface StageResult<T> {
@@ -672,6 +676,97 @@ export async function generateStoryboard(
     },
     visualQuality,
   );
+}
+
+export const HOSTED_VISUAL_POLICY_VERSION = "technical-props-2.0.0";
+
+// A deterministic initial policy; creative properties remain model-generated.
+export function selectTechnicalTypes(script: Script): TechnicalType[] {
+  const types = script.segments.map((segment, index): TechnicalType => {
+    const text = (segment.heading + " " + segment.narration).toLowerCase();
+    if (
+      /\b(versus|compared|contrast|alternatives?|difference|whereas)\b/.test(
+        text,
+      )
+    )
+      return "comparison";
+    if (
+      /\b(request|response|transfer|network|connection|communicat\w*|architecture|data flow|pipeline)\b/.test(
+        text,
+      )
+    )
+      return "diagram";
+    if (index === 0 || index === script.segments.length - 1)
+      return "typography";
+    return "whiteboard";
+  });
+  if (types.every((type) => type === "typography"))
+    types[types.length - 1] = "whiteboard";
+  return types;
+}
+
+export async function generatePropertiesDraft(
+  provider: AiProvider,
+  input: unknown,
+  options: DraftOptions = {},
+): Promise<CreativeDraft> {
+  const brief = checkedBrief(input);
+  const accepted = await generateScript(provider, brief, {
+    ...options,
+    finalScriptReasoningRepair: true,
+  });
+  const { data: script, ...scriptGeneration } = accepted;
+  if (options.model && accepted.model !== options.model)
+    throw new AiError("INVALID_REQUEST", "Script model identity changed.");
+  options.onScriptAccepted?.(structuredClone(accepted));
+  const { storyboard, stages } = await generateTechnicalVisuals(
+    provider,
+    brief,
+    script,
+    {
+      ...options,
+      visualTypes: selectTechnicalTypes(script),
+      onVisualAccepted: options.onTechnicalVisualAccepted,
+    },
+  );
+  const sum = (field: "promptTokens" | "outputTokens") =>
+    stages.every((stage) => stage.metrics[field] !== undefined)
+      ? stages.reduce((total, stage) => total + stage.metrics[field]!, 0)
+      : undefined;
+  return {
+    promptVersion: HOSTED_VISUAL_POLICY_VERSION + "/" + PROMPT_VERSION,
+    status: "review",
+    brief,
+    script,
+    storyboard,
+    estimatedNarrationSec: estimateNarrationSeconds(
+      script.segments.reduce(
+        (total, segment) => total + wordCount(segment.narration, brief.language),
+        0,
+      ),
+      brief.language,
+    ),
+    generation: {
+      script: scriptGeneration,
+      storyboard: {
+        model: stages[0]!.model,
+        attempts: stages.reduce((total, stage) => total + stage.attempts, 0),
+        metrics: {
+          elapsedMs: stages.reduce(
+            (total, stage) => total + stage.metrics.elapsedMs,
+            0,
+          ),
+          promptTokens: sum("promptTokens"),
+          outputTokens: sum("outputTokens"),
+          attempts: stages.reduce(
+            (total, stage) => total + stage.metrics.attempts,
+            0,
+          ),
+          reasoningRemoved: stages.some((stage) => stage.metrics.reasoningRemoved),
+        },
+      },
+    },
+  };
 }
 
 export async function generateDraft(

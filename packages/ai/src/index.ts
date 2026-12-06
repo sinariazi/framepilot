@@ -9,3 +9,4 @@ export * from "./narration-choreography.ts";
 export * from "./documentary.ts";
 export * from "./gateway.ts";
 export * from "./provider-selection.ts";
+export * from "./gateway-credentials.ts";
