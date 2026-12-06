@@ -47,8 +47,8 @@ def intent(name, value):
         os.fsync(stream.fileno())
 
 
-def preflight():
-    head, state, before, result = real.preflight()
+def preflight(*, qualified_source=None):
+    head, state, before, result = real.preflight(qualified_source=qualified_source)
     require(b.verify_manifest(CAP, CAP_HASH) == {"binding.json", "outcome.json", "worker.json"},
             "Hosted capability evidence differs")
     cap = r.read(CAP / "outcome.json")
