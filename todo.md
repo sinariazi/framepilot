@@ -173,7 +173,8 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 - Slice 5b: draft animation editor qualified at 27c2162; 17/17 editor tests, 86/86 focused tests, 1,091/1,091 full tests across 105 files, formatting, typecheck and lint passed.
 - Slice 5c: qualified at a11de53; both Studio workflows, live Player seeking, private PostgreSQL persistence, cleanup, source and production integrity passed (five gates). Evidence tmp/fp057-slice5c-4ke3vui1. Browser uses API fixtures and silent audio; actual browser-to-database chain and native video remain unqualified.
 - Slice 6a: detached AI planner source-qualified at 2780075; 20/20 planner tests, 87/87 focused tests, 1,111/1,111 full regression across 106 files, formatting, typecheck and lint passed.
-- Slice 6b: actual local Qwen qualification harness for two reviewed graph/narration fixtures, ordered directed packet coverage and unchanged production. Local execution pending; workflow integration and native exports remain pending.
+- Slice 6b: accepted at 0bb7d57; 64/64 focused tests and 1,123/1,123 regression tests across 106 files, formatting, typecheck and lint passed. Actual Qwen3:4b produced all seven required ordered transfers across both fixtures on the first attempt, no unrelated transfers or fallback, five qualification gates passed. Evidence tmp/fp057-slice6b-q9zhhb1u; manifest SHA-256 354207c297b2fd96a0958a9f6f5c29993b7c10c3c2fe3dbc34714991bc0cb6c8. Production unchanged.
+- Slice 7: native export harness reuses the accepted AI plans with existing silent timeline and Remotion composition; local execution and manual visual review pending. Automatic measured-duration workflow integration remains pending.
 
 
 When starting a task, move its full entry here and add:

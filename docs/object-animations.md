@@ -468,3 +468,29 @@ No fixture-specific answers, synthetic fallback, dependency
 changes, database migration or production deployment.
 
 Source and repeated real-model qualification pending.
+
+### Slice 6b: accepted live reasoning qualification
+
+At `0bb7d57adb76dd703cb24f0ece6b32747b434da7`, formatting,
+typecheck, lint, 64/64 focused tests and 1,123/1,123 full regression
+tests across 106 files passed. Qwen3:4b generated the correct four
+agent transfers and three distributed transfers on its first attempt
+in each case. Reported elapsed inference was 63.641 s and 48.695 s.
+All five live qualification gates passed, including model release
+and unchanged production. No fallback or native video certification.
+
+Evidence: `tmp/fp057-slice6b-q9zhhb1u`; manifest SHA-256
+`354207c297b2fd96a0958a9f6f5c29993b7c10c3c2fe3dbc34714991bc0cb6c8`.
+
+## Slice 7: native export qualification
+
+Run `python3 -B scripts/fp057-native-exports.py` from synchronized
+clean main on the local Apple Silicon host. The harness verifies the
+accepted evidence, compiles its exact applied storyboards through
+the existing CLI silent manifest compiler and renders each 450-frame
+fixture at native resolution. It checks H.264 metadata, full decoding,
+extracts seven packet midpoint stills and retains checksummed evidence
+under tmp. No additional inference, production writes, migration or
+deployment. Manual playback and visual review remain necessary.
+These are silent exports, not speech synchronization or automatic
+production workflow certification. Local execution pending.
