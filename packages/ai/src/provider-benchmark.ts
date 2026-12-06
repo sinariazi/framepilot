@@ -13,6 +13,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { CreativeBriefSchema } from "@framepilot/schemas";
+import { loadGatewayApiKey } from "./gateway-credentials.ts";
 import {
   AiError,
   DraftGenerationError,
@@ -122,7 +123,7 @@ async function main() {
             options: {
               authorized: true,
               model: GATEWAY_MODEL,
-              apiKey: process.env.AI_GATEWAY_API_KEY ?? "",
+              apiKey: loadGatewayApiKey(root),
               rates: {
                 inputNanoUsd: integerEnv("FP061_INPUT_NANO_USD_PER_TOKEN"),
                 outputNanoUsd: integerEnv("FP061_OUTPUT_NANO_USD_PER_TOKEN"),

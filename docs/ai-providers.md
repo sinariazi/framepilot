@@ -132,3 +132,31 @@ The supplied dashboard screenshot shows five prior requests,
 227 average tokens/s, 4.39 s median duration, a $0 displayed cost
 and a $5 free-credit indicator. Exact provider billing and credit
 eligibility are not established by this rounded display.
+
+## Persistent local credentials
+
+Final formatting passed at `e7fe497`. The next attempt
+(tmp/fp061-benchmark-c572RX) failed local credential validation
+before the provider was constructed: zero elapsed milliseconds,
+no generation rejections and an empty usage journal. No HTTP
+request or new spend occurred. The exact credential defect was
+not established. The recorded evidence manifest SHA-256 is
+14113a0dd61420bb178d53dd66da32f2525898bf23da1b09594820ffcc5a7211.
+
+Create a dedicated AI Gateway key in the Vercel dashboard and
+copy the full secret at creation. Add `AI_GATEWAY_API_KEY=` followed
+by the secret to the existing workspace-root `.env` file, not to
+`.env.example`. The template contains an empty placeholder only.
+Git and Docker build-context ignore rules already exclude the real
+file. Do not overwrite other local configuration or commit the key.
+Keep the file readable only by the local account (mode 0600).
+
+The hosted benchmark reads the credential using Node's dotenv
+parser, with an explicit process-environment value taking precedence.
+Missing, blank, malformed or placeholder credentials fail locally
+with a sanitized explanation. The credential is not added to the
+shared runtime configuration, job payloads, reports or client code.
+Local benchmarks do not resolve hosted credentials. Merely storing
+a key does not authorize a paid call: per-invocation authorization,
+price verification and budget remain mandatory process variables.
+No production Compose environment or deployment is changed.
