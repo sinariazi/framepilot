@@ -494,3 +494,23 @@ under tmp. No additional inference, production writes, migration or
 deployment. Manual playback and visual review remain necessary.
 These are silent exports, not speech synchronization or automatic
 production workflow certification. Local execution pending.
+
+### Slice 7: technical native export result
+
+At `0abcbc8d1f56a47f18f59db548afa9c444ac38bd`, formatting and
+Python syntax checks passed, and both actual AI plans rendered
+successfully as silent H.264 MP4s at 30 fps (450 frames, 15 seconds
+each). The agent export is 1920 × 1080 and the distributed export
+is 1080 × 1920. Both passed full decoding and metadata verification;
+seven distinct packet midpoint samples were extracted. All five
+technical gates passed, including prior evidence verification and
+unchanged production and source. No additional inference, fallback,
+migration or deployment was performed.
+
+Evidence: `tmp/fp057-native-0intwzgv`; manifest SHA-256
+`3008a69d64ae7d498803d22ba1258ea05c4ab6fc4d6db71a39a5e08fe1278dbd`.
+
+Manual playback and visual acceptance remain pending; technical
+checks do not establish aesthetic quality or visible packet accuracy.
+Narration synchronization and automatic measured-duration workflow
+integration are not certified. FP-057 remains open.
