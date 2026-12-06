@@ -53,6 +53,30 @@ describe("Ollama adapter", () => {
       keep_alive: 0,
     });
   });
+  it("supports opt-in reasoning without exposing reasoning text", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(
+      response({
+        ...envelope(),
+        message: {
+          ...envelope().message,
+          thinking: "internal reasoning text",
+        },
+      }),
+    );
+
+    const result = await setup(mock).generate({
+      ...input,
+      think: true,
+    });
+
+    const body = JSON.parse(String(mock.mock.calls[0]?.[1]?.body));
+
+    expect(body.think).toBe(true);
+    expect(result.data).toEqual({ answer: "yes" });
+    expect(result.metrics.reasoningRemoved).toBe(true);
+    expect(JSON.stringify(result)).not.toContain("internal reasoning text");
+  });
+
   it("honors an explicit model", async () => {
     const mock = vi
       .fn<typeof fetch>()

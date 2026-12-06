@@ -40,6 +40,7 @@ export interface GenerationRequest<T> {
   timeoutMs?: number;
   maxTokens?: number;
   temperature?: number;
+  think?: boolean;
   keepAlive?: 0 | "2m" | "5m";
   maxAttempts?: 1 | 2;
 }

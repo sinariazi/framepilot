@@ -406,7 +406,7 @@ export class OllamaProvider implements AiProvider {
       messages: request.messages,
       format: request.jsonSchema,
       stream: false,
-      think: false,
+      think: request.think ?? false,
       keep_alive: request.keepAlive ?? 0,
       options: { temperature, num_predict: maxTokens },
     };

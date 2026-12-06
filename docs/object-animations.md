@@ -439,3 +439,32 @@ The existing actual-model fixture qualification remains unchanged.
 
 Source regression and repeated real Qwen qualification pending.
 No production deployment or database migration.
+
+### Slice 6b: narration-grounded semantic reasoning
+
+At commit `224dd8ccdbaee0c7932eddebea37fec3673e8433`,
+formatting, typecheck, lint, 30 focused planner tests and
+1,121 regression tests passed across 106 files.
+
+Actual Qwen3:4b inference passed the four-transfer agent
+scenario but failed the distributed scenario. The latter
+included two unrelated edges and omitted the database write.
+Production remained unchanged.
+
+The Ollama provider now supports optional reasoning mode.
+Existing callers retain the previous non-reasoning default.
+Semantic flow planning requests reasoning with a bounded
+4,096-token budget and labeled directed connections.
+
+The prompt explicitly distinguishes available graph edges
+from narrated communication actions. Deterministic packet
+compilation, domain validation, bounded repair behavior and
+the existing real-model qualification remain unchanged.
+
+This is a semantic quality improvement, not a guarantee of
+general narration understanding. Reasoning may increase
+inference time and requires a compatible model and server.
+No fixture-specific answers, synthetic fallback, dependency
+changes, database migration or production deployment.
+
+Source and repeated real-model qualification pending.

@@ -93,7 +93,7 @@ describe("bounded AI object animation planning", () => {
     const before = structuredClone(storyboard);
     const result = await proposeObjectAnimation(provider, input);
     expect(result.attempts).toBe(1);
-    expect(result.promptVersion).toBe("object-animation-1.1.0");
+    expect(result.promptVersion).toBe("object-animation-1.2.0");
     expect(result.model).toBe("qwen3:4b");
     expect(result.objectAnimation).toEqual({
       fps: 30,
@@ -121,6 +121,7 @@ describe("bounded AI object animation planning", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
     expect(body.options.num_predict).toBe(2048);
+    expect(body.think).toBe(false);
     expect(body.keep_alive).toBe(0);
     expect(JSON.stringify(body.messages)).not.toContain(
       "The request is complete.",
@@ -264,6 +265,35 @@ describe("semantic flow animation planning", () => {
   const transfers = {
     transfers: ["client:api", "api:client"],
   };
+
+  it("requests bounded reasoning with labeled directed edges", async () => {
+    const { provider, fetchImpl } = setup(transfers);
+
+    await proposeObjectAnimation(provider, flowInput);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+
+    expect(body.think).toBe(true);
+    expect(body.options.num_predict).toBe(4096);
+    expect(body.keep_alive).toBe(0);
+
+    const context = JSON.parse(body.messages[1].content);
+
+    expect(context.allowedTransfers).toEqual([
+      {
+        id: "client:api",
+        source: "Browser",
+        destination: "API",
+      },
+      {
+        id: "api:client",
+        source: "API",
+        destination: "Browser",
+      },
+    ]);
+  });
 
   it("compiles AI-selected edges into ordered packet events", async () => {
     const { provider, fetchImpl } = setup(transfers);
