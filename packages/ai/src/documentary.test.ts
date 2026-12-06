@@ -517,7 +517,9 @@ describe("bounded documentary generation", () => {
         modelRevision: "unpinned-upstream",
       });
       expect(checkpoint?.modelDigest).toBeUndefined();
-      expect(checkpoint?.visualPlanningVersion).toBe(DOCUMENTARY_VISUAL_PLANNING_VERSION);
+      expect(checkpoint?.visualPlanningVersion).toBe(
+        DOCUMENTARY_VISUAL_PLANNING_VERSION,
+      );
       expect(draft.documentary.visualPlanning).toMatchObject({
         version: DOCUMENTARY_VISUAL_PLANNING_VERSION,
         types: { typography: 64 },
@@ -679,19 +681,30 @@ describe("versioned documentary visual policy", () => {
     let checkpoint: DocumentaryCheckpoint | undefined;
     const draft = await generateDocumentaryDraft(fresh.ai, brief, {
       model,
-      onCheckpoint: async (value) => { checkpoint = value; },
+      onCheckpoint: async (value) => {
+        checkpoint = value;
+      },
     });
-    expect(checkpoint?.visualPlanningVersion).toBe(DOCUMENTARY_VISUAL_PLANNING_VERSION);
+    expect(checkpoint?.visualPlanningVersion).toBe(
+      DOCUMENTARY_VISUAL_PLANNING_VERSION,
+    );
     expect(draft.promptVersion).toContain(DOCUMENTARY_VISUAL_PLANNING_VERSION);
     expect(draft.documentary.visualPlanning).toMatchObject({
-      types: { typography: 64 }, longestSameTypeRun: 64, editorialApproval: false,
+      types: { typography: 64 },
+      longestSameTypeRun: 64,
+      editorialApproval: false,
     });
     const legacy = { ...checkpoint!, visualPlanningVersion: undefined };
     const reused = provider();
-    const oldDraft = await generateDocumentaryDraft(reused.ai, brief, { model, resume: legacy });
+    const oldDraft = await generateDocumentaryDraft(reused.ai, brief, {
+      model,
+      resume: legacy,
+    });
     expect(reused.calls).toHaveLength(0);
     expect(oldDraft.documentary.visualPlanning).toBeUndefined();
-    expect(oldDraft.promptVersion).not.toContain(DOCUMENTARY_VISUAL_PLANNING_VERSION);
+    expect(oldDraft.promptVersion).not.toContain(
+      DOCUMENTARY_VISUAL_PLANNING_VERSION,
+    );
     expect(oldDraft.storyboard).toEqual(draft.storyboard);
   });
 });

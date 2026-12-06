@@ -21,7 +21,11 @@ const calibratedVersions = [
   HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION,
 ].flatMap((base) => [
   base + "/" + DOCUMENTARY_PACING_MARKER,
-  base + "/" + DOCUMENTARY_VISUAL_PLANNING_VERSION + "/" + DOCUMENTARY_PACING_MARKER,
+  base +
+    "/" +
+    DOCUMENTARY_VISUAL_PLANNING_VERSION +
+    "/" +
+    DOCUMENTARY_PACING_MARKER,
 ]);
 
 function record(value: unknown): Record<string, unknown> | undefined {

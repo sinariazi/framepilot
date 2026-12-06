@@ -98,7 +98,9 @@ export const DocumentaryCheckpointSchema = z
     schemaVersion: z.literal(1),
     promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
     pacingProfileId: z.literal(DOCUMENTARY_PACING_PROFILE.id).optional(),
-    visualPlanningVersion: z.literal(DOCUMENTARY_VISUAL_PLANNING_VERSION).optional(),
+    visualPlanningVersion: z
+      .literal(DOCUMENTARY_VISUAL_PLANNING_VERSION)
+      .optional(),
     brief: CreativeBriefSchema,
     model: boundedText(200),
     modelDigest: z
@@ -418,8 +420,13 @@ function verifySections(
       validateDocumentaryVisuals(section.storyboard);
       if (checkpoint.hostedIdentity) {
         const types = selectDocumentaryTechnicalTypes(section.script);
-        if (section.storyboard.scenes.some((scene, i) => scene.type !== types[i]))
-          throw new AiError("SCHEMA_INVALID", "Documentary visual selection changed.");
+        if (
+          section.storyboard.scenes.some((scene, i) => scene.type !== types[i])
+        )
+          throw new AiError(
+            "SCHEMA_INVALID",
+            "Documentary visual selection changed.",
+          );
       }
     }
     for (const [i, scene] of section.storyboard.scenes.entries()) {
@@ -588,7 +595,9 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
       (checkpoint.hostedIdentity
         ? HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION
         : DOCUMENTARY_PROMPT_VERSION) +
-      (checkpoint.visualPlanningVersion ? "/" + checkpoint.visualPlanningVersion : "") +
+      (checkpoint.visualPlanningVersion
+        ? "/" + checkpoint.visualPlanningVersion
+        : "") +
       (checkpoint.pacingProfileId ? "/" + DOCUMENTARY_PACING_MARKER : ""),
     status: "review",
     brief: checkpoint.brief,

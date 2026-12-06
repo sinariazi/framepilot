@@ -40,22 +40,28 @@ const files = [
 ] as const;
 
 describe("calibrated documentary publication identity", () => {
-  const freshVersion = DOCUMENTARY_PROMPT_VERSION + "/" +
-    DOCUMENTARY_VISUAL_PLANNING_VERSION + "/" + DOCUMENTARY_PACING_MARKER;
-  it.each([promptVersion, hostedVersion, freshVersion, HOSTED_VISUAL_POLICY_VERSION + "/" + freshVersion])(
-    "fits the real storage provenance contract (%s)",
-    (version) => {
-      expect(validateProvenance({ promptVersion: version }).promptVersion).toBe(
-        version,
-      );
-      expect(
-        requiresCalibratedSpeech({
-          promptVersion: version,
-          generationResult: { ...result, promptVersion: version },
-        }),
-      ).toBe(true);
-    },
-  );
+  const freshVersion =
+    DOCUMENTARY_PROMPT_VERSION +
+    "/" +
+    DOCUMENTARY_VISUAL_PLANNING_VERSION +
+    "/" +
+    DOCUMENTARY_PACING_MARKER;
+  it.each([
+    promptVersion,
+    hostedVersion,
+    freshVersion,
+    HOSTED_VISUAL_POLICY_VERSION + "/" + freshVersion,
+  ])("fits the real storage provenance contract (%s)", (version) => {
+    expect(validateProvenance({ promptVersion: version }).promptVersion).toBe(
+      version,
+    );
+    expect(
+      requiresCalibratedSpeech({
+        promptVersion: version,
+        generationResult: { ...result, promptVersion: version },
+      }),
+    ).toBe(true);
+  });
 
   it("preserves the uncalibrated and inherited calibrated paths", () => {
     expect(

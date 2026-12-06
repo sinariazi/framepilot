@@ -973,8 +973,13 @@ describe("documentary visual planning integration", () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(result.stages.map((stage) => stage.attempts)).toEqual([1, 1, 2]);
-    expect(result.storyboard.scenes.at(-1)?.props).toMatchObject({ layout: "horizontal", animation: "reveal" });
-    expect(bodyAt(fetchMock, 3).messages[1].content).toContain("horizontal layout");
+    expect(result.storyboard.scenes.at(-1)?.props).toMatchObject({
+      layout: "horizontal",
+      animation: "reveal",
+    });
+    expect(bodyAt(fetchMock, 3).messages[1].content).toContain(
+      "horizontal layout",
+    );
   });
 
   it("does not apply the new documentary policy to legacy generation", async () => {
@@ -986,7 +991,10 @@ describe("documentary visual planning integration", () => {
     );
     const result = await generateTechnicalVisuals(provider, brief, script);
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(result.storyboard.scenes.at(-1)?.props).toMatchObject({ layout: "vertical", animation: "flow" });
+    expect(result.storyboard.scenes.at(-1)?.props).toMatchObject({
+      layout: "vertical",
+      animation: "flow",
+    });
   });
 });
 
@@ -999,17 +1007,20 @@ describe("documentary property-only intent routing", () => {
         {
           id: "request",
           heading: "Request transfer",
-          narration: "The browser sends an HTTP request to the server, carrying the information needed to identify the resource it wants.",
+          narration:
+            "The browser sends an HTTP request to the server, carrying the information needed to identify the resource it wants.",
         },
         {
           id: "methods",
           heading: "Methods",
-          narration: "Unlike a GET request that retrieves a resource, a POST request can submit data for processing by the server.",
+          narration:
+            "Unlike a GET request that retrieves a resource, a POST request can submit data for processing by the server.",
         },
         {
           id: "review",
           heading: "Review the response",
-          narration: "First inspect the status code, then check the headers and body when present, before deciding how the client should proceed.",
+          narration:
+            "First inspect the status code, then check the headers and body when present, before deciding how the client should proceed.",
         },
       ],
     });
@@ -1017,7 +1028,10 @@ describe("documentary property-only intent routing", () => {
       objectVersion: 1,
       title: "HTTP request",
       layout: "horizontal",
-      nodes: [{ id: "client", label: "Browser", kind: "browser" }, { id: "server", label: "Server", kind: "server" }],
+      nodes: [
+        { id: "client", label: "Browser", kind: "browser" },
+        { id: "server", label: "Server", kind: "server" },
+      ],
       groups: [],
       edges: [{ from: "client", to: "server" }],
       animation: "flow",
@@ -1027,13 +1041,20 @@ describe("documentary property-only intent routing", () => {
       reply(transfer),
       reply({
         title: "GET and POST",
-        left: { label: "GET", detail: "Retrieve a resource", symbol: "sequence" },
+        left: {
+          label: "GET",
+          detail: "Retrieve a resource",
+          symbol: "sequence",
+        },
         right: { label: "POST", detail: "Submit data", symbol: "sequence" },
         animation: "reveal",
       }),
       reply({
         title: "Review response",
-        steps: [{ label: "Inspect status", symbol: "observe" }, { label: "Check headers and body", symbol: "check" }],
+        steps: [
+          { label: "Inspect status", symbol: "observe" },
+          { label: "Check headers and body", symbol: "check" },
+        ],
         animation: "draw",
       }),
     );
@@ -1041,8 +1062,14 @@ describe("documentary property-only intent routing", () => {
       documentaryVisualPlanning: true,
     });
     expect(draft.script).toEqual(mixed);
-    expect(draft.storyboard.scenes.map((scene) => scene.type)).toEqual(["diagram", "comparison", "whiteboard"]);
-    expect(draft.storyboard.scenes.map((scene) => scene.narration)).toEqual(mixed.segments.map((segment) => segment.narration));
+    expect(draft.storyboard.scenes.map((scene) => scene.type)).toEqual([
+      "diagram",
+      "comparison",
+      "whiteboard",
+    ]);
+    expect(draft.storyboard.scenes.map((scene) => scene.narration)).toEqual(
+      mixed.segments.map((segment) => segment.narration),
+    );
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(draft.generation.storyboard.attempts).toBe(3);
   });
@@ -1052,7 +1079,9 @@ describe("documentary property-only intent routing", () => {
       ...script,
       segments: script.segments.map((segment, i) => ({
         ...segment,
-        ...(i === 2 ? { narration: "A service consists of a gateway and a database." } : {}),
+        ...(i === 2
+          ? { narration: "A service consists of a gateway and a database." }
+          : {}),
       })),
     };
     const { provider, fetchMock } = setup(

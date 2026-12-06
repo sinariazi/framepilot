@@ -580,7 +580,10 @@ export async function generateTechnicalVisuals(
       options.documentaryVisualPlanning && type === "diagram"
         ? {
             ...(technicalExamples.diagram as Record<string, unknown>),
-            layout: brief.format.width < brief.format.height ? "vertical" : "horizontal",
+            layout:
+              brief.format.width < brief.format.height
+                ? "vertical"
+                : "horizontal",
             animation: transfer ? "flow" : "reveal",
             ...(transfer ? {} : { edges: [] }),
           }
@@ -657,7 +660,10 @@ export async function generateTechnicalVisuals(
     options.narrationPlanning,
   );
   validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
-  if (!options.documentaryVisualPlanning && visualQuality(storyboard).distance !== 0)
+  if (
+    !options.documentaryVisualPlanning &&
+    visualQuality(storyboard).distance !== 0
+  )
     throw new AiError(
       "SCHEMA_INVALID",
       "Technical benchmark needs a meaningful non-typography visual.",

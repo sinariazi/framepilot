@@ -32,7 +32,11 @@ if (diagram.type !== "diagram" || !("objectVersion" in diagram.props))
   throw new Error("Invalid diagram fixture");
 const props = diagram.props;
 const board = (scenes: Storyboard["scenes"]): Storyboard => ({
-  schemaVersion: 1, title: "HTTP", themeId: "minimal-ink", format: landscape, scenes,
+  schemaVersion: 1,
+  title: "HTTP",
+  themeId: "minimal-ink",
+  format: landscape,
+  scenes,
 });
 
 describe("documentary visual intent", () => {
@@ -51,50 +55,125 @@ describe("documentary visual intent", () => {
   });
 
   it("does not treat a topic noun as a directed transfer", () => {
-    expect(hasDirectedTransferCue("Request and response are HTTP concepts.")).toBe(false);
-    expect(hasDirectedTransferCue("The server returns a response to the client.")).toBe(true);
-    expect(hasDirectedTransferCue("The server never sends a response to the client.")).toBe(false);
-    expect(hasDirectedTransferCue("The server doesn’t send data to the client.")).toBe(false);
-    expect(hasDirectedTransferCue("No data is sent to the server.")).toBe(false);
-    expect(hasDirectedTransferCue("No request is needed. The server sends data to the client.")).toBe(true);
+    expect(
+      hasDirectedTransferCue("Request and response are HTTP concepts."),
+    ).toBe(false);
+    expect(
+      hasDirectedTransferCue("The server returns a response to the client."),
+    ).toBe(true);
+    expect(
+      hasDirectedTransferCue(
+        "The server never sends a response to the client.",
+      ),
+    ).toBe(false);
+    expect(
+      hasDirectedTransferCue("The server doesn’t send data to the client."),
+    ).toBe(false);
+    expect(hasDirectedTransferCue("No data is sent to the server.")).toBe(
+      false,
+    );
+    expect(
+      hasDirectedTransferCue(
+        "No request is needed. The server sends data to the client.",
+      ),
+    ).toBe(true);
   });
 });
 
 describe("documentary visual invariants", () => {
   it("requires orientation-matched diagrams, except square format", () => {
     expect(documentaryVisualIssues(diagram, landscape)).toEqual([]);
-    expect(documentaryVisualIssues(diagram, portrait)).toContain("Use vertical layout for this video orientation.");
-    expect(documentaryVisualIssues(diagram, { ...landscape, width: 1080 })).toEqual([]);
+    expect(documentaryVisualIssues(diagram, portrait)).toContain(
+      "Use vertical layout for this video orientation.",
+    );
+    expect(
+      documentaryVisualIssues(diagram, { ...landscape, width: 1080 }),
+    ).toEqual([]);
   });
 
   it("rejects flow with no transfer cue or no edge", () => {
-    expect(documentaryVisualIssues({ ...diagram, narration: "HTTP is a protocol." }, landscape)).toHaveLength(1);
-    expect(documentaryVisualIssues({ ...diagram, props: { ...props, edges: [] } }, landscape)).toHaveLength(1);
-    expect(documentaryVisualIssues({ ...diagram, narration: "HTTP is a protocol.", props: { ...props, animation: "reveal" } }, landscape)).toEqual([]);
+    expect(
+      documentaryVisualIssues(
+        { ...diagram, narration: "HTTP is a protocol." },
+        landscape,
+      ),
+    ).toHaveLength(1);
+    expect(
+      documentaryVisualIssues(
+        { ...diagram, props: { ...props, edges: [] } },
+        landscape,
+      ),
+    ).toHaveLength(1);
+    expect(
+      documentaryVisualIssues(
+        {
+          ...diagram,
+          narration: "HTTP is a protocol.",
+          props: { ...props, animation: "reveal" },
+        },
+        landscape,
+      ),
+    ).toEqual([]);
   });
 
   it("rejects duplicate normalized node labels", () => {
-    const value = { ...diagram, props: { ...props, nodes: props.nodes.map((node) => ({ ...node, label: node.id === "browser" ? "Server" : " server " })) } };
-    expect(() => validateDocumentaryVisuals(board([value]))).toThrow("distinct audience-facing");
+    const value = {
+      ...diagram,
+      props: {
+        ...props,
+        nodes: props.nodes.map((node) => ({
+          ...node,
+          label: node.id === "browser" ? "Server" : " server ",
+        })),
+      },
+    };
+    expect(() => validateDocumentaryVisuals(board([value]))).toThrow(
+      "distinct audience-facing",
+    );
   });
 
   it("rejects duplicate comparison sides and whiteboard steps", () => {
     const comparison = SceneSchema.parse({
-      id: "comparison", type: "comparison", narration: "Compare alternatives.", estimatedDurationSec: 8,
-      props: { title: "Compare", left: { label: "Same", detail: "A", symbol: "hub" }, right: { label: " same ", detail: "B", symbol: "sequence" }, animation: "reveal" },
+      id: "comparison",
+      type: "comparison",
+      narration: "Compare alternatives.",
+      estimatedDurationSec: 8,
+      props: {
+        title: "Compare",
+        left: { label: "Same", detail: "A", symbol: "hub" },
+        right: { label: " same ", detail: "B", symbol: "sequence" },
+        animation: "reveal",
+      },
     });
     const steps = SceneSchema.parse({
-      id: "steps", type: "whiteboard", narration: "First act, then check.", estimatedDurationSec: 8,
-      props: { title: "Steps", steps: [{ label: "Check", symbol: "action" }, { label: "check", symbol: "check" }], animation: "draw" },
+      id: "steps",
+      type: "whiteboard",
+      narration: "First act, then check.",
+      estimatedDurationSec: 8,
+      props: {
+        title: "Steps",
+        steps: [
+          { label: "Check", symbol: "action" },
+          { label: "check", symbol: "check" },
+        ],
+        animation: "draw",
+      },
     });
     expect(documentaryVisualIssues(comparison, landscape)).toHaveLength(1);
     expect(documentaryVisualIssues(steps, landscape)).toHaveLength(1);
   });
 
   it("reports visual repetition without certifying editorial quality", () => {
-    expect(summarizeDocumentaryVisuals(board([diagram, { ...diagram, id: "second" }]))).toMatchObject({
-      types: { diagram: 2 }, longestSameTypeRun: 2, flowDiagrams: 2,
-      semanticEquivalenceVerified: false, editorialApproval: false,
+    expect(
+      summarizeDocumentaryVisuals(
+        board([diagram, { ...diagram, id: "second" }]),
+      ),
+    ).toMatchObject({
+      types: { diagram: 2 },
+      longestSameTypeRun: 2,
+      flowDiagrams: 2,
+      semanticEquivalenceVerified: false,
+      editorialApproval: false,
     });
   });
 });
