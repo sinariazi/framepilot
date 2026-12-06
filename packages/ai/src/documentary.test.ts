@@ -436,7 +436,7 @@ describe("bounded documentary generation", () => {
   });
 
   it.each([false, true])(
-    "reports overlong hosted outline fields and repairs once (repair succeeds=%s)",
+    "repairs overlong hosted outlines once (repair succeeds=%s)",
     async (repairSucceeds) => {
       const fixture = provider();
       const requests: string[] = [];
@@ -474,9 +474,9 @@ describe("bounded documentary generation", () => {
             })
             .parse(result.data);
           if (requests.length === 1 || !repairSucceeds) {
-            value.thesis = "private rejected content ".repeat(20);
-            value.sections[0]!.objective =
-              "private rejected content ".repeat(20);
+            const oversized = "private rejected content ".repeat(20);
+            value.thesis = oversized;
+            value.sections[0]!.objective = oversized;
           }
           return new Response(
             JSON.stringify({
@@ -516,13 +516,11 @@ describe("bounded documentary generation", () => {
       }
       expect(requests).toHaveLength(2);
       expect(recordUsage).toHaveBeenCalledTimes(4);
-      expect(JSON.parse(requests[0]!).outlineLimits.objective).toContain(
-        "180 characters",
-      );
-      expect(JSON.parse(requests[1]!).repair).toContain("thesis (too_big)");
-      expect(JSON.parse(requests[1]!).repair).toContain(
-        "sections.0.objective (too_big)",
-      );
+      const limits = JSON.parse(requests[0]!).outlineLimits;
+      const repair = JSON.parse(requests[1]!).repair;
+      expect(limits.objective).toContain("180 characters");
+      expect(repair).toContain("thesis (too_big)");
+      expect(repair).toContain("sections.0.objective (too_big)");
       expect(rejected).toHaveBeenCalledTimes(repairSucceeds ? 1 : 2);
       expect(rejected.mock.calls[0]![0]).toMatchObject({
         stage: "outline",
@@ -536,7 +534,7 @@ describe("bounded documentary generation", () => {
     },
   );
 
-  it("reports a non-repairable outline failure without another request", async () => {
+  it("does not retry non-repairable outline failures", async () => {
     const fixture = provider();
     const rejected = vi.fn();
     const generate = vi
