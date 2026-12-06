@@ -39,6 +39,7 @@ import {
   correctionWordCount,
   validCorrectionTarget,
   compatibleCorrectionRequest,
+  validDocumentaryRewrite,
   type SceneProposalRequest,
   type SceneProposalResult,
   type SceneProposalRecord,
@@ -250,9 +251,16 @@ function replacement(
   board: Storyboard,
   original: SceneProposalResult["original"],
   result: SceneProposalResult,
+  targetDurationSec: number,
 ) {
   if (!isDeepStrictEqual(original, result.original))
     throw new WorkflowError("Scene proposal source changed.");
+  if (
+    result.correction &&
+    isDocumentaryDuration(targetDurationSec) &&
+    !validDocumentaryRewrite(original.narration, result.proposed.narration, result.promptVersion)
+  )
+    throw new WorkflowError("Documentary narration correction violates protected anchors.");
   return StoryboardSchema.parse({
     ...board,
     scenes: board.scenes.map((scene) =>
@@ -1316,7 +1324,12 @@ export class WorkflowService {
         input.revisionId,
         input,
       );
-      replacement(source.storyboard, source.original, result);
+      replacement(
+        source.storyboard,
+        source.original,
+        result,
+        source.revision.brief.targetDurationSec,
+      );
       await client.query(
         "INSERT INTO scene_proposals(job_id,project_id,revision_id,expected_version,scene_id,instructions,result) VALUES ($1,$2,$3,$4,$5,$6,$7)",
         [
@@ -1449,7 +1462,12 @@ export class WorkflowService {
           proposal.revisionId,
           proposal,
         );
-        const next = replacement(source.storyboard, source.original, proposal);
+        const next = replacement(
+          source.storyboard,
+          source.original,
+          proposal,
+          source.revision.brief.targetDurationSec,
+        );
         ProjectRevisionSchema.parse({ ...source.revision, storyboard: next });
         const updated = await client.query(
           "UPDATE revisions SET storyboard=$4 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' RETURNING id",

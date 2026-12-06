@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { CreativeBriefSchema, StoryboardSchema } from "@framepilot/schemas";
+import {
+  CreativeBriefSchema,
+  StoryboardSchema,
+  DOCUMENTARY_REWRITE_VERSION,
+} from "@framepilot/schemas";
 import { OllamaProvider } from "./ollama.ts";
 import {
   proposeNarrationRewrite,
@@ -422,5 +426,52 @@ describe("measured narration rewrite", () => {
     expect(() =>
       applyNarrationRewrite(changed, result.original, result.proposed),
     ).toThrow();
+  });
+});
+
+describe("documentary narration anchor policy", () => {
+  const original = "A server may return 200 when a requested resource is available and does not guarantee permanent storage.";
+  const safe = { narration: "A server may return 200 for a resource and does not guarantee storage." };
+  const altered = { narration: "A server may return 404 for a resource and does not guarantee storage." };
+  const docInput = {
+    ...input,
+    brief: { ...brief, targetDurationSec: 900 },
+    storyboard: {
+      ...storyboard,
+      scenes: storyboard.scenes.map((scene) =>
+        scene.id === input.sceneId ? { ...scene, narration: original } : scene,
+      ),
+    },
+    targetWords: 13,
+  };
+
+  it("rejects a numerically changed candidate even when its word count is preferred", async () => {
+    const { provider, fetchImpl } = setup([altered, safe]);
+    const onAttempt = vi.fn();
+    const result = await proposeNarrationRewrite(provider, docInput, { onAttempt });
+    expect(result.proposed.narration).toBe(safe.narration);
+    expect(result.promptVersion).toBe(DOCUMENTARY_REWRITE_VERSION);
+    expect(onAttempt).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      outcome: "rejected",
+      anchorIssues: ["numerical-expressions"],
+    }));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the existing two-call repair ceiling and rejects qualifier changes", async () => {
+    const changed = { narration: "A server will return 200 for a resource and does guarantee storage." };
+    const { provider, fetchImpl } = setup(changed, altered);
+    await expect(proposeNarrationRewrite(provider, docInput)).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const repair = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body)).messages[1].content;
+    expect(repair).toContain("changed protected qualifiers");
+    expect(repair).not.toContain(changed.narration);
+  });
+
+  it("preserves the legacy short-form candidate selection", async () => {
+    const { provider } = setup(altered);
+    const result = await proposeNarrationRewrite(provider, { ...docInput, brief });
+    expect(result.proposed.narration).toBe(altered.narration);
+    expect(result.promptVersion).not.toBe(DOCUMENTARY_REWRITE_VERSION);
   });
 });

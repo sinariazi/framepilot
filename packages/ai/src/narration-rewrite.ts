@@ -6,6 +6,9 @@ import {
   IdSchema,
   LIMITS,
   narrationCorrectionBounds,
+  isDocumentaryDuration,
+  documentaryRewriteAnchorIssues,
+  DOCUMENTARY_REWRITE_VERSION,
   type Scene,
   type Storyboard,
 } from "@framepilot/schemas";
@@ -79,6 +82,7 @@ export type NarrationRewriteAttempt = {
   candidateIndex?: number;
   outcome: "preferred" | "bounded" | "rejected" | "error";
   code?: AiErrorCode;
+  anchorIssues?: ReturnType<typeof documentaryRewriteAnchorIssues>;
 };
 
 export async function proposeNarrationRewrite(
@@ -127,6 +131,10 @@ export async function proposeNarrationRewrite(
       "INVALID_REQUEST",
       "Requested word target is outside the bounded correction range.",
     );
+  const documentary = isDocumentaryDuration(brief.targetDurationSec);
+  const promptVersion = documentary
+    ? DOCUMENTARY_REWRITE_VERSION
+    : NARRATION_REWRITE_PROMPT_VERSION;
   const expanding = targetWords > currentWords;
   const minAllowedWords = expanding ? currentWords + 1 : bounds.minWords;
   const maxAllowedWords = expanding ? bounds.maxWords : currentWords - 1;
@@ -186,6 +194,11 @@ export async function proposeNarrationRewrite(
     expanding
       ? "Add natural explanation of the existing idea, not new claims or filler."
       : "Remove redundant wording while retaining the essential meaning and qualifiers. Do not reduce it to a slogan.",
+    ...(documentary
+      ? [
+          "For this documentary, retain every explicit numeric expression, number word, unit, negation, quantifier and modal qualifier in its original order and spelling. Do not introduce any new such markers. Prefer editing surrounding words rather than changing the factual anchors.",
+        ]
+      : []),
     'Return only {"candidates":[{"narration":"..."},{"narration":"..."},{"narration":"..."}]} with the rewritten spoken texts.',
   ].join("\n");
   let best: NarrationRewrite | undefined;
@@ -198,6 +211,7 @@ export async function proposeNarrationRewrite(
       code?: AiErrorCode,
       proposedWords?: number,
       candidateIndex?: number,
+      anchorIssues?: ReturnType<typeof documentaryRewriteAnchorIssues>,
     ) =>
       options.onAttempt?.({
         attempt,
@@ -209,6 +223,7 @@ export async function proposeNarrationRewrite(
         candidateIndex,
         outcome,
         code,
+        ...(anchorIssues ? { anchorIssues } : {}),
       });
     const observations: string[] = [];
     try {
@@ -232,7 +247,7 @@ export async function proposeNarrationRewrite(
             role: "user",
             content:
               "Prompt version: " +
-              NARRATION_REWRITE_PROMPT_VERSION +
+              promptVersion +
               "\n" +
               instruction +
               "\nCreative data: " +
@@ -272,6 +287,20 @@ export async function proposeNarrationRewrite(
           );
           continue;
         }
+        if (documentary) {
+          const issues = documentaryRewriteAnchorIssues(
+            original.narration,
+            candidate.narration,
+          );
+          if (issues.length) {
+            report("rejected", "SCHEMA_INVALID", proposedWords, candidateIndex, issues);
+            observations.push(
+              "Previous candidate changed protected " + issues.join(" and ") +
+                ". Retain the original markers; edit surrounding wording only.",
+            );
+            continue;
+          }
+        }
         const proposed = SceneSchema.parse({
           ...original,
           narration: candidate.narration,
@@ -284,7 +313,7 @@ export async function proposeNarrationRewrite(
           original,
           proposed,
           model: result.model,
-          promptVersion: NARRATION_REWRITE_PROMPT_VERSION,
+          promptVersion,
           attempts: attempt,
           currentWords,
           targetWords,
@@ -318,7 +347,9 @@ export async function proposeNarrationRewrite(
       if (attempt === 2 && !best)
         throw new AiError(
           "SCHEMA_INVALID",
-          "No narration candidate satisfied the directional word bounds.",
+          documentary
+            ? "No narration candidate satisfied documentary word and anchor bounds."
+            : "No narration candidate satisfied the directional word bounds.",
         );
       feedback =
         "\n" +
