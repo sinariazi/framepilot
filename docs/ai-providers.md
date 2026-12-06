@@ -251,3 +251,46 @@ HTTP errors still block the run with uncertain spend retained;
 no automatic retry, model fallback or new production integration.
 No paid request or deployment occurred in this commit. Source and
 live recovery verification remain pending.
+
+## Representative hosted section accepted
+
+At `bc95941`, formatting, AI package typecheck and lint passed.
+The six-scene prefix manifest was sealed and verified locally:
+`2278e96fade28aab2675746c8927eb3568217b54d410cf3385f4cf41545b89b2`.
+The final recovery at tmp/fp061-benchmark-sSSg9M passed: two
+new visuals on first attempts, six retained scenes unchanged,
+17,550 ms including 15 seconds of spacing, 1,139 input and 118
+output tokens, estimated $0.00015638, $0.00802816 reserved,
+no rejection or unknown outcome. All 11 uploaded evidence
+members independently match the manifest SHA-256
+`ee00f14b05e225d432f96ea5aba4f9f5513e8b7484930ed37ca550fe50dfcbf8`.
+All eight individual stage records equal result.stages, their data
+equals the storyboard scenes, and the script, original script and
+scene narration/IDs agree exactly. Eight scenes, 203 whitespace-
+separated words, 112 planned seconds, three horizontal semantic
+flow diagrams, two whiteboards, two typography and one comparison.
+All accepted individual visual records have one attempt; previous
+failed full-board and scene requests are not erased. The four runs
+from the accepted script through complete visual recovery total
+$0.00679108 estimated known usage; the throttled request has an
+unknown outcome. Earlier independent experiments are excluded.
+
+Technical acceptance is not editorial approval. POST semantics,
+form submission/body and response-content simplifications require
+correction for publication; the URL path typography is text-heavy.
+The visual types were explicitly chosen for this benchmark, so
+this is not qualification of automatic type selection or full
+hosted documentary generation. Do not mix the local and hosted
+checkpoints. The next production integration still needs durable
+job selection and budget accounting, versioned provider identity,
+capability gates, automatic visual planning and Studio controls.
+
+The detached section render harness uses the exact verified hosted
+storyboard, with local Kokoro and Whisper, measured timeline and
+native Remotion H.264/AAC render. It writes only a new private
+qualification directory under tmp, checks production fingerprints
+before/after, probes and fully decodes the MP4, and retains evidence.
+No database changes, language-model inference or hosted calls.
+The existing flow animations are retained without new measured
+choreography; this is a technical review export, not a release.
+Local execution and audiovisual review remain pending.
