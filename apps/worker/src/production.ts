@@ -290,6 +290,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
               resume,
               onCheckpoint: async (value) => {
                 await service.saveDocumentaryCheckpoint(job, value);
+                console.log(
+                  JSON.stringify({
+                    event: "documentary.checkpoint.saved",
+                    jobId: job.id,
+                    completedSections: value.sections.length,
+                    plannedSections: value.outline.sections.length,
+                  }),
+                );
                 await progress(
                   5 +
                     Math.floor(
@@ -321,6 +329,24 @@ export function productionHandlers(service: WorkflowService): Handlers {
               stage: error.stage,
               stageAttempts: error.attempts,
               code: error.code,
+            }),
+          );
+        }
+        if (
+          job.input.kind === "generate-storyboard" &&
+          isDocumentaryDuration(job.input.brief.targetDurationSec) &&
+          !(error instanceof DraftGenerationError)
+        ) {
+          console.error(
+            JSON.stringify({
+              event: "documentary.generation.failed",
+              jobId: job.id,
+              errorType: error instanceof Error ? error.name : "Unknown",
+              ...(error instanceof AiError
+                ? { code: error.code, detail: error.message.slice(0, 500) }
+                : error instanceof WorkflowError
+                  ? { detail: error.message.slice(0, 500) }
+                  : {}),
             }),
           );
         }

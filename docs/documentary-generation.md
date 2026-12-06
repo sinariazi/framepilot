@@ -79,3 +79,27 @@ release and source integrity are verified. No speech synthesis,
 actual measured video duration, native rendering or publication is
 certified by this harness. Timing of cancellation relative to an
 active HTTP inference is not asserted.
+
+## First live generation attempt and recovery continuation
+
+At `38dc3a6`, 1,175 regression tests across 109 files, 77 focused
+tests, workspace/E2E typecheck and lint passed. Formatting was
+corrected and verified at `f0352f4`. Actual Qwen generated the
+outline and first section, the job was cancelled, and a fresh job
+retained the first section and persisted the second. The accepted
+section wall times were 138,017 and 85,361 ms. The resumed job
+then failed before persisting a third section. Its underlying
+cause was not captured; the ABORTED script error was from the
+intentional cancellation of the first job.
+
+Evidence: `tmp/fp059-generation-ol7lmynm`; manifest SHA-256
+`9564ac0a0bf6e23af2280d282f4b5ca4057694d111c6be58c1e4b91a76d05a7e`.
+The qualification harness can now restore a checksum-verified
+interrupted checkpoint into a new private fixture through the
+normal leased checkpoint writer, then submit a fresh generation
+job. The production worker still validates the checkpoint against
+the exact brief, prompt, model and digest. A restored fixture is
+not a new live cancellation test; the first attempt already
+exercised actual cancellation and resumption. Bounded failure
+and queue diagnostics are emitted. No generation prompt or
+acceptance rule changes. No production deployment.

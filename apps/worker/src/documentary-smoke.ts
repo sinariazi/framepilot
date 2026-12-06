@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { realpath, writeFile } from "node:fs/promises";
+import { readFile, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -11,7 +11,12 @@ import {
   ThemeSchema,
 } from "@framepilot/schemas";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { WorkflowService, createPool, migrate } from "@framepilot/storage";
+import {
+  WorkflowService,
+  createPool,
+  leaseFor,
+  migrate,
+} from "@framepilot/storage";
 import { productionHandlers } from "./production.ts";
 import { runWorker } from "./worker.ts";
 import themeInput from "../../../examples/theme.json" with { type: "json" };
@@ -72,6 +77,18 @@ async function main() {
       instructions:
         "Build one continuous explanation with distinct sections. Use concrete examples, meaningful visual variety and no invented measurements. Use semantic flow diagrams for explicitly narrated transfers, not every relationship.",
     });
+    const recoveryFile = process.env.FP059_RECOVERY_FILE;
+    const recovery = recoveryFile
+      ? DocumentaryCheckpointSchema.parse(
+          JSON.parse(await readFile(recoveryFile, "utf8")).data,
+        )
+      : undefined;
+    if (recovery) {
+      assert.deepEqual(recovery.brief, brief);
+      assert.equal(recovery.model, config.ollamaModel);
+      assert(recovery.sections.length >= 1);
+      assert(recovery.sections.length <= recovery.outline.sections.length);
+    }
     const theme = ThemeSchema.parse(themeInput);
     const project = await svc.create(
       "FP-059 documentary fixture",
@@ -116,44 +133,62 @@ async function main() {
       "generate-storyboard",
       1,
     );
-    let finished = false;
-    let workerError: unknown;
-    const worker = run().then(
-      () => {
-        finished = true;
-      },
-      (error: unknown) => {
-        workerError = error;
-        finished = true;
-      },
-    );
-    try {
-      const deadline = Date.now() + 900_000;
-      while (true) {
-        const checkpoint = await readCheckpoint();
-        if (checkpoint?.sections.length) {
-          await svc.queue.requestCancel(first.jobId);
-          break;
+    if (recovery) {
+      // Restore only the verified prior fixture checkpoint, never production
+      // data. The ordinary worker validates it on the next job.
+      const claimed = await svc.queue.claim({
+        workerId: "fp059-recovery-seed",
+        projectId: project.projectId,
+        kinds: ["generate-storyboard"],
+        workflowOnly: true,
+      });
+      assert(claimed && claimed.id === first.jobId);
+      await svc.saveDocumentaryCheckpoint(claimed, recovery);
+      await svc.queue.requestCancel(claimed.id);
+      await svc.queue.acknowledgeCancellation(leaseFor(claimed));
+      console.log("Restored completed sections:", recovery.sections.length);
+    } else {
+      let finished = false;
+      let workerError: unknown;
+      const worker = run().then(
+        () => {
+          finished = true;
+        },
+        (error: unknown) => {
+          workerError = error;
+          finished = true;
+        },
+      );
+      try {
+        const deadline = Date.now() + 900_000;
+        while (true) {
+          const checkpoint = await readCheckpoint();
+          if (checkpoint?.sections.length) {
+            await svc.queue.requestCancel(first.jobId);
+            break;
+          }
+          assert(
+            !finished && Date.now() < deadline,
+            "No completed section checkpoint.",
+          );
+          await sleep(250);
         }
-        assert(
-          !finished && Date.now() < deadline,
-          "No completed section checkpoint.",
-        );
-        await sleep(250);
+      } finally {
+        if (!finished) {
+          const job = await svc.queue.get(first.jobId);
+          if (job?.status === "running" && !job.cancelRequestedAt)
+            controller.abort();
+        }
+        await worker;
       }
-    } finally {
-      if (!finished) {
-        const job = await svc.queue.get(first.jobId);
-        if (job?.status === "running" && !job.cancelRequestedAt)
-          controller.abort();
-      }
-      await worker;
+      if (workerError) throw workerError;
     }
-    if (workerError) throw workerError;
     assert.equal((await svc.queue.get(first.jobId))?.status, "cancelled");
     const checkpoint = await readCheckpoint();
     assert(checkpoint && checkpoint.sections.length >= 1);
-    assert(checkpoint.sections.length < checkpoint.outline.sections.length);
+    if (!recovery)
+      assert(checkpoint.sections.length < checkpoint.outline.sections.length);
+    else assert.deepEqual(checkpoint, recovery);
     await save("cancelled-checkpoint.json", checkpoint);
     stage = "resume-worker";
     const retry = await svc.submit(
@@ -162,7 +197,17 @@ async function main() {
       1,
     );
     await run();
-    assert.equal((await svc.queue.get(retry.jobId))?.status, "completed");
+    const resumedJob = await svc.queue.get(retry.jobId);
+    console.log(
+      JSON.stringify({
+        event: "documentary.resume.result",
+        status: resumedJob?.status,
+        errorCode: resumedJob?.errorCode,
+        progress: resumedJob?.progress,
+        events: await svc.queue.events(retry.jobId),
+      }),
+    );
+    assert.equal(resumedJob?.status, "completed");
     const state = await svc.get(project.revisionId);
     const board = StoryboardSchema.parse(state.revision.storyboard);
     assert.equal(state.revision.status, "draft");
@@ -227,6 +272,7 @@ async function main() {
       cancelledJob: first.jobId,
       resumedJob: retry.jobId,
       retainedSections: checkpoint.sections.length,
+      restoredFromEvidence: Boolean(recovery),
       scenes: board.scenes.length,
       plannedDurationSec: 900,
       visualTypes,

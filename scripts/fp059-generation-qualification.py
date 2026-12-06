@@ -35,11 +35,50 @@ def main():
                    stdin=subprocess.DEVNULL, check=True, timeout=120)
     require(json.loads((PRIOR / "outcome.json").read_text())["passed"] is True,
             "Prior technical qualification not accepted")
+    recovery_dir = None
+    recovery_name = os.environ.get("FP059_RESUME_EVIDENCE")
+    recovery_hash = os.environ.get("FP059_RESUME_SHA256")
+    if recovery_name or recovery_hash:
+        require(recovery_name and recovery_hash and len(recovery_hash) == 64
+                and all(c in "0123456789abcdef" for c in recovery_hash),
+                "Incomplete recovery evidence identity")
+        recovery_dir = (ROOT / "tmp" / recovery_name).resolve(strict=True)
+        require(recovery_dir.parent == (ROOT / "tmp").resolve()
+                and recovery_dir.name == recovery_name
+                and recovery_name.startswith("fp059-generation-"),
+                "Recovery must be a private FP-059 evidence directory")
+        sums = recovery_dir / "SHA256SUMS"
+        require(binding.r.digest(sums) == recovery_hash, "Recovery manifest changed")
+        members = {}
+        for line in sums.read_text().splitlines():
+            digest, member = line.split("  ", 1)
+            path = recovery_dir / member
+            require(not path.is_symlink() and path.resolve().is_relative_to(recovery_dir)
+                    and path.is_file() and member not in members
+                    and binding.r.digest(path) == digest, "Recovery member changed")
+            members[member] = digest
+        require({"outcome.json", "interrupted-generation.json", "production-after.json"}
+                <= members.keys(), "Recovery evidence incomplete")
+        result = json.loads((recovery_dir / "outcome.json").read_text())
+        require(result["task"] == "FP-059" and result["passed"] is False
+                and all(result["checks"].get(key) is True for key in
+                        ("priorEvidence", "fixtureCleanup", "modelReleased",
+                         "sourcePreserved", "productionUnchanged")),
+                "Recovery evidence is not an isolated failed qualification")
+        record = json.loads((recovery_dir / "interrupted-generation.json").read_text())
+        require(record["kind"] == "documentary-checkpoint"
+                and 1 <= len(record["data"]["sections"]) <= 8,
+                "No completed documentary sections to restore")
+        print("Verified recovery checkpoint sections:",
+              len(record["data"]["sections"]), flush=True)
     binding.build.fixture_clear()
     binding.build.resources(20)
     before = binding.fingerprint()
     require(before == json.loads((PRIOR / "production-after.json").read_text()),
             "Production baseline changed")
+    if recovery_dir:
+        require(before == json.loads((recovery_dir / "production-after.json").read_text()),
+                "Recovery production baseline changed")
     require(not run("docker", "ps", "-aq", "--filter", "label=" + LABEL)
             and not run("docker", "network", "ls", "-q", "--filter",
                         "label=" + LABEL), "Existing qualification fixture")
@@ -111,6 +150,17 @@ def main():
                    FRAMEPILOT_INFERENCE_CONCURRENCY="1", FRAMEPILOT_RENDER_CONCURRENCY="1",
                    FRAMEPILOT_INFERENCE_TIMEOUT_MS="300000", NEXT_TELEMETRY_DISABLED="1")
 
+        # Explicitly clear any inherited recovery file. Only verified evidence
+        # can enter the isolated fixture.
+        env.pop("FP059_RECOVERY_FILE", None)
+        if recovery_dir:
+            env["FP059_RECOVERY_FILE"] = str(recovery_dir / "interrupted-generation.json")
+            save(out / "recovery-source.json", {
+                "directory": recovery_dir.name,
+                "manifestSha256": recovery_hash,
+                "sections": len(record["data"]["sections"]),
+            })
+
         def execute(label, args, timeout):
             print("=== " + label + " ===", flush=True)
             with (out / (label + ".log")).open("xb") as stream:
@@ -126,6 +176,8 @@ def main():
                         pass
                     child.wait(timeout=30)
                     raise
+            if code != 0:
+                print((out / (label + ".log")).read_text()[-16000:], flush=True)
             require(code == 0, label + " failed; inspect private evidence log")
             checks[label] = True
 
@@ -172,6 +224,7 @@ def main():
             failure = (failure + "; " if failure else "") + str(error)
         passed = failure is None and len(checks) == 6 and all(checks.values())
         outcome = {"task": "FP-059", "commit": head, "passed": passed,
+                   "restoredFromEvidence": recovery_dir is not None,
                    "failure": failure, "checks": checks,
                    "actualWorkerGenerationAndRecovery": bool(checks.get("actualDocumentaryGenerationAndRecovery")),
                    "measuredAudioCertified": False,
