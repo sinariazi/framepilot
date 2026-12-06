@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import {
-  OllamaProvider,
-  proposeNarrationChoreography,
-} from "@framepilot/ai";
+import { OllamaProvider, proposeNarrationChoreography } from "@framepilot/ai";
 import {
   generateCaptionRecord,
   inspectPcmWav,
@@ -41,7 +38,7 @@ async function main() {
   const provider = new OllamaProvider({
     baseUrl: "http://127.0.0.1:11434",
     model: "qwen3:4b",
-    timeoutMs: 180_000,
+    timeoutMs: 300_000,
   });
   const installed = (await provider.listModels()).find(
     (model) => model.name === "qwen3:4b",
@@ -231,6 +228,8 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : "Qualification failed");
+  console.error(
+    error instanceof Error ? error.message : "Qualification failed",
+  );
   process.exitCode = 1;
 });

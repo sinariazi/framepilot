@@ -70,3 +70,30 @@ not an approved revision or production manifest. All generated
 assets are isolated under a fresh tmp directory. No exact word
 alignment, human audiovisual acceptance, automatic workflow or
 production deployment is certified. Local execution pending.
+
+## First live attempt and bounded flow correction
+
+At `f8cc84d247ee1ff207d3158242e5b15d147f4ae2`, typecheck,
+lint and 1,145 tests passed. Kokoro and Whisper completed for both
+fixtures, but neither Qwen response completed normally. The prior
+provider error did not expose the completion reason; length exhaustion
+is plausible, not confirmed. No new MP4 was rendered. Prior evidence,
+model release, production and source checks passed. Evidence:
+`tmp/fp058-live-2fhxr96f`; manifest SHA-256
+`42a2124c26805c39549d73cae0c8d1634140498d7a387729c1d29469df0c2109`.
+
+Flow diagrams with declared edges now use a packet-only inference
+grammar and concise transfer-specific instructions. The existing
+mixed-action compiler and general planning path are preserved. Flow
+requests opt into a 12,288-token context, with 4,096 output tokens
+initially and 8,192 on the single corrective attempt. Only explicit
+length exhaustion or existing schema/JSON failures are retryable;
+other incomplete responses fail closed. No truncated JSON is accepted.
+The provider reports fixed length diagnostics and token counts without
+exposing model reasoning. Other callers retain their previous defaults.
+
+The local harness applies a five-minute inference timeout and a bounded
+30-minute overall media/planning deadline. The exact two reported smoke
+formatting fixes are also included. No model change, dependency change,
+production workflow integration or deployment. Local requalification
+remains pending.

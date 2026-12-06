@@ -277,6 +277,10 @@ describe("caption-grounded narration choreography", () => {
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
     expect(body.think).toBe(true);
     expect(body.options.num_predict).toBe(4096);
+    expect(body.options.num_ctx).toBe(12288);
+    expect(body.format.properties.cues.items.properties.type).toMatchObject({
+      const: "packet",
+    });
     expect(body.keep_alive).toBe(0);
     const creative = JSON.parse(body.messages[1].content);
     expect(creative.captions).toEqual([
@@ -299,6 +303,78 @@ describe("caption-grounded narration choreography", () => {
     const result = await proposeNarrationChoreography(provider, input());
     expect(result.attempts).toBe(2);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries explicit length exhaustion with a larger bounded budget", async () => {
+    const { provider, fetchImpl } = setup(candidate, candidate);
+    fetchImpl.mockReset();
+    fetchImpl.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: "qwen3:4b",
+          done: true,
+          done_reason: "length",
+          message: { role: "assistant", content: "" },
+          eval_count: 4096,
+        }),
+      ),
+    );
+    fetchImpl.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: "qwen3:4b",
+          done: true,
+          done_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify(candidate) },
+        }),
+      ),
+    );
+    const result = await proposeNarrationChoreography(provider, input());
+    expect(result.attempts).toBe(2);
+    expect(
+      fetchImpl.mock.calls.map((call) =>
+        JSON.parse(String(call[1]?.body)).options.num_predict,
+      ),
+    ).toEqual([4096, 8192]);
+  });
+
+  it("does not retry unknown completion failures", async () => {
+    const { provider, fetchImpl } = setup();
+    fetchImpl.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: "qwen3:4b",
+          done: false,
+          message: { role: "assistant", content: "" },
+        }),
+      ),
+    );
+    await expect(
+      proposeNarrationChoreography(provider, input()),
+    ).rejects.toMatchObject({ code: "GENERATION_FAILED" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves general action planning for reveal diagrams", async () => {
+    const data = input();
+    const scene = data.manifest.scenes[0]!.scene;
+    if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+      throw Error("Unexpected fixture");
+    scene.props.animation = "reveal";
+    const { provider, fetchImpl } = setup({
+      cues: [
+        {
+          type: "highlight",
+          nodeId: "api",
+          startCaptionId: "cue-1",
+          endCaptionId: "cue-1",
+        },
+      ],
+    });
+    const result = await proposeNarrationChoreography(provider, data);
+    expect(result.objectAnimation.plan.events[0]?.type).toBe("highlight");
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.options.num_ctx).toBeUndefined();
   });
 
   it("fails closed after two invalid responses", async () => {

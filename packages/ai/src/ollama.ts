@@ -379,6 +379,15 @@ export class OllamaProvider implements AiProvider {
       16384,
       "Token limit",
     );
+    const contextTokens =
+      request.contextTokens === undefined
+        ? undefined
+        : integer(request.contextTokens, 2048, 32768, "Context token limit");
+    if (contextTokens !== undefined && contextTokens <= maxTokens)
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Context token limit must exceed the generation token limit.",
+      );
     const attempts = integer(request.maxAttempts ?? 1, 1, 2, "Attempt limit");
     const temperature = request.temperature ?? 0;
     if (
@@ -408,7 +417,11 @@ export class OllamaProvider implements AiProvider {
       stream: false,
       think: request.think ?? false,
       keep_alive: request.keepAlive ?? 0,
-      options: { temperature, num_predict: maxTokens },
+      options: {
+        temperature,
+        num_predict: maxTokens,
+        ...(contextTokens === undefined ? {} : { num_ctx: contextTokens }),
+      },
     };
     const started = performance.now();
     for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -438,7 +451,15 @@ export class OllamaProvider implements AiProvider {
       )
         throw new AiError(
           "GENERATION_FAILED",
-          "Ollama did not complete generation normally. Check the token budget and model.",
+          output.done && output.done_reason === "length"
+            ? "Ollama reached the generation length limit (output tokens: " +
+              (output.eval_count ?? "unreported") +
+              ", prompt tokens: " +
+              (output.prompt_eval_count ?? "unreported") +
+              ")."
+            : "Ollama did not complete generation normally. Check the token budget and model.",
+          undefined,
+          output.done && output.done_reason === "length" ? "length" : undefined,
         );
       const { value, reasoningRemoved } = parseStructuredContent(
         output.message.content,

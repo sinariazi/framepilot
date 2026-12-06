@@ -77,6 +77,23 @@ describe("Ollama adapter", () => {
     expect(JSON.stringify(result)).not.toContain("internal reasoning text");
   });
 
+  it("supports bounded opt-in context without changing defaults", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
+    const provider = setup(mock);
+    await provider.generate(input);
+    await provider.generate({ ...input, contextTokens: 12288 });
+    expect(
+      JSON.parse(String(mock.mock.calls[0]?.[1]?.body)).options.num_ctx,
+    ).toBeUndefined();
+    expect(
+      JSON.parse(String(mock.mock.calls[1]?.[1]?.body)).options.num_ctx,
+    ).toBe(12288);
+    await expect(
+      provider.generate({ ...input, contextTokens: 2048 }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
+
   it("honors an explicit model", async () => {
     const mock = vi
       .fn<typeof fetch>()
@@ -170,7 +187,11 @@ describe("Ollama adapter", () => {
             response({ ...envelope(), done_reason: "length" }),
           ),
       ).generate(input),
-    ).rejects.toMatchObject({ code: "GENERATION_FAILED" });
+    ).rejects.toMatchObject({
+      code: "GENERATION_FAILED",
+      completionReason: "length",
+      message: expect.stringContaining("output tokens: 20"),
+    });
   });
   it("handles legacy reasoning without returning it", async () => {
     const result = await setup(

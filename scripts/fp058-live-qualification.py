@@ -92,7 +92,7 @@ def main():
     try:
         log = out / "actual-local-media-ai.log"
         logged(["pnpm", "--filter", "@framepilot/cli", "exec", "tsx",
-                "src/narration-choreography-smoke.ts"], log, 1200,
+                "src/narration-choreography-smoke.ts"], log, 1800,
                dict(os.environ, FP058_OUTPUT=str(out)))
         print(log.read_text(errors="replace")[-12000:], flush=True)
         report = read(out / "ai-report.json")

@@ -15,7 +15,12 @@ export type AiErrorCode =
 export class AiError extends Error {
   readonly code: AiErrorCode;
   readonly status?: number;
-  constructor(code: AiErrorCode, message: string, status?: number) {
+  constructor(
+    code: AiErrorCode,
+    message: string,
+    status?: number,
+    readonly completionReason?: "length",
+  ) {
     super(message);
     this.code = code;
     this.status = status;
@@ -39,6 +44,7 @@ export interface GenerationRequest<T> {
   signal?: AbortSignal;
   timeoutMs?: number;
   maxTokens?: number;
+  contextTokens?: number;
   temperature?: number;
   think?: boolean;
   keepAlive?: 0 | "2m" | "5m";
