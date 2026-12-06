@@ -475,7 +475,8 @@ describe("bounded documentary generation", () => {
             .parse(result.data);
           if (requests.length === 1 || !repairSucceeds) {
             value.thesis = "private rejected content ".repeat(20);
-            value.sections[0]!.objective = "private rejected content ".repeat(20);
+            value.sections[0]!.objective =
+              "private rejected content ".repeat(20);
           }
           return new Response(
             JSON.stringify({
