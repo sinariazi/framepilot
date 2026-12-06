@@ -847,7 +847,13 @@ export class WorkflowService {
       frozen.manifest.revisionId !== job.input.revisionId
     )
       throw new WorkflowError("Regeneration snapshot mismatch.");
-    return { source: frozen.manifest, revision: state.revision };
+    return {
+      source: frozen.manifest,
+      revision: state.revision,
+      provenance: state.provenance,
+      generationResult: state.generationResult,
+      sourceRevisionId: state.sourceRevisionId,
+    };
   }
   mediaRegenerationCompletion(
     job: QueueJob,

@@ -13,6 +13,7 @@ import {
 import { generateDraft, wordCount } from "./generation.ts";
 import {
   DOCUMENTARY_PACING_PROFILE,
+  DOCUMENTARY_PACING_MARKER,
   productionNarrationBudget,
 } from "./pacing.ts";
 import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
@@ -518,6 +519,10 @@ describe("bounded documentary generation", () => {
       expect(checkpoint?.pacingProfileId).toBe(
         calibrated ? DOCUMENTARY_PACING_PROFILE.id : undefined,
       );
+      expect(draft.promptVersion.length).toBeLessThanOrEqual(80);
+      expect(draft.promptVersion.endsWith("/" + DOCUMENTARY_PACING_MARKER)).toBe(
+        calibrated,
+      );
       expect(checkpoint?.sections).toHaveLength(8);
       expect(requests).toHaveLength(73);
       expect(recordUsage).toHaveBeenCalledTimes(146);
@@ -581,7 +586,7 @@ describe("opt-in documentary pacing", () => {
     expect(result.documentary).toMatchObject({
       pacingProfile: DOCUMENTARY_PACING_PROFILE,
     });
-    expect(result.promptVersion).toContain(pacingProfileId);
+    expect(result.promptVersion).toContain(DOCUMENTARY_PACING_MARKER);
     expect(result.storyboard.scenes).toHaveLength(64);
     expect(result.estimatedNarrationSec).toBeCloseTo(
       (result.script.segments.reduce(

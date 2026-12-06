@@ -25,6 +25,7 @@ import {
   estimateNarrationSeconds,
   productionNarrationBudget,
   DOCUMENTARY_PACING_PROFILE,
+  DOCUMENTARY_PACING_MARKER,
   type NarrationPlanning,
 } from "./pacing.ts";
 import { PROMPT_VERSION } from "./prompts.ts";
@@ -566,7 +567,7 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
       (checkpoint.hostedIdentity
         ? HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION
         : DOCUMENTARY_PROMPT_VERSION) +
-      (checkpoint.pacingProfileId ? "/" + checkpoint.pacingProfileId : ""),
+      (checkpoint.pacingProfileId ? "/" + DOCUMENTARY_PACING_MARKER : ""),
     status: "review",
     brief: checkpoint.brief,
     script,

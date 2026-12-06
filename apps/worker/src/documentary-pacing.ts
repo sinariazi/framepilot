@@ -1,0 +1,114 @@
+import {
+  DOCUMENTARY_PACING_MARKER,
+  DOCUMENTARY_PACING_PROFILE,
+  DOCUMENTARY_PROMPT_VERSION,
+  HOSTED_VISUAL_POLICY_VERSION,
+} from "@framepilot/ai";
+import { KOKORO_ID } from "@framepilot/media";
+import { WorkflowError } from "@framepilot/storage";
+import { resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { fileDigest } from "./artifact-cache.ts";
+
+const profile = DOCUMENTARY_PACING_PROFILE;
+const calibratedVersions = [
+  DOCUMENTARY_PROMPT_VERSION + "/" + DOCUMENTARY_PACING_MARKER,
+  HOSTED_VISUAL_POLICY_VERSION +
+    "/" +
+    DOCUMENTARY_PROMPT_VERSION +
+    "/" +
+    DOCUMENTARY_PACING_MARKER,
+];
+
+function record(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+export interface PacingSource {
+  promptVersion?: string;
+  generationResult: unknown;
+  sourceRevisionId?: string | null;
+}
+
+// Forks preserve revision provenance but do not copy the full generation result.
+// The marker continues to bind their speech settings; an original generated
+// revision must additionally have the exact persisted profile metadata.
+export function requiresCalibratedSpeech(source: PacingSource): boolean {
+  const result = record(source.generationResult);
+  const documentary = record(result?.documentary);
+  const metadata = documentary?.pacingProfile;
+  const marker = source.promptVersion?.split("/").at(-1);
+  const marked = marker === DOCUMENTARY_PACING_MARKER;
+  if (
+    (!marked && marker?.startsWith("fp059-pacing-")) ||
+    (!marked && metadata !== undefined)
+  )
+    throw new WorkflowError("Unrecognized or inconsistent documentary pacing.");
+  if (!marked) return false;
+  if (!calibratedVersions.includes(source.promptVersion!))
+    throw new WorkflowError("Unrecognized calibrated documentary provenance.");
+  if (metadata !== undefined) {
+    if (
+      !isDeepStrictEqual(metadata, profile) ||
+      result?.promptVersion !== source.promptVersion
+    )
+      throw new WorkflowError("Documentary pacing evidence changed.");
+  } else if (
+    !source.sourceRevisionId ||
+    (source.generationResult !== null && source.generationResult !== undefined)
+  )
+    throw new WorkflowError("Missing calibrated documentary pacing evidence.");
+  return true;
+}
+
+export interface PacingSpeechSettings {
+  language: string;
+  voiceId: string;
+  speed: number;
+  provider: string;
+}
+
+// Verify the actual assets used by the production Kokoro adapter, not merely
+// configured names. The general speech cache separately binds the interpreter,
+// dependency versions, platform and adapter implementation to cached audio.
+export async function verifyCalibratedSpeech(
+  root: string,
+  settings: PacingSpeechSettings,
+  signal: AbortSignal,
+  digest: typeof fileDigest = fileDigest,
+): Promise<void> {
+  signal.throwIfAborted();
+  if (
+    settings.provider !== KOKORO_ID ||
+    settings.provider !== profile.provider ||
+    !["en", "en-us"].includes(settings.language.toLowerCase()) ||
+    settings.voiceId !== profile.voiceId ||
+    settings.speed !== profile.speed
+  )
+    throw new WorkflowError(
+      "Calibrated documentary requires Kokoro af_sarah, English, speed 1.",
+    );
+  const files = [
+    [resolve(root, "models/kokoro/kokoro-v1.0.onnx"), profile.modelSha256],
+    [resolve(root, "models/kokoro/voices-v1.0.bin"), profile.voicesSha256],
+    [
+      resolve(root, "packages/media/python/kokoro_synthesize.py"),
+      profile.adapterSha256,
+    ],
+  ] as const;
+  for (const [file, expected] of files) {
+    signal.throwIfAborted();
+    let actual: string;
+    try {
+      actual = await digest(file, signal);
+    } catch {
+      signal.throwIfAborted();
+      throw new WorkflowError("Calibrated speech fingerprint unavailable.");
+    }
+    if (actual !== expected)
+      throw new WorkflowError("Calibrated speech fingerprint changed.");
+  }
+  signal.throwIfAborted();
+}

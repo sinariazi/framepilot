@@ -26,6 +26,7 @@ import {
 } from "@framepilot/ai";
 import {
   KokoroSpeechProvider,
+  KOKORO_ID,
   WhisperCaptionProvider,
   LocalAssetStore,
   synthesizeScene,
@@ -50,6 +51,10 @@ import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
+import {
+  requiresCalibratedSpeech,
+  verifyCalibratedSpeech,
+} from "./documentary-pacing.ts";
 import {
   providerFingerprints,
   speechFingerprint,
@@ -82,7 +87,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
       try {
         if (job.input.kind !== "regenerate-media")
           throw new WorkflowError("Wrong regeneration job.");
-        const { source, revision } =
+        const { source, revision, provenance, generationResult, sourceRevisionId } =
           await service.mediaRegenerationContext(job);
         const sceneId = job.input.sceneId;
         const entry = source.scenes.find((item) => item.scene.id === sceneId);
@@ -100,6 +105,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const language = revision.brief.language;
         await progress(10);
         if (job.input.mode === "narration") {
+          const calibrated = requiresCalibratedSpeech({
+            promptVersion: provenance.promptVersion,
+            generationResult,
+            sourceRevisionId,
+          });
+          const settings = { ...job.input.narrationSettings, language, provider: KOKORO_ID };
+          if (calibrated) await verifyCalibratedSpeech(root, settings, signal);
           const modelDir = resolve(root, "models", "kokoro");
           const speech = await synthesizeScene(
             new KokoroSpeechProvider({
@@ -120,6 +132,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             entry.scene,
             { ...job.input.narrationSettings, language, signal },
           );
+          if (calibrated) await verifyCalibratedSpeech(root, settings, signal);
           audio = speech.asset;
         } else {
           const loaded = await store.read(audio.id);
@@ -497,7 +510,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           voiceId: "af_sarah",
           speed: 1,
         };
-        const { state, theme } = await service.context(job);
+        const { state, theme, run } = await service.context(job);
         const binding = await service.getBrandPreset(job.input.revisionId);
         if (
           job.input.kind === "prepare-brand-media"
@@ -519,6 +532,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           modelDir = resolve(root, "models", "kokoro");
+        phase = "pacing-profile";
+        const calibrated = requiresCalibratedSpeech({
+          promptVersion: state.provenance.promptVersion,
+          generationResult: run.generation_result,
+          sourceRevisionId: run.source_revision_id,
+        });
+        const speechSettings = { ...settings, language: brief.language, provider: KOKORO_ID };
+        if (calibrated) await verifyCalibratedSpeech(root, speechSettings, signal);
         const store = await LocalAssetStore.create(config.dataDir);
         const speechProvider = new KokoroSpeechProvider({
           pythonPath:
@@ -684,6 +705,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           signal,
         );
         signal.throwIfAborted();
+        phase = "pacing-profile-final";
+        if (calibrated) await verifyCalibratedSpeech(root, speechSettings, signal);
         phase = "publication-setup";
         if (job.input.kind === "prepare-brand-media") {
           if (!binding) throw new WorkflowError("Missing brand binding.");

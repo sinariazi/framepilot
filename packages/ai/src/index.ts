@@ -10,4 +10,7 @@ export * from "./documentary.ts";
 export * from "./gateway.ts";
 export * from "./provider-selection.ts";
 export * from "./gateway-credentials.ts";
-export { DOCUMENTARY_PACING_PROFILE } from "./pacing.ts";
+export {
+  DOCUMENTARY_PACING_MARKER,
+  DOCUMENTARY_PACING_PROFILE,
+} from "./pacing.ts";

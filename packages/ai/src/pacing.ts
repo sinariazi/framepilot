@@ -25,6 +25,9 @@ export const DOCUMENTARY_PACING_PROFILE = Object.freeze({
     "9288e882d6de6191a33ecfa46e4bf605a9232c6b999d4270988f0fa3f72371c5",
 } as const);
 
+// Compact persisted revision provenance; the full identity stays in the result.
+export const DOCUMENTARY_PACING_MARKER = "fp059-pacing-v1";
+
 export interface NarrationPlanning {
   profileId: typeof DOCUMENTARY_PACING_PROFILE.id;
   // A non-final documentary section is followed by one additional scene pause.
