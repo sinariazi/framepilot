@@ -142,15 +142,35 @@ def main():
                    "FRAMEPILOT_ALLOW_HOST_OLLAMA": "0",
                    "FRAMEPILOT_ALLOW_REMOTE_OLLAMA": "0"}
             cid = create(kind, IMAGES[service],
-                         ["--memory", "1g", "--entrypoint", "pnpm", "--workdir", "/app",
+                         ["--memory", "1g", "--entrypoint", "node", "--workdir", "/app/packages/storage",
                           "--cap-drop", "ALL", "--security-opt", "no-new-privileges"],
-                         env, ("--filter", "@framepilot/storage", "db:migrate"))
+                         env, ("--import", "tsx", "src/cli.ts", "migrate"))
             obj = owned(cid, IMAGES[service], kind)
             require(not obj["Mounts"] and obj["Config"]["User"] == "node",
                     "Unsafe migration container")
-            proc = subprocess.run(["docker", "start", "-a", cid],
-                                  stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
-            require(proc.returncode == 0, "Candidate migration failed: " + kind)
+            def safe_output(raw):
+                if isinstance(raw, bytes):
+                    raw = raw.decode("utf-8", errors="replace")
+                return (raw or "").replace(env["DATABASE_URL"], "[private database URL]").replace(
+                    password, "[private password]")
+
+            diagnostic = out / (mode + "-" + kind + "-diagnostics.json")
+            try:
+                proc = subprocess.run(["docker", "start", "-a", cid],
+                                      stdin=subprocess.DEVNULL, capture_output=True, timeout=180)
+            except subprocess.TimeoutExpired as error:
+                save(diagnostic, {"timedOut": True, "stdout": safe_output(error.stdout),
+                                  "stderr": safe_output(error.stderr)})
+                raise RuntimeError("Candidate migration timed out: " + kind) from None
+            state = owned(cid, IMAGES[service], kind)["State"]
+            details = {"commandExitCode": proc.returncode, "containerExitCode": state["ExitCode"],
+                       "oomKilled": state["OOMKilled"], "stateError": safe_output(state["Error"]),
+                       "stdout": safe_output(proc.stdout), "stderr": safe_output(proc.stderr)}
+            save(diagnostic, details)
+            if proc.returncode or state["ExitCode"] or state["OOMKilled"]:
+                print(kind, json.dumps(details, indent=2), flush=True)
+                raise RuntimeError("Candidate migration failed: " + kind)
+            require(state["Status"] == "exited", "Migration process did not exit")
             data = [json.loads(line) for line in proc.stdout.decode().splitlines()
                     if line.startswith("{")]
             require(len(data) == 1 and data[0] == {"applied": expected, "status": "migrated"},

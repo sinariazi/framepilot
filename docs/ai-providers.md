@@ -421,3 +421,7 @@ Independent review of uploaded ZIP SHA-256 `c7eddff4a9fe19c504124eab789dfacc9208
 Run the isolated migration rehearsal with the exact corrected images and
 verified historical backup. No production service restart, production migration,
 external requests or production deployment. Historical API readback remains separate.
+
+## Isolated migration rehearsal recovery
+
+First isolated migration rehearsal at `c18f7ce` stopped at fresh worker-apply; evidence `tmp/fp061-migration-23j38v4q`, manifest `6e3bbbc2c28a37add41a164f41785fcf946d9fb11152c5375c7bdb410e77ff85`. All three uploaded files independently verified and production snapshots byte-identical (18 tables, migration 12, 807 files); clean fixture cleanup, no historical upgrade attempted. The initial harness discarded the child process diagnostic output; root cause remains unconfirmed. Retry using the image's existing Node/tsx CLI directly from the storage package rather than pnpm script dispatch. Persist credential-redacted stdout/stderr, exit status, OOM status and timeout evidence before removing private containers. Preserve failed evidence, exact image identities and all prior resource and database gates. No runtime source change, rebuild, rescan, production migration or deployment.
