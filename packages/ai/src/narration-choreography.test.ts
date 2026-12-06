@@ -161,7 +161,10 @@ describe("caption-grounded narration choreography", () => {
 
   it("allocates successive actions inside the same caption window", () => {
     const result = compileNarrationChoreography(input(), {
-      cues: [request, { ...response, startCaptionId: "cue-1", endCaptionId: "cue-1" }],
+      cues: [
+        request,
+        { ...response, startCaptionId: "cue-1", endCaptionId: "cue-1" },
+      ],
     });
     expect(
       result.objectAnimation.plan.events.map((e) => [e.startFrame, e.endFrame]),
@@ -231,7 +234,8 @@ describe("caption-grounded narration choreography", () => {
 
   it("rejects more actions than the caption window has visible frames", () => {
     const data = input();
-    data.manifest.scenes[0]!.captions[0]!.endMs = 101;
+    data.manifest.scenes[0]!.captions[0]!.startMs = 101;
+    data.manifest.scenes[0]!.captions[0]!.endMs = 102;
     expect(() =>
       compileNarrationChoreography(data, candidate),
     ).toThrow("insufficient frames");
@@ -242,7 +246,10 @@ describe("caption-grounded narration choreography", () => {
     expect(() =>
       compileNarrationChoreography({ ...data, sceneId: "missing" }, candidate),
     ).toThrow();
-    const animation = compileNarrationChoreography(data, candidate).objectAnimation;
+    const animation = compileNarrationChoreography(
+      data,
+      candidate,
+    ).objectAnimation;
     const entry = data.manifest.scenes[0]!;
     if (entry.scene.type !== "diagram") throw Error("Unexpected fixture");
     entry.scene.objectAnimation = animation;
@@ -285,7 +292,10 @@ describe("caption-grounded narration choreography", () => {
   });
 
   it("repairs one invalid response without synthetic fallback", async () => {
-    const { provider, fetchImpl } = setup({ cues: [response, request] }, candidate);
+    const { provider, fetchImpl } = setup(
+      { cues: [response, request] },
+      candidate,
+    );
     const result = await proposeNarrationChoreography(provider, input());
     expect(result.attempts).toBe(2);
     expect(fetchImpl).toHaveBeenCalledTimes(2);

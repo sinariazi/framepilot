@@ -22,9 +22,7 @@ function context(input: NarrationChoreographyInput) {
   if (!parsed.success)
     throw new AiError("INVALID_REQUEST", "Invalid measured audio manifest.");
   const manifest = parsed.data;
-  const entry = manifest.scenes.find(
-    (item) => item.scene.id === input.sceneId,
-  );
+  const entry = manifest.scenes.find((item) => item.scene.id === input.sceneId);
   if (
     !entry ||
     entry.scene.type !== "diagram" ||
@@ -33,7 +31,8 @@ function context(input: NarrationChoreographyInput) {
     !entry.scene.narration.trim() ||
     !entry.audioAssetId ||
     !entry.audioDurationMs ||
-    !entry.captions.length
+    !entry.captions.length ||
+    entry.captions.some((caption) => !caption.text.trim())
   )
     throw new AiError(
       "INVALID_REQUEST",
@@ -125,10 +124,7 @@ function compile(ctx: ReturnType<typeof context>, input: unknown) {
         "Caption window has insufficient frames for its actions.",
       );
     for (let i = cursor; i < next; i++) {
-      const { startCaptionId, endCaptionId, ...action } = cues[i]!;
-      // The anchor fields remain in the returned cue record, not the renderer.
-      void startCaptionId;
-      void endCaptionId;
+      const action = cues[i]!;
       const timing = {
         id: "narration-" + (i + 1),
         startFrame: startFrame + Math.floor(((i - cursor) * frames) / count),
@@ -143,8 +139,15 @@ function compile(ctx: ReturnType<typeof context>, input: unknown) {
           from: edge.from,
           to: edge.to,
         });
+      } else if (action.type === "move") {
+        events.push({
+          ...timing,
+          type: action.type,
+          nodeId: action.nodeId,
+          direction: action.direction,
+        });
       } else {
-        events.push({ ...action, ...timing });
+        events.push({ ...timing, type: action.type, nodeId: action.nodeId });
       }
     }
     previousEnd = end;
@@ -203,9 +206,7 @@ export async function proposeNarrationChoreography(
 ) {
   const ctx = context(input);
   const jsonSchema = z.toJSONSchema(ctx.wire, { target: "draft-2020-12" });
-  const labels = new Map(
-    ctx.diagram.nodes.map((node) => [node.id, node.label]),
-  );
+  const labels = new Map(ctx.diagram.nodes.map((node) => [node.id, node.label]));
   const creative = {
     narration: ctx.entry.scene.narration,
     captions: ctx.captions.map(({ id, text }) => ({ id, text })),
