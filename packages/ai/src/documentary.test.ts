@@ -436,6 +436,127 @@ describe("bounded documentary generation", () => {
   });
 
   it.each([false, true])(
+    "reports overlong hosted outline fields and repairs once (repair succeeds=%s)",
+    async (repairSucceeds) => {
+      const fixture = provider();
+      const requests: string[] = [];
+      const recordUsage = vi.fn();
+      const rejected = vi.fn();
+      const saved = vi.fn();
+      const controller = new AbortController();
+      const gateway = new GatewayProvider({
+        authorized: true,
+        apiKey: "test-key-not-real",
+        model: GATEWAY_MODEL,
+        rates: {
+          inputNanoUsd: 60,
+          outputNanoUsd: 480,
+          verifiedDate: new Date().toISOString().slice(0, 10),
+        },
+        budgetNanoUsd: 750_000_000,
+        recordUsage,
+        fetchImpl: async (_url, init) => {
+          const body = JSON.parse(String(init?.body));
+          requests.push(body.messages[1].content);
+          const result = await fixture.ai.generate({
+            messages: body.messages,
+            validator: z.unknown(),
+            jsonSchema: {},
+          });
+          const value = z
+            .object({
+              title: z.string(),
+              thesis: z.string(),
+              terminology: z.array(z.string()),
+              sections: z.array(
+                z.object({ heading: z.string(), objective: z.string() }),
+              ),
+            })
+            .parse(result.data);
+          if (requests.length === 1 || !repairSucceeds) {
+            value.thesis = "private rejected content ".repeat(20);
+            value.sections[0]!.objective = "private rejected content ".repeat(20);
+          }
+          return new Response(
+            JSON.stringify({
+              model: GATEWAY_MODEL,
+              choices: [
+                {
+                  finish_reason: "stop",
+                  message: {
+                    role: "assistant",
+                    content: JSON.stringify(value),
+                  },
+                },
+              ],
+              usage: { prompt_tokens: 100, completion_tokens: 20 },
+            }),
+          );
+        },
+      });
+      const run = generateDocumentaryDraft(gateway, brief, {
+        model: GATEWAY_MODEL,
+        hosted: true,
+        pacingProfileId: DOCUMENTARY_PACING_PROFILE.id,
+        signal: controller.signal,
+        onAttemptRejected: rejected,
+        onCheckpoint: async (value) => {
+          saved(value);
+          controller.abort();
+        },
+      });
+      if (repairSucceeds) {
+        await expect(run).rejects.toThrow();
+        expect(saved).toHaveBeenCalledTimes(1);
+        expect(saved.mock.calls[0]![0].outlineGeneration.attempts).toBe(2);
+      } else {
+        await expect(run).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+        expect(saved).not.toHaveBeenCalled();
+      }
+      expect(requests).toHaveLength(2);
+      expect(recordUsage).toHaveBeenCalledTimes(4);
+      expect(JSON.parse(requests[0]!).outlineLimits.objective).toContain(
+        "180 characters",
+      );
+      expect(JSON.parse(requests[1]!).repair).toContain("thesis (too_big)");
+      expect(JSON.parse(requests[1]!).repair).toContain(
+        "sections.0.objective (too_big)",
+      );
+      expect(rejected).toHaveBeenCalledTimes(repairSucceeds ? 1 : 2);
+      expect(rejected.mock.calls[0]![0]).toMatchObject({
+        stage: "outline",
+        attempt: 1,
+        code: "SCHEMA_INVALID",
+      });
+      expect(JSON.stringify(rejected.mock.calls)).not.toContain(
+        "private rejected content",
+      );
+      expect(requests[1]).not.toContain("private rejected content");
+    },
+  );
+
+  it("reports a non-repairable outline failure without another request", async () => {
+    const fixture = provider();
+    const rejected = vi.fn();
+    const generate = vi
+      .spyOn(fixture.ai, "generate")
+      .mockRejectedValue(new AiError("TIMEOUT", "private transport detail"));
+    await expect(
+      generateDocumentaryDraft(fixture.ai, brief, {
+        model,
+        onAttemptRejected: rejected,
+      }),
+    ).rejects.toMatchObject({ code: "TIMEOUT" });
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(rejected).toHaveBeenCalledExactlyOnceWith({
+      stage: "outline",
+      attempt: 1,
+      code: "TIMEOUT",
+      detail: "TIMEOUT",
+    });
+  });
+
+  it.each([false, true])(
     "assembles a fresh hosted documentary from property-only responses (calibrated=%s)",
     async (calibrated) => {
       const localFixture = provider(undefined, undefined, calibrated);
