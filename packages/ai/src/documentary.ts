@@ -589,9 +589,17 @@ export async function benchmarkNextDocumentarySection(
   verifySections(checkpoint, durations);
   const index = checkpoint.sections.length;
   if (index >= durations.length)
-    throw new AiError("INVALID_REQUEST", "The fixture has no remaining section.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "The fixture has no remaining section.",
+    );
   options.signal?.throwIfAborted();
-  const draft = await generateScopedSection(provider, checkpoint, index, options);
+  const draft = await generateScopedSection(
+    provider,
+    checkpoint,
+    index,
+    options,
+  );
   options.signal?.throwIfAborted();
   if (
     draft.generation.script.model !== options.model ||

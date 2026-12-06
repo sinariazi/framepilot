@@ -154,7 +154,10 @@ describe("explicit hosted qualification adapter", () => {
     fetchImpl.mockResolvedValueOnce(
       reply({
         choices: [
-          { finish_reason: "stop", message: { role: "assistant", content: "{}" } },
+          {
+            finish_reason: "stop",
+            message: { role: "assistant", content: "{}" },
+          },
         ],
       }),
     );
@@ -172,7 +175,10 @@ describe("explicit hosted qualification adapter", () => {
     fetchImpl.mockResolvedValueOnce(
       reply({
         choices: [
-          { finish_reason: "length", message: { role: "assistant", content: "{" } },
+          {
+            finish_reason: "length",
+            message: { role: "assistant", content: "{" },
+          },
         ],
       }),
     );
@@ -265,10 +271,12 @@ describe("explicit hosted qualification adapter", () => {
       maxTokens: 8192,
       contextTokens: 12288,
     });
-    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toMatchObject({
-      max_tokens: 8192,
-      reasoning: { effort: "medium" },
-    });
+    expect(JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body))).toMatchObject(
+      {
+        max_tokens: 8192,
+        reasoning: { effort: "medium" },
+      },
+    );
   });
 
   it("requires nonempty credentials and current positive rates", () => {

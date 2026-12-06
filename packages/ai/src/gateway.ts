@@ -111,7 +111,10 @@ async function readEnvelope(response: Response): Promise<unknown> {
     Number(response.headers.get("content-length") ?? 0) > MAX_RESPONSE_BYTES
   ) {
     await response.body?.cancel().catch(() => undefined);
-    throw new AiError("INVALID_RESPONSE", "Empty or oversized gateway response.");
+    throw new AiError(
+      "INVALID_RESPONSE",
+      "Empty or oversized gateway response.",
+    );
   }
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -171,7 +174,12 @@ export class GatewayProvider implements AiProvider {
     validateRates(options.rates);
     this.#apiKey = options.apiKey;
     this.#rates = { ...options.rates };
-    this.#budget = integer(options.budgetNanoUsd, 1, 1_000_000_000, "Run budget");
+    this.#budget = integer(
+      options.budgetNanoUsd,
+      1,
+      1_000_000_000,
+      "Run budget",
+    );
     this.#recordUsage = options.recordUsage;
     this.#fetch = options.fetchImpl ?? fetch;
     this.#timeout = integer(options.timeoutMs ?? 120000, 1, 900000, "Timeout");
@@ -203,7 +211,9 @@ export class GatewayProvider implements AiProvider {
     // No local weights are loaded by this adapter.
   }
 
-  async generate<T>(request: GenerationRequest<T>): Promise<GenerationResult<T>> {
+  async generate<T>(
+    request: GenerationRequest<T>,
+  ): Promise<GenerationResult<T>> {
     if (request.signal?.aborted)
       throw new AiError("ABORTED", "Hosted request cancelled.");
     if (this.#blocked || this.#active)
@@ -268,7 +278,10 @@ export class GatewayProvider implements AiProvider {
     });
     const bytes = Buffer.byteLength(body, "utf8");
     if (bytes > MAX_REQUEST_BYTES)
-      throw new AiError("INVALID_REQUEST", "Hosted request exceeds size limit.");
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted request exceeds size limit.",
+      );
     // Conservative local estimate, not a tokenizer or provider hard cap.
     const inputTokenAllowance = Math.max(32768, bytes + 4096);
     const reservedNanoUsd =
@@ -323,13 +336,22 @@ export class GatewayProvider implements AiProvider {
       if (signal.aborted)
         throw new AiError("ABORTED", "Hosted request cancelled.");
       if (!parsed.success)
-        throw new AiError("INVALID_RESPONSE", "Invalid gateway response shape.");
+        throw new AiError(
+          "INVALID_RESPONSE",
+          "Invalid gateway response shape.",
+        );
       const output = parsed.data;
       if (output.model !== GATEWAY_MODEL)
-        throw new AiError("INVALID_RESPONSE", "Gateway model identity changed.");
+        throw new AiError(
+          "INVALID_RESPONSE",
+          "Gateway model identity changed.",
+        );
       const usage = output.usage;
       if (!usage)
-        throw new AiError("INVALID_RESPONSE", "Gateway usage was not reported.");
+        throw new AiError(
+          "INVALID_RESPONSE",
+          "Gateway usage was not reported.",
+        );
       const reasoning = usage.completion_tokens_details?.reasoning_tokens;
       const estimatedNanoUsd =
         usage.prompt_tokens * this.#rates.inputNanoUsd +

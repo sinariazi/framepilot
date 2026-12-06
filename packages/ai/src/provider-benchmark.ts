@@ -28,7 +28,8 @@ import {
 const FIXTURE = "fp059-generation-p7fzre9t";
 const FIXTURE_HASH =
   "5c90eed2e7384b0ca3df5a425a48c5ed280d2af08b0d99b0988bd0794006667a";
-const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+const digest = (data: Buffer) =>
+  createHash("sha256").update(data).digest("hex");
 
 function checkpoint(root: string): unknown {
   const dir = realpathSync(join(root, "tmp", FIXTURE));
@@ -153,7 +154,8 @@ async function main() {
     } else {
       const brief = CreativeBriefSchema.parse({
         schemaVersion: 1,
-        topic: "How a browser sends a request to an API and receives a response",
+        topic:
+          "How a browser sends a request to an API and receives a response",
         audience: "Beginner software engineers",
         tone: "educational",
         language: "en",
@@ -192,7 +194,8 @@ async function main() {
       elapsedMs: Math.round(performance.now() - started),
       localModelDigest,
       rejections,
-      usage: provider instanceof GatewayProvider ? provider.summary() : undefined,
+      usage:
+        provider instanceof GatewayProvider ? provider.summary() : undefined,
       persisted: false,
       editorialApproval: false,
     });
@@ -212,7 +215,8 @@ async function main() {
       localModelDigest,
       elapsedMs: Math.round(performance.now() - started),
       rejections,
-      usage: provider instanceof GatewayProvider ? provider.summary() : undefined,
+      usage:
+        provider instanceof GatewayProvider ? provider.summary() : undefined,
       persisted: false,
       editorialApproval: false,
     });

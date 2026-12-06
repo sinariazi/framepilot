@@ -70,3 +70,17 @@ has been made. Production Worker/Studio selection, durable
 job-level billing and hosted documentary checkpoint identity
 remain intentionally disconnected until the qualification and
 integration are completed. No migrations or deployment.
+
+## Source verification at 2d9aade
+
+All ten workspace typechecks, E2E TypeScript and lint passed.
+Focused tests passed 111/111: 19 Gateway, 34 Ollama, 39 creative
+generation and 19 documentary. Full regression suite passed
+1,202/1,202 across 110 files. Git diff integrity and the clean
+working tree passed. The four exact reported Prettier diagnostics
+in documentary.ts, gateway.ts, gateway.test.ts and
+provider-benchmark.ts were corrected without changing runtime
+behavior or assertions. Final local formatting verification is
+pending. The command stopped at the formatting gate, before
+retained benchmark evidence verification or any hosted request.
+No spend, production migration or deployment occurred.
