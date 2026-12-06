@@ -128,3 +128,29 @@ The original outline/checkpoint prompt version remains compatible;
 new sections record the separate distinct-narration-1.1.0 policy,
 while old sections remain unchanged and are reported as original.
 Actual inference and final documentary acceptance remain pending.
+
+## Actual documentary generation and recovery accepted
+
+At `cab6ccc14cb6247385ad72d256ba1c8b6226d206`, all 54 focused
+and 1,179 regression tests across 109 files passed, together with
+workspace/E2E typecheck and lint. The actual worker restored two
+previously validated sections and generated sections three through
+eight using Qwen3:4b. The fresh private PostgreSQL fixture published
+the complete draft and accepted fixture approval. All six live
+qualification gates passed, including cleanup, model release and
+unchanged production/source state. The latest resumed job completed
+in 1,164,402 ms; prior retained sections took 138,017 and 85,361 ms.
+These are wall times, not total inference consumption across failed
+attempts. The storyboard contains 64 scenes and a planned duration
+of 900 seconds: 49 diagrams (six semantic flow scenes) and 15
+typography scenes. Actual measured narration duration, semantic
+visual fidelity, factual review and native export are not certified.
+
+Evidence: `tmp/fp059-generation-2dy9ksvm`; manifest SHA-256
+`59d3c327d55b02eef0bb7ab6ef468b0050d6a87629933af3326aac46d797bbb1`.
+The single reported Prettier diagnostic in documentary.test.ts was
+corrected without changing behavior or assertions. Final local
+formatting verification remains pending. Preserve the completed
+script, storyboard and draft for review and subsequent isolated
+media qualification; do not repeat expensive generation just to
+verify formatting. No production deployment or publication.

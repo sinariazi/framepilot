@@ -24,10 +24,7 @@ const brief = CreativeBriefSchema.parse({
 const model = "qwen3:4b";
 const digest = "a".repeat(64);
 
-function provider(
-  failAt?: number,
-  duplicate?: "once" | "always" | "within",
-) {
+function provider(failAt?: number, duplicate?: "once" | "always" | "within") {
   const calls: GenerationRequest<unknown>[] = [];
   let section = 0;
   let duplicateAttempts = 0;
