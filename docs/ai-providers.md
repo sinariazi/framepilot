@@ -363,5 +363,5 @@ unpinned upstream and visual policy rather than a fictitious digest;
 local checkpoints keep their verified digest and cannot be resumed
 as hosted checkpoints. Downstream media, rewrite and choreography
 operations retain existing local behavior. No production migration,
-restart, deployment or new API request. Source and isolated workflow
-qualification pending.
+restart, deployment or new API request. Added simulated full documentary and worker reservation/replay
+regressions. Source and isolated workflow qualification pending.

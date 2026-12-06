@@ -559,8 +559,9 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
     documentary: {
       outline: checkpoint.outline,
       outlineGeneration: checkpoint.outlineGeneration,
-      modelDigest: checkpoint.modelDigest,
-      hostedIdentity: checkpoint.hostedIdentity,
+      ...(checkpoint.hostedIdentity
+        ? { hostedIdentity: checkpoint.hostedIdentity }
+        : { modelDigest: checkpoint.modelDigest }),
       sections: sections.map(({ section, ids }) => ({
         index: section.index,
         heading: checkpoint.outline.sections[section.index]!.heading,
@@ -799,8 +800,7 @@ export async function generateDocumentaryDraft(
       promptVersion: DOCUMENTARY_PROMPT_VERSION,
       brief,
       model: options.model,
-      modelDigest,
-      hostedIdentity,
+      ...(hostedIdentity ? { hostedIdentity } : { modelDigest }),
       ...(await createOutline(provider, brief, durations.length, options)),
       sections: [],
     });

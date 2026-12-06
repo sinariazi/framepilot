@@ -1,5 +1,5 @@
 import { fsyncSync, writeFileSync } from "node:fs";
-import { mkdir, open, realpath } from "node:fs/promises";
+import { mkdir, open, realpath, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
@@ -45,7 +45,7 @@ export async function hostedGeneration(
   const data = await realpath(root);
   const dir = join(data, "hosted-generation");
   await mkdir(dir, { recursive: true, mode: 0o700 });
-  if ((await realpath(dir)) !== dir)
+  if ((await realpath(dir)) !== dir || ((await stat(dir)).mode & 0o077) !== 0)
     throw new PermanentJobError("Hosted journal directory is not private.");
   const path = join(dir, IdSchema.parse(job.id) + ".jsonl");
   const journal = await open(path, "wx", 0o600);

@@ -188,8 +188,10 @@ export function GenerationPanel({
       if (action === "generate" && canGenerate(current)) {
         if (!selection.success)
           throw new Error("Confirm the provider, prices and budget first.");
-        const job = await submitGeneration(revisionId, selection.data);
+        // A lost response can still mean the job was submitted. Require new
+        // consent before any subsequent hosted submission.
         setAuthorized(false);
+        const job = await submitGeneration(revisionId, selection.data);
         if (signal.aborted) return;
         if (job.revisionId !== revisionId || job.kind !== "generate-storyboard")
           throw new Error("Unexpected submission response.");

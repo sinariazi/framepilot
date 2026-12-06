@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import {
   CreativeBriefSchema,
   supportsInitialDraftDuration,
@@ -10,6 +11,7 @@ import {
   type DocumentaryCheckpoint,
 } from "./documentary.ts";
 import { generateDraft } from "./generation.ts";
+import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 const brief = CreativeBriefSchema.parse({
@@ -421,6 +423,98 @@ describe("bounded documentary generation", () => {
     expect(next.calls).toHaveLength(2);
     expect(saved).toEqual(before);
     expect(result.draft.storyboard.scenes).toHaveLength(8);
+  });
+
+  it("assembles a fresh hosted documentary from property-only responses without inventing a model digest", async () => {
+    const localFixture = provider();
+    const requests: string[] = [];
+    const recordUsage = vi.fn();
+    const gateway = new GatewayProvider({
+      authorized: true,
+      apiKey: "test-key-not-real",
+      model: GATEWAY_MODEL,
+      rates: {
+        inputNanoUsd: 100,
+        outputNanoUsd: 360,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 1_000_000_000,
+      recordUsage,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(String(init?.body));
+        const system = body.messages[0].content as string;
+        const user = body.messages[1].content as string;
+        requests.push(system);
+        let value: unknown;
+        if (system.startsWith("Create the properties of one ")) {
+          const selected = JSON.parse(
+            user.split("\nDocumentary context data: ")[0]!,
+          ).selected;
+          value = system.startsWith("Create the properties of one typography")
+            ? { headline: selected.heading, animation: "fade-up" }
+            : {
+                title: selected.heading,
+                steps: [
+                  { label: "Identify the component", symbol: "observe" },
+                  { label: "Use its interface", symbol: "action" },
+                ],
+                animation: "draw",
+              };
+        } else {
+          // Reuse the existing valid outline/script fixture, without I/O.
+          const result = await localFixture.ai.generate({
+            messages: body.messages,
+            validator: z.unknown(),
+            jsonSchema: {},
+          });
+          value = result.data;
+        }
+        return new Response(
+          JSON.stringify({
+            model: GATEWAY_MODEL,
+            choices: [
+              {
+                finish_reason: "stop",
+                message: { role: "assistant", content: JSON.stringify(value) },
+              },
+            ],
+            usage: { prompt_tokens: 100, completion_tokens: 20 },
+          }),
+        );
+      },
+    });
+    let checkpoint: DocumentaryCheckpoint | undefined;
+    const draft = await generateDocumentaryDraft(gateway, brief, {
+      model: GATEWAY_MODEL,
+      hosted: true,
+      onCheckpoint: async (value) => {
+        checkpoint = value;
+      },
+    });
+    expect(draft.storyboard.scenes).toHaveLength(64);
+    expect(draft.documentary.sections).toHaveLength(8);
+    expect(draft.documentary.hostedIdentity).toMatchObject({
+      provider: "vercel-ai-gateway",
+      upstream: "alibaba",
+      modelRevision: "unpinned-upstream",
+    });
+    expect(checkpoint?.modelDigest).toBeUndefined();
+    expect(checkpoint?.sections).toHaveLength(8);
+    expect(requests).toHaveLength(73);
+    expect(recordUsage).toHaveBeenCalledTimes(146);
+    expect(
+      draft.documentary.sections.every(
+        (section) => section.generation.storyboard.attempts === 8,
+      ),
+    ).toBe(true);
+    await expect(
+      generateDocumentaryDraft(gateway, brief, {
+        model: GATEWAY_MODEL,
+        hosted: true,
+        resume: checkpoint,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(requests).toHaveLength(73);
   });
 
   it("stops at a checkpoint on cancellation and never returns a partial draft", async () => {
