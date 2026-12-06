@@ -731,6 +731,84 @@ describe("creative generation", () => {
     expect(segmentCount(5)).toBe(2);
     expect(segmentCount(120)).toBe(8);
   });
+  it("repairs an unsupported pose using exact enum guidance and optional final reasoning", async () => {
+    const invalid = {
+      scenes: plan.scenes.map((scene) =>
+        scene.type === "stick-figure"
+          ? { ...scene, props: { ...scene.props, pose: "reading" } }
+          : scene,
+      ),
+    };
+    const { provider, fetchMock } = setup(
+      reply(invalid),
+      reply(invalid),
+      reply(plan),
+    );
+    const result = await generateStoryboard(provider, brief, script, {
+      finalStoryboardReasoningRepair: true,
+    });
+    expect(result.attempts).toBe(3);
+    expect(result.data.scenes[1]?.props).toEqual(plan.scenes[1]?.props);
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+      "standing, sitting, thinking, pointing, walking",
+    );
+    expect(bodyAt(fetchMock, 0).think).toBe(false);
+    expect(bodyAt(fetchMock, 1).think).toBe(false);
+    expect(bodyAt(fetchMock, 2).think).toBe(true);
+    expect(bodyAt(fetchMock, 2).options).toMatchObject({
+      num_predict: 8192,
+      num_ctx: 12288,
+    });
+  });
+
+  it("does not accept an invalid pose after final reasoning repair", async () => {
+    const invalid = {
+      scenes: plan.scenes.map((scene) =>
+        scene.type === "stick-figure"
+          ? { ...scene, props: { ...scene.props, pose: "reading" } }
+          : scene,
+      ),
+    };
+    const { provider, fetchMock } = setup(
+      reply(invalid),
+      reply(invalid),
+      reply(invalid),
+    );
+    await expect(
+      generateStoryboard(provider, brief, script, {
+        finalStoryboardReasoningRepair: true,
+      }),
+    ).rejects.toMatchObject({
+      stage: "storyboard",
+      attempts: 3,
+      code: "SCHEMA_INVALID",
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("retains a detached accepted script before any failed visual generation", async () => {
+    const { provider, fetchMock } = setup(
+      reply(script),
+      new Response("unavailable", { status: 503 }),
+    );
+    const accepted = vi.fn();
+    accepted.mockImplementation((value: { data: typeof script }) => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(value.data).toEqual(script);
+      value.data.segments[0]!.narration = "Changed copy";
+    });
+    await expect(
+      generateDraft(provider, brief, { onScriptAccepted: accepted }),
+    ).rejects.toMatchObject({
+      stage: "storyboard",
+      code: "HTTP_ERROR",
+    });
+    expect(accepted).toHaveBeenCalledTimes(1);
+    expect(bodyAt(fetchMock, 1).messages[1].content).not.toContain(
+      "Changed copy",
+    );
+  });
+
   it("allows visual regeneration from an independently reviewed script", async () => {
     const edited = {
       ...script,

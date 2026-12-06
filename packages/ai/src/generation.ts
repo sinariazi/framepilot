@@ -95,6 +95,8 @@ export interface DraftOptions {
   validateScript?: (script: Script) => void;
   requireSemanticDiagrams?: boolean;
   finalScriptReasoningRepair?: boolean;
+  finalStoryboardReasoningRepair?: boolean;
+  onScriptAccepted?: (result: StageResult<Script>) => void;
   onAttemptRejected?: (rejection: DraftAttemptRejection) => void;
 }
 export interface StageResult<T> {
@@ -290,10 +292,11 @@ async function runStage<T, R>(
 ): Promise<StageResult<R>> {
   let repair: string | undefined;
   let best: { result: StageResult<R>; distance: number } | undefined;
-  const maxRepairs =
-    stage === "script" && options.finalScriptReasoningRepair
-      ? MAX_REPAIRS + 1
-      : MAX_REPAIRS;
+  const finalReasoningRepair =
+    stage === "script"
+      ? options.finalScriptReasoningRepair
+      : options.finalStoryboardReasoningRepair;
+  const maxRepairs = finalReasoningRepair ? MAX_REPAIRS + 1 : MAX_REPAIRS;
   options.onStage?.(stage);
   for (let attempt = 1; attempt <= maxRepairs + 1; attempt++) {
     if (options.signal?.aborted)
@@ -311,9 +314,7 @@ async function runStage<T, R>(
         timeoutMs: options.timeoutMs,
         maxAttempts: 1,
         keepAlive: 0,
-        ...(stage === "script" &&
-        options.finalScriptReasoningRepair &&
-        attempt === 3
+        ...(finalReasoningRepair && attempt === 3
           ? { think: true, maxTokens: 8192, contextTokens: 12288 }
           : {}),
       });
@@ -448,7 +449,17 @@ export async function generateStoryboard(
     "storyboard",
     options,
     (repair): GenerationRequest<VisualPlan> => ({
-      messages: visualMessages(brief, script, schema, repair),
+      messages: visualMessages(
+        brief,
+        script,
+        schema,
+        repair?.includes("props.pose (invalid_value)")
+          ? repair +
+              ". For stick-figure props.pose, choose exactly one of: " +
+              figureVisual.shape.props.shape.pose.options.join(", ") +
+              ". Actions such as reading and computer-work are actions, not poses. If no supported pose depicts the narration, choose a meaningful supported diagram, comparison, whiteboard or typography scene instead. Preserve every script ID."
+          : repair,
+      ),
       jsonSchema: schema,
       validator: wire,
       maxTokens: 2048,
@@ -494,11 +505,9 @@ export async function generateDraft(
   options: DraftOptions = {},
 ): Promise<CreativeDraft> {
   const brief = checkedBrief(input);
-  const { data: script, ...scriptGeneration } = await generateScript(
-    provider,
-    brief,
-    options,
-  );
+  const acceptedScript = await generateScript(provider, brief, options);
+  const { data: script, ...scriptGeneration } = acceptedScript;
+  options.onScriptAccepted?.(structuredClone(acceptedScript));
   const { data: storyboard, ...storyboardGeneration } =
     await generateStoryboard(provider, brief, script, options);
   return {

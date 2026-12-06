@@ -84,3 +84,38 @@ behavior or assertions. Final local formatting verification is
 pending. The command stopped at the formatting gate, before
 retained benchmark evidence verification or any hosted request.
 No spend, production migration or deployment occurred.
+
+## First real hosted qualification
+
+Final formatting and eight retained FP-059 evidence checksums
+passed at `ce0b23e`. The first explicitly authorized hosted
+request returned HTTP 401. The adapter retained its $0.00475136
+reservation, recorded one unknown outcome and stopped without
+retry. Evidence: tmp/fp061-benchmark-NdBqD2.
+
+A new AI Gateway key authenticated successfully. The next
+section-three benchmark (tmp/fp061-benchmark-UJLSWV) ran for
+33,966 ms and returned usage for all five requests. The uploaded
+report and journal reconcile to 11,830 input tokens, 8,367 output
+tokens (including 4,280 reasoning tokens), $0.00419512 estimated
+usage at the operator-supplied $0.10/$0.36 per million token rates,
+and $0.02523136 reserved against a $0.10 authorized budget.
+Provider billing and free-credit eligibility were not independently
+verified. The first script (316 words) and first repair (174 words)
+failed the 177–254 range. The third thinking-mode script passed.
+Both storyboard requests failed the existing character pose enum
+at scene array indices three and five. There is no accepted visual
+plan or editorial approval; the accepted script was not persisted
+by that earlier benchmark.
+
+The corrective benchmark retains the same section/pacing/schema
+checks and initial requests. A pose-validation rejection now
+explicitly lists the exact supported pose values and distinguishes
+actions from poses. An opt-in third storyboard attempt uses the
+existing bounded reasoning controls; enabled only in the hosted
+benchmark, not the normal local path. It saves the accepted script
+as a detached private evidence file before requesting visuals,
+so a later visual failure does not lose that evidence. No invalid
+pose is silently replaced, no model is switched, and no rejected
+candidate payload is logged. Source verification and any further
+real hosted calls remain pending. No production deployment.

@@ -18,11 +18,15 @@ import {
   DraftGenerationError,
   GatewayProvider,
   GATEWAY_MODEL,
+  DOCUMENTARY_PROMPT_VERSION,
+  DOCUMENTARY_SCRIPT_POLICY_VERSION,
+  PROMPT_VERSION,
   benchmarkNextDocumentarySection,
   createAiProvider,
   generateDraft,
   proposeScene,
   type GatewayUsageEvent,
+  type DraftOptions,
 } from "./index.ts";
 
 const FIXTURE = "fp059-generation-p7fzre9t";
@@ -139,9 +143,27 @@ async function main() {
       );
       localModelDigest = installed.digest;
     }
-    const options = {
+    const options: DraftOptions & { model: string } = {
       model,
       signal: controller.signal,
+      finalStoryboardReasoningRepair: mode === "hosted",
+      onScriptAccepted: (accepted) => {
+        assert.equal(accepted.model, model);
+        save("accepted-script.json", {
+          schemaVersion: 1,
+          fixture,
+          fixtureSha256: fixture === "section" ? FIXTURE_HASH : undefined,
+          model,
+          provider: mode === "hosted" ? "vercel-ai-gateway" : "ollama",
+          localModelDigest,
+          promptVersion:
+            fixture === "section" ? DOCUMENTARY_PROMPT_VERSION : PROMPT_VERSION,
+          scriptPolicyVersion:
+            fixture === "section" ? DOCUMENTARY_SCRIPT_POLICY_VERSION : undefined,
+          accepted,
+          editorialApproval: false,
+        });
+      },
       onAttemptRejected: (rejection: unknown) => {
         rejections.push(rejection);
         console.error(JSON.stringify({ event: "attempt.rejected", rejection }));
@@ -187,6 +209,7 @@ async function main() {
     save("result.json", result);
     save("report.json", {
       passed: true,
+      finalStoryboardReasoningRepair: mode === "hosted",
       mode,
       model,
       fixture,
@@ -207,6 +230,7 @@ async function main() {
         : { code: "BENCHMARK_FAILED" };
     save("report.json", {
       passed: false,
+      finalStoryboardReasoningRepair: mode === "hosted",
       mode,
       model,
       fixture,
