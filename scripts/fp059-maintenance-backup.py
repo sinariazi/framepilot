@@ -26,6 +26,8 @@ b, cutover = post.b, post.cutover
 PRIOR = ROOT / "tmp/fp059-pacing-integration-candidate-gamrd44q"
 MANIFEST = "c2b8d83edabd04e8dd35197928db242df3288b38e3775bc683659133ae9815fe"
 COMMIT = "99c39d515e11b41c225bc8236778bccda57b8353"
+FAILED_BACKUP = ROOT / "backups/fp059-maintenance-mywolxh4"
+FAILED_MANIFEST = "fa9477301a71e66b105ae7c87b41a4a557fc5c1354ac542c8a66e83eb77f6d09"
 LABEL = "framepilot.fp059.backup"
 DATABASES = {"framepilot": "active", "fp061_previous": "retained"}
 GATES = ("candidateSpeechTiming", "privateDatabaseSeed", "candidateStudioStartup",
@@ -38,6 +40,21 @@ def normalized(snapshot):
     for service in ("studio", "worker"):
         value[service].pop("started")
     return value
+
+
+def exclusive_database(cid, database):
+    # The legacy helper conflates login role with database name.
+    require(database in DATABASES, "Unexpected maintenance database")
+    require(cutover.db_sql(cid, database,
+            "SELECT current_database() || '|' || current_user") == database + "|framepilot",
+            "Database connection identity differs")
+    require(cutover.db_sql(cid, database,
+            "SELECT count(*) FROM jobs WHERE status IN ('queued','running')") == "0",
+            "Active jobs; maintenance window refused")
+    require(cutover.db_sql(cid, database,
+            "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() "
+            "AND backend_type='client backend' AND pid<>pg_backend_pid()") == "0",
+            "Other database clients present; close all writers")
 
 
 def preflight():
@@ -71,8 +88,25 @@ def preflight():
             "Runtime acceptance differs")
     observed, deployed = post.accepted_evidence()
     before = post.production_fingerprint(observed, deployed)
-    require(before == r.read(PRIOR / "production-before.json")
-            == r.read(PRIOR / "production-after.json"), "Production changed since qualification")
+    qualified = r.read(PRIOR / "production-before.json")
+    require(qualified == r.read(PRIOR / "production-after.json"), "Runtime evidence differs")
+    require(b.verify_manifest(FAILED_BACKUP, FAILED_MANIFEST) == {
+        "authorization.json", "outcome.json", "production-before.json", "production-after.json"},
+        "Failed backup evidence inventory differs")
+    failed = r.read(FAILED_BACKUP / "outcome.json")
+    require(failed["commit"] == "de81a1664fd1e26ddccb587bcd53dcdfc7132815"
+            and failed["passed"] is False and not failed["cleanupErrors"]
+            and 'role "fp061_previous" does not exist' in failed["failure"]
+            and failed["checks"].get("productionDataAndImagesPreserved") is True
+            and failed["checks"].get("fixtureCleanup") is True
+            and failed["candidateImages"] == candidate.IMAGES
+            and not failed["productionDeploymentPerformed"]
+            and not failed["productionMigrationPerformed"], "Failed backup evidence differs")
+    failed_before = r.read(FAILED_BACKUP / "production-before.json")
+    failed_after = r.read(FAILED_BACKUP / "production-after.json")
+    require(failed_before == qualified and normalized(failed_after) == normalized(qualified)
+            and before == failed_after, "Production changed beyond recorded maintenance restart")
+    print("Prior failed backup and exact post-maintenance baseline: VERIFIED", flush=True)
     post.binding.build.fixture_clear()
     post.binding.build.resources(20)
     for label in (LABEL, candidate.LABEL):
@@ -93,6 +127,8 @@ def main():
     out = Path(tempfile.mkdtemp(prefix="fp059-maintenance-", dir=root))
     print("Evidence directory:", out, flush=True)
     save(out / "production-before.json", before)
+    save(out / "retry-binding.json", {"failedBackupManifest": FAILED_MANIFEST,
+         "runtimeManifest": MANIFEST, "exactPostMaintenanceBaseline": True})
     save(out / "authorization.json", {"approvedDate": "2026-12-06",
          "candidateImages": candidate.IMAGES, "runtimeManifest": MANIFEST,
          "scope": "controlled local image-only cutover after verified backup and rollback safeguards",
@@ -112,7 +148,7 @@ def main():
         require(old.info(db)["State"]["StartedAt"] == before["db"]["started"]
                 and old.service_id("db") == db, "Production DB identity changed")
         for database, key in DATABASES.items():
-            r.exclusive(db, database)
+            exclusive_database(db, database)
             require(cutover.data(db, database) == before[key], "Production database changed")
         require(r.media_inventory(ROOT / "data") == before["media"]
                 and r.digest(ROOT / ".env") == before["configuration"]
