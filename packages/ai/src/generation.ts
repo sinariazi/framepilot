@@ -403,7 +403,9 @@ export async function generateStoryboard(
   const modelWire = VisualPlanSchema.extend({
     scenes: z
       .array(
-        options.requireSemanticDiagrams ? semanticVisualScene : modelVisualScene,
+        options.requireSemanticDiagrams
+          ? semanticVisualScene
+          : modelVisualScene,
       )
       .length(script.segments.length),
   });

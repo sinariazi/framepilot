@@ -190,3 +190,20 @@ not eligible for continuation under the new policy. A fresh private
 qualification is necessary; the prior generation and recovery result
 remains accepted as technical evidence. The short-form path retains
 its original behavior. No dependencies, migrations or deployment.
+
+## Policy 2.0.0 source qualification and resource block
+
+At `724f8dc`, workspace/E2E typecheck and lint, 56 focused tests
+and 1,181 regression tests across 109 files passed. The two exact
+Prettier diagnostics were corrected without changing runtime behavior.
+Final formatting verification remains pending.
+
+Fresh live generation stopped before fixture creation or inference:
+30.20 GiB disk, 67 percent free memory and 6,438.94 MiB swap exceeded
+the existing 6,144 MiB swap limit. The terminal wrapper then selected
+an old evidence directory because no new directory existed. Uploaded
+outcome, draft and evidence manifest still identify the previous
+qualification at `cab6ccc` and policy 1.0.0. They are not new evidence.
+Keep the resource threshold unchanged; use the evidence directory
+reported by the current invocation, not the latest existing directory.
+No new live policy result, media preparation or deployment occurred.

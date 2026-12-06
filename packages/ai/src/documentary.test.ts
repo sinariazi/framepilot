@@ -360,9 +360,9 @@ describe("bounded documentary generation", () => {
         call.messages.at(-1)!.content.includes('"sectionIndex":3'),
       );
       expect(sectionCalls).toHaveLength(2);
-      expect(
-        sectionCalls[1]!.messages.at(-1)!.content,
-      ).toContain(defect === "length" ? "Required range" : "repeats at least half");
+      expect(sectionCalls[1]!.messages.at(-1)!.content).toContain(
+        defect === "length" ? "Required range" : "repeats at least half",
+      );
     },
   );
 
