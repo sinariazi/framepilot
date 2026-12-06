@@ -191,3 +191,9 @@ only when the new captions preserve their identities and text;
 otherwise it fails closed and leaves the previous snapshot current.
 No silent AI replacement of creator cue selections. Source checks
 and actual UI/database qualification remain pending.
+
+Regression coverage now includes source/plan tampering, explicit cue
+editing, snapshot conflict, standard and split render projections,
+automatic worker selection, selected-scene regeneration and fail-closed
+cancellation/inference behavior. These tests are committed but not yet
+executed on the local repository.

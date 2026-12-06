@@ -60,7 +60,9 @@ export function replaceSceneCaptions(
       JSON.stringify(entry.captions.map(({ id, text }) => ({ id, text }))) !==
       JSON.stringify(edit.captions.map(({ id, text }) => ({ id, text })))
     )
-      throw new Error("Caption text or identities changed; explicit choreography cues required.");
+      throw new Error(
+        "Caption text or identities changed; explicit choreography cues required.",
+      );
     const { origin, model, promptVersion, cues } = entry.choreography;
     return bindChoreography(next, edit.sceneId, { cues }, {
       origin,

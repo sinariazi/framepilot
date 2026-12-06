@@ -888,7 +888,14 @@ export class WorkflowService {
           (Boolean(old.choreography) !== Boolean(next.choreography) ||
             old.choreography?.origin !== next.choreography?.origin ||
             (old.choreography?.origin === "creator" &&
-              !isDeepStrictEqual(old.choreography.cues, next.choreography?.cues)))
+              (!isDeepStrictEqual(
+                old.choreography.cues,
+                next.choreography?.cues,
+              ) ||
+              !isDeepStrictEqual(
+                old.captions.map(({ id, text }) => ({ id, text })),
+                next.captions.map(({ id, text }) => ({ id, text })),
+              ))))
         )
           throw new WorkflowError("Regeneration changed choreography presence.");
         if (

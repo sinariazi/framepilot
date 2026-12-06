@@ -190,9 +190,9 @@ export function CaptionEditor({
     >
       <legend>{entry.choreography ? "Edit subtitles and choreography" : "Edit on-screen subtitles"}</legend>
       <p className="notice">
-        These edits affect only on-screen text and timing, not the script or
-        spoken audio. Regenerating this scene’s captions will replace these
-        edits.
+        {entry.choreography
+          ? "These edits affect captions and resolved choreography, not the script or spoken audio. Creator cue selections are protected during regeneration."
+          : "These edits affect only on-screen text and timing, not the script or spoken audio. Regenerating this scene’s captions will replace these edits."}
       </p>
       <p className="muted small">
         Times are milliseconds relative to narration. Maximum 120 characters per
@@ -382,7 +382,7 @@ export function CaptionEditor({
             }]);
           }}>Add action</button>
           <label className="field">
-            <input type="checkbox" checked={reviewed} onChange={(e) => setReviewed(e.target.checked)} />
+            <input type="checkbox" checked={reviewed} onChange={(e) => { setReviewed(e.target.checked); if (!e.target.checked) setActions(entry.choreography?.cues ?? []); }} />
             Apply reviewed choreography
           </label>
         </div>

@@ -2,7 +2,9 @@ import { isDeepStrictEqual } from "node:util";
 import { proposeNarrationChoreography, type AiProvider } from "@framepilot/ai";
 import { bindChoreography, type VideoManifest } from "@framepilot/schemas";
 
-export function automaticallyChoreograph(entry: VideoManifest["scenes"][number]) {
+export function automaticallyChoreograph(
+  entry: VideoManifest["scenes"][number],
+) {
   const scene = entry.scene;
   return (
     scene.type === "diagram" &&
@@ -25,20 +27,35 @@ export async function planMeasuredChoreography(
   let next = manifest;
   for (const entry of manifest.scenes) {
     signal.throwIfAborted();
-    if (selected ? entry.scene.id !== selected : !automaticallyChoreograph(entry))
+    if (
+      selected ? entry.scene.id !== selected : !automaticallyChoreograph(entry)
+    )
       continue;
-    const result = await proposeNarrationChoreography(provider, {
-      manifest: next,
-      sceneId: entry.scene.id,
-    }, { signal });
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest: next, sceneId: entry.scene.id },
+      { signal },
+    );
     signal.throwIfAborted();
-    const bound = bindChoreography(next, entry.scene.id, { cues: result.cues }, {
-      origin: "ai",
-      model: result.model,
-      promptVersion: result.promptVersion,
-    });
-    const resolved = bound.scenes.find((item) => item.scene.id === entry.scene.id);
-    if (!isDeepStrictEqual(resolved?.choreography?.objectAnimation, result.objectAnimation))
+    const bound = bindChoreography(
+      next,
+      entry.scene.id,
+      { cues: result.cues },
+      {
+        origin: "ai",
+        model: result.model,
+        promptVersion: result.promptVersion,
+      },
+    );
+    const resolved = bound.scenes.find(
+      (item) => item.scene.id === entry.scene.id,
+    );
+    if (
+      !isDeepStrictEqual(
+        resolved?.choreography?.objectAnimation,
+        result.objectAnimation,
+      )
+    )
       throw new Error("Choreography compiler result changed.");
     next = bound;
   }

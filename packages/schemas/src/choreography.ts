@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { CaptionSchema } from "./media.ts";
-import { IdSchema, FrameDurationSchema, LIMITS, MillisecondsSchema } from "./primitives.ts";
+import {
+  IdSchema,
+  FrameDurationSchema,
+  LIMITS,
+  MillisecondsSchema,
+} from "./primitives.ts";
 import { SceneSchema, type Scene } from "./scenes.ts";
 import { ObjectDiagramPropsSchema } from "./diagram-objects.ts";
 import { SceneObjectAnimationSchema } from "./object-animations.ts";
@@ -8,11 +13,31 @@ import { SceneObjectAnimationSchema } from "./object-animations.ts";
 export const MAX_CHOREOGRAPHY_CUES = 12;
 const anchors = { startCaptionId: IdSchema, endCaptionId: IdSchema };
 export const ChoreographyCuesSchema = z.strictObject({
-  cues: z.array(z.union([
-    z.strictObject({ ...anchors, type: z.enum(["enter", "exit", "highlight", "pulse"]), nodeId: IdSchema }),
-    z.strictObject({ ...anchors, type: z.literal("move"), nodeId: IdSchema, direction: z.enum(["left", "right", "up", "down"]) }),
-    z.strictObject({ ...anchors, type: z.enum(["draw", "packet"]), edge: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/) }),
-  ])).min(1).max(MAX_CHOREOGRAPHY_CUES),
+  cues: z
+    .array(
+      z.union([
+        z.strictObject({
+          ...anchors,
+          type: z.enum(["enter", "exit", "highlight", "pulse"]),
+          nodeId: IdSchema,
+        }),
+        z.strictObject({
+          ...anchors,
+          type: z.literal("move"),
+          nodeId: IdSchema,
+          direction: z.enum(["left", "right", "up", "down"]),
+        }),
+        z.strictObject({
+          ...anchors,
+          type: z.enum(["draw", "packet"]),
+          edge: z
+            .string()
+            .regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}:[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/),
+        }),
+      ]),
+    )
+    .min(1)
+    .max(MAX_CHOREOGRAPHY_CUES),
 });
 
 export const ChoreographySourceSchema = z.strictObject({
@@ -39,7 +64,10 @@ export const ChoreographyBindingSchema = z.strictObject({
 export type ChoreographyBinding = z.infer<typeof ChoreographyBindingSchema>;
 export type ChoreographySource = z.infer<typeof ChoreographySourceSchema>;
 
-export function choreographyCueContext(scene: Scene, captions: ChoreographySource["captions"]) {
+export function choreographyCueContext(
+  scene: Scene,
+  captions: ChoreographySource["captions"],
+) {
   if (
     scene.type !== "diagram" ||
     !("objectVersion" in scene.props) ||
@@ -48,7 +76,9 @@ export function choreographyCueContext(scene: Scene, captions: ChoreographySourc
     !captions.length ||
     captions.some((caption) => !caption.text.trim())
   )
-    throw new Error("Unanimated semantic diagram with measured captions required.");
+    throw new Error(
+      "Unanimated semantic diagram with measured captions required.",
+    );
   const diagram = ObjectDiagramPropsSchema.parse(scene.props);
   const edges = new Map(
     diagram.edges.map((edge) => [edge.from + ":" + edge.to, edge]),
@@ -89,8 +119,12 @@ export function choreographyCueContext(scene: Scene, captions: ChoreographySourc
 }
 
 // This is the single deterministic compiler for AI, persistence and edits.
-export function compileChoreographyCues(source: ChoreographySource, input: unknown) {
-  const { scene, captions, fps, durationInFrames } = ChoreographySourceSchema.parse(source);
+export function compileChoreographyCues(
+  source: ChoreographySource,
+  input: unknown,
+) {
+  const { scene, captions, fps, durationInFrames } =
+    ChoreographySourceSchema.parse(source);
   const ctx = choreographyCueContext(scene, captions);
   const candidate = ctx.wire.safeParse(input);
   if (!candidate.success)
@@ -118,9 +152,7 @@ export function compileChoreographyCues(source: ChoreographySource, input: unkno
     )
       next++;
     // Use the same half-open timestamp-to-frame convention as captions.
-    const startFrame = Math.ceil(
-      (ctx.captions[start]!.startMs * fps) / 1000,
-    );
+    const startFrame = Math.ceil((ctx.captions[start]!.startMs * fps) / 1000);
     const endFrame = Math.ceil((ctx.captions[end]!.endMs * fps) / 1000);
     const frames = endFrame - startFrame;
     const count = next - cursor;
@@ -158,10 +190,10 @@ export function compileChoreographyCues(source: ChoreographySource, input: unkno
     cursor = next;
   }
   const animation = SceneObjectAnimationSchema.safeParse({
-    fps: fps,
+    fps,
     plan: {
       animationVersion: 1,
-      durationInFrames: durationInFrames,
+      durationInFrames,
       events,
     },
   });
@@ -178,16 +210,24 @@ export function compileChoreographyCues(source: ChoreographySource, input: unkno
   return { cues, objectAnimation: animation.data };
 }
 
-export function matchesChoreography(binding: ChoreographyBinding, source: ChoreographySource) {
+export function matchesChoreography(
+  binding: ChoreographyBinding,
+  source: ChoreographySource,
+) {
   try {
     if (
-      JSON.stringify(binding.source) !== JSON.stringify(ChoreographySourceSchema.parse(source)) ||
+      JSON.stringify(binding.source) !==
+        JSON.stringify(ChoreographySourceSchema.parse(source)) ||
       (binding.origin === "ai" && (!binding.model || !binding.promptVersion)) ||
-      (binding.origin === "creator" && (binding.model !== undefined || binding.promptVersion !== undefined))
+      (binding.origin === "creator" &&
+        (binding.model !== undefined || binding.promptVersion !== undefined))
     )
       return false;
     const compiled = compileChoreographyCues(source, { cues: binding.cues });
-    return JSON.stringify(compiled.objectAnimation) === JSON.stringify(binding.objectAnimation);
+    return (
+      JSON.stringify(compiled.objectAnimation) ===
+      JSON.stringify(binding.objectAnimation)
+    );
   } catch {
     return false;
   }
