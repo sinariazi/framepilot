@@ -215,3 +215,26 @@ is checked before and after. Native rendering uses the existing
 composition directly to avoid writes to the production CLI scratch
 directory. This does not certify standard or branded worker export
 publication or mid-inference cancellation. Local execution pending.
+
+## Integrated functional qualification passed
+
+At `bdf2d19db5db8fc0e77982d76e25a598d699028f`, all 11
+integrated gates passed, including real worker media preparation and
+selected narration regeneration, real Studio HTTP/browser interaction,
+PostgreSQL persistence, two native exports with complete audio/video
+decoding, fixture cleanup, and unchanged source and production.
+The claimed-job cancellation publication fence passed in both cases.
+All 1,161 tests across 108 files, workspace/E2E typecheck, lint and
+script syntax checks passed. Ollama was unloaded at the end.
+
+Evidence: `tmp/fp058-integration-s95swa15`; manifest SHA-256
+`314426527896d2a8f78e1ab882536cfd9595217e9253d56273798c24712a1065`.
+
+The two new qualification files needed Prettier corrections; the
+exact diagnostics have been applied without changing runtime source
+or test assertions. Final source formatting verification is pending.
+Retain the successful integrated evidence; no repeat AI inference or
+native rendering is necessary for formatting-only corrections.
+Standard and branded worker publication, mid-inference cancellation,
+continuous listening and exact word alignment remain outside this
+qualification. No production deployment.
