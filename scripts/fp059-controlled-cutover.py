@@ -213,16 +213,25 @@ def main():
                 and {p: r.digest(ROOT / p) for p in r.MODELS} == before["models"],
                 "Production data changed; manual reconciliation required")
 
-    def stop_apps():
+    def stop_apps(allow_missing=False):
+        failures = []
         for service in SERVICES:
-            cid = old.service_id(service)
-            obj = old.info(cid)
-            require(obj["Image"] in {old_images[service], candidate.IMAGES[service]},
-                    "Unexpected application image; refusing stop")
-            old.verify_service(cid, service, obj["Image"])
-            if obj["State"]["Running"]:
-                run("docker", "stop", "--time", "45", cid, timeout=70)
-            require(not old.info(cid)["State"]["Running"], "Application did not stop")
+            try:
+                # A partially failed Compose recreate can leave one service absent.
+                cid = compose("ps", "-a", "-q", service)
+                if not cid and allow_missing:
+                    continue
+                require(cid and "\n" not in cid, "Missing or ambiguous application")
+                obj = old.info(cid)
+                require(obj["Image"] in {old_images[service], candidate.IMAGES[service]},
+                        "Unexpected application image; refusing stop")
+                old.verify_service(cid, service, obj["Image"])
+                if obj["State"]["Running"]:
+                    run("docker", "stop", "--time", "45", cid, timeout=70)
+                require(not old.info(cid)["State"]["Running"], "Application did not stop")
+            except BaseException as error:
+                failures.append(service + ": " + type(error).__name__)
+        require(not failures, "Application quiescence incomplete: " + ", ".join(failures))
 
     def deploy(images):
         for service, image in images.items():
@@ -284,8 +293,8 @@ def main():
         checkpoint("post-cutover-acceptance")
         result = readback()
         for reference, image in protected.items():
-            expected = candidate.IMAGES[reference.split("-")[1].split(":")[0]] if reference in (
-                "framepilot-studio:latest", "framepilot-worker:latest") else image
+            expected = {"framepilot-" + s + ":latest": candidate.IMAGES[s]
+                        for s in SERVICES}.get(reference, image)
             require(post.binding.build.inspect(reference)["Id"] == expected, "Protected image differs")
         for service, tag in rollback_tags.items():
             require(post.binding.build.inspect(tag)["Id"] == old_images[service], "Rollback image unavailable")
@@ -304,7 +313,7 @@ def main():
         print("Cutover failed:", failure, flush=True)
         if mutation:
             try:
-                stop_apps()
+                stop_apps(allow_missing=True)
                 verify_data(exclusive=True)
                 checkpoint("restoring-original-images")
                 deploy(old_images)
@@ -316,7 +325,7 @@ def main():
             except BaseException as err:
                 errors.append("Rollback incomplete: " + type(err).__name__)
                 try:
-                    stop_apps()
+                    stop_apps(allow_missing=True)
                 except BaseException as stop_error:
                     errors.append("Fail-closed stop incomplete: " + type(stop_error).__name__)
     finally:
