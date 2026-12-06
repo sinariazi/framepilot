@@ -54,3 +54,19 @@ diff have been applied; only whitespace and trailing commas in
 function calls changed. Final source checks remain pending.
 No actual model inference, narrated render or production integration
 was exercised by these tests.
+
+## Live narrated qualification
+
+Source verification at `0d4118ebab17dde7e651f7dc2840634b52f0fd6f`
+passed formatting, typecheck, lint and all 1,145 tests across 107 files.
+The isolated harness `scripts/fp058-live-qualification.py` uses real
+Kokoro synthesis, verified PCM, Whisper caption records, Qwen3:4b
+caption-grounded planning and the existing Remotion composition.
+It checks exact packet sequences, caption-window bounds, native
+H.264/AAC metadata, full decoding, non-silent audio, event midpoint
+stills, model release, and unchanged production and source. The
+render projection is detached qualification evidence only; it is
+not an approved revision or production manifest. All generated
+assets are isolated under a fresh tmp directory. No exact word
+alignment, human audiovisual acceptance, automatic workflow or
+production deployment is certified. Local execution pending.
