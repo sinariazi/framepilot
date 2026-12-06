@@ -53,7 +53,7 @@ describe("measured documentary pacing", () => {
     expect(narrationRate("en") * 60).toBe(120);
     expect(() => narrationRate("de", planning)).toThrow();
     expect(() =>
-      narrationRate("en", { profileId: "unknown" } as typeof planning),
+      narrationRate("en", { profileId: "unknown" } as unknown as typeof planning),
     ).toThrow();
   });
 
@@ -64,10 +64,8 @@ describe("measured documentary pacing", () => {
         trailingPause: index < 7,
       }),
     );
-    expect(targets.reduce((sum, item) => sum + item.targetWords, 0)).toBeCloseTo(
-      2391,
-      -1,
-    );
+    // Per-section rounding gives 2389 rather than rounding the whole budget once.
+    expect(targets.reduce((sum, item) => sum + item.targetWords, 0)).toBe(2389);
     expect(productionNarrationBudget(112, "en", 8, planning).targetWords).toBe(298);
     expect(
       productionNarrationBudget(112, "en", 8, { ...planning, trailingPause: true }),

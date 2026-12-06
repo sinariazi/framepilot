@@ -430,8 +430,10 @@ describe("bounded documentary generation", () => {
     expect(result.draft.storyboard.scenes).toHaveLength(8);
   });
 
-  it("assembles a fresh hosted documentary from property-only responses without inventing a model digest", async () => {
-    const localFixture = provider();
+  it.each([false, true])(
+    "assembles a fresh hosted documentary from property-only responses (calibrated=%s)",
+    async (calibrated) => {
+    const localFixture = provider(undefined, undefined, calibrated);
     const requests: string[] = [];
     const recordUsage = vi.fn();
     const gateway = new GatewayProvider({
@@ -492,6 +494,7 @@ describe("bounded documentary generation", () => {
     const draft = await generateDocumentaryDraft(gateway, brief, {
       model: GATEWAY_MODEL,
       hosted: true,
+      ...(calibrated ? { pacingProfileId: DOCUMENTARY_PACING_PROFILE.id } : {}),
       onCheckpoint: async (value) => {
         checkpoint = value;
       },
@@ -504,6 +507,9 @@ describe("bounded documentary generation", () => {
       modelRevision: "unpinned-upstream",
     });
     expect(checkpoint?.modelDigest).toBeUndefined();
+    expect(checkpoint?.pacingProfileId).toBe(
+      calibrated ? DOCUMENTARY_PACING_PROFILE.id : undefined,
+    );
     expect(checkpoint?.sections).toHaveLength(8);
     expect(requests).toHaveLength(73);
     expect(recordUsage).toHaveBeenCalledTimes(146);
@@ -520,7 +526,8 @@ describe("bounded documentary generation", () => {
       }),
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(requests).toHaveLength(73);
-  });
+    },
+  );
 
   it("stops at a checkpoint on cancellation and never returns a partial draft", async () => {
     const { ai, calls } = provider();
@@ -540,6 +547,17 @@ describe("bounded documentary generation", () => {
 
 describe("opt-in documentary pacing", () => {
   const pacingProfileId = DOCUMENTARY_PACING_PROFILE.id;
+
+  it("refuses an unknown profile before inference", async () => {
+    const fixture = provider();
+    await expect(
+      generateDocumentaryDraft(fixture.ai, brief, {
+        model,
+        pacingProfileId: "unknown" as unknown as typeof pacingProfileId,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(fixture.calls).toHaveLength(0);
+  });
 
   it("applies the same calibrated budget to prompts, validation and final provenance", async () => {
     const fixture = provider(undefined, undefined, true);
@@ -574,9 +592,10 @@ describe("opt-in documentary pacing", () => {
       );
       expect(words).toBeGreaterThanOrEqual(budget.minWords);
       expect(words).toBeLessThanOrEqual(budget.maxWords);
-      const prompt = fixture.calls
-        .filter((call) => call.messages.at(-1)!.content.includes("Create exactly "))
-        [section.index]!.messages.at(-1)!.content;
+      const scriptCalls = fixture.calls.filter((call) =>
+        call.messages.at(-1)!.content.includes("Create exactly "),
+      );
+      const prompt = scriptCalls[section.index]!.messages.at(-1)!.content;
       expect(prompt).toContain("approximately " + budget.targetWords + " spoken words");
     }
   });
