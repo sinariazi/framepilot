@@ -520,9 +520,9 @@ describe("bounded documentary generation", () => {
         calibrated ? DOCUMENTARY_PACING_PROFILE.id : undefined,
       );
       expect(draft.promptVersion.length).toBeLessThanOrEqual(80);
-      expect(draft.promptVersion.endsWith("/" + DOCUMENTARY_PACING_MARKER)).toBe(
-        calibrated,
-      );
+      expect(
+        draft.promptVersion.endsWith("/" + DOCUMENTARY_PACING_MARKER),
+      ).toBe(calibrated);
       expect(checkpoint?.sections).toHaveLength(8);
       expect(requests).toHaveLength(73);
       expect(recordUsage).toHaveBeenCalledTimes(146);

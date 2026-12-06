@@ -75,8 +75,15 @@ describe("calibrated documentary publication identity", () => {
     { ...source, generationResult: {}, sourceRevisionId: "source" },
     { ...source, promptVersion: DOCUMENTARY_PROMPT_VERSION },
     { ...source, promptVersion: "other/" + DOCUMENTARY_PACING_MARKER },
-    { ...source, promptVersion: "documentary/fp059-pacing-v99", generationResult: null },
-    { ...source, generationResult: { ...result, promptVersion: hostedVersion } },
+    {
+      ...source,
+      promptVersion: "documentary/fp059-pacing-v99",
+      generationResult: null,
+    },
+    {
+      ...source,
+      generationResult: { ...result, promptVersion: hostedVersion },
+    },
     {
       ...source,
       generationResult: {
@@ -98,7 +105,9 @@ describe("calibrated speech identity", () => {
       return file[1];
     });
     await verifyCalibratedSpeech(root, settings, signal, digest);
-    expect(digest.mock.calls.map(([path]) => path)).toEqual(files.map(([path]) => path));
+    expect(digest.mock.calls.map(([path]) => path)).toEqual(
+      files.map(([path]) => path),
+    );
   });
 
   it.each([
@@ -106,13 +115,21 @@ describe("calibrated speech identity", () => {
     { language: "de" },
     { voiceId: "af_heart" },
     { speed: 1.1 },
-  ])("rejects incompatible settings before file access (%#)", async (change) => {
-    const digest = vi.fn(async () => profile.modelSha256);
-    await expect(
-      verifyCalibratedSpeech(root, { ...settings, ...change }, new AbortController().signal, digest),
-    ).rejects.toThrow("requires Kokoro");
-    expect(digest).not.toHaveBeenCalled();
-  });
+  ])(
+    "rejects incompatible settings before file access (%#)",
+    async (change) => {
+      const digest = vi.fn(async () => profile.modelSha256);
+      await expect(
+        verifyCalibratedSpeech(
+          root,
+          { ...settings, ...change },
+          new AbortController().signal,
+          digest,
+        ),
+      ).rejects.toThrow("requires Kokoro");
+      expect(digest).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([0, 1, 2])("rejects changed fingerprint %i", async (index) => {
     const digest = vi.fn(async (path: string) => {
@@ -120,7 +137,12 @@ describe("calibrated speech identity", () => {
       return files.find(([name]) => name === path)![1];
     });
     await expect(
-      verifyCalibratedSpeech(root, settings, new AbortController().signal, digest),
+      verifyCalibratedSpeech(
+        root,
+        settings,
+        new AbortController().signal,
+        digest,
+      ),
     ).rejects.toThrow("fingerprint changed");
     expect(digest).toHaveBeenCalledTimes(index + 1);
   });
@@ -130,7 +152,12 @@ describe("calibrated speech identity", () => {
       throw new Error("Missing file");
     });
     await expect(
-      verifyCalibratedSpeech(root, settings, new AbortController().signal, digest),
+      verifyCalibratedSpeech(
+        root,
+        settings,
+        new AbortController().signal,
+        digest,
+      ),
     ).rejects.toThrow("fingerprint unavailable");
   });
 
@@ -138,7 +165,9 @@ describe("calibrated speech identity", () => {
     const controller = new AbortController();
     controller.abort();
     const digest = vi.fn(async () => profile.modelSha256);
-    await expect(verifyCalibratedSpeech(root, settings, controller.signal, digest)).rejects.toThrow();
+    await expect(
+      verifyCalibratedSpeech(root, settings, controller.signal, digest),
+    ).rejects.toThrow();
     expect(digest).not.toHaveBeenCalled();
   });
 });
