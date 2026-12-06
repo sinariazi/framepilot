@@ -47,7 +47,9 @@ function provider(failAt?: number) {
           })),
         };
       } else {
-        const context = JSON.parse(message.split("Documentary context data: ")[1]!);
+        const context = JSON.parse(
+          message.split("Documentary context data: ")[1]!,
+        );
         section = context.sectionIndex;
         if (section === failAt)
           throw new AiError("UNAVAILABLE", "Test interruption.");
@@ -56,10 +58,18 @@ function provider(failAt?: number) {
             id: "scene-" + index,
             heading: "Detail " + index,
             narration:
-              "Section " + section + " detail " + index +
+              "Section " +
+              section +
+              " detail " +
+              index +
               " explores a distinct component and its responsibilities. A clear interface keeps internal implementation separate so other parts can rely on predictable behavior over time.",
           }));
-          value = { schemaVersion: 1, title: "Section " + section, language: "en", segments: script };
+          value = {
+            schemaVersion: 1,
+            title: "Section " + section,
+            language: "en",
+            segments: script,
+          };
         } else {
           value = {
             scenes: script.map((segment) => ({
@@ -87,12 +97,15 @@ function provider(failAt?: number) {
 }
 
 describe("bounded documentary generation", () => {
-  it.each([900, 901, 1050, 1200])("partitions %i seconds exactly", (seconds) => {
-    const durations = documentarySectionDurations(seconds);
-    expect(durations.length).toBe(Math.ceil(seconds / 120));
-    expect(durations.every((value) => value <= 120)).toBe(true);
-    expect(durations.reduce((sum, value) => sum + value, 0)).toBe(seconds);
-  });
+  it.each([900, 901, 1050, 1200])(
+    "partitions %i seconds exactly",
+    (seconds) => {
+      const durations = documentarySectionDurations(seconds);
+      expect(durations.length).toBe(Math.ceil(seconds / 120));
+      expect(durations.every((value) => value <= 120)).toBe(true);
+      expect(durations.reduce((sum, value) => sum + value, 0)).toBe(seconds);
+    },
+  );
 
   it("preserves the short-form limit and rejects unsupported duration gaps", async () => {
     expect(supportsInitialDraftDuration(120)).toBe(true);
@@ -100,21 +113,37 @@ describe("bounded documentary generation", () => {
     expect(supportsInitialDraftDuration(899)).toBe(false);
     expect(supportsInitialDraftDuration(1201)).toBe(false);
     const { ai, calls } = provider();
-    await expect(generateDraft(ai, brief)).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(generateDraft(ai, brief)).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
     expect(calls).toHaveLength(0);
   });
 
   it("assembles stable IDs, bounded context, narrative order and exact duration", async () => {
     const { ai, calls } = provider();
-    const save = vi.fn<(value: DocumentaryCheckpoint) => Promise<void>>().mockResolvedValue(undefined);
-    const result = await generateDocumentaryDraft(ai, brief, { model, onCheckpoint: save });
+    const save = vi
+      .fn<(value: DocumentaryCheckpoint) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    const result = await generateDocumentaryDraft(ai, brief, {
+      model,
+      onCheckpoint: save,
+    });
     expect(result.status).toBe("review");
     expect(result.storyboard.scenes).toHaveLength(64);
     expect(result.documentary.sections).toHaveLength(8);
     expect(result.storyboard.scenes[0]!.id).toBe("section-01-scene-01");
     expect(result.storyboard.scenes.at(-1)!.id).toBe("section-08-scene-08");
-    expect(result.script.segments.map((segment) => segment.id)).toEqual(result.storyboard.scenes.map((scene) => scene.id));
-    expect(Math.round(result.storyboard.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0))).toBe(900);
+    expect(result.script.segments.map((segment) => segment.id)).toEqual(
+      result.storyboard.scenes.map((scene) => scene.id),
+    );
+    expect(
+      Math.round(
+        result.storyboard.scenes.reduce(
+          (sum, scene) => sum + scene.estimatedDurationSec,
+          0,
+        ),
+      ),
+    ).toBe(900);
     expect(save).toHaveBeenCalledTimes(9);
     expect(calls).toHaveLength(17);
     expect(calls.every((call) => (call.maxTokens ?? 0) <= 4096)).toBe(true);
@@ -150,15 +179,24 @@ describe("bounded documentary generation", () => {
     await expect(
       generateDocumentaryDraft(first.ai, brief, {
         model,
-        onCheckpoint: async (value) => { saved = value; },
+        onCheckpoint: async (value) => {
+          saved = value;
+        },
       }),
     ).rejects.toThrow();
     expect(saved?.sections).toHaveLength(1);
     const second = provider();
-    const result = await generateDocumentaryDraft(second.ai, brief, { model, resume: saved });
+    const result = await generateDocumentaryDraft(second.ai, brief, {
+      model,
+      resume: saved,
+    });
     expect(second.calls).toHaveLength(14);
-    expect(second.calls[0]!.messages.at(-1)!.content).toContain('"sectionIndex":2');
-    expect(result.storyboard.scenes[0]!.narration).toBe(saved!.sections[0]!.storyboard.scenes[0]!.narration);
+    expect(second.calls[0]!.messages.at(-1)!.content).toContain(
+      '"sectionIndex":2',
+    );
+    expect(result.storyboard.scenes[0]!.narration).toBe(
+      saved!.sections[0]!.storyboard.scenes[0]!.narration,
+    );
   });
 
   it("rejects stale checkpoint sources and changed model digests before inference", async () => {
@@ -167,12 +205,25 @@ describe("bounded documentary generation", () => {
     await expect(
       generateDocumentaryDraft(first.ai, brief, {
         model,
-        onCheckpoint: async (value) => { saved = value; },
+        onCheckpoint: async (value) => {
+          saved = value;
+        },
       }),
     ).rejects.toThrow();
     const next = provider();
-    await expect(generateDocumentaryDraft(next.ai, { ...brief, topic: "Different topic" }, { model, resume: saved })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
-    await expect(generateDocumentaryDraft(next.ai, brief, { model, resume: { ...saved, modelDigest: "b".repeat(64) } })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      generateDocumentaryDraft(
+        next.ai,
+        { ...brief, topic: "Different topic" },
+        { model, resume: saved },
+      ),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      generateDocumentaryDraft(next.ai, brief, {
+        model,
+        resume: { ...saved, modelDigest: "b".repeat(64) },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(next.calls).toHaveLength(0);
   });
 
@@ -198,13 +249,15 @@ describe("bounded documentary generation", () => {
   it("stops at a checkpoint on cancellation and never returns a partial draft", async () => {
     const { ai, calls } = provider();
     const controller = new AbortController();
-    await expect(generateDocumentaryDraft(ai, brief, {
-      model,
-      signal: controller.signal,
-      onCheckpoint: async (value) => {
-        if (value.sections.length === 1) controller.abort();
-      },
-    })).rejects.toThrow();
+    await expect(
+      generateDocumentaryDraft(ai, brief, {
+        model,
+        signal: controller.signal,
+        onCheckpoint: async (value) => {
+          if (value.sections.length === 1) controller.abort();
+        },
+      }),
+    ).rejects.toThrow();
     expect(calls).toHaveLength(3);
   });
 });

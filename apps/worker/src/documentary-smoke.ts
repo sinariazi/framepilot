@@ -61,7 +61,8 @@ async function main() {
     assert.deepEqual(await migrate(pool), []);
     const brief = CreativeBriefSchema.parse({
       schemaVersion: 1,
-      topic: "What happens when you open a website: from browser and DNS to requests, servers, caches, databases, queues and reliability",
+      topic:
+        "What happens when you open a website: from browser and DNS to requests, servers, caches, databases, queues and reliability",
       audience: "Curious adults and beginner software engineers",
       language: "en",
       tone: "educational",
@@ -72,7 +73,11 @@ async function main() {
         "Build one continuous explanation with distinct sections. Use concrete examples, meaningful visual variety and no invented measurements. Use semantic flow diagrams for explicitly narrated transfers, not every relationship.",
     });
     const theme = ThemeSchema.parse(themeInput);
-    const project = await svc.create("FP-059 documentary fixture", brief, theme);
+    const project = await svc.create(
+      "FP-059 documentary fixture",
+      brief,
+      theme,
+    );
     revisionId = project.revisionId;
     await save("brief.json", brief);
     const handlers = productionHandlers(svc);
@@ -106,12 +111,21 @@ async function main() {
     };
     stage = "initial-worker-and-cancellation";
     const started = performance.now();
-    const first = await svc.submit(project.revisionId, "generate-storyboard", 1);
+    const first = await svc.submit(
+      project.revisionId,
+      "generate-storyboard",
+      1,
+    );
     let finished = false;
     let workerError: unknown;
     const worker = run().then(
-      () => { finished = true; },
-      (error: unknown) => { workerError = error; finished = true; },
+      () => {
+        finished = true;
+      },
+      (error: unknown) => {
+        workerError = error;
+        finished = true;
+      },
     );
     try {
       const deadline = Date.now() + 900_000;
@@ -121,7 +135,10 @@ async function main() {
           await svc.queue.requestCancel(first.jobId);
           break;
         }
-        assert(!finished && Date.now() < deadline, "No completed section checkpoint.");
+        assert(
+          !finished && Date.now() < deadline,
+          "No completed section checkpoint.",
+        );
         await sleep(250);
       }
     } finally {
@@ -139,28 +156,44 @@ async function main() {
     assert(checkpoint.sections.length < checkpoint.outline.sections.length);
     await save("cancelled-checkpoint.json", checkpoint);
     stage = "resume-worker";
-    const retry = await svc.submit(project.revisionId, "generate-storyboard", 1);
+    const retry = await svc.submit(
+      project.revisionId,
+      "generate-storyboard",
+      1,
+    );
     await run();
     assert.equal((await svc.queue.get(retry.jobId))?.status, "completed");
     const state = await svc.get(project.revisionId);
     const board = StoryboardSchema.parse(state.revision.storyboard);
     assert.equal(state.revision.status, "draft");
     const raw = state.generationResult;
-    assert(raw && typeof raw === "object" && "script" in raw && "storyboard" in raw);
+    assert(
+      raw && typeof raw === "object" && "script" in raw && "storyboard" in raw,
+    );
     const script = ScriptSchema.parse(raw.script);
     assert.deepEqual(board, StoryboardSchema.parse(raw.storyboard));
     assert.equal(board.scenes.length, 64);
     assert.equal(script.segments.length, board.scenes.length);
     assert.equal(
-      Math.round(board.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0) * 10),
+      Math.round(
+        board.scenes.reduce(
+          (sum, scene) => sum + scene.estimatedDurationSec,
+          0,
+        ) * 10,
+      ),
       9000,
     );
     for (const section of checkpoint.sections) {
       for (const [index, original] of section.storyboard.scenes.entries()) {
         const id =
-          "section-" + String(section.index + 1).padStart(2, "0") +
-          "-scene-" + String(index + 1).padStart(2, "0");
-        assert.deepEqual(board.scenes.find((scene) => scene.id === id), { ...original, id });
+          "section-" +
+          String(section.index + 1).padStart(2, "0") +
+          "-scene-" +
+          String(index + 1).padStart(2, "0");
+        assert.deepEqual(
+          board.scenes.find((scene) => scene.id === id),
+          { ...original, id },
+        );
       }
     }
     for (const [index, scene] of board.scenes.entries()) {
