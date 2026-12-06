@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FormatSchema, SceneSchema, type Storyboard } from "@framepilot/schemas";
+import {
+  FormatSchema,
+  SceneSchema,
+  type Storyboard,
+} from "@framepilot/schemas";
 import {
   documentaryTechnicalType,
   documentaryVisualIssues,
