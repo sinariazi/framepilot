@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SceneSchema, type Storyboard } from "@framepilot/schemas";
+import { FormatSchema, SceneSchema, type Storyboard } from "@framepilot/schemas";
 import {
   documentaryTechnicalType,
   documentaryVisualIssues,
@@ -8,8 +8,8 @@ import {
   validateDocumentaryVisuals,
 } from "./documentary-visual-policy.ts";
 
-const landscape = { width: 1920, height: 1080, fps: 30 };
-const portrait = { width: 1080, height: 1920, fps: 30 };
+const landscape = FormatSchema.parse({ width: 1920, height: 1080, fps: 30 });
+const portrait = FormatSchema.parse({ width: 1080, height: 1920, fps: 30 });
 const diagram = SceneSchema.parse({
   id: "request",
   type: "diagram",
@@ -81,14 +81,25 @@ describe("documentary visual intent", () => {
 });
 
 describe("documentary visual invariants", () => {
-  it("requires orientation-matched diagrams, except square format", () => {
+  it("requires orientation-matched diagrams in both supported formats", () => {
     expect(documentaryVisualIssues(diagram, landscape)).toEqual([]);
     expect(documentaryVisualIssues(diagram, portrait)).toContain(
       "Use vertical layout for this video orientation.",
     );
+    const vertical = {
+      ...diagram,
+      props: { ...props, layout: "vertical" as const },
+    };
+    expect(documentaryVisualIssues(vertical, portrait)).toEqual([]);
+    expect(documentaryVisualIssues(vertical, landscape)).toContain(
+      "Use horizontal layout for this video orientation.",
+    );
+  });
+
+  it("rejects unsupported square format at the shared schema boundary", () => {
     expect(
-      documentaryVisualIssues(diagram, { ...landscape, width: 1080 }),
-    ).toEqual([]);
+      FormatSchema.safeParse({ width: 1080, height: 1080, fps: 30 }).success,
+    ).toBe(false);
   });
 
   it("rejects flow with no transfer cue or no edge", () => {
