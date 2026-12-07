@@ -1808,7 +1808,12 @@ export class WorkflowService {
       const checkpoints: { index: number; stage: number; payload: unknown }[] = [];
       for (let index = 0; index < 10; index++) {
         const row = await this.readModularRecord(client, job, version, index);
-        if (row) checkpoints.push({ index, stage: row.stage, payload: row.payload });
+        if (row) {
+          const payload = modularRecordObject(row.payload);
+          if (row.stage !== modularRecordStage(payload) || modularRecordObject(payload.input).sectionIndex !== index)
+            throw new WorkflowError("Modular retained checkpoint sequence changed.");
+          checkpoints.push({ index, stage: row.stage, payload: row.payload });
+        }
       }
       if (!plan && checkpoints.length)
         throw new WorkflowError("Modular checkpoints have no frozen plan.");
