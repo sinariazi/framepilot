@@ -235,6 +235,115 @@ describe("detached hosted modular shared budget", () => {
     }
   });
 
+  it("rejects a stale execution fence before creating production evidence", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          executionFence: async () => {
+            throw Error("stale lease");
+          },
+        }),
+      ).rejects.toThrow("execution fence rejected");
+      expect(readdirSync(root)).toEqual([]);
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("checks the fence after durable reservation but before transmission", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          executionFence: async (phase) => {
+            if (phase !== "transmit") return;
+            expect(
+              readFileSync(join(root, "session-001.usage.jsonl"), "utf8"),
+            ).toContain('"event":"reserved"');
+            throw Error("stale lease");
+          },
+        }),
+      ).rejects.toThrow();
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+      expect(
+        readFileSync(join(root, "session-001.usage.jsonl"), "utf8"),
+      ).toContain('"event":"unknown"');
+      expect(readdirSync(root)).not.toContain("session-001.outcome.json");
+      expect(readdirSync(root)).not.toContain("episode-02");
+      await expect(
+        runHostedModularDocumentary(root, plan, f.options),
+      ).rejects.toThrow("Unsealed");
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("preserves settled usage and refuses checkpoint publication after losing the fence", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          executionFence: async (phase) => {
+            if (phase === "checkpoint") throw Error("stale revision");
+          },
+        }),
+      ).rejects.toThrow();
+      expect(f.fetchImpl).toHaveBeenCalledTimes(1);
+      const journal = readFileSync(
+        join(root, "session-001.usage.jsonl"),
+        "utf8",
+      );
+      expect(journal).toContain('"event":"settled"');
+      expect(journal).not.toContain('"event":"unknown"');
+      expect(readdirSync(join(root, "episode-01"))).not.toContain(
+        "checkpoint-001.json",
+      );
+      expect(readdirSync(root)).not.toContain("session-001.outcome.json");
+      await expect(
+        runHostedModularDocumentary(root, plan, f.options),
+      ).rejects.toThrow("Unsealed");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("refuses to seal a settled session after losing the execution fence", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          episodeIndices: [0],
+          executionFence: async (phase) => {
+            if (phase === "session-seal") throw Error("stale lease");
+          },
+        }),
+      ).rejects.toThrow("execution fence rejected");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(3);
+      expect(readdirSync(join(root, "episode-01"))).toContain(
+        "attempt-001.outcome.json",
+      );
+      expect(readdirSync(root)).not.toContain("session-001.outcome.json");
+      await expect(
+        runHostedModularDocumentary(root, plan, f.options),
+      ).rejects.toThrow("Unsealed");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(3);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("does not transmit when the original reservation cap is too small", async () => {
     const root = dir();
     try {
