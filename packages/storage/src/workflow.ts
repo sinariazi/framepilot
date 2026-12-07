@@ -663,6 +663,8 @@ export class WorkflowService {
           throw new WorkflowError(
             "Calibrated pacing requires an English documentary.",
           );
+        if (selection?.documentaryEngine && (!pacing || !supportsCalibratedPacing(revision.brief)))
+          throw new WorkflowError("Micro documentary generation requires calibrated English documentary pacing.");
         await client.query(
           "UPDATE workflow_runs SET generation_version=$2 WHERE revision_id=$1",
           [revisionId, required(v.rows[0]).edit_version],
@@ -1576,7 +1578,11 @@ export class WorkflowService {
     )
       throw new WorkflowError("Invalid documentary checkpoint.");
     const input = job.input;
-    const profileId = (checkpoint as Record<string, unknown>).pacingProfileId;
+    const value = checkpoint as Record<string, unknown>;
+    const micro = input.generationSelection?.documentaryEngine;
+    if (micro ? value.policy !== micro || value.runId !== job.id : value.policy === "micro-documentary-v1")
+      throw new WorkflowError("Documentary checkpoint engine or job binding changed.");
+    const profileId = value.pacingProfileId;
     if (profileId !== input.pacingProfileId)
       throw new WorkflowError(
         "Documentary checkpoint pacing selection changed.",
@@ -1611,7 +1617,8 @@ export class WorkflowService {
         [
           run.revision_id,
           JSON.stringify({
-            kind: "documentary-checkpoint",
+            kind: micro ? "micro-documentary-checkpoint" : "documentary-checkpoint",
+            ...(micro ? { jobId: job.id } : {}),
             editVersion: version,
             data: JSON.parse(serialized),
           }),
