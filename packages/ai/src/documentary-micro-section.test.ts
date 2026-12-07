@@ -96,6 +96,50 @@ function fixture(responses: unknown[], modelDigest = digest) {
 }
 
 describe("recoverable micro-section generation", () => {
+  it.each([
+    { narration: "HTTP is a protocol used by different software applications to exchange messages over a network in a standardized and interoperable way." },
+    { narration: "HTTP exchanges messages." },
+  ])("edits a length-rejected draft instead of starting from scratch", async (draft) => {
+    const run = fixture([...plan, draft, first, title, second, diagram]);
+    const rejected = vi.fn();
+    const result = await generateMicroSection(run.provider, input, {
+      onCheckpoint: async () => {},
+      onRejected: rejected,
+    });
+    expect(run.calls).toHaveLength(7);
+    expect(JSON.parse(run.requests[2]!).rejectedDraft).toBeUndefined();
+    const repair = JSON.parse(run.requests[3]!);
+    expect(repair.rejectedDraft).toBe(draft.narration);
+    expect(repair.rejectedDraftWords).toBe(draft.narration.split(/\s+/).length);
+    expect(repair.desiredWordChange).toBe(
+      repair.budget.targetWords - repair.rejectedDraftWords,
+    );
+    expect(run.calls[3]).toContain("Edit the supplied rejected narration itself");
+    expect(rejected).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(rejected.mock.calls)).not.toContain(draft.narration);
+    expect(result.checkpoint.scenes[0]?.narration.data).toEqual(first);
+    expect(result.checkpoint.scenes[0]?.narration.attempts).toBe(2);
+    expect(JSON.parse(run.requests[5]!).rejectedDraft).toBeUndefined();
+  });
+
+  it("does not copy arbitrary provider error content into narration repairs", async () => {
+    const run = fixture([
+      ...plan,
+      new AiError("SCHEMA_INVALID", "untrusted provider response"),
+      first,
+      title,
+      second,
+      diagram,
+    ]);
+    await generateMicroSection(run.provider, input, {
+      onCheckpoint: async () => {},
+    });
+    const repair = JSON.parse(run.requests[3]!);
+    expect(repair.rejectedDraft).toBeUndefined();
+    expect(repair.repair).toBe("Return a schema-valid response for only this narration.");
+    expect(run.requests[3]).not.toContain("untrusted provider response");
+  });
+
   it("accepts uneven scene narration within the original section budget and replays exactly", async () => {
     const longer = {
       narration:
