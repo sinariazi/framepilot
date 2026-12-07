@@ -2003,6 +2003,95 @@ export class WorkflowService {
     });
   }
 
+  // Trusted deterministic compilation only. The callback runs inside the
+  // queue completion transaction, using the immutable DB records re-read
+  // under the current job and revision locks; no external calls are allowed.
+  modularGenerationCompletion(
+    job: QueueJob,
+    compile: (plan: unknown, checkpoints: readonly unknown[]) => {
+      storyboard: Storyboard;
+      provenance: { model: string; promptVersion: string };
+      result: unknown;
+    },
+  ): QueueCompletion {
+    const input = JobInputSchema.parse(job.input);
+    if (
+      input.kind !== "generate-storyboard" ||
+      input.generationSelection?.documentaryEngine !== MODULAR_DOCUMENTARY_ENGINE ||
+      job.attempt !== 1 || job.maxAttempts !== 1
+    )
+      throw new WorkflowError("Invalid modular publication job.");
+    return async (client, completed) => {
+      if (
+        completed.id !== job.id || completed.status !== "completed" ||
+        completed.attempt !== 1 || completed.maxAttempts !== 1 ||
+        !isDeepStrictEqual(JobInputSchema.parse(completed.input), input)
+      )
+        throw new WorkflowError("Modular publication job mismatch.");
+      const run = await locked(client, input.revisionId);
+      await client.query("SELECT id FROM projects WHERE id=$1 FOR UPDATE", [input.projectId]);
+      const version = required((await client.query<{edit_version: number}>(
+        "SELECT edit_version FROM revisions WHERE id=$1 FOR UPDATE", [input.revisionId],
+      )).rows[0]).edit_version;
+      const rev = required(await repositories(client).revisions.get(input.revisionId));
+      if (
+        run.project_id !== input.projectId || run.revision_id !== input.revisionId ||
+        run.generation_job_id !== job.id || run.generation_version !== version ||
+        rev.projectId !== input.projectId || rev.id !== input.revisionId ||
+        rev.status !== "draft" || rev.storyboard ||
+        !isDeepStrictEqual(rev.brief, input.brief)
+      )
+        throw new WorkflowError("Modular publication source changed.");
+      const count = Math.ceil(input.brief.targetDurationSec / 120);
+      const master = await this.readModularRecord(client, job, version, -1);
+      if (!master || master.stage !== 0)
+        throw new WorkflowError("Missing modular master plan.");
+      const plan = modularRecordObject(master.payload);
+      const identity = modularRecordObject(plan.identity);
+      if (
+        plan.policy !== MODULAR_DOCUMENTARY_ENGINE ||
+        plan.runId !== job.id || plan.outlineSourceRunId !== job.id ||
+        !isDeepStrictEqual(plan.brief, modularRecordObject(input.brief)) ||
+        plan.pacingProfileId !== input.pacingProfileId ||
+        identity.provider !== input.generationSelection?.provider
+      )
+        throw new WorkflowError("Modular publication plan binding changed.");
+      const checkpoints: unknown[] = [];
+      for (let index = 0; index < 10; index++) {
+        const row = await this.readModularRecord(client, job, version, index);
+        if (index >= count) {
+          if (row) throw new WorkflowError("Unexpected modular episode.");
+          continue;
+        }
+        if (!row || row.stage !== 24 || modularRecordStage(modularRecordObject(row.payload)) !== 24 ||
+          modularRecordObject(modularRecordObject(row.payload).input).sectionIndex !== index)
+          throw new WorkflowError("Modular publication requires all complete episodes.");
+        checkpoints.push(row.payload);
+      }
+      const publication = compile(master.payload, checkpoints);
+      const board = StoryboardSchema.parse(publication.storyboard);
+      const source = validateProvenance(publication.provenance);
+      if (
+        source.model !== identity.model ||
+        !source.promptVersion?.startsWith(MODULAR_DOCUMENTARY_ENGINE + "/") ||
+        board.scenes.length !== count * 8 ||
+        Math.round(board.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0) * 10) !== input.brief.targetDurationSec * 10
+      )
+        throw new WorkflowError("Modular publication provenance or planned duration changed.");
+      ProjectRevisionSchema.parse({ ...rev, storyboard: board });
+      const result = JSON.stringify(publication.result);
+      if (!result || Buffer.byteLength(result, "utf8") > 2 * 1024 * 1024)
+        throw new WorkflowError("Modular publication result exceeds its limit.");
+      const updated = await client.query(
+        "UPDATE revisions SET storyboard=$4,model=$5,prompt_version=$6 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' AND storyboard IS NULL RETURNING id",
+        [input.revisionId, input.projectId, version, JSON.stringify(board), source.model, source.promptVersion],
+      );
+      if (updated.rowCount !== 1) throw new WorkflowError("Draft changed during modular publication.");
+      await client.query("UPDATE projects SET updated_at=now() WHERE id=$1", [input.projectId]);
+      await client.query("UPDATE workflow_runs SET generation_result=$2,updated_at=now() WHERE revision_id=$1", [input.revisionId, result]);
+    };
+  }
+
   generationCompletion(
     job: QueueJob,
     storyboardInput: Storyboard,
