@@ -73,10 +73,16 @@ async function main() {
   const frameHashes = (path: string) => {
     const decoded = spawnSync(config.ffmpegPath, [
       "-nostdin", "-v", "error", "-xerror", ...localMediaInputOptions("mov"), "-i", path,
-      "-map", "0:v:0", "-f", "framemd5", "-",
+      "-map", "0:v:0", "-fps_mode", "passthrough", "-f", "framemd5", "-",
     ], { encoding: "utf8", timeout: 180000, maxBuffer: 2 * 1024 * 1024 });
     assert.equal(decoded.status, 0, decoded.stderr);
-    return decoded.stdout.split("\n").filter((line) => /^\s*\d+,/.test(line)).map((line) => line.split(",").at(-1)!.trim());
+    assert.match(decoded.stdout, /^#tb 0: 1\/30$/m);
+    return decoded.stdout.split("\n").filter((line) => /^\s*\d+,/.test(line)).map((line, index) => {
+      const fields = line.split(",").map((field) => field.trim());
+      assert.equal(Number(fields[2]), index, "Frame PTS must be contiguous.");
+      assert.equal(Number(fields[3]), 1, "Each decoded frame must have one tick.");
+      return fields.at(-1)!;
+    });
   };
   const expected = partitionModularManifest(manifest).episodes.flatMap((episode) =>
     frameHashes(resolve(directory, "narrated-exports", episode.hash + "-burned-in", "video.mp4")),
@@ -85,9 +91,35 @@ async function main() {
   assert.deepEqual(frameHashes(resolve(result.output, "video.mp4")), expected);
   assert.equal(result.receipt.samples, frame * 800);
   assert.equal(result.receipt.episodes.length, 8);
+  const audio = spawnSync(config.ffmpegPath, [
+    "-nostdin", "-v", "error", "-xerror", ...localMediaInputOptions("mov"),
+    "-i", resolve(result.output, "video.mp4"), "-map", "0:a:0",
+    "-ar", "24000", "-ac", "1", "-f", "s16le", "-",
+  ], { timeout: 180000, maxBuffer: 8 * 1024 * 1024 });
+  assert.equal(audio.status, 0, audio.stderr.toString());
+  // AAC may have final encoder padding, but it must not shift scene starts.
+  assert(audio.stdout.length >= frame * 1600 && audio.stdout.length <= frame * 1600 + 4096);
+  for (const [index, entry] of manifest.scenes.entries()) {
+    const start = entry.startFrame * 800;
+    const frequency = 220 + Math.floor(index / 8) * 40;
+    let real = 0, imaginary = 0, energy = 0, pause = 0;
+    for (let sample = 1200; sample < 6000; sample++) {
+      const value = audio.stdout.readInt16LE((start + sample) * 2);
+      const angle = 2 * Math.PI * frequency * sample / 24000;
+      real += value * Math.cos(angle);
+      imaginary += value * Math.sin(angle);
+      energy += value * value;
+    }
+    for (let sample = 8400; sample < entry.durationInFrames * 800 - 1200; sample++) {
+      const value = audio.stdout.readInt16LE((start + sample) * 2);
+      pause += value * value;
+    }
+    assert((real * real + imaginary * imaginary) / (energy * 4800) > 0.35, "Expected episode tone missing at measured scene offset.");
+    assert(pause < energy * 0.01, "Unexpected audio during measured scene pause.");
+  }
   console.log(JSON.stringify({
     status: "verified", independentEpisodeRenders: 8, scenes: 64,
-    frames: frame, samples: result.receipt.samples, exactDecodedFrameOrder: true,
+    frames: frame, samples: result.receipt.samples, exactDecodedFrameOrder: true, exactFrameTimestamps: true, audioSceneAlignment: true,
     actualDurationSec: frame / 30, output: result.output,
     syntheticAudio: true, externalAiRequests: 0, productionDeployment: false,
   }, null, 2));
