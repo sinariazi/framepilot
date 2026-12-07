@@ -37,6 +37,10 @@ import {
 } from "./documentary-visual-policy.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
+import {
+  MicroSectionInputSchema,
+  generateMicroSection,
+} from "./documentary-micro-section.ts";
 
 export const DOCUMENTARY_PROMPT_VERSION = "documentary-2.0.0/" + PROMPT_VERSION;
 export const DOCUMENTARY_SCRIPT_POLICY_VERSION = "section-scoped-2.0.0";
@@ -854,6 +858,52 @@ export async function benchmarkRecoveredDocumentaryVisuals(
     persisted: false,
     editorialApproval: false,
   };
+}
+
+// Detached benchmark only: read prior accepted sections as continuity data.
+// A new identity and run ID fence the micro-generation checkpoint separately.
+export async function benchmarkMicroDocumentarySection(
+  provider: AiProvider,
+  source: unknown,
+  identity: z.infer<typeof MicroSectionInputSchema>["identity"],
+  runId: string,
+  options: Parameters<typeof generateMicroSection>[2],
+) {
+  const checkpoint = DocumentaryCheckpointSchema.parse(source);
+  const durations = documentarySectionDurations(
+    checkpoint.brief.targetDurationSec,
+  );
+  verifySections(checkpoint, durations);
+  const index = checkpoint.sections.length;
+  const section = checkpoint.outline.sections[index];
+  if (!section)
+    throw new AiError("INVALID_REQUEST", "No remaining benchmark section.");
+  const prior = checkpoint.sections.flatMap((item) => item.script.segments);
+  const result = await generateMicroSection(
+    provider,
+    {
+      brief: {
+        ...checkpoint.brief,
+        targetDurationSec: durations[index]!,
+      },
+      sectionIndex: index,
+      sectionCount: durations.length,
+      section,
+      thesis: checkpoint.outline.thesis,
+      previousNarration: prior.at(-1)?.narration,
+      nextSection: checkpoint.outline.sections[index + 1],
+      priorHeadings: prior.map((segment) => segment.heading),
+      priorNarrations: prior.map((segment) => segment.narration),
+      sceneCount: segmentCount(durations[index]!),
+      pacingProfileId: checkpoint.pacingProfileId,
+      identity,
+      runId,
+    },
+    options,
+  );
+  validateNewSectionScript(checkpoint, result.script, index);
+  validateDocumentaryVisuals(result.storyboard);
+  return { ...result, section: index + 1, persisted: false as const };
 }
 
 export async function generateDocumentaryDraft(
