@@ -21,8 +21,15 @@ import { AiError } from "./types.ts";
 function requirePrivateDirectory(path: string) {
   const resolved = resolve(path);
   const info = lstatSync(resolved);
-  if (!info.isDirectory() || realpathSync(resolved) !== resolved || (info.mode & 0o077))
-    throw new AiError("INVALID_REQUEST", "Expected a private checkpoint directory.");
+  if (
+    !info.isDirectory() ||
+    realpathSync(resolved) !== resolved ||
+    info.mode & 0o077
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Expected a private checkpoint directory.",
+    );
   return resolved;
 }
 
@@ -33,7 +40,10 @@ function sequence(value: MicroSectionCheckpoint) {
       (scene, index) => !scene.visual && index !== value.scenes.length - 1,
     )
   )
-    throw new AiError("INVALID_REQUEST", "Checkpoint has an incomplete prefix.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Checkpoint has an incomplete prefix.",
+    );
   return (
     1 +
     value.scenes.length +
@@ -45,18 +55,26 @@ function same(left: unknown, right: unknown) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function requireExtension(previous: MicroSectionCheckpoint, next: MicroSectionCheckpoint) {
+function requireExtension(
+  previous: MicroSectionCheckpoint,
+  next: MicroSectionCheckpoint,
+) {
   if (
     !same(previous.input, next.input) ||
     !same(previous.plan, next.plan) ||
     sequence(next) !== sequence(previous) + 1 ||
     next.scenes.length < previous.scenes.length ||
-    previous.scenes.some((scene, index) =>
-      !same(scene.narration, next.scenes[index]?.narration) ||
-      (scene.visual !== undefined && !same(scene.visual, next.scenes[index]?.visual)),
+    previous.scenes.some(
+      (scene, index) =>
+        !same(scene.narration, next.scenes[index]?.narration) ||
+        (scene.visual !== undefined &&
+          !same(scene.visual, next.scenes[index]?.visual)),
     )
   )
-    throw new AiError("INVALID_REQUEST", "Checkpoint must extend the accepted prefix.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Checkpoint must extend the accepted prefix.",
+    );
 }
 
 function filename(index: number) {
@@ -89,14 +107,19 @@ export function openMicroCheckpointStore(path: string) {
     syncDirectory(dir);
   }
   try {
-    const names = readdirSync(dir).filter((name) => /^checkpoint-.*\.json$/.test(name)).sort();
+    const names = readdirSync(dir)
+      .filter((name) => /^checkpoint-.*\.json$/.test(name))
+      .sort();
     for (const name of names) {
       index++;
       if (name !== filename(index))
-        throw new AiError("INVALID_REQUEST", "Checkpoint sequence is incomplete.");
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Checkpoint sequence is incomplete.",
+        );
       const path = join(dir, name);
       const info = lstatSync(path);
-      if (!info.isFile() || (info.mode & 0o077) || info.size > 2 * 1024 * 1024)
+      if (!info.isFile() || info.mode & 0o077 || info.size > 2 * 1024 * 1024)
         throw new AiError("INVALID_REQUEST", "Unsafe checkpoint file.");
       const value = MicroSectionCheckpointSchema.parse(
         JSON.parse(readFileSync(path, "utf8")),
@@ -112,11 +135,13 @@ export function openMicroCheckpointStore(path: string) {
   }
   return {
     load() {
-      if (closed) throw new AiError("INVALID_REQUEST", "Checkpoint store closed.");
+      if (closed)
+        throw new AiError("INVALID_REQUEST", "Checkpoint store closed.");
       return latest ? structuredClone(latest) : undefined;
     },
     async save(input: MicroSectionCheckpoint) {
-      if (closed) throw new AiError("INVALID_REQUEST", "Checkpoint store closed.");
+      if (closed)
+        throw new AiError("INVALID_REQUEST", "Checkpoint store closed.");
       const value = MicroSectionCheckpointSchema.parse(input);
       const next = index + 1;
       if (sequence(value) !== next)

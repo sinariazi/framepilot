@@ -13,10 +13,7 @@ import {
   documentaryVisualIssues,
   hasDirectedTransferCue,
 } from "./documentary-visual-policy.ts";
-import {
-  productionNarrationBudget,
-  type NarrationPlanning,
-} from "./pacing.ts";
+import { productionNarrationBudget, type NarrationPlanning } from "./pacing.ts";
 import { AiError, type GenerationRequest } from "./types.ts";
 
 // Independent policy for the new pipeline. Existing checkpoints are not
@@ -27,7 +24,12 @@ type WordBudget = ReturnType<typeof productionNarrationBudget>;
 type Segment = Script["segments"][number];
 
 const concise = (max: number) =>
-  z.string().trim().min(1).max(max).regex(/^[^\r\n]+$/);
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .regex(/^[^\r\n]+$/);
 
 function share(total: number, count: number, index: number) {
   return Math.floor(total / count) + (index < total % count ? 1 : 0);
@@ -172,10 +174,17 @@ export function assembleMicroSection(
     })),
   });
   const normalized = script.segments.map((segment) =>
-    segment.narration.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim(),
+    segment.narration
+      .normalize("NFC")
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim(),
   );
   if (new Set(normalized).size !== normalized.length)
-    throw new AiError("SCHEMA_INVALID", "Duplicate narration in micro-section.");
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Duplicate narration in micro-section.",
+    );
   return script;
 }
 
@@ -319,9 +328,11 @@ export function compileMicroVisual(
   }
   const scene = SceneSchema.safeParse(candidate);
   if (!scene.success)
-    throw new AiError("SCHEMA_INVALID", "Compiled scene violates the renderer contract.");
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Compiled scene violates the renderer contract.",
+    );
   const issues = documentaryVisualIssues(scene.data, format);
-  if (issues.length)
-    throw new AiError("SCHEMA_INVALID", issues.join(" "));
+  if (issues.length) throw new AiError("SCHEMA_INVALID", issues.join(" "));
   return scene.data;
 }

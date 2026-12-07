@@ -1,4 +1,10 @@
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -37,7 +43,8 @@ const plan = {
   ],
 };
 const first = {
-  narration: "HTTP defines a common language for exchanging messages across web applications.",
+  narration:
+    "HTTP defines a common language for exchanging messages across web applications.",
 };
 const second = {
   narration: "The browser sends a request to the server for a resource.",
@@ -118,8 +125,9 @@ describe("recoverable micro-section generation", () => {
         expect(resume.calls).toHaveLength(1);
         expect(result.storyboard.scenes).toHaveLength(2);
         expect(reopened.load()).toEqual(result.checkpoint);
-        expect(names.map((name) => readFileSync(join(dir, name), "utf8")))
-          .toEqual(original);
+        expect(
+          names.map((name) => readFileSync(join(dir, name), "utf8")),
+        ).toEqual(original);
         await expect(reopened.save(result.checkpoint)).rejects.toThrow(
           "Checkpoint sequence differs",
         );
@@ -140,7 +148,10 @@ describe("recoverable micro-section generation", () => {
       saved = structuredClone(value);
     });
     await expect(
-      generateMicroSection(run.provider, input, { onCheckpoint, onRejected: rejected }),
+      generateMicroSection(run.provider, input, {
+        onCheckpoint,
+        onRejected: rejected,
+      }),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(run.calls).toHaveLength(6);
     expect(onCheckpoint).toHaveBeenCalledTimes(4);
@@ -158,12 +169,19 @@ describe("recoverable micro-section generation", () => {
     expect(resume.calls).toHaveLength(1);
     expect(resume.calls[0]).toContain("selected scene visual concept");
     expect(result.script.segments.map((scene) => scene.narration)).toEqual([
-      first.narration, second.narration,
+      first.narration,
+      second.narration,
     ]);
     expect(result.storyboard.scenes.map((scene) => scene.id)).toEqual([
-      "scene-1", "scene-2",
+      "scene-1",
+      "scene-2",
     ]);
-    expect(result.storyboard.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0)).toBe(12);
+    expect(
+      result.storyboard.scenes.reduce(
+        (sum, scene) => sum + scene.estimatedDurationSec,
+        0,
+      ),
+    ).toBe(12);
     expect(result.editorialApproval).toBe(false);
     const replay = fixture([]);
     const again = await generateMicroSection(replay.provider, input, {
@@ -175,12 +193,21 @@ describe("recoverable micro-section generation", () => {
   });
 
   it("repairs only the rejected narration and never repeats the plan", async () => {
-    const run = fixture([plan, { narration: "Too short." }, first, title, second, diagram]);
+    const run = fixture([
+      plan,
+      { narration: "Too short." },
+      first,
+      title,
+      second,
+      diagram,
+    ]);
     const result = await generateMicroSection(run.provider, input, {
       onCheckpoint: async () => {},
     });
     expect(run.calls).toHaveLength(6);
-    expect(JSON.parse(run.requests[2]!).repair).toContain("Expand only this scene");
+    expect(JSON.parse(run.requests[2]!).repair).toContain(
+      "Expand only this scene",
+    );
     expect(result.checkpoint.scenes[0]?.narration.attempts).toBe(2);
   });
 
@@ -189,8 +216,9 @@ describe("recoverable micro-section generation", () => {
     const persist = vi.fn(async () => {
       throw new Error("Disk unavailable");
     });
-    await expect(generateMicroSection(run.provider, input, { onCheckpoint: persist }))
-      .rejects.toThrow("Disk unavailable");
+    await expect(
+      generateMicroSection(run.provider, input, { onCheckpoint: persist }),
+    ).rejects.toThrow("Disk unavailable");
     expect(run.calls).toHaveLength(1);
   });
 
@@ -203,32 +231,49 @@ describe("recoverable micro-section generation", () => {
     tampered.scenes[0]!.narration.data.narration = "Too short.";
     const run = fixture([]);
     const options = { onCheckpoint: async () => {} };
-    await expect(generateMicroSection(run.provider, { ...input, runId: "other" }, {
-      ...options, resume: result.checkpoint,
-    })).rejects.toThrow("input changed");
-    await expect(generateMicroSection(run.provider, input, {
-      ...options, resume: tampered,
-    })).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    await expect(
+      generateMicroSection(
+        run.provider,
+        { ...input, runId: "other" },
+        {
+          ...options,
+          resume: result.checkpoint,
+        },
+      ),
+    ).rejects.toThrow("input changed");
+    await expect(
+      generateMicroSection(run.provider, input, {
+        ...options,
+        resume: tampered,
+      }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     const changed = fixture([], "b".repeat(64));
-    await expect(generateMicroSection(changed.provider, input, {
-      ...options, resume: result.checkpoint,
-    })).rejects.toThrow("digest changed");
+    await expect(
+      generateMicroSection(changed.provider, input, {
+        ...options,
+        resume: result.checkpoint,
+      }),
+    ).rejects.toThrow("digest changed");
     expect(run.calls).toHaveLength(0);
     expect(changed.calls).toHaveLength(0);
   });
 
   it("does not retry transport errors and stops on cancellation after a saved stage", async () => {
     const failed = fixture([new AiError("TIMEOUT", "Transport timeout")]);
-    await expect(generateMicroSection(failed.provider, input, {
-      onCheckpoint: async () => {},
-    })).rejects.toMatchObject({ code: "TIMEOUT" });
+    await expect(
+      generateMicroSection(failed.provider, input, {
+        onCheckpoint: async () => {},
+      }),
+    ).rejects.toMatchObject({ code: "TIMEOUT" });
     expect(failed.calls).toHaveLength(1);
     const controller = new AbortController();
     const run = fixture([plan]);
-    await expect(generateMicroSection(run.provider, input, {
-      signal: controller.signal,
-      onCheckpoint: async () => controller.abort(),
-    })).rejects.toThrow();
+    await expect(
+      generateMicroSection(run.provider, input, {
+        signal: controller.signal,
+        onCheckpoint: async () => controller.abort(),
+      }),
+    ).rejects.toThrow();
     expect(run.calls).toHaveLength(1);
   });
 });

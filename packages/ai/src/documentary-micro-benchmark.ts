@@ -24,7 +24,8 @@ const FIXTURE_HASH =
 const MODEL = "qwen3:4b";
 const MODEL_DIGEST =
   "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7";
-const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+const hash = (bytes: Buffer) =>
+  createHash("sha256").update(bytes).digest("hex");
 
 function fixture(tmp: string) {
   const dir = join(tmp, FIXTURE);
@@ -44,7 +45,9 @@ function fixture(tmp: string) {
   }
   assert.equal(members.size, 14);
   assert(members.has("terminal-generation.json"));
-  const value = JSON.parse(readFileSync(join(dir, "terminal-generation.json"), "utf8"));
+  const value = JSON.parse(
+    readFileSync(join(dir, "terminal-generation.json"), "utf8"),
+  );
   assert.equal(value.kind, "documentary-checkpoint");
   assert.equal(value.data.sections.length, 2);
   return value.data as unknown;
@@ -91,7 +94,10 @@ async function main() {
     "Unexpected benchmark directory.",
   );
   const info = lstatSync(dir);
-  assert(info.isDirectory() && !(info.mode & 0o077), "Benchmark directory is not private.");
+  assert(
+    info.isDirectory() && !(info.mode & 0o077),
+    "Benchmark directory is not private.",
+  );
   const store = openMicroCheckpointStore(dir);
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -106,7 +112,11 @@ async function main() {
     const binding = {
       fixtureSha256: FIXTURE_HASH,
       runId: basename(dir),
-      identity: { provider: "ollama" as const, model: MODEL, digest: MODEL_DIGEST },
+      identity: {
+        provider: "ollama" as const,
+        model: MODEL,
+        digest: MODEL_DIGEST,
+      },
     };
     if (start) {
       assert(!store.load(), "Fresh benchmark already has checkpoints.");
@@ -115,7 +125,10 @@ async function main() {
       const file = join(dir, "binding.json");
       assert.equal(realpathSync(file), file);
       assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), binding);
-      assert(store.load(), "No accepted checkpoint; inspect failure before starting again.");
+      assert(
+        store.load(),
+        "No accepted checkpoint; inspect failure before starting again.",
+      );
     }
     const underlying = createAiProvider({ provider: "ollama", config });
     const provider: AiProvider = {
@@ -129,17 +142,23 @@ async function main() {
     console.log("Evidence directory: " + dir);
     const saved = store.load();
     const result = await benchmarkMicroDocumentarySection(
-      provider, source, binding.identity, binding.runId, {
+      provider,
+      source,
+      binding.identity,
+      binding.runId,
+      {
         signal: controller.signal,
         resume: saved,
         onCheckpoint: async (checkpoint) => {
           await store.save(checkpoint);
-          console.log(JSON.stringify({
-            event: "checkpoint",
-            narrations: checkpoint.scenes.length,
-            visuals: checkpoint.scenes.filter((scene) => scene.visual).length,
-            planned: checkpoint.plan.data.scenes.length,
-          }));
+          console.log(
+            JSON.stringify({
+              event: "checkpoint",
+              narrations: checkpoint.scenes.length,
+              visuals: checkpoint.scenes.filter((scene) => scene.visual).length,
+              planned: checkpoint.plan.data.scenes.length,
+            }),
+          );
         },
         onRejected: (event) => {
           rejections.push(event);
@@ -165,7 +184,8 @@ async function main() {
         generationRequests,
         rejections,
         retainedNarrations: store.load()?.scenes.length ?? 0,
-        retainedVisuals: store.load()?.scenes.filter((scene) => scene.visual).length ?? 0,
+        retainedVisuals:
+          store.load()?.scenes.filter((scene) => scene.visual).length ?? 0,
         persistedToProduction: false,
         editorialApproval: false,
         realHostedRequests: 0,

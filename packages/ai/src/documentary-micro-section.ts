@@ -257,7 +257,9 @@ async function microStage<T>(
       return { ...result, data: validate(result.data), attempts: attempt };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
-      const repairable = ["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code);
+      const repairable = ["INVALID_JSON", "SCHEMA_INVALID"].includes(
+        error.code,
+      );
       // Do not feed arbitrary provider text or raw model output back into AI.
       const detail = repairable
         ? validation
@@ -298,10 +300,17 @@ export async function generateMicroSection(
     const identity = input.identity;
     if (identity.provider === "vercel-ai-gateway") {
       if (!(provider instanceof GatewayProvider))
-        throw new AiError("INVALID_REQUEST", "Expected an authorized Gateway provider.");
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Expected an authorized Gateway provider.",
+        );
     } else {
       const models = await provider.listModels(options.signal);
-      if (!models.some((m) => m.name === identity.model && m.digest === identity.digest))
+      if (
+        !models.some(
+          (m) => m.name === identity.model && m.digest === identity.digest,
+        )
+      )
         throw new AiError("INVALID_REQUEST", "Local model digest changed.");
     }
   };
@@ -309,7 +318,9 @@ export async function generateMicroSection(
   let checkpoint: MicroSectionCheckpoint;
   const persist = async () => {
     await checkIdentity();
-    const copy = MicroSectionCheckpointSchema.parse(structuredClone(checkpoint));
+    const copy = MicroSectionCheckpointSchema.parse(
+      structuredClone(checkpoint),
+    );
     await options.onCheckpoint(copy);
     options.signal?.throwIfAborted();
   };
@@ -319,7 +330,10 @@ export async function generateMicroSection(
       throw new AiError("INVALID_REQUEST", "Micro-checkpoint input changed.");
   } else {
     const plan = await microStage(
-      provider, input, options, "plan",
+      provider,
+      input,
+      options,
+      "plan",
       (repair) => planRequest(input, repair),
       (data) => validatePlan(PlanSchema.parse(data), input),
     );
@@ -335,10 +349,11 @@ export async function generateMicroSection(
   if (
     checkpoint.plan.model !== input.identity.model ||
     checkpoint.scenes.length > input.sceneCount ||
-    checkpoint.scenes.some((scene, index) =>
-      scene.narration.model !== input.identity.model ||
-      (scene.visual && scene.visual.model !== input.identity.model) ||
-      (!scene.visual && index !== checkpoint.scenes.length - 1),
+    checkpoint.scenes.some(
+      (scene, index) =>
+        scene.narration.model !== input.identity.model ||
+        (scene.visual && scene.visual.model !== input.identity.model) ||
+        (!scene.visual && index !== checkpoint.scenes.length - 1),
     )
   )
     throw new AiError("INVALID_REQUEST", "Invalid micro-checkpoint prefix.");
@@ -355,7 +370,9 @@ export async function generateMicroSection(
   if (input.previousNarration) seen.add(normalize(input.previousNarration));
   function validateNarration(data: Narration, index: number) {
     const narration = checkedMicroNarration(
-      data, input.brief.language, budgets[index]!,
+      data,
+      input.brief.language,
+      budgets[index]!,
     );
     if (seen.has(normalize(narration)))
       throw new AiError("SCHEMA_INVALID", "Duplicate scene narration.");
@@ -365,7 +382,10 @@ export async function generateMicroSection(
     if (data.type !== documentaryTechnicalType(narration))
       throw new AiError("SCHEMA_INVALID", "Unexpected visual concept type.");
     compileMicroVisual(
-      data, segmentAt(index, narration), durations[index]!, input.brief.format,
+      data,
+      segmentAt(index, narration),
+      durations[index]!,
+      input.brief.format,
     );
     return data;
   }
@@ -381,22 +401,31 @@ export async function generateMicroSection(
     if (!saved) {
       await checkIdentity();
       const narration = await microStage(
-        provider, input, options, "narration",
-        (repair) => microNarrationRequest({
-          model: input.identity.model,
-          language: input.brief.language,
-          audience: input.brief.audience,
-          tone: input.brief.tone,
-          instructions: input.brief.instructions,
-          thesis: input.thesis,
-          sectionObjective: input.section.objective,
-          sceneObjective: checkpoint.plan.data.scenes[index]!.objective,
-          previousNarration: checkpoint.scenes[index - 1]?.narration.data.narration
-            ?? input.previousNarration,
-          nextObjective: checkpoint.plan.data.scenes[index + 1]?.objective
-            ?? input.nextSection?.objective,
-          budget: slot.budget,
-        }, repair),
+        provider,
+        input,
+        options,
+        "narration",
+        (repair) =>
+          microNarrationRequest(
+            {
+              model: input.identity.model,
+              language: input.brief.language,
+              audience: input.brief.audience,
+              tone: input.brief.tone,
+              instructions: input.brief.instructions,
+              thesis: input.thesis,
+              sectionObjective: input.section.objective,
+              sceneObjective: checkpoint.plan.data.scenes[index]!.objective,
+              previousNarration:
+                checkpoint.scenes[index - 1]?.narration.data.narration ??
+                input.previousNarration,
+              nextObjective:
+                checkpoint.plan.data.scenes[index + 1]?.objective ??
+                input.nextSection?.objective,
+              budget: slot.budget,
+            },
+            repair,
+          ),
         (data) => validateNarration(data, index),
         index,
       );
@@ -409,7 +438,10 @@ export async function generateMicroSection(
       await checkIdentity();
       const narration = saved.narration.data.narration;
       const visual = await microStage(
-        provider, input, options, "visual",
+        provider,
+        input,
+        options,
+        "visual",
         (repair) => visualRequest(input, segmentAt(index, narration), repair),
         (data) => validateVisual(data, index, narration),
         index,
@@ -420,7 +452,9 @@ export async function generateMicroSection(
   }
   await checkIdentity();
   const script = assembleMicroSection(
-    input.section.heading, input.brief.language, slots,
+    input.section.heading,
+    input.brief.language,
+    slots,
     checkpoint.scenes.map((scene) => scene.narration.data),
   );
   const storyboard = StoryboardSchema.parse({
