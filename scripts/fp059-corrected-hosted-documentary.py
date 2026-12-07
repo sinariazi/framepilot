@@ -61,8 +61,8 @@ def intent(name, value):
         os.fsync(stream.fileno())
 
 
-def preflight():
-    head, state, before, _ = real.preflight(qualified_source=SOURCE)
+def preflight(*, qualified_source=SOURCE):
+    head, state, before, _ = real.preflight(qualified_source=qualified_source)
     require(b.verify_manifest(CAP, CAP_HASH) == {
         "authorization.json", "outcome.json", "phase.json",
         "production-before.json", "production-after.json"}, "Cutover evidence differs")
