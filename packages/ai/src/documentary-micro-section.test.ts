@@ -91,6 +91,73 @@ function fixture(responses: unknown[], modelDigest = digest) {
 }
 
 describe("recoverable micro-section generation", () => {
+  it("derives a distinct heading from a unique objective on resume", async () => {
+    let saved: MicroSectionCheckpoint | undefined;
+    const run = fixture([
+      plan[0],
+      new AiError("TIMEOUT", "Interrupted planning"),
+    ]);
+    const onCheckpoint = async (value: MicroSectionCheckpoint) => {
+      saved = structuredClone(value);
+    };
+    await expect(
+      generateMicroSection(run.provider, input, { onCheckpoint }),
+    ).rejects.toMatchObject({ code: "TIMEOUT" });
+    const retained = structuredClone(saved!);
+    const collision = { ...plan[1]!, heading: plan[0]!.heading };
+    const resume = fixture([collision, first, title, second, diagram]);
+    const result = await generateMicroSection(resume.provider, input, {
+      resume: retained,
+      repairHeadingCollisions: true,
+      onCheckpoint,
+    });
+    expect(resume.calls).toHaveLength(5);
+    expect(result.checkpoint.plan[0]).toEqual(retained.plan[0]);
+    expect(result.checkpoint.plan[1]).toMatchObject({
+      data: {
+        heading: plan[1]!.objective,
+        objective: plan[1]!.objective,
+      },
+      headingSource: "objective-derived",
+      attempts: 1,
+    });
+    expect(result.script.segments[1]?.heading).toBe(plan[1]!.objective);
+    const replay = fixture([]);
+    await generateMicroSection(replay.provider, input, {
+      resume: result.checkpoint,
+      repairHeadingCollisions: true,
+      onCheckpoint,
+    });
+    expect(replay.calls).toHaveLength(0);
+  });
+
+  it("never disguises duplicate objectives or a colliding derived heading", async () => {
+    const duplicate = { heading: plan[0]!.heading, objective: plan[0]!.objective };
+    const occupied = { heading: plan[0]!.heading, objective: "Earlier heading" };
+    const run = fixture([plan[0], duplicate, occupied]);
+    const rejected = vi.fn();
+    const onCheckpoint = vi.fn(async (_value: MicroSectionCheckpoint) => {});
+    await expect(
+      generateMicroSection(
+        run.provider,
+        { ...input, priorHeadings: ["Earlier heading"] },
+        {
+          repairHeadingCollisions: true,
+          onCheckpoint,
+          onRejected: rejected,
+        },
+      ),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(run.calls).toHaveLength(3);
+    expect(onCheckpoint).toHaveBeenCalledTimes(1);
+    expect(rejected.mock.calls[0]?.[0].detail).toContain(
+      "Objective repeats scene 1",
+    );
+    expect(rejected.mock.calls[1]?.[0].detail).toContain(
+      "Heading repeats scene 1",
+    );
+  });
+
   it("retains accepted objectives when another objective fails and resumes planning", async () => {
     const duplicate = { heading: "Protocol", objective: "Another aspect" };
     const repeated = { heading: "Different", objective: "Define HTTP" };
