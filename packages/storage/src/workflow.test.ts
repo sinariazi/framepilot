@@ -19,7 +19,6 @@ describe("workflow stage policy", () => {
   });
 });
 
-
 describe("modular generation application fence", () => {
   function fixture() {
     const input = JobInputSchema.parse({
@@ -78,35 +77,41 @@ describe("modular generation application fence", () => {
       }
       if (sql.startsWith("SELECT input,attempt,max_attempts FROM jobs"))
         return {
-          rows: [{
-            input: state.persistedInput,
-            attempt: state.attempt,
-            max_attempts: state.maxAttempts,
-          }],
+          rows: [
+            {
+              input: state.persistedInput,
+              attempt: state.attempt,
+              max_attempts: state.maxAttempts,
+            },
+          ],
         };
       if (sql.startsWith("SELECT * FROM workflow_runs"))
         return {
-          rows: [{
-            revision_id: input.revisionId,
-            project_id: input.projectId,
-            generation_job_id: state.generationJobId,
-            generation_version: state.generationVersion,
-          }],
+          rows: [
+            {
+              revision_id: input.revisionId,
+              project_id: input.projectId,
+              generation_job_id: state.generationJobId,
+              generation_version: state.generationVersion,
+            },
+          ],
         };
       if (sql.startsWith("SELECT edit_version FROM revisions"))
         return { rows: [{ edit_version: state.editVersion }] };
       if (sql.startsWith("SELECT * FROM revisions"))
         return {
-          rows: [{
-            id: input.revisionId,
-            project_id: input.projectId,
-            revision_number: 1,
-            status: "draft",
-            brief: state.revisionBrief,
-            storyboard: null,
-            created_at: now,
-            approved_at: null,
-          }],
+          rows: [
+            {
+              id: input.revisionId,
+              project_id: input.projectId,
+              revision_number: 1,
+              status: "draft",
+              brief: state.revisionBrief,
+              storyboard: null,
+              created_at: now,
+              approved_at: null,
+            },
+          ],
         };
       throw Error("Unexpected SQL: " + sql);
     });
@@ -118,7 +123,9 @@ describe("modular generation application fence", () => {
 
   it("checks the real queue lease and exact immutable job and draft in a transaction", async () => {
     const f = fixture();
-    await expect(f.service.assertModularGenerationFence(f.job)).resolves.toEqual({
+    await expect(
+      f.service.assertModularGenerationFence(f.job),
+    ).resolves.toEqual({
       editVersion: 1,
     });
     expect(f.query.mock.calls.at(-1)).toEqual(["COMMIT"]);
@@ -158,7 +165,9 @@ describe("modular generation application fence", () => {
         f.state.revisionBrief = { ...f.input.brief, topic: "Other" };
         break;
     }
-    await expect(f.service.assertModularGenerationFence(f.job)).rejects.toThrow();
+    await expect(
+      f.service.assertModularGenerationFence(f.job),
+    ).rejects.toThrow();
     expect(f.query.mock.calls.at(-1)).toEqual(["ROLLBACK"]);
   });
 

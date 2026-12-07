@@ -295,9 +295,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const config = loadRuntimeConfig();
         await progress(5);
         if (
-          job.input.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE
+          job.input.generationSelection?.documentaryEngine ===
+          MODULAR_DOCUMENTARY_ENGINE
         )
-          throw new PermanentJobError("Modular documentary generation is not enabled.");
+          throw new PermanentJobError(
+            "Modular documentary generation is not enabled.",
+          );
         if (job.input.generationSelection?.documentaryEngine)
           preflightMicroDocumentary(job);
         if (job.input.generationSelection?.provider === "vercel-ai-gateway")

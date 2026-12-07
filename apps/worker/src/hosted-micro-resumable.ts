@@ -76,7 +76,8 @@ export async function recoverableHostedMicro(
     process.env.FRAMEPILOT_ENABLE_HOSTED_RECOVERY !== "1" ||
     job.input.kind !== "generate-storyboard" ||
     job.input.generationSelection?.provider !== "vercel-ai-gateway" ||
-    job.input.generationSelection.documentaryEngine !== MICRO_DOCUMENTARY_ENGINE ||
+    job.input.generationSelection.documentaryEngine !==
+      MICRO_DOCUMENTARY_ENGINE ||
     !job.input.generationSelection.recoverSettledAttempts ||
     job.maxAttempts !== 3 ||
     job.attempt < 1 ||

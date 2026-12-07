@@ -381,7 +381,8 @@ export function GenerationPanel({
         {state.generationSelection?.documentaryEngine && (
           <p className="small">
             Submitted engine:{" "}
-            {state.generationSelection.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE
+            {state.generationSelection.documentaryEngine ===
+            MODULAR_DOCUMENTARY_ENGINE
               ? "Modular documentary (experimental)"
               : "Recoverable micro documentary (experimental)"}
           </p>

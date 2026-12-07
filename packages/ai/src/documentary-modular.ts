@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { MODULAR_DOCUMENTARY_ENGINE, ScriptSchema, StoryboardSchema } from "@framepilot/schemas";
+import {
+  MODULAR_DOCUMENTARY_ENGINE,
+  ScriptSchema,
+  StoryboardSchema,
+} from "@framepilot/schemas";
 import {
   documentarySectionDurations,
   generateMicroDocumentaryOutline,

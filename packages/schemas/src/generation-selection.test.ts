@@ -178,7 +178,9 @@ describe("documentary pacing selection", () => {
         revisionId: "r1",
         brief,
       };
-      expect(JobInputSchema.parse(JSON.parse(JSON.stringify(job)))).toEqual(job);
+      expect(JobInputSchema.parse(JSON.parse(JSON.stringify(job)))).toEqual(
+        job,
+      );
       expect(
         SubmitJobRequestSchema.safeParse({
           ...request,
@@ -190,7 +192,9 @@ describe("documentary pacing selection", () => {
         { brief: { ...brief, language: "de" } },
         { brief: { ...brief, targetDurationSec: 120 } },
       ])
-        expect(JobInputSchema.safeParse({ ...job, ...change }).success).toBe(false);
+        expect(JobInputSchema.safeParse({ ...job, ...change }).success).toBe(
+          false,
+        );
     },
   );
 

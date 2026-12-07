@@ -162,7 +162,9 @@ describe("hosted generation job fences (no real network)", () => {
           },
         },
       }),
-    ).rejects.toThrow("Micro documentary generation is disabled or incompatible");
+    ).rejects.toThrow(
+      "Micro documentary generation is disabled or incompatible",
+    );
     expect(await readdir(f.root)).toEqual([]);
     expect(f.fetcher).not.toHaveBeenCalled();
     expect(f.withLease).not.toHaveBeenCalled();

@@ -1594,7 +1594,8 @@ export class WorkflowService {
     const input = JobInputSchema.parse(job.input);
     if (
       input.kind !== "generate-storyboard" ||
-      input.generationSelection?.documentaryEngine !== MODULAR_DOCUMENTARY_ENGINE ||
+      input.generationSelection?.documentaryEngine !==
+        MODULAR_DOCUMENTARY_ENGINE ||
       job.attempt !== 1 ||
       job.maxAttempts !== 1
     )
@@ -1602,10 +1603,13 @@ export class WorkflowService {
     return this.queue.withLease(leaseFor(job), async (client) => {
       const row = required(
         (
-          await client.query<{ input: unknown; attempt: number; max_attempts: number }>(
-            "SELECT input,attempt,max_attempts FROM jobs WHERE id=$1",
-            [job.id],
-          )
+          await client.query<{
+            input: unknown;
+            attempt: number;
+            max_attempts: number;
+          }>("SELECT input,attempt,max_attempts FROM jobs WHERE id=$1", [
+            job.id,
+          ])
         ).rows[0],
       );
       if (
@@ -1661,7 +1665,9 @@ export class WorkflowService {
     const value = checkpoint as Record<string, unknown>;
     const engine = input.generationSelection?.documentaryEngine;
     if (engine === MODULAR_DOCUMENTARY_ENGINE)
-      throw new WorkflowError("Modular generation requires its own checkpoint contract.");
+      throw new WorkflowError(
+        "Modular generation requires its own checkpoint contract.",
+      );
     const micro = engine === MICRO_DOCUMENTARY_ENGINE;
     if (
       micro
@@ -1754,9 +1760,12 @@ export class WorkflowService {
   ): QueueCompletion {
     if (
       job.input.kind === "generate-storyboard" &&
-      job.input.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE
+      job.input.generationSelection?.documentaryEngine ===
+        MODULAR_DOCUMENTARY_ENGINE
     )
-      throw new WorkflowError("Modular generation requires its own completion contract.");
+      throw new WorkflowError(
+        "Modular generation requires its own completion contract.",
+      );
     const board = StoryboardSchema.parse(storyboardInput),
       source = validateProvenance(provenance);
     return async (client, completed) => {

@@ -131,63 +131,67 @@ export const RegenerateMediaRequestSchema = z.strictObject({
 export type RegenerateMediaRequest = z.infer<
   typeof RegenerateMediaRequestSchema
 >;
-export const JobInputSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    ...job,
-    kind: z.literal("generate-storyboard"),
-    brief: CreativeBriefSchema,
-    generationSelection: GenerationSelectionSchema.optional(),
-    pacingProfileId: PacingProfileIdSchema.optional(),
-  }),
-  z.strictObject({
-    ...job,
-    kind: z.literal("regenerate-scene"),
-    ...SceneProposalRequestSchema.shape,
-  }),
-  z.strictObject({
-    ...job,
-    kind: z.literal("prepare-media"),
-    narrationSettings: NarrationSettingsSchema.optional(),
-  }),
-  z.strictObject({
-    ...job,
-    kind: z.literal("voice-preview"),
-    narrationSettings: NarrationSettingsSchema,
-  }),
-  z.strictObject({
-    ...job,
-    kind: z.literal("regenerate-media"),
-    ...RegenerateMediaRequestSchema.shape,
-    narrationSettings: NarrationSettingsSchema,
-  }),
-  z.strictObject({
-    ...job,
-    kind: z.literal("prepare-brand-media"),
-    presetId: IdSchema,
-    presetVersion: z.number().int().min(1).max(2147483647),
-    presetSha256: z.string().regex(/^[a-f0-9]{64}$/),
-    narrationSettings: NarrationSettingsSchema,
-  }),
-  z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
-  z.strictObject({
-    ...job,
-    kind: z.literal("render-brand"),
-    brandPlanId: IdSchema,
-    brandPlanSha256: z.string().regex(/^[a-f0-9]{64}$/),
-    captionMode: z.enum(["burned-in", "sidecar"]),
-  }),
-]).superRefine((input, ctx) => {
-  if (
-    input.kind === "generate-storyboard" &&
-    input.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE &&
-    (!input.pacingProfileId || !supportsCalibratedPacing(input.brief))
-  )
-    ctx.addIssue({
-      code: "custom",
-      path: ["pacingProfileId"],
-      message: "Modular generation requires calibrated English documentary pacing.",
-    });
-});
+export const JobInputSchema = z
+  .discriminatedUnion("kind", [
+    z.strictObject({
+      ...job,
+      kind: z.literal("generate-storyboard"),
+      brief: CreativeBriefSchema,
+      generationSelection: GenerationSelectionSchema.optional(),
+      pacingProfileId: PacingProfileIdSchema.optional(),
+    }),
+    z.strictObject({
+      ...job,
+      kind: z.literal("regenerate-scene"),
+      ...SceneProposalRequestSchema.shape,
+    }),
+    z.strictObject({
+      ...job,
+      kind: z.literal("prepare-media"),
+      narrationSettings: NarrationSettingsSchema.optional(),
+    }),
+    z.strictObject({
+      ...job,
+      kind: z.literal("voice-preview"),
+      narrationSettings: NarrationSettingsSchema,
+    }),
+    z.strictObject({
+      ...job,
+      kind: z.literal("regenerate-media"),
+      ...RegenerateMediaRequestSchema.shape,
+      narrationSettings: NarrationSettingsSchema,
+    }),
+    z.strictObject({
+      ...job,
+      kind: z.literal("prepare-brand-media"),
+      presetId: IdSchema,
+      presetVersion: z.number().int().min(1).max(2147483647),
+      presetSha256: z.string().regex(/^[a-f0-9]{64}$/),
+      narrationSettings: NarrationSettingsSchema,
+    }),
+    z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
+    z.strictObject({
+      ...job,
+      kind: z.literal("render-brand"),
+      brandPlanId: IdSchema,
+      brandPlanSha256: z.string().regex(/^[a-f0-9]{64}$/),
+      captionMode: z.enum(["burned-in", "sidecar"]),
+    }),
+  ])
+  .superRefine((input, ctx) => {
+    if (
+      input.kind === "generate-storyboard" &&
+      input.generationSelection?.documentaryEngine ===
+        MODULAR_DOCUMENTARY_ENGINE &&
+      (!input.pacingProfileId || !supportsCalibratedPacing(input.brief))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["pacingProfileId"],
+        message:
+          "Modular generation requires calibrated English documentary pacing.",
+      });
+  });
 export type Project = z.infer<typeof ProjectSchema>;
 export type ProjectRevision = z.infer<typeof ProjectRevisionSchema>;
 export type JobInput = z.infer<typeof JobInputSchema>;
