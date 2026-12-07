@@ -81,6 +81,10 @@ const migrations = [
     version: 17,
     file: new URL("../migrations/017_brand_media_results.sql", import.meta.url),
   },
+  {
+    version: 18,
+    file: new URL("../migrations/018_modular_generation_records.sql", import.meta.url),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(
