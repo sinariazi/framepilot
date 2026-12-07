@@ -36,8 +36,7 @@ function requirePrivateDirectory(path: string) {
 function sequence(value: MicroSectionCheckpoint) {
   if (
     value.plan.length > value.input.sceneCount ||
-    (value.scenes.length > 0 &&
-      value.plan.length !== value.input.sceneCount) ||
+    (value.scenes.length > 0 && value.plan.length !== value.input.sceneCount) ||
     value.scenes.length > value.input.sceneCount ||
     value.scenes.some(
       (scene, index) => !scene.visual && index !== value.scenes.length - 1,

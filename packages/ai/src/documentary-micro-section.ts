@@ -394,7 +394,8 @@ export async function generateMicroSection(
       options,
       "plan",
       (repair) => planRequest(input, objectives, repair),
-      (data) => validateObjective(ObjectiveSchema.parse(data), input, objectives),
+      (data) =>
+        validateObjective(ObjectiveSchema.parse(data), input, objectives),
       objectives.length,
     );
     checkpoint.plan.push(item);

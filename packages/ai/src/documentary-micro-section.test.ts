@@ -107,7 +107,9 @@ describe("recoverable micro-section generation", () => {
       }),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(run.calls).toHaveLength(3);
-    expect(run.calls.every((call) => call.includes("exactly ONE scene"))).toBe(true);
+    expect(run.calls.every((call) => call.includes("exactly ONE scene"))).toBe(
+      true,
+    );
     expect(saved?.plan.map((item) => item.data)).toEqual([plan[0]]);
     expect(saved?.scenes).toEqual([]);
     expect(onCheckpoint).toHaveBeenCalledTimes(1);
@@ -118,7 +120,8 @@ describe("recoverable micro-section generation", () => {
     expect(rejected.mock.calls[1]?.[0]).toMatchObject({
       stage: "plan",
       sceneIndex: 1,
-      detail: "Objective repeats scene 1. Cover a different aspect of the selected section.",
+      detail:
+        "Objective repeats scene 1. Cover a different aspect of the selected section.",
     });
     const resume = fixture([plan[1], first, title, second, diagram]);
     const result = await generateMicroSection(resume.provider, input, {
