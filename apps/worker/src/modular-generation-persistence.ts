@@ -40,7 +40,8 @@ export function modularGenerationPersistence(
       plan.identity.provider !== selection.provider ||
       plan.pacingProfileId !== input.pacingProfileId ||
       (selection.provider === "vercel-ai-gateway" &&
-        (plan.identity.model !== selection.model ||
+        (plan.identity.provider !== "vercel-ai-gateway" ||
+          plan.identity.model !== selection.model ||
           plan.identity.upstream !== selection.upstream))
     )
       throw new PermanentJobError("Modular application plan binding changed.");
