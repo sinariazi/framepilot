@@ -4,6 +4,7 @@ import {
   DOCUMENTARY_PACING_PROFILE_ID,
   MODULAR_DOCUMENTARY_ENGINE,
   JobInputSchema,
+  type Storyboard,
 } from "@framepilot/schemas";
 import { canRetry, WorkflowService } from "./workflow.ts";
 import type { QueueJob } from "./queue.ts";
@@ -185,6 +186,9 @@ describe("modular generation application fence", () => {
     await expect(
       f.service.saveDocumentaryCheckpoint(f.job, {}),
     ).rejects.toThrow("own checkpoint contract");
+    expect(() =>
+      f.service.generationCompletion(f.job, {} as Storyboard, {}, {}),
+    ).toThrow("own completion contract");
     expect(f.connect).not.toHaveBeenCalled();
   });
 });
