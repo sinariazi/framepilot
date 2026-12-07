@@ -38,6 +38,18 @@ TESTS = [
 LABEL = "framepilot.fp059.outline-worker"
 
 
+def verify_test_totals(raw):
+    """Match complete Vitest summary lines, ignoring terminal formatting only."""
+    import re
+    plain = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", raw)
+    require(re.findall(r"(?m)^[ \t]*Test Files[ \t]+(.+?)[ \t]*$", plain)
+            == ["4 passed (4)"]
+            and re.findall(r"(?m)^[ \t]*Tests[ \t]+(.+?)[ \t]*$", plain)
+            == ["132 passed (132)"], "Candidate test totals differ")
+    return plain
+
+
+
 def main():
     require(sys.argv[1:] == ["--build-and-scan-private-worker"],
             "Explicit private candidate qualification required")
@@ -202,9 +214,7 @@ def main():
         test_log = (out / "candidate-tests.log").read_text()
         print(test_log[-5000:], flush=True)
         # Match the accepted source regression totals in the isolated runtime.
-        import re
-        require(re.search(r"132 passed \(132\)", test_log)
-                and re.search(r"4 passed \(4\)", test_log), "Candidate test totals differ")
+        verify_test_totals(test_log)
         runtime_tests_passed = True
     except BaseException as error:
         failure_message = type(error).__name__
