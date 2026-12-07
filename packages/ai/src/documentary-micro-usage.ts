@@ -25,6 +25,45 @@ function require(condition: unknown): asserts condition {
     throw new AiError("INVALID_REQUEST", "Unreconciled hosted micro usage.");
 }
 
+// Explicit detached recovery only: a timeout retains its entire reservation.
+// It is NOT a settlement and reported usage remains a lower bound. The normal
+// GatewayProvider and production continuation remain strictly settled-only.
+export function reconcileTimeoutUsage(
+  journal: string,
+  rates: GatewayRates,
+  budgetNanoUsd: number,
+) {
+  require(journal.length <= 2 * 1024 * 1024 && journal.endsWith("\n"));
+  const lines = journal.slice(0, -1).split("\n");
+  require(lines.length > 0 && lines.length % 2 === 0);
+  let unknownRequests = 0;
+  let unknownReservedNanoUsd = 0;
+  const normalized: string[] = [];
+  for (let i = 0; i < lines.length; i += 2) {
+    const reservation = Reserved.parse(JSON.parse(lines[i]!));
+    const outcome: unknown = JSON.parse(lines[i + 1]!);
+    const timeout = z.strictObject({
+      event: z.literal("unknown"),
+      request: positive,
+      code: z.literal("TIMEOUT"),
+    }).safeParse(outcome);
+    normalized.push(lines[i]!);
+    if (timeout.success) {
+      require(timeout.data.request === reservation.request);
+      unknownRequests++;
+      unknownReservedNanoUsd += reservation.reservedNanoUsd;
+      // This internal validation projection checks the reservation and order
+      // without claiming actual usage. Never persist or expose it as a journal.
+      normalized.push(JSON.stringify({
+        event: "settled", request: reservation.request,
+        promptTokens: 0, outputTokens: 0, estimatedNanoUsd: 0,
+      }));
+    } else normalized.push(lines[i + 1]!);
+  }
+  const totals = reconcileMicroUsage(normalized.join("\n") + "\n", rates, budgetNanoUsd);
+  return { ...totals, unknownRequests, unknownReservedNanoUsd };
+}
+
 // Only completely settled, sequential journals can fund a continuation.
 // Unknown, missing, duplicate, out-of-order or mismatched records fail closed.
 export function reconcileMicroUsage(

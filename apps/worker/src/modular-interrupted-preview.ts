@@ -12,6 +12,8 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import {
   compileCompletedMicroSection,
+  continueInterruptedModularDocumentary,
+  loadGatewayApiKey,
   GATEWAY_MODEL,
   modularPlanDigest,
   reconcileMicroUsage,
@@ -56,7 +58,7 @@ const same = (left: unknown, right: unknown) =>
 async function main() {
   const [mode, ...extra] = process.argv.slice(2);
   assert(
-    !extra.length && (mode === "--inspect" || mode === "--private-preview"),
+    !extra.length && (mode === "--inspect" || mode === "--private-preview" || mode === "--authorize-reserved-timeout-continuation"),
     "Expected explicit inspection or private preview.",
   );
   const root = findWorkspaceRoot();
@@ -76,6 +78,7 @@ async function main() {
   const manifestBytes = await readFile(join(source, "SHA256SUMS"));
   const manifestHash = digest(manifestBytes);
   assert.equal(manifestHash, process.env.FRAMEPILOT_INTERRUPTED_SOURCE_SHA256);
+  assert.equal(manifestHash, "1920899bdec9690720673140735afec98690a56580ea53dbd5c8f20f2668c000");
   const members = new Map<string, string>();
   for (const line of manifestBytes.toString("utf8").trimEnd().split("\n")) {
     const match = /^([a-f0-9]{64})  (.+)$/.exec(line);
@@ -189,6 +192,7 @@ async function main() {
   same(master.payload, plan);
   let row = 1;
   const episodes = [];
+  const initial = [];
   for (let index = 0; index < 3; index++) {
     const name = "episode-" + String(index + 1).padStart(2, "0");
     const count = index < 2 ? 24 : 2;
@@ -218,6 +222,7 @@ async function main() {
       previous = checkpoint;
     }
     assert(previous);
+    initial.push({ index, attempts: 1, checkpoint: previous });
     if (index < 2) {
       const compiled = compileCompletedMicroSection(previous);
       const storyboard = StoryboardSchema.parse({
@@ -276,6 +281,30 @@ async function main() {
   await save("review.json", review);
   console.log(serial(review));
   if (mode === "--inspect") return;
+  if (mode === "--authorize-reserved-timeout-continuation") {
+    assert.equal(totalReserved, 115630080);
+    assert.equal(prior.requests, 52);
+    assert.equal(reserved.request, 53);
+    const directory = join(tmp, "fp059-continuation-" + jobId);
+    // One deterministic directory across all explicitly authorized attempts.
+    // Never choose a new directory to bypass previously consumed allowance.
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const result = await continueInterruptedModularDocumentary(directory, {
+      sourceManifestSha256: manifestHash, plan, initial, originalJournal: raw,
+      originalCapNanoUsd: binding.budgetNanoUsd, rates: binding.rates,
+    }, {
+      authorized: true, apiKey: loadGatewayApiKey(root),
+      signal: AbortSignal.timeout(3 * 60 * 60 * 1000),
+      onEpisode: (event) => console.log(JSON.stringify({ event: "continuation.episode", ...event })),
+    });
+    await save("continuation-result.json", result);
+    if (result.result) {
+      await save("storyboard-for-review.json", result.result.storyboard);
+      await save("script-for-review.json", result.result.script);
+    }
+    console.log(serial({ ...result, result: undefined, recoveryDirectory: directory, editorialApproval: false }));
+    return;
+  }
   // A local private diagnostic preview is not editorial approval of the source
   // documentary. No extra language-model calls or measured choreography.
   process.env.DATABASE_URL = "";
