@@ -5,6 +5,7 @@ import {
   DOCUMENTARY_PROMPT_VERSION,
   DOCUMENTARY_VISUAL_PLANNING_VERSION,
   HOSTED_VISUAL_POLICY_VERSION,
+  MICRO_DOCUMENTARY_POLICY,
 } from "@framepilot/ai";
 import { validateProvenance } from "@framepilot/storage";
 import { resolve } from "node:path";
@@ -51,6 +52,7 @@ describe("calibrated documentary publication identity", () => {
     hostedVersion,
     freshVersion,
     HOSTED_VISUAL_POLICY_VERSION + "/" + freshVersion,
+    MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
   ])("fits the real storage provenance contract (%s)", (version) => {
     expect(validateProvenance({ promptVersion: version }).promptVersion).toBe(
       version,
