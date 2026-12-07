@@ -143,7 +143,6 @@ async function main() {
     let plans = 0;
     let scene = 0;
     let interrupted = false;
-    let originalJournal: string | undefined;
     const stopAfter = 11; // outline, eight objectives, first narration and visual
     let frozen:
       ReturnType<typeof MicroDocumentaryCheckpointSchema.parse> | undefined;
@@ -333,7 +332,7 @@ async function main() {
     assert.equal(partial.revision.storyboard, undefined);
     assert.equal(accepted.length, stopAfter);
     assert.deepEqual(await readCheckpoint(), frozen);
-    originalJournal = await readFile(journalPath(1), "utf8");
+    const originalJournal = await readFile(journalPath(1), "utf8");
     const prior = reconcileHostedMicroAttempts(
       {
         jobId: queued.id,
