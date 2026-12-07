@@ -1,6 +1,7 @@
 import {
   bindChoreography,
   isDocumentaryDuration,
+  MODULAR_DOCUMENTARY_ENGINE,
   narratedRenderDeadlines,
 } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
@@ -293,6 +294,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new WorkflowError("Draft differs from generation input.");
         const config = loadRuntimeConfig();
         await progress(5);
+        if (
+          job.input.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE
+        )
+          throw new PermanentJobError("Modular documentary generation is not enabled.");
         if (job.input.generationSelection?.documentaryEngine)
           preflightMicroDocumentary(job);
         if (job.input.generationSelection?.provider === "vercel-ai-gateway")
