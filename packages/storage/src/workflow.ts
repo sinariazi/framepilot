@@ -619,7 +619,15 @@ export class WorkflowService {
         : PacingProfileIdSchema.parse(pacingProfileId);
     if (pacing && kind !== "generate-storyboard")
       throw new WorkflowError("Pacing profile requires generation.");
-    if (selection?.provider === "vercel-ai-gateway") maxAttempts = 1;
+    if (selection?.provider === "vercel-ai-gateway") {
+      if (selection.recoverSettledAttempts) {
+        if (!selection.documentaryEngine || !pacing)
+          throw new WorkflowError("Hosted recovery requires micro documentary and calibrated pacing.");
+        maxAttempts = 3;
+      } else {
+        maxAttempts = 1;
+      }
+    }
     if (
       kind === "regenerate-scene" ||
       kind === "voice-preview" ||
