@@ -27,7 +27,18 @@ function requirePrivateDirectory(path: string) {
 }
 
 function sequence(value: MicroSectionCheckpoint) {
-  return 1 + value.scenes.length + value.scenes.filter((scene) => scene.visual).length;
+  if (
+    value.scenes.length > value.input.sceneCount ||
+    value.scenes.some(
+      (scene, index) => !scene.visual && index !== value.scenes.length - 1,
+    )
+  )
+    throw new AiError("INVALID_REQUEST", "Checkpoint has an incomplete prefix.");
+  return (
+    1 +
+    value.scenes.length +
+    value.scenes.filter((scene) => scene.visual).length
+  );
 }
 
 function same(left: unknown, right: unknown) {
