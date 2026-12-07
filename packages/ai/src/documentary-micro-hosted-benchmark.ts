@@ -87,7 +87,11 @@ const IDENTITY = {
 };
 
 async function main() {
-  assert.deepEqual(process.argv.slice(2), [FLAG], "Explicit spend authorization required.");
+  assert.deepEqual(
+    process.argv.slice(2),
+    [FLAG],
+    "Explicit spend authorization required.",
+  );
   const workspace = findWorkspaceRoot();
   const tmp = realpathSync(resolve(workspace, "tmp"));
   const source = fixture(tmp);
@@ -167,19 +171,25 @@ async function main() {
       },
     });
     const result = await benchmarkMicroDocumentarySection(
-      provider, source, IDENTITY, basename(dir), {
+      provider,
+      source,
+      IDENTITY,
+      basename(dir),
+      {
         signal: controller.signal,
         guidedPlanning: true,
         repairHeadingCollisions: true,
         onCheckpoint: async (checkpoint) => {
           await store.save(checkpoint);
-          console.log(JSON.stringify({
-            event: "checkpoint",
-            objectives: checkpoint.plan.length,
-            narrations: checkpoint.scenes.length,
-            visuals: checkpoint.scenes.filter((scene) => scene.visual).length,
-            totalScenes: checkpoint.input.sceneCount,
-          }));
+          console.log(
+            JSON.stringify({
+              event: "checkpoint",
+              objectives: checkpoint.plan.length,
+              narrations: checkpoint.scenes.length,
+              visuals: checkpoint.scenes.filter((scene) => scene.visual).length,
+              totalScenes: checkpoint.input.sceneCount,
+            }),
+          );
         },
         onRejected: (event) => {
           rejections.push(event);
@@ -195,8 +205,14 @@ async function main() {
     const summary = provider.summary();
     assert.equal(summary.unknownRequests, 0);
     assert.equal(summary.blocked, false);
-    assert.equal(events.filter((event) => event.event === "reserved").length, summary.requests);
-    assert.equal(events.filter((event) => event.event === "settled").length, summary.requests);
+    assert.equal(
+      events.filter((event) => event.event === "reserved").length,
+      summary.requests,
+    );
+    assert.equal(
+      events.filter((event) => event.event === "settled").length,
+      summary.requests,
+    );
     durableSave(join(dir, "result.json"), result);
     passed = true;
   } catch (error) {
@@ -207,9 +223,15 @@ async function main() {
     try {
       const checkpoint = store.load();
       const usage = provider?.summary();
-      const reservedRequests = events.filter((event) => event.event === "reserved").length;
-      const settledRequests = events.filter((event) => event.event === "settled").length;
-      const unknownRequests = events.filter((event) => event.event === "unknown").length;
+      const reservedRequests = events.filter(
+        (event) => event.event === "reserved",
+      ).length;
+      const settledRequests = events.filter(
+        (event) => event.event === "settled",
+      ).length;
+      const unknownRequests = events.filter(
+        (event) => event.event === "unknown",
+      ).length;
       const report = {
         passed,
         failure,
@@ -219,11 +241,13 @@ async function main() {
         elapsedMs: Math.round(performance.now() - started),
         retainedObjectives: checkpoint?.plan.length ?? 0,
         retainedNarrations: checkpoint?.scenes.length ?? 0,
-        retainedVisuals: checkpoint?.scenes.filter((scene) => scene.visual).length ?? 0,
+        retainedVisuals:
+          checkpoint?.scenes.filter((scene) => scene.visual).length ?? 0,
         reservedRequests,
         settledRequests,
         unknownRequests,
-        unresolvedRequests: reservedRequests - settledRequests - unknownRequests,
+        unresolvedRequests:
+          reservedRequests - settledRequests - unknownRequests,
         usage: usage ?? null,
         rejections,
         persistedToProduction: false,
@@ -247,6 +271,8 @@ async function main() {
 }
 
 main().catch(() => {
-  console.error("Hosted micro benchmark setup or persistence failed; do not resubmit.");
+  console.error(
+    "Hosted micro benchmark setup or persistence failed; do not resubmit.",
+  );
   process.exitCode = 1;
 });

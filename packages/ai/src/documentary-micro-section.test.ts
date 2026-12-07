@@ -14,7 +14,11 @@ import {
   type MicroSectionCheckpoint,
 } from "./documentary-micro-section.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
-import { GatewayProvider, GATEWAY_MODEL, type GatewayUsageEvent } from "./gateway.ts";
+import {
+  GatewayProvider,
+  GATEWAY_MODEL,
+  type GatewayUsageEvent,
+} from "./gateway.ts";
 
 const digest = "a".repeat(64);
 const input = {
@@ -106,14 +110,18 @@ describe("recoverable micro-section generation", () => {
     const fetchImpl = vi.fn<typeof fetch>();
     for (const data of responses) {
       fetchImpl.mockResolvedValueOnce(
-        new Response(JSON.stringify({
-          model: GATEWAY_MODEL,
-          choices: [{
-            finish_reason: "stop",
-            message: { role: "assistant", content: JSON.stringify(data) },
-          }],
-          usage: { prompt_tokens: 100, completion_tokens: 20 },
-        })),
+        new Response(
+          JSON.stringify({
+            model: GATEWAY_MODEL,
+            choices: [
+              {
+                finish_reason: "stop",
+                message: { role: "assistant", content: JSON.stringify(data) },
+              },
+            ],
+            usage: { prompt_tokens: 100, completion_tokens: 20 },
+          }),
+        ),
       );
     }
     const provider = new GatewayProvider({
@@ -156,8 +164,8 @@ describe("recoverable micro-section generation", () => {
     expect(events.map((event) => event.event)).toEqual(
       Array.from({ length: 7 }, () => ["reserved", "settled"]).flat(),
     );
-    const caps = fetchImpl.mock.calls.map(([, init]) =>
-      JSON.parse(String(init?.body)).max_tokens,
+    const caps = fetchImpl.mock.calls.map(
+      ([, init]) => JSON.parse(String(init?.body)).max_tokens,
     );
     expect(caps).toEqual([256, 256, 512, 512, 512, 512, 512]);
   });
