@@ -999,6 +999,76 @@ describe("documentary visual planning integration", () => {
 });
 
 describe("documentary property-only intent routing", () => {
+  it.each([false, true])(
+    "repairs invalid diagram references once (repair succeeds=%s)",
+    async (repairSucceeds) => {
+      const transfer = {
+        objectVersion: 1,
+        title: "HTTP request",
+        layout: "horizontal",
+        nodes: [
+          { id: "client", label: "Browser", kind: "browser" },
+          { id: "server", label: "Server", kind: "server" },
+        ],
+        groups: [],
+        edges: [{ from: "client", to: "server" }],
+        animation: "flow",
+      };
+      const broken = {
+        ...transfer,
+        edges: [{ from: "client", to: "private-missing-node" }],
+      };
+      const input = {
+        ...script,
+        segments: script.segments.map((segment, index) =>
+          index === 0
+            ? {
+                ...segment,
+                narration: "The browser sends a request to the server.",
+              }
+            : segment,
+        ),
+      };
+      const { provider, fetchMock } = setup(
+        reply(broken),
+        reply(repairSucceeds ? transfer : broken),
+        reply({ headline: "Try reading", animation: "fade-up" }),
+        reply({ headline: "Keep going", animation: "fade-up" }),
+      );
+      const rejected = vi.fn();
+      const run = generateTechnicalVisuals(provider, brief, input, {
+        visualTypes: ["diagram", "typography", "typography"],
+        documentaryVisualPlanning: true,
+        onAttemptRejected: rejected,
+      });
+      if (repairSucceeds) {
+        const result = await run;
+        expect(result.storyboard.scenes[0]?.props).toEqual(transfer);
+        expect(result.stages[0]?.attempts).toBe(2);
+        expect(result.storyboard.scenes.map((scene) => scene.narration)).toEqual(
+          input.segments.map((segment) => segment.narration),
+        );
+      } else {
+        await expect(run).rejects.toMatchObject({
+          code: "SCHEMA_INVALID",
+          stage: "storyboard",
+          attempts: 2,
+        });
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(repairSucceeds ? 4 : 2);
+      const system = bodyAt(fetchMock, 0).messages[0].content;
+      const repair = JSON.parse(bodyAt(fetchMock, 1).messages[1].content).repair;
+      expect(system).toContain("Never refer to a group ID as an edge endpoint");
+      expect(repair).toContain("props.edges.0 (custom)");
+      expect(repair).toContain("minimum meaningful topology");
+      expect(repair).not.toContain("private-missing-node");
+      expect(rejected).toHaveBeenCalledTimes(repairSucceeds ? 1 : 2);
+      expect(JSON.stringify(rejected.mock.calls)).not.toContain(
+        "private-missing-node",
+      );
+    },
+  );
+
   it("uses a mixed technical plan without additional model stages or narration changes", async () => {
     const mixed = ScriptSchema.parse({
       ...script,
