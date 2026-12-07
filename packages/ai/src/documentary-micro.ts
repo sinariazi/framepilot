@@ -130,10 +130,12 @@ export function microNarrationRequest(
   repair?: string,
   rejectedDraft?: string,
 ): GenerationRequest<z.infer<typeof MicroNarrationSchema>> {
-  const draft = rejectedDraft === undefined
-    ? undefined
-    : MicroNarrationSchema.parse({ narration: rejectedDraft }).narration;
-  const length = draft === undefined ? undefined : wordCount(draft, input.language);
+  const draft =
+    rejectedDraft === undefined
+      ? undefined
+      : MicroNarrationSchema.parse({ narration: rejectedDraft }).narration;
+  const length =
+    draft === undefined ? undefined : wordCount(draft, input.language);
   const target = input.budget.targetWords;
   const instruction =
     "Return one JSON object with narration only. Write narration for exactly ONE scene in the requested language. Aim for " +
