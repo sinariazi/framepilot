@@ -72,6 +72,7 @@ export function modularGenerationCompletion(
       result: {
         ...assembled,
         status: "review",
+        persistedToProduction: true,
         promptVersion,
         brief: plan.brief,
         generationSelection: selection,
