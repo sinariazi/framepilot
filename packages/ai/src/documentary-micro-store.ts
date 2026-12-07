@@ -35,6 +35,9 @@ function requirePrivateDirectory(path: string) {
 
 function sequence(value: MicroSectionCheckpoint) {
   if (
+    value.plan.length > value.input.sceneCount ||
+    (value.scenes.length > 0 &&
+      value.plan.length !== value.input.sceneCount) ||
     value.scenes.length > value.input.sceneCount ||
     value.scenes.some(
       (scene, index) => !scene.visual && index !== value.scenes.length - 1,
@@ -45,7 +48,7 @@ function sequence(value: MicroSectionCheckpoint) {
       "Checkpoint has an incomplete prefix.",
     );
   return (
-    1 +
+    value.plan.length +
     value.scenes.length +
     value.scenes.filter((scene) => scene.visual).length
   );
@@ -61,7 +64,8 @@ function requireExtension(
 ) {
   if (
     !same(previous.input, next.input) ||
-    !same(previous.plan, next.plan) ||
+    next.plan.length < previous.plan.length ||
+    previous.plan.some((item, index) => !same(item, next.plan[index])) ||
     sequence(next) !== sequence(previous) + 1 ||
     next.scenes.length < previous.scenes.length ||
     previous.scenes.some(
