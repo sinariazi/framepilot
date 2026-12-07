@@ -1045,9 +1045,9 @@ describe("documentary property-only intent routing", () => {
         const result = await run;
         expect(result.storyboard.scenes[0]?.props).toEqual(transfer);
         expect(result.stages[0]?.attempts).toBe(2);
-        expect(result.storyboard.scenes.map((scene) => scene.narration)).toEqual(
-          input.segments.map((segment) => segment.narration),
-        );
+        expect(
+          result.storyboard.scenes.map((scene) => scene.narration),
+        ).toEqual(input.segments.map((segment) => segment.narration));
       } else {
         await expect(run).rejects.toMatchObject({
           code: "SCHEMA_INVALID",
@@ -1057,7 +1057,9 @@ describe("documentary property-only intent routing", () => {
       }
       expect(fetchMock).toHaveBeenCalledTimes(repairSucceeds ? 4 : 2);
       const system = bodyAt(fetchMock, 0).messages[0].content;
-      const repair = JSON.parse(bodyAt(fetchMock, 1).messages[1].content).repair;
+      const repair = JSON.parse(
+        bodyAt(fetchMock, 1).messages[1].content,
+      ).repair;
       expect(system).toContain("Never refer to a group ID as an edge endpoint");
       expect(repair).toContain("props.edges.0 (custom)");
       expect(repair).toContain("minimum meaningful topology");
