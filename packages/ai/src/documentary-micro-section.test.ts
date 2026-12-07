@@ -115,6 +115,12 @@ describe("recoverable micro-section generation", () => {
       repair.budget.targetWords - repair.rejectedDraftWords,
     );
     expect(run.calls[3]).toContain("Edit the supplied rejected narration itself");
+    expect(repair.thesis).toBeUndefined();
+    expect(repair.sectionObjective).toBeUndefined();
+    expect(repair.instructions).toBeUndefined();
+    expect(repair.previousNarration).toBeUndefined();
+    expect(repair.nextObjective).toBeUndefined();
+    expect(repair.sceneObjective).toBe(plan[0]!.objective);
     expect(rejected).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(rejected.mock.calls)).not.toContain(draft.narration);
     expect(result.checkpoint.scenes[0]?.narration.data).toEqual(first);
