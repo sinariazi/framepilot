@@ -136,7 +136,24 @@ export function microNarrationRequest(
       : MicroNarrationSchema.parse({ narration: rejectedDraft }).narration;
   const length =
     draft === undefined ? undefined : wordCount(draft, input.language);
-  const target = input.budget.targetWords;
+  const { minWords, maxWords, targetWords } = input.budget;
+  // Do not aim at an acceptance boundary, especially for the last scene.
+  // This changes only the requested target, not the allocated word range.
+  const target =
+    draft !== undefined || targetWords === minWords || targetWords === maxWords
+      ? Math.round((minWords + maxWords) / 2)
+      : targetWords;
+  const editInstruction =
+    length === undefined
+      ? repair
+      : (length > maxWords ? "Shorten" : "Expand") +
+        " only this scene. Aim for " +
+        target +
+        " spoken words within the unchanged " +
+        minWords +
+        "–" +
+        maxWords +
+        " range.";
   const instruction =
     "Return one JSON object with narration only. Write narration for exactly ONE scene in the requested language. Aim for " +
     target +
@@ -177,8 +194,8 @@ export function microNarrationRequest(
               }
             : {}),
           sceneObjective: input.sceneObjective,
-          budget: input.budget,
-          repair,
+          budget: { ...input.budget, targetWords: target },
+          repair: editInstruction,
           rejectedDraft: draft,
           rejectedDraftWords: length,
           desiredWordChange: length === undefined ? undefined : target - length,
