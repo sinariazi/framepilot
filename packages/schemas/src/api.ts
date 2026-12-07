@@ -12,6 +12,7 @@ import {
   RegenerateMediaRequestSchema,
   GenerationSelectionSchema,
   PacingProfileIdSchema,
+  MODULAR_DOCUMENTARY_ENGINE,
 } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
@@ -87,7 +88,18 @@ export const SubmitJobRequestSchema = z.discriminatedUnion("kind", [
     kind: z.literal("render"),
     expectedManifestId: IdSchema.optional(),
   }),
-]);
+]).superRefine((request, ctx) => {
+  if (
+    request.kind === "generate-storyboard" &&
+    request.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE &&
+    !request.pacingProfileId
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["pacingProfileId"],
+      message: "Modular generation requires calibrated documentary pacing.",
+    });
+});
 export const SubmitJobResponseSchema = z.strictObject({
   jobId: IdSchema,
   revisionId: IdSchema,
