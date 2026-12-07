@@ -40,6 +40,32 @@ import {
 } from "./gateway.ts";
 import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
 
+export type ModularExecutionFencePhase =
+  | "preflight"
+  | "authorization"
+  | "session-start"
+  | "episode-start"
+  | "transmit"
+  | "checkpoint"
+  | "episode-outcome"
+  | "session-seal";
+
+type ExecutionFence = (phase: ModularExecutionFencePhase) => Promise<void>;
+
+// A lost application lease is never a repairable model-domain failure.
+// Detached callers may omit this seam; a Worker integration must supply
+// its real lease/edit-version check, not a local in-memory predicate.
+async function assertExecutionFence(
+  fence: ExecutionFence | undefined,
+  phase: ModularExecutionFencePhase,
+) {
+  try {
+    await fence?.(phase);
+  } catch {
+    throw new AiError("INVALID_REQUEST", "Modular execution fence rejected.");
+  }
+}
+
 const MAX_EPISODE_ATTEMPTS = 3;
 const safeCodes = [
   "INVALID_JSON",
@@ -166,6 +192,7 @@ async function runModularEpisode(
     signal?: AbortSignal;
     onRejected?: Parameters<typeof generateModularEpisode>[3]["onRejected"];
     mayRetry?: () => boolean;
+    executionFence?: ExecutionFence;
   } = {},
 ) {
   const plan = initializeModularProduction(directory, value);
@@ -199,6 +226,8 @@ async function runModularEpisode(
         checkpoint,
       };
     options.signal?.throwIfAborted();
+    await assertExecutionFence(options.executionFence, "episode-start");
+    options.signal?.throwIfAborted();
     const attempt = history.attempts + 1;
     const prefix = "attempt-" + String(attempt).padStart(3, "0");
     writeOnce(dir, prefix + ".start.json", {
@@ -215,6 +244,8 @@ async function runModularEpisode(
         onRejected: options.onRejected,
         onCheckpoint: async (next) => {
           try {
+            await assertExecutionFence(options.executionFence, "checkpoint");
+            options.signal?.throwIfAborted();
             await store.save(next);
             checkpoint = next;
             persisted = sequence(next);
@@ -237,15 +268,19 @@ async function runModularEpisode(
         (options.mayRetry && !options.mayRetry())
       ) {
         // Leave the start record unsealed if persistence is uncertain.
-        if (!persistenceFailed)
+        if (!persistenceFailed) {
+          await assertExecutionFence(options.executionFence, "episode-outcome");
           writeOnce(dir, prefix + ".outcome.json", {
             status: "blocked",
             attempt,
             inputRunId: input.runId,
             stages: persisted,
           });
+        }
         throw error;
       }
+      await assertExecutionFence(options.executionFence, "episode-outcome");
+      options.signal?.throwIfAborted();
       writeOnce(dir, prefix + ".outcome.json", {
         status: "retryable",
         attempt,
@@ -266,6 +301,8 @@ async function runModularEpisode(
       persisted === input.sceneCount * 3 && checkpoint,
       "Episode persistence incomplete.",
     );
+    await assertExecutionFence(options.executionFence, "episode-outcome");
+    options.signal?.throwIfAborted();
     writeOnce(dir, prefix + ".outcome.json", {
       status: "complete",
       attempt,
@@ -424,6 +461,9 @@ type HostedOptions = Pick<
   // Optional explicit subset, one attempt per listed episode in this call.
   // By default complete as many chapters as possible, in bounded rounds.
   episodeIndices?: readonly number[];
+  // Optional application-owned lease/edit-version fence. This seam does
+  // not persist a job binding or replace transactional DB fencing.
+  executionFence?: ExecutionFence;
   onEpisode?: (event: {
     index: number;
     status: string;
@@ -446,6 +486,8 @@ export async function runHostedModularDocumentary(
       options.authorized === true,
     "Hosted modular production requires explicit authorization.",
   );
+  await assertExecutionFence(options.executionFence, "preflight");
+  options.signal?.throwIfAborted();
   const root = requirePrivateDirectory(directory);
   initializeModularProduction(root, plan);
   const lock = join(root, "hosted-writer.lock");
@@ -476,6 +518,8 @@ export async function runHostedModularDocumentary(
         throw Error("Unexpected inference");
       },
     });
+    await assertExecutionFence(options.executionFence, "authorization");
+    options.signal?.throwIfAborted();
     const authorization = "hosted-authorization.json";
     if (!readdirSync(root).includes(authorization)) {
       requireValid(
@@ -549,6 +593,8 @@ export async function runHostedModularDocumentary(
       "Hosted episode evidence differs from sealed history.",
     );
     options.signal?.throwIfAborted();
+    await assertExecutionFence(options.executionFence, "session-start");
+    options.signal?.throwIfAborted();
     const session = names.length / 3 + 1;
     const prefix = "session-" + String(session).padStart(3, "0");
     writeOnce(root, prefix + ".start.json", {
@@ -592,6 +638,7 @@ export async function runHostedModularDocumentary(
               undefined,
               { signal: init?.signal ?? undefined },
             );
+          await assertExecutionFence(options.executionFence, "transmit");
           options.signal?.throwIfAborted();
           init?.signal?.throwIfAborted();
           try {
@@ -611,6 +658,7 @@ export async function runHostedModularDocumentary(
           const before = provider.summary().requests;
           const result = await runModularEpisode(root, plan, index, provider, {
             signal: options.signal,
+            executionFence: options.executionFence,
             mayRetry: () => {
               const summary = provider.summary();
               return (
@@ -657,6 +705,8 @@ export async function runHostedModularDocumentary(
       );
       // Seal the settled generation history even if cross-episode editorial
       // assembly fails afterwards; no extra inference or budget is unlocked.
+      await assertExecutionFence(options.executionFence, "session-seal");
+      options.signal?.throwIfAborted();
       writeOnce(root, prefix + ".outcome.json", {
         session,
         usageSha256: hash(raw),
