@@ -18,7 +18,7 @@ import {
 } from "./documentary-micro-section.ts";
 import { AiError } from "./types.ts";
 
-function requirePrivateDirectory(path: string) {
+export function requirePrivateDirectory(path: string) {
   const resolved = resolve(path);
   const info = lstatSync(resolved);
   if (
@@ -33,7 +33,7 @@ function requirePrivateDirectory(path: string) {
   return resolved;
 }
 
-function sequence(value: MicroSectionCheckpoint) {
+export function sequence(value: MicroSectionCheckpoint) {
   if (
     value.plan.length > value.input.sceneCount ||
     (value.scenes.length > 0 && value.plan.length !== value.input.sceneCount) ||
@@ -57,7 +57,7 @@ function same(left: unknown, right: unknown) {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-function requireExtension(
+export function requireExtension(
   previous: MicroSectionCheckpoint,
   next: MicroSectionCheckpoint,
 ) {
@@ -84,7 +84,7 @@ function filename(index: number) {
   return "checkpoint-" + String(index).padStart(3, "0") + ".json";
 }
 
-function syncDirectory(dir: string) {
+export function syncDirectory(dir: string) {
   const fd = openSync(dir, "r");
   try {
     fsyncSync(fd);
