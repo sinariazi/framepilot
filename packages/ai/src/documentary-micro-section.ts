@@ -622,6 +622,9 @@ export async function generateMicroSection(
     let saved = checkpoint.scenes[index];
     if (!saved) {
       await checkIdentity();
+      // Keep only a schema-valid draft rejected by our length check.
+      // Provider errors and invalid JSON are never copied into prompts.
+      let rejectedDraft: string | undefined;
       const narration = await microStage(
         provider,
         input,
@@ -647,8 +650,17 @@ export async function generateMicroSection(
               budget: budgetAt(index),
             },
             repair,
+            rejectedDraft,
           ),
-        (data) => validateNarration(data, index),
+        (data) => {
+          const parsed = MicroNarrationSchema.parse(data);
+          const words = wordCount(parsed.narration, input.brief.language);
+          const budget = budgetAt(index);
+          if (words < budget.minWords || words > budget.maxWords)
+            rejectedDraft = parsed.narration;
+          else rejectedDraft = undefined;
+          return validateNarration(parsed, index);
+        },
         index,
       );
       saved = {
