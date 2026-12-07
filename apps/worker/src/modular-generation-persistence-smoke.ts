@@ -116,10 +116,12 @@ async function main() {
     await assert.rejects(persistence.verifyPlan(undefined));
     await assert.rejects(persistence.plan({ ...plan, outline: { ...plan.outline, title: "Different" } }, false));
     let previous: MicroSectionCheckpoint | undefined;
+    const accepted: MicroSectionCheckpoint[] = [];
     const result = await generateModularEpisode(provider, plan, 0, {
       onCheckpoint: async (next) => {
         await persistence.checkpoint(plan, 0, previous, next);
         previous = structuredClone(next);
+        accepted.push(previous);
       },
     });
     await persistence.verifyEpisode(plan, 0, result.checkpoint);
@@ -132,6 +134,12 @@ async function main() {
     const records = async () => (await pool.query<{ count: string }>(
       "SELECT count(*)::text AS count FROM modular_generation_records WHERE job_id=$1", [job.id],
     )).rows[0]?.count;
+    assert.equal(await records(), "25");
+    await assert.rejects(service.saveModularEpisodeCheckpoint(job, plan, 0, accepted[0], accepted[1]));
+    await assert.rejects(pool.query(
+      "INSERT INTO modular_generation_records(job_id,project_id,revision_id,edit_version,episode_index,stage,payload,sha256) VALUES ($1,$2,$3,1,1,2,$4,$5)",
+      [job.id, projectId, revisionId, JSON.stringify({input: {sectionIndex: 1}}), "a".repeat(64)],
+    ));
     assert.equal(await records(), "25");
     // All historical stages remain present, and neither direct modification nor
     // deletion can change accepted records.
