@@ -152,6 +152,7 @@ async function main() {
         signal: controller.signal,
         resume: saved,
         repairHeadingCollisions: true,
+        guidedPlanning: true,
         onCheckpoint: async (checkpoint) => {
           await store.save(checkpoint);
           console.log(
@@ -162,6 +163,9 @@ async function main() {
               planned: checkpoint.plan.length,
               derivedHeadings: checkpoint.plan.filter(
                 (item) => item.headingSource === "objective-derived",
+              ).length,
+              guidedObjectives: checkpoint.plan.filter(
+                (item) => item.planningSource === "role-guided-v1",
               ).length,
               totalScenes: checkpoint.input.sceneCount,
             }),
@@ -192,6 +196,11 @@ async function main() {
         rejections,
         policy: DOCUMENTARY_MICRO_POLICY_VERSION,
         headingRepair: "objective-derived-v1",
+        planningGuidance: "role-guided-v1",
+        guidedObjectives:
+          store.load()?.plan.filter(
+            (item) => item.planningSource === "role-guided-v1",
+          ).length ?? 0,
         derivedHeadings:
           store
             .load()
