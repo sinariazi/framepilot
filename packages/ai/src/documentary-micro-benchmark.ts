@@ -16,7 +16,7 @@ import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { benchmarkMicroDocumentarySection } from "./documentary.ts";
 import { openMicroCheckpointStore } from "./documentary-micro-store.ts";
 import { createAiProvider } from "./provider-selection.ts";
-import { AiError } from "./types.ts";
+import { AiError, type AiProvider } from "./types.ts";
 
 const FIXTURE = "fp059-hosted-section-corrected-20261207";
 const FIXTURE_HASH =
@@ -118,7 +118,7 @@ async function main() {
       assert(store.load(), "No accepted checkpoint; inspect failure before starting again.");
     }
     const underlying = createAiProvider({ provider: "ollama", config });
-    const provider: typeof underlying = {
+    const provider: AiProvider = {
       listModels: (signal) => underlying.listModels(signal),
       unload: (model, signal) => underlying.unload(model, signal),
       generate: (request) => {
