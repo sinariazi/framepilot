@@ -15,6 +15,7 @@ import {
   microSceneWordBudgets,
 } from "./documentary-micro.ts";
 import { documentaryTechnicalType } from "./documentary-visual-policy.ts";
+import { GatewayProvider } from "./gateway.ts";
 import {
   DOCUMENTARY_PACING_PROFILE,
   type NarrationPlanning,
@@ -75,7 +76,7 @@ const AcceptedMetricsSchema = z.strictObject({
   promptTokens: z.number().int().nonnegative().optional(),
   outputTokens: z.number().int().nonnegative().optional(),
   tokensPerSecond: z.number().finite().nonnegative().optional(),
-  attempts: z.literal(1),
+  attempts: z.number().int().min(1).max(1),
   reasoningRemoved: z.boolean(),
 });
 const accepted = <T extends z.ZodType>(data: T) =>
@@ -239,6 +240,7 @@ async function microStage<T>(
   let repair: string | undefined;
   for (let attempt = 1; attempt <= 2; attempt++) {
     options.signal?.throwIfAborted();
+    let validation = false;
     try {
       const result = await provider.generate({
         ...request(repair),
@@ -250,13 +252,16 @@ async function microStage<T>(
         !AcceptedMetricsSchema.safeParse(result.metrics).success
       )
         throw new AiError("INVALID_REQUEST", "Micro-stage identity changed.");
+      validation = true;
       return { ...result, data: validate(result.data), attempts: attempt };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
       const repairable = ["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code);
       // Do not feed arbitrary provider text or raw model output back into AI.
       const detail = repairable
-        ? "Return a schema-valid response for only this " + stage + "."
+        ? validation
+          ? error.message.slice(0, 400)
+          : "Return a schema-valid response for only this " + stage + "."
         : error.code;
       options.onRejected?.({
         stage,
@@ -290,7 +295,10 @@ export async function generateMicroSection(
   const checkIdentity = async () => {
     options.signal?.throwIfAborted();
     const identity = input.identity;
-    if (identity.provider === "ollama") {
+    if (identity.provider === "vercel-ai-gateway") {
+      if (!(provider instanceof GatewayProvider))
+        throw new AiError("INVALID_REQUEST", "Expected an authorized Gateway provider.");
+    } else {
       const models = await provider.listModels(options.signal);
       if (!models.some((m) => m.name === identity.model && m.digest === identity.digest))
         throw new AiError("INVALID_REQUEST", "Local model digest changed.");
