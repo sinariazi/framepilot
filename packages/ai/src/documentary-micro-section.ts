@@ -813,3 +813,51 @@ export async function generateMicroSection(
     editorialApproval: false as const,
   };
 }
+
+// Pure replay for the adaptive, role-guided policy used by independent
+// documentary episodes. No provider, network, or mutable runtime state.
+export function compileCompletedMicroSection(value: unknown) {
+  const checkpoint = MicroSectionCheckpointSchema.parse(value);
+  const input = checkpoint.input;
+  if (input.sectionIndex >= input.sectionCount ||
+      checkpoint.plan.length !== input.sceneCount ||
+      checkpoint.scenes.length !== input.sceneCount ||
+      checkpoint.plan.some(item => item.model !== input.identity.model ||
+        item.planningSource !== "role-guided-v1" || item.headingSource !== "objective-derived") ||
+      checkpoint.scenes.some(scene => scene.narration.model !== input.identity.model ||
+        scene.narration.pacingPolicy !== "adaptive-section-v1" || scene.visual?.model !== input.identity.model))
+    throw new AiError("INVALID_REQUEST", "Incomplete or incompatible episode checkpoint.");
+  const objectives: Objective[] = [];
+  for (const item of checkpoint.plan)
+    objectives.push(validateObjective(item.data, input, objectives));
+  const budgets = microSceneWordBudgets(input.brief.targetDurationSec, input.brief.language,
+    input.sceneCount, planningFor(input));
+  const words: number[] = [];
+  const slots = objectives.map((item, index) => {
+    const budget = adaptiveMicroWordBudget(budgets, words);
+    const narration = checkedMicroNarration(checkpoint.scenes[index]!.narration.data,
+      input.brief.language, budget);
+    words.push(wordCount(narration, input.brief.language));
+    return { heading: item.heading, budget };
+  });
+  const script = assembleMicroSection(input.section.heading, input.brief.language, slots,
+    checkpoint.scenes.map(scene => scene.narration.data));
+  const seen = new Set(input.priorNarrations.map(normalize));
+  if (input.previousNarration) seen.add(normalize(input.previousNarration));
+  const durations = plannedSceneDurations(input.brief.targetDurationSec, input.brief.language,
+    words, planningFor(input));
+  const storyboard = StoryboardSchema.parse({
+    schemaVersion: 1, title: script.title, format: input.brief.format, themeId: input.brief.themeId,
+    scenes: checkpoint.scenes.map((scene, index) => {
+      const segment = script.segments[index]!;
+      if (seen.has(normalize(segment.narration)))
+        throw new AiError("SCHEMA_INVALID", "Duplicate episode narration.");
+      seen.add(normalize(segment.narration));
+      const visual = scene.visual!.data;
+      if (visual.type !== documentaryTechnicalType(segment.narration))
+        throw new AiError("SCHEMA_INVALID", "Unexpected visual concept type.");
+      return compileMicroVisual(visual, segment, durations[index]!, input.brief.format);
+    }),
+  });
+  return { script, storyboard };
+}
