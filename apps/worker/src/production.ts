@@ -51,6 +51,7 @@ import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
+import { preflightMicroDocumentary, runMicroDocumentary } from "./micro-documentary-generation.ts";
 import {
   requiresCalibratedSpeech,
   preflightGenerationPacing,
@@ -289,6 +290,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new WorkflowError("Draft differs from generation input.");
         const config = loadRuntimeConfig();
         await progress(5);
+        if (job.input.generationSelection?.documentaryEngine) preflightMicroDocumentary(job);
         if (job.input.generationSelection?.provider === "vercel-ai-gateway")
           return await hostedGeneration(service, job, signal, progress, config);
         await preflightGenerationPacing(
@@ -304,6 +306,19 @@ export function productionHandlers(service: WorkflowService): Handlers {
           timeoutMs: config.inferenceTimeoutMs,
           discoveryTimeoutMs: config.diagnosticTimeoutMs,
         });
+        if (job.input.generationSelection?.documentaryEngine) {
+          const model = (await provider.listModels(signal)).find((entry) => entry.name === config.ollamaModel);
+          if (!model?.digest || !/^[a-f0-9]{64}$/.test(model.digest))
+            throw new PermanentJobError("Micro documentary requires a verified local model digest.");
+          const draft = await runMicroDocumentary(service, job, provider, {
+            provider: "ollama", model: model.name, digest: model.digest,
+          }, signal, progress, { generationResult: run.generation_result, version: run.generation_version });
+          signal.throwIfAborted();
+          await progress(90);
+          return service.generationCompletion(job, draft.storyboard, {
+            model: model.name, promptVersion: draft.promptVersion,
+          }, draft);
+        }
         const options = { model: config.ollamaModel, signal };
         const checkpoint = run.generation_result;
         const resume =
