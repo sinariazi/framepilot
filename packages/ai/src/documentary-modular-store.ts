@@ -704,6 +704,30 @@ async function executeHostedModular(
       );
     }
     await options.persistence?.verifyPlan(plan);
+    // Reconcile every retained episode before any new reservation, including
+    // episodes outside this session's selected subset. Never discover a
+    // database/filesystem mismatch only after spending on another episode.
+    if (plan && options.persistence) {
+      const entries = readdirSync(root);
+      for (let index = 0; index < count; index++) {
+        const name = "episode-" + String(index + 1).padStart(2, "0");
+        let checkpoint: MicroSectionCheckpoint | undefined;
+        if (entries.includes(name)) {
+          const dir = requirePrivateDirectory(join(root, name));
+          const store = openMicroCheckpointStore(dir);
+          try {
+            checkpoint = store.load();
+            if (checkpoint)
+              checkpoint = validateModularEpisodeCheckpoint(plan, index, checkpoint);
+            inspectAttempts(dir, modularEpisodeInput(plan, index).runId, checkpoint ? sequence(checkpoint) : 0);
+          } finally {
+            store.close();
+          }
+        }
+        await options.persistence.verifyEpisode(plan, index, checkpoint);
+        options.signal?.throwIfAborted();
+      }
+    }
     options.signal?.throwIfAborted();
     await assertExecutionFence(options.executionFence, "session-start");
     options.signal?.throwIfAborted();
