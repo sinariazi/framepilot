@@ -151,6 +151,7 @@ async function main() {
       {
         signal: controller.signal,
         resume: saved,
+        repairHeadingCollisions: true,
         onCheckpoint: async (checkpoint) => {
           await store.save(checkpoint);
           console.log(
@@ -159,6 +160,9 @@ async function main() {
               narrations: checkpoint.scenes.length,
               visuals: checkpoint.scenes.filter((scene) => scene.visual).length,
               planned: checkpoint.plan.length,
+              derivedHeadings: checkpoint.plan.filter(
+                (item) => item.headingSource === "objective-derived",
+              ).length,
               totalScenes: checkpoint.input.sceneCount,
             }),
           );
@@ -187,6 +191,11 @@ async function main() {
         generationRequests,
         rejections,
         policy: DOCUMENTARY_MICRO_POLICY_VERSION,
+        headingRepair: "objective-derived-v1",
+        derivedHeadings:
+          store.load()?.plan.filter(
+            (item) => item.headingSource === "objective-derived",
+          ).length ?? 0,
         retainedObjectives: store.load()?.plan.length ?? 0,
         retainedNarrations: store.load()?.scenes.length ?? 0,
         retainedVisuals:
