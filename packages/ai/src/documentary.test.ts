@@ -656,6 +656,15 @@ describe("bounded documentary generation", () => {
       ).toBe(calibrated);
       expect(checkpoint?.sections).toHaveLength(8);
       expect(requests).toHaveLength(73);
+      const visuals = requests.filter((request) =>
+        request.startsWith("Create the properties of one "),
+      );
+      expect(visuals).toHaveLength(64);
+      for (const visual of visuals) {
+        expect(visual).toContain("Its narration is frozen");
+        expect(visual).not.toContain("Cover eight distinct aspects");
+        expect(visual).not.toContain("required total spoken-word range");
+      }
       expect(recordUsage).toHaveBeenCalledTimes(146);
       expect(
         draft.documentary.sections.every(
