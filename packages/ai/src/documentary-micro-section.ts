@@ -8,6 +8,7 @@ import {
   DOCUMENTARY_MICRO_POLICY_VERSION,
   MicroNarrationSchema,
   MicroVisualConceptSchema,
+  adaptiveMicroWordBudget,
   assembleMicroSection,
   checkedMicroNarration,
   compileMicroVisual,
@@ -16,8 +17,10 @@ import {
 } from "./documentary-micro.ts";
 import { documentaryTechnicalType } from "./documentary-visual-policy.ts";
 import { GatewayProvider } from "./gateway.ts";
+import { wordCount } from "./generation.ts";
 import {
   DOCUMENTARY_PACING_PROFILE,
+  plannedSceneDurations,
   type NarrationPlanning,
 } from "./pacing.ts";
 import {
@@ -111,7 +114,9 @@ export const MicroSectionCheckpointSchema = z.strictObject({
   scenes: z
     .array(
       z.strictObject({
-        narration: accepted(MicroNarrationSchema),
+        narration: accepted(MicroNarrationSchema).extend({
+          pacingPolicy: z.literal("adaptive-section-v1").optional(),
+        }),
         visual: accepted(MicroVisualConceptSchema).optional(),
       }),
     )
@@ -129,6 +134,8 @@ type Options = {
   repairHeadingCollisions?: boolean;
   // Opt-in objective-only generation for new planning stages.
   guidedPlanning?: boolean;
+  // Opt-in allocation changes only new narration stages.
+  adaptiveNarration?: boolean;
   // Must durably persist before returning; failure stops all further inference.
   onCheckpoint: (checkpoint: MicroSectionCheckpoint) => Promise<void>;
   onRejected?: (event: {
@@ -453,6 +460,11 @@ export async function generateMicroSection(
     planningFor(input),
   );
   const durations = sceneDurations(input);
+  const acceptedWords: number[] = [];
+  const budgetAt = (index: number) =>
+    options.adaptiveNarration
+      ? adaptiveMicroWordBudget(budgets, acceptedWords.slice(0, index))
+      : budgets[index]!;
   const checkIdentity = async () => {
     options.signal?.throwIfAborted();
     const identity = input.identity;
@@ -503,6 +515,8 @@ export async function generateMicroSection(
     checkpoint.scenes.some(
       (scene, index) =>
         scene.narration.model !== input.identity.model ||
+        (scene.narration.pacingPolicy === "adaptive-section-v1") !==
+          Boolean(options.adaptiveNarration) ||
         (scene.visual && scene.visual.model !== input.identity.model) ||
         (!scene.visual && index !== checkpoint.scenes.length - 1),
     )
@@ -579,7 +593,7 @@ export async function generateMicroSection(
     const narration = checkedMicroNarration(
       data,
       input.brief.language,
-      budgets[index]!,
+      budgetAt(index),
     );
     if (seen.has(normalize(narration)))
       throw new AiError("SCHEMA_INVALID", "Duplicate scene narration.");
@@ -600,9 +614,10 @@ export async function generateMicroSection(
   for (const [index, saved] of checkpoint.scenes.entries()) {
     const narration = validateNarration(saved.narration.data, index).narration;
     seen.add(normalize(narration));
+    acceptedWords.push(wordCount(narration, input.brief.language));
     if (saved.visual) validateVisual(saved.visual.data, index, narration);
   }
-  for (const [index, slot] of slots.entries()) {
+  for (const [index] of slots.entries()) {
     options.signal?.throwIfAborted();
     let saved = checkpoint.scenes[index];
     if (!saved) {
@@ -629,16 +644,23 @@ export async function generateMicroSection(
               nextObjective:
                 objectives[index + 1]?.objective ??
                 input.nextSection?.objective,
-              budget: slot.budget,
+              budget: budgetAt(index),
             },
             repair,
           ),
         (data) => validateNarration(data, index),
         index,
       );
-      saved = { narration };
+      saved = {
+        narration: options.adaptiveNarration
+          ? { ...narration, pacingPolicy: "adaptive-section-v1" }
+          : narration,
+      };
       checkpoint.scenes.push(saved);
       seen.add(normalize(narration.data.narration));
+      acceptedWords.push(
+        wordCount(narration.data.narration, input.brief.language),
+      );
       await persist();
     }
     if (!saved.visual) {
@@ -661,9 +683,17 @@ export async function generateMicroSection(
   const script = assembleMicroSection(
     input.section.heading,
     input.brief.language,
-    slots,
+    slots.map((slot, index) => ({ ...slot, budget: budgetAt(index) })),
     checkpoint.scenes.map((scene) => scene.narration.data),
   );
+  const finalDurations = options.adaptiveNarration
+    ? plannedSceneDurations(
+        input.brief.targetDurationSec,
+        input.brief.language,
+        acceptedWords,
+        planningFor(input),
+      )
+    : durations;
   const storyboard = StoryboardSchema.parse({
     schemaVersion: 1,
     title: script.title,
@@ -673,7 +703,7 @@ export async function generateMicroSection(
       compileMicroVisual(
         scene.visual!.data,
         script.segments[index]!,
-        durations[index]!,
+        finalDurations[index]!,
         input.brief.format,
       ),
     ),
