@@ -7,7 +7,11 @@ export * from "./narration-rewrite.ts";
 export * from "./object-animation-planning.ts";
 export * from "./narration-choreography.ts";
 export * from "./documentary.ts";
-export { openMicroDocumentaryStore } from "./documentary-micro-document-store.ts";
+export {
+  openMicroDocumentaryStore,
+  inspectMicroDocumentaryCheckpoint,
+  validateMicroDocumentaryTransition,
+} from "./documentary-micro-document-store.ts";
 export * from "./gateway.ts";
 export * from "./provider-selection.ts";
 export * from "./gateway-credentials.ts";
