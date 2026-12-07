@@ -187,10 +187,7 @@ async function main() {
   assert.equal(previousReport.reservedRequests, second.requests);
   assert.equal(previousReport.settledRequests, second.requests);
   assert.equal(previousReport.usage.requests, second.requests);
-  assert.equal(
-    previousReport.usage.reservedNanoUsd,
-    second.reservedNanoUsd,
-  );
+  assert.equal(previousReport.usage.reservedNanoUsd, second.reservedNanoUsd);
   assert.equal(
     previousReport.usage.estimatedReportedUsageNanoUsd,
     second.estimatedNanoUsd,
