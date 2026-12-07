@@ -306,6 +306,22 @@ describe("recoverable micro-section generation", () => {
         resume: tampered,
       }),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    const duplicatePlan = structuredClone(result.checkpoint);
+    duplicatePlan.plan[1] = structuredClone(duplicatePlan.plan[0]!);
+    await expect(
+      generateMicroSection(run.provider, input, {
+        ...options,
+        resume: duplicatePlan,
+      }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    const incompletePlan = structuredClone(result.checkpoint);
+    incompletePlan.plan.pop();
+    await expect(
+      generateMicroSection(run.provider, input, {
+        ...options,
+        resume: incompletePlan,
+      }),
+    ).rejects.toThrow("Invalid micro-checkpoint prefix");
     const changed = fixture([], "b".repeat(64));
     await expect(
       generateMicroSection(changed.provider, input, {
