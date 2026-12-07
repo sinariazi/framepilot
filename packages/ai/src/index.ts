@@ -7,6 +7,8 @@ export * from "./narration-rewrite.ts";
 export * from "./object-animation-planning.ts";
 export * from "./narration-choreography.ts";
 export * from "./documentary.ts";
+export * from "./documentary-modular.ts";
+export * from "./documentary-modular-store.ts";
 export {
   openMicroDocumentaryStore,
   inspectMicroDocumentaryCheckpoint,
