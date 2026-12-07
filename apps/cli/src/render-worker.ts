@@ -4,7 +4,10 @@ import { renderModularNarrated } from "./modular-render.ts";
 async function main() {
   const [runId, hash, id, projectId, revisionId, ...extra] =
     process.argv.slice(2);
-  if (!hash || (extra.length !== 0 && (extra.length !== 1 || extra[0] !== "--modular")))
+  if (
+    !hash ||
+    (extra.length !== 0 && (extra.length !== 1 || extra[0] !== "--modular"))
+  )
     throw new Error("Invalid workflow render arguments.");
   const attempt = IdSchema.parse(runId);
   const expected = {

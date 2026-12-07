@@ -833,11 +833,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
           snapshot.manifest,
           "burned-in",
         );
-        const mode = workflowRenderMode({
-          promptVersion: state.provenance.promptVersion,
-          generationResult: run.generation_result,
-          sourceRevisionId: run.source_revision_id,
-        }, manifest);
+        const mode = workflowRenderMode(
+          {
+            promptVersion: state.provenance.promptVersion,
+            generationResult: run.generation_result,
+            sourceRevisionId: run.source_revision_id,
+          },
+          manifest,
+        );
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           attempt = randomUUID();
