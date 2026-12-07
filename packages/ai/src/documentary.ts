@@ -372,7 +372,11 @@ function validateNewSectionScript(
         budget.maxWords +
         "; target " +
         budget.targetWords +
-        ". Rewrite this section within the range; aim for " +
+        ". " +
+        (words < budget.minWords ? "Expand" : "Shorten") +
+        " the section by approximately " +
+        Math.abs(budget.targetWords - words) +
+        " spoken words. Aim for " +
         Math.round(budget.targetWords / script.segments.length) +
         " words per segment without padding or repeating content.",
     );
@@ -507,14 +511,14 @@ function sectionProvider(
     listModels: (signal) => provider.listModels(signal),
     unload: (model, signal) => provider.unload(model, signal),
     generate<T>(request: GenerationRequest<T>) {
+      const singleVisual = request.messages[0]?.content.startsWith(
+        "Create the properties of one ",
+      );
       return provider.generate({
         ...request,
         contextTokens: MAX_CONTEXT_TOKENS,
         maxTokens:
-          checkpoint.hostedIdentity &&
-          request.messages[0]?.content.startsWith(
-            "Create the properties of one ",
-          )
+          checkpoint.hostedIdentity && singleVisual
             ? 2048
             : request.think === true
               ? 8192
@@ -524,7 +528,10 @@ function sectionProvider(
           ...message,
           content:
             message.role === "system"
-              ? message.content.replace(
+              ? singleVisual
+                ? message.content +
+                  " Generate only this selected scene. Its narration is frozen; the documentary context is background, not a request for more scenes or words."
+                : message.content.replace(
                   "Write a coherent spoken narrative with an opening, development and conclusion.",
                   "Write a continuous section of an existing documentary, with distinct narration for every segment.",
                 ) +
