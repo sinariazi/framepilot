@@ -14,6 +14,7 @@ import {
   type MicroSectionCheckpoint,
 } from "./documentary-micro-section.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
+import { GatewayProvider, GATEWAY_MODEL, type GatewayUsageEvent } from "./gateway.ts";
 
 const digest = "a".repeat(64);
 const input = {
@@ -91,6 +92,76 @@ function fixture(responses: unknown[], modelDigest = digest) {
 }
 
 describe("recoverable micro-section generation", () => {
+  it("uses the hosted adapter for bounded micro stages and accounts for rejected visuals", async () => {
+    const responses = [
+      { objective: plan[0]!.objective },
+      { objective: plan[1]!.objective },
+      first,
+      title,
+      second,
+      broken,
+      diagram,
+    ];
+    const events: GatewayUsageEvent[] = [];
+    const fetchImpl = vi.fn<typeof fetch>();
+    for (const data of responses) {
+      fetchImpl.mockResolvedValueOnce(
+        new Response(JSON.stringify({
+          model: GATEWAY_MODEL,
+          choices: [{
+            finish_reason: "stop",
+            message: { role: "assistant", content: JSON.stringify(data) },
+          }],
+          usage: { prompt_tokens: 100, completion_tokens: 20 },
+        })),
+      );
+    }
+    const provider = new GatewayProvider({
+      authorized: true,
+      apiKey: "test-key-not-real",
+      model: GATEWAY_MODEL,
+      rates: {
+        inputNanoUsd: 60,
+        outputNanoUsd: 480,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 120_000_000,
+      recordUsage: (event) => events.push(event),
+      fetchImpl,
+    });
+    const onCheckpoint = vi.fn(async () => {});
+    const result = await generateMicroSection(
+      provider,
+      {
+        ...input,
+        identity: {
+          provider: "vercel-ai-gateway",
+          model: GATEWAY_MODEL,
+          upstream: "alibaba",
+          modelRevision: "unpinned-upstream",
+        },
+      },
+      { guidedPlanning: true, onCheckpoint },
+    );
+    expect(result.storyboard.scenes).toHaveLength(2);
+    expect(onCheckpoint).toHaveBeenCalledTimes(6);
+    expect(fetchImpl).toHaveBeenCalledTimes(7);
+    expect(result.checkpoint.scenes[1]?.visual?.attempts).toBe(2);
+    expect(provider.summary()).toMatchObject({
+      requests: 7,
+      unknownRequests: 0,
+      blocked: false,
+      estimatedReportedUsageNanoUsd: 109200,
+    });
+    expect(events.map((event) => event.event)).toEqual(
+      Array.from({ length: 7 }, () => ["reserved", "settled"]).flat(),
+    );
+    const caps = fetchImpl.mock.calls.map(([, init]) =>
+      JSON.parse(String(init?.body)).max_tokens,
+    );
+    expect(caps).toEqual([256, 256, 512, 512, 512, 512, 512]);
+  });
+
   it("resumes a legacy objective prefix with role guidance and rejects repeated content", async () => {
     let saved: MicroSectionCheckpoint | undefined;
     const initial = fixture([
