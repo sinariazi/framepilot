@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DOCUMENTARY_PACING_PROFILE_ID,
   MICRO_DOCUMENTARY_ENGINE,
+  MODULAR_DOCUMENTARY_ENGINE,
   GenerationSelectionSchema,
   JobInputSchema,
   SubmitJobRequestSchema,
@@ -156,6 +157,51 @@ describe("documentary pacing selection", () => {
       },
     ])
       expect(GenerationSelectionSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it.each([{ provider: "ollama" }, hosted])(
+    "round-trips an explicit modular job without altering provider authorization (%#)",
+    (provider) => {
+      const generationSelection = {
+        ...provider,
+        documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
+      };
+      const request = SubmitJobRequestSchema.parse({
+        kind: "generate-storyboard",
+        generationSelection,
+        pacingProfileId,
+      });
+      const job = {
+        ...request,
+        schemaVersion: 1,
+        projectId: "p1",
+        revisionId: "r1",
+        brief,
+      };
+      expect(JobInputSchema.parse(JSON.parse(JSON.stringify(job)))).toEqual(job);
+      expect(
+        SubmitJobRequestSchema.safeParse({
+          ...request,
+          pacingProfileId: undefined,
+        }).success,
+      ).toBe(false);
+      for (const change of [
+        { pacingProfileId: undefined },
+        { brief: { ...brief, language: "de" } },
+        { brief: { ...brief, targetDurationSec: 120 } },
+      ])
+        expect(JobInputSchema.safeParse({ ...job, ...change }).success).toBe(false);
+    },
+  );
+
+  it("does not apply the micro recovery authorization to a modular job", () => {
+    expect(
+      GenerationSelectionSchema.safeParse({
+        ...hosted,
+        documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
+        recoverSettledAttempts: true,
+      }).success,
+    ).toBe(false);
   });
 
   it("rejects unknown profiles, extra fields and non-generation selection", () => {
