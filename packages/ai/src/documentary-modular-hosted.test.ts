@@ -278,14 +278,23 @@ describe("detached hosted modular shared budget", () => {
     try {
       const f = fixture(root);
       const persistence = {
-        verifyPlan: vi.fn(async () => { throw Error("Conflicting database plan"); }),
+        verifyPlan: vi.fn(async () => {
+          throw Error("Conflicting database plan");
+        }),
         plan: vi.fn(async () => {}),
         verifyEpisode: vi.fn(async () => {}),
         checkpoint: vi.fn(async () => {}),
       };
-      await expect(runFreshHostedModularDocumentary(root, { brief: plan.brief, runId: "application-fixture" }, {
-        ...f.options, persistence,
-      })).rejects.toThrow("Conflicting database plan");
+      await expect(
+        runFreshHostedModularDocumentary(
+          root,
+          { brief: plan.brief, runId: "application-fixture" },
+          {
+            ...f.options,
+            persistence,
+          },
+        ),
+      ).rejects.toThrow("Conflicting database plan");
       expect(persistence.verifyPlan).toHaveBeenCalledWith(undefined);
       expect(f.fetchImpl).not.toHaveBeenCalled();
       expect(readdirSync(root)).not.toContain("session-001.usage.jsonl");
@@ -306,14 +315,23 @@ describe("detached hosted modular shared budget", () => {
         }),
         verifyEpisode: vi.fn(async () => {}),
         checkpoint: vi.fn(async () => {
-          expect(readdirSync(join(root, "episode-01"))).toContain("checkpoint-001.json");
+          expect(readdirSync(join(root, "episode-01"))).toContain(
+            "checkpoint-001.json",
+          );
           expect(f.fetchImpl).toHaveBeenCalledTimes(2);
           throw Error("Database write rejected");
         }),
       };
-      await expect(runFreshHostedModularDocumentary(root, { brief: plan.brief, runId: "application-fixture" }, {
-        ...f.options, persistence,
-      })).rejects.toThrow("Database write rejected");
+      await expect(
+        runFreshHostedModularDocumentary(
+          root,
+          { brief: plan.brief, runId: "application-fixture" },
+          {
+            ...f.options,
+            persistence,
+          },
+        ),
+      ).rejects.toThrow("Database write rejected");
       expect(persistence.verifyPlan).toHaveBeenCalledWith(undefined);
       expect(persistence.plan).toHaveBeenCalledTimes(1);
       expect(persistence.verifyEpisode).toHaveBeenCalledTimes(1);
@@ -321,9 +339,16 @@ describe("detached hosted modular shared budget", () => {
       expect(f.fetchImpl).toHaveBeenCalledTimes(2);
       expect(readdirSync(root)).not.toContain("episode-02");
       expect(readdirSync(root)).not.toContain("session-001.outcome.json");
-      await expect(runFreshHostedModularDocumentary(root, { brief: plan.brief, runId: "application-fixture" }, {
-        ...f.options, persistence,
-      })).rejects.toThrow("Unsealed");
+      await expect(
+        runFreshHostedModularDocumentary(
+          root,
+          { brief: plan.brief, runId: "application-fixture" },
+          {
+            ...f.options,
+            persistence,
+          },
+        ),
+      ).rejects.toThrow("Unsealed");
       expect(f.fetchImpl).toHaveBeenCalledTimes(2);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -336,24 +361,31 @@ describe("detached hosted modular shared budget", () => {
       const f = fixture(root);
       const request = { brief: plan.brief, runId: "application-fixture" };
       const first = await runFreshHostedModularDocumentary(root, request, {
-        ...f.options, episodeIndices: [1],
+        ...f.options,
+        episodeIndices: [1],
       });
       expect(first.completed).toEqual([1]);
       expect(f.fetchImpl).toHaveBeenCalledTimes(25);
       const persistence = {
         verifyPlan: vi.fn(async () => {}),
         plan: vi.fn(async () => {}),
-        verifyEpisode: vi.fn(async (_plan: unknown, index: number, checkpoint: unknown) => {
-          if (index === 1) {
-            expect(checkpoint).toBeDefined();
-            throw Error("Retained database checkpoint differs");
-          }
-        }),
+        verifyEpisode: vi.fn(
+          async (_plan: unknown, index: number, checkpoint: unknown) => {
+            if (index === 1) {
+              expect(checkpoint).toBeDefined();
+              throw Error("Retained database checkpoint differs");
+            }
+          },
+        ),
         checkpoint: vi.fn(async () => {}),
       };
-      await expect(runFreshHostedModularDocumentary(root, request, {
-        ...f.options, episodeIndices: [0], persistence,
-      })).rejects.toThrow("Retained database checkpoint differs");
+      await expect(
+        runFreshHostedModularDocumentary(root, request, {
+          ...f.options,
+          episodeIndices: [0],
+          persistence,
+        }),
+      ).rejects.toThrow("Retained database checkpoint differs");
       expect(persistence.verifyEpisode).toHaveBeenCalledTimes(2);
       expect(f.fetchImpl).toHaveBeenCalledTimes(25);
       expect(readdirSync(root)).not.toContain("session-002.usage.jsonl");

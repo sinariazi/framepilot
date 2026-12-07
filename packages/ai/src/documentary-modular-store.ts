@@ -62,8 +62,17 @@ type ExecutionFence = (phase: ModularExecutionFencePhase) => Promise<void>;
 export interface ModularApplicationPersistence {
   verifyPlan(plan: ModularDocumentaryPlan | undefined): Promise<void>;
   plan(plan: ModularDocumentaryPlan, resumed: boolean): Promise<void>;
-  verifyEpisode(plan: ModularDocumentaryPlan, index: number, checkpoint: MicroSectionCheckpoint | undefined): Promise<void>;
-  checkpoint(plan: ModularDocumentaryPlan, index: number, previous: MicroSectionCheckpoint | undefined, next: MicroSectionCheckpoint): Promise<void>;
+  verifyEpisode(
+    plan: ModularDocumentaryPlan,
+    index: number,
+    checkpoint: MicroSectionCheckpoint | undefined,
+  ): Promise<void>;
+  checkpoint(
+    plan: ModularDocumentaryPlan,
+    index: number,
+    previous: MicroSectionCheckpoint | undefined,
+    next: MicroSectionCheckpoint,
+  ): Promise<void>;
 }
 
 // A lost application lease is never a repairable model-domain failure.
@@ -264,7 +273,12 @@ async function runModularEpisode(
             await assertExecutionFence(options.executionFence, "checkpoint");
             options.signal?.throwIfAborted();
             await store.save(next);
-            await options.persistence?.checkpoint(plan, index, checkpoint, next);
+            await options.persistence?.checkpoint(
+              plan,
+              index,
+              checkpoint,
+              next,
+            );
             options.signal?.throwIfAborted();
             checkpoint = next;
             persisted = sequence(next);
@@ -554,7 +568,10 @@ async function executeHostedModular(
       options.authorized === true,
     "Hosted modular production requires explicit authorization.",
   );
-  requireValid(!options.persistence || fresh, "Application persistence requires a fresh job-bound plan.");
+  requireValid(
+    !options.persistence || fresh,
+    "Application persistence requires a fresh job-bound plan.",
+  );
   await assertExecutionFence(options.executionFence, "preflight");
   options.signal?.throwIfAborted();
   const root = requirePrivateDirectory(directory);
@@ -718,8 +735,16 @@ async function executeHostedModular(
           try {
             checkpoint = store.load();
             if (checkpoint)
-              checkpoint = validateModularEpisodeCheckpoint(plan, index, checkpoint);
-            inspectAttempts(dir, modularEpisodeInput(plan, index).runId, checkpoint ? sequence(checkpoint) : 0);
+              checkpoint = validateModularEpisodeCheckpoint(
+                plan,
+                index,
+                checkpoint,
+              );
+            inspectAttempts(
+              dir,
+              modularEpisodeInput(plan, index).runId,
+              checkpoint ? sequence(checkpoint) : 0,
+            );
           } finally {
             store.close();
           }

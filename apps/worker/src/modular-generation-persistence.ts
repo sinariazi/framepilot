@@ -26,7 +26,8 @@ export function modularGenerationPersistence(
 ): ModularApplicationPersistence {
   if (
     job.input.kind !== "generate-storyboard" ||
-    job.input.generationSelection?.documentaryEngine !== MODULAR_DOCUMENTARY_ENGINE
+    job.input.generationSelection?.documentaryEngine !==
+      MODULAR_DOCUMENTARY_ENGINE
   )
     throw new PermanentJobError("Invalid modular application job.");
   const input = job.input;
@@ -51,9 +52,18 @@ export function modularGenerationPersistence(
     const saved = await service.readModularProgress(job);
     if (plan === undefined) {
       if (saved.plan !== undefined || saved.checkpoints.length)
-        throw new PermanentJobError("Existing application evidence has no matching filesystem plan.");
-    } else if (!same(checkedPlan(saved.plan), checkedPlan(plan)) || saved.checkpoints.some((entry) => entry.index >= plan.outline.sections.length)) {
-      throw new PermanentJobError("Filesystem plan differs from application plan.");
+        throw new PermanentJobError(
+          "Existing application evidence has no matching filesystem plan.",
+        );
+    } else if (
+      !same(checkedPlan(saved.plan), checkedPlan(plan)) ||
+      saved.checkpoints.some(
+        (entry) => entry.index >= plan.outline.sections.length,
+      )
+    ) {
+      throw new PermanentJobError(
+        "Filesystem plan differs from application plan.",
+      );
     }
   }
   return {
@@ -73,12 +83,25 @@ export function modularGenerationPersistence(
         ? validateModularEpisodeCheckpoint(plan, index, prior.payload)
         : undefined;
       if (!same(retained, checkpoint))
-        throw new PermanentJobError("Filesystem episode differs from application checkpoint.");
+        throw new PermanentJobError(
+          "Filesystem episode differs from application checkpoint.",
+        );
     },
     async checkpoint(value, index, previous, next) {
       const plan = checkedPlan(value);
-      const accepted = validateModularEpisodeTransition(plan, index, previous, next);
-      await service.saveModularEpisodeCheckpoint(job, plan, index, previous, accepted);
+      const accepted = validateModularEpisodeTransition(
+        plan,
+        index,
+        previous,
+        next,
+      );
+      await service.saveModularEpisodeCheckpoint(
+        job,
+        plan,
+        index,
+        previous,
+        accepted,
+      );
     },
   };
 }

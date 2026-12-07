@@ -83,7 +83,10 @@ const migrations = [
   },
   {
     version: 18,
-    file: new URL("../migrations/018_modular_generation_records.sql", import.meta.url),
+    file: new URL(
+      "../migrations/018_modular_generation_records.sql",
+      import.meta.url,
+    ),
   },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
