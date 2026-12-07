@@ -130,7 +130,6 @@ export async function runLocalModularEpisode(
     writeOnce(dir, prefix + ".start.json", { attempt, inputRunId: input.runId, stages });
     let persisted = stages;
     let persistenceFailed = false;
-    let code: (typeof safeCodes)[number] | undefined;
     let result: Awaited<ReturnType<typeof generateModularEpisode>>;
     try {
       result = await generateModularEpisode(provider, plan, index, {
@@ -149,7 +148,7 @@ export async function runLocalModularEpisode(
     } catch (error) {
       // Only normal domain failures can continue. Disk failures, cancellation,
       // transport errors and model identity changes stop the entire invocation.
-      code = safeCodes.find(value => error instanceof AiError && value === error.code);
+      const code = safeCodes.find(value => error instanceof AiError && value === error.code);
       if (persistenceFailed || options.signal?.aborted || !code) {
         // Leave the start record unsealed if persistence is uncertain.
         if (!persistenceFailed)
