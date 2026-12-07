@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   closeSync,
   fsyncSync,
@@ -6,6 +8,7 @@ import {
   openSync,
   readFileSync,
   readdirSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -30,6 +33,8 @@ import {
   type MicroSectionCheckpoint,
 } from "./documentary-micro-section.ts";
 import { AiError, type AiProvider } from "./types.ts";
+import { GatewayProvider, GATEWAY_MODEL, type GatewayOptions } from "./gateway.ts";
+import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
 
 const MAX_EPISODE_ATTEMPTS = 3;
 const safeCodes = [
@@ -146,10 +151,9 @@ function inspectAttempts(dir: string, inputRunId: string, stages: number) {
   return { attempts: names.length / 2, last };
 }
 
-// Private detached local-only implementation. Hosted scheduling must use one
-// durable documentary-wide ledger and fenced job ownership; do not enable paid
-// continuation by using this store with a fresh Gateway adapter.
-export async function runLocalModularEpisode(
+// Internal episode runner. Hosted access is possible only through the
+// documentary-wide writer lock and usage ledger below.
+async function runModularEpisode(
   directory: string,
   value: unknown,
   index: number,
@@ -157,13 +161,10 @@ export async function runLocalModularEpisode(
   options: {
     signal?: AbortSignal;
     onRejected?: Parameters<typeof generateModularEpisode>[3]["onRejected"];
+    mayRetry?: () => boolean;
   } = {},
 ) {
   const plan = initializeModularProduction(directory, value);
-  requireValid(
-    plan.identity.provider === "ollama",
-    "Detached modular scheduling is local-only.",
-  );
   const root = requirePrivateDirectory(directory);
   const input = modularEpisodeInput(plan, index);
   const dir = episodeDirectory(root, index);
@@ -225,7 +226,7 @@ export async function runLocalModularEpisode(
       const code = safeCodes.find(
         (value) => error instanceof AiError && value === error.code,
       );
-      if (persistenceFailed || options.signal?.aborted || !code) {
+      if (persistenceFailed || options.signal?.aborted || !code || (options.mayRetry && !options.mayRetry())) {
         // Leave the start record unsealed if persistence is uncertain.
         if (!persistenceFailed)
           writeOnce(dir, prefix + ".outcome.json", {
@@ -266,6 +267,23 @@ export async function runLocalModularEpisode(
   } finally {
     store.close();
   }
+}
+
+export async function runLocalModularEpisode(
+  directory: string,
+  value: unknown,
+  index: number,
+  provider: AiProvider,
+  options: {
+    signal?: AbortSignal;
+    onRejected?: Parameters<typeof generateModularEpisode>[3]["onRejected"];
+  } = {},
+) {
+  const plan = validateModularDocumentaryPlan(value);
+  requireValid(plan.identity.provider === "ollama", "Detached local scheduling is local-only.");
+  return runModularEpisode(directory, plan, index, provider, {
+    signal: options.signal, onRejected: options.onRejected,
+  });
 }
 
 export async function runLocalModularDocumentary(
@@ -328,4 +346,191 @@ export async function runLocalModularDocumentary(
     exhausted: [],
     result: assembleModularDocumentary(plan, [...completed.values()]),
   };
+}
+
+
+const MAX_HOSTED_SESSIONS = 30;
+const MAX_JOURNAL_BYTES = 2 * 1024 * 1024;
+const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
+const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+
+function episodeInventory(root: string) {
+  const result: Record<string, string> = {};
+  for (const name of readdirSync(root).sort().filter(name => name.startsWith("episode-"))) {
+    requireValid(/^episode-(?:0[1-9]|10)$/.test(name), "Unexpected episode directory.");
+    const dir = requirePrivateDirectory(join(root, name));
+    for (const file of readdirSync(dir).sort()) {
+      requireValid(/^(?:checkpoint-\d{3}|attempt-\d{3}\.(?:start|outcome))\.json$/.test(file),
+        "Unsealed or unexpected episode evidence.");
+      const path = join(dir, file);
+      readPrivate(path);
+      result[name + "/" + file] = hash(readFileSync(path));
+    }
+  }
+  return result;
+}
+
+function readJournal(path: string) {
+  const info = lstatSync(path);
+  requireValid(info.isFile() && !(info.mode & 0o077) && info.size <= MAX_JOURNAL_BYTES,
+    "Unsafe hosted modular usage journal.");
+  return readFileSync(path, "utf8");
+}
+
+const totalsFor = (raw: string, rates: GatewayOptions["rates"], budget: number) =>
+  raw ? reconcileMicroUsage(raw, rates, budget) : { requests: 0, reservedNanoUsd: 0, estimatedNanoUsd: 0 };
+
+type HostedOptions = Pick<GatewayOptions, "authorized" | "apiKey" | "rates" | "budgetNanoUsd" | "timeoutMs" | "fetchImpl"> & {
+  signal?: AbortSignal;
+  // Optional explicit subset, one attempt per listed episode in this call.
+  // By default complete as many chapters as possible, in bounded rounds.
+  episodeIndices?: readonly number[];
+  onEpisode?: (event: { index: number; status: string; attempts: number }) => void;
+};
+
+// Detached hosted production of a previously frozen outline. One original
+// cap across every episode, attempt and normally sealed invocation. All
+// requests are serialized. An interrupted/unsettled invocation cannot reopen
+// automatically. Application queue/DB integration is deliberately separate.
+export async function runHostedModularDocumentary(directory: string, value: unknown, options: HostedOptions) {
+  const plan = validateModularDocumentaryPlan(value);
+  requireValid(plan.identity.provider === "vercel-ai-gateway" && options.authorized === true,
+    "Hosted modular production requires explicit authorization.");
+  const root = requirePrivateDirectory(directory);
+  initializeModularProduction(root, plan);
+  const lock = join(root, "hosted-writer.lock");
+  const lockFd = openSync(lock, "wx", 0o600);
+  try {
+    const indices = options.episodeIndices ? [...options.episodeIndices] : plan.outline.sections.map((_, i) => i);
+    requireValid(indices.length > 0 && new Set(indices).size === indices.length, "Invalid hosted episode selection.");
+    for (const index of indices) modularEpisodeInput(plan, index);
+    const binding = {
+      policy: "modular-hosted-ledger-v1", planDigest: modularPlanDigest(plan),
+      model: GATEWAY_MODEL, rates: { ...options.rates }, budgetNanoUsd: options.budgetNanoUsd,
+      authorized: true,
+    };
+    // Validate credentials, rates and cap before creating spending history.
+    // This probe cannot transmit: it has no generate call.
+    new GatewayProvider({ ...options, model: GATEWAY_MODEL, recordUsage: () => { throw Error("Unexpected inference"); } });
+    const authorization = "hosted-authorization.json";
+    if (!readdirSync(root).includes(authorization)) {
+      requireValid(readdirSync(root).sort().join(",") === "hosted-writer.lock,plan.json",
+        "Existing evidence without hosted authorization.");
+      writeOnce(root, authorization, binding);
+    }
+    requireValid(same(readPrivate(join(root, authorization)), binding),
+      "Hosted modular authorization changed; no budget reset.");
+    const names = readdirSync(root).filter(name => name.startsWith("session-")).sort();
+    requireValid(names.length % 3 === 0 && names.length / 3 < MAX_HOSTED_SESSIONS,
+      "Unsealed or exhausted hosted modular history.");
+    const inventory = episodeInventory(root);
+    let prior = "";
+    let priorSeal: string | null = null;
+    let previousInventory: Record<string, string> = {};
+    for (let session = 1; session <= names.length / 3; session++) {
+      const prefix = "session-" + String(session).padStart(3, "0");
+      for (const suffix of [".start.json", ".usage.jsonl", ".outcome.json"])
+        requireValid(names.includes(prefix + suffix), "Missing hosted session evidence.");
+      const start = { session, binding, previousSeal: priorSeal, inventory: previousInventory };
+      requireValid(same(readPrivate(join(root, prefix + ".start.json")), start),
+        "Hosted session binding changed.");
+      const raw = readJournal(join(root, prefix + ".usage.jsonl"));
+      prior += raw;
+      const totals = totalsFor(prior, binding.rates, binding.budgetNanoUsd);
+      const seal = readPrivate(join(root, prefix + ".outcome.json"));
+      const parsed = z.strictObject({
+        session: z.number().int(), usageSha256: z.string(), totals: z.strictObject({
+          requests: z.number(), reservedNanoUsd: z.number(), estimatedNanoUsd: z.number(),
+        }), inventory: z.record(z.string(), z.string()),
+      }).parse(seal);
+      requireValid(parsed.session === session && parsed.usageSha256 === hash(raw) && same(parsed.totals, totals)
+        && Object.entries(previousInventory).every(([key, digest]) => parsed.inventory[key] === digest),
+        "Hosted session seal changed.");
+      previousInventory = parsed.inventory;
+      priorSeal = hash(readFileSync(join(root, prefix + ".outcome.json")));
+    }
+    requireValid(same(previousInventory, inventory), "Hosted episode evidence differs from sealed history.");
+    options.signal?.throwIfAborted();
+    const session = names.length / 3 + 1;
+    const prefix = "session-" + String(session).padStart(3, "0");
+    writeOnce(root, prefix + ".start.json", { session, binding, previousSeal: priorSeal, inventory });
+    const journalPath = join(root, prefix + ".usage.jsonl");
+    const fd = openSync(journalPath, "wx", 0o600);
+    let poisoned = false;
+    let bytes = 0;
+    try {
+      syncDirectory(root);
+      let previousCall = prior ? performance.now() : undefined;
+      const transport = options.fetchImpl ?? fetch;
+      const provider = new GatewayProvider({
+        ...options, model: GATEWAY_MODEL, retainedUsageJournal: prior || undefined,
+        recordUsage: event => {
+          requireValid(!poisoned, "Hosted journal requires inspection.");
+          try {
+            const line = JSON.stringify(event) + "\n";
+            bytes += Buffer.byteLength(line);
+            requireValid(bytes + Buffer.byteLength(prior) <= MAX_JOURNAL_BYTES, "Hosted usage ledger limit exceeded.");
+            writeFileSync(fd, line);
+            fsyncSync(fd);
+          } catch (error) {
+            poisoned = true;
+            throw error;
+          }
+        },
+        fetchImpl: async (url, init) => {
+          if (previousCall !== undefined)
+            await sleep(Math.max(0, 15000 - (performance.now() - previousCall)), undefined, { signal: init?.signal ?? undefined });
+          options.signal?.throwIfAborted();
+          init?.signal?.throwIfAborted();
+          try { return await transport(url, init); } finally { previousCall = performance.now(); }
+        },
+      });
+      const completed = new Map<number, MicroSectionCheckpoint>();
+      const exhausted = new Set<number>();
+      const rounds = options.episodeIndices ? 1 : MAX_EPISODE_ATTEMPTS;
+      for (let round = 0; round < rounds; round++) {
+        for (const index of indices) {
+          if (completed.has(index) || exhausted.has(index)) continue;
+          options.signal?.throwIfAborted();
+          const before = provider.summary().requests;
+          const result = await runModularEpisode(root, plan, index, provider, {
+            signal: options.signal,
+            mayRetry: () => {
+              const summary = provider.summary();
+              return !poisoned && !summary.blocked && summary.unknownRequests === 0 && summary.requests > before;
+            },
+          });
+          options.onEpisode?.({ index, status: result.status, attempts: result.attempts });
+          if (result.status === "complete") completed.set(index, result.checkpoint);
+          else if (result.status === "exhausted") exhausted.add(index);
+        }
+        if (completed.size + exhausted.size === indices.length) break;
+      }
+      const raw = readJournal(journalPath);
+      const totals = totalsFor(prior + raw, binding.rates, binding.budgetNanoUsd);
+      const summary = provider.summary();
+      requireValid(!poisoned && !summary.blocked && !summary.unknownRequests &&
+        totals.requests === summary.requests && totals.reservedNanoUsd === summary.reservedNanoUsd &&
+        totals.estimatedNanoUsd === summary.estimatedReportedUsageNanoUsd,
+        "Hosted modular accounting not reconciled.");
+      const nextInventory = episodeInventory(root);
+      requireValid(Object.entries(inventory).every(([key, digest]) => nextInventory[key] === digest),
+        "Previously accepted hosted episode evidence changed.");
+      // Seal the settled generation history even if cross-episode editorial
+      // assembly fails afterwards; no extra inference or budget is unlocked.
+      writeOnce(root, prefix + ".outcome.json", { session, usageSha256: hash(raw), totals, inventory: nextInventory });
+      const complete = completed.size === plan.outline.sections.length;
+      return {
+        status: complete ? "complete" as const : "incomplete" as const,
+        completed: [...completed.keys()].sort((a,b) => a-b),
+        exhausted: [...exhausted].sort((a,b) => a-b),
+        usage: summary,
+        result: complete ? assembleModularDocumentary(plan, [...completed.values()]) : undefined,
+      };
+    } finally { closeSync(fd); }
+  } finally {
+    closeSync(lockFd);
+    unlinkSync(lock);
+    syncDirectory(root);
+  }
 }
