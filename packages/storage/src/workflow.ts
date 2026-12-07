@@ -658,10 +658,16 @@ export class WorkflowService {
         : GenerationSelectionSchema.parse(generationSelection);
     if (selection && kind !== "generate-storyboard")
       throw new WorkflowError("Provider selection requires generation.");
-    // The durable contract can be read before the corresponding Worker is
-    // released. Never enqueue an engine that the deployed handler cannot run.
-    if (selection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE)
-      throw new WorkflowError("Modular documentary generation is not enabled.");
+    // Server-side opt-in; local modular routing has not been qualified.
+    if (selection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE) {
+      if (
+        selection.provider !== "vercel-ai-gateway" ||
+        process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY !== "1" ||
+        process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1" ||
+        process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING !== "1"
+      ) throw new WorkflowError("Modular documentary generation is not enabled.");
+      maxAttempts = 1;
+    }
     const pacing =
       pacingProfileId === undefined
         ? undefined
@@ -727,7 +733,7 @@ export class WorkflowService {
           (!pacing || !supportsCalibratedPacing(revision.brief))
         )
           throw new WorkflowError(
-            "Micro documentary generation requires calibrated English documentary pacing.",
+            "Documentary engine requires calibrated English documentary pacing.",
           );
         await client.query(
           "UPDATE workflow_runs SET generation_version=$2 WHERE revision_id=$1",
