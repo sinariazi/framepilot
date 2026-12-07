@@ -36,12 +36,10 @@ const input = {
   identity: { provider: "ollama", model: "fixture", digest },
   runId: "fixture-run",
 };
-const plan = {
-  scenes: [
-    { heading: "Protocol", objective: "Define HTTP" },
-    { heading: "Delivery", objective: "Explain request transfer" },
-  ],
-};
+const plan = [
+  { heading: "Protocol", objective: "Define HTTP" },
+  { heading: "Delivery", objective: "Explain request transfer" },
+];
 const first = {
   narration:
     "HTTP defines a common language for exchanging messages across web applications.",
@@ -93,9 +91,69 @@ function fixture(responses: unknown[], modelDigest = digest) {
 }
 
 describe("recoverable micro-section generation", () => {
+  it("retains accepted objectives when another objective fails and resumes planning", async () => {
+    const duplicate = { heading: "Protocol", objective: "Another aspect" };
+    const repeated = { heading: "Different", objective: "Define HTTP" };
+    const run = fixture([plan[0], duplicate, repeated]);
+    let saved: MicroSectionCheckpoint | undefined;
+    const rejected = vi.fn();
+    const onCheckpoint = vi.fn(async (value: MicroSectionCheckpoint) => {
+      saved = structuredClone(value);
+    });
+    await expect(
+      generateMicroSection(run.provider, input, {
+        onCheckpoint,
+        onRejected: rejected,
+      }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(run.calls).toHaveLength(3);
+    expect(run.calls.every((call) => call.includes("exactly ONE scene"))).toBe(true);
+    expect(saved?.plan.map((item) => item.data)).toEqual([plan[0]]);
+    expect(saved?.scenes).toEqual([]);
+    expect(onCheckpoint).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(run.requests[2]!).repair).toContain(
+      "Heading repeats scene 1",
+    );
+    expect(JSON.parse(run.requests[1]!).acceptedObjectives).toEqual([plan[0]]);
+    expect(rejected.mock.calls[1]?.[0]).toMatchObject({
+      stage: "plan",
+      sceneIndex: 1,
+      detail: "Objective repeats scene 1. Cover a different aspect of the selected section.",
+    });
+    const resume = fixture([plan[1], first, title, second, diagram]);
+    const result = await generateMicroSection(resume.provider, input, {
+      resume: saved,
+      onCheckpoint,
+    });
+    expect(resume.calls).toHaveLength(5);
+    expect(JSON.parse(resume.requests[0]!).position).toBe(2);
+    expect(result.checkpoint.plan.map((item) => item.data)).toEqual(plan);
+  });
+
+  it("rejects prior-section heading collisions and repairs only the current objective", async () => {
+    const run = fixture([
+      { heading: "  Earlier heading ", objective: "Explain HTTP" },
+      ...plan,
+      first,
+      title,
+      second,
+      diagram,
+    ]);
+    const result = await generateMicroSection(
+      run.provider,
+      { ...input, priorHeadings: ["earlier heading"] },
+      { onCheckpoint: async () => {} },
+    );
+    expect(run.calls).toHaveLength(7);
+    expect(JSON.parse(run.requests[1]!).repair).toContain(
+      "Heading repeats an earlier documentary scene (1)",
+    );
+    expect(result.checkpoint.plan[0]?.attempts).toBe(2);
+  });
+
   it("reopens durable checkpoints and preserves every accepted stage", async () => {
     const dir = mkdtempSync(join(realpathSync(tmpdir()), "fp-micro-test-"));
-    const initial = fixture([plan, first, title, second, broken, broken]);
+    const initial = fixture([...plan, first, title, second, broken, broken]);
     const store = openMicroCheckpointStore(dir);
     try {
       expect(() => openMicroCheckpointStore(dir)).toThrow();
@@ -111,6 +169,7 @@ describe("recoverable micro-section generation", () => {
         "checkpoint-002.json",
         "checkpoint-003.json",
         "checkpoint-004.json",
+        "checkpoint-005.json",
       ]);
       const original = names.map((name) =>
         readFileSync(join(dir, name), "utf8"),
@@ -141,7 +200,7 @@ describe("recoverable micro-section generation", () => {
   });
 
   it("persists narration before visual failure and resumes only that visual", async () => {
-    const run = fixture([plan, first, title, second, broken, broken]);
+    const run = fixture([...plan, first, title, second, broken, broken]);
     let saved: MicroSectionCheckpoint | undefined;
     const rejected = vi.fn();
     const onCheckpoint = vi.fn(async (value: MicroSectionCheckpoint) => {
@@ -153,14 +212,14 @@ describe("recoverable micro-section generation", () => {
         onRejected: rejected,
       }),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
-    expect(run.calls).toHaveLength(6);
-    expect(onCheckpoint).toHaveBeenCalledTimes(4);
+    expect(run.calls).toHaveLength(7);
+    expect(onCheckpoint).toHaveBeenCalledTimes(5);
     expect(saved?.scenes).toHaveLength(2);
     expect(saved?.scenes[0]?.visual?.data).toEqual(title);
     expect(saved?.scenes[1]?.narration.data).toEqual(second);
     expect(saved?.scenes[1]?.visual).toBeUndefined();
     expect(rejected).toHaveBeenCalledTimes(2);
-    expect(JSON.parse(run.requests[5]!).repair).toContain("node positions");
+    expect(JSON.parse(run.requests[6]!).repair).toContain("node positions");
     const resume = fixture([diagram]);
     const result = await generateMicroSection(resume.provider, input, {
       resume: saved,
@@ -194,7 +253,7 @@ describe("recoverable micro-section generation", () => {
 
   it("repairs only the rejected narration and never repeats the plan", async () => {
     const run = fixture([
-      plan,
+      ...plan,
       { narration: "Too short." },
       first,
       title,
@@ -204,15 +263,15 @@ describe("recoverable micro-section generation", () => {
     const result = await generateMicroSection(run.provider, input, {
       onCheckpoint: async () => {},
     });
-    expect(run.calls).toHaveLength(6);
-    expect(JSON.parse(run.requests[2]!).repair).toContain(
+    expect(run.calls).toHaveLength(7);
+    expect(JSON.parse(run.requests[3]!).repair).toContain(
       "Expand only this scene",
     );
     expect(result.checkpoint.scenes[0]?.narration.attempts).toBe(2);
   });
 
   it("does not issue the next request after checkpoint persistence fails", async () => {
-    const run = fixture([plan, first]);
+    const run = fixture([...plan, first]);
     const persist = vi.fn(async () => {
       throw new Error("Disk unavailable");
     });
@@ -223,7 +282,7 @@ describe("recoverable micro-section generation", () => {
   });
 
   it("rejects altered inputs, model digest and invalid saved narration before inference", async () => {
-    const original = fixture([plan, first, title, second, diagram]);
+    const original = fixture([...plan, first, title, second, diagram]);
     const result = await generateMicroSection(original.provider, input, {
       onCheckpoint: async () => {},
     });
@@ -267,7 +326,7 @@ describe("recoverable micro-section generation", () => {
     ).rejects.toMatchObject({ code: "TIMEOUT" });
     expect(failed.calls).toHaveLength(1);
     const controller = new AbortController();
-    const run = fixture([plan]);
+    const run = fixture([plan[0]]);
     await expect(
       generateMicroSection(run.provider, input, {
         signal: controller.signal,
