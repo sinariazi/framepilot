@@ -6,7 +6,6 @@ import {
   planModularDocumentary,
   type AiProvider,
   type GenerationRequest,
-  type MicroSectionCheckpoint,
 } from "@framepilot/ai";
 import {
   CreativeBriefSchema,
@@ -24,6 +23,8 @@ import {
   WorkflowService,
 } from "@framepilot/storage";
 import { modularGenerationPersistence } from "./modular-generation-persistence.ts";
+
+type MicroSectionCheckpoint = Awaited<ReturnType<typeof generateModularEpisode>>["checkpoint"];
 
 // No external provider, no real model calls and no production connection.
 // Run only against a fresh disposable loopback PostgreSQL database.
