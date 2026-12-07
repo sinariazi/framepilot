@@ -53,11 +53,12 @@ export const MicroSectionInputSchema = z.strictObject({
   brief: CreativeBriefSchema,
   sectionIndex: z.number().int().min(0).max(9),
   sectionCount: z.number().int().min(1).max(10),
-  section: ObjectiveSchema,
+  section: ObjectiveSchema.extend({ heading: shortText(100) }),
   thesis: shortText(240),
   previousNarration: shortText(2400).optional(),
-  nextSection: ObjectiveSchema.optional(),
-  priorHeadings: z.array(shortText(80)).max(80),
+  nextSection: ObjectiveSchema.extend({ heading: shortText(100) }).optional(),
+  priorHeadings: z.array(shortText(140)).max(80),
+  priorNarrations: z.array(shortText(2400)).max(80).default([]),
   sceneCount: z.number().int().min(1).max(8),
   pacingProfileId: z.literal(DOCUMENTARY_PACING_PROFILE.id).optional(),
   identity: IdentitySchema,
@@ -350,7 +351,7 @@ export async function generateMicroSection(
     heading: slots[index]!.heading,
     narration,
   });
-  const seen = new Set<string>();
+  const seen = new Set(input.priorNarrations.map(normalize));
   if (input.previousNarration) seen.add(normalize(input.previousNarration));
   function validateNarration(data: Narration, index: number) {
     const narration = checkedMicroNarration(
@@ -384,6 +385,9 @@ export async function generateMicroSection(
         (repair) => microNarrationRequest({
           model: input.identity.model,
           language: input.brief.language,
+          audience: input.brief.audience,
+          tone: input.brief.tone,
+          instructions: input.brief.instructions,
           thesis: input.thesis,
           sectionObjective: input.section.objective,
           sceneObjective: checkpoint.plan.data.scenes[index]!.objective,
