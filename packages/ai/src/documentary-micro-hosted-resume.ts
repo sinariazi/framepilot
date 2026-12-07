@@ -1,0 +1,328 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import {
+  closeSync,
+  fsyncSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { findWorkspaceRoot } from "@framepilot/runtime";
+import { benchmarkMicroDocumentarySection } from "./documentary.ts";
+import { openMicroCheckpointStore } from "./documentary-micro-store.ts";
+import { DOCUMENTARY_MICRO_POLICY_VERSION } from "./documentary-micro.ts";
+import {
+  GatewayProvider,
+  GATEWAY_MODEL,
+  type GatewayUsageEvent,
+} from "./gateway.ts";
+import { loadGatewayApiKey } from "./gateway-credentials.ts";
+import { AiError } from "./types.ts";
+import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
+
+const FIXTURE = "fp059-hosted-section-corrected-20261207";
+const FIXTURE_HASH =
+  "b99beacb7197afd05b74f1b3451dfcab22caab24795f58c1ffbf7ccd90c5c4a2";
+const hash = (bytes: Buffer) =>
+  createHash("sha256").update(bytes).digest("hex");
+
+function fixture(tmp: string) {
+  const dir = join(tmp, FIXTURE);
+  assert.equal(realpathSync(dir), dir);
+  const manifest = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(hash(manifest), FIXTURE_HASH, "Fixture manifest differs.");
+  const members = new Set<string>();
+  for (const line of manifest.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  ([a-zA-Z0-9._-]+)$/.exec(line);
+    assert(match, "Unexpected manifest entry.");
+    const [, digest, name] = match;
+    assert(name && name !== "." && name !== ".." && !members.has(name));
+    const path = join(dir, name);
+    assert.equal(realpathSync(path), path);
+    assert.equal(hash(readFileSync(path)), digest);
+    members.add(name);
+  }
+  assert.equal(members.size, 14);
+  assert(members.has("terminal-generation.json"));
+  const value = JSON.parse(
+    readFileSync(join(dir, "terminal-generation.json"), "utf8"),
+  );
+  assert.equal(value.kind, "documentary-checkpoint");
+  assert.equal(value.data.sections.length, 2);
+  return value.data as unknown;
+}
+
+function durableSave(path: string, value: unknown) {
+  const fd = openSync(path, "wx", 0o600);
+  try {
+    writeFileSync(fd, JSON.stringify(value, null, 2) + "\n");
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  const dir = openSync(dirname(path), "r");
+  try {
+    fsyncSync(dir);
+  } finally {
+    closeSync(dir);
+  }
+}
+
+const FLAG = "--authorize-hosted-micro-resume-within-original-usd-0.12";
+const RUN = "fp059-micro-hosted-section-20261207";
+const BUDGET = 120_000_000;
+const RATES = {
+  inputNanoUsd: 60,
+  outputNanoUsd: 480,
+  verifiedDate: "2026-12-07",
+};
+const IDENTITY = {
+  provider: "vercel-ai-gateway",
+  model: GATEWAY_MODEL,
+  upstream: "alibaba",
+  modelRevision: "unpinned-upstream",
+} as const;
+
+async function main() {
+  assert.deepEqual(
+    process.argv.slice(2),
+    [FLAG],
+    "Explicit spend authorization required.",
+  );
+  const workspace = findWorkspaceRoot();
+  const tmp = realpathSync(resolve(workspace, "tmp"));
+  const source = fixture(tmp);
+  const apiKey = loadGatewayApiKey(workspace);
+  const dir = join(tmp, RUN);
+  const info = lstatSync(dir);
+  assert(info.isDirectory() && !(info.mode & 0o077) && realpathSync(dir) === dir);
+  const read = (name: string) => {
+    const file = join(dir, name);
+    const stat = lstatSync(file);
+    assert(stat.isFile() && !(stat.mode & 0o077) && stat.size <= 2 * 1024 * 1024);
+    return readFileSync(file, "utf8");
+  };
+  const binding = JSON.parse(read("binding.json"));
+  const priorReport = JSON.parse(read("report.json"));
+  const priorJournal = read("usage.jsonl");
+  assert.deepEqual(binding.identity, IDENTITY);
+  assert.deepEqual(binding.rates, RATES);
+  assert.equal(binding.policy, DOCUMENTARY_MICRO_POLICY_VERSION);
+  assert.equal(binding.fixtureSha256, FIXTURE_HASH);
+  assert.equal(binding.runId, basename(dir));
+  assert.equal(binding.budgetNanoUsd, BUDGET);
+  assert.equal(binding.authorized, true);
+  assert.equal(priorReport.passed, false);
+  assert.equal(priorReport.failure, "SCHEMA_INVALID");
+  assert.deepEqual(priorReport.identity, IDENTITY);
+  assert.equal(priorReport.retainedObjectives, 8);
+  assert.equal(priorReport.retainedNarrations, 0);
+  assert.equal(priorReport.retainedVisuals, 0);
+  assert.equal(priorReport.unknownRequests, 0);
+  assert.equal(priorReport.unresolvedRequests, 0);
+  assert.equal(priorReport.usage.blocked, false);
+  assert.deepEqual(priorReport.usage.rates, RATES);
+  assert.equal(priorReport.usage.budgetNanoUsd, BUDGET);
+  const prior = reconcileMicroUsage(priorJournal, RATES, BUDGET);
+  assert.equal(prior.requests, 11);
+  assert.equal(prior.reservedNanoUsd, 23_224_320);
+  assert.equal(prior.estimatedNanoUsd, 602_820);
+  assert.equal(priorReport.reservedRequests, prior.requests);
+  assert.equal(priorReport.settledRequests, prior.requests);
+  assert.equal(priorReport.usage.requests, prior.requests);
+  assert.equal(priorReport.usage.reservedNanoUsd, prior.reservedNanoUsd);
+  assert.equal(priorReport.usage.estimatedReportedUsageNanoUsd, prior.estimatedNanoUsd);
+  const remaining = BUDGET - prior.reservedNanoUsd;
+  // Exclusive continuation intent; no original files overwritten, no second
+  // continuation after interruption, even if no requests were sent.
+  durableSave(join(dir, "resume-binding.json"), {
+    policy: DOCUMENTARY_MICRO_POLICY_VERSION,
+    pacingPolicy: "adaptive-section-v1",
+    runId: basename(dir),
+    identity: IDENTITY,
+    rates: RATES,
+    originalBudgetNanoUsd: BUDGET,
+    priorReservedNanoUsd: prior.reservedNanoUsd,
+    remainingBudgetNanoUsd: remaining,
+    originalJournalSha256: hash(Buffer.from(priorJournal)),
+    authorized: true,
+  });
+  const journal = openSync(join(dir, "resume-usage.jsonl"), "wx", 0o600);
+  const fd = openSync(dir, "r");
+  try {
+    fsyncSync(fd);
+  } finally {
+    closeSync(fd);
+  }
+  const store = openMicroCheckpointStore(dir);
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  process.once("SIGINT", cancel);
+  process.once("SIGTERM", cancel);
+  const events: GatewayUsageEvent[] = [];
+  const rejections: unknown[] = [];
+  const started = performance.now();
+  let passed = false;
+  let provider: GatewayProvider | undefined;
+  let failure: string | null = null;
+  let previousCall: number | undefined;
+  try {
+    const retained = store.load();
+    assert(retained && retained.plan.length === 8 && retained.scenes.length === 0);
+    assert.deepEqual(retained.input.identity, IDENTITY);
+    assert.equal(retained.input.runId, basename(dir));
+    console.log("Evidence directory: " + dir);
+    console.log("Remaining reservation budget: " + remaining / 1e9);
+    provider = new GatewayProvider({
+      authorized: true,
+      apiKey,
+      model: GATEWAY_MODEL,
+      rates: RATES,
+      budgetNanoUsd: remaining,
+      timeoutMs: 120_000,
+      recordUsage(event) {
+        writeFileSync(journal, JSON.stringify(event) + "\n");
+        fsyncSync(journal);
+        events.push(event);
+      },
+      fetchImpl: async (url, init) => {
+        if (previousCall !== undefined)
+          await sleep(
+            Math.max(0, 15_000 - (performance.now() - previousCall)),
+            undefined,
+            { signal: init?.signal ?? undefined },
+          );
+        controller.signal.throwIfAborted();
+        init?.signal?.throwIfAborted();
+        try {
+          return await fetch(url, init);
+        } finally {
+          previousCall = performance.now();
+        }
+      },
+    });
+    const result = await benchmarkMicroDocumentarySection(
+      provider,
+      source,
+      IDENTITY,
+      basename(dir),
+      {
+        signal: controller.signal,
+        resume: retained,
+        adaptiveNarration: true,
+        guidedPlanning: true,
+        repairHeadingCollisions: true,
+        onCheckpoint: async (checkpoint) => {
+          await store.save(checkpoint);
+          console.log(
+            JSON.stringify({
+              event: "checkpoint",
+              objectives: checkpoint.plan.length,
+              narrations: checkpoint.scenes.length,
+              visuals: checkpoint.scenes.filter((scene) => scene.visual).length,
+              totalScenes: checkpoint.input.sceneCount,
+            }),
+          );
+        },
+        onRejected: (event) => {
+          rejections.push(event);
+          console.error(JSON.stringify({ event: "micro.rejected", ...event }));
+        },
+      },
+    );
+    assert.equal(result.section, 3);
+    assert.equal(result.checkpoint.plan.length, 8);
+    assert.equal(result.checkpoint.scenes.length, 8);
+    assert(result.checkpoint.scenes.every((scene) => scene.visual));
+    assert.equal(result.storyboard.scenes.length, 8);
+    const summary = provider.summary();
+    assert.equal(summary.unknownRequests, 0);
+    assert.equal(summary.blocked, false);
+    assert.equal(
+      events.filter((event) => event.event === "reserved").length,
+      summary.requests,
+    );
+    assert.equal(
+      events.filter((event) => event.event === "settled").length,
+      summary.requests,
+    );
+    const reconciled = reconcileMicroUsage(
+      read("resume-usage.jsonl"), RATES, remaining,
+    );
+    assert.equal(reconciled.requests, summary.requests);
+    assert.equal(reconciled.reservedNanoUsd, summary.reservedNanoUsd);
+    assert.equal(reconciled.estimatedNanoUsd, summary.estimatedReportedUsageNanoUsd);
+    assert(prior.reservedNanoUsd + reconciled.reservedNanoUsd <= BUDGET);
+    durableSave(join(dir, "resume-result.json"), result);
+    passed = true;
+  } catch (error) {
+    failure = error instanceof AiError ? error.code : "BENCHMARK_FAILED";
+    console.error(failure);
+    process.exitCode = 1;
+  } finally {
+    try {
+      const checkpoint = store.load();
+      const usage = provider?.summary();
+      const reservedRequests = events.filter(
+        (event) => event.event === "reserved",
+      ).length;
+      const settledRequests = events.filter(
+        (event) => event.event === "settled",
+      ).length;
+      const unknownRequests = events.filter(
+        (event) => event.event === "unknown",
+      ).length;
+      const report = {
+        passed,
+        failure,
+        policy: DOCUMENTARY_MICRO_POLICY_VERSION,
+        identity: IDENTITY,
+        fixtureSha256: FIXTURE_HASH,
+        elapsedMs: Math.round(performance.now() - started),
+        retainedObjectives: checkpoint?.plan.length ?? 0,
+        retainedNarrations: checkpoint?.scenes.length ?? 0,
+        retainedVisuals:
+          checkpoint?.scenes.filter((scene) => scene.visual).length ?? 0,
+        reservedRequests,
+        settledRequests,
+        unknownRequests,
+        unresolvedRequests:
+          reservedRequests - settledRequests - unknownRequests,
+        usage: usage ?? null,
+        pacingPolicy: "adaptive-section-v1",
+        originalBudgetNanoUsd: BUDGET,
+        priorReservedNanoUsd: prior.reservedNanoUsd,
+        priorEstimatedNanoUsd: prior.estimatedNanoUsd,
+        cumulativeReservedNanoUsd: prior.reservedNanoUsd + (usage?.reservedNanoUsd ?? 0),
+        cumulativeEstimatedNanoUsd: prior.estimatedNanoUsd + (usage?.estimatedReportedUsageNanoUsd ?? 0),
+        rejections,
+        persistedToProduction: false,
+        editorialApproval: false,
+        providerInvoiceVerified: false,
+      };
+      durableSave(join(dir, "resume-report.json"), report);
+      console.log(JSON.stringify(report, null, 2));
+      console.log("Evidence directory: " + dir);
+      console.log("Result: " + (passed ? "PASSED" : "INCOMPLETE"));
+    } finally {
+      process.removeListener("SIGINT", cancel);
+      process.removeListener("SIGTERM", cancel);
+      try {
+        store.close();
+      } finally {
+        closeSync(journal);
+      }
+    }
+  }
+}
+
+main().catch(() => {
+  console.error(
+    "Hosted micro benchmark setup or persistence failed; do not resubmit.",
+  );
+  process.exitCode = 1;
+});
