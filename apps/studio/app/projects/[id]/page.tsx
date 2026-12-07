@@ -15,7 +15,15 @@ export default async function ProjectPage({
         ← Projects
       </Link>
       {id.success ? (
-        <ProjectDetail key={id.data} projectId={id.data} />
+        <ProjectDetail
+          key={id.data}
+          projectId={id.data}
+          modularEnabled={
+            process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY === "1" &&
+            process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION === "1" &&
+            process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING === "1"
+          }
+        />
       ) : (
         <div className="notice error" role="alert">
           Invalid project identifier.
