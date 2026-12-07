@@ -95,10 +95,16 @@ export function adaptiveMicroWordBudget(
     totalMax - used - sum(future.map(lower)),
   );
   if (minWords > maxWords)
-    throw new AiError("SCHEMA_INVALID", "Section narration budget is infeasible.");
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Section narration budget is infeasible.",
+    );
   const targetWords = Math.min(
     maxWords,
-    Math.max(minWords, Math.round((totalTarget - used) / (budgets.length - index))),
+    Math.max(
+      minWords,
+      Math.round((totalTarget - used) / (budgets.length - index)),
+    ),
   );
   return { minWords, targetWords, maxWords };
 }

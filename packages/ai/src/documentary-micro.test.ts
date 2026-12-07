@@ -47,7 +47,9 @@ describe("documentary micro-generation", () => {
         const budget = adaptiveMicroWordBudget(budgets, prefix);
         expect(budget.minWords).toBeLessThanOrEqual(budget.targetWords);
         expect(budget.targetWords).toBeLessThanOrEqual(budget.maxWords);
-        prefix.push(mask & (1 << prefix.length) ? budget.minWords : budget.maxWords);
+        prefix.push(
+          mask & (1 << prefix.length) ? budget.minWords : budget.maxWords,
+        );
       }
       const total = prefix.reduce((sum, words) => sum + words, 0);
       expect(total).toBeGreaterThanOrEqual(min);

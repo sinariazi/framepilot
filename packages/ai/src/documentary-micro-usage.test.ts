@@ -27,7 +27,12 @@ const journal = (...events: unknown[]) =>
 describe("hosted micro continuation accounting", () => {
   it("charges every original reservation against the remaining budget", () => {
     const usage = reconcileMicroUsage(
-      journal(reservation, settlement, { ...reservation, request: 2 }, { ...settlement, request: 2 }),
+      journal(
+        reservation,
+        settlement,
+        { ...reservation, request: 2 },
+        { ...settlement, request: 2 },
+      ),
       rates,
       budget,
     );
@@ -53,6 +58,8 @@ describe("hosted micro continuation accounting", () => {
   });
 
   it("rejects reservations exceeding the original budget", () => {
-    expect(() => reconcileMicroUsage(journal(reservation, settlement), rates, 2_000_000)).toThrow();
+    expect(() =>
+      reconcileMicroUsage(journal(reservation, settlement), rates, 2_000_000),
+    ).toThrow();
   });
 });

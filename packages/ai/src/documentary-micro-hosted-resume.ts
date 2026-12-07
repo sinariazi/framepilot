@@ -99,11 +99,15 @@ async function main() {
   const apiKey = loadGatewayApiKey(workspace);
   const dir = join(tmp, RUN);
   const info = lstatSync(dir);
-  assert(info.isDirectory() && !(info.mode & 0o077) && realpathSync(dir) === dir);
+  assert(
+    info.isDirectory() && !(info.mode & 0o077) && realpathSync(dir) === dir,
+  );
   const read = (name: string) => {
     const file = join(dir, name);
     const stat = lstatSync(file);
-    assert(stat.isFile() && !(stat.mode & 0o077) && stat.size <= 2 * 1024 * 1024);
+    assert(
+      stat.isFile() && !(stat.mode & 0o077) && stat.size <= 2 * 1024 * 1024,
+    );
     return readFileSync(file, "utf8");
   };
   const binding = JSON.parse(read("binding.json"));
@@ -135,7 +139,10 @@ async function main() {
   assert.equal(priorReport.settledRequests, prior.requests);
   assert.equal(priorReport.usage.requests, prior.requests);
   assert.equal(priorReport.usage.reservedNanoUsd, prior.reservedNanoUsd);
-  assert.equal(priorReport.usage.estimatedReportedUsageNanoUsd, prior.estimatedNanoUsd);
+  assert.equal(
+    priorReport.usage.estimatedReportedUsageNanoUsd,
+    prior.estimatedNanoUsd,
+  );
   const remaining = BUDGET - prior.reservedNanoUsd;
   // Exclusive continuation intent; no original files overwritten, no second
   // continuation after interruption, even if no requests were sent.
@@ -172,7 +179,9 @@ async function main() {
   let previousCall: number | undefined;
   try {
     const retained = store.load();
-    assert(retained && retained.plan.length === 8 && retained.scenes.length === 0);
+    assert(
+      retained && retained.plan.length === 8 && retained.scenes.length === 0,
+    );
     assert.deepEqual(retained.input.identity, IDENTITY);
     assert.equal(retained.input.runId, basename(dir));
     console.log("Evidence directory: " + dir);
@@ -251,11 +260,16 @@ async function main() {
       summary.requests,
     );
     const reconciled = reconcileMicroUsage(
-      read("resume-usage.jsonl"), RATES, remaining,
+      read("resume-usage.jsonl"),
+      RATES,
+      remaining,
     );
     assert.equal(reconciled.requests, summary.requests);
     assert.equal(reconciled.reservedNanoUsd, summary.reservedNanoUsd);
-    assert.equal(reconciled.estimatedNanoUsd, summary.estimatedReportedUsageNanoUsd);
+    assert.equal(
+      reconciled.estimatedNanoUsd,
+      summary.estimatedReportedUsageNanoUsd,
+    );
     assert(prior.reservedNanoUsd + reconciled.reservedNanoUsd <= BUDGET);
     durableSave(join(dir, "resume-result.json"), result);
     passed = true;
@@ -297,8 +311,10 @@ async function main() {
         originalBudgetNanoUsd: BUDGET,
         priorReservedNanoUsd: prior.reservedNanoUsd,
         priorEstimatedNanoUsd: prior.estimatedNanoUsd,
-        cumulativeReservedNanoUsd: prior.reservedNanoUsd + (usage?.reservedNanoUsd ?? 0),
-        cumulativeEstimatedNanoUsd: prior.estimatedNanoUsd + (usage?.estimatedReportedUsageNanoUsd ?? 0),
+        cumulativeReservedNanoUsd:
+          prior.reservedNanoUsd + (usage?.reservedNanoUsd ?? 0),
+        cumulativeEstimatedNanoUsd:
+          prior.estimatedNanoUsd + (usage?.estimatedReportedUsageNanoUsd ?? 0),
         rejections,
         persistedToProduction: false,
         editorialApproval: false,

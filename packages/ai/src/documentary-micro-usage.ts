@@ -62,9 +62,11 @@ export function reconcileMicroUsage(
             r.outputTokenAllowance * rates.outputNanoUsd &&
         s.promptTokens <= r.inputTokenAllowance &&
         s.outputTokens <= r.outputTokenAllowance &&
-        (s.reasoningTokens === undefined || s.reasoningTokens <= s.outputTokens) &&
+        (s.reasoningTokens === undefined ||
+          s.reasoningTokens <= s.outputTokens) &&
         s.estimatedNanoUsd ===
-          s.promptTokens * rates.inputNanoUsd + s.outputTokens * rates.outputNanoUsd,
+          s.promptTokens * rates.inputNanoUsd +
+            s.outputTokens * rates.outputNanoUsd,
     );
     reservedNanoUsd += r.reservedNanoUsd;
     estimatedNanoUsd += s.estimatedNanoUsd;
