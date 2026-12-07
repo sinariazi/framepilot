@@ -163,14 +163,18 @@ export function microNarrationRequest(
         content: JSON.stringify({
           policy: DOCUMENTARY_MICRO_POLICY_VERSION,
           language: input.language,
-          audience: input.audience,
           tone: input.tone,
-          instructions: input.instructions,
-          thesis: input.thesis,
-          sectionObjective: input.sectionObjective,
+          ...(draft === undefined
+            ? {
+                audience: input.audience,
+                instructions: input.instructions,
+                thesis: input.thesis,
+                sectionObjective: input.sectionObjective,
+                previousNarration: input.previousNarration,
+                nextObjective: input.nextObjective,
+              }
+            : {}),
           sceneObjective: input.sceneObjective,
-          previousNarration: input.previousNarration,
-          nextObjective: input.nextObjective,
           budget: input.budget,
           repair,
           rejectedDraft: draft,
