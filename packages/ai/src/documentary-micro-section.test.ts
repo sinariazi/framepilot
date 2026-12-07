@@ -202,6 +202,81 @@ describe("recoverable micro-section generation", () => {
     expect(replay.calls).toHaveLength(0);
   });
 
+  it("reuses a frozen narration and repairs the exact hosted visual schema fields", async () => {
+    let saved: MicroSectionCheckpoint | undefined;
+    const initial = fixture([...plan, first, title, second, new AiError("TIMEOUT", "Interrupted visual")]);
+    await expect(generateMicroSection(initial.provider, input, {
+      onCheckpoint: async (checkpoint) => { saved = structuredClone(checkpoint); },
+    })).rejects.toMatchObject({ code: "TIMEOUT" });
+    // The following mocked Gateway run is independently bound to its own
+    // identity. Never change identity of a saved production checkpoint.
+    const hostedInput = {
+      ...input,
+      identity: {
+        provider: "vercel-ai-gateway",
+        model: GATEWAY_MODEL,
+        upstream: "alibaba",
+        modelRevision: "unpinned-upstream",
+      },
+    };
+    const responses = [
+      ...plan,
+      first,
+      title,
+      second,
+      {
+        ...diagram,
+        nodes: [{ label: "PRIVATE_FIXTURE_LABEL", kind: "not-an-object-kind" }, diagram.nodes[1]],
+        edges: [{ from: "node-1", to: 2 }],
+      },
+      diagram,
+    ];
+    const fetchImpl = vi.fn<typeof fetch>();
+    for (const data of responses) {
+      fetchImpl.mockResolvedValueOnce(new Response(JSON.stringify({
+        model: GATEWAY_MODEL,
+        choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(data) } }],
+        usage: { prompt_tokens: 100, completion_tokens: 20 },
+      })));
+    }
+    const provider = new GatewayProvider({
+      authorized: true,
+      apiKey: "test-key-not-real",
+      model: GATEWAY_MODEL,
+      rates: {
+        inputNanoUsd: 60,
+        outputNanoUsd: 480,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 120_000_000,
+      recordUsage: () => {},
+      fetchImpl,
+    });
+    const onRejected = vi.fn();
+    const result = await generateMicroSection(provider, hostedInput, {
+      onCheckpoint: async () => {},
+      onRejected,
+    });
+    expect(saved?.scenes[1]?.narration.data).toEqual(second);
+    expect(result.checkpoint.scenes[1]?.narration.data).toEqual(second);
+    expect(result.checkpoint.scenes[1]?.visual?.attempts).toBe(2);
+    expect(fetchImpl).toHaveBeenCalledTimes(7);
+    const request = JSON.parse(String(fetchImpl.mock.calls[5]?.[1]?.body));
+    const retry = JSON.parse(String(fetchImpl.mock.calls[6]?.[1]?.body));
+    const context = JSON.parse(request.messages[1].content);
+    const repair = JSON.parse(retry.messages[1].content);
+    expect(context.example).toEqual({ ...diagram, title: "Request transfer" });
+    expect(request.messages[0].content).toContain("Use generic when no specific kind fits");
+    expect(repair.narration).toBe(second.narration);
+    expect(repair.repair).toContain("nodes.0.kind");
+    expect(repair.repair).toContain("edges.0.from");
+    expect(retry.messages[1].content).not.toContain("PRIVATE_FIXTURE_LABEL");
+    expect(retry.messages[1].content).not.toContain("not-an-object-kind");
+    expect(JSON.stringify(onRejected.mock.calls)).not.toContain("PRIVATE_FIXTURE_LABEL");
+    expect(onRejected).toHaveBeenCalledTimes(1);
+    expect(provider.summary().requests).toBe(7);
+  });
+
   it("uses the hosted adapter for bounded micro stages and accounts for rejected visuals", async () => {
     const responses = [
       { objective: plan[0]!.objective },
