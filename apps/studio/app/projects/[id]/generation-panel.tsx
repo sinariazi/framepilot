@@ -129,6 +129,7 @@ export function GenerationPanel({
   const [micro, setMicro] = useState(
     state.generationSelection?.documentaryEngine === MICRO_DOCUMENTARY_ENGINE,
   );
+  const [recoverSettled, setRecoverSettled] = useState(false);
   const pacingAvailable = supportsCalibratedPacing(state.revision.brief);
   const pacingProfileId =
     calibrated && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
@@ -140,6 +141,7 @@ export function GenerationPanel({
       : {
           provider,
           documentaryEngine,
+          recoverSettledAttempts: documentaryEngine && recoverSettled ? true : undefined,
           model: "alibaba/qwen4-35b-a3b",
           upstream: "alibaba",
           authorized,
@@ -379,6 +381,10 @@ export function GenerationPanel({
             Submitted engine: Recoverable micro documentary (experimental)
           </p>
         )}
+        {state.generationSelection?.provider === "vercel-ai-gateway" &&
+          state.generationSelection.recoverSettledAttempts && (
+            <p className="small">Submitted recovery: Up to three attempts under the original authorized reservation budget.</p>
+          )}
         {state.pacingProfileId && (
           <p className="small">
             Submitted pacing: Kokoro af_sarah · 162.225 WPM · 1.0×
@@ -397,6 +403,7 @@ export function GenerationPanel({
                       ? "vercel-ai-gateway"
                       : "ollama",
                   );
+                  setRecoverSettled(false);
                   setAuthorized(false);
                 }}
               >
@@ -414,7 +421,10 @@ export function GenerationPanel({
                     checked={calibrated}
                     onChange={(event) => {
                       setCalibrated(event.target.checked);
-                      if (!event.target.checked) setMicro(false);
+                      if (!event.target.checked) {
+                        setMicro(false);
+                        setRecoverSettled(false);
+                      }
                       setAuthorized(false);
                     }}
                   />
@@ -435,6 +445,7 @@ export function GenerationPanel({
                         checked={micro}
                         onChange={(event) => {
                           setMicro(event.target.checked);
+                          if (!event.target.checked) setRecoverSettled(false);
                           setAuthorized(false);
                         }}
                       />
@@ -444,9 +455,8 @@ export function GenerationPanel({
                       Saves accepted objectives, narrations and visuals
                       individually. Requires explicit Worker enablement. Local
                       automatic retries resume the same job; a new submission
-                      starts fresh. Hosted recovery across attempts is not
-                      enabled. Measured audio and editorial review are still
-                      required.
+                      starts fresh. Hosted recovery is separately optional.
+                      Measured audio and editorial review are still required.
                     </p>
                   </>
                 )}
@@ -461,6 +471,23 @@ export function GenerationPanel({
                   AI actions keep their existing local configuration. Each
                   hosted submission starts a fresh generation with a new budget.
                 </p>
+                {documentaryEngine && (
+                  <>
+                    <label>
+                      <input type="checkbox" checked={recoverSettled} onChange={(event) => {
+                        setRecoverSettled(event.target.checked);
+                        setAuthorized(false);
+                      }} />
+                      Allow up to three total attempts under the original budget
+                    </label>
+                    <p className="muted small">
+                      Requires the separately enabled hosted recovery worker.
+                      Only settled generation failures can resume accepted
+                      checkpoints. Unknown charges, missing journal records or
+                      changed checkpoints block recovery. No budget renewal.
+                    </p>
+                  </>
+                )}
                 <label>
                   Input USD per million tokens
                   <input
