@@ -98,7 +98,10 @@ export const GenerationSelectionSchema = z.discriminatedUnion("provider", [
       verifiedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     }),
   }),
-]);
+]).superRefine((selection, ctx) => {
+  if (selection.provider === "vercel-ai-gateway" && selection.recoverSettledAttempts && !selection.documentaryEngine)
+    ctx.addIssue({ code: "custom", path: ["recoverSettledAttempts"], message: "Hosted recovery requires the micro documentary engine." });
+});
 export type GenerationSelection = z.infer<typeof GenerationSelectionSchema>;
 
 const job = {
