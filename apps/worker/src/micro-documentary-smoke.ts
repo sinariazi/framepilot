@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { MicroDocumentaryCheckpointSchema, inspectMicroDocumentaryCheckpoint } from "@framepilot/ai";
+import {
+  MicroDocumentaryCheckpointSchema,
+  inspectMicroDocumentaryCheckpoint,
+} from "@framepilot/ai";
 import {
   CreativeBriefSchema,
   MICRO_DOCUMENTARY_ENGINE,
@@ -10,7 +13,12 @@ import {
   ThemeSchema,
 } from "@framepilot/schemas";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { WorkflowService, createPool, migrate, type QueueJob } from "@framepilot/storage";
+import {
+  WorkflowService,
+  createPool,
+  migrate,
+  type QueueJob,
+} from "@framepilot/storage";
 import { productionHandlers } from "./production.ts";
 import { runWorker } from "./worker.ts";
 import themeInput from "../../../examples/theme.json" with { type: "json" };
@@ -96,7 +104,10 @@ async function main() {
       queued.input.generationSelection,
       before.generationSelection,
     );
-    assert.deepEqual(queued.input.generationSelection, { provider: "ollama", documentaryEngine: MICRO_DOCUMENTARY_ENGINE });
+    assert.deepEqual(queued.input.generationSelection, {
+      provider: "ollama",
+      documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
+    });
     assert.equal(queued.input.pacingProfileId, profileId);
     assert.equal(
       (await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n,
@@ -112,20 +123,27 @@ async function main() {
     let scene = 0;
     let interrupted = false;
     const stopAfter = 11; // outline, eight objectives, first narration and visual
-    let frozen: ReturnType<typeof MicroDocumentaryCheckpointSchema.parse> | undefined;
+    let frozen:
+      ReturnType<typeof MicroDocumentaryCheckpointSchema.parse> | undefined;
     let firstJob: QueueJob | undefined;
     const readCheckpoint = async () => {
       const current = await service.get(project.revisionId);
       assert.equal(current.revision.storyboard, undefined);
       const record = current.generationResult as {
-        kind: string; jobId: string; editVersion: number; data: unknown;
+        kind: string;
+        jobId: string;
+        editVersion: number;
+        data: unknown;
       } | null;
       if (!record) return undefined;
       assert.equal(record.kind, "micro-documentary-checkpoint");
       assert.equal(record.jobId, queued.id);
       assert.equal(record.editVersion, current.editVersion);
       const checkpoint = MicroDocumentaryCheckpointSchema.parse(record.data);
-      assert.equal(inspectMicroDocumentaryCheckpoint(binding, checkpoint), accepted.length);
+      assert.equal(
+        inspectMicroDocumentaryCheckpoint(binding, checkpoint),
+        accepted.length,
+      );
       return checkpoint;
     };
 
@@ -151,7 +169,9 @@ async function main() {
           frozen = checkpoint;
           assert.equal(frozen?.sections[0]?.scenes.length, 1);
           assert(frozen?.sections[0]?.scenes[0]?.visual);
-          return new Response("Synthetic transient interruption", { status: 503 });
+          return new Response("Synthetic transient interruption", {
+            status: 503,
+          });
         }
         let value: unknown;
         if (context.outlineLimits) {
@@ -171,7 +191,15 @@ async function main() {
           accepted.push("plan");
         } else if (context.budget) {
           value = {
-            narration: ["Concept", String(++scene), ...Array.from({ length: context.budget.targetWords - 2 }, () => "example")].join(" ") + ".",
+            narration:
+              [
+                "Concept",
+                String(++scene),
+                ...Array.from(
+                  { length: context.budget.targetWords - 2 },
+                  () => "example",
+                ),
+              ].join(" ") + ".",
           };
           accepted.push("narration");
         } else {
@@ -180,13 +208,19 @@ async function main() {
           accepted.push("visual");
         }
         return Response.json({
-          model, done: true, done_reason: "stop",
+          model,
+          done: true,
+          done_reason: "stop",
           message: { role: "assistant", content: JSON.stringify(value) },
-          prompt_eval_count: 100, eval_count: 20,
+          prompt_eval_count: 100,
+          eval_count: 20,
         });
       } catch (error) {
-        console.error("Synthetic transport assertion failed at request", attempted,
-          error instanceof Error ? error.message : "Unknown");
+        console.error(
+          "Synthetic transport assertion failed at request",
+          attempted,
+          error instanceof Error ? error.message : "Unknown",
+        );
         throw error;
       }
     };
@@ -198,31 +232,44 @@ async function main() {
       once: true,
       signal: new AbortController().signal,
     };
-    const run = () => runWorker(service.queue, {
-      "generate-storyboard": async (context) => {
-        if (context.job.attempt === 1) firstJob = context.job;
-        else {
-          assert.equal(context.job.attempt, 2);
-          assert(firstJob && frozen);
-          assert.deepEqual(await readCheckpoint(), frozen);
-          // Both stale lease and stale expected snapshot must fail in actual DB.
-          await assert.rejects(service.saveDocumentaryCheckpoint(firstJob, frozen));
-          await assert.rejects(
-            service.saveDocumentaryCheckpoint(context.job, frozen),
-            /checkpoint changed before persistence/,
-          );
-          assert.deepEqual(await readCheckpoint(), frozen);
-        }
-        const completion = await handlers["generate-storyboard"]!(context);
-        const final = await readCheckpoint();
-        assert(final && final.sections.length === 8);
-        assert.equal(accepted.length, 193);
-        assert.deepEqual(final.sections[0]?.plan, frozen?.sections[0]?.plan);
-        assert.deepEqual(final.sections[0]?.scenes[0], frozen?.sections[0]?.scenes[0]);
-        await save("final-checkpoint.json", final);
-        return completion;
-      },
-    }, workerOptions);
+    const run = () =>
+      runWorker(
+        service.queue,
+        {
+          "generate-storyboard": async (context) => {
+            if (context.job.attempt === 1) firstJob = context.job;
+            else {
+              assert.equal(context.job.attempt, 2);
+              assert(firstJob && frozen);
+              assert.deepEqual(await readCheckpoint(), frozen);
+              // Both stale lease and stale expected snapshot must fail in actual DB.
+              await assert.rejects(
+                service.saveDocumentaryCheckpoint(firstJob, frozen),
+              );
+              await assert.rejects(
+                service.saveDocumentaryCheckpoint(context.job, frozen),
+                /checkpoint changed before persistence/,
+              );
+              assert.deepEqual(await readCheckpoint(), frozen);
+            }
+            const completion = await handlers["generate-storyboard"]!(context);
+            const final = await readCheckpoint();
+            assert(final && final.sections.length === 8);
+            assert.equal(accepted.length, 193);
+            assert.deepEqual(
+              final.sections[0]?.plan,
+              frozen?.sections[0]?.plan,
+            );
+            assert.deepEqual(
+              final.sections[0]?.scenes[0],
+              frozen?.sections[0]?.scenes[0],
+            );
+            await save("final-checkpoint.json", final);
+            return completion;
+          },
+        },
+        workerOptions,
+      );
     await run();
     const partial = await service.get(project.revisionId);
     await save("interrupted-state.json", partial);
@@ -245,32 +292,57 @@ async function main() {
     assert.equal(after.pacingProfileId, profileId);
     assert.deepEqual(after.generationSelection, before.generationSelection);
     assert.equal(after.provenance.model, model);
-    assert.equal(after.provenance.promptVersion, MICRO_DOCUMENTARY_ENGINE + "/fp059-pacing-v1");
+    assert.equal(
+      after.provenance.promptVersion,
+      MICRO_DOCUMENTARY_ENGINE + "/fp059-pacing-v1",
+    );
     const board = StoryboardSchema.parse(after.revision.storyboard);
     assert.equal(board.scenes.length, 64);
     assert.equal(board.scenes[0]?.id, "section-01-scene-01");
     assert.equal(board.scenes.at(-1)?.id, "section-08-scene-08");
-    assert.equal(Math.round(board.scenes.reduce((n, item) => n + item.estimatedDurationSec, 0)), 900);
+    assert.equal(
+      Math.round(
+        board.scenes.reduce((n, item) => n + item.estimatedDurationSec, 0),
+      ),
+      900,
+    );
     const result = after.generationResult as {
-      checkpoint: unknown; storyboard: unknown; editorialApproval: boolean;
+      checkpoint: unknown;
+      storyboard: unknown;
+      editorialApproval: boolean;
       documentary: { pacingProfile: { id: string }; identity: unknown };
     };
     assert.deepEqual(result.storyboard, board);
     assert.equal(result.editorialApproval, false);
     assert.equal(result.documentary.pacingProfile.id, profileId);
     assert.deepEqual(result.documentary.identity, identity);
-    assert.equal(inspectMicroDocumentaryCheckpoint(binding, result.checkpoint), 193);
+    assert.equal(
+      inspectMicroDocumentaryCheckpoint(binding, result.checkpoint),
+      193,
+    );
     assert.equal(plans, 64);
     assert.equal(scene, 64);
     assert.equal(attempted, 194);
     assert.equal(tags > 0, true);
-    assert.equal((await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n, 1);
+    assert.equal(
+      (await pool.query("SELECT count(*)::int AS n FROM jobs")).rows[0].n,
+      1,
+    );
     await save("report.json", {
-      passed: true, simulatedChatRequests: attempted, acceptedStages: accepted.length,
-      simulatedDiscoveryRequests: tags, interruptedAtStage: stopAfter,
-      sameJobRecovery: true, staleLeaseRejected: true, staleSnapshotRejected: true,
-      realHostedRequests: 0, realLocalModelRequests: 0, scenes: board.scenes.length,
-      plannedDurationSeconds: 900, editorialApproval: false, job: after.generation,
+      passed: true,
+      simulatedChatRequests: attempted,
+      acceptedStages: accepted.length,
+      simulatedDiscoveryRequests: tags,
+      interruptedAtStage: stopAfter,
+      sameJobRecovery: true,
+      staleLeaseRejected: true,
+      staleSnapshotRejected: true,
+      realHostedRequests: 0,
+      realLocalModelRequests: 0,
+      scenes: board.scenes.length,
+      plannedDurationSeconds: 900,
+      editorialApproval: false,
+      job: after.generation,
     });
   } finally {
     await pool.end();

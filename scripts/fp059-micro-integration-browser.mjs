@@ -75,10 +75,15 @@ try {
     assert.equal(response.status(), 202);
     const request = response.request().postDataJSON();
     assert.equal(request.kind, "generate-storyboard");
-    assert.deepEqual(request.generationSelection, { provider: "ollama", documentaryEngine: "micro-documentary-v1" });
+    assert.deepEqual(request.generationSelection, {
+      provider: "ollama",
+      documentaryEngine: "micro-documentary-v1",
+    });
     assert.equal(request.pacingProfileId, "kokoro-af-sarah-en-us-1.0-fp059-v1");
     await expect(panel.getByText(/Submitted provider:.*Ollama/)).toBeVisible();
-    await expect(panel.getByText(/Submitted engine: Recoverable micro documentary/)).toBeVisible();
+    await expect(
+      panel.getByText(/Submitted engine: Recoverable micro documentary/),
+    ).toBeVisible();
     await expect(
       panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
@@ -87,7 +92,9 @@ try {
       panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
     await expect(panel.getByText(/Submitted provider:.*Ollama/)).toBeVisible();
-    await expect(panel.getByText(/Submitted engine: Recoverable micro documentary/)).toBeVisible();
+    await expect(
+      panel.getByText(/Submitted engine: Recoverable micro documentary/),
+    ).toBeVisible();
     await expect(
       panel.getByRole("button", { name: "Cancel generation" }),
     ).toBeVisible();
@@ -99,7 +106,9 @@ try {
       panel.getByText("Computer systems", { exact: true }),
     ).toBeVisible();
     await expect(panel.getByText(/Submitted provider:.*Ollama/)).toBeVisible();
-    await expect(panel.getByText(/Submitted engine: Recoverable micro documentary/)).toBeVisible();
+    await expect(
+      panel.getByText(/Submitted engine: Recoverable micro documentary/),
+    ).toBeVisible();
     await expect(
       panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
