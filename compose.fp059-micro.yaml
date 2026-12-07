@@ -1,0 +1,7 @@
+# Explicit private opt-in. Load only after pacing and hosted overlays.
+# Does not authorize or submit any generation job.
+services:
+  worker:
+    environment:
+      FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY: "1"
+      FRAMEPILOT_ENABLE_HOSTED_RECOVERY: "1"
