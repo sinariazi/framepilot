@@ -136,7 +136,7 @@ describe("recoverable micro-section generation", () => {
     const occupied = { heading: plan[0]!.heading, objective: "Earlier heading" };
     const run = fixture([plan[0], duplicate, occupied]);
     const rejected = vi.fn();
-    const onCheckpoint = vi.fn(async (_value: MicroSectionCheckpoint) => {});
+    const onCheckpoint = vi.fn(async () => {});
     await expect(
       generateMicroSection(
         run.provider,
