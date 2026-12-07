@@ -44,7 +44,10 @@ async function main() {
   const root = findWorkspaceRoot();
   const out = await realpath(process.env.FP059_TARGET ?? "");
   assert.equal(dirname(out), await realpath(resolve(root, "tmp")));
-  assert.match(basename(out), /^fp059-hosted-micro-integration-[a-zA-Z0-9_-]+$/);
+  assert.match(
+    basename(out),
+    /^fp059-hosted-micro-integration-[a-zA-Z0-9_-]+$/,
+  );
   const config = loadRuntimeConfig();
   assert.equal(config.databaseUrl, url.toString());
   assert.equal(config.dataDir, join(out, "data"));
@@ -128,7 +131,10 @@ async function main() {
     );
     await save("queued-state.json", before);
     const identity = {
-      provider: "vercel-ai-gateway", model, upstream: "alibaba", modelRevision: "unpinned-upstream",
+      provider: "vercel-ai-gateway",
+      model,
+      upstream: "alibaba",
+      modelRevision: "unpinned-upstream",
     } as const;
     const binding = { brief: queued.input.brief, identity, runId: queued.id };
     const accepted: string[] = [];
@@ -163,34 +169,56 @@ async function main() {
       return checkpoint;
     };
 
-    const journalPath = (attempt: number) => join(config.dataDir, "hosted-generation", queued.id + ".attempt-" + String(attempt).padStart(3, "0") + ".jsonl");
+    const journalPath = (attempt: number) =>
+      join(
+        config.dataDir,
+        "hosted-generation",
+        queued.id + ".attempt-" + String(attempt).padStart(3, "0") + ".jsonl",
+      );
     // Intercept all inference with a fake credential. Accelerate only the
     // hosted spacing call inside this isolated fixture process; leave queue
     // retry delays, lease heartbeats and production source unchanged.
     timers.setTimeout = (delay, value, options) => {
-      if (new Error().stack?.includes("hosted-micro-resumable.ts") && typeof delay === "number" && delay >= 0 && delay <= 15000) {
+      if (
+        new Error().stack?.includes("hosted-micro-resumable.ts") &&
+        typeof delay === "number" &&
+        delay >= 0 &&
+        delay <= 15000
+      ) {
         spacingCalls++;
         return realSleep(0, value, options);
       }
       return realSleep(delay, value, options);
     };
     syncBuiltinESMExports();
-    const response = (value: unknown) => Response.json({
-      model,
-      choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(value) } }],
-      usage: { prompt_tokens: 100, completion_tokens: 20 },
-    });
+    const response = (value: unknown) =>
+      Response.json({
+        model,
+        choices: [
+          {
+            finish_reason: "stop",
+            message: { role: "assistant", content: JSON.stringify(value) },
+          },
+        ],
+        usage: { prompt_tokens: 100, completion_tokens: 20 },
+      });
     globalThis.fetch = async (input, init) => {
       const url = String(input);
       try {
         assert.equal(url, "https://ai-gateway.vercel.sh/v1/chat/completions");
-        assert.equal(new Headers(init?.headers).get("authorization"), "Bearer " + fakeKey);
+        assert.equal(
+          new Headers(init?.headers).get("authorization"),
+          "Bearer " + fakeKey,
+        );
         const body = JSON.parse(String(init?.body));
         assert.equal(body.model, model);
         assert.equal(body.stream, false);
         attempted++;
         const activeAttempt = attempted <= 13 ? 1 : 2;
-        const events = (await readFile(journalPath(activeAttempt), "utf8")).trim().split("\n").map(line => JSON.parse(line));
+        const events = (await readFile(journalPath(activeAttempt), "utf8"))
+          .trim()
+          .split("\n")
+          .map((line) => JSON.parse(line));
         assert.equal(events.at(-1)?.event, "reserved");
         assert.equal(events.at(-1)?.request, attempted);
         const checkpoint = await readCheckpoint();
@@ -306,11 +334,21 @@ async function main() {
     assert.equal(accepted.length, stopAfter);
     assert.deepEqual(await readCheckpoint(), frozen);
     originalJournal = await readFile(journalPath(1), "utf8");
-    const prior = reconcileHostedMicroAttempts({
-      jobId: queued.id, revisionId: queued.input.revisionId, editVersion: partial.editVersion,
-      brief: queued.input.brief, identity,
-      selection: { budgetNanoUsd: selection.budgetNanoUsd, rates: selection.rates },
-    }, [originalJournal], frozen);
+    const prior = reconcileHostedMicroAttempts(
+      {
+        jobId: queued.id,
+        revisionId: queued.input.revisionId,
+        editVersion: partial.editVersion,
+        brief: queued.input.brief,
+        identity,
+        selection: {
+          budgetNanoUsd: selection.budgetNanoUsd,
+          rates: selection.rates,
+        },
+      },
+      [originalJournal],
+      frozen,
+    );
     assert.equal(prior.requests, 13);
     assert.equal(prior.stage, 11);
     assert.equal(prior.estimatedNanoUsd, 13 * 15_600);
@@ -346,7 +384,14 @@ async function main() {
       storyboard: unknown;
       editorialApproval: boolean;
       documentary: { pacingProfile: { id: string }; identity: unknown };
-      hostedUsage: { requests: number; reservedNanoUsd: number; estimatedReportedUsageNanoUsd: number; budgetNanoUsd: number; unknownRequests: number; blocked: boolean };
+      hostedUsage: {
+        requests: number;
+        reservedNanoUsd: number;
+        estimatedReportedUsageNanoUsd: number;
+        budgetNanoUsd: number;
+        unknownRequests: number;
+        blocked: boolean;
+      };
     };
     assert.deepEqual(result.storyboard, board);
     assert.equal(result.editorialApproval, false);
@@ -363,17 +408,39 @@ async function main() {
     assert.equal(spacingCalls, 194);
     assert.equal(await readFile(journalPath(1), "utf8"), originalJournal);
     const second = await readFile(journalPath(2), "utf8");
-    const secondEvents = second.trim().split("\n").map(line => JSON.parse(line));
+    const secondEvents = second
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
     assert.equal(secondEvents[1]?.event, "reserved");
     assert.equal(secondEvents[1]?.request, 14);
     assert.equal(secondEvents.at(-1)?.event, "generation-ready");
     assert.deepEqual(secondEvents.at(-1)?.usage, result.hostedUsage);
-    const usage = [originalJournal, second].flatMap(raw => raw.trim().split("\n").map(line => JSON.parse(line))).filter(event => event.event === "reserved" || event.event === "settled").map(event => JSON.stringify(event)).join("\n") + "\n";
-    const totals = reconcileMicroUsage(usage, selection.rates, selection.budgetNanoUsd);
+    const usage =
+      [originalJournal, second]
+        .flatMap((raw) =>
+          raw
+            .trim()
+            .split("\n")
+            .map((line) => JSON.parse(line)),
+        )
+        .filter(
+          (event) => event.event === "reserved" || event.event === "settled",
+        )
+        .map((event) => JSON.stringify(event))
+        .join("\n") + "\n";
+    const totals = reconcileMicroUsage(
+      usage,
+      selection.rates,
+      selection.budgetNanoUsd,
+    );
     assert.equal(totals.requests, 195);
     assert.equal(totals.reservedNanoUsd, result.hostedUsage.reservedNanoUsd);
     assert.equal(totals.estimatedNanoUsd, 195 * 15_600);
-    assert.equal(totals.estimatedNanoUsd, result.hostedUsage.estimatedReportedUsageNanoUsd);
+    assert.equal(
+      totals.estimatedNanoUsd,
+      result.hostedUsage.estimatedReportedUsageNanoUsd,
+    );
     assert.equal(result.hostedUsage.budgetNanoUsd, selection.budgetNanoUsd);
     assert.equal(result.hostedUsage.unknownRequests, 0);
     assert.equal(result.hostedUsage.blocked, false);

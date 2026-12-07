@@ -101,11 +101,21 @@ try {
       upstream: "alibaba",
       authorized: true,
       budgetNanoUsd: 750000000,
-      rates: { inputNanoUsd: 60, outputNanoUsd: 480, verifiedDate: new Date().toISOString().slice(0, 10) },
+      rates: {
+        inputNanoUsd: 60,
+        outputNanoUsd: 480,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
     });
     assert.equal(request.pacingProfileId, "kokoro-af-sarah-en-us-1.0-fp059-v1");
-    await expect(panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/)).toBeVisible();
-    await expect(panel.getByText(/Submitted recovery: Up to three attempts under the original/)).toBeVisible();
+    await expect(
+      panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/),
+    ).toBeVisible();
+    await expect(
+      panel.getByText(
+        /Submitted recovery: Up to three attempts under the original/,
+      ),
+    ).toBeVisible();
     await expect(
       panel.getByText(/Submitted engine: Recoverable micro documentary/),
     ).toBeVisible();
@@ -116,8 +126,14 @@ try {
     await expect(
       panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
-    await expect(panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/)).toBeVisible();
-    await expect(panel.getByText(/Submitted recovery: Up to three attempts under the original/)).toBeVisible();
+    await expect(
+      panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/),
+    ).toBeVisible();
+    await expect(
+      panel.getByText(
+        /Submitted recovery: Up to three attempts under the original/,
+      ),
+    ).toBeVisible();
     await expect(
       panel.getByText(/Submitted engine: Recoverable micro documentary/),
     ).toBeVisible();
@@ -131,8 +147,14 @@ try {
     await expect(
       panel.getByText("Computer systems", { exact: true }),
     ).toBeVisible();
-    await expect(panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/)).toBeVisible();
-    await expect(panel.getByText(/Submitted recovery: Up to three attempts under the original/)).toBeVisible();
+    await expect(
+      panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/),
+    ).toBeVisible();
+    await expect(
+      panel.getByText(
+        /Submitted recovery: Up to three attempts under the original/,
+      ),
+    ).toBeVisible();
     await expect(
       panel.getByText(/Submitted engine: Recoverable micro documentary/),
     ).toBeVisible();
