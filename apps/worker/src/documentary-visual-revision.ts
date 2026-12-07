@@ -1,4 +1,4 @@
-import { bindChoreography, IdSchema, SceneSchema, VideoManifestSchema, type Caption, type VideoManifest } from "@framepilot/schemas";
+import { bindChoreography, IdSchema, SceneSchema, VideoManifestSchema, type Caption } from "@framepilot/schemas";
 
 export type CaptionAnchor =
   | { type: "packet"; edge: string; phrase: string }
