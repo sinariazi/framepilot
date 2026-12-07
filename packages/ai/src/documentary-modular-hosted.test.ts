@@ -1,71 +1,145 @@
-import { mkdtempSync, readFileSync, realpathSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { GATEWAY_MODEL } from "./gateway.ts";
 import { DOCUMENTARY_PACING_PROFILE } from "./pacing.ts";
 import { documentarySectionDurations } from "./documentary.ts";
-import { validateModularDocumentaryPlan, MODULAR_DOCUMENTARY_POLICY } from "./documentary-modular.ts";
+import {
+  validateModularDocumentaryPlan,
+  MODULAR_DOCUMENTARY_POLICY,
+} from "./documentary-modular.ts";
 import { runHostedModularDocumentary } from "./documentary-modular-store.ts";
 
 vi.mock("node:timers/promises", async (importOriginal) => ({
-  ...await importOriginal<typeof import("node:timers/promises")>(),
+  ...(await importOriginal<typeof import("node:timers/promises")>()),
   setTimeout: vi.fn(async () => {}),
 }));
 
 const plan = validateModularDocumentaryPlan({
   policy: MODULAR_DOCUMENTARY_POLICY,
   brief: {
-    schemaVersion: 1, topic: "HTTP", audience: "Beginners", tone: "educational",
-    language: "en", targetDurationSec: 900, format: { width: 1920, height: 1080, fps: 30 }, themeId: "minimal-ink",
+    schemaVersion: 1,
+    topic: "HTTP",
+    audience: "Beginners",
+    tone: "educational",
+    language: "en",
+    targetDurationSec: 900,
+    format: { width: 1920, height: 1080, fps: 30 },
+    themeId: "minimal-ink",
   },
-  identity: { provider: "vercel-ai-gateway", model: GATEWAY_MODEL, upstream: "alibaba", modelRevision: "unpinned-upstream" },
-  runId: "hosted-modular-fixture", outlineSourceRunId: "previous-outline",
+  identity: {
+    provider: "vercel-ai-gateway",
+    model: GATEWAY_MODEL,
+    upstream: "alibaba",
+    modelRevision: "unpinned-upstream",
+  },
+  runId: "hosted-modular-fixture",
+  outlineSourceRunId: "previous-outline",
   pacingProfileId: DOCUMENTARY_PACING_PROFILE.id,
   outline: {
-    title: "HTTP explained", thesis: "A coherent introduction", terminology: ["HTTP"],
-    sections: documentarySectionDurations(900).map((_, i) => ({ heading: "Chapter " + (i + 1), objective: "Explore topic " + (i + 1) })),
+    title: "HTTP explained",
+    thesis: "A coherent introduction",
+    terminology: ["HTTP"],
+    sections: documentarySectionDurations(900).map((_, i) => ({
+      heading: "Chapter " + (i + 1),
+      objective: "Explore topic " + (i + 1),
+    })),
   },
-  outlineGeneration: { model: GATEWAY_MODEL, attempts: 1, metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false } },
+  outlineGeneration: {
+    model: GATEWAY_MODEL,
+    attempts: 1,
+    metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+  },
 });
-const reply = (value: unknown) => Response.json({
-  model: GATEWAY_MODEL,
-  choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(value) } }],
-  usage: { prompt_tokens: 100, completion_tokens: 20 },
+const reply = (value: unknown) =>
+  Response.json({
+    model: GATEWAY_MODEL,
+    choices: [
+      {
+        finish_reason: "stop",
+        message: { role: "assistant", content: JSON.stringify(value) },
+      },
+    ],
+    usage: { prompt_tokens: 100, completion_tokens: 20 },
+  });
+const dir = () =>
+  realpathSync(mkdtempSync(join(tmpdir(), "fp-modular-hosted-")));
+const rates = () => ({
+  inputNanoUsd: 60,
+  outputNanoUsd: 480,
+  verifiedDate: new Date().toISOString().slice(0, 10),
 });
-const dir = () => realpathSync(mkdtempSync(join(tmpdir(), "fp-modular-hosted-")));
-const rates = () => ({ inputNanoUsd: 60, outputNanoUsd: 480, verifiedDate: new Date().toISOString().slice(0, 10) });
 function fixture(root: string) {
   let failures = 0;
   let requests = 0;
   const repaired: string[] = [];
-  const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async (_url, init) => {
-    requests++;
-    // The global reservation must already be durable before every transmission.
-    const journal = readdirSync(root).filter(name => name.endsWith(".usage.jsonl")).sort().at(-1)!;
-    const event = JSON.parse(readFileSync(join(root, journal), "utf8").trim().split("\n").at(-1)!);
-    expect(event).toMatchObject({ event: "reserved", request: requests });
-    const body = JSON.parse(String(init?.body));
-    const context = JSON.parse(body.messages[1].content);
-    if (context.narrativeRole) {
-      expect(context.example).toEqual({ objective: "Explain a specific mechanism" });
-      expect(context.objectiveLimits).toContain("maximum 160 characters");
-      const chapter = Number(context.section.heading.split(" ").at(-1));
-      if (chapter === 1 && context.position === 2 && failures < 2) {
-        failures++;
-        if (context.repair) repaired.push(context.repair);
-        return reply({ objective: "PRIVATE_REJECTED_TEXT ".repeat(20) });
+  const fetchImpl = vi
+    .fn<typeof fetch>()
+    .mockImplementation(async (_url, init) => {
+      requests++;
+      // The global reservation must already be durable before every transmission.
+      const journal = readdirSync(root)
+        .filter((name) => name.endsWith(".usage.jsonl"))
+        .sort()
+        .at(-1)!;
+      const event = JSON.parse(
+        readFileSync(join(root, journal), "utf8").trim().split("\n").at(-1)!,
+      );
+      expect(event).toMatchObject({ event: "reserved", request: requests });
+      const body = JSON.parse(String(init?.body));
+      const context = JSON.parse(body.messages[1].content);
+      if (context.narrativeRole) {
+        expect(context.example).toEqual({
+          objective: "Explain a specific mechanism",
+        });
+        expect(context.objectiveLimits).toContain("maximum 160 characters");
+        const chapter = Number(context.section.heading.split(" ").at(-1));
+        if (chapter === 1 && context.position === 2 && failures < 2) {
+          failures++;
+          if (context.repair) repaired.push(context.repair);
+          return reply({ objective: "PRIVATE_REJECTED_TEXT ".repeat(20) });
+        }
+        return reply({
+          objective:
+            "Explain distinct concept " +
+            ((chapter - 1) * 8 + context.position),
+        });
       }
-      return reply({ objective: "Explain distinct concept " + ((chapter - 1) * 8 + context.position) });
-    }
-    if (context.budget) {
-      const n = Number(context.sceneObjective.split(" ").at(-1));
-      return reply({ narration: ["Concept", String(n), ...Array.from({ length: context.budget.targetWords - 2 }, () => "example")].join(" ") + "." });
-    }
-    expect(context.type).toBe("typography");
-    return reply({ type: "typography", headline: "Concept " + context.narration.split(" ")[1] });
-  });
-  const options = { authorized: true as const, apiKey: "test-key-not-real", rates: rates(), budgetNanoUsd: 750_000_000, fetchImpl };
+      if (context.budget) {
+        const n = Number(context.sceneObjective.split(" ").at(-1));
+        return reply({
+          narration:
+            [
+              "Concept",
+              String(n),
+              ...Array.from(
+                { length: context.budget.targetWords - 2 },
+                () => "example",
+              ),
+            ].join(" ") + ".",
+        });
+      }
+      expect(context.type).toBe("typography");
+      return reply({
+        type: "typography",
+        headline: "Concept " + context.narration.split(" ")[1],
+      });
+    });
+  const options = {
+    authorized: true as const,
+    apiKey: "test-key-not-real",
+    rates: rates(),
+    budgetNanoUsd: 750_000_000,
+    fetchImpl,
+  };
   return { options, fetchImpl, repaired };
 }
 
@@ -74,7 +148,10 @@ describe("detached hosted modular shared budget", () => {
     const root = dir();
     try {
       const f = fixture(root);
-      const first = await runHostedModularDocumentary(root, plan, { ...f.options, episodeIndices: [0, 1] });
+      const first = await runHostedModularDocumentary(root, plan, {
+        ...f.options,
+        episodeIndices: [0, 1],
+      });
       expect(first.status).toBe("incomplete");
       expect(first.completed).toEqual([1]);
       expect(first.usage.requests).toBe(27);
@@ -85,52 +162,102 @@ describe("detached hosted modular shared budget", () => {
       const original = readFileSync(journal, "utf8");
       const previousStage = join(root, "episode-01", "checkpoint-001.json");
       const saved = readFileSync(previousStage, "utf8");
-      await expect(runHostedModularDocumentary(root, plan, { ...f.options, budgetNanoUsd: 800_000_000 })).rejects.toThrow("authorization changed");
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          budgetNanoUsd: 800_000_000,
+        }),
+      ).rejects.toThrow("authorization changed");
       expect(f.fetchImpl).toHaveBeenCalledTimes(27);
       const result = await runHostedModularDocumentary(root, plan, f.options);
       expect(result.status).toBe("complete");
       expect(result.result?.storyboard.scenes).toHaveLength(64);
       expect(result.usage.requests).toBe(194);
       expect(result.usage.budgetNanoUsd).toBe(first.usage.budgetNanoUsd);
-      expect(result.usage.reservedNanoUsd).toBeGreaterThan(first.usage.reservedNanoUsd);
+      expect(result.usage.reservedNanoUsd).toBeGreaterThan(
+        first.usage.reservedNanoUsd,
+      );
       expect(result.usage.estimatedReportedUsageNanoUsd).toBe(194 * 15600);
       expect(result.usage.unknownRequests).toBe(0);
       expect(readFileSync(journal, "utf8")).toBe(original);
       expect(readFileSync(previousStage, "utf8")).toBe(saved);
-      expect(JSON.parse(readFileSync(join(root, "session-002.usage.jsonl"), "utf8").split("\n")[0]!)).toMatchObject({ event: "reserved", request: 28 });
+      expect(
+        JSON.parse(
+          readFileSync(join(root, "session-002.usage.jsonl"), "utf8").split(
+            "\n",
+          )[0]!,
+        ),
+      ).toMatchObject({ event: "reserved", request: 28 });
       const replay = await runHostedModularDocumentary(root, plan, f.options);
       expect(replay).toEqual(result);
       expect(f.fetchImpl).toHaveBeenCalledTimes(194);
-      writeFileSync(journal, original.replace(/"reservedNanoUsd":\d+/, '"reservedNanoUsd":1'));
-      await expect(runHostedModularDocumentary(root, plan, f.options)).rejects.toThrow();
+      writeFileSync(
+        journal,
+        original.replace(/"reservedNanoUsd":\d+/, '"reservedNanoUsd":1'),
+      );
+      await expect(
+        runHostedModularDocumentary(root, plan, f.options),
+      ).rejects.toThrow();
       expect(f.fetchImpl).toHaveBeenCalledTimes(194);
-    } finally { rmSync(root, { recursive: true, force: true }); }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   }, 30_000);
 
   it("blocks all later episodes and any further session after uncertain usage", async () => {
     const root = dir();
     try {
-      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
-      const options = { authorized: true as const, apiKey: "test-key-not-real", rates: rates(), budgetNanoUsd: 750_000_000, fetchImpl };
-      await expect(runHostedModularDocumentary(root, plan, options)).rejects.toThrow();
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(new Response("Unavailable", { status: 503 }));
+      const options = {
+        authorized: true as const,
+        apiKey: "test-key-not-real",
+        rates: rates(),
+        budgetNanoUsd: 750_000_000,
+        fetchImpl,
+      };
+      await expect(
+        runHostedModularDocumentary(root, plan, options),
+      ).rejects.toThrow();
       expect(fetchImpl).toHaveBeenCalledTimes(1);
-      expect(readFileSync(join(root, "session-001.usage.jsonl"), "utf8")).toContain('"event":"unknown"');
+      expect(
+        readFileSync(join(root, "session-001.usage.jsonl"), "utf8"),
+      ).toContain('"event":"unknown"');
       expect(readdirSync(root)).not.toContain("session-001.outcome.json");
       expect(readdirSync(root)).not.toContain("episode-02");
-      await expect(runHostedModularDocumentary(root, plan, options)).rejects.toThrow("Unsealed");
+      await expect(
+        runHostedModularDocumentary(root, plan, options),
+      ).rejects.toThrow("Unsealed");
       expect(fetchImpl).toHaveBeenCalledTimes(1);
-    } finally { rmSync(root, { recursive: true, force: true }); }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("does not transmit when the original reservation cap is too small", async () => {
     const root = dir();
     try {
       const f = fixture(root);
-      await expect(runHostedModularDocumentary(root, plan, { ...f.options, budgetNanoUsd: 1 })).rejects.toThrow();
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          budgetNanoUsd: 1,
+        }),
+      ).rejects.toThrow();
       expect(f.fetchImpl).not.toHaveBeenCalled();
-      expect(readFileSync(join(root, "session-001.usage.jsonl"), "utf8")).toBe("");
-      await expect(runHostedModularDocumentary(root, plan, { ...f.options, budgetNanoUsd: 1 })).rejects.toThrow("Unsealed");
+      expect(readFileSync(join(root, "session-001.usage.jsonl"), "utf8")).toBe(
+        "",
+      );
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          budgetNanoUsd: 1,
+        }),
+      ).rejects.toThrow("Unsealed");
       expect(f.fetchImpl).not.toHaveBeenCalled();
-    } finally { rmSync(root, { recursive: true, force: true }); }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

@@ -283,10 +283,13 @@ function guidedPlanRequest(
           thesis: input.thesis,
           section: input.section,
           episodeContinuity: input.episodeContinuity,
-          ...(input.episodeContinuity ? {
-            example: { objective: "Explain a specific mechanism" },
-            objectiveLimits: "One string; aim for 5–10 words and 80 characters; maximum 160 characters.",
-          } : {}),
+          ...(input.episodeContinuity
+            ? {
+                example: { objective: "Explain a specific mechanism" },
+                objectiveLimits:
+                  "One string; aim for 5–10 words and 80 characters; maximum 160 characters.",
+              }
+            : {}),
           position: index + 1,
           totalScenes: input.sceneCount,
           narrativeRole: narrativeRoles[roleIndex],
@@ -423,11 +426,19 @@ function hostedPlanSchemaDetail(error: AiError): string | undefined {
     return undefined;
   const detail = error.message.slice(prefix.length);
   const items = detail.split("; ");
-  if (items.length > 5 || detail.length > 360 ||
-      !items.every(item => /^(?:objective|root|\?) \([a-z_]{1,32}\)$/.test(item)))
+  if (
+    items.length > 5 ||
+    detail.length > 360 ||
+    !items.every((item) =>
+      /^(?:objective|root|\?) \([a-z_]{1,32}\)$/.test(item),
+    )
+  )
     return undefined;
-  return "Objective schema fields: " + detail +
-    '. Return exactly {"objective":"a short concrete action"}; only one string, aim for 5–10 words, maximum 160 characters.';
+  return (
+    "Objective schema fields: " +
+    detail +
+    '. Return exactly {"objective":"a short concrete action"}; only one string, aim for 5–10 words, maximum 160 characters.'
+  );
 }
 
 function hostedVisualSchemaDetail(error: AiError): string | undefined {
@@ -531,7 +542,9 @@ async function microStage<T>(
           ? error.message.slice(0, 400)
           : ((stage === "visual" && provider instanceof GatewayProvider
               ? hostedVisualSchemaDetail(error)
-              : stage === "plan" && input.episodeContinuity && provider instanceof GatewayProvider
+              : stage === "plan" &&
+                  input.episodeContinuity &&
+                  provider instanceof GatewayProvider
                 ? hostedPlanSchemaDetail(error)
                 : undefined) ??
             "Return a schema-valid response for only this " + stage + ".")
