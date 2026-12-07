@@ -330,6 +330,38 @@ describe("detached hosted modular shared budget", () => {
     }
   });
 
+  it("reconciles an unselected retained episode before any resumed spending", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      const request = { brief: plan.brief, runId: "application-fixture" };
+      const first = await runFreshHostedModularDocumentary(root, request, {
+        ...f.options, episodeIndices: [1],
+      });
+      expect(first.completed).toEqual([1]);
+      expect(f.fetchImpl).toHaveBeenCalledTimes(25);
+      const persistence = {
+        verifyPlan: vi.fn(async () => {}),
+        plan: vi.fn(async () => {}),
+        verifyEpisode: vi.fn(async (_plan: unknown, index: number, checkpoint: unknown) => {
+          if (index === 1) {
+            expect(checkpoint).toBeDefined();
+            throw Error("Retained database checkpoint differs");
+          }
+        }),
+        checkpoint: vi.fn(async () => {}),
+      };
+      await expect(runFreshHostedModularDocumentary(root, request, {
+        ...f.options, episodeIndices: [0], persistence,
+      })).rejects.toThrow("Retained database checkpoint differs");
+      expect(persistence.verifyEpisode).toHaveBeenCalledTimes(2);
+      expect(f.fetchImpl).toHaveBeenCalledTimes(25);
+      expect(readdirSync(root)).not.toContain("session-002.usage.jsonl");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("fails closed when the outline reservation cannot fit the original budget", async () => {
     const root = dir();
     try {
