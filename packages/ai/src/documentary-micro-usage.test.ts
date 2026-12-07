@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
+
+const rates = {
+  inputNanoUsd: 60,
+  outputNanoUsd: 480,
+  verifiedDate: "2026-12-07",
+};
+const budget = 120_000_000;
+const reservation = {
+  event: "reserved",
+  request: 1,
+  inputTokenAllowance: 32768,
+  outputTokenAllowance: 512,
+  reservedNanoUsd: 2_211_840,
+};
+const settlement = {
+  event: "settled",
+  request: 1,
+  promptTokens: 100,
+  outputTokens: 20,
+  estimatedNanoUsd: 15_600,
+};
+const journal = (...events: unknown[]) =>
+  events.map((event) => JSON.stringify(event)).join("\n") + "\n";
+
+describe("hosted micro continuation accounting", () => {
+  it("charges every original reservation against the remaining budget", () => {
+    const usage = reconcileMicroUsage(
+      journal(reservation, settlement, { ...reservation, request: 2 }, { ...settlement, request: 2 }),
+      rates,
+      budget,
+    );
+    expect(usage).toEqual({
+      requests: 2,
+      reservedNanoUsd: 4_423_680,
+      estimatedNanoUsd: 31_200,
+    });
+    expect(budget - usage.reservedNanoUsd).toBe(115_576_320);
+  });
+
+  it.each([
+    journal(reservation),
+    journal(reservation, { event: "unknown", request: 1, code: "TIMEOUT" }),
+    journal(reservation, { ...settlement, request: 2 }),
+    journal({ ...reservation, reservedNanoUsd: 1 }, settlement),
+    journal(reservation, { ...settlement, estimatedNanoUsd: 1 }),
+    journal(reservation, settlement, reservation, settlement),
+    journal(reservation, { ...settlement, outputTokens: 513 }),
+    journal(reservation, settlement).trimEnd(),
+  ])("rejects incomplete or inconsistent usage records", (value) => {
+    expect(() => reconcileMicroUsage(value, rates, budget)).toThrow();
+  });
+
+  it("rejects reservations exceeding the original budget", () => {
+    expect(() => reconcileMicroUsage(journal(reservation, settlement), rates, 2_000_000)).toThrow();
+  });
+});
