@@ -83,7 +83,8 @@ def preflight(*, qualified_source=None):
     head = run("git", "rev-parse", "HEAD")
     require(head == run("git", "rev-parse", "origin/main") and run("git", "branch", "--show-current") == "main"
             and not run("git", "status", "--porcelain"), "Expected synchronized clean main")
-    require(qualified_source in (None, "5d601df78cd6f167d39bbd3c5e8ae8ec2d597ffc"),
+    require(qualified_source in (None, "5d601df78cd6f167d39bbd3c5e8ae8ec2d597ffc",
+                                 "c0c39a3e5b19579b53e32d131fc6042afdb9aa19"),
             "Unknown source qualification")
     require(not run("git", "diff", "--name-only", qualified_source or live.candidate.BASE, head, "--",
                     "apps", "packages", "examples", "Dockerfile", ".dockerignore", "compose.yaml",
