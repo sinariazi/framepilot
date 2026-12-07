@@ -57,6 +57,14 @@ export type ModularExecutionFencePhase =
 
 type ExecutionFence = (phase: ModularExecutionFencePhase) => Promise<void>;
 
+// Application-owned durable persistence. These callbacks are awaited before
+// any later inference; failure leaves the filesystem journal unsealed.
+export interface ModularApplicationPersistence {
+  plan(plan: ModularDocumentaryPlan, resumed: boolean): Promise<void>;
+  verifyEpisode(plan: ModularDocumentaryPlan, index: number, checkpoint: MicroSectionCheckpoint | undefined): Promise<void>;
+  checkpoint(plan: ModularDocumentaryPlan, index: number, previous: MicroSectionCheckpoint | undefined, next: MicroSectionCheckpoint): Promise<void>;
+}
+
 // A lost application lease is never a repairable model-domain failure.
 // Detached callers may omit this seam; a Worker integration must supply
 // its real lease/edit-version check, not a local in-memory predicate.
@@ -198,6 +206,7 @@ async function runModularEpisode(
     onRejected?: Parameters<typeof generateModularEpisode>[3]["onRejected"];
     mayRetry?: () => boolean;
     executionFence?: ExecutionFence;
+    persistence?: ModularApplicationPersistence;
   } = {},
 ) {
   const plan = initializeModularProduction(directory, value);
@@ -211,6 +220,8 @@ async function runModularEpisode(
       checkpoint = validateModularEpisodeCheckpoint(plan, index, checkpoint);
     const stages = checkpoint ? sequence(checkpoint) : 0;
     const history = inspectAttempts(dir, input.runId, stages);
+    await options.persistence?.verifyEpisode(plan, index, checkpoint);
+    options.signal?.throwIfAborted();
     if (history.last?.status === "complete") {
       requireValid(checkpoint, "Completed episode checkpoint missing.");
       compileCompletedMicroSection(checkpoint);
@@ -252,6 +263,8 @@ async function runModularEpisode(
             await assertExecutionFence(options.executionFence, "checkpoint");
             options.signal?.throwIfAborted();
             await store.save(next);
+            await options.persistence?.checkpoint(plan, index, checkpoint, next);
+            options.signal?.throwIfAborted();
             checkpoint = next;
             persisted = sequence(next);
           } catch (error) {
@@ -474,6 +487,7 @@ type HostedOptions = Pick<
   // Optional application-owned lease/edit-version fence. This seam does
   // not persist a job binding or replace transactional DB fencing.
   executionFence?: ExecutionFence;
+  persistence?: ModularApplicationPersistence;
   onEpisode?: (event: {
     index: number;
     status: string;
@@ -539,6 +553,7 @@ async function executeHostedModular(
       options.authorized === true,
     "Hosted modular production requires explicit authorization.",
   );
+  requireValid(!options.persistence || fresh, "Application persistence requires a fresh job-bound plan.");
   await assertExecutionFence(options.executionFence, "preflight");
   options.signal?.throwIfAborted();
   const root = requirePrivateDirectory(directory);
@@ -761,6 +776,8 @@ async function executeHostedModular(
           plan,
         });
       }
+      await options.persistence?.plan(plan, names.length > 0);
+      options.signal?.throwIfAborted();
       const completed = new Map<number, MicroSectionCheckpoint>();
       const exhausted = new Set<number>();
       const rounds = options.episodeIndices ? 1 : MAX_EPISODE_ATTEMPTS;
@@ -772,6 +789,7 @@ async function executeHostedModular(
           const result = await runModularEpisode(root, plan, index, provider, {
             signal: options.signal,
             executionFence: options.executionFence,
+            persistence: options.persistence,
             mayRetry: () => {
               const summary = provider.summary();
               return (
