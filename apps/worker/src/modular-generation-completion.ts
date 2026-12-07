@@ -34,6 +34,10 @@ export function modularGenerationCompletion(
   )
     throw new PermanentJobError("Invalid modular publication job.");
   const selection = job.input.generationSelection;
+  // Capture evidence now so callers cannot mutate the authorization summary
+  // or expected assembly between validation and transactional publication.
+  expected = structuredClone(expected);
+  usage = usage === undefined ? undefined : structuredClone(usage);
   if (selection.provider === "vercel-ai-gateway") {
     if (
       !usage || usage.blocked || usage.unknownRequests !== 0 ||
