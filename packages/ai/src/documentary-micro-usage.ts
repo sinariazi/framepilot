@@ -25,51 +25,17 @@ function require(condition: unknown): asserts condition {
     throw new AiError("INVALID_REQUEST", "Unreconciled hosted micro usage.");
 }
 
-// Explicit detached recovery only: a timeout retains its entire reservation.
-// It is NOT a settlement and reported usage remains a lower bound. The normal
-// GatewayProvider and production continuation remain strictly settled-only.
-export function reconcileTimeoutUsage(
-  journal: string,
-  rates: GatewayRates,
-  budgetNanoUsd: number,
-) {
-  require(journal.length <= 2 * 1024 * 1024 && journal.endsWith("\n"));
-  const lines = journal.slice(0, -1).split("\n");
-  require(lines.length > 0 && lines.length % 2 === 0);
-  let unknownRequests = 0;
-  let unknownReservedNanoUsd = 0;
-  const normalized: string[] = [];
-  for (let i = 0; i < lines.length; i += 2) {
-    const reservation = Reserved.parse(JSON.parse(lines[i]!));
-    const outcome: unknown = JSON.parse(lines[i + 1]!);
-    const timeout = z.strictObject({
-      event: z.literal("unknown"),
-      request: positive,
-      code: z.literal("TIMEOUT"),
-    }).safeParse(outcome);
-    normalized.push(lines[i]!);
-    if (timeout.success) {
-      require(timeout.data.request === reservation.request);
-      unknownRequests++;
-      unknownReservedNanoUsd += reservation.reservedNanoUsd;
-      // This internal validation projection checks the reservation and order
-      // without claiming actual usage. Never persist or expose it as a journal.
-      normalized.push(JSON.stringify({
-        event: "settled", request: reservation.request,
-        promptTokens: 0, outputTokens: 0, estimatedNanoUsd: 0,
-      }));
-    } else normalized.push(lines[i + 1]!);
-  }
-  const totals = reconcileMicroUsage(normalized.join("\n") + "\n", rates, budgetNanoUsd);
-  return { ...totals, unknownRequests, unknownReservedNanoUsd };
-}
+const Timeout = z.strictObject({
+  event: z.literal("unknown"),
+  request: positive,
+  code: z.literal("TIMEOUT"),
+});
 
-// Only completely settled, sequential journals can fund a continuation.
-// Unknown, missing, duplicate, out-of-order or mismatched records fail closed.
-export function reconcileMicroUsage(
+function reconcile(
   journal: string,
   rates: GatewayRates,
   budgetNanoUsd: number,
+  allowTimeout: boolean,
 ) {
   require(
     Number.isSafeInteger(budgetNanoUsd) &&
@@ -85,20 +51,35 @@ export function reconcileMicroUsage(
   require(lines.length > 0 && lines.length % 2 === 0);
   let reservedNanoUsd = 0;
   let estimatedNanoUsd = 0;
+  let unknownRequests = 0;
+  let unknownReservedNanoUsd = 0;
   for (let index = 0; index < lines.length; index += 2) {
     const reservation = Reserved.safeParse(JSON.parse(lines[index]!));
-    const settlement = Settled.safeParse(JSON.parse(lines[index + 1]!));
-    require(reservation.success && settlement.success);
+    require(reservation.success);
     const r = reservation.data;
-    const s = settlement.data;
     require(
       r.request === index / 2 + 1 &&
-        s.request === r.request &&
         r.inputTokenAllowance >= 32768 &&
         r.outputTokenAllowance <= 16384 &&
         r.reservedNanoUsd ===
           r.inputTokenAllowance * rates.inputNanoUsd +
-            r.outputTokenAllowance * rates.outputNanoUsd &&
+            r.outputTokenAllowance * rates.outputNanoUsd,
+    );
+    reservedNanoUsd += r.reservedNanoUsd;
+    require(reservedNanoUsd <= budgetNanoUsd);
+    const value: unknown = JSON.parse(lines[index + 1]!);
+    const timeout = Timeout.safeParse(value);
+    if (allowTimeout && timeout.success) {
+      require(timeout.data.request === r.request);
+      unknownRequests++;
+      unknownReservedNanoUsd += r.reservedNanoUsd;
+      continue;
+    }
+    const settlement = Settled.safeParse(value);
+    require(settlement.success);
+    const s = settlement.data;
+    require(
+      s.request === r.request &&
         s.promptTokens <= r.inputTokenAllowance &&
         s.outputTokens <= r.outputTokenAllowance &&
         (s.reasoningTokens === undefined ||
@@ -107,13 +88,25 @@ export function reconcileMicroUsage(
           s.promptTokens * rates.inputNanoUsd +
             s.outputTokens * rates.outputNanoUsd,
     );
-    reservedNanoUsd += r.reservedNanoUsd;
     estimatedNanoUsd += s.estimatedNanoUsd;
-    require(reservedNanoUsd <= budgetNanoUsd);
   }
   return {
     requests: lines.length / 2,
     reservedNanoUsd,
     estimatedNanoUsd,
+    unknownRequests,
+    unknownReservedNanoUsd,
   };
+}
+
+// Normal production and GatewayProvider recovery remain settled-only.
+export function reconcileMicroUsage(journal: string, rates: GatewayRates, budgetNanoUsd: number) {
+  const { requests, reservedNanoUsd, estimatedNanoUsd } = reconcile(journal, rates, budgetNanoUsd, false);
+  return { requests, reservedNanoUsd, estimatedNanoUsd };
+}
+
+// Explicit detached recovery: count every timeout's full reservation,
+// never invent a settlement or refund. Reported usage excludes unknowns.
+export function reconcileTimeoutUsage(journal: string, rates: GatewayRates, budgetNanoUsd: number) {
+  return reconcile(journal, rates, budgetNanoUsd, true);
 }

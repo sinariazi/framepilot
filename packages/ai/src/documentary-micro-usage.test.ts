@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
+import { reconcileMicroUsage, reconcileTimeoutUsage } from "./documentary-micro-usage.ts";
 
 const rates = {
   inputNanoUsd: 60,
@@ -61,5 +61,28 @@ describe("hosted micro continuation accounting", () => {
     expect(() =>
       reconcileMicroUsage(journal(reservation, settlement), rates, 2_000_000),
     ).toThrow();
+  });
+});
+
+describe("explicit timeout-reservation accounting", () => {
+  const timeout = { event: "unknown", request: 1, code: "TIMEOUT" };
+  const raw = journal(reservation, timeout, { ...reservation, request: 2 }, { ...settlement, request: 2 });
+  it("holds the entire unknown reservation and reports only known usage", () => {
+    expect(reconcileTimeoutUsage(raw, rates, budget)).toEqual({
+      requests: 2, reservedNanoUsd: 4_423_680, estimatedNanoUsd: 15_600,
+      unknownRequests: 1, unknownReservedNanoUsd: 2_211_840,
+    });
+    expect(() => reconcileMicroUsage(raw, rates, budget)).toThrow();
+    expect(() => reconcileTimeoutUsage(raw, rates, 4_423_679)).toThrow();
+  });
+  it.each([
+    journal(reservation),
+    journal(reservation, { ...timeout, code: "UNAVAILABLE" }),
+    journal(reservation, { ...timeout, request: 2 }),
+    journal(reservation, { ...timeout, estimatedNanoUsd: 0 }),
+    journal({ ...reservation, reservedNanoUsd: 1 }, timeout),
+    journal(reservation, timeout, reservation, timeout),
+  ])("rejects ambiguous or forged reservation history", (value) => {
+    expect(() => reconcileTimeoutUsage(value, rates, budget)).toThrow();
   });
 });

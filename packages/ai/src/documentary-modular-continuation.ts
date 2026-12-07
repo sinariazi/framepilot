@@ -131,6 +131,7 @@ export async function continueInterruptedModularDocumentary(directory: string, s
       const stages = checkpoint ? sequence(checkpoint) : 0;
       const outcome = JSON.parse(read(root, outcomeName));
       const status = outcome.status;
+      check(stages - start.stages <= totals.requests - prior.requests - (totals.unknownRequests - prior.unknownRequests), "More accepted stages than settled requests.");
       check(
         (status === "complete" && stages === 24 && totals.unknownRequests === prior.unknownRequests && outcome.code === null) ||
         (status === "retryable" && stages < 24 && totals.unknownRequests === prior.unknownRequests && repairable.has(outcome.code)) ||
@@ -224,6 +225,7 @@ export async function continueInterruptedModularDocumentary(directory: string, s
       ledger += raw;
       const stages = checkpoint ? sequence(checkpoint) : 0;
       check(status === "complete" ? stages === 24 : stages < 24, "Continuation stage mismatch.");
+      check(stages - start.stages <= summary.requests - summary.unknownRequests, "More accepted stages than settled requests.");
       save(root, outcomeName, { start, status, code, stages, usageSha256: hash(raw), totals, inventory });
       previousSeal = hash(read(root, outcomeName));
       if (checkpoint) apply(index, checkpoint);
