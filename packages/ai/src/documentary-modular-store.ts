@@ -502,7 +502,11 @@ export async function runHostedModularDocumentary(
   value: unknown,
   options: HostedOptions,
 ) {
-  return executeHostedModular(directory, { plan: validateModularDocumentaryPlan(value) }, options);
+  return executeHostedModular(
+    directory,
+    { plan: validateModularDocumentaryPlan(value) },
+    options,
+  );
 }
 
 // Fresh production includes the outline in the same reservation ledger,
@@ -512,15 +516,20 @@ export async function runFreshHostedModularDocumentary(
   request: FreshHostedPlanRequest,
   options: HostedOptions,
 ) {
-  return executeHostedModular(directory, {
-    fresh: FreshHostedPlanRequestSchema.parse(request),
-  }, options);
+  return executeHostedModular(
+    directory,
+    {
+      fresh: FreshHostedPlanRequestSchema.parse(request),
+    },
+    options,
+  );
 }
 
 async function executeHostedModular(
   directory: string,
-  source: { plan: ModularDocumentaryPlan; fresh?: never } |
-    { fresh: FreshHostedPlanRequest; plan?: never },
+  source:
+    | { plan: ModularDocumentaryPlan; fresh?: never }
+    | { fresh: FreshHostedPlanRequest; plan?: never },
   options: HostedOptions,
 ) {
   let plan = source.plan;
@@ -540,7 +549,8 @@ async function executeHostedModular(
     const brief = fresh?.brief ?? plan!.brief;
     const count = documentarySectionDurations(brief.targetDurationSec).length;
     requireValid(
-      brief.topic.trim() && brief.audience.trim() &&
+      brief.topic.trim() &&
+        brief.audience.trim() &&
         ["en", "en-us"].includes(brief.language.toLowerCase()),
       "Invalid hosted modular brief.",
     );
@@ -552,11 +562,21 @@ async function executeHostedModular(
       "Invalid hosted episode selection.",
     );
     for (const index of indices)
-      requireValid(Number.isInteger(index) && index >= 0 && index < count, "Invalid hosted episode position.");
+      requireValid(
+        Number.isInteger(index) && index >= 0 && index < count,
+        "Invalid hosted episode position.",
+      );
     const binding = {
       ...(fresh
-        ? { policy: "modular-hosted-fresh-ledger-v1", request: fresh, identity: hostedIdentity }
-        : { policy: "modular-hosted-ledger-v1", planDigest: modularPlanDigest(plan!) }),
+        ? {
+            policy: "modular-hosted-fresh-ledger-v1",
+            request: fresh,
+            identity: hostedIdentity,
+          }
+        : {
+            policy: "modular-hosted-ledger-v1",
+            planDigest: modularPlanDigest(plan!),
+          }),
       model: GATEWAY_MODEL,
       rates: { ...options.rates },
       budgetNanoUsd: options.budgetNanoUsd,
@@ -576,7 +596,8 @@ async function executeHostedModular(
     const authorization = "hosted-authorization.json";
     if (!readdirSync(root).includes(authorization)) {
       requireValid(
-        readdirSync(root).sort().join(",") === (fresh ? "hosted-writer.lock" : "hosted-writer.lock,plan.json"),
+        readdirSync(root).sort().join(",") ===
+          (fresh ? "hosted-writer.lock" : "hosted-writer.lock,plan.json"),
         "Existing evidence without hosted authorization.",
       );
       writeOnce(root, authorization, binding);
@@ -646,16 +667,23 @@ async function executeHostedModular(
       "Hosted episode evidence differs from sealed history.",
     );
     if (fresh && names.length > 0) {
-      requireValid(inventory["plan.json"], "Sealed fresh production has no plan.");
-      const record = z.strictObject({
-        planDigest: z.string(),
-        plan: z.unknown(),
-      }).parse(readPrivate(join(root, "plan.json")));
+      requireValid(
+        inventory["plan.json"],
+        "Sealed fresh production has no plan.",
+      );
+      const record = z
+        .strictObject({
+          planDigest: z.string(),
+          plan: z.unknown(),
+        })
+        .parse(readPrivate(join(root, "plan.json")));
       plan = validateModularDocumentaryPlan(record.plan);
       requireValid(
         record.planDigest === modularPlanDigest(plan) &&
-          same(plan.brief, fresh.brief) && same(plan.identity, hostedIdentity) &&
-          plan.runId === fresh.runId && plan.outlineSourceRunId === fresh.runId,
+          same(plan.brief, fresh.brief) &&
+          same(plan.identity, hostedIdentity) &&
+          plan.runId === fresh.runId &&
+          plan.outlineSourceRunId === fresh.runId,
         "Fresh hosted plan binding changed.",
       );
     }
@@ -716,7 +744,10 @@ async function executeHostedModular(
         },
       });
       if (!plan) {
-        requireValid(fresh && !prior && names.length === 0, "Missing fresh hosted plan.");
+        requireValid(
+          fresh && !prior && names.length === 0,
+          "Missing fresh hosted plan.",
+        );
         plan = await planModularDocumentary(provider, fresh.brief, {
           identity: hostedIdentity,
           runId: fresh.runId,
