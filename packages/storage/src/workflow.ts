@@ -1568,7 +1568,7 @@ export class WorkflowService {
   }
   // A checkpoint is not a storyboard or approval. Keep it private in the
   // existing generation_result field until the final atomic publication.
-  async saveDocumentaryCheckpoint(job: QueueJob, checkpoint: unknown) {
+  async saveDocumentaryCheckpoint(job: QueueJob, checkpoint: unknown, expectedPrevious?: unknown) {
     if (
       job.input.kind !== "generate-storyboard" ||
       !isDocumentaryDuration(job.input.brief.targetDurationSec) ||
@@ -1612,6 +1612,21 @@ export class WorkflowService {
         !isDeepStrictEqual(revision.brief, input.brief)
       )
         throw new WorkflowError("Documentary generation source changed.");
+      if (micro) {
+        const previous = run.generation_result;
+        const current = previous && typeof previous === "object" &&
+          "kind" in previous && previous.kind === "micro-documentary-checkpoint" &&
+          "jobId" in previous && previous.jobId === job.id
+          ? previous : undefined;
+        if (
+          (current && (!("editVersion" in current) || current.editVersion !== version || !("data" in current))) ||
+          !isDeepStrictEqual(
+            current && "data" in current ? current.data : undefined,
+            expectedPrevious === undefined ? undefined : JSON.parse(JSON.stringify(expectedPrevious)),
+          )
+        )
+          throw new WorkflowError("Micro documentary checkpoint changed before persistence.");
+      }
       await client.query(
         "UPDATE workflow_runs SET generation_result=$2,updated_at=now() WHERE revision_id=$1",
         [
