@@ -51,9 +51,9 @@ describe("modular hosted publication preflight", () => {
     { provider: "ollama" },
     { model: "different-model" },
     { rates: { inputNanoUsd: 61, outputNanoUsd: 480, verifiedDate: "2026-12-07" } },
-  ] satisfies Partial<Usage>[])("rejects inconsistent hosted evidence %#", (change) => {
+  ])("rejects inconsistent hosted evidence %#", (change) => {
     const { job, usage, service, completion, assembly } = fixture();
-    expect(() => modularGenerationCompletion(service, job, assembly, { ...usage, ...change })).toThrow("reconciled usage");
+    expect(() => modularGenerationCompletion(service, job, assembly, { ...usage, ...change } as Usage)).toThrow("reconciled usage");
     expect(completion).not.toHaveBeenCalled();
   });
 });
