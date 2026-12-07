@@ -18,7 +18,7 @@ import { AiError, type GenerationRequest } from "./types.ts";
 
 // Independent policy for the new pipeline. Existing checkpoints are not
 // migrated or silently interpreted as micro-generation checkpoints.
-export const DOCUMENTARY_MICRO_POLICY_VERSION = "documentary-micro-v1";
+export const DOCUMENTARY_MICRO_POLICY_VERSION = "documentary-micro-v2";
 
 type WordBudget = ReturnType<typeof productionNarrationBudget>;
 type Segment = Script["segments"][number];
