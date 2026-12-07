@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { ScriptSchema, StoryboardSchema } from "@framepilot/schemas";
+import { MODULAR_DOCUMENTARY_ENGINE, ScriptSchema, StoryboardSchema } from "@framepilot/schemas";
 import {
   documentarySectionDurations,
   generateMicroDocumentaryOutline,
@@ -18,7 +18,7 @@ import { validateDocumentaryVisuals } from "./documentary-visual-policy.ts";
 import { segmentCount } from "./generation.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
-export const MODULAR_DOCUMENTARY_POLICY = "modular-documentary-v1";
+export const MODULAR_DOCUMENTARY_POLICY = MODULAR_DOCUMENTARY_ENGINE;
 export const ModularDocumentaryPlanSchema =
   MicroDocumentaryCheckpointSchema.pick({
     brief: true,
