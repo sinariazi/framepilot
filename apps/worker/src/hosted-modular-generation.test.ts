@@ -50,9 +50,11 @@ afterEach(() => {
 });
 
 describe("hosted modular dispatch", () => {
-  it.each(["disabled", "local", "retry", "missing-pacing"])("fails closed before credentials, filesystem and inference (%s)", async (mode) => {
+  it.each(["disabled", "hosted-disabled", "pacing-disabled", "local", "retry", "missing-pacing"])("fails closed before credentials, filesystem and inference (%s)", async (mode) => {
     enable();
     if (mode === "disabled") vi.stubEnv("FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY", "0");
+    if (mode === "hosted-disabled") vi.stubEnv("FRAMEPILOT_ENABLE_HOSTED_GENERATION", "0");
+    if (mode === "pacing-disabled") vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "0");
     const root = await mkdtemp(join(tmpdir(), "fp-modular-route-"));
     try {
       const now = new Date().toISOString();
