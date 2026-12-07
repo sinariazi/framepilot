@@ -30,7 +30,8 @@ export function modularGenerationCompletion(
 ) {
   if (
     job.input.kind !== "generate-storyboard" ||
-    job.input.generationSelection?.documentaryEngine !== MODULAR_DOCUMENTARY_ENGINE
+    job.input.generationSelection?.documentaryEngine !==
+      MODULAR_DOCUMENTARY_ENGINE
   )
     throw new PermanentJobError("Invalid modular publication job.");
   const selection = job.input.generationSelection;
@@ -40,7 +41,9 @@ export function modularGenerationCompletion(
   usage = usage === undefined ? undefined : structuredClone(usage);
   if (selection.provider === "vercel-ai-gateway") {
     if (
-      !usage || usage.blocked || usage.unknownRequests !== 0 ||
+      !usage ||
+      usage.blocked ||
+      usage.unknownRequests !== 0 ||
       usage.provider !== selection.provider ||
       usage.model !== selection.model ||
       usage.upstream !== selection.upstream ||
@@ -55,9 +58,13 @@ export function modularGenerationCompletion(
       usage.estimatedReportedUsageNanoUsd > usage.reservedNanoUsd ||
       usage.reservedNanoUsd > usage.budgetNanoUsd
     )
-      throw new PermanentJobError("Modular hosted publication requires reconciled usage.");
+      throw new PermanentJobError(
+        "Modular hosted publication requires reconciled usage.",
+      );
   } else if (usage !== undefined) {
-    throw new PermanentJobError("Local modular publication cannot contain hosted usage.");
+    throw new PermanentJobError(
+      "Local modular publication cannot contain hosted usage.",
+    );
   }
 
   return service.modularGenerationCompletion(job, (master, episodes) => {
@@ -66,10 +73,13 @@ export function modularGenerationCompletion(
       throw new PermanentJobError("Modular publication pacing changed.");
     const assembled = assembleModularDocumentary(plan, episodes);
     if (!same(assembled, expected))
-      throw new PermanentJobError("Database assembly differs from scheduler assembly.");
+      throw new PermanentJobError(
+        "Database assembly differs from scheduler assembly.",
+      );
     if (usage && usage.requests < 1 + assembled.storyboard.scenes.length * 3)
       throw new PermanentJobError("Modular hosted usage is incomplete.");
-    const promptVersion = MODULAR_DOCUMENTARY_ENGINE + "/" + DOCUMENTARY_PACING_MARKER;
+    const promptVersion =
+      MODULAR_DOCUMENTARY_ENGINE + "/" + DOCUMENTARY_PACING_MARKER;
     return {
       storyboard: assembled.storyboard,
       provenance: { model: plan.identity.model, promptVersion },

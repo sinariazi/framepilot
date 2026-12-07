@@ -252,9 +252,15 @@ async function main() {
     const incomplete = service.modularGenerationCompletion(job, () => {
       throw Error("Incomplete documentary must not reach compilation.");
     });
-    await assert.rejects(service.queue.complete(leaseFor(job), incomplete), /all complete episodes/);
+    await assert.rejects(
+      service.queue.complete(leaseFor(job), incomplete),
+      /all complete episodes/,
+    );
     assert.equal((await service.queue.get(job.id))?.status, "running");
-    assert.equal((await service.get(revisionId)).revision.storyboard, undefined);
+    assert.equal(
+      (await service.get(revisionId)).revision.storyboard,
+      undefined,
+    );
     // A changed draft version fences even an otherwise valid lease.
     await pool.query("UPDATE revisions SET brief=brief WHERE id=$1", [
       revisionId,
@@ -271,7 +277,10 @@ async function main() {
       undefined,
     );
     const nextPersistence = modularGenerationPersistence(service, next);
-    const nextPlan = await planModularDocumentary(provider, brief, { identity, runId: next.id });
+    const nextPlan = await planModularDocumentary(provider, brief, {
+      identity,
+      runId: next.id,
+    });
     await nextPersistence.plan(nextPlan, false);
     const episodes: MicroSectionCheckpoint[] = [];
     for (let index = 0; index < nextPlan.outline.sections.length; index++) {
@@ -286,32 +295,74 @@ async function main() {
     }
     const assembly = assembleModularDocumentary(nextPlan, episodes);
     const wrong = { ...assembly, planDigest: "0".repeat(64) };
-    await assert.rejects(service.queue.complete(leaseFor(next),
-      modularGenerationCompletion(service, next, wrong)), /differs from scheduler assembly/);
+    await assert.rejects(
+      service.queue.complete(
+        leaseFor(next),
+        modularGenerationCompletion(service, next, wrong),
+      ),
+      /differs from scheduler assembly/,
+    );
     assert.equal((await service.queue.get(next.id))?.status, "running");
-    assert.equal((await service.get(revisionId)).revision.storyboard, undefined);
+    assert.equal(
+      (await service.get(revisionId)).revision.storyboard,
+      undefined,
+    );
     const completion = modularGenerationCompletion(service, next, assembly);
-    await assert.rejects(service.queue.complete(leaseFor(next), async (client, completed) => {
-      await completion(client, completed);
-      throw Error("Deliberate atomic publication rollback");
-    }), /Deliberate atomic publication rollback/);
+    await assert.rejects(
+      service.queue.complete(leaseFor(next), async (client, completed) => {
+        await completion(client, completed);
+        throw Error("Deliberate atomic publication rollback");
+      }),
+      /Deliberate atomic publication rollback/,
+    );
     assert.equal((await service.queue.get(next.id))?.status, "running");
-    assert.equal((await service.get(revisionId)).revision.storyboard, undefined);
+    assert.equal(
+      (await service.get(revisionId)).revision.storyboard,
+      undefined,
+    );
     const completed = await service.queue.complete(leaseFor(next), completion);
     assert.equal(completed.status, "completed");
     const published = await service.get(revisionId);
     assert.equal(published.revision.status, "draft");
     assert.deepEqual(published.revision.storyboard, assembly.storyboard);
     assert.equal(published.revision.storyboard?.scenes.length, 64);
-    assert.equal(Math.round(published.revision.storyboard!.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0) * 10), 9000);
-    const saved = await pool.query<{prompt_version: string; generation_result: unknown}>(
-      "SELECT r.prompt_version,w.generation_result FROM revisions r JOIN workflow_runs w ON w.revision_id=r.id WHERE r.id=$1", [revisionId],
+    assert.equal(
+      Math.round(
+        published.revision.storyboard!.scenes.reduce(
+          (sum, scene) => sum + scene.estimatedDurationSec,
+          0,
+        ) * 10,
+      ),
+      9000,
     );
-    assert(requiresCalibratedSpeech({promptVersion: saved.rows[0]!.prompt_version, generationResult: saved.rows[0]!.generation_result}));
-    assert.equal((saved.rows[0]!.generation_result as {editorialApproval: boolean}).editorialApproval, false);
-    assert.equal((saved.rows[0]!.generation_result as {measuredAudioCertified: boolean}).measuredAudioCertified, false);
+    const saved = await pool.query<{
+      prompt_version: string;
+      generation_result: unknown;
+    }>(
+      "SELECT r.prompt_version,w.generation_result FROM revisions r JOIN workflow_runs w ON w.revision_id=r.id WHERE r.id=$1",
+      [revisionId],
+    );
+    assert(
+      requiresCalibratedSpeech({
+        promptVersion: saved.rows[0]!.prompt_version,
+        generationResult: saved.rows[0]!.generation_result,
+      }),
+    );
+    assert.equal(
+      (saved.rows[0]!.generation_result as { editorialApproval: boolean })
+        .editorialApproval,
+      false,
+    );
+    assert.equal(
+      (saved.rows[0]!.generation_result as { measuredAudioCertified: boolean })
+        .measuredAudioCertified,
+      false,
+    );
     assert.equal(await records(), "25");
-    const total = await pool.query<{count: string}>("SELECT count(*)::text AS count FROM modular_generation_records WHERE job_id=$1", [next.id]);
+    const total = await pool.query<{ count: string }>(
+      "SELECT count(*)::text AS count FROM modular_generation_records WHERE job_id=$1",
+      [next.id],
+    );
     assert.equal(total.rows[0]?.count, "193");
     assert.equal(calls, 218);
     await assert.rejects(service.queue.complete(leaseFor(next), completion));
