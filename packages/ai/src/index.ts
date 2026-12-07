@@ -23,3 +23,4 @@ export {
   DOCUMENTARY_PACING_PROFILE,
 } from "./pacing.ts";
 export { DOCUMENTARY_VISUAL_PLANNING_VERSION } from "./documentary-visual-policy.ts";
+export { compileCompletedMicroSection } from "./documentary-micro-section.ts";
