@@ -132,10 +132,25 @@ describe("full micro documentary orchestration", () => {
       // Keep fixture counters consistent with the accepted plan and narration prefix.
       // Complete the first section with the exact next expected synthetic scene.
       const next = fixture(1, true, firstSectionScenes);
+      let checkedMutation = false;
       const result = await generateMicroDocumentaryDraft(next.provider, brief, {
         identity, runId, resume: saved,
-        onCheckpoint: (value) => store.save(value),
+        onCheckpoint: async (value) => {
+          if (!checkedMutation) {
+            checkedMutation = true;
+            const changed = structuredClone(value);
+            changed.sections[0]!.plan[0]!.data.heading = "Changed accepted heading";
+            await expect(store.save(changed)).rejects.toThrow("extend the accepted prefix");
+            const skipped = structuredClone(value);
+            skipped.sections[0]!.scenes[1]!.visual = structuredClone(
+              saved.sections[0]!.scenes[0]!.visual!,
+            );
+            await expect(store.save(skipped)).rejects.toThrow("stage sequence differs");
+          }
+          await store.save(value);
+        },
       });
+      expect(checkedMutation).toBe(true);
       expect(next.outlines()).toBe(0);
       expect(next.calls()).toBe(1 + count * 3 - stopAfter);
       expect(result.checkpoint.sections[0]?.plan).toEqual(saved.sections[0]?.plan);
