@@ -171,7 +171,12 @@ export function reconcileHostedMicroAttempts(
     databaseCheckpoint === undefined
       ? undefined
       : MicroDocumentaryCheckpointSchema.parse(databaseCheckpoint);
-  requireHistory(isDeepStrictEqual(checkpoint, normalized));
+  // JSONL and PostgreSQL JSONB cannot represent explicit undefined-valued
+  // optional properties. Compare the validated persisted representation on
+  // both sides, not the incidental shape of an in-memory Zod result.
+  const persisted = (value: MicroDocumentaryCheckpoint | undefined) =>
+    value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+  requireHistory(isDeepStrictEqual(persisted(checkpoint), persisted(normalized)));
   const retainedUsageJournal = usage.length
     ? usage.join("\n") + "\n"
     : undefined;
