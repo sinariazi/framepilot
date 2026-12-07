@@ -1,0 +1,184 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  generateMicroSection,
+  type MicroSectionCheckpoint,
+} from "./documentary-micro-section.ts";
+import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
+
+const digest = "a".repeat(64);
+const input = {
+  brief: {
+    schemaVersion: 1,
+    topic: "HTTP",
+    audience: "Beginners",
+    tone: "educational",
+    language: "en",
+    targetDurationSec: 12,
+    format: { width: 1920, height: 1080, fps: 30 },
+    themeId: "minimal-ink",
+  },
+  sectionIndex: 0,
+  sectionCount: 1,
+  section: { heading: "Requests", objective: "Explain HTTP requests" },
+  thesis: "How the web works",
+  priorHeadings: [],
+  sceneCount: 2,
+  identity: { provider: "ollama", model: "fixture", digest },
+  runId: "fixture-run",
+};
+const plan = {
+  scenes: [
+    { heading: "Protocol", objective: "Define HTTP" },
+    { heading: "Delivery", objective: "Explain request transfer" },
+  ],
+};
+const first = {
+  narration: "HTTP defines a common language for exchanging messages across web applications.",
+};
+const second = {
+  narration: "The browser sends a request to the server for a resource.",
+};
+const title = { type: "typography", headline: "A common language" };
+const diagram = {
+  type: "diagram",
+  title: "Request",
+  nodes: [
+    { label: "Browser", kind: "browser" },
+    { label: "Server", kind: "server" },
+  ],
+  edges: [{ from: 1, to: 2 }],
+};
+const broken = { ...diagram, edges: [{ from: 1, to: 3 }] };
+
+function fixture(responses: unknown[], modelDigest = digest) {
+  const calls: string[] = [];
+  const requests: string[] = [];
+  const provider: AiProvider = {
+    async listModels() {
+      return [{ name: "fixture", digest: modelDigest }];
+    },
+    async unload() {},
+    async generate<T>(request: GenerationRequest<T>) {
+      calls.push(request.messages[0]!.content);
+      requests.push(request.messages[1]!.content);
+      if (!responses.length) throw new Error("Unexpected inference");
+      const response = responses.shift();
+      if (response instanceof Error) throw response;
+      const parsed = request.validator.safeParse(response);
+      if (!parsed.success)
+        throw new AiError("SCHEMA_INVALID", "Invalid fixture response.");
+      return {
+        model: "fixture",
+        data: parsed.data,
+        metrics: {
+          elapsedMs: 1,
+          attempts: 1,
+          reasoningRemoved: false,
+        },
+      };
+    },
+  };
+  return { provider, calls, requests };
+}
+
+describe("recoverable micro-section generation", () => {
+  it("persists narration before visual failure and resumes only that visual", async () => {
+    const run = fixture([plan, first, title, second, broken, broken]);
+    let saved: MicroSectionCheckpoint | undefined;
+    const rejected = vi.fn();
+    const onCheckpoint = vi.fn(async (value: MicroSectionCheckpoint) => {
+      saved = structuredClone(value);
+    });
+    await expect(
+      generateMicroSection(run.provider, input, { onCheckpoint, onRejected: rejected }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(run.calls).toHaveLength(6);
+    expect(onCheckpoint).toHaveBeenCalledTimes(4);
+    expect(saved?.scenes).toHaveLength(2);
+    expect(saved?.scenes[0]?.visual?.data).toEqual(title);
+    expect(saved?.scenes[1]?.narration.data).toEqual(second);
+    expect(saved?.scenes[1]?.visual).toBeUndefined();
+    expect(rejected).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(run.requests[5]!).repair).toContain("node positions");
+    const resume = fixture([diagram]);
+    const result = await generateMicroSection(resume.provider, input, {
+      resume: saved,
+      onCheckpoint,
+    });
+    expect(resume.calls).toHaveLength(1);
+    expect(resume.calls[0]).toContain("selected scene visual concept");
+    expect(result.script.segments.map((scene) => scene.narration)).toEqual([
+      first.narration, second.narration,
+    ]);
+    expect(result.storyboard.scenes.map((scene) => scene.id)).toEqual([
+      "scene-1", "scene-2",
+    ]);
+    expect(result.storyboard.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0)).toBe(12);
+    expect(result.editorialApproval).toBe(false);
+    const replay = fixture([]);
+    const again = await generateMicroSection(replay.provider, input, {
+      resume: result.checkpoint,
+      onCheckpoint,
+    });
+    expect(replay.calls).toHaveLength(0);
+    expect(again.storyboard).toEqual(result.storyboard);
+  });
+
+  it("repairs only the rejected narration and never repeats the plan", async () => {
+    const run = fixture([plan, { narration: "Too short." }, first, title, second, diagram]);
+    const result = await generateMicroSection(run.provider, input, {
+      onCheckpoint: async () => {},
+    });
+    expect(run.calls).toHaveLength(6);
+    expect(JSON.parse(run.requests[2]!).repair).toContain("Expand only this scene");
+    expect(result.checkpoint.scenes[0]?.narration.attempts).toBe(2);
+  });
+
+  it("does not issue the next request after checkpoint persistence fails", async () => {
+    const run = fixture([plan, first]);
+    const persist = vi.fn(async () => {
+      throw new Error("Disk unavailable");
+    });
+    await expect(generateMicroSection(run.provider, input, { onCheckpoint: persist }))
+      .rejects.toThrow("Disk unavailable");
+    expect(run.calls).toHaveLength(1);
+  });
+
+  it("rejects altered inputs, model digest and invalid saved narration before inference", async () => {
+    const original = fixture([plan, first, title, second, diagram]);
+    const result = await generateMicroSection(original.provider, input, {
+      onCheckpoint: async () => {},
+    });
+    const tampered = structuredClone(result.checkpoint);
+    tampered.scenes[0]!.narration.data.narration = "Too short.";
+    const run = fixture([]);
+    const options = { onCheckpoint: async () => {} };
+    await expect(generateMicroSection(run.provider, { ...input, runId: "other" }, {
+      ...options, resume: result.checkpoint,
+    })).rejects.toThrow("input changed");
+    await expect(generateMicroSection(run.provider, input, {
+      ...options, resume: tampered,
+    })).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    const changed = fixture([], "b".repeat(64));
+    await expect(generateMicroSection(changed.provider, input, {
+      ...options, resume: result.checkpoint,
+    })).rejects.toThrow("digest changed");
+    expect(run.calls).toHaveLength(0);
+    expect(changed.calls).toHaveLength(0);
+  });
+
+  it("does not retry transport errors and stops on cancellation after a saved stage", async () => {
+    const failed = fixture([new AiError("TIMEOUT", "Transport timeout")]);
+    await expect(generateMicroSection(failed.provider, input, {
+      onCheckpoint: async () => {},
+    })).rejects.toMatchObject({ code: "TIMEOUT" });
+    expect(failed.calls).toHaveLength(1);
+    const controller = new AbortController();
+    const run = fixture([plan]);
+    await expect(generateMicroSection(run.provider, input, {
+      signal: controller.signal,
+      onCheckpoint: async () => controller.abort(),
+    })).rejects.toThrow();
+    expect(run.calls).toHaveLength(1);
+  });
+});
