@@ -1,4 +1,8 @@
+import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { openMicroCheckpointStore } from "./documentary-micro-store.ts";
 import {
   generateMicroSection,
   type MicroSectionCheckpoint,
@@ -82,6 +86,52 @@ function fixture(responses: unknown[], modelDigest = digest) {
 }
 
 describe("recoverable micro-section generation", () => {
+  it("reopens durable checkpoints and preserves every accepted stage", async () => {
+    const dir = mkdtempSync(join(realpathSync(tmpdir()), "fp-micro-test-"));
+    const initial = fixture([plan, first, title, second, broken, broken]);
+    const store = openMicroCheckpointStore(dir);
+    try {
+      expect(() => openMicroCheckpointStore(dir)).toThrow();
+      await expect(
+        generateMicroSection(initial.provider, input, {
+          onCheckpoint: store.save,
+        }),
+      ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+      store.close();
+      const names = readdirSync(dir).sort();
+      expect(names).toEqual([
+        "checkpoint-001.json",
+        "checkpoint-002.json",
+        "checkpoint-003.json",
+        "checkpoint-004.json",
+      ]);
+      const original = names.map((name) =>
+        readFileSync(join(dir, name), "utf8"),
+      );
+      const reopened = openMicroCheckpointStore(dir);
+      try {
+        const resume = fixture([diagram]);
+        const result = await generateMicroSection(resume.provider, input, {
+          resume: reopened.load(),
+          onCheckpoint: reopened.save,
+        });
+        expect(resume.calls).toHaveLength(1);
+        expect(result.storyboard.scenes).toHaveLength(2);
+        expect(reopened.load()).toEqual(result.checkpoint);
+        expect(names.map((name) => readFileSync(join(dir, name), "utf8")))
+          .toEqual(original);
+        await expect(reopened.save(result.checkpoint)).rejects.toThrow(
+          "Checkpoint sequence differs",
+        );
+      } finally {
+        reopened.close();
+      }
+    } finally {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("persists narration before visual failure and resumes only that visual", async () => {
     const run = fixture([plan, first, title, second, broken, broken]);
     let saved: MicroSectionCheckpoint | undefined;
