@@ -15,6 +15,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { benchmarkMicroDocumentarySection } from "./documentary.ts";
 import { openMicroCheckpointStore } from "./documentary-micro-store.ts";
+import { DOCUMENTARY_MICRO_POLICY_VERSION } from "./documentary-micro.ts";
 import { createAiProvider } from "./provider-selection.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
@@ -111,6 +112,7 @@ async function main() {
   try {
     const binding = {
       fixtureSha256: FIXTURE_HASH,
+      policy: DOCUMENTARY_MICRO_POLICY_VERSION,
       runId: basename(dir),
       identity: {
         provider: "ollama" as const,
@@ -156,7 +158,8 @@ async function main() {
               event: "checkpoint",
               narrations: checkpoint.scenes.length,
               visuals: checkpoint.scenes.filter((scene) => scene.visual).length,
-              planned: checkpoint.plan.data.scenes.length,
+              planned: checkpoint.plan.length,
+              totalScenes: checkpoint.input.sceneCount,
             }),
           );
         },
@@ -183,6 +186,8 @@ async function main() {
         elapsedMs: Math.round(performance.now() - started),
         generationRequests,
         rejections,
+        policy: DOCUMENTARY_MICRO_POLICY_VERSION,
+        retainedObjectives: store.load()?.plan.length ?? 0,
         retainedNarrations: store.load()?.scenes.length ?? 0,
         retainedVisuals:
           store.load()?.scenes.filter((scene) => scene.visual).length ?? 0,
