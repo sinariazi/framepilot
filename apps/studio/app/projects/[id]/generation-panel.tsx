@@ -6,6 +6,7 @@ import {
   GenerationSelectionSchema,
   DOCUMENTARY_PACING_PROFILE_ID,
   MICRO_DOCUMENTARY_ENGINE,
+  MODULAR_DOCUMENTARY_ENGINE,
   supportsCalibratedPacing,
   type RevisionDetailResponse,
   type Scene,
@@ -379,7 +380,10 @@ export function GenerationPanel({
         )}
         {state.generationSelection?.documentaryEngine && (
           <p className="small">
-            Submitted engine: Recoverable micro documentary (experimental)
+            Submitted engine:{" "}
+            {state.generationSelection.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE
+              ? "Modular documentary (experimental)"
+              : "Recoverable micro documentary (experimental)"}
           </p>
         )}
         {state.generationSelection?.provider === "vercel-ai-gateway" &&
