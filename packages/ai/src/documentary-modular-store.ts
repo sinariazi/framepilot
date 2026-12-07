@@ -130,9 +130,8 @@ export async function runLocalModularEpisode(
     writeOnce(dir, prefix + ".start.json", { attempt, inputRunId: input.runId, stages });
     let persisted = stages;
     let persistenceFailed = false;
-    let result: Awaited<ReturnType<typeof generateModularEpisode>>;
     try {
-      result = await generateModularEpisode(provider, plan, index, {
+      await generateModularEpisode(provider, plan, index, {
         signal: options.signal, resume: checkpoint, onRejected: options.onRejected,
         onCheckpoint: async next => {
           try {
@@ -165,7 +164,7 @@ export async function runLocalModularEpisode(
     writeOnce(dir, prefix + ".outcome.json", {
       status: "complete", attempt, inputRunId: input.runId, stages: persisted,
     });
-    return { status: "complete" as const, attempts: attempt, checkpoint: result.checkpoint };
+    return { status: "complete" as const, attempts: attempt, checkpoint };
   } finally { store.close(); }
 }
 
@@ -192,8 +191,9 @@ export async function runLocalModularDocumentary(
     }
     if (completed.size + exhausted.size === plan.outline.sections.length) break;
   }
+  const completedPositions = [...completed.keys()].sort((a, b) => a - b);
   if (completed.size !== plan.outline.sections.length)
-    return { status: "incomplete" as const, completed: [...completed.keys()], exhausted: [...exhausted], result: undefined };
-  return { status: "complete" as const, completed: [...completed.keys()], exhausted: [],
+    return { status: "incomplete" as const, completed: completedPositions, exhausted: [...exhausted].sort((a, b) => a - b), result: undefined };
+  return { status: "complete" as const, completed: completedPositions, exhausted: [],
     result: assembleModularDocumentary(plan, [...completed.values()]) };
 }
