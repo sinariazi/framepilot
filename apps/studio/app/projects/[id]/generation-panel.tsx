@@ -126,11 +126,14 @@ export function GenerationPanel({
   const [calibrated, setCalibrated] = useState(
     state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
   );
-  const [micro, setMicro] = useState(state.generationSelection?.documentaryEngine === MICRO_DOCUMENTARY_ENGINE);
+  const [micro, setMicro] = useState(
+    state.generationSelection?.documentaryEngine === MICRO_DOCUMENTARY_ENGINE,
+  );
   const pacingAvailable = supportsCalibratedPacing(state.revision.brief);
   const pacingProfileId =
     calibrated && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
-  const documentaryEngine = micro && pacingProfileId ? MICRO_DOCUMENTARY_ENGINE : undefined;
+  const documentaryEngine =
+    micro && pacingProfileId ? MICRO_DOCUMENTARY_ENGINE : undefined;
   const selection = GenerationSelectionSchema.safeParse(
     provider === "ollama"
       ? { provider, documentaryEngine }
@@ -372,7 +375,9 @@ export function GenerationPanel({
           </p>
         )}
         {state.generationSelection?.documentaryEngine && (
-          <p className="small">Submitted engine: Recoverable micro documentary (experimental)</p>
+          <p className="small">
+            Submitted engine: Recoverable micro documentary (experimental)
+          </p>
         )}
         {state.pacingProfileId && (
           <p className="small">
@@ -425,18 +430,23 @@ export function GenerationPanel({
                 {calibrated && (
                   <>
                     <label>
-                      <input type="checkbox" checked={micro} onChange={(event) => {
-                        setMicro(event.target.checked);
-                        setAuthorized(false);
-                      }} />
+                      <input
+                        type="checkbox"
+                        checked={micro}
+                        onChange={(event) => {
+                          setMicro(event.target.checked);
+                          setAuthorized(false);
+                        }}
+                      />
                       Use recoverable micro documentary engine (experimental)
                     </label>
                     <p className="muted small">
-                      Saves accepted objectives, narrations and visuals individually.
-                      Requires explicit Worker enablement. Local automatic retries
-                      resume the same job; a new submission starts fresh. Hosted
-                      recovery across attempts is not enabled. Measured audio and
-                      editorial review are still required.
+                      Saves accepted objectives, narrations and visuals
+                      individually. Requires explicit Worker enablement. Local
+                      automatic retries resume the same job; a new submission
+                      starts fresh. Hosted recovery across attempts is not
+                      enabled. Measured audio and editorial review are still
+                      required.
                     </p>
                   </>
                 )}

@@ -96,13 +96,31 @@ describe("documentary pacing selection", () => {
   it.each([{ provider: "ollama" }, hosted])(
     "persists the selected micro engine without changing provider authorization (%#)",
     (generationSelection) => {
-      const selection = { ...generationSelection, documentaryEngine: MICRO_DOCUMENTARY_ENGINE };
+      const selection = {
+        ...generationSelection,
+        documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
+      };
       const request = SubmitJobRequestSchema.parse({
-        kind: "generate-storyboard", generationSelection: selection, pacingProfileId,
+        kind: "generate-storyboard",
+        generationSelection: selection,
+        pacingProfileId,
       });
-      const job = JobInputSchema.parse({ ...request, schemaVersion: 1, projectId: "p1", revisionId: "r1", brief });
-      expect(JSON.parse(JSON.stringify(job)).generationSelection).toEqual(selection);
-      expect(GenerationSelectionSchema.safeParse({ ...selection, documentaryEngine: "unknown" }).success).toBe(false);
+      const job = JobInputSchema.parse({
+        ...request,
+        schemaVersion: 1,
+        projectId: "p1",
+        revisionId: "r1",
+        brief,
+      });
+      expect(JSON.parse(JSON.stringify(job)).generationSelection).toEqual(
+        selection,
+      );
+      expect(
+        GenerationSelectionSchema.safeParse({
+          ...selection,
+          documentaryEngine: "unknown",
+        }).success,
+      ).toBe(false);
     },
   );
 

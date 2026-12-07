@@ -18,7 +18,10 @@ import {
 } from "@framepilot/storage";
 import { PermanentJobError } from "./worker.ts";
 import { preflightGenerationPacing } from "./documentary-pacing.ts";
-import { preflightMicroDocumentary, runMicroDocumentary } from "./micro-documentary-generation.ts";
+import {
+  preflightMicroDocumentary,
+  runMicroDocumentary,
+} from "./micro-documentary-generation.ts";
 
 // Exclusive durable journal per job. A replay cannot create another budget.
 export async function hostedGeneration(
@@ -119,17 +122,34 @@ export async function hostedGeneration(
         append({ event: "attempt-rejected", rejection }),
     };
     if (selection.documentaryEngine) {
-      const draft = await runMicroDocumentary(service, job, provider, {
-        provider: "vercel-ai-gateway", model: selection.model,
-        upstream: selection.upstream, modelRevision: "unpinned-upstream",
-      }, signal, progress, undefined, append);
+      const draft = await runMicroDocumentary(
+        service,
+        job,
+        provider,
+        {
+          provider: "vercel-ai-gateway",
+          model: selection.model,
+          upstream: selection.upstream,
+          modelRevision: "unpinned-upstream",
+        },
+        signal,
+        progress,
+        undefined,
+        append,
+      );
       signal.throwIfAborted();
       const usage = provider.summary();
       append({ event: "generation-ready", usage });
       await progress(90);
-      return service.generationCompletion(job, draft.storyboard, {
-        model: selection.model, promptVersion: draft.promptVersion,
-      }, { ...draft, hostedUsage: usage, generationSelection: selection });
+      return service.generationCompletion(
+        job,
+        draft.storyboard,
+        {
+          model: selection.model,
+          promptVersion: draft.promptVersion,
+        },
+        { ...draft, hostedUsage: usage, generationSelection: selection },
+      );
     }
     const draft = isDocumentaryDuration(brief.targetDurationSec)
       ? await generateDocumentaryDraft(provider, brief, {

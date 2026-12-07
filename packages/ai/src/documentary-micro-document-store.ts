@@ -184,17 +184,29 @@ export function validateMicroDocumentaryTransition(
   const next = MicroDocumentaryCheckpointSchema.parse(nextInput);
   const stage = validate(next, binding);
   if (previousInput === undefined) {
-    requireValid(stage === 1 && next.sections.length === 0, "First documentary record must contain only the outline.");
+    requireValid(
+      stage === 1 && next.sections.length === 0,
+      "First documentary record must contain only the outline.",
+    );
   } else {
     const previous = MicroDocumentaryCheckpointSchema.parse(previousInput);
-    requireValid(stage === validate(previous, binding) + 1, "Documentary stage sequence differs.");
+    requireValid(
+      stage === validate(previous, binding) + 1,
+      "Documentary stage sequence differs.",
+    );
     requireDocumentExtension(previous, next);
   }
   return stage;
 }
 
-export function inspectMicroDocumentaryCheckpoint(bindingInput: unknown, checkpoint: unknown) {
-  return validate(MicroDocumentaryCheckpointSchema.parse(checkpoint), BindingSchema.parse(bindingInput));
+export function inspectMicroDocumentaryCheckpoint(
+  bindingInput: unknown,
+  checkpoint: unknown,
+) {
+  return validate(
+    MicroDocumentaryCheckpointSchema.parse(checkpoint),
+    BindingSchema.parse(bindingInput),
+  );
 }
 
 function filename(index: number) {

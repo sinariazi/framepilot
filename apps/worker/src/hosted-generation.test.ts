@@ -122,15 +122,20 @@ describe("hosted generation job fences (no real network)", () => {
     const input = f.job.input;
     if (input.kind !== "generate-storyboard" || !input.generationSelection)
       throw new Error("Wrong fixture");
-    await expect(f.run({
-      ...f.job,
-      input: {
-        ...input,
-        brief: { ...input.brief, targetDurationSec: 900 },
-        pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
-        generationSelection: { ...input.generationSelection, documentaryEngine: MICRO_DOCUMENTARY_ENGINE },
-      },
-    })).rejects.toThrow("Micro documentary generation is disabled");
+    await expect(
+      f.run({
+        ...f.job,
+        input: {
+          ...input,
+          brief: { ...input.brief, targetDurationSec: 900 },
+          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+          generationSelection: {
+            ...input.generationSelection,
+            documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
+          },
+        },
+      }),
+    ).rejects.toThrow("Micro documentary generation is disabled");
     expect(await readdir(f.root)).toEqual([]);
     expect(f.fetcher).not.toHaveBeenCalled();
     expect(f.withLease).not.toHaveBeenCalled();

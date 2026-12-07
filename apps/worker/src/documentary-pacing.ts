@@ -29,7 +29,9 @@ const calibratedVersions = [
     DOCUMENTARY_PACING_MARKER,
 ]);
 
-calibratedVersions.push(MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER);
+calibratedVersions.push(
+  MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
+);
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)

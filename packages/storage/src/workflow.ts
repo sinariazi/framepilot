@@ -663,8 +663,13 @@ export class WorkflowService {
           throw new WorkflowError(
             "Calibrated pacing requires an English documentary.",
           );
-        if (selection?.documentaryEngine && (!pacing || !supportsCalibratedPacing(revision.brief)))
-          throw new WorkflowError("Micro documentary generation requires calibrated English documentary pacing.");
+        if (
+          selection?.documentaryEngine &&
+          (!pacing || !supportsCalibratedPacing(revision.brief))
+        )
+          throw new WorkflowError(
+            "Micro documentary generation requires calibrated English documentary pacing.",
+          );
         await client.query(
           "UPDATE workflow_runs SET generation_version=$2 WHERE revision_id=$1",
           [revisionId, required(v.rows[0]).edit_version],
@@ -1568,7 +1573,11 @@ export class WorkflowService {
   }
   // A checkpoint is not a storyboard or approval. Keep it private in the
   // existing generation_result field until the final atomic publication.
-  async saveDocumentaryCheckpoint(job: QueueJob, checkpoint: unknown, expectedPrevious?: unknown) {
+  async saveDocumentaryCheckpoint(
+    job: QueueJob,
+    checkpoint: unknown,
+    expectedPrevious?: unknown,
+  ) {
     if (
       job.input.kind !== "generate-storyboard" ||
       !isDocumentaryDuration(job.input.brief.targetDurationSec) ||
@@ -1580,8 +1589,14 @@ export class WorkflowService {
     const input = job.input;
     const value = checkpoint as Record<string, unknown>;
     const micro = input.generationSelection?.documentaryEngine;
-    if (micro ? value.policy !== micro || value.runId !== job.id : value.policy === "micro-documentary-v1")
-      throw new WorkflowError("Documentary checkpoint engine or job binding changed.");
+    if (
+      micro
+        ? value.policy !== micro || value.runId !== job.id
+        : value.policy === "micro-documentary-v1"
+    )
+      throw new WorkflowError(
+        "Documentary checkpoint engine or job binding changed.",
+      );
     const profileId = value.pacingProfileId;
     if (profileId !== input.pacingProfileId)
       throw new WorkflowError(
@@ -1614,25 +1629,39 @@ export class WorkflowService {
         throw new WorkflowError("Documentary generation source changed.");
       if (micro) {
         const previous = run.generation_result;
-        const current = previous && typeof previous === "object" &&
-          "kind" in previous && previous.kind === "micro-documentary-checkpoint" &&
-          "jobId" in previous && previous.jobId === job.id
-          ? previous : undefined;
+        const current =
+          previous &&
+          typeof previous === "object" &&
+          "kind" in previous &&
+          previous.kind === "micro-documentary-checkpoint" &&
+          "jobId" in previous &&
+          previous.jobId === job.id
+            ? previous
+            : undefined;
         if (
-          (current && (!("editVersion" in current) || current.editVersion !== version || !("data" in current))) ||
+          (current &&
+            (!("editVersion" in current) ||
+              current.editVersion !== version ||
+              !("data" in current))) ||
           !isDeepStrictEqual(
             current && "data" in current ? current.data : undefined,
-            expectedPrevious === undefined ? undefined : JSON.parse(JSON.stringify(expectedPrevious)),
+            expectedPrevious === undefined
+              ? undefined
+              : JSON.parse(JSON.stringify(expectedPrevious)),
           )
         )
-          throw new WorkflowError("Micro documentary checkpoint changed before persistence.");
+          throw new WorkflowError(
+            "Micro documentary checkpoint changed before persistence.",
+          );
       }
       await client.query(
         "UPDATE workflow_runs SET generation_result=$2,updated_at=now() WHERE revision_id=$1",
         [
           run.revision_id,
           JSON.stringify({
-            kind: micro ? "micro-documentary-checkpoint" : "documentary-checkpoint",
+            kind: micro
+              ? "micro-documentary-checkpoint"
+              : "documentary-checkpoint",
             ...(micro ? { jobId: job.id } : {}),
             editVersion: version,
             data: JSON.parse(serialized),
