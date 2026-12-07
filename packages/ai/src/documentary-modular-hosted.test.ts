@@ -16,7 +16,7 @@ import {
   validateModularDocumentaryPlan,
   MODULAR_DOCUMENTARY_POLICY,
 } from "./documentary-modular.ts";
-import { runHostedModularDocumentary } from "./documentary-modular-store.ts";
+import { runHostedModularDocumentary, runFreshHostedModularDocumentary } from "./documentary-modular-store.ts";
 
 vi.mock("node:timers/promises", async (importOriginal) => ({
   ...(await importOriginal<typeof import("node:timers/promises")>()),
@@ -77,7 +77,7 @@ const rates = () => ({
   outputNanoUsd: 480,
   verifiedDate: new Date().toISOString().slice(0, 10),
 });
-function fixture(root: string) {
+function fixture(root: string, outlineRepair = false) {
   let failures = 0;
   let requests = 0;
   const repaired: string[] = [];
@@ -96,6 +96,10 @@ function fixture(root: string) {
       expect(event).toMatchObject({ event: "reserved", request: requests });
       const body = JSON.parse(String(init?.body));
       const context = JSON.parse(body.messages[1].content);
+      if (context.outlineLimits) {
+        if (outlineRepair && !context.repair) return reply({ title: "Incomplete outline" });
+        return reply(plan.outline);
+      }
       if (context.narrativeRole) {
         expect(context.example).toEqual({
           objective: "Explain a specific mechanism",
@@ -203,6 +207,90 @@ describe("detached hosted modular shared budget", () => {
       rmSync(root, { recursive: true, force: true });
     }
   }, 30_000);
+
+  it("charges outline repair and independent episodes to the same original cap across sessions", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root, true);
+      const request = { brief: plan.brief, runId: "fresh-modular-fixture" };
+      const first = await runFreshHostedModularDocumentary(root, request, {
+        ...f.options,
+        episodeIndices: [0, 1],
+      });
+      expect(first.status).toBe("incomplete");
+      expect(first.completed).toEqual([1]);
+      expect(first.usage.requests).toBe(29);
+      expect(first.plan.outlineGeneration.attempts).toBe(2);
+      expect(first.plan.outlineSourceRunId).toBe(request.runId);
+      const masterPath = join(root, "plan.json");
+      const originalPlan = readFileSync(masterPath, "utf8");
+      const journal = join(root, "session-001.usage.jsonl");
+      const originalJournal = readFileSync(journal, "utf8");
+      await expect(
+        runFreshHostedModularDocumentary(root, request, {
+          ...f.options,
+          budgetNanoUsd: 800_000_000,
+        }),
+      ).rejects.toThrow("authorization changed");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(29);
+      const result = await runFreshHostedModularDocumentary(root, request, f.options);
+      expect(result.status).toBe("complete");
+      expect(result.result?.storyboard.scenes).toHaveLength(64);
+      expect(result.usage.requests).toBe(196);
+      expect(result.usage.estimatedReportedUsageNanoUsd).toBe(196 * 15600);
+      expect(result.usage.budgetNanoUsd).toBe(first.usage.budgetNanoUsd);
+      expect(result.usage.unknownRequests).toBe(0);
+      expect(readFileSync(masterPath, "utf8")).toBe(originalPlan);
+      expect(readFileSync(journal, "utf8")).toBe(originalJournal);
+      expect(JSON.parse(readFileSync(join(root, "session-002.usage.jsonl"), "utf8").split("\n")[0]!)).toMatchObject({
+        event: "reserved", request: 30,
+      });
+      writeFileSync(masterPath, originalPlan.replace("HTTP explained", "Changed title"));
+      await expect(runFreshHostedModularDocumentary(root, request, f.options)).rejects.toThrow();
+      expect(f.fetchImpl).toHaveBeenCalledTimes(196);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it("fails closed when the outline reservation cannot fit the original budget", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      const request = { brief: plan.brief, runId: "fresh-modular-fixture" };
+      const options = { ...f.options, budgetNanoUsd: 1 };
+      await expect(runFreshHostedModularDocumentary(root, request, options)).rejects.toThrow();
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+      expect(readdirSync(root)).not.toContain("plan.json");
+      expect(readdirSync(root)).not.toContain("episode-01");
+      await expect(runFreshHostedModularDocumentary(root, request, options)).rejects.toThrow("Unsealed");
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("retains outline usage and blocks all episodes if the plan persistence fence is lost", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      const request = { brief: plan.brief, runId: "fresh-modular-fixture" };
+      await expect(runFreshHostedModularDocumentary(root, request, {
+        ...f.options,
+        executionFence: async (phase) => {
+          if (phase === "plan-persist") throw Error("stale edit version");
+        },
+      })).rejects.toThrow("execution fence rejected");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(1);
+      expect(readFileSync(join(root, "session-001.usage.jsonl"), "utf8")).toContain('"event":"settled"');
+      expect(readdirSync(root)).not.toContain("plan.json");
+      expect(readdirSync(root)).not.toContain("episode-01");
+      await expect(runFreshHostedModularDocumentary(root, request, f.options)).rejects.toThrow("Unsealed");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 
   it("blocks all later episodes and any further session after uncertain usage", async () => {
     const root = dir();
