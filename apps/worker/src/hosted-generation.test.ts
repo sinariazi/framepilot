@@ -6,6 +6,7 @@ import { parseRuntimeConfig } from "@framepilot/runtime";
 import {
   DOCUMENTARY_PACING_PROFILE_ID,
   MICRO_DOCUMENTARY_ENGINE,
+  MODULAR_DOCUMENTARY_ENGINE,
   JobInputSchema,
 } from "@framepilot/schemas";
 import { type QueueJob, type WorkflowService } from "@framepilot/storage";
@@ -139,6 +140,33 @@ describe("hosted generation job fences (no real network)", () => {
     expect(await readdir(f.root)).toEqual([]);
     expect(f.fetcher).not.toHaveBeenCalled();
     expect(f.withLease).not.toHaveBeenCalled();
+  });
+
+  it("does not fall back to micro generation for a modular selection", async () => {
+    const f = await fixture();
+    vi.stubEnv("FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY", "1");
+    vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "1");
+    const input = f.job.input;
+    if (input.kind !== "generate-storyboard" || !input.generationSelection)
+      throw Error("Wrong fixture");
+    await expect(
+      f.run({
+        ...f.job,
+        input: {
+          ...input,
+          brief: { ...input.brief, targetDurationSec: 900 },
+          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+          generationSelection: {
+            ...input.generationSelection,
+            documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
+          },
+        },
+      }),
+    ).rejects.toThrow("Micro documentary generation is disabled or incompatible");
+    expect(await readdir(f.root)).toEqual([]);
+    expect(f.fetcher).not.toHaveBeenCalled();
+    expect(f.withLease).not.toHaveBeenCalled();
+    expect(f.publish).not.toHaveBeenCalled();
   });
 
   it("does not transmit if worker enablement is absent", async () => {
