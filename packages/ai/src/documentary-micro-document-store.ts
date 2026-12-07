@@ -173,6 +173,30 @@ function requireDocumentExtension(
   }
 }
 
+// Also used by lease-fenced database callers. This is a pure check, not a
+// persistence or authorization mechanism. The binding is normalized by Zod.
+export function validateMicroDocumentaryTransition(
+  bindingInput: unknown,
+  previousInput: unknown,
+  nextInput: unknown,
+) {
+  const binding = BindingSchema.parse(bindingInput);
+  const next = MicroDocumentaryCheckpointSchema.parse(nextInput);
+  const stage = validate(next, binding);
+  if (previousInput === undefined) {
+    requireValid(stage === 1 && next.sections.length === 0, "First documentary record must contain only the outline.");
+  } else {
+    const previous = MicroDocumentaryCheckpointSchema.parse(previousInput);
+    requireValid(stage === validate(previous, binding) + 1, "Documentary stage sequence differs.");
+    requireDocumentExtension(previous, next);
+  }
+  return stage;
+}
+
+export function inspectMicroDocumentaryCheckpoint(bindingInput: unknown, checkpoint: unknown) {
+  return validate(MicroDocumentaryCheckpointSchema.parse(checkpoint), BindingSchema.parse(bindingInput));
+}
+
 function filename(index: number) {
   return "documentary-" + String(index).padStart(3, "0") + ".json";
 }
