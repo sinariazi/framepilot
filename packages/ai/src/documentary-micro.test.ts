@@ -47,13 +47,21 @@ describe("documentary micro-generation", () => {
     };
     const first = microNarrationRequest(input);
     expect(JSON.parse(first.messages[1]!.content).budget).toEqual({
-      minWords: 24, targetWords: 27, maxWords: 30,
+      minWords: 24,
+      targetWords: 27,
+      maxWords: 30,
     });
     for (const length of [35, 22]) {
-      const draft = Array.from({ length }, (_, index) => "word" + index).join(" ");
+      const draft = Array.from({ length }, (_, index) => "word" + index).join(
+        " ",
+      );
       const repair = microNarrationRequest(input, "Old target 24", draft);
       const context = JSON.parse(repair.messages[1]!.content);
-      expect(context.budget).toEqual({ minWords: 24, targetWords: 27, maxWords: 30 });
+      expect(context.budget).toEqual({
+        minWords: 24,
+        targetWords: 27,
+        maxWords: 30,
+      });
       expect(context.rejectedDraftWords).toBe(length);
       expect(context.desiredWordChange).toBe(27 - length);
       expect(context.repair).toContain("Aim for 27");
@@ -63,11 +71,15 @@ describe("documentary micro-generation", () => {
     expect(budget.targetWords).toBe(24);
     for (const length of [24, 27, 30]) {
       const narration = Array(length).fill("word").join(" ");
-      expect(checkedMicroNarration({ narration }, "en", budget)).toBe(narration);
+      expect(checkedMicroNarration({ narration }, "en", budget)).toBe(
+        narration,
+      );
     }
     for (const length of [23, 31]) {
       const narration = Array(length).fill("word").join(" ");
-      expect(() => checkedMicroNarration({ narration }, "en", budget)).toThrow();
+      expect(() =>
+        checkedMicroNarration({ narration }, "en", budget),
+      ).toThrow();
     }
   });
 

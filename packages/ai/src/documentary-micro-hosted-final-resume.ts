@@ -270,9 +270,18 @@ async function main() {
   assert.equal(visualBinding.priorReservedNanoUsd, firstThreeReserved);
   assert.equal(visualBinding.priorEstimatedNanoUsd, firstThreeEstimated);
   assert.equal(visualBinding.priorSettledRequests, firstThreeRequests);
-  assert.equal(visualBinding.remainingBudgetNanoUsd, BUDGET - firstThreeReserved);
-  assert.equal(visualBinding.originalJournalSha256, hash(Buffer.from(priorJournal)));
-  assert.equal(visualBinding.previousJournalSha256, hash(Buffer.from(previousJournal)));
+  assert.equal(
+    visualBinding.remainingBudgetNanoUsd,
+    BUDGET - firstThreeReserved,
+  );
+  assert.equal(
+    visualBinding.originalJournalSha256,
+    hash(Buffer.from(priorJournal)),
+  );
+  assert.equal(
+    visualBinding.previousJournalSha256,
+    hash(Buffer.from(previousJournal)),
+  );
   assert.equal(visualBinding.editJournalSha256, hash(Buffer.from(editJournal)));
   assert.equal(visualBinding.authorized, true);
   assert.equal(visualReport.passed, false);
@@ -286,7 +295,11 @@ async function main() {
   assert.equal(visualReport.usage.blocked, false);
   assert.deepEqual(visualReport.usage.rates, RATES);
   assert.equal(visualReport.usage.budgetNanoUsd, BUDGET - firstThreeReserved);
-  const fourth = reconcileMicroUsage(visualJournal, RATES, BUDGET - firstThreeReserved);
+  const fourth = reconcileMicroUsage(
+    visualJournal,
+    RATES,
+    BUDGET - firstThreeReserved,
+  );
   assert.equal(fourth.requests, 16);
   assert.equal(fourth.reservedNanoUsd, 35_389_440);
   assert.equal(fourth.estimatedNanoUsd, 792_240);
@@ -294,7 +307,10 @@ async function main() {
   assert.equal(visualReport.settledRequests, fourth.requests);
   assert.equal(visualReport.usage.requests, fourth.requests);
   assert.equal(visualReport.usage.reservedNanoUsd, fourth.reservedNanoUsd);
-  assert.equal(visualReport.usage.estimatedReportedUsageNanoUsd, fourth.estimatedNanoUsd);
+  assert.equal(
+    visualReport.usage.estimatedReportedUsageNanoUsd,
+    fourth.estimatedNanoUsd,
+  );
   const priorReserved = firstThreeReserved + fourth.reservedNanoUsd;
   const priorEstimated = firstThreeEstimated + fourth.estimatedNanoUsd;
   const priorRequests = firstThreeRequests + fourth.requests;
@@ -351,8 +367,10 @@ async function main() {
       retained &&
         retained.plan.length === 8 &&
         retained.scenes.length === 7 &&
-        retained.scenes.every((scene) =>
-          scene.narration.pacingPolicy === "adaptive-section-v1" && scene.visual
+        retained.scenes.every(
+          (scene) =>
+            scene.narration.pacingPolicy === "adaptive-section-v1" &&
+            scene.visual,
         ),
     );
     assert.deepEqual(retained.input.identity, IDENTITY);
