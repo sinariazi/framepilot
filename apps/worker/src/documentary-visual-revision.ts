@@ -15,7 +15,7 @@ const tokens = (text: string) => text.normalize("NFKC").toLowerCase().match(/[\p
 
 // Require one exact token-sequence match across contiguous measured caption
 // segments. No inferred timestamps, fuzzy guesses or selection by duration.
-export function uniqueCaptionWindow(captions: readonly Caption[], phrase: string) {
+function findCaptionMatch(captions: readonly Caption[], phrase: string) {
   const needle = tokens(phrase);
   if (!needle.length) throw Error("Empty caption anchor.");
   const words = captions.flatMap((caption, index) =>
@@ -24,11 +24,43 @@ export function uniqueCaptionWindow(captions: readonly Caption[], phrase: string
   const matches = [];
   for (let i = 0; i <= words.length - needle.length; i++) {
     if (needle.every((token, offset) => words[i + offset]?.token === token))
-      matches.push({ start: words[i]!.index, end: words[i + needle.length - 1]!.index });
+      matches.push({ start: words[i]!.index, end: words[i + needle.length - 1]!.index, wordStart: i, wordEnd: i + needle.length });
   }
   if (matches.length !== 1) throw Error(matches.length ? "Ambiguous caption anchor." : "Caption anchor absent.");
-  const {start,end} = matches[0]!;
+  return matches[0]!;
+}
+
+export function uniqueCaptionWindow(captions: readonly Caption[], phrase: string) {
+  const {start,end} = findCaptionMatch(captions, phrase);
   return {startCaptionId: captions[start]!.id, endCaptionId: captions[end]!.id};
+}
+
+// Adjacent actions can share a caption or cross its boundary. Only combine
+// overlapping caption windows after proving the spoken phrase order itself.
+// The existing compiler then assigns sequential events within that measured
+// union; the timing remains explicitly caption-segment precision.
+export function resolveCaptionAnchors(captions: readonly Caption[], anchors: readonly CaptionAnchor[]) {
+  const matches = anchors.map(anchor => findCaptionMatch(captions, anchor.phrase));
+  for (let i = 1; i < matches.length; i++)
+    if (matches[i]!.wordStart < matches[i-1]!.wordEnd)
+      throw Error("Caption anchor phrases overlap or are out of spoken order.");
+  const cues = [];
+  for (let cursor = 0; cursor < matches.length;) {
+    const start = matches[cursor]!.start;
+    let end = matches[cursor]!.end;
+    let next = cursor + 1;
+    while (next < matches.length && matches[next]!.start <= end) {
+      end = Math.max(end, matches[next]!.end);
+      next++;
+    }
+    const window = {startCaptionId:captions[start]!.id,endCaptionId:captions[end]!.id};
+    for (let i = cursor; i < next; i++) {
+      const anchor = anchors[i]!;
+      cues.push(anchor.type === "packet" ? {type:anchor.type,edge:anchor.edge,...window} : {type:anchor.type,nodeId:anchor.nodeId,...window});
+    }
+    cursor = next;
+  }
+  return cues;
 }
 
 // Private visual-only revisions deliberately require a simple narrated source.
@@ -73,10 +105,7 @@ export function compileVisualRevision(input: unknown, edits: readonly VisualEdit
     }
     const entry = manifest.scenes.find(item => item.scene.id === edit.sceneId)!;
     try {
-      const cues = edit.cueAnchors.map(anchor => {
-        const window = uniqueCaptionWindow(entry.captions,anchor.phrase);
-        return anchor.type === "packet" ? {type:anchor.type,edge:anchor.edge,...window} : {type:anchor.type,nodeId:anchor.nodeId,...window};
-      });
+      const cues = resolveCaptionAnchors(entry.captions, edit.cueAnchors);
       // Existing compiler enforces target, visibility and chronological
       // constraints and binds the plan to the actual WAV/caption identity.
       manifest = bindChoreography(manifest, edit.sceneId, {cues}, {origin:"creator"});

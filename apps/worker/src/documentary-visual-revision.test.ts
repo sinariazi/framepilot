@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compileAudioTimeline } from "@framepilot/timeline";
-import { compileVisualRevision, uniqueCaptionWindow, type VisualEdit } from "./documentary-visual-revision.ts";
+import { compileVisualRevision, uniqueCaptionWindow, resolveCaptionAnchors, type VisualEdit } from "./documentary-visual-revision.ts";
 import theme from "../../../examples/theme.json" with {type:"json"};
 
 const narration = "The client sends a request. The server replies.";
@@ -22,6 +22,15 @@ describe("measured visual-only revisions",()=>{
     expect(()=>uniqueCaptionWindow(captions,"the")).toThrow("Ambiguous");
     expect(()=>uniqueCaptionWindow(captions,"invented")).toThrow("absent");
     expect(()=>uniqueCaptionWindow(captions,"send")).toThrow("absent");
+  });
+  it("merges shared caption windows only in verified spoken phrase order",()=>{
+    const shared = [{id:"shared",startMs:0,endMs:3000,text:narration}];
+    const anchors = edit.cueAnchors!;
+    expect(resolveCaptionAnchors(shared,anchors)).toEqual([
+      {type:"packet",edge:"client:server",startCaptionId:"shared",endCaptionId:"shared"},
+      {type:"packet",edge:"server:client",startCaptionId:"shared",endCaptionId:"shared"},
+    ]);
+    expect(()=>resolveCaptionAnchors(shared,[...anchors].reverse())).toThrow("spoken order");
   });
   it("preserves exact audio, captions and clock while binding directed packets",()=>{
     const old=source();
