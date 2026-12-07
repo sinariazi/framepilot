@@ -53,6 +53,7 @@ import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
 import { hostedModularGeneration } from "./hosted-modular-generation.ts";
+import { workflowRenderMode } from "./modular-render-route.ts";
 import {
   preflightMicroDocumentary,
   runMicroDocumentary,
@@ -826,12 +827,17 @@ export function productionHandlers(service: WorkflowService): Handlers {
     render: async ({ job, signal, progress }) => {
       let directory: string | undefined;
       try {
-        await service.context(job);
+        const { state, run } = await service.context(job);
         const snapshot = await service.lifecycle.manifestForJob(job.id);
         const { manifest } = selectNarratedRender(
           snapshot.manifest,
           "burned-in",
         );
+        const mode = workflowRenderMode({
+          promptVersion: state.provenance.promptVersion,
+          generationResult: run.generation_result,
+          sourceRevisionId: run.source_revision_id,
+        }, manifest);
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           attempt = randomUUID();
@@ -887,6 +893,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             manifest.id,
             manifest.projectId,
             manifest.revisionId,
+            ...(mode === "modular" ? ["--modular"] : []),
           ],
           {
             cwd: resolve(root, "apps", "worker"),
@@ -912,6 +919,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           snapshot.sha256,
           config,
           signal,
+          mode,
         );
         await progress(95);
         const publish = service.renderCompletion(job, manifest, attempt);

@@ -435,6 +435,7 @@ export async function renderModularNarrated(
     );
     if (!Number.isFinite(peak) || peak <= -60 || peak > 0)
       throw new Error("Assembled audio failed decode or is silent.");
+    const videoSha256 = await fingerprint(video);
     const props = serial({ manifest, captionMode: "burned-in" });
     const captions = videoCaptions(manifest);
     const files = {
@@ -447,6 +448,10 @@ export async function renderModularNarrated(
         propsSha256: digest(props),
         captionMode: "burned-in",
         episodeManifestSha256: episodes.map((item) => item.hash),
+        episodeVideoSha256: evidence.map((item) => item.videoSha256),
+        samples,
+        sampleRate: rate,
+        videoSha256,
       }),
       "captions.srt": captions.srt,
       "captions.vtt": captions.vtt,
@@ -468,7 +473,7 @@ export async function renderModularNarrated(
       episodes: evidence,
       samples,
       sampleRate: rate,
-      videoSha256: await fingerprint(video),
+      videoSha256,
       ...final.verified,
     };
     await writeFile(

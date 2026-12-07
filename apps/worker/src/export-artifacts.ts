@@ -23,7 +23,8 @@ import {
   renderAttemptId,
   type ExportArtifactMetadata,
 } from "@framepilot/storage";
-import { verifyNarratedProbe } from "../../cli/src/narrated-render.ts";
+import { verifyNarratedProbe, videoCaptions } from "../../cli/src/narrated-render.ts";
+import { partitionModularManifest } from "../../cli/src/modular-render.ts";
 import { runSupervised } from "./process-supervisor.ts";
 
 const run = promisify(execFile);
@@ -242,11 +243,13 @@ export async function verifyExport(
   expectedHash: string,
   config: { ffprobePath: string; ffmpegPath: string },
   signal: AbortSignal,
+  mode: "standard" | "modular" = "standard",
 ): Promise<ExportArtifactMetadata> {
-  const inspected = await inspectExport(path, signal, [
-    "manifest.json",
-    "verification.json",
-  ]);
+  const inspected = await inspectExport(path, signal,
+    mode === "modular"
+      ? EXPORT_FILES.filter((name) => name !== "video.mp4")
+      : ["manifest.json", "verification.json"],
+  );
   const { metadata } = inspected;
   const stored = VideoManifestSchema.parse(
     capturedJson(metadata, "manifest.json"),
@@ -256,6 +259,31 @@ export async function verifyExport(
     manifestHash(manifest) !== expectedHash
   )
     throw new Error("Export snapshot mismatch.");
+  if (mode === "modular") {
+    const { files } = inspected;
+    const { episodes } = partitionModularManifest(manifest);
+    const approval = capturedJson(metadata, "approval.json") as Record<string, unknown> | null;
+    const hashes = approval?.episodeVideoSha256;
+    if (
+      !approval ||
+      approval.method !== "approved-modular-workflow-snapshot" ||
+      approval.captionMode !== "burned-in" ||
+      approval.manifestSha256 !== files["manifest.json"]!.sha256 ||
+      approval.propsSha256 !== files["render-props.json"]!.sha256 ||
+      approval.videoSha256 !== files["video.mp4"]!.sha256 ||
+      artifactHash(approval.episodeManifestSha256) !== artifactHash(episodes.map((item) => item.hash)) ||
+      !Array.isArray(hashes) || hashes.length !== episodes.length ||
+      hashes.some((value) => typeof value !== "string" || !/^[a-f0-9]{64}$/.test(value)) ||
+      approval.sampleRate !== 24000 ||
+      approval.samples !== manifest.durationInFrames * 24000 / manifest.format.fps
+    ) throw new Error("Modular export approval mismatch.");
+    if (artifactHash(capturedJson(metadata, "render-props.json")) !== artifactHash({ manifest, captionMode: "burned-in" }))
+      throw new Error("Modular render props mismatch.");
+    const captions = videoCaptions(manifest);
+    if (metadata.get("captions.srt")?.toString("utf8") !== captions.srt ||
+        metadata.get("captions.vtt")?.toString("utf8") !== captions.vtt)
+      throw new Error("Modular subtitle artifact mismatch.");
+  }
   const media = await verifyExportMedia(
     path,
     manifest,
@@ -263,6 +291,16 @@ export async function verifyExport(
     signal,
     inspected,
   );
+  if (mode === "modular") {
+    const recorded = verifyNarratedProbe(capturedJson(metadata, "ffprobe.json"), manifest);
+    if (artifactHash(recorded) !== artifactHash(media.video) ||
+        artifactHash(capturedJson(metadata, "verification.json")) !== artifactHash({
+          ...media.video,
+          renderElapsedMs: media.renderElapsedMs,
+          decodedPeakDbfs: media.decodedPeakDbfs,
+        }))
+      throw new Error("Modular probe or verification artifact mismatch.");
+  }
   return {
     schemaVersion: 1,
     manifestSha256: expectedHash,
