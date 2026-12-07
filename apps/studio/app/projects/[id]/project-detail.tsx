@@ -30,7 +30,7 @@ import {
   type WorkspaceStage,
 } from "../../../lib/workspace-stage";
 type Summary = ProjectDetailResponse["revisions"][number];
-export function ProjectDetail({ projectId }: { projectId: string }) {
+export function ProjectDetail({ projectId, modularEnabled = false }: { projectId: string; modularEnabled?: boolean }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
   const [revision, setRevision] = useState<RevisionDetailResponse | null>(null);
   const [revisionId, setRevisionId] = useState<string | undefined>();
@@ -654,6 +654,7 @@ export function ProjectDetail({ projectId }: { projectId: string }) {
               key={"generation-" + selected.revision.id}
               state={selected}
               onUpdate={setRevision}
+              modularEnabled={modularEnabled}
             />
           )}
           {selected?.revision.status === "draft" &&
