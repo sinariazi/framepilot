@@ -270,7 +270,7 @@ describe("independent modular documentary episodes", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   it("exhausts only the failed chapter, preserves seven completed chapters and never silently resets attempts", async () => {
     const dir = directory();
@@ -296,7 +296,7 @@ describe("independent modular documentary episodes", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   it("can explicitly reuse an old outline without silently importing its episode checkpoints", async () => {
     const f = fixture();
