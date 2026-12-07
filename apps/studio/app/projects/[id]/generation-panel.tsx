@@ -103,8 +103,10 @@ function SceneDescription({ scene }: { scene: Scene }) {
 export function GenerationPanel({
   state,
   onUpdate,
+  modularEnabled = false,
 }: {
   state: RevisionDetailResponse;
+  modularEnabled?: boolean;
   onUpdate: (value: RevisionDetailResponse) => void;
 }) {
   const revisionId = state.revision.id;
@@ -130,12 +132,15 @@ export function GenerationPanel({
   const [micro, setMicro] = useState(
     state.generationSelection?.documentaryEngine === MICRO_DOCUMENTARY_ENGINE,
   );
+  const [modular, setModular] = useState(false);
   const [recoverSettled, setRecoverSettled] = useState(false);
   const pacingAvailable = supportsCalibratedPacing(state.revision.brief);
   const pacingProfileId =
     calibrated && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
   const documentaryEngine =
-    micro && pacingProfileId ? MICRO_DOCUMENTARY_ENGINE : undefined;
+    pacingProfileId && modular && modularEnabled && provider === "vercel-ai-gateway"
+      ? MODULAR_DOCUMENTARY_ENGINE
+      : micro && pacingProfileId ? MICRO_DOCUMENTARY_ENGINE : undefined;
   const selection = GenerationSelectionSchema.safeParse(
     provider === "ollama"
       ? { provider, documentaryEngine }
@@ -143,7 +148,7 @@ export function GenerationPanel({
           provider,
           documentaryEngine,
           recoverSettledAttempts:
-            documentaryEngine && recoverSettled ? true : undefined,
+            documentaryEngine === MICRO_DOCUMENTARY_ENGINE && recoverSettled ? true : undefined,
           model: "alibaba/qwen4-35b-a3b",
           upstream: "alibaba",
           authorized,
@@ -412,6 +417,7 @@ export function GenerationPanel({
                       ? "vercel-ai-gateway"
                       : "ollama",
                   );
+                  setModular(false);
                   setRecoverSettled(false);
                   setAuthorized(false);
                 }}
@@ -432,6 +438,7 @@ export function GenerationPanel({
                       setCalibrated(event.target.checked);
                       if (!event.target.checked) {
                         setMicro(false);
+                        setModular(false);
                         setRecoverSettled(false);
                       }
                       setAuthorized(false);
@@ -454,6 +461,7 @@ export function GenerationPanel({
                         checked={micro}
                         onChange={(event) => {
                           setMicro(event.target.checked);
+                          if (event.target.checked) setModular(false);
                           if (!event.target.checked) setRecoverSettled(false);
                           setAuthorized(false);
                         }}
@@ -467,6 +475,24 @@ export function GenerationPanel({
                       starts fresh. Hosted recovery is separately optional.
                       Measured audio and editorial review are still required.
                     </p>
+                    {modularEnabled && provider === "vercel-ai-gateway" && (
+                      <>
+                        <label>
+                          <input type="checkbox" checked={modular} onChange={(event) => {
+                            setModular(event.target.checked);
+                            if (event.target.checked) setMicro(false);
+                            setRecoverSettled(false);
+                            setAuthorized(false);
+                          }} />
+                          Use modular documentary engine (experimental · hosted)
+                        </label>
+                        <p className="muted small">
+                          Generates independent episodes under one master outline and one authorized budget.
+                          Each episode has up to three bounded attempts; the entire job has one queue attempt.
+                          Completed episodes are retained. Interrupted jobs require inspection; a new submission starts fresh.
+                        </p>
+                      </>
+                    )}
                   </>
                 )}
               </>
@@ -480,7 +506,7 @@ export function GenerationPanel({
                   AI actions keep their existing local configuration. Each
                   hosted submission starts a fresh generation with a new budget.
                 </p>
-                {documentaryEngine && (
+                {documentaryEngine === MICRO_DOCUMENTARY_ENGINE && (
                   <>
                     <label>
                       <input
