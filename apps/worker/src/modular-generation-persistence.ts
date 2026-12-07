@@ -51,7 +51,7 @@ export function modularGenerationPersistence(
     if (plan === undefined) {
       if (saved.plan !== undefined || saved.checkpoints.length)
         throw new PermanentJobError("Existing application evidence has no matching filesystem plan.");
-    } else if (!same(checkedPlan(saved.plan), checkedPlan(plan))) {
+    } else if (!same(checkedPlan(saved.plan), checkedPlan(plan)) || saved.checkpoints.some((entry) => entry.index >= plan.outline.sections.length)) {
       throw new PermanentJobError("Filesystem plan differs from application plan.");
     }
   }
