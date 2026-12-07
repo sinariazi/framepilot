@@ -198,9 +198,10 @@ async function main() {
         headingRepair: "objective-derived-v1",
         planningGuidance: "role-guided-v1",
         guidedObjectives:
-          store.load()?.plan.filter(
-            (item) => item.planningSource === "role-guided-v1",
-          ).length ?? 0,
+          store
+            .load()
+            ?.plan.filter((item) => item.planningSource === "role-guided-v1")
+            .length ?? 0,
         derivedHeadings:
           store
             .load()

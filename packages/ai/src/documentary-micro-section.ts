@@ -234,7 +234,10 @@ function guidedObjective(
     heading = next;
   }
   if (!heading)
-    throw new AiError("SCHEMA_INVALID", "Use a concise objective with short words.");
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Use a concise objective with short words.",
+    );
   return validateObjective({ heading, objective }, input, previous);
 }
 
@@ -247,7 +250,9 @@ function guidedPlanRequest(
   const roleIndex =
     input.sceneCount === 1
       ? 0
-      : Math.round((index * (narrativeRoles.length - 1)) / (input.sceneCount - 1));
+      : Math.round(
+          (index * (narrativeRoles.length - 1)) / (input.sceneCount - 1),
+        );
   return {
     model: input.identity.model,
     messages: [
