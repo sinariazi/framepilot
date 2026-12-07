@@ -1080,26 +1080,48 @@ export interface MicroDocumentaryOptions {
 export async function generateMicroDocumentaryOutline(
   provider: AiProvider,
   value: unknown,
-  options: Pick<MicroDocumentaryOptions, "identity" | "runId" | "signal" | "timeoutMs" | "onAttemptRejected">,
+  options: Pick<
+    MicroDocumentaryOptions,
+    "identity" | "runId" | "signal" | "timeoutMs" | "onAttemptRejected"
+  >,
 ): Promise<MicroDocumentaryCheckpoint> {
   const brief = CreativeBriefSchema.parse(value);
   const durations = documentarySectionDurations(brief.targetDurationSec);
-  const identity = MicroSectionInputSchema.shape.identity.parse(options.identity);
+  const identity = MicroSectionInputSchema.shape.identity.parse(
+    options.identity,
+  );
   const runId = MicroSectionInputSchema.shape.runId.parse(options.runId);
-  if (!brief.topic.trim() || !brief.audience.trim() || !["en", "en-us"].includes(brief.language.toLowerCase()))
-    throw new AiError("INVALID_REQUEST", "Documentary generation requires a nonblank English brief.");
+  if (
+    !brief.topic.trim() ||
+    !brief.audience.trim() ||
+    !["en", "en-us"].includes(brief.language.toLowerCase())
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Documentary generation requires a nonblank English brief.",
+    );
   const verify = async () => {
     options.signal?.throwIfAborted();
     if (identity.provider === "vercel-ai-gateway") {
       if (!(provider instanceof GatewayProvider))
-        throw new AiError("INVALID_REQUEST", "Expected an authorized Gateway provider.");
-    } else if (await currentDigest(provider, { model: identity.model, signal: options.signal }) !== identity.digest) {
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Expected an authorized Gateway provider.",
+        );
+    } else if (
+      (await currentDigest(provider, {
+        model: identity.model,
+        signal: options.signal,
+      })) !== identity.digest
+    ) {
       throw new AiError("INVALID_REQUEST", "Local model digest changed.");
     }
   };
   await verify();
   const outline = await createOutline(provider, brief, durations.length, {
-    model: identity.model, signal: options.signal, timeoutMs: options.timeoutMs,
+    model: identity.model,
+    signal: options.signal,
+    timeoutMs: options.timeoutMs,
     onAttemptRejected: options.onAttemptRejected,
   });
   await verify();
@@ -1107,7 +1129,11 @@ export async function generateMicroDocumentaryOutline(
     policy: MICRO_DOCUMENTARY_POLICY,
     sectionPolicy: DOCUMENTARY_MICRO_POLICY_VERSION,
     pacingProfileId: DOCUMENTARY_PACING_PROFILE.id,
-    brief, identity, runId, ...outline, sections: [],
+    brief,
+    identity,
+    runId,
+    ...outline,
+    sections: [],
   });
 }
 

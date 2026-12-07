@@ -179,7 +179,9 @@ export function microNarrationRequest(
           instruction +
           (draft === undefined
             ? " Use natural speech and continuity context only as background." +
-              (input.episodeContinuity ? " This episode is an internal chapter of one film, not a standalone upload. Respect the supplied terminology and previous objective; do not repeat the documentary introduction, add greetings or calls to subscribe, or conclude the whole film outside the closing episode. Connect ideas naturally without claiming prior narration that has not been supplied." : "")
+              (input.episodeContinuity
+                ? " This episode is an internal chapter of one film, not a standalone upload. Respect the supplied terminology and previous objective; do not repeat the documentary introduction, add greetings or calls to subscribe, or conclude the whole film outside the closing episode. Connect ideas naturally without claiming prior narration that has not been supplied."
+                : "")
             : " Edit the supplied rejected narration itself, not a new explanation. Preserve its essential meaning and facts. " +
               (length! > input.budget.maxWords
                 ? "Delete redundant phrases and compress the wording."
