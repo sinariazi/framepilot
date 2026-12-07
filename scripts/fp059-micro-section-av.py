@@ -21,6 +21,10 @@ HOSTED = ROOT / "tmp/fp059-micro-hosted-section-20261207"
 RUN_ID = "fp059-micro-av-20261207"
 OUT = ROOT / "data/cli" / RUN_ID
 FLAG = "--render-private-qualification"
+PACED_FLAG = "--render-private-paced-qualification"
+BASELINE = OUT
+BASELINE_HASH = "134fc1cd009ecb9ece5df761997a1af69fe48495bc2b633fbb9be8fa6ce3a905"
+MAX_PACING_SPEED = 1.15
 JOURNALS = (
     ("", 11, 23_224_320, 602_820),
     ("resume-", 2, 4_423_680, 131_520),
@@ -136,6 +140,69 @@ def verify_hosted():
     return files, result
 
 
+def tree_hashes(root):
+    require(root.is_dir() and root.resolve() == root, "Unsafe evidence root")
+    hashes = {}
+    for path in sorted(root.rglob("*")):
+        require(not path.is_symlink(), "Unexpected symlink in baseline evidence")
+        if path.is_file():
+            hashes[str(path.relative_to(root))] = local.digest(path)
+        else:
+            require(path.is_dir(), "Unexpected baseline entry")
+    return hashes
+
+
+def paced_baseline(result, prefix):
+    report = read(BASELINE / "qualification-report.json")
+    binding = read(BASELINE / "qualification-binding.json")
+    manifest = BASELINE / "audio-manifests" / (BASELINE_HASH + ".json")
+    export = BASELINE / "narrated-exports" / (BASELINE_HASH + "-burned-in")
+    require(report["rendered"] is True and report["withinTenPercent"] is False
+            and report["plannedDurationSec"] == 112
+            and abs(report["measuredDurationSec"] - 3962 / 30) < 0.000001
+            and report["newHostedRequests"] == 0
+            and not report["productionChanged"] and not report["hostedEvidenceChanged"]
+            and not report["editorialApproval"]
+            and binding["hostedEvidenceSha256"] == prefix
+            and binding["voice"] == "af_sarah" and binding["speed"] == 1
+            and binding["pauseMs"] == 250
+            and local.digest(manifest) == BASELINE_HASH
+            and read(BASELINE / "storyboard.json") == result["storyboard"]
+            and read(BASELINE / "script.json") == result["script"]
+            and read(BASELINE / "brief.json") == result["checkpoint"]["input"]["brief"],
+            "Baseline qualification differs")
+    checked = read(manifest)
+    verification = read(export / "verification.json")
+    require(checked["durationInFrames"] == verification["frames"] == 3962
+            and checked["format"]["fps"] == verification["fps"] == 30
+            and verification["codec"] == "h264" and verification["audioCodec"] == "aac"
+            and (export / "video.mp4").is_file()
+            and len(checked["scenes"]) == 8,
+            "Baseline manifest or render differs")
+    for entry, scene in zip(checked["scenes"], result["storyboard"]["scenes"]):
+        require(entry["scene"]["id"] == scene["id"]
+                and entry["scene"]["narration"] == scene["narration"]
+                and entry["audioDurationMs"] > 0, "Baseline narration differs")
+    audio_ms = sum(entry["audioDurationMs"] for entry in checked["scenes"])
+    pause_ms = 250 * (len(checked["scenes"]) - 1)
+    require(abs((audio_ms + pause_ms) / 1000 - 3962 / 30) <= 8 / 30,
+            "Baseline duration inconsistent with audio and pauses")
+    ideal = audio_ms / (112_000 - pause_ms)
+    speed = min(MAX_PACING_SPEED, max(1.0, round(ideal, 2)))
+    print("Baseline speech seconds:", audio_ms / 1000, flush=True)
+    print("Estimated ideal speech speed:", round(ideal, 4), flush=True)
+    print("Bounded synthesis speed:", speed, flush=True)
+    return speed, tree_hashes(BASELINE), {
+        "baselineManifestSha256": BASELINE_HASH,
+        "baselineDurationSec": 3962 / 30,
+        "baselineSpeechDurationMs": audio_ms,
+        "requestedPauseMsTotal": pause_ms,
+        "estimatedIdealSpeed": ideal,
+        "maximumSpeechSpeed": MAX_PACING_SPEED,
+        "estimatedDurationSec": (audio_ms / speed + pause_ms) / 1000,
+    }
+
+
 def cli(env, logname, *args):
     print("=== " + logname + " ===", flush=True)
     with (OUT / (logname + ".log")).open("x") as log:
@@ -155,13 +222,20 @@ def cli(env, logname, *args):
 
 
 def main():
-    require(sys.argv[1:] == [FLAG],
+    global RUN_ID, OUT
+    require(sys.argv[1:] in ([FLAG], [PACED_FLAG]),
             "Explicit private qualification render flag required")
+    paced = sys.argv[1:] == [PACED_FLAG]
+    if paced:
+        RUN_ID = "fp059-micro-av-paced-20261207"
+        OUT = ROOT / "data/cli" / RUN_ID
     checked_source()
     require(not OUT.exists() and not OUT.is_symlink(),
             "Qualification directory already exists; inspect retained progress")
     local.manifest()
     prefix, result = verify_hosted()
+    speed, baseline_files, pacing = (paced_baseline(result, prefix)
+                                     if paced else (1.0, {}, None))
     before = local.identities()
     db = before["db"][0]
     release.r.idle(db, "framepilot")
@@ -189,7 +263,8 @@ def main():
         "sourceCommit": run("git", "rev-parse", "HEAD"),
         "hostedEvidenceSha256": prefix,
         "purpose": "private audiovisual qualification; not editorial approval",
-        "voice": "af_sarah", "speed": 1, "pauseMs": 250,
+        "voice": "af_sarah", "speed": speed, "pauseMs": 250,
+        "pacing": pacing,
         "plannedDurationSec": 112, "newHostedRequests": 0,
     })
     env = dict(os.environ)
@@ -203,7 +278,7 @@ def main():
         for scene in result["storyboard"]["scenes"]:
             scene_id = scene["id"]
             cli(env, "speech-" + scene_id, "--filter", "@framepilot/media",
-                "speech:scene", RUN_ID, scene_id, "af_sarah", "1")
+                "speech:scene", RUN_ID, scene_id, "af_sarah", str(speed))
             cli(env, "captions-" + scene_id, "--filter", "@framepilot/media",
                 "captions:scene", "generate", RUN_ID, scene_id)
         cli(env, "compile-timeline", "--filter", "@framepilot/cli",
@@ -218,6 +293,9 @@ def main():
         require(len(value["scenes"]) == 8, "Measured manifest scene count differs")
         print("Measured section duration:", measured, "seconds", flush=True)
         print("Relative duration error:", (measured / 112 - 1) * 100, "%", flush=True)
+        if paced:
+            require(abs(measured / 112 - 1) <= 0.1,
+                    "Bounded pacing still outside tolerance; retain audio/timeline and do not render")
         require(local.sufficient(local.resource_sample()),
                 "Resource gate failed before rendering; measured timeline retained")
         # CLI approval is for rendering this exact private test snapshot,
@@ -233,6 +311,9 @@ def main():
     finally:
         require({path.name: local.digest(path) for path in HOSTED.iterdir()} == prefix,
                 "Hosted evidence changed")
+        if paced:
+            require(tree_hashes(BASELINE) == baseline_files,
+                    "Baseline audiovisual evidence changed")
         require(local.identities() == before, "Production service identities changed")
         release.r.idle(db, "framepilot")
         release.old.pre.check_reservations(db, "framepilot")
@@ -240,6 +321,10 @@ def main():
         checked_source()
         save(OUT / "qualification-report.json", {
             "rendered": rendered,
+            "voice": "af_sarah",
+            "speed": speed,
+            "pacing": pacing,
+            "baselinePreserved": True if paced else None,
             "plannedDurationSec": 112,
             "measuredDurationSec": measured,
             "durationErrorPercent": None if measured is None else (measured / 112 - 1) * 100,
