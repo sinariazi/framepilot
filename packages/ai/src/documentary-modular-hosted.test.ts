@@ -273,6 +273,63 @@ describe("detached hosted modular shared budget", () => {
     }
   }, 30_000);
 
+  it("does not start an outline if the application has conflicting evidence", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      const persistence = {
+        verifyPlan: vi.fn(async () => { throw Error("Conflicting database plan"); }),
+        plan: vi.fn(async () => {}),
+        verifyEpisode: vi.fn(async () => {}),
+        checkpoint: vi.fn(async () => {}),
+      };
+      await expect(runFreshHostedModularDocumentary(root, { brief: plan.brief, runId: "application-fixture" }, {
+        ...f.options, persistence,
+      })).rejects.toThrow("Conflicting database plan");
+      expect(persistence.verifyPlan).toHaveBeenCalledWith(undefined);
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+      expect(readdirSync(root)).not.toContain("session-001.usage.jsonl");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("awaits accepted database content and stops later requests if checkpoint persistence fails", async () => {
+    const root = dir();
+    try {
+      const f = fixture(root);
+      const persistence = {
+        verifyPlan: vi.fn(async () => {}),
+        plan: vi.fn(async () => {
+          expect(readdirSync(root)).toContain("plan.json");
+          expect(f.fetchImpl).toHaveBeenCalledTimes(1);
+        }),
+        verifyEpisode: vi.fn(async () => {}),
+        checkpoint: vi.fn(async () => {
+          expect(readdirSync(join(root, "episode-01"))).toContain("checkpoint-001.json");
+          expect(f.fetchImpl).toHaveBeenCalledTimes(2);
+          throw Error("Database write rejected");
+        }),
+      };
+      await expect(runFreshHostedModularDocumentary(root, { brief: plan.brief, runId: "application-fixture" }, {
+        ...f.options, persistence,
+      })).rejects.toThrow("Database write rejected");
+      expect(persistence.verifyPlan).toHaveBeenCalledWith(undefined);
+      expect(persistence.plan).toHaveBeenCalledTimes(1);
+      expect(persistence.verifyEpisode).toHaveBeenCalledTimes(1);
+      expect(persistence.checkpoint).toHaveBeenCalledTimes(1);
+      expect(f.fetchImpl).toHaveBeenCalledTimes(2);
+      expect(readdirSync(root)).not.toContain("episode-02");
+      expect(readdirSync(root)).not.toContain("session-001.outcome.json");
+      await expect(runFreshHostedModularDocumentary(root, { brief: plan.brief, runId: "application-fixture" }, {
+        ...f.options, persistence,
+      })).rejects.toThrow("Unsealed");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(2);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("fails closed when the outline reservation cannot fit the original budget", async () => {
     const root = dir();
     try {
