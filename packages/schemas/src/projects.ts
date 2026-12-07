@@ -75,13 +75,20 @@ export function supportsCalibratedPacing(brief: {
   );
 }
 
+export const MICRO_DOCUMENTARY_ENGINE = "micro-documentary-v1";
+const DocumentaryEngineSchema = z.literal(MICRO_DOCUMENTARY_ENGINE);
+
 // Non-secret authorization attached to the immutable generation job.
 export const GenerationSelectionSchema = z.discriminatedUnion("provider", [
-  z.strictObject({ provider: z.literal("ollama") }),
+  z.strictObject({
+    provider: z.literal("ollama"),
+    documentaryEngine: DocumentaryEngineSchema.optional(),
+  }),
   z.strictObject({
     provider: z.literal("vercel-ai-gateway"),
     model: z.literal("alibaba/qwen4-35b-a3b"),
     upstream: z.literal("alibaba"),
+    documentaryEngine: DocumentaryEngineSchema.optional(),
     authorized: z.literal(true),
     budgetNanoUsd: z.number().int().min(1).max(1_000_000_000),
     rates: z.strictObject({
