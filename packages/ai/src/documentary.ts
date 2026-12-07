@@ -524,28 +524,38 @@ function sectionProvider(
               ? 8192
               : 4096,
         think: request.think === true,
-        messages: request.messages.map((message) => ({
-          ...message,
-          content:
-            message.role === "system"
-              ? singleVisual
-                ? message.content +
-                  " Generate only this selected scene. Its narration is frozen; the documentary context is background, not a request for more scenes or words."
-                : message.content.replace(
-                  "Write a coherent spoken narrative with an opening, development and conclusion.",
-                  "Write a continuous section of an existing documentary, with distinct narration for every segment.",
-                ) +
-                " The brief topic is this section's exclusive scope. Do not write an outline or retell the documentary's global topic. The documentary title and thesis are background only. Cover eight distinct aspects of the current objective; do not turn other section headings into segments. Prior headings indicate material already covered, not a template. A short transition is allowed, but do not repeat earlier explanations. Respect the required total spoken-word range; distribute words across segments. Do not invent numerical performance claims or guarantees. Choose visuals for the actual spoken content: use typed semantic diagrams with short labels, comparisons for alternatives, whiteboards for ordered steps, and typography for takeaways. Prefer horizontal diagrams in landscape and vertical in portrait. Reserve flow for explicitly narrated directed transfers; never connect alternatives just to create motion." +
-                (checkpoint.visualPlanningVersion
-                  ? " Visual policy: require orientation-matched diagram layout, distinct node labels, distinct comparison sides and distinct whiteboard step labels. Flow requires a directed edge and an explicit narrated transfer verb with a direction such as send to or receive from. Otherwise use reveal. A topic mention alone does not justify a sequence or a diagram. Prefer honest typography to invented relationships. These checks do not prove semantic accuracy."
-                  : "")
-              : message.content
+        messages: request.messages.map((message) => {
+          if (message.role !== "system")
+            return {
+              ...message,
+              content:
+                message.content
                   .split("\n")
                   .filter((line) => !line.startsWith("JSON Schema: "))
                   .join("\n") +
                 "\nDocumentary context data: " +
                 context,
-        })),
+            };
+          if (singleVisual)
+            return {
+              ...message,
+              content:
+                message.content +
+                " Generate only this selected scene. Its narration is frozen; the documentary context is background, not a request for more scenes or words.",
+            };
+          return {
+            ...message,
+            content:
+              message.content.replace(
+                "Write a coherent spoken narrative with an opening, development and conclusion.",
+                "Write a continuous section of an existing documentary, with distinct narration for every segment.",
+              ) +
+              " The brief topic is this section's exclusive scope. Do not write an outline or retell the documentary's global topic. The documentary title and thesis are background only. Cover eight distinct aspects of the current objective; do not turn other section headings into segments. Prior headings indicate material already covered, not a template. A short transition is allowed, but do not repeat earlier explanations. Respect the required total spoken-word range; distribute words across segments. Do not invent numerical performance claims or guarantees. Choose visuals for the actual spoken content: use typed semantic diagrams with short labels, comparisons for alternatives, whiteboards for ordered steps, and typography for takeaways. Prefer horizontal diagrams in landscape and vertical in portrait. Reserve flow for explicitly narrated directed transfers; never connect alternatives just to create motion." +
+              (checkpoint.visualPlanningVersion
+                ? " Visual policy: require orientation-matched diagram layout, distinct node labels, distinct comparison sides and distinct whiteboard step labels. Flow requires a directed edge and an explicit narrated transfer verb with a direction such as send to or receive from. Otherwise use reveal. A topic mention alone does not justify a sequence or a diagram. Prefer honest typography to invented relationships. These checks do not prove semantic accuracy."
+                : ""),
+          };
+        }),
       });
     },
   };
