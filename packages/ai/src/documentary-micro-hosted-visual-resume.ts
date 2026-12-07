@@ -212,8 +212,14 @@ async function main() {
   assert.equal(editBinding.priorEstimatedNanoUsd, firstTwoEstimated);
   assert.equal(editBinding.priorSettledRequests, 13);
   assert.equal(editBinding.remainingBudgetNanoUsd, BUDGET - firstTwoReserved);
-  assert.equal(editBinding.originalJournalSha256, hash(Buffer.from(priorJournal)));
-  assert.equal(editBinding.previousJournalSha256, hash(Buffer.from(previousJournal)));
+  assert.equal(
+    editBinding.originalJournalSha256,
+    hash(Buffer.from(priorJournal)),
+  );
+  assert.equal(
+    editBinding.previousJournalSha256,
+    hash(Buffer.from(previousJournal)),
+  );
   assert.equal(editBinding.authorized, true);
   assert.equal(editReport.passed, false);
   assert.equal(editReport.failure, "SCHEMA_INVALID");
@@ -226,7 +232,11 @@ async function main() {
   assert.equal(editReport.usage.blocked, false);
   assert.deepEqual(editReport.usage.rates, RATES);
   assert.equal(editReport.usage.budgetNanoUsd, BUDGET - firstTwoReserved);
-  const third = reconcileMicroUsage(editJournal, RATES, BUDGET - firstTwoReserved);
+  const third = reconcileMicroUsage(
+    editJournal,
+    RATES,
+    BUDGET - firstTwoReserved,
+  );
   assert.equal(third.requests, 3);
   assert.equal(third.reservedNanoUsd, 6_635_520);
   assert.equal(third.estimatedNanoUsd, 166_980);
@@ -234,7 +244,10 @@ async function main() {
   assert.equal(editReport.settledRequests, third.requests);
   assert.equal(editReport.usage.requests, third.requests);
   assert.equal(editReport.usage.reservedNanoUsd, third.reservedNanoUsd);
-  assert.equal(editReport.usage.estimatedReportedUsageNanoUsd, third.estimatedNanoUsd);
+  assert.equal(
+    editReport.usage.estimatedReportedUsageNanoUsd,
+    third.estimatedNanoUsd,
+  );
   const priorReserved = firstTwoReserved + third.reservedNanoUsd;
   const priorEstimated = firstTwoEstimated + third.estimatedNanoUsd;
   const priorRequests = prior.requests + second.requests + third.requests;
@@ -286,7 +299,9 @@ async function main() {
   try {
     const retained = store.load();
     assert(
-      retained && retained.plan.length === 8 && retained.scenes.length === 1 &&
+      retained &&
+        retained.plan.length === 8 &&
+        retained.scenes.length === 1 &&
         retained.scenes[0]?.narration.pacingPolicy === "adaptive-section-v1" &&
         !retained.scenes[0]?.visual,
     );

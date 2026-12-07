@@ -219,18 +219,30 @@ describe("recoverable micro-section generation", () => {
       second,
       {
         ...diagram,
-        nodes: [{ label: "PRIVATE_FIXTURE_LABEL", kind: "not-an-object-kind" }, diagram.nodes[1]],
+        nodes: [
+          { label: "PRIVATE_FIXTURE_LABEL", kind: "not-an-object-kind" },
+          diagram.nodes[1],
+        ],
         edges: [{ from: "node-1", to: 2 }],
       },
       diagram,
     ];
     const fetchImpl = vi.fn<typeof fetch>();
     for (const data of responses) {
-      fetchImpl.mockResolvedValueOnce(new Response(JSON.stringify({
-        model: GATEWAY_MODEL,
-        choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(data) } }],
-        usage: { prompt_tokens: 100, completion_tokens: 20 },
-      })));
+      fetchImpl.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: GATEWAY_MODEL,
+            choices: [
+              {
+                finish_reason: "stop",
+                message: { role: "assistant", content: JSON.stringify(data) },
+              },
+            ],
+            usage: { prompt_tokens: 100, completion_tokens: 20 },
+          }),
+        ),
+      );
     }
     const provider = new GatewayProvider({
       authorized: true,
@@ -258,13 +270,17 @@ describe("recoverable micro-section generation", () => {
     const context = JSON.parse(request.messages[1].content);
     const repair = JSON.parse(retry.messages[1].content);
     expect(context.example).toEqual({ ...diagram, title: "Request transfer" });
-    expect(request.messages[0].content).toContain("Use generic when no specific kind fits");
+    expect(request.messages[0].content).toContain(
+      "Use generic when no specific kind fits",
+    );
     expect(repair.narration).toBe(second.narration);
     expect(repair.repair).toContain("nodes.0.kind");
     expect(repair.repair).toContain("edges.0.from");
     expect(retry.messages[1].content).not.toContain("PRIVATE_FIXTURE_LABEL");
     expect(retry.messages[1].content).not.toContain("not-an-object-kind");
-    expect(JSON.stringify(onRejected.mock.calls)).not.toContain("PRIVATE_FIXTURE_LABEL");
+    expect(JSON.stringify(onRejected.mock.calls)).not.toContain(
+      "PRIVATE_FIXTURE_LABEL",
+    );
     expect(onRejected).toHaveBeenCalledTimes(1);
     expect(provider.summary().requests).toBe(7);
   });

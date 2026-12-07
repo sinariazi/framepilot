@@ -395,7 +395,11 @@ const visualContracts = {
       "title: at most 80 characters. left and right: objects with distinct label (at most 40 characters) and detail (at most 80 characters).",
   },
   whiteboard: {
-    shape: { type: "whiteboard", title: "Process", steps: ["First step", "Next step"] },
+    shape: {
+      type: "whiteboard",
+      title: "Process",
+      steps: ["First step", "Next step"],
+    },
     rules:
       "title: at most 80 characters. steps: array of 2–4 distinct strings, each at most 48 characters. Do not use step objects.",
   },
@@ -408,14 +412,23 @@ function hostedVisualSchemaDetail(error: AiError): string | undefined {
   if (error.code !== "SCHEMA_INVALID" || !error.message.startsWith(prefix))
     return undefined;
   const detail = error.message.slice(prefix.length);
-  const fields = "(?:type|title|headline|nodes|edges|label|kind|from|to|left|right|detail|steps|root|\\?|[0-9]{1,3})";
+  const fields =
+    "(?:type|title|headline|nodes|edges|label|kind|from|to|left|right|detail|steps|root|\\?|[0-9]{1,3})";
   const issue = new RegExp(
     "^" + fields + "(?:\\." + fields + "){0,7} \\([a-z_]{1,32}\\)$",
   );
   const items = detail.split("; ");
-  if (items.length > 5 || detail.length > 360 || !items.every((item) => issue.test(item)))
+  if (
+    items.length > 5 ||
+    detail.length > 360 ||
+    !items.every((item) => issue.test(item))
+  )
     return undefined;
-  return "Visual schema fields: " + detail + ". Correct these fields using the exact example structure.";
+  return (
+    "Visual schema fields: " +
+    detail +
+    ". Correct these fields using the exact example structure."
+  );
 }
 
 function visualRequest(
@@ -493,10 +506,10 @@ async function microStage<T>(
       const detail = repairable
         ? validation
           ? error.message.slice(0, 400)
-          : (stage === "visual" && provider instanceof GatewayProvider
+          : ((stage === "visual" && provider instanceof GatewayProvider
               ? hostedVisualSchemaDetail(error)
               : undefined) ??
-            "Return a schema-valid response for only this " + stage + "."
+            "Return a schema-valid response for only this " + stage + ".")
         : error.code;
       options.onRejected?.({
         stage,
