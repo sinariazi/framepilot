@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { schemaIssueSummary } from "./ollama.ts";
+import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
 import {
   AiError,
   type AiProvider,
@@ -75,6 +76,9 @@ export interface GatewayOptions {
   model: typeof GATEWAY_MODEL;
   rates: GatewayRates;
   budgetNanoUsd: number;
+  // Only for a caller that has verified the original job and settled history.
+  // The original budget is never replaced with an additional allowance.
+  retainedUsageJournal?: string;
   // Must synchronously persist reservations before any network call.
   recordUsage: (event: GatewayUsageEvent) => void;
   timeoutMs?: number;
@@ -180,6 +184,12 @@ export class GatewayProvider implements AiProvider {
       1_000_000_000,
       "Run budget",
     );
+    if (options.retainedUsageJournal !== undefined) {
+      const prior = reconcileMicroUsage(options.retainedUsageJournal, this.#rates, this.#budget);
+      this.#reserved = prior.reservedNanoUsd;
+      this.#estimated = prior.estimatedNanoUsd;
+      this.#requests = prior.requests;
+    }
     this.#recordUsage = options.recordUsage;
     this.#fetch = options.fetchImpl ?? fetch;
     this.#timeout = integer(options.timeoutMs ?? 120000, 1, 900000, "Timeout");
