@@ -5,6 +5,7 @@ import {
   DOCUMENTARY_VISUAL_PLANNING_VERSION,
   HOSTED_VISUAL_POLICY_VERSION,
   MICRO_DOCUMENTARY_POLICY,
+  MODULAR_DOCUMENTARY_POLICY,
 } from "@framepilot/ai";
 import { KOKORO_ID } from "@framepilot/media";
 import {
@@ -31,6 +32,7 @@ const calibratedVersions = [
 
 calibratedVersions.push(
   MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
+  MODULAR_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
 );
 
 function record(value: unknown): Record<string, unknown> | undefined {
