@@ -94,7 +94,14 @@ const accepted = <T extends z.ZodType>(data: T) =>
 export const MicroSectionCheckpointSchema = z.strictObject({
   policy: z.literal(DOCUMENTARY_MICRO_POLICY_VERSION),
   input: MicroSectionInputSchema,
-  plan: z.array(accepted(ObjectiveSchema)).min(1).max(8),
+  plan: z
+    .array(
+      accepted(ObjectiveSchema).extend({
+        headingSource: z.literal("objective-derived").optional(),
+      }),
+    )
+    .min(1)
+    .max(8),
   scenes: z
     .array(
       z.strictObject({
@@ -112,6 +119,8 @@ type Stage = "plan" | "narration" | "visual";
 type Options = {
   signal?: AbortSignal;
   resume?: unknown;
+  // Opt-in repair for new objectives only; existing v2 snapshots stay immutable.
+  repairHeadingCollisions?: boolean;
   // Must durably persist before returning; failure stops all further inference.
   onCheckpoint: (checkpoint: MicroSectionCheckpoint) => Promise<void>;
   onRejected?: (event: {
@@ -165,6 +174,31 @@ function validateObjective(
         ". Cover a different aspect of the selected section.",
     );
   return objective;
+}
+
+// Headings are presentation metadata. Recover an independently authored
+// objective without another model call only if its own words form a valid,
+// distinct heading. Do not suffix duplicates with numbers or alter meaning.
+function repairObjectiveHeading(
+  objective: Objective,
+  input: Input,
+  previous: readonly Objective[],
+): Objective {
+  const occupied = new Set(
+    [...input.priorHeadings, ...previous.map((item) => item.heading)].map(
+      normalize,
+    ),
+  );
+  if (!occupied.has(normalize(objective.heading))) return objective;
+  const words = objective.objective.trim().split(/\s+/);
+  let heading = "";
+  for (const word of words) {
+    const next = heading ? heading + " " + word : word;
+    if (next.length > 80) break;
+    heading = next;
+  }
+  if (!heading || occupied.has(normalize(heading))) return objective;
+  return { ...objective, heading };
 }
 
 function planningFor(input: Input): NarrationPlanning | undefined {
@@ -388,17 +422,27 @@ export async function generateMicroSection(
   // accepted objective before asking for the next one.
   while (objectives.length < input.sceneCount) {
     await checkIdentity();
+    let headingDerived = false;
     const item = await microStage(
       provider,
       input,
       options,
       "plan",
       (repair) => planRequest(input, objectives, repair),
-      (data) =>
-        validateObjective(ObjectiveSchema.parse(data), input, objectives),
+      (data) => {
+        const original = ObjectiveSchema.parse(data);
+        const candidate = options.repairHeadingCollisions
+          ? repairObjectiveHeading(original, input, objectives)
+          : original;
+        const validated = validateObjective(candidate, input, objectives);
+        headingDerived = validated.heading !== original.heading;
+        return validated;
+      },
       objectives.length,
     );
-    checkpoint.plan.push(item);
+    checkpoint.plan.push(
+      headingDerived ? { ...item, headingSource: "objective-derived" } : item,
+    );
     objectives.push(item.data);
     await persist();
   }
