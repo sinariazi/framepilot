@@ -76,7 +76,11 @@ export function supportsCalibratedPacing(brief: {
 }
 
 export const MICRO_DOCUMENTARY_ENGINE = "micro-documentary-v1";
-const DocumentaryEngineSchema = z.literal(MICRO_DOCUMENTARY_ENGINE);
+export const MODULAR_DOCUMENTARY_ENGINE = "modular-documentary-v1";
+const DocumentaryEngineSchema = z.enum([
+  MICRO_DOCUMENTARY_ENGINE,
+  MODULAR_DOCUMENTARY_ENGINE,
+]);
 
 // Non-secret authorization attached to the immutable generation job.
 export const GenerationSelectionSchema = z
@@ -104,7 +108,7 @@ export const GenerationSelectionSchema = z
     if (
       selection.provider === "vercel-ai-gateway" &&
       selection.recoverSettledAttempts &&
-      !selection.documentaryEngine
+      selection.documentaryEngine !== MICRO_DOCUMENTARY_ENGINE
     )
       ctx.addIssue({
         code: "custom",
@@ -172,7 +176,18 @@ export const JobInputSchema = z.discriminatedUnion("kind", [
     brandPlanSha256: z.string().regex(/^[a-f0-9]{64}$/),
     captionMode: z.enum(["burned-in", "sidecar"]),
   }),
-]);
+]).superRefine((input, ctx) => {
+  if (
+    input.kind === "generate-storyboard" &&
+    input.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE &&
+    (!input.pacingProfileId || !supportsCalibratedPacing(input.brief))
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["pacingProfileId"],
+      message: "Modular generation requires calibrated English documentary pacing.",
+    });
+});
 export type Project = z.infer<typeof ProjectSchema>;
 export type ProjectRevision = z.infer<typeof ProjectRevisionSchema>;
 export type JobInput = z.infer<typeof JobInputSchema>;
