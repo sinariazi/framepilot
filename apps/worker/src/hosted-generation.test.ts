@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseRuntimeConfig } from "@framepilot/runtime";
 import {
   DOCUMENTARY_PACING_PROFILE_ID,
+  MICRO_DOCUMENTARY_ENGINE,
   JobInputSchema,
 } from "@framepilot/schemas";
 import { type QueueJob, type WorkflowService } from "@framepilot/storage";
@@ -110,6 +111,26 @@ describe("hosted generation job fences (no real network)", () => {
         },
       }),
     ).rejects.toThrow("pacing is disabled");
+    expect(await readdir(f.root)).toEqual([]);
+    expect(f.fetcher).not.toHaveBeenCalled();
+    expect(f.withLease).not.toHaveBeenCalled();
+  });
+
+  it("refuses disabled micro documentary before reading pacing assets or opening a journal", async () => {
+    const f = await fixture();
+    vi.stubEnv("FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY", "0");
+    const input = f.job.input;
+    if (input.kind !== "generate-storyboard" || !input.generationSelection)
+      throw new Error("Wrong fixture");
+    await expect(f.run({
+      ...f.job,
+      input: {
+        ...input,
+        brief: { ...input.brief, targetDurationSec: 900 },
+        pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+        generationSelection: { ...input.generationSelection, documentaryEngine: MICRO_DOCUMENTARY_ENGINE },
+      },
+    })).rejects.toThrow("Micro documentary generation is disabled");
     expect(await readdir(f.root)).toEqual([]);
     expect(f.fetcher).not.toHaveBeenCalled();
     expect(f.withLease).not.toHaveBeenCalled();
