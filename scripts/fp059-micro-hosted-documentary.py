@@ -223,7 +223,10 @@ def main():
         release.live.post.binding.build.fixture_clear()
         sample = local.resource_sample()
         print("Resource sample:", sample, flush=True)
-        require(local.sufficient(sample), "Local resource gate failed")
+        # Hosted generation writes only text/checkpoints, not rendered media.
+        # Avoid requiring another Docker-build-sized disk reserve.
+        require(sample["diskFreeGiB"] >= 8 and sample["memoryFreePercent"] >= 40
+                and sample["swapUsedMiB"] <= 8192, "Hosted generation resource gate failed")
         require(not (ROOT / "data/.native-illustration.lock").exists()
                 and run("ollama", "ps").splitlines()[1:] == [], "Other native work is active")
         require(json.loads(json.dumps(candidate.snapshot())) == baseline, "Production changed since activation")
@@ -240,8 +243,10 @@ def main():
         pid, rid = real.identity(project["projectId"]), real.identity(project["revisionId"])
         save(OUT / "project.json", project)
         draft = real.http_json(3000, "/api/v1/revisions/" + rid)
-        require(draft["revision"]["status"] == "draft" and draft["generation"] is None, "Fresh draft required")
-        intent("job-intent.json", {"projectId": pid, "revisionId": rid, "selection": SELECTION})
+        require(draft["revision"]["status"] == "draft" and draft["generation"] is None
+                and isinstance(draft["editVersion"], int), "Fresh draft required")
+        intent("job-intent.json", {"projectId": pid, "revisionId": rid, "selection": SELECTION,
+                                   "editVersion": draft["editVersion"]})
         job = real.http_json(3000, "/api/v1/revisions/" + rid + "/jobs",
                     {"kind": "generate-storyboard", "generationSelection": SELECTION, "pacingProfileId": PROFILE}, 202)
         require(job["revisionId"] == rid and job["kind"] == "generate-storyboard", "Job response differs")
@@ -315,8 +320,8 @@ def main():
               "fullAudiovisualQualification": False}
     failure = None
     try:
-        # A fresh revision starts at edit version zero; completion may advance it.
-        summary, ready, paths = usage(job_id, rid, 0, checkpoint)
+        # Bind to the actual submission edit version, not a guessed default.
+        summary, ready, paths = usage(job_id, rid, read("job-intent.json")["editVersion"], checkpoint)
         report["usage"] = summary
         _, final_db, _ = preflight()
         require(final_db == db, "Database identity changed")
