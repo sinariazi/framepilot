@@ -39,8 +39,10 @@ import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
 import {
   MicroSectionInputSchema,
+  MicroSectionCheckpointSchema,
   generateMicroSection,
 } from "./documentary-micro-section.ts";
+import { DOCUMENTARY_MICRO_POLICY_VERSION } from "./documentary-micro.ts";
 
 export const DOCUMENTARY_PROMPT_VERSION = "documentary-2.0.0/" + PROMPT_VERSION;
 export const DOCUMENTARY_SCRIPT_POLICY_VERSION = "section-scoped-2.0.0";
@@ -328,8 +330,15 @@ function checkDistinctNarration(
   }
 }
 
+type SectionScriptContext = Pick<
+  DocumentaryCheckpoint,
+  "brief" | "outline" | "pacingProfileId"
+> & {
+  sections: readonly { index: number; script: Script }[];
+};
+
 function sectionPlanning(
-  checkpoint: DocumentaryCheckpoint,
+  checkpoint: SectionScriptContext,
   index: number,
 ): NarrationPlanning | undefined {
   return checkpoint.pacingProfileId
@@ -341,7 +350,7 @@ function sectionPlanning(
 }
 
 function validateNewSectionScript(
-  checkpoint: DocumentaryCheckpoint,
+  checkpoint: SectionScriptContext,
   script: Script,
   index: number,
 ) {
@@ -1028,4 +1037,198 @@ export async function generateDocumentaryDraft(
   await checkIdentity();
   options.signal?.throwIfAborted();
   return assemble(checkpoint);
+}
+
+
+// A separate versioned contract keeps scene-level accepted responses and
+// metrics intact. Legacy section checkpoints cannot masquerade as micro work.
+export const MICRO_DOCUMENTARY_POLICY = "micro-documentary-v1";
+export const MicroDocumentaryCheckpointSchema = z.strictObject({
+  policy: z.literal(MICRO_DOCUMENTARY_POLICY),
+  sectionPolicy: z.literal(DOCUMENTARY_MICRO_POLICY_VERSION),
+  pacingProfileId: z.literal(DOCUMENTARY_PACING_PROFILE.id),
+  brief: CreativeBriefSchema,
+  identity: MicroSectionInputSchema.shape.identity,
+  runId: MicroSectionInputSchema.shape.runId,
+  outline: OutlineSchema,
+  outlineGeneration: StageSchema,
+  sections: z.array(MicroSectionCheckpointSchema).max(MAX_SECTIONS),
+});
+export type MicroDocumentaryCheckpoint = z.infer<
+  typeof MicroDocumentaryCheckpointSchema
+>;
+
+export interface MicroDocumentaryOptions {
+  identity: z.infer<typeof MicroSectionInputSchema>["identity"];
+  runId: string;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  resume?: unknown;
+  // The caller must commit each snapshot durably before resolving.
+  // Hosted callers must separately enforce a cumulative reservation budget.
+  onCheckpoint: (checkpoint: MicroDocumentaryCheckpoint) => Promise<void>;
+  onAttemptRejected?: DocumentaryOptions["onAttemptRejected"];
+  onMicroRejected?: (
+    sectionIndex: number,
+    event: Parameters<NonNullable<
+      Parameters<typeof generateMicroSection>[2]["onRejected"]
+    >>[0],
+  ) => void;
+}
+
+export async function generateMicroDocumentaryDraft(
+  provider: AiProvider,
+  value: unknown,
+  options: MicroDocumentaryOptions,
+) {
+  const brief = CreativeBriefSchema.parse(value);
+  const durations = documentarySectionDurations(brief.targetDurationSec);
+  const identity = MicroSectionInputSchema.shape.identity.parse(options.identity);
+  const runId = MicroSectionInputSchema.shape.runId.parse(options.runId);
+  if (
+    !brief.topic.trim() ||
+    !brief.audience.trim() ||
+    !["en", "en-us"].includes(brief.language.toLowerCase())
+  )
+    throw new AiError("INVALID_REQUEST", "Documentary generation requires a nonblank English brief.");
+  const checkIdentity = async () => {
+    options.signal?.throwIfAborted();
+    if (identity.provider === "vercel-ai-gateway") {
+      if (!(provider instanceof GatewayProvider))
+        throw new AiError("INVALID_REQUEST", "Expected an authorized Gateway provider.");
+    } else {
+      const digest = await currentDigest(provider, {
+        model: identity.model,
+        signal: options.signal,
+      });
+      if (digest !== identity.digest)
+        throw new AiError("INVALID_REQUEST", "Local model digest changed.");
+    }
+  };
+  await checkIdentity();
+  let checkpoint: MicroDocumentaryCheckpoint;
+  const persist = async () => {
+    await checkIdentity();
+    const snapshot = MicroDocumentaryCheckpointSchema.parse(structuredClone(checkpoint));
+    await options.onCheckpoint(snapshot);
+    options.signal?.throwIfAborted();
+  };
+  if (options.resume !== undefined) {
+    checkpoint = MicroDocumentaryCheckpointSchema.parse(options.resume);
+    if (
+      JSON.stringify(checkpoint.brief) !== JSON.stringify(brief) ||
+      JSON.stringify(checkpoint.identity) !== JSON.stringify(identity) ||
+      checkpoint.runId !== runId
+    )
+      throw new AiError("INVALID_REQUEST", "Micro documentary checkpoint binding changed.");
+  } else {
+    const outline = await createOutline(provider, brief, durations.length, {
+      model: identity.model,
+      signal: options.signal,
+      timeoutMs: options.timeoutMs,
+      onAttemptRejected: options.onAttemptRejected,
+    });
+    checkpoint = MicroDocumentaryCheckpointSchema.parse({
+      policy: MICRO_DOCUMENTARY_POLICY,
+      sectionPolicy: DOCUMENTARY_MICRO_POLICY_VERSION,
+      pacingProfileId: DOCUMENTARY_PACING_PROFILE.id,
+      brief,
+      identity,
+      runId,
+      ...outline,
+      sections: [],
+    });
+    await persist();
+  }
+  checkOutline(checkpoint.outline, durations.length);
+  if (
+    checkpoint.outlineGeneration.model !== identity.model ||
+    checkpoint.sections.length > durations.length ||
+    checkpoint.sections.some((section, index) => {
+      const count = segmentCount(durations[index]!);
+      const complete =
+        section.plan.length === count &&
+        section.scenes.length === count &&
+        section.scenes.every((scene) => scene.visual !== undefined);
+      return (
+        section.input.sectionIndex !== index ||
+        section.input.sceneCount !== count ||
+        section.plan.some((item) => item.planningSource !== "role-guided-v1") ||
+        section.scenes.some((scene) => scene.narration.pacingPolicy !== "adaptive-section-v1") ||
+        (!complete && index < checkpoint.sections.length - 1)
+      );
+    })
+  )
+    throw new AiError("INVALID_REQUEST", "Invalid micro documentary section prefix.");
+
+  const completed: { index: number; script: Script; storyboard: z.infer<typeof StoryboardSchema> }[] = [];
+  for (const [index, duration] of durations.entries()) {
+    options.signal?.throwIfAborted();
+    const prior = completed.flatMap((section) => section.script.segments);
+    const input = {
+      brief: { ...brief, targetDurationSec: duration },
+      sectionIndex: index,
+      sectionCount: durations.length,
+      section: checkpoint.outline.sections[index]!,
+      thesis: checkpoint.outline.thesis,
+      previousNarration: prior.at(-1)?.narration,
+      nextSection: checkpoint.outline.sections[index + 1],
+      priorHeadings: prior.map((segment) => segment.heading),
+      priorNarrations: prior.map((segment) => segment.narration),
+      sceneCount: segmentCount(duration),
+      pacingProfileId: checkpoint.pacingProfileId,
+      identity,
+      runId,
+    };
+    const result = await generateMicroSection(provider, input, {
+      signal: options.signal,
+      resume: checkpoint.sections[index],
+      guidedPlanning: true,
+      adaptiveNarration: true,
+      repairHeadingCollisions: true,
+      onRejected: (event) => options.onMicroRejected?.(index, event),
+      onCheckpoint: async (section) => {
+        checkpoint.sections[index] = section;
+        await persist();
+      },
+    });
+    validateNewSectionScript({ ...checkpoint, sections: completed }, result.script, index);
+    validateDocumentaryVisuals(result.storyboard);
+    completed.push({ index, script: result.script, storyboard: result.storyboard });
+  }
+  await checkIdentity();
+  const sceneId = (section: number, scene: number) =>
+    "section-" + String(section + 1).padStart(2, "0") +
+    "-scene-" + String(scene + 1).padStart(2, "0");
+  const script = ScriptSchema.parse({
+    schemaVersion: 1,
+    title: checkpoint.outline.title,
+    language: brief.language,
+    segments: completed.flatMap(({ index, script }) =>
+      script.segments.map((segment, scene) => ({ ...segment, id: sceneId(index, scene) })),
+    ),
+  });
+  const storyboard = StoryboardSchema.parse({
+    schemaVersion: 1,
+    title: checkpoint.outline.title,
+    format: brief.format,
+    themeId: brief.themeId,
+    scenes: completed.flatMap(({ index, storyboard }) =>
+      storyboard.scenes.map((scene, position) => ({ ...scene, id: sceneId(index, position) })),
+    ),
+  });
+  if (
+    script.segments.length !== storyboard.scenes.length ||
+    Math.round(storyboard.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0) * 10) !== brief.targetDurationSec * 10
+  )
+    throw new AiError("SCHEMA_INVALID", "Micro documentary assembly duration or scene count differs.");
+  validateDocumentaryVisuals(storyboard);
+  return {
+    policy: MICRO_DOCUMENTARY_POLICY,
+    checkpoint: MicroDocumentaryCheckpointSchema.parse(structuredClone(checkpoint)),
+    script,
+    storyboard,
+    editorialApproval: false as const,
+    persistedToProduction: false as const,
+  };
 }
