@@ -19,6 +19,7 @@ export async function hostedModularGeneration(
   if (
     process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY !== "1" ||
     process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1" ||
+    process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING !== "1" ||
     job.input.kind !== "generate-storyboard" ||
     job.input.generationSelection?.documentaryEngine !== MODULAR_DOCUMENTARY_ENGINE ||
     job.input.generationSelection.provider !== "vercel-ai-gateway" ||
