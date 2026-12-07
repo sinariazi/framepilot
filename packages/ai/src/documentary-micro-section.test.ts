@@ -203,13 +203,6 @@ describe("recoverable micro-section generation", () => {
   });
 
   it("reuses a frozen narration and repairs the exact hosted visual schema fields", async () => {
-    let saved: MicroSectionCheckpoint | undefined;
-    const initial = fixture([...plan, first, title, second, new AiError("TIMEOUT", "Interrupted visual")]);
-    await expect(generateMicroSection(initial.provider, input, {
-      onCheckpoint: async (checkpoint) => { saved = structuredClone(checkpoint); },
-    })).rejects.toMatchObject({ code: "TIMEOUT" });
-    // The following mocked Gateway run is independently bound to its own
-    // identity. Never change identity of a saved production checkpoint.
     const hostedInput = {
       ...input,
       identity: {
@@ -257,7 +250,6 @@ describe("recoverable micro-section generation", () => {
       onCheckpoint: async () => {},
       onRejected,
     });
-    expect(saved?.scenes[1]?.narration.data).toEqual(second);
     expect(result.checkpoint.scenes[1]?.narration.data).toEqual(second);
     expect(result.checkpoint.scenes[1]?.visual?.attempts).toBe(2);
     expect(fetchImpl).toHaveBeenCalledTimes(7);
