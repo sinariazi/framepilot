@@ -299,7 +299,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
           job.input.generationSelection?.documentaryEngine ===
           MODULAR_DOCUMENTARY_ENGINE
         )
-          return await hostedModularGeneration(service, job, signal, progress, config);
+          return await hostedModularGeneration(
+            service,
+            job,
+            signal,
+            progress,
+            config,
+          );
         if (job.input.generationSelection?.documentaryEngine)
           preflightMicroDocumentary(job);
         if (job.input.generationSelection?.provider === "vercel-ai-gateway")

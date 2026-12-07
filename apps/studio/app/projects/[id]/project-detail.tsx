@@ -30,7 +30,13 @@ import {
   type WorkspaceStage,
 } from "../../../lib/workspace-stage";
 type Summary = ProjectDetailResponse["revisions"][number];
-export function ProjectDetail({ projectId, modularEnabled = false }: { projectId: string; modularEnabled?: boolean }) {
+export function ProjectDetail({
+  projectId,
+  modularEnabled = false,
+}: {
+  projectId: string;
+  modularEnabled?: boolean;
+}) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
   const [revision, setRevision] = useState<RevisionDetailResponse | null>(null);
   const [revisionId, setRevisionId] = useState<string | undefined>();

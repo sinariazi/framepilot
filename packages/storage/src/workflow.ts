@@ -665,7 +665,10 @@ export class WorkflowService {
         process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY !== "1" ||
         process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1" ||
         process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING !== "1"
-      ) throw new WorkflowError("Modular documentary generation is not enabled.");
+      )
+        throw new WorkflowError(
+          "Modular documentary generation is not enabled.",
+        );
       maxAttempts = 1;
     }
     const pacing =
