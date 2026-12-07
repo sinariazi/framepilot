@@ -1,0 +1,241 @@
+{
+  "schemaVersion": 1,
+  "source": "Anatomy of a Page Load",
+  "chapter": 3,
+  "notes": "Curated visual-only diagnostic. Captions are measured segment anchors, not word timestamps. No invented packet timing. Unresolved phrases produce a static reveal and a review flag.",
+  "edits": [
+    {
+      "sceneId": "episode-03-scene-01",
+      "expectedNarration": "TCP gives applications a reliable, ordered stream of bytes. It detects missing data and retransmits when needed, but a connection can still fail. HTTP three instead uses QUIC, a different transport built on UDP.",
+      "visual": {
+        "type": "comparison",
+        "props": {
+          "title": "Two web transport approaches",
+          "left": {
+            "label": "TCP",
+            "detail": "Reliable, ordered byte stream",
+            "symbol": "sequence"
+          },
+          "right": {
+            "label": "QUIC",
+            "detail": "HTTP/3 transport over UDP",
+            "symbol": "network"
+          },
+          "animation": "reveal"
+        }
+      },
+      "cueAnchors": []
+    },
+    {
+      "sceneId": "episode-03-scene-02",
+      "expectedNarration": "Both ends need to agree on their initial sequence numbers. These numbers track positions in the byte stream and help identify missing data. The handshake establishes this shared starting state before ordinary data transfer proceeds.",
+      "visual": {
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "Shared starting state",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "client",
+              "label": "Client sequence number",
+              "kind": "browser"
+            },
+            {
+              "id": "server",
+              "label": "Server sequence number",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [],
+          "animation": "reveal"
+        }
+      },
+      "cueAnchors": []
+    },
+    {
+      "sceneId": "episode-03-scene-03",
+      "expectedNarration": "The client sends a SYN packet carrying its initial sequence number, the server replies with a SYN-ACK acknowledging it while proposing its own, and the client closes the loop with a final ACK—three messages that establish a synchronized, reliable connection ready for data.",
+      "visual": {
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "TCP three-way handshake",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "client",
+              "label": "Client",
+              "kind": "browser"
+            },
+            {
+              "id": "server",
+              "label": "Server",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "client",
+              "to": "server"
+            },
+            {
+              "from": "server",
+              "to": "client"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      "cueAnchors": [
+        {
+          "type": "packet",
+          "edge": "client:server",
+          "phrase": "client sends"
+        },
+        {
+          "type": "packet",
+          "edge": "server:client",
+          "phrase": "server replies"
+        },
+        {
+          "type": "packet",
+          "edge": "client:server",
+          "phrase": "client closes"
+        }
+      ]
+    },
+    {
+      "sceneId": "episode-03-scene-04",
+      "expectedNarration": "For ordinary HTTPS over TCP, the TLS handshake establishes encryption keys and authenticates the server. In TLS one point three, the initial negotiation can often finish in one network round trip after TCP connection setup.",
+      "visual": {
+        "type": "whiteboard",
+        "props": {
+          "title": "HTTPS over TCP",
+          "steps": [
+            {
+              "label": "TCP connection",
+              "symbol": "observe"
+            },
+            {
+              "label": "TLS negotiation",
+              "symbol": "action"
+            },
+            {
+              "label": "Server authentication",
+              "symbol": "check"
+            },
+            {
+              "label": "Encryption keys",
+              "symbol": "idea"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      "cueAnchors": []
+    },
+    {
+      "sceneId": "episode-03-scene-05",
+      "expectedNarration": "Packet loss can extend the connection setup. If the initiating SYN or the returning SYN ACK is lost, the relevant sender may retransmit after a timeout. Even a small message can therefore add substantial waiting time.",
+      "visual": {
+        "type": "whiteboard",
+        "props": {
+          "title": "When a setup message is lost",
+          "steps": [
+            {
+              "label": "Packet lost",
+              "symbol": "observe"
+            },
+            {
+              "label": "Retransmission timeout",
+              "symbol": "idea"
+            },
+            {
+              "label": "Sender retries",
+              "symbol": "action"
+            }
+          ],
+          "animation": "draw"
+        }
+      },
+      "cueAnchors": []
+    },
+    {
+      "sceneId": "episode-03-scene-06",
+      "expectedNarration": "If the browser cannot establish a trusted TLS connection, for example because the certificate is invalid, it normally blocks the HTTPS navigation or shows a warning. A negotiation failure is different from an HTTP error returned by an application.",
+      "visual": {
+        "type": "comparison",
+        "props": {
+          "title": "TLS outcomes",
+          "left": {
+            "label": "Trusted connection",
+            "detail": "Continue the secure navigation",
+            "symbol": "sequence"
+          },
+          "right": {
+            "label": "Invalid certificate",
+            "detail": "Browser blocks or warns",
+            "symbol": "hub"
+          },
+          "animation": "reveal"
+        }
+      },
+      "cueAnchors": []
+    },
+    {
+      "sceneId": "episode-03-scene-07",
+      "expectedNarration": "TLS protects the data in transit and helps the browser verify the server's identity. It does not prove that the website is honest, and ordinary web browsing usually authenticates the server rather than both parties with certificates.",
+      "visual": {
+        "type": "typography",
+        "props": {
+          "headline": "Encryption is not proof of honesty",
+          "subheadline": "TLS protects data in transit and authenticates the server.",
+          "animation": "fade-up"
+        }
+      },
+      "cueAnchors": []
+    },
+    {
+      "sceneId": "episode-03-scene-08",
+      "expectedNarration": "With that secure channel established, the client can now send its first real message—an HTTP request—carrying the method, headers, and target path that tell the server exactly which resource to return.",
+      "visual": {
+        "type": "diagram",
+        "props": {
+          "objectVersion": 1,
+          "title": "A secure HTTP request",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "client",
+              "label": "Browser",
+              "kind": "browser"
+            },
+            {
+              "id": "server",
+              "label": "Server",
+              "kind": "server"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "client",
+              "to": "server"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      "cueAnchors": [
+        {
+          "type": "packet",
+          "edge": "client:server",
+          "phrase": "send its first real message"
+        }
+      ]
+    }
+  ]
+}
