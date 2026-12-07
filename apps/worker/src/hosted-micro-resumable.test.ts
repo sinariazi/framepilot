@@ -148,6 +148,24 @@ describe("explicit hosted micro recovery", () => {
     expect(requests).toBe(195);
   }, 30_000);
 
+  it("reconciles two sealed attempts with global numbering and rejects a broken predecessor link", async () => {
+    const f = await fixture();
+    f.fetcher.mockImplementation(async () => response({ invalid: true }));
+    await expect(f.run()).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    await expect(f.run(2)).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    const first = await readFile(f.path(1), "utf8");
+    const second = await readFile(f.path(2), "utf8");
+    const reconciled = reconcileHostedMicroAttempts(f.binding, [first, second], undefined);
+    expect(reconciled.requests).toBe(4);
+    expect(reconciled.stage).toBe(0);
+    expect(reconciled.reservedNanoUsd).toBe(4 * (32768 * 60 + 2048 * 480));
+    const broken = second.replace(/"previousSha256":"[a-f0-9]{64}"/, '"previousSha256":"' + "0".repeat(64) + '"');
+    expect(() => reconcileHostedMicroAttempts(f.binding, [first, broken], undefined)).toThrow();
+    await expect(f.run(3)).rejects.toThrow("recovery stopped");
+    expect(f.fetcher).toHaveBeenCalledTimes(6);
+    expect((await readFile(f.path(3), "utf8"))).not.toContain('"event":"retryable-failure"');
+  });
+
   it("blocks continuation after an unknown outcome and preserves the original journal", async () => {
     const f = await fixture();
     f.fetcher.mockResolvedValueOnce(new Response("unavailable", { status: 503 }));
