@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DOCUMENTARY_PACING_PROFILE_ID,
+  MICRO_DOCUMENTARY_ENGINE,
   GenerationSelectionSchema,
   JobInputSchema,
   SubmitJobRequestSchema,
@@ -89,6 +90,19 @@ describe("documentary pacing selection", () => {
         pacingProfileId,
       );
       expect(request).toMatchObject({ generationSelection, pacingProfileId });
+    },
+  );
+
+  it.each([{ provider: "ollama" }, hosted])(
+    "persists the selected micro engine without changing provider authorization (%#)",
+    (generationSelection) => {
+      const selection = { ...generationSelection, documentaryEngine: MICRO_DOCUMENTARY_ENGINE };
+      const request = SubmitJobRequestSchema.parse({
+        kind: "generate-storyboard", generationSelection: selection, pacingProfileId,
+      });
+      const job = JobInputSchema.parse({ ...request, schemaVersion: 1, projectId: "p1", revisionId: "r1", brief });
+      expect(JSON.parse(JSON.stringify(job)).generationSelection).toEqual(selection);
+      expect(GenerationSelectionSchema.safeParse({ ...selection, documentaryEngine: "unknown" }).success).toBe(false);
     },
   );
 
