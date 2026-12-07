@@ -114,6 +114,8 @@ const lifecycleConflicts = new Set([
   "Approved brand media binding required.",
   "Branded media preparation requires renderer integration.",
   "Generation requires an empty draft.",
+  "Modular documentary generation is not enabled.",
+  "Documentary engine requires calibrated English documentary pacing.",
   "Stage requires generated and approved storyboard.",
   "Render requires completed media and frozen manifest.",
   "Render snapshot changed.",
