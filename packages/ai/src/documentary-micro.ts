@@ -68,6 +68,9 @@ export function microNarrationRequest(
   input: {
     model: string;
     language: string;
+    audience?: string;
+    tone?: string;
+    instructions?: string;
     thesis: string;
     sectionObjective: string;
     sceneObjective: string;
@@ -90,6 +93,9 @@ export function microNarrationRequest(
         content: JSON.stringify({
           policy: DOCUMENTARY_MICRO_POLICY_VERSION,
           language: input.language,
+          audience: input.audience,
+          tone: input.tone,
+          instructions: input.instructions,
           thesis: input.thesis,
           sectionObjective: input.sectionObjective,
           sceneObjective: input.sceneObjective,
