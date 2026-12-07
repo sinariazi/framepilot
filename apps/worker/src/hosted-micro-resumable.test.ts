@@ -239,14 +239,22 @@ describe("explicit hosted micro recovery", () => {
     // The durable JSON representation drops explicit undefined optional
     // properties. Both that representation and the original parsed value
     // must reconcile, but changes to defined accepted content must fail.
-    const persisted = JSON.parse(JSON.stringify(frozen)) as MicroDocumentaryCheckpoint;
-    expect(reconcileHostedMicroAttempts(f.binding, [original], persisted)).toEqual(reconciled);
+    const persisted = JSON.parse(
+      JSON.stringify(frozen),
+    ) as MicroDocumentaryCheckpoint;
+    expect(
+      reconcileHostedMicroAttempts(f.binding, [original], persisted),
+    ).toEqual(reconciled);
     const changed = structuredClone(persisted);
     changed.sections[0]!.scenes[0]!.narration.data.narration += " Changed.";
-    expect(() => reconcileHostedMicroAttempts(f.binding, [original], changed)).toThrow("history is incomplete or inconsistent");
+    expect(() =>
+      reconcileHostedMicroAttempts(f.binding, [original], changed),
+    ).toThrow("history is incomplete or inconsistent");
     const changedMetrics = structuredClone(persisted);
     changedMetrics.sections[0]!.scenes[0]!.narration.metrics.elapsedMs += 1;
-    expect(() => reconcileHostedMicroAttempts(f.binding, [original], changedMetrics)).toThrow("history is incomplete or inconsistent");
+    expect(() =>
+      reconcileHostedMicroAttempts(f.binding, [original], changedMetrics),
+    ).toThrow("history is incomplete or inconsistent");
     expect(reconciled.stage).toBe(11);
     expect(reconciled.requests).toBe(13);
     expect(reconciled.estimatedNanoUsd).toBe(13 * 15_600);

@@ -176,7 +176,9 @@ export function reconcileHostedMicroAttempts(
   // both sides, not the incidental shape of an in-memory Zod result.
   const persisted = (value: MicroDocumentaryCheckpoint | undefined) =>
     value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-  requireHistory(isDeepStrictEqual(persisted(checkpoint), persisted(normalized)));
+  requireHistory(
+    isDeepStrictEqual(persisted(checkpoint), persisted(normalized)),
+  );
   const retainedUsageJournal = usage.length
     ? usage.join("\n") + "\n"
     : undefined;
