@@ -13,11 +13,14 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { CreativeBriefSchema } from "@framepilot/schemas";
+import { documentarySectionDurations } from "./documentary.ts";
 import {
   assembleModularDocumentary,
   generateModularEpisode,
   modularEpisodeInput,
   modularPlanDigest,
+  planModularDocumentary,
   validateModularDocumentaryPlan,
   validateModularEpisodeCheckpoint,
   type ModularDocumentaryPlan,
@@ -30,6 +33,7 @@ import {
 } from "./documentary-micro-store.ts";
 import {
   compileCompletedMicroSection,
+  MicroSectionInputSchema,
   type MicroSectionCheckpoint,
 } from "./documentary-micro-section.ts";
 import { AiError, type AiProvider } from "./types.ts";
@@ -45,6 +49,7 @@ export type ModularExecutionFencePhase =
   | "authorization"
   | "session-start"
   | "episode-start"
+  | "plan-persist"
   | "transmit"
   | "checkpoint"
   | "episode-outcome"
@@ -405,8 +410,13 @@ const hash = (value: string | Buffer) =>
 const same = (left: unknown, right: unknown) =>
   JSON.stringify(left) === JSON.stringify(right);
 
-function episodeInventory(root: string) {
+function episodeInventory(root: string, includePlan = false) {
   const result: Record<string, string> = {};
+  if (includePlan && readdirSync(root).includes("plan.json")) {
+    const path = join(root, "plan.json");
+    readPrivate(path);
+    result["plan.json"] = hash(readFileSync(path));
+  }
   for (const name of readdirSync(root)
     .sort()
     .filter((name) => name.startsWith("episode-"))) {
@@ -471,6 +481,18 @@ type HostedOptions = Pick<
   }) => void;
 };
 
+const FreshHostedPlanRequestSchema = z.strictObject({
+  brief: CreativeBriefSchema,
+  runId: MicroSectionInputSchema.shape.runId,
+});
+type FreshHostedPlanRequest = z.infer<typeof FreshHostedPlanRequestSchema>;
+const hostedIdentity = {
+  provider: "vercel-ai-gateway",
+  model: GATEWAY_MODEL,
+  upstream: "alibaba",
+  modelRevision: "unpinned-upstream",
+} as const;
+
 // Detached hosted production of a previously frozen outline. One original
 // cap across every episode, attempt and normally sealed invocation. All
 // requests are serialized. An interrupted/unsettled invocation cannot reopen
@@ -480,30 +502,61 @@ export async function runHostedModularDocumentary(
   value: unknown,
   options: HostedOptions,
 ) {
-  const plan = validateModularDocumentaryPlan(value);
+  return executeHostedModular(directory, { plan: validateModularDocumentaryPlan(value) }, options);
+}
+
+// Fresh production includes the outline in the same reservation ledger,
+// request sequence and immutable authorization as the episode requests.
+export async function runFreshHostedModularDocumentary(
+  directory: string,
+  request: FreshHostedPlanRequest,
+  options: HostedOptions,
+) {
+  return executeHostedModular(directory, {
+    fresh: FreshHostedPlanRequestSchema.parse(request),
+  }, options);
+}
+
+async function executeHostedModular(
+  directory: string,
+  source: { plan: ModularDocumentaryPlan; fresh?: never } |
+    { fresh: FreshHostedPlanRequest; plan?: never },
+  options: HostedOptions,
+) {
+  let plan = source.plan;
+  const fresh = source.fresh;
   requireValid(
-    plan.identity.provider === "vercel-ai-gateway" &&
+    (fresh || plan?.identity.provider === "vercel-ai-gateway") &&
       options.authorized === true,
     "Hosted modular production requires explicit authorization.",
   );
   await assertExecutionFence(options.executionFence, "preflight");
   options.signal?.throwIfAborted();
   const root = requirePrivateDirectory(directory);
-  initializeModularProduction(root, plan);
+  if (plan) initializeModularProduction(root, plan);
   const lock = join(root, "hosted-writer.lock");
   const lockFd = openSync(lock, "wx", 0o600);
   try {
+    const brief = fresh?.brief ?? plan!.brief;
+    const count = documentarySectionDurations(brief.targetDurationSec).length;
+    requireValid(
+      brief.topic.trim() && brief.audience.trim() &&
+        ["en", "en-us"].includes(brief.language.toLowerCase()),
+      "Invalid hosted modular brief.",
+    );
     const indices = options.episodeIndices
       ? [...options.episodeIndices]
-      : plan.outline.sections.map((_, i) => i);
+      : Array.from({ length: count }, (_, i) => i);
     requireValid(
       indices.length > 0 && new Set(indices).size === indices.length,
       "Invalid hosted episode selection.",
     );
-    for (const index of indices) modularEpisodeInput(plan, index);
+    for (const index of indices)
+      requireValid(Number.isInteger(index) && index >= 0 && index < count, "Invalid hosted episode position.");
     const binding = {
-      policy: "modular-hosted-ledger-v1",
-      planDigest: modularPlanDigest(plan),
+      ...(fresh
+        ? { policy: "modular-hosted-fresh-ledger-v1", request: fresh, identity: hostedIdentity }
+        : { policy: "modular-hosted-ledger-v1", planDigest: modularPlanDigest(plan!) }),
       model: GATEWAY_MODEL,
       rates: { ...options.rates },
       budgetNanoUsd: options.budgetNanoUsd,
@@ -523,7 +576,7 @@ export async function runHostedModularDocumentary(
     const authorization = "hosted-authorization.json";
     if (!readdirSync(root).includes(authorization)) {
       requireValid(
-        readdirSync(root).sort().join(",") === "hosted-writer.lock,plan.json",
+        readdirSync(root).sort().join(",") === (fresh ? "hosted-writer.lock" : "hosted-writer.lock,plan.json"),
         "Existing evidence without hosted authorization.",
       );
       writeOnce(root, authorization, binding);
@@ -539,7 +592,7 @@ export async function runHostedModularDocumentary(
       names.length % 3 === 0 && names.length / 3 < MAX_HOSTED_SESSIONS,
       "Unsealed or exhausted hosted modular history.",
     );
-    const inventory = episodeInventory(root);
+    const inventory = episodeInventory(root, Boolean(fresh));
     let prior = "";
     let priorSeal: string | null = null;
     let previousInventory: Record<string, string> = {};
@@ -592,6 +645,20 @@ export async function runHostedModularDocumentary(
       same(previousInventory, inventory),
       "Hosted episode evidence differs from sealed history.",
     );
+    if (fresh && names.length > 0) {
+      requireValid(inventory["plan.json"], "Sealed fresh production has no plan.");
+      const record = z.strictObject({
+        planDigest: z.string(),
+        plan: z.unknown(),
+      }).parse(readPrivate(join(root, "plan.json")));
+      plan = validateModularDocumentaryPlan(record.plan);
+      requireValid(
+        record.planDigest === modularPlanDigest(plan) &&
+          same(plan.brief, fresh.brief) && same(plan.identity, hostedIdentity) &&
+          plan.runId === fresh.runId && plan.outlineSourceRunId === fresh.runId,
+        "Fresh hosted plan binding changed.",
+      );
+    }
     options.signal?.throwIfAborted();
     await assertExecutionFence(options.executionFence, "session-start");
     options.signal?.throwIfAborted();
@@ -648,6 +715,21 @@ export async function runHostedModularDocumentary(
           }
         },
       });
+      if (!plan) {
+        requireValid(fresh && !prior && names.length === 0, "Missing fresh hosted plan.");
+        plan = await planModularDocumentary(provider, fresh.brief, {
+          identity: hostedIdentity,
+          runId: fresh.runId,
+          signal: options.signal,
+          timeoutMs: options.timeoutMs,
+        });
+        await assertExecutionFence(options.executionFence, "plan-persist");
+        options.signal?.throwIfAborted();
+        writeOnce(root, "plan.json", {
+          planDigest: modularPlanDigest(plan),
+          plan,
+        });
+      }
       const completed = new Map<number, MicroSectionCheckpoint>();
       const exhausted = new Set<number>();
       const rounds = options.episodeIndices ? 1 : MAX_EPISODE_ATTEMPTS;
@@ -696,7 +778,7 @@ export async function runHostedModularDocumentary(
           totals.estimatedNanoUsd === summary.estimatedReportedUsageNanoUsd,
         "Hosted modular accounting not reconciled.",
       );
-      const nextInventory = episodeInventory(root);
+      const nextInventory = episodeInventory(root, Boolean(fresh));
       requireValid(
         Object.entries(inventory).every(
           ([key, digest]) => nextInventory[key] === digest,
@@ -719,6 +801,7 @@ export async function runHostedModularDocumentary(
         completed: [...completed.keys()].sort((a, b) => a - b),
         exhausted: [...exhausted].sort((a, b) => a - b),
         usage: summary,
+        plan,
         result: complete
           ? assembleModularDocumentary(plan, [...completed.values()])
           : undefined,
