@@ -90,6 +90,7 @@ export const GenerationSelectionSchema = z.discriminatedUnion("provider", [
     upstream: z.literal("alibaba"),
     documentaryEngine: DocumentaryEngineSchema.optional(),
     authorized: z.literal(true),
+    recoverSettledAttempts: z.literal(true).optional(),
     budgetNanoUsd: z.number().int().min(1).max(1_000_000_000),
     rates: z.strictObject({
       inputNanoUsd: z.number().int().min(1).max(1_000_000),
