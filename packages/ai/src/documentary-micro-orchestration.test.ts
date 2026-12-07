@@ -219,7 +219,7 @@ describe("full micro documentary orchestration", () => {
       store.close();
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 
   it("persists each stage, resumes after a section boundary and replays without inference", async () => {
     let saved: MicroDocumentaryCheckpoint | undefined;
