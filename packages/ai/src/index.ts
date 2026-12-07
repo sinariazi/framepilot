@@ -15,7 +15,10 @@ export {
   validateMicroDocumentaryTransition,
 } from "./documentary-micro-document-store.ts";
 export * from "./gateway.ts";
-export { reconcileMicroUsage, reconcileTimeoutUsage } from "./documentary-micro-usage.ts";
+export {
+  reconcileMicroUsage,
+  reconcileTimeoutUsage,
+} from "./documentary-micro-usage.ts";
 export * from "./documentary-modular-continuation.ts";
 export * from "./provider-selection.ts";
 export * from "./gateway-credentials.ts";

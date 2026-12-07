@@ -58,7 +58,10 @@ const same = (left: unknown, right: unknown) =>
 async function main() {
   const [mode, ...extra] = process.argv.slice(2);
   assert(
-    !extra.length && (mode === "--inspect" || mode === "--private-preview" || mode === "--authorize-reserved-timeout-continuation"),
+    !extra.length &&
+      (mode === "--inspect" ||
+        mode === "--private-preview" ||
+        mode === "--authorize-reserved-timeout-continuation"),
     "Expected explicit inspection or private preview.",
   );
   const root = findWorkspaceRoot();
@@ -78,7 +81,10 @@ async function main() {
   const manifestBytes = await readFile(join(source, "SHA256SUMS"));
   const manifestHash = digest(manifestBytes);
   assert.equal(manifestHash, process.env.FRAMEPILOT_INTERRUPTED_SOURCE_SHA256);
-  assert.equal(manifestHash, "1920899bdec9690720673140735afec98690a56580ea53dbd5c8f20f2668c000");
+  assert.equal(
+    manifestHash,
+    "1920899bdec9690720673140735afec98690a56580ea53dbd5c8f20f2668c000",
+  );
   const members = new Map<string, string>();
   for (const line of manifestBytes.toString("utf8").trimEnd().split("\n")) {
     const match = /^([a-f0-9]{64})  (.+)$/.exec(line);
@@ -289,20 +295,39 @@ async function main() {
     // One deterministic directory across all explicitly authorized attempts.
     // Never choose a new directory to bypass previously consumed allowance.
     await mkdir(directory, { recursive: true, mode: 0o700 });
-    const result = await continueInterruptedModularDocumentary(directory, {
-      sourceManifestSha256: manifestHash, plan, initial, originalJournal: raw,
-      originalCapNanoUsd: binding.budgetNanoUsd, rates: binding.rates,
-    }, {
-      authorized: true, apiKey: loadGatewayApiKey(root),
-      signal: AbortSignal.timeout(3 * 60 * 60 * 1000),
-      onEpisode: (event) => console.log(JSON.stringify({ event: "continuation.episode", ...event })),
-    });
+    const result = await continueInterruptedModularDocumentary(
+      directory,
+      {
+        sourceManifestSha256: manifestHash,
+        plan,
+        initial,
+        originalJournal: raw,
+        originalCapNanoUsd: binding.budgetNanoUsd,
+        rates: binding.rates,
+      },
+      {
+        authorized: true,
+        apiKey: loadGatewayApiKey(root),
+        signal: AbortSignal.timeout(3 * 60 * 60 * 1000),
+        onEpisode: (event) =>
+          console.log(
+            JSON.stringify({ event: "continuation.episode", ...event }),
+          ),
+      },
+    );
     await save("continuation-result.json", result);
     if (result.result) {
       await save("storyboard-for-review.json", result.result.storyboard);
       await save("script-for-review.json", result.result.script);
     }
-    console.log(serial({ ...result, result: undefined, recoveryDirectory: directory, editorialApproval: false }));
+    console.log(
+      serial({
+        ...result,
+        result: undefined,
+        recoveryDirectory: directory,
+        editorialApproval: false,
+      }),
+    );
     return;
   }
   // A local private diagnostic preview is not editorial approval of the source

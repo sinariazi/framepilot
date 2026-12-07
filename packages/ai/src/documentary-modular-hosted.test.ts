@@ -620,24 +620,36 @@ describe("detached original-cap continuation after a recorded timeout", () => {
       const first = fixture(root);
       let sent = 0;
       const request = { brief: plan.brief, runId: "timeout-recovery-fixture" };
-      await expect(runFreshHostedModularDocumentary(root, request, {
-        ...first.options, episodeIndices: [1, 2],
-        fetchImpl: async (url, init) => {
-          const response = await first.fetchImpl(url, init);
-          if (++sent === 28) throw new AiError("TIMEOUT", "Simulated lost response.");
-          return response;
-        },
-      })).rejects.toThrow("Simulated lost response");
-      const original = readFileSync(join(root, "session-001.usage.jsonl"), "utf8");
+      await expect(
+        runFreshHostedModularDocumentary(root, request, {
+          ...first.options,
+          episodeIndices: [1, 2],
+          fetchImpl: async (url, init) => {
+            const response = await first.fetchImpl(url, init);
+            if (++sent === 28)
+              throw new AiError("TIMEOUT", "Simulated lost response.");
+            return response;
+          },
+        }),
+      ).rejects.toThrow("Simulated lost response");
+      const original = readFileSync(
+        join(root, "session-001.usage.jsonl"),
+        "utf8",
+      );
       expect(sent).toBe(28);
-      const originalPlan = JSON.parse(readFileSync(join(root, "plan.json"), "utf8")).plan;
+      const originalPlan = JSON.parse(
+        readFileSync(join(root, "plan.json"), "utf8"),
+      ).plan;
       const completedFile = join(root, "episode-02", "checkpoint-024.json");
       const partialFile = join(root, "episode-03", "checkpoint-002.json");
       const completedBytes = readFileSync(completedFile, "utf8");
       const partialBytes = readFileSync(partialFile, "utf8");
       const source = {
-        sourceManifestSha256: "a".repeat(64), plan: originalPlan, originalJournal: original,
-        originalCapNanoUsd: first.options.budgetNanoUsd, rates: first.options.rates,
+        sourceManifestSha256: "a".repeat(64),
+        plan: originalPlan,
+        originalJournal: original,
+        originalCapNanoUsd: first.options.budgetNanoUsd,
+        rates: first.options.rates,
         initial: [
           { index: 1, attempts: 1, checkpoint: JSON.parse(completedBytes) },
           { index: 2, attempts: 1, checkpoint: JSON.parse(partialBytes) },
@@ -647,7 +659,9 @@ describe("detached original-cap continuation after a recorded timeout", () => {
       let secondTimeout = false;
       const transport: typeof fetch = async (url, init) => {
         const response = await next.fetchImpl(url, init);
-        const context = JSON.parse(JSON.parse(String(init?.body)).messages[1].content);
+        const context = JSON.parse(
+          JSON.parse(String(init?.body)).messages[1].content,
+        );
         if (!secondTimeout && context.section?.heading === "Chapter 3") {
           secondTimeout = true;
           expect(context.position).toBe(3);
@@ -657,32 +671,64 @@ describe("detached original-cap continuation after a recorded timeout", () => {
         return response;
       };
       const options = { ...next.options, fetchImpl: transport };
-      const firstRecovery = await continueInterruptedModularDocumentary(recovery, source, options);
+      const firstRecovery = await continueInterruptedModularDocumentary(
+        recovery,
+        source,
+        options,
+      );
       expect(firstRecovery.status).toBe("incomplete");
       expect(firstRecovery.completed).toEqual([1, 3, 4, 5, 6, 7]);
       expect(firstRecovery.attempts[2]).toBe(2);
       expect(firstRecovery.totals.unknownRequests).toBe(2);
       const calls = next.fetchImpl.mock.calls.length;
-      await expect(continueInterruptedModularDocumentary(recovery, { ...source, originalCapNanoUsd: 800_000_000 }, options)).rejects.toThrow("binding changed");
+      await expect(
+        continueInterruptedModularDocumentary(
+          recovery,
+          { ...source, originalCapNanoUsd: 800_000_000 },
+          options,
+        ),
+      ).rejects.toThrow("binding changed");
       expect(next.fetchImpl).toHaveBeenCalledTimes(calls);
-      const result = await continueInterruptedModularDocumentary(recovery, source, options);
+      const result = await continueInterruptedModularDocumentary(
+        recovery,
+        source,
+        options,
+      );
       expect(result.status).toBe("complete");
       expect(result.result?.storyboard.scenes).toHaveLength(64);
       expect(result.attempts[1]).toBe(1);
       expect(result.attempts[2]).toBe(3);
       expect(result.totals.unknownRequests).toBe(2);
-      expect(result.totals.reservedNanoUsd).toBeLessThan(source.originalCapNanoUsd);
-      expect(result.totals.requests).toBe(sent + next.fetchImpl.mock.calls.length);
-      expect(result.unreservedNanoUsd).toBe(source.originalCapNanoUsd - result.totals.reservedNanoUsd);
+      expect(result.totals.reservedNanoUsd).toBeLessThan(
+        source.originalCapNanoUsd,
+      );
+      expect(result.totals.requests).toBe(
+        sent + next.fetchImpl.mock.calls.length,
+      );
+      expect(result.unreservedNanoUsd).toBe(
+        source.originalCapNanoUsd - result.totals.reservedNanoUsd,
+      );
       expect(readFileSync(completedFile, "utf8")).toBe(completedBytes);
       expect(readFileSync(partialFile, "utf8")).toBe(partialBytes);
-      expect(readFileSync(join(root, "session-001.usage.jsonl"), "utf8")).toBe(original);
+      expect(readFileSync(join(root, "session-001.usage.jsonl"), "utf8")).toBe(
+        original,
+      );
       const finalCalls = next.fetchImpl.mock.calls.length;
-      expect(await continueInterruptedModularDocumentary(recovery, source, options)).toEqual(result);
+      expect(
+        await continueInterruptedModularDocumentary(recovery, source, options),
+      ).toEqual(result);
       expect(next.fetchImpl).toHaveBeenCalledTimes(finalCalls);
       const journal = join(recovery, "attempt-001.usage.jsonl");
-      writeFileSync(journal, readFileSync(journal, "utf8").replace(/"reservedNanoUsd":\d+/, '"reservedNanoUsd":1'));
-      await expect(continueInterruptedModularDocumentary(recovery, source, options)).rejects.toThrow();
+      writeFileSync(
+        journal,
+        readFileSync(journal, "utf8").replace(
+          /"reservedNanoUsd":\d+/,
+          '"reservedNanoUsd":1',
+        ),
+      );
+      await expect(
+        continueInterruptedModularDocumentary(recovery, source, options),
+      ).rejects.toThrow();
       expect(next.fetchImpl).toHaveBeenCalledTimes(finalCalls);
     } finally {
       rmSync(root, { recursive: true, force: true });
