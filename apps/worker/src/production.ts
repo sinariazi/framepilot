@@ -52,6 +52,7 @@ import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
+import { hostedModularGeneration } from "./hosted-modular-generation.ts";
 import {
   preflightMicroDocumentary,
   runMicroDocumentary,
@@ -298,9 +299,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           job.input.generationSelection?.documentaryEngine ===
           MODULAR_DOCUMENTARY_ENGINE
         )
-          throw new PermanentJobError(
-            "Modular documentary generation is not enabled.",
-          );
+          return await hostedModularGeneration(service, job, signal, progress, config);
         if (job.input.generationSelection?.documentaryEngine)
           preflightMicroDocumentary(job);
         if (job.input.generationSelection?.provider === "vercel-ai-gateway")
