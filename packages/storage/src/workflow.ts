@@ -101,6 +101,23 @@ type Run = {
   export_id: string | null;
 };
 type MediaRow = { speech: unknown; captions: unknown };
+
+function modularRecordObject(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    throw new WorkflowError("Invalid modular record.");
+  // Match JSONB representation (undefined optional properties are omitted).
+  const normalized: unknown = JSON.parse(JSON.stringify(value));
+  if (!normalized || typeof normalized !== "object" || Array.isArray(normalized))
+    throw new WorkflowError("Invalid modular record.");
+  return normalized as Record<string, unknown>;
+}
+
+function modularRecordStage(value: Record<string, unknown>) {
+  if (!Array.isArray(value.plan) || !Array.isArray(value.scenes))
+    throw new WorkflowError("Invalid modular checkpoint stages.");
+  return value.plan.length + value.scenes.length +
+    value.scenes.filter((scene: unknown) => modularRecordObject(scene).visual !== undefined).length;
+}
 function required<T>(value: T | null | undefined): T {
   if (value === null || value === undefined)
     throw new WorkflowError("Required workflow record is missing.");
@@ -1591,6 +1608,13 @@ export class WorkflowService {
   // It checks the actual leased row, immutable input and draft edit version
   // together. It does not hold a DB transaction open during network inference.
   async assertModularGenerationFence(job: QueueJob) {
+    return this.withModularGenerationFence(job, async (_client, editVersion) => ({ editVersion }));
+  }
+
+  private async withModularGenerationFence<T>(
+    job: QueueJob,
+    operation: (client: PoolClient, editVersion: number) => Promise<T>,
+  ) {
     const input = JobInputSchema.parse(job.input);
     if (
       input.kind !== "generate-storyboard" ||
@@ -1642,7 +1666,118 @@ export class WorkflowService {
         !isDeepStrictEqual(revision.brief, input.brief)
       )
         throw new WorkflowError("Modular generation source changed.");
-      return { editVersion: version };
+      return operation(client, version);
+    });
+  }
+
+  private async readModularRecord(
+    client: PoolClient,
+    job: QueueJob,
+    version: number,
+    index: number,
+  ) {
+    const row = (
+      await client.query<{ edit_version: number; stage: number; payload: unknown; sha256: string }>(
+        "SELECT edit_version,stage,payload,sha256 FROM modular_generation_records WHERE job_id=$1 AND episode_index=$2 ORDER BY stage DESC LIMIT 1",
+        [job.id, index],
+      )
+    ).rows[0];
+    if (row && (row.edit_version !== version || artifactHash(row.payload) !== row.sha256))
+      throw new WorkflowError("Modular record identity or digest changed.");
+    return row;
+  }
+
+  private async insertModularRecord(
+    client: PoolClient,
+    job: QueueJob,
+    version: number,
+    index: number,
+    stage: number,
+    value: unknown,
+  ) {
+    const payload = JSON.stringify(value);
+    if (!payload || Buffer.byteLength(payload, "utf8") > 2 * 1024 * 1024)
+      throw new WorkflowError("Modular record exceeds its limit.");
+    await client.query(
+      "INSERT INTO modular_generation_records(job_id,project_id,revision_id,edit_version,episode_index,stage,payload,sha256) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)",
+      [job.id, job.input.projectId, job.input.revisionId, version, index, stage, payload, artifactHash(JSON.parse(payload))],
+    );
+  }
+
+  // Trusted Worker validates the full AI schema and semantic transitions.
+  // Storage independently binds accepted JSON to the current job, edit
+  // version and exact preceding record. Inserts cannot replace prior work.
+  async saveModularPlan(job: QueueJob, value: unknown) {
+    const plan = modularRecordObject(value);
+    const identity = modularRecordObject(plan.identity);
+    const input = job.input;
+    if (
+      input.kind !== "generate-storyboard" ||
+      !input.generationSelection ||
+      plan.policy !== MODULAR_DOCUMENTARY_ENGINE ||
+      plan.runId !== job.id ||
+      plan.outlineSourceRunId !== job.id ||
+      !isDeepStrictEqual(plan.brief, modularRecordObject(input.brief)) ||
+      plan.pacingProfileId !== input.pacingProfileId ||
+      identity.provider !== input.generationSelection.provider ||
+      (input.generationSelection.provider === "vercel-ai-gateway" &&
+        (identity.model !== input.generationSelection.model ||
+          identity.upstream !== input.generationSelection.upstream ||
+          identity.modelRevision !== "unpinned-upstream"))
+    )
+      throw new WorkflowError("Modular plan does not match the job.");
+    return this.withModularGenerationFence(job, async (client, version) => {
+      const existing = await this.readModularRecord(client, job, version, -1);
+      if (existing) {
+        if (existing.stage !== 0 || !isDeepStrictEqual(existing.payload, plan))
+          throw new WorkflowError("Modular plan already belongs to different content.");
+        return;
+      }
+      await this.insertModularRecord(client, job, version, -1, 0, plan);
+    });
+  }
+
+  async saveModularEpisodeCheckpoint(
+    job: QueueJob,
+    plan: unknown,
+    index: number,
+    previous: unknown,
+    value: unknown,
+  ) {
+    const next = modularRecordObject(value);
+    const binding = modularRecordObject(next.input);
+    const stage = modularRecordStage(next);
+    if (
+      !Number.isInteger(index) || index < 0 || index > 9 ||
+      binding.sectionIndex !== index ||
+      stage < 1 || stage > 24 ||
+      (previous === undefined ? stage !== 1 : modularRecordStage(modularRecordObject(previous)) + 1 !== stage)
+    )
+      throw new WorkflowError("Invalid modular checkpoint sequence.");
+    return this.withModularGenerationFence(job, async (client, version) => {
+      const savedPlan = await this.readModularRecord(client, job, version, -1);
+      if (!savedPlan || savedPlan.stage !== 0 || !isDeepStrictEqual(savedPlan.payload, modularRecordObject(plan)))
+        throw new WorkflowError("Modular plan changed before checkpoint persistence.");
+      const prior = await this.readModularRecord(client, job, version, index);
+      if (
+        (prior ? prior.stage !== stage - 1 || previous === undefined || !isDeepStrictEqual(prior.payload, modularRecordObject(previous)) : previous !== undefined || stage !== 1)
+      )
+        throw new WorkflowError("Modular checkpoint changed before persistence.");
+      await this.insertModularRecord(client, job, version, index, stage, next);
+    });
+  }
+
+  async readModularProgress(job: QueueJob) {
+    return this.withModularGenerationFence(job, async (client, version) => {
+      const plan = await this.readModularRecord(client, job, version, -1);
+      const checkpoints: { index: number; stage: number; payload: unknown }[] = [];
+      for (let index = 0; index < 10; index++) {
+        const row = await this.readModularRecord(client, job, version, index);
+        if (row) checkpoints.push({ index, stage: row.stage, payload: row.payload });
+      }
+      if (!plan && checkpoints.length)
+        throw new WorkflowError("Modular checkpoints have no frozen plan.");
+      return { plan: plan?.payload, checkpoints };
     });
   }
 
