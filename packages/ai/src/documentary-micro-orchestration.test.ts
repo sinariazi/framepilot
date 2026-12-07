@@ -18,7 +18,10 @@ const brief = {
   themeId: "minimal-ink",
 };
 const durations = documentarySectionDurations(brief.targetDurationSec);
-const count = durations.reduce((sum, duration) => sum + segmentCount(duration), 0);
+const count = durations.reduce(
+  (sum, duration) => sum + segmentCount(duration),
+  0,
+);
 const identity = {
   provider: "ollama",
   model: "fixture",
@@ -59,11 +62,15 @@ function fixture(startScene = 0, allowGeneration = true) {
       } else if (context.budget) {
         scene++;
         response = {
-          narration: [
-            "Concept",
-            String(scene),
-            ...Array.from({ length: context.budget.targetWords - 2 }, () => "example"),
-          ].join(" ") + ".",
+          narration:
+            [
+              "Concept",
+              String(scene),
+              ...Array.from(
+                { length: context.budget.targetWords - 2 },
+                () => "example",
+              ),
+            ].join(" ") + ".",
         };
       } else if (context.type === "typography") {
         response = { type: "typography", headline: "Concept " + scene };
@@ -87,15 +94,18 @@ describe("full micro documentary orchestration", () => {
     const initial = fixture();
     const firstSectionScenes = segmentCount(durations[0]!);
     const stopAfter = 1 + firstSectionScenes * 3;
-    await expect(generateMicroDocumentaryDraft(initial.provider, brief, {
-      identity,
-      runId,
-      onCheckpoint: async (value) => {
-        saved = structuredClone(value);
-        writes++;
-        if (writes === stopAfter) throw new Error("Stop after durable checkpoint");
-      },
-    })).rejects.toThrow("Stop after durable checkpoint");
+    await expect(
+      generateMicroDocumentaryDraft(initial.provider, brief, {
+        identity,
+        runId,
+        onCheckpoint: async (value) => {
+          saved = structuredClone(value);
+          writes++;
+          if (writes === stopAfter)
+            throw new Error("Stop after durable checkpoint");
+        },
+      }),
+    ).rejects.toThrow("Stop after durable checkpoint");
     expect(initial.calls()).toBe(stopAfter);
     expect(initial.outlines()).toBe(1);
     expect(saved?.sections).toHaveLength(1);
@@ -118,29 +128,57 @@ describe("full micro documentary orchestration", () => {
     expect(result.checkpoint.sections).toHaveLength(durations.length);
     expect(result.script.segments).toHaveLength(count);
     expect(result.storyboard.scenes).toHaveLength(count);
-    expect(new Set(result.script.segments.map((item) => item.id)).size).toBe(count);
-    expect(result.storyboard.scenes.map((item) => item.id)).toEqual(result.script.segments.map((item) => item.id));
-    expect(result.storyboard.scenes.reduce((sum, item) => sum + item.estimatedDurationSec, 0)).toBeCloseTo(900, 5);
+    expect(new Set(result.script.segments.map((item) => item.id)).size).toBe(
+      count,
+    );
+    expect(result.storyboard.scenes.map((item) => item.id)).toEqual(
+      result.script.segments.map((item) => item.id),
+    );
+    expect(
+      result.storyboard.scenes.reduce(
+        (sum, item) => sum + item.estimatedDurationSec,
+        0,
+      ),
+    ).toBeCloseTo(900, 5);
     expect(result.editorialApproval).toBe(false);
     expect(result.persistedToProduction).toBe(false);
     const replay = fixture(0, false);
     const again = await generateMicroDocumentaryDraft(replay.provider, brief, {
-      identity, runId, resume: result.checkpoint,
-      onCheckpoint: async () => { throw new Error("Unexpected persistence"); },
+      identity,
+      runId,
+      resume: result.checkpoint,
+      onCheckpoint: async () => {
+        throw new Error("Unexpected persistence");
+      },
     });
     expect(again).toEqual(result);
     expect(replay.calls()).toBe(0);
 
     const reordered = structuredClone(result.checkpoint);
-    [reordered.sections[0], reordered.sections[1]] = [reordered.sections[1]!, reordered.sections[0]!];
-    await expect(generateMicroDocumentaryDraft(replay.provider, brief, {
-      identity, runId, resume: reordered,
-      onCheckpoint: async () => { throw new Error("Unexpected persistence"); },
-    })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
-    await expect(generateMicroDocumentaryDraft(replay.provider, brief, {
-      identity, runId: "different-run", resume: result.checkpoint,
-      onCheckpoint: async () => { throw new Error("Unexpected persistence"); },
-    })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    [reordered.sections[0], reordered.sections[1]] = [
+      reordered.sections[1]!,
+      reordered.sections[0]!,
+    ];
+    await expect(
+      generateMicroDocumentaryDraft(replay.provider, brief, {
+        identity,
+        runId,
+        resume: reordered,
+        onCheckpoint: async () => {
+          throw new Error("Unexpected persistence");
+        },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      generateMicroDocumentaryDraft(replay.provider, brief, {
+        identity,
+        runId: "different-run",
+        resume: result.checkpoint,
+        onCheckpoint: async () => {
+          throw new Error("Unexpected persistence");
+        },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(replay.calls()).toBe(0);
   });
 });
