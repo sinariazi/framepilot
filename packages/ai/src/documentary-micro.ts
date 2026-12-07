@@ -62,6 +62,47 @@ export function microSceneWordBudgets(
   }));
 }
 
+// Keep the total section range exact while allowing a natural distribution
+// of scene lengths. Every accepted prefix leaves a feasible remaining budget.
+export function adaptiveMicroWordBudget(
+  budgets: readonly WordBudget[],
+  acceptedWords: readonly number[],
+): WordBudget {
+  const index = acceptedWords.length;
+  if (
+    !budgets.length ||
+    index >= budgets.length ||
+    acceptedWords.some((words) => !Number.isInteger(words) || words < 1)
+  )
+    throw new AiError("INVALID_REQUEST", "Invalid adaptive narration prefix.");
+  const sum = (values: readonly number[]) =>
+    values.reduce((total, value) => total + value, 0);
+  const used = sum(acceptedWords);
+  const totalMin = sum(budgets.map((budget) => budget.minWords));
+  const totalMax = sum(budgets.map((budget) => budget.maxWords));
+  const totalTarget = sum(budgets.map((budget) => budget.targetWords));
+  const lower = (budget: WordBudget) =>
+    Math.max(1, Math.floor(budget.targetWords * 0.65));
+  const upper = (budget: WordBudget) =>
+    Math.max(budget.maxWords, Math.ceil(budget.targetWords * 1.45));
+  const future = budgets.slice(index + 1);
+  const minWords = Math.max(
+    lower(budgets[index]!),
+    totalMin - used - sum(future.map(upper)),
+  );
+  const maxWords = Math.min(
+    upper(budgets[index]!),
+    totalMax - used - sum(future.map(lower)),
+  );
+  if (minWords > maxWords)
+    throw new AiError("SCHEMA_INVALID", "Section narration budget is infeasible.");
+  const targetWords = Math.min(
+    maxWords,
+    Math.max(minWords, Math.round((totalTarget - used) / (budgets.length - index))),
+  );
+  return { minWords, targetWords, maxWords };
+}
+
 export const MicroNarrationSchema = z.strictObject({
   narration: z.string().trim().min(1).max(LIMITS.maxNarrationChars),
 });
