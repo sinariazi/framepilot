@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FormatSchema } from "@framepilot/schemas";
 import {
+  adaptiveMicroWordBudget,
   assembleMicroSection,
   checkedMicroNarration,
   compileMicroVisual,
@@ -34,6 +35,26 @@ const diagram = {
 };
 
 describe("documentary micro-generation", () => {
+  it("preserves section feasibility at both extremes of every adaptive prefix", () => {
+    const budgets = microSceneWordBudgets(112, "en", 8, planning);
+    const min = budgets.reduce((sum, budget) => sum + budget.minWords, 0);
+    const max = budgets.reduce((sum, budget) => sum + budget.maxWords, 0);
+    const first = adaptiveMicroWordBudget(budgets, []);
+    expect(first.maxWords).toBeGreaterThanOrEqual(50);
+    for (let mask = 0; mask < 256; mask++) {
+      const prefix: number[] = [];
+      while (prefix.length < budgets.length) {
+        const budget = adaptiveMicroWordBudget(budgets, prefix);
+        expect(budget.minWords).toBeLessThanOrEqual(budget.targetWords);
+        expect(budget.targetWords).toBeLessThanOrEqual(budget.maxWords);
+        prefix.push(mask & (1 << prefix.length) ? budget.minWords : budget.maxWords);
+      }
+      const total = prefix.reduce((sum, words) => sum + words, 0);
+      expect(total).toBeGreaterThanOrEqual(min);
+      expect(total).toBeLessThanOrEqual(max);
+    }
+  });
+
   it.each([112, 113, 120])(
     "preserves section budgets at %s seconds",
     (seconds) => {
