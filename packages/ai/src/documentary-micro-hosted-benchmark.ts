@@ -80,11 +80,11 @@ const RATES = {
   verifiedDate: "2026-12-07",
 };
 const IDENTITY = {
-  provider: "vercel-ai-gateway" as const,
+  provider: "vercel-ai-gateway",
   model: GATEWAY_MODEL,
-  upstream: "alibaba" as const,
-  modelRevision: "unpinned-upstream" as const,
-};
+  upstream: "alibaba",
+  modelRevision: "unpinned-upstream",
+} as const;
 
 async function main() {
   assert.deepEqual(
