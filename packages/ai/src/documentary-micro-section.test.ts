@@ -96,6 +96,40 @@ function fixture(responses: unknown[], modelDigest = digest) {
 }
 
 describe("recoverable micro-section generation", () => {
+  it("accepts uneven scene narration within the original section budget and replays exactly", async () => {
+    const longer = {
+      narration: "HTTP defines a common language that enables many different web applications to exchange messages reliably.",
+    };
+    const shorter = {
+      narration: "The browser sends a request to the server.",
+    };
+    const run = fixture([...plan, longer, title, shorter, diagram]);
+    const options = { adaptiveNarration: true, onCheckpoint: async () => {} };
+    const result = await generateMicroSection(run.provider, input, options);
+    expect(run.calls).toHaveLength(6);
+    expect(result.script.segments.map((scene) => scene.narration)).toEqual([
+      longer.narration, shorter.narration,
+    ]);
+    const durations = result.storyboard.scenes.map(
+      (scene) => scene.estimatedDurationSec,
+    );
+    expect(durations[0]).toBeGreaterThan(durations[1]!);
+    expect(durations.reduce((sum, duration) => sum + duration, 0)).toBeCloseTo(12);
+    expect(result.checkpoint.scenes[0]?.narration.pacingPolicy).toBe(
+      "adaptive-section-v1",
+    );
+    const replay = fixture([]);
+    const again = await generateMicroSection(replay.provider, input, {
+      ...options, resume: result.checkpoint,
+    });
+    expect(replay.calls).toHaveLength(0);
+    expect(again.storyboard).toEqual(result.storyboard);
+    await expect(generateMicroSection(replay.provider, input, {
+      resume: result.checkpoint, onCheckpoint: async () => {},
+    })).rejects.toThrow("Invalid micro-checkpoint prefix");
+    expect(replay.calls).toHaveLength(0);
+  });
+
   it("uses the hosted adapter for bounded micro stages and accounts for rejected visuals", async () => {
     const responses = [
       { objective: plan[0]!.objective },
