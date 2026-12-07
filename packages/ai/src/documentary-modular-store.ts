@@ -60,6 +60,7 @@ type ExecutionFence = (phase: ModularExecutionFencePhase) => Promise<void>;
 // Application-owned durable persistence. These callbacks are awaited before
 // any later inference; failure leaves the filesystem journal unsealed.
 export interface ModularApplicationPersistence {
+  verifyPlan(plan: ModularDocumentaryPlan | undefined): Promise<void>;
   plan(plan: ModularDocumentaryPlan, resumed: boolean): Promise<void>;
   verifyEpisode(plan: ModularDocumentaryPlan, index: number, checkpoint: MicroSectionCheckpoint | undefined): Promise<void>;
   checkpoint(plan: ModularDocumentaryPlan, index: number, previous: MicroSectionCheckpoint | undefined, next: MicroSectionCheckpoint): Promise<void>;
@@ -702,6 +703,7 @@ async function executeHostedModular(
         "Fresh hosted plan binding changed.",
       );
     }
+    await options.persistence?.verifyPlan(plan);
     options.signal?.throwIfAborted();
     await assertExecutionFence(options.executionFence, "session-start");
     options.signal?.throwIfAborted();
