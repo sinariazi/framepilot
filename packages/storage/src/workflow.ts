@@ -24,6 +24,8 @@ import {
   IdSchema,
   JobInputSchema,
   GenerationSelectionSchema,
+  MODULAR_DOCUMENTARY_ENGINE,
+  MICRO_DOCUMENTARY_ENGINE,
   PacingProfileIdSchema,
   supportsCalibratedPacing,
   type PacingProfileId,
@@ -613,6 +615,10 @@ export class WorkflowService {
         : GenerationSelectionSchema.parse(generationSelection);
     if (selection && kind !== "generate-storyboard")
       throw new WorkflowError("Provider selection requires generation.");
+    // The durable contract can be read before the corresponding Worker is
+    // released. Never enqueue an engine that the deployed handler cannot run.
+    if (selection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE)
+      throw new WorkflowError("Modular documentary generation is not enabled.");
     const pacing =
       pacingProfileId === undefined
         ? undefined
@@ -1581,6 +1587,61 @@ export class WorkflowService {
       state: await this.lifecycle.getRevision(run.revision_id),
     };
   }
+  // This is the application-owned execution fence for a modular scheduler.
+  // It checks the actual leased row, immutable input and draft edit version
+  // together. It does not hold a DB transaction open during network inference.
+  async assertModularGenerationFence(job: QueueJob) {
+    const input = JobInputSchema.parse(job.input);
+    if (
+      input.kind !== "generate-storyboard" ||
+      input.generationSelection?.documentaryEngine !== MODULAR_DOCUMENTARY_ENGINE ||
+      job.attempt !== 1 ||
+      job.maxAttempts !== 1
+    )
+      throw new WorkflowError("Invalid modular generation job.");
+    return this.queue.withLease(leaseFor(job), async (client) => {
+      const row = required(
+        (
+          await client.query<{ input: unknown; attempt: number; max_attempts: number }>(
+            "SELECT input,attempt,max_attempts FROM jobs WHERE id=$1",
+            [job.id],
+          )
+        ).rows[0],
+      );
+      if (
+        row.attempt !== job.attempt ||
+        row.max_attempts !== job.maxAttempts ||
+        !isDeepStrictEqual(JobInputSchema.parse(row.input), input)
+      )
+        throw new WorkflowError("Modular generation job binding changed.");
+      const run = await locked(client, input.revisionId);
+      const version = required(
+        (
+          await client.query<{ edit_version: number }>(
+            "SELECT edit_version FROM revisions WHERE id=$1 FOR UPDATE",
+            [input.revisionId],
+          )
+        ).rows[0],
+      ).edit_version;
+      const revision = required(
+        await repositories(client).revisions.get(input.revisionId),
+      );
+      if (
+        run.project_id !== input.projectId ||
+        run.revision_id !== input.revisionId ||
+        run.generation_job_id !== job.id ||
+        run.generation_version !== version ||
+        revision.projectId !== input.projectId ||
+        revision.id !== input.revisionId ||
+        revision.status !== "draft" ||
+        revision.storyboard ||
+        !isDeepStrictEqual(revision.brief, input.brief)
+      )
+        throw new WorkflowError("Modular generation source changed.");
+      return { editVersion: version };
+    });
+  }
+
   // A checkpoint is not a storyboard or approval. Keep it private in the
   // existing generation_result field until the final atomic publication.
   async saveDocumentaryCheckpoint(
@@ -1598,11 +1659,15 @@ export class WorkflowService {
       throw new WorkflowError("Invalid documentary checkpoint.");
     const input = job.input;
     const value = checkpoint as Record<string, unknown>;
-    const micro = input.generationSelection?.documentaryEngine;
+    const engine = input.generationSelection?.documentaryEngine;
+    if (engine === MODULAR_DOCUMENTARY_ENGINE)
+      throw new WorkflowError("Modular generation requires its own checkpoint contract.");
+    const micro = engine === MICRO_DOCUMENTARY_ENGINE;
     if (
       micro
-        ? value.policy !== micro || value.runId !== job.id
-        : value.policy === "micro-documentary-v1"
+        ? value.policy !== MICRO_DOCUMENTARY_ENGINE || value.runId !== job.id
+        : value.policy === MICRO_DOCUMENTARY_ENGINE ||
+          value.policy === MODULAR_DOCUMENTARY_ENGINE
     )
       throw new WorkflowError(
         "Documentary checkpoint engine or job binding changed.",
@@ -1687,6 +1752,11 @@ export class WorkflowService {
     provenance: { model?: string; promptVersion?: string },
     result: unknown,
   ): QueueCompletion {
+    if (
+      job.input.kind === "generate-storyboard" &&
+      job.input.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE
+    )
+      throw new WorkflowError("Modular generation requires its own completion contract.");
     const board = StoryboardSchema.parse(storyboardInput),
       source = validateProvenance(provenance);
     return async (client, completed) => {
