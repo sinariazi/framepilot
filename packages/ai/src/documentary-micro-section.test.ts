@@ -132,8 +132,14 @@ describe("recoverable micro-section generation", () => {
   });
 
   it("never disguises duplicate objectives or a colliding derived heading", async () => {
-    const duplicate = { heading: plan[0]!.heading, objective: plan[0]!.objective };
-    const occupied = { heading: plan[0]!.heading, objective: "Earlier heading" };
+    const duplicate = {
+      heading: plan[0]!.heading,
+      objective: plan[0]!.objective,
+    };
+    const occupied = {
+      heading: plan[0]!.heading,
+      objective: "Earlier heading",
+    };
     const run = fixture([plan[0], duplicate, occupied]);
     const rejected = vi.fn();
     const onCheckpoint = vi.fn(async () => {});

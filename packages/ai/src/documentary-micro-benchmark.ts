@@ -193,9 +193,10 @@ async function main() {
         policy: DOCUMENTARY_MICRO_POLICY_VERSION,
         headingRepair: "objective-derived-v1",
         derivedHeadings:
-          store.load()?.plan.filter(
-            (item) => item.headingSource === "objective-derived",
-          ).length ?? 0,
+          store
+            .load()
+            ?.plan.filter((item) => item.headingSource === "objective-derived")
+            .length ?? 0,
         retainedObjectives: store.load()?.plan.length ?? 0,
         retainedNarrations: store.load()?.scenes.length ?? 0,
         retainedVisuals:
