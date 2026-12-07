@@ -622,7 +622,9 @@ export class WorkflowService {
     if (selection?.provider === "vercel-ai-gateway") {
       if (selection.recoverSettledAttempts) {
         if (!selection.documentaryEngine || !pacing)
-          throw new WorkflowError("Hosted recovery requires micro documentary and calibrated pacing.");
+          throw new WorkflowError(
+            "Hosted recovery requires micro documentary and calibrated pacing.",
+          );
         maxAttempts = 3;
       } else {
         maxAttempts = 1;

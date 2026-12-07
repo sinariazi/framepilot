@@ -39,7 +39,9 @@ export async function hostedGeneration(
     (job.input.generationSelection.recoverSettledAttempts
       ? !job.input.generationSelection.documentaryEngine ||
         process.env.FRAMEPILOT_ENABLE_HOSTED_RECOVERY !== "1" ||
-        job.maxAttempts !== 3 || job.attempt < 1 || job.attempt > 3
+        job.maxAttempts !== 3 ||
+        job.attempt < 1 ||
+        job.attempt > 3
       : job.maxAttempts !== 1 || job.attempt !== 1)
   )
     throw new PermanentJobError(
@@ -65,7 +67,15 @@ export async function hostedGeneration(
   if ((await realpath(dir)) !== dir || ((await stat(dir)).mode & 0o077) !== 0)
     throw new PermanentJobError("Hosted journal directory is not private.");
   if (selection.recoverSettledAttempts)
-    return recoverableHostedMicro(service, job, signal, progress, config, dir, apiKey);
+    return recoverableHostedMicro(
+      service,
+      job,
+      signal,
+      progress,
+      config,
+      dir,
+      apiKey,
+    );
   const path = join(dir, IdSchema.parse(job.id) + ".jsonl");
   const journal = await open(path, "wx", 0o600);
   // Synchronous persistence is required before GatewayProvider transmits data.

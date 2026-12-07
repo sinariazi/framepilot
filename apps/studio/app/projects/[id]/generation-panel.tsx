@@ -141,7 +141,8 @@ export function GenerationPanel({
       : {
           provider,
           documentaryEngine,
-          recoverSettledAttempts: documentaryEngine && recoverSettled ? true : undefined,
+          recoverSettledAttempts:
+            documentaryEngine && recoverSettled ? true : undefined,
           model: "alibaba/qwen4-35b-a3b",
           upstream: "alibaba",
           authorized,
@@ -383,7 +384,10 @@ export function GenerationPanel({
         )}
         {state.generationSelection?.provider === "vercel-ai-gateway" &&
           state.generationSelection.recoverSettledAttempts && (
-            <p className="small">Submitted recovery: Up to three attempts under the original authorized reservation budget.</p>
+            <p className="small">
+              Submitted recovery: Up to three attempts under the original
+              authorized reservation budget.
+            </p>
           )}
         {state.pacingProfileId && (
           <p className="small">
@@ -474,10 +478,14 @@ export function GenerationPanel({
                 {documentaryEngine && (
                   <>
                     <label>
-                      <input type="checkbox" checked={recoverSettled} onChange={(event) => {
-                        setRecoverSettled(event.target.checked);
-                        setAuthorized(false);
-                      }} />
+                      <input
+                        type="checkbox"
+                        checked={recoverSettled}
+                        onChange={(event) => {
+                          setRecoverSettled(event.target.checked);
+                          setAuthorized(false);
+                        }}
+                      />
                       Allow up to three total attempts under the original budget
                     </label>
                     <p className="muted small">

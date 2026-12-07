@@ -185,7 +185,11 @@ export class GatewayProvider implements AiProvider {
       "Run budget",
     );
     if (options.retainedUsageJournal !== undefined) {
-      const prior = reconcileMicroUsage(options.retainedUsageJournal, this.#rates, this.#budget);
+      const prior = reconcileMicroUsage(
+        options.retainedUsageJournal,
+        this.#rates,
+        this.#budget,
+      );
       this.#reserved = prior.reservedNanoUsd;
       this.#estimated = prior.estimatedNanoUsd;
       this.#requests = prior.requests;

@@ -98,17 +98,32 @@ describe("explicit hosted qualification adapter", () => {
     const first = setup({ budgetNanoUsd: 6_000_000 });
     first.fetchImpl.mockResolvedValueOnce(reply());
     await first.provider.generate(request);
-    const journal = first.recordUsage.mock.calls.map(([event]) => JSON.stringify(event) + "\n").join("");
-    const next = setup({ budgetNanoUsd: 6_000_000, retainedUsageJournal: journal });
+    const journal = first.recordUsage.mock.calls
+      .map(([event]) => JSON.stringify(event) + "\n")
+      .join("");
+    const next = setup({
+      budgetNanoUsd: 6_000_000,
+      retainedUsageJournal: journal,
+    });
     expect(next.provider.summary()).toEqual(first.provider.summary());
     next.fetchImpl.mockResolvedValueOnce(reply());
     await next.provider.generate(request);
-    expect(next.recordUsage.mock.calls[0]?.[0]).toMatchObject({ event: "reserved", request: 2 });
+    expect(next.recordUsage.mock.calls[0]?.[0]).toMatchObject({
+      event: "reserved",
+      request: 2,
+    });
     expect(next.provider.summary().requests).toBe(2);
     expect(next.provider.summary().estimatedReportedUsageNanoUsd).toBe(31_200);
     await expect(next.provider.generate(request)).rejects.toThrow("budget");
     expect(next.fetchImpl).toHaveBeenCalledTimes(1);
-    expect(() => setup({ retainedUsageJournal: journal + JSON.stringify({ event: "unknown", request: 2, code: "TIMEOUT" }) + "\n" })).toThrow();
+    expect(() =>
+      setup({
+        retainedUsageJournal:
+          journal +
+          JSON.stringify({ event: "unknown", request: 2, code: "TIMEOUT" }) +
+          "\n",
+      }),
+    ).toThrow();
   });
 
   it("does not refund reservations for a successful response", async () => {

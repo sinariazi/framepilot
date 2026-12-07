@@ -125,18 +125,37 @@ describe("documentary pacing selection", () => {
   );
 
   it("requires explicit hosted micro recovery authorization", () => {
-    const selection = { ...hosted, documentaryEngine: MICRO_DOCUMENTARY_ENGINE, recoverSettledAttempts: true };
+    const selection = {
+      ...hosted,
+      documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
+      recoverSettledAttempts: true,
+    };
     const request = SubmitJobRequestSchema.parse({
-      kind: "generate-storyboard", generationSelection: selection, pacingProfileId,
+      kind: "generate-storyboard",
+      generationSelection: selection,
+      pacingProfileId,
     });
-    const job = JobInputSchema.parse({ ...request, schemaVersion: 1, projectId: "p1", revisionId: "r1", brief });
-    expect(JSON.parse(JSON.stringify(job)).generationSelection).toEqual(selection);
+    const job = JobInputSchema.parse({
+      ...request,
+      schemaVersion: 1,
+      projectId: "p1",
+      revisionId: "r1",
+      brief,
+    });
+    expect(JSON.parse(JSON.stringify(job)).generationSelection).toEqual(
+      selection,
+    );
     for (const invalid of [
       { ...hosted, recoverSettledAttempts: true },
       { ...selection, recoverSettledAttempts: false },
       { ...selection, authorized: false },
-      { provider: "ollama", documentaryEngine: MICRO_DOCUMENTARY_ENGINE, recoverSettledAttempts: true },
-    ]) expect(GenerationSelectionSchema.safeParse(invalid).success).toBe(false);
+      {
+        provider: "ollama",
+        documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
+        recoverSettledAttempts: true,
+      },
+    ])
+      expect(GenerationSelectionSchema.safeParse(invalid).success).toBe(false);
   });
 
   it("rejects unknown profiles, extra fields and non-generation selection", () => {

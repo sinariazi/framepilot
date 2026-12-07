@@ -88,8 +88,13 @@ export async function runMicroDocumentary(
     (selection.provider === "vercel-ai-gateway" &&
       (identity.model !== selection.model ||
         (selection.recoverSettledAttempts
-          ? job.maxAttempts !== 3 || job.attempt < 1 || job.attempt > 3 || retained === undefined
-          : job.attempt !== 1 || job.maxAttempts !== 1 || retained !== undefined) ||
+          ? job.maxAttempts !== 3 ||
+            job.attempt < 1 ||
+            job.attempt > 3 ||
+            retained === undefined
+          : job.attempt !== 1 ||
+            job.maxAttempts !== 1 ||
+            retained !== undefined) ||
         !journal))
   )
     throw new PermanentJobError(
