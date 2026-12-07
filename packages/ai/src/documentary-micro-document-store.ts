@@ -37,7 +37,10 @@ const BindingSchema = MicroDocumentaryCheckpointSchema.pick({
 });
 const RecordHeader = {
   index: z.number().int().min(1).max(241),
-  previousSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
+  previousSha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .nullable(),
 };
 const RecordSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -53,7 +56,8 @@ const RecordSchema = z.discriminatedUnion("kind", [
 ]);
 type RecordValue = z.infer<typeof RecordSchema>;
 const maxBytes = 2 * 1024 * 1024;
-const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
+const hash = (bytes: Buffer) =>
+  createHash("sha256").update(bytes).digest("hex");
 const same = (left: unknown, right: unknown) =>
   JSON.stringify(left) === JSON.stringify(right);
 
@@ -70,14 +74,19 @@ function validate(
   binding: z.infer<typeof BindingSchema>,
 ) {
   requireValid(
-    same(BindingSchema.parse({
-      brief: checkpoint.brief,
-      identity: checkpoint.identity,
-      runId: checkpoint.runId,
-    }), binding),
+    same(
+      BindingSchema.parse({
+        brief: checkpoint.brief,
+        identity: checkpoint.identity,
+        runId: checkpoint.runId,
+      }),
+      binding,
+    ),
     "Documentary store binding changed.",
   );
-  const durations = documentarySectionDurations(checkpoint.brief.targetDurationSec);
+  const durations = documentarySectionDurations(
+    checkpoint.brief.targetDurationSec,
+  );
   requireValid(
     checkpoint.outline.sections.length === durations.length &&
       checkpoint.outlineGeneration.model === checkpoint.identity.model &&
@@ -106,15 +115,17 @@ function validate(
     });
     requireValid(
       same(expected, section.input) &&
-        section.plan.every((item) =>
-          item.model === checkpoint.identity.model &&
-          item.planningSource === "role-guided-v1" &&
-          item.headingSource === "objective-derived"
+        section.plan.every(
+          (item) =>
+            item.model === checkpoint.identity.model &&
+            item.planningSource === "role-guided-v1" &&
+            item.headingSource === "objective-derived",
         ) &&
-        section.scenes.every((scene) =>
-          scene.narration.model === checkpoint.identity.model &&
-          scene.narration.pacingPolicy === "adaptive-section-v1" &&
-          (!scene.visual || scene.visual.model === checkpoint.identity.model)
+        section.scenes.every(
+          (scene) =>
+            scene.narration.model === checkpoint.identity.model &&
+            scene.narration.pacingPolicy === "adaptive-section-v1" &&
+            (!scene.visual || scene.visual.model === checkpoint.identity.model),
         ),
       "Documentary section binding or stage provenance changed.",
     );
@@ -126,7 +137,9 @@ function validate(
     );
     index += stages;
     priorHeadings.push(...section.plan.map((item) => item.data.heading));
-    priorNarrations.push(...section.scenes.map((item) => item.narration.data.narration));
+    priorNarrations.push(
+      ...section.scenes.map((item) => item.narration.data.narration),
+    );
   }
   return index;
 }
@@ -144,13 +157,16 @@ function requireDocumentExtension(
   );
   if (next.sections.length === count + 1) {
     requireValid(
-      previous.sections.every((section, index) => same(section, next.sections[index])) &&
-        sequence(next.sections[count]!) === 1,
+      previous.sections.every((section, index) =>
+        same(section, next.sections[index]),
+      ) && sequence(next.sections[count]!) === 1,
       "New documentary section must begin with one objective.",
     );
   } else {
     requireValid(
-      previous.sections.slice(0, -1).every((section, index) => same(section, next.sections[index])),
+      previous.sections
+        .slice(0, -1)
+        .every((section, index) => same(section, next.sections[index])),
       "Completed documentary section changed.",
     );
     requireExtension(previous.sections[count - 1]!, next.sections[count - 1]!);
@@ -184,30 +200,49 @@ export function openMicroDocumentaryStore(path: string, value: unknown) {
   }
 
   function assertOpen() {
-    requireValid(!closed && !failed, "Documentary store closed or requires recovery.");
+    requireValid(
+      !closed && !failed,
+      "Documentary store closed or requires recovery.",
+    );
   }
 
   function verifyNext(next: MicroDocumentaryCheckpoint, expected: number) {
-    requireValid(validate(next, binding) === expected, "Documentary stage sequence differs.");
+    requireValid(
+      validate(next, binding) === expected,
+      "Documentary stage sequence differs.",
+    );
     if (latest) requireDocumentExtension(latest, next);
-    else requireValid(next.sections.length === 0, "First documentary record must contain only the outline.");
+    else
+      requireValid(
+        next.sections.length === 0,
+        "First documentary record must contain only the outline.",
+      );
   }
 
   try {
     fsyncSync(lockFd);
     syncDirectory(dir);
-    const names = readdirSync(dir).filter((name) => name !== "documentary-writer.lock").sort();
+    const names = readdirSync(dir)
+      .filter((name) => name !== "documentary-writer.lock")
+      .sort();
     for (const name of names) {
       const expected = index + 1;
-      requireValid(name === filename(expected), "Unexpected or missing documentary record.");
+      requireValid(
+        name === filename(expected),
+        "Unexpected or missing documentary record.",
+      );
       const recordPath = join(dir, name);
       const info = lstatSync(recordPath);
-      requireValid(info.isFile() && !(info.mode & 0o077) && info.size <= maxBytes,
-        "Unsafe documentary checkpoint file.");
+      requireValid(
+        info.isFile() && !(info.mode & 0o077) && info.size <= maxBytes,
+        "Unsafe documentary checkpoint file.",
+      );
       const bytes = readFileSync(recordPath);
       const record = RecordSchema.parse(JSON.parse(bytes.toString("utf8")));
-      requireValid(record.index === expected && record.previousSha256 === previousSha256,
-        "Documentary checkpoint hash chain differs.");
+      requireValid(
+        record.index === expected && record.previousSha256 === previousSha256,
+        "Documentary checkpoint hash chain differs.",
+      );
       let next: MicroDocumentaryCheckpoint;
       if (record.kind === "outline") {
         requireValid(!latest, "Duplicate documentary outline.");
@@ -216,8 +251,10 @@ export function openMicroDocumentaryStore(path: string, value: unknown) {
         requireValid(latest, "Documentary outline missing.");
         const sections = latest.sections.slice();
         const position = record.value.input.sectionIndex;
-        requireValid(position === sections.length || position === sections.length - 1,
-          "Documentary section record is out of order.");
+        requireValid(
+          position === sections.length || position === sections.length - 1,
+          "Documentary section record is out of order.",
+        );
         sections[position] = record.value;
         next = MicroDocumentaryCheckpointSchema.parse({ ...latest, sections });
       }
@@ -241,11 +278,21 @@ export function openMicroDocumentaryStore(path: string, value: unknown) {
       const next = MicroDocumentaryCheckpointSchema.parse(input);
       const expected = index + 1;
       verifyNext(next, expected);
-      const record: RecordValue = RecordSchema.parse(latest
-        ? { index: expected, previousSha256, kind: "section", value: next.sections.at(-1)! }
-        : { index: expected, previousSha256, kind: "outline", value: next });
+      const record: RecordValue = RecordSchema.parse(
+        latest
+          ? {
+              index: expected,
+              previousSha256,
+              kind: "section",
+              value: next.sections.at(-1)!,
+            }
+          : { index: expected, previousSha256, kind: "outline", value: next },
+      );
       const bytes = Buffer.from(JSON.stringify(record) + "\n");
-      requireValid(bytes.length <= maxBytes, "Documentary checkpoint is too large.");
+      requireValid(
+        bytes.length <= maxBytes,
+        "Documentary checkpoint is too large.",
+      );
       const temp = join(dir, ".documentary-" + randomUUID() + ".tmp");
       try {
         const fd = openSync(temp, "wx", 0o600);

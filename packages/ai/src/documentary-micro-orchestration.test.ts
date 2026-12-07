@@ -1,4 +1,11 @@
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -42,7 +49,11 @@ const outline = {
   })),
 };
 
-function fixture(startScene = 0, allowGeneration = true, startPlan = startScene) {
+function fixture(
+  startScene = 0,
+  allowGeneration = true,
+  startPlan = startScene,
+) {
   let scene = startScene;
   let plans = startPlan;
   let calls = 0;
@@ -103,25 +114,34 @@ describe("full micro documentary orchestration", () => {
       const firstSectionScenes = segmentCount(durations[0]!);
       const stopAfter = 1 + firstSectionScenes + 2;
       let writes = 0;
-      await expect(generateMicroDocumentaryDraft(initial.provider, brief, {
-        identity,
-        runId,
-        onCheckpoint: async (value) => {
-          await store.save(value);
-          writes++;
-          if (writes === stopAfter) throw new Error("Interrupted after durable write");
-        },
-      })).rejects.toThrow("Interrupted after durable write");
+      await expect(
+        generateMicroDocumentaryDraft(initial.provider, brief, {
+          identity,
+          runId,
+          onCheckpoint: async (value) => {
+            await store.save(value);
+            writes++;
+            if (writes === stopAfter)
+              throw new Error("Interrupted after durable write");
+          },
+        }),
+      ).rejects.toThrow("Interrupted after durable write");
       expect(initial.calls()).toBe(stopAfter);
       const saved = store.load()!;
       expect(saved.sections[0]?.plan).toHaveLength(firstSectionScenes);
       expect(saved.sections[0]?.scenes).toHaveLength(1);
       expect(saved.sections[0]?.scenes[0]?.visual).toBeDefined();
-      const original = new Map(readdirSync(dir).filter((name) => name.endsWith(".json")).map((name) => [name, readFileSync(join(dir, name), "utf8")]));
+      const original = new Map(
+        readdirSync(dir)
+          .filter((name) => name.endsWith(".json"))
+          .map((name) => [name, readFileSync(join(dir, name), "utf8")]),
+      );
       expect(original.size).toBe(stopAfter);
       store.close();
       expect(() => store.load()).toThrow();
-      expect(() => openMicroDocumentaryStore(dir, { ...binding, runId: "wrong-run" })).toThrow("binding changed");
+      expect(() =>
+        openMicroDocumentaryStore(dir, { ...binding, runId: "wrong-run" }),
+      ).toThrow("binding changed");
       store = openMicroDocumentaryStore(dir, binding);
       expect(store.load()).toEqual(saved);
       const copy = store.load()!;
@@ -134,18 +154,25 @@ describe("full micro documentary orchestration", () => {
       const next = fixture(1, true, firstSectionScenes);
       let checkedMutation = false;
       const result = await generateMicroDocumentaryDraft(next.provider, brief, {
-        identity, runId, resume: saved,
+        identity,
+        runId,
+        resume: saved,
         onCheckpoint: async (value) => {
           if (!checkedMutation) {
             checkedMutation = true;
             const changed = structuredClone(value);
-            changed.sections[0]!.plan[0]!.data.heading = "Changed accepted heading";
-            await expect(store.save(changed)).rejects.toThrow("extend the accepted prefix");
+            changed.sections[0]!.plan[0]!.data.heading =
+              "Changed accepted heading";
+            await expect(store.save(changed)).rejects.toThrow(
+              "extend the accepted prefix",
+            );
             const skipped = structuredClone(value);
             skipped.sections[0]!.scenes[1]!.visual = structuredClone(
               saved.sections[0]!.scenes[0]!.visual!,
             );
-            await expect(store.save(skipped)).rejects.toThrow("stage sequence differs");
+            await expect(store.save(skipped)).rejects.toThrow(
+              "stage sequence differs",
+            );
           }
           await store.save(value);
         },
@@ -153,8 +180,12 @@ describe("full micro documentary orchestration", () => {
       expect(checkedMutation).toBe(true);
       expect(next.outlines()).toBe(0);
       expect(next.calls()).toBe(1 + count * 3 - stopAfter);
-      expect(result.checkpoint.sections[0]?.plan).toEqual(saved.sections[0]?.plan);
-      expect(result.checkpoint.sections[0]?.scenes[0]).toEqual(saved.sections[0]?.scenes[0]);
+      expect(result.checkpoint.sections[0]?.plan).toEqual(
+        saved.sections[0]?.plan,
+      );
+      expect(result.checkpoint.sections[0]?.scenes[0]).toEqual(
+        saved.sections[0]?.scenes[0],
+      );
       for (const [name, bytes] of original)
         expect(readFileSync(join(dir, name), "utf8")).toBe(bytes);
       store.close();
@@ -162,20 +193,28 @@ describe("full micro documentary orchestration", () => {
       store = openMicroDocumentaryStore(dir, binding);
       expect(store.load()).toEqual(result.checkpoint);
       const replay = fixture(0, false);
-      expect(await generateMicroDocumentaryDraft(replay.provider, brief, {
-        identity, runId, resume: store.load(),
-        onCheckpoint: (value) => store.save(value),
-      })).toEqual(result);
+      expect(
+        await generateMicroDocumentaryDraft(replay.provider, brief, {
+          identity,
+          runId,
+          resume: store.load(),
+          onCheckpoint: (value) => store.save(value),
+        }),
+      ).toEqual(result);
       expect(replay.calls()).toBe(0);
       store.close();
 
       const first = join(dir, "documentary-001.json");
       const bytes = readFileSync(first, "utf8");
       writeFileSync(first, bytes + " ");
-      expect(() => openMicroDocumentaryStore(dir, binding)).toThrow("hash chain differs");
+      expect(() => openMicroDocumentaryStore(dir, binding)).toThrow(
+        "hash chain differs",
+      );
       writeFileSync(first, bytes);
       rmSync(join(dir, "documentary-002.json"));
-      expect(() => openMicroDocumentaryStore(dir, binding)).toThrow("missing documentary record");
+      expect(() => openMicroDocumentaryStore(dir, binding)).toThrow(
+        "missing documentary record",
+      );
     } finally {
       store.close();
       rmSync(dir, { recursive: true, force: true });
