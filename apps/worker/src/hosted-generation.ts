@@ -17,6 +17,7 @@ import {
   type WorkflowService,
 } from "@framepilot/storage";
 import { PermanentJobError } from "./worker.ts";
+import { recoverableHostedMicro } from "./hosted-micro-resumable.ts";
 import { preflightGenerationPacing } from "./documentary-pacing.ts";
 import {
   preflightMicroDocumentary,
@@ -34,9 +35,12 @@ export async function hostedGeneration(
   if (
     job.input.kind !== "generate-storyboard" ||
     job.input.generationSelection?.provider !== "vercel-ai-gateway" ||
-    job.maxAttempts !== 1 ||
-    job.attempt !== 1 ||
-    process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1"
+    process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1" ||
+    (job.input.generationSelection.recoverSettledAttempts
+      ? !job.input.generationSelection.documentaryEngine ||
+        process.env.FRAMEPILOT_ENABLE_HOSTED_RECOVERY !== "1" ||
+        job.maxAttempts !== 3 || job.attempt < 1 || job.attempt > 3
+      : job.maxAttempts !== 1 || job.attempt !== 1)
   )
     throw new PermanentJobError(
       "Hosted generation is disabled or not authorized.",
@@ -60,6 +64,8 @@ export async function hostedGeneration(
   await mkdir(dir, { recursive: true, mode: 0o700 });
   if ((await realpath(dir)) !== dir || ((await stat(dir)).mode & 0o077) !== 0)
     throw new PermanentJobError("Hosted journal directory is not private.");
+  if (selection.recoverSettledAttempts)
+    return recoverableHostedMicro(service, job, signal, progress, config, dir, apiKey);
   const path = join(dir, IdSchema.parse(job.id) + ".jsonl");
   const journal = await open(path, "wx", 0o600);
   // Synchronous persistence is required before GatewayProvider transmits data.
