@@ -85,6 +85,7 @@ services:
     environment:
       <<: *app_environment
       FRAMEPILOT_ENABLE_HOSTED_GENERATION: ${FRAMEPILOT_ENABLE_HOSTED_GENERATION:-0}
+      FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY: ${FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY:-0}
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
     volumes:
       - ./data:/app/data
