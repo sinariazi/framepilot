@@ -91,6 +91,61 @@ function fixture(responses: unknown[], modelDigest = digest) {
 }
 
 describe("recoverable micro-section generation", () => {
+  it("resumes a legacy objective prefix with role guidance and rejects repeated content", async () => {
+    let saved: MicroSectionCheckpoint | undefined;
+    const initial = fixture([
+      plan[0],
+      new AiError("TIMEOUT", "Interrupted planning"),
+    ]);
+    const onCheckpoint = async (value: MicroSectionCheckpoint) => {
+      saved = structuredClone(value);
+    };
+    await expect(
+      generateMicroSection(initial.provider, input, { onCheckpoint }),
+    ).rejects.toMatchObject({ code: "TIMEOUT" });
+    const retained = structuredClone(saved!);
+    const rejected = vi.fn();
+    const resumed = fixture([
+      { objective: plan[0]!.objective },
+      { objective: plan[1]!.objective },
+      first,
+      title,
+      second,
+      diagram,
+    ]);
+    const result = await generateMicroSection(resumed.provider, input, {
+      resume: retained,
+      guidedPlanning: true,
+      onCheckpoint,
+      onRejected: rejected,
+    });
+    expect(resumed.calls).toHaveLength(6);
+    expect(result.checkpoint.plan[0]).toEqual(retained.plan[0]);
+    expect(result.checkpoint.plan[1]).toMatchObject({
+      data: { heading: plan[1]!.objective, objective: plan[1]!.objective },
+      headingSource: "objective-derived",
+      planningSource: "role-guided-v1",
+      attempts: 2,
+    });
+    expect(rejected).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(resumed.requests[0]!)).toMatchObject({
+      position: 2,
+      coveredObjectives: [plan[0]!.objective],
+      narrativeRole: expect.stringContaining("takeaway"),
+    });
+    expect(JSON.parse(resumed.requests[1]!).repair).toContain(
+      "Objective repeats scene 1",
+    );
+    expect(resumed.calls[0]).toContain("Do not write a heading");
+    const replay = fixture([]);
+    await generateMicroSection(replay.provider, input, {
+      resume: result.checkpoint,
+      guidedPlanning: true,
+      onCheckpoint,
+    });
+    expect(replay.calls).toHaveLength(0);
+  });
+
   it("derives a distinct heading from a unique objective on resume", async () => {
     let saved: MicroSectionCheckpoint | undefined;
     const run = fixture([
