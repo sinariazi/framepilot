@@ -113,7 +113,16 @@ function modularRecordObject(value: unknown): Record<string, unknown> {
 }
 
 function modularRecordStage(value: Record<string, unknown>) {
-  if (!Array.isArray(value.plan) || !Array.isArray(value.scenes))
+  const count = modularRecordObject(value.input).sceneCount;
+  if (
+    typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > 8 ||
+    !Array.isArray(value.plan) || !Array.isArray(value.scenes) ||
+    value.plan.length < 1 || value.plan.length > count ||
+    value.scenes.length > count ||
+    (value.scenes.length > 0 && value.plan.length !== count) ||
+    value.scenes.some((scene: unknown, index) =>
+      modularRecordObject(scene).visual === undefined && index !== (value.scenes as unknown[]).length - 1)
+  )
     throw new WorkflowError("Invalid modular checkpoint stages.");
   return value.plan.length + value.scenes.length +
     value.scenes.filter((scene: unknown) => modularRecordObject(scene).visual !== undefined).length;
@@ -1744,19 +1753,45 @@ export class WorkflowService {
     previous: unknown,
     value: unknown,
   ) {
+    const master = modularRecordObject(plan);
     const next = modularRecordObject(value);
     const binding = modularRecordObject(next.input);
     const stage = modularRecordStage(next);
+    const brief = CreativeBriefSchema.parse(master.brief);
+    const outline = modularRecordObject(master.outline);
+    const count = Math.ceil(brief.targetDurationSec / 120);
+    const duration = Math.floor((index + 1) * brief.targetDurationSec / count) -
+      Math.floor(index * brief.targetDurationSec / count);
+    const earlier = previous === undefined ? undefined : modularRecordObject(previous);
     if (
-      !Number.isInteger(index) || index < 0 || index > 9 ||
-      binding.sectionIndex !== index ||
+      !Number.isInteger(index) || index < 0 || index >= count || count > 10 ||
+      binding.sectionIndex !== index || binding.sectionCount !== count ||
+      binding.sceneCount !== 8 ||
+      !Array.isArray(outline.sections) || outline.sections.length !== count ||
+      !isDeepStrictEqual(binding.section, outline.sections[index]) ||
+      !isDeepStrictEqual(binding.brief, modularRecordObject({ ...brief, targetDurationSec: duration })) ||
+      !isDeepStrictEqual(binding.identity, master.identity) ||
+      binding.pacingProfileId !== master.pacingProfileId ||
       stage < 1 || stage > 24 ||
-      (previous === undefined ? stage !== 1 : modularRecordStage(modularRecordObject(previous)) + 1 !== stage)
+      (earlier === undefined ? stage !== 1 : modularRecordStage(earlier) + 1 !== stage)
     )
       throw new WorkflowError("Invalid modular checkpoint sequence.");
+    if (earlier && (
+      !isDeepStrictEqual(earlier.input, next.input) ||
+      !(earlier.plan as unknown[]).every((item, i) => isDeepStrictEqual(item, (next.plan as unknown[])[i])) ||
+      !(earlier.scenes as unknown[]).every((item, i) => {
+        const old = modularRecordObject(item);
+        const current = (next.scenes as unknown[])[i];
+        if (!current) return false;
+        const entry = modularRecordObject(current);
+        return isDeepStrictEqual(old.narration, entry.narration) &&
+          (old.visual === undefined || isDeepStrictEqual(old.visual, entry.visual));
+      })
+    ))
+      throw new WorkflowError("Modular accepted prefix changed.");
     return this.withModularGenerationFence(job, async (client, version) => {
       const savedPlan = await this.readModularRecord(client, job, version, -1);
-      if (!savedPlan || savedPlan.stage !== 0 || !isDeepStrictEqual(savedPlan.payload, modularRecordObject(plan)))
+      if (!savedPlan || savedPlan.stage !== 0 || !isDeepStrictEqual(savedPlan.payload, master))
         throw new WorkflowError("Modular plan changed before checkpoint persistence.");
       const prior = await this.readModularRecord(client, job, version, index);
       if (
