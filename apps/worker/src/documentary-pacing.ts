@@ -4,6 +4,7 @@ import {
   DOCUMENTARY_PROMPT_VERSION,
   DOCUMENTARY_VISUAL_PLANNING_VERSION,
   HOSTED_VISUAL_POLICY_VERSION,
+  MICRO_DOCUMENTARY_POLICY,
 } from "@framepilot/ai";
 import { KOKORO_ID } from "@framepilot/media";
 import {
@@ -27,6 +28,8 @@ const calibratedVersions = [
     "/" +
     DOCUMENTARY_PACING_MARKER,
 ]);
+
+calibratedVersions.push(MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER);
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === "object" && !Array.isArray(value)
