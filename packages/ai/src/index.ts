@@ -13,6 +13,7 @@ export {
   validateMicroDocumentaryTransition,
 } from "./documentary-micro-document-store.ts";
 export * from "./gateway.ts";
+export { reconcileMicroUsage } from "./documentary-micro-usage.ts";
 export * from "./provider-selection.ts";
 export * from "./gateway-credentials.ts";
 export {
