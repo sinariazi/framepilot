@@ -14,6 +14,12 @@ from pathlib import Path
 os.umask(0o077)
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = "d6a1c3f912296593e4e4c1c4e3e66e4c78028dba"
+GUIDED_SOURCE = "a047f781d18e858bb81b6e3e352f0ad32548cd56"
+GUIDED_FILES = {
+    "packages/ai/src/documentary-micro-section.ts",
+    "packages/ai/src/documentary-micro-section.test.ts",
+    "packages/ai/src/documentary-micro-benchmark.ts",
+}
 SPEC = importlib.util.spec_from_file_location(
     "release", ROOT / "scripts/fp059-section-worker-release.py")
 release = importlib.util.module_from_spec(SPEC)
@@ -69,8 +75,21 @@ def manifest():
 
 
 def main():
-    require(len(sys.argv) == 3 and sys.argv[1] == "--resume-local",
-            "Use --resume-local DIRECTORY")
+    require(len(sys.argv) in (3, 5) and sys.argv[1] == "--resume-local",
+            "Use --resume-local DIRECTORY [--qualified-source COMMIT]")
+    qualified = SOURCE
+    if len(sys.argv) == 5:
+        require(sys.argv[3] == "--qualified-source"
+                and re.fullmatch(r"[a-f0-9]{64}|[a-f0-9]{40}", sys.argv[4]),
+                "Expected full qualified commit identity")
+        qualified = sys.argv[4]
+        require(run("git", "merge-base", "--is-ancestor", GUIDED_SOURCE, qualified) == "",
+                "Guided source is not an ancestor of qualification")
+        require(set(run("git", "diff", "--name-only", GUIDED_SOURCE, qualified,
+                        "--", "apps", "packages", "examples", "package.json",
+                        "pnpm-lock.yaml", "pnpm-workspace.yaml").splitlines()) <= GUIDED_FILES,
+                "Unexpected runtime changes after guided source")
+        print("Operator-qualified source:", qualified, flush=True)
     raw = Path(sys.argv[2]).absolute()
     directory = raw.resolve()
     require(raw == directory and directory.parent == (ROOT / "tmp").resolve()
@@ -84,13 +103,13 @@ def main():
             and not run("git", "status", "--porcelain")
             and run("git", "rev-parse", "HEAD") == run("git", "rev-parse", "origin/main"),
             "Expected clean synchronized main")
-    require(not run("git", "diff", "--name-only", SOURCE, "HEAD", "--",
+    require(not run("git", "diff", "--name-only", qualified, "HEAD", "--",
                     "apps", "packages", "examples", "package.json", "pnpm-lock.yaml",
                     "pnpm-workspace.yaml", ".npmrc", "Dockerfile", ".dockerignore",
                     "compose.yaml", "tsconfig.json", "tsconfig.e2e.json",
                     "vitest.config.ts", "eslint.config.mjs"),
             "Qualified runtime source changed; requalify first")
-    require(run("git", "merge-base", "--is-ancestor", SOURCE, "HEAD") == "",
+    require(run("git", "merge-base", "--is-ancestor", qualified, "HEAD") == "",
             "Qualified source is not an ancestor")
     manifest()
     checkpoints = sorted(directory.glob("checkpoint-*.json"))
