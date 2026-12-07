@@ -1318,6 +1318,10 @@ export class StudioFixture {
   private generations = new Map<string, FixtureGeneration>();
   private nextJobId = 1;
   generationRequests = 0;
+  readonly generationSubmissions: Extract<
+    ReturnType<typeof SubmitJobRequestSchema.parse>,
+    { kind: "generate-storyboard" }
+  >[] = [];
   cancellationRequests = 0;
   readonly storyboardSaves: EditStoryboardRequest[] = [];
   storyboardConflicts = 0;
@@ -1479,12 +1483,23 @@ export class StudioFixture {
       );
       return;
     }
+    this.generationSubmissions.push(input.data);
+    item.revision = RevisionDetailResponseSchema.parse({
+      ...item.revision,
+      generationSelection: input.data.generationSelection,
+      pacingProfileId: input.data.pacingProfileId,
+    });
+    const selection = input.data.generationSelection;
     const id = "e2e-generation-" + this.nextJobId++;
     this.writeGeneration(item, {
       id,
       status: "queued",
       attempt: 0,
-      maxAttempts: 3,
+      maxAttempts:
+        selection?.provider === "vercel-ai-gateway" &&
+        !selection.recoverSettledAttempts
+          ? 1
+          : 3,
       progress: 0,
     });
     await this.respond(

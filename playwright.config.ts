@@ -31,6 +31,14 @@ export default defineConfig({
       OLLAMA_BASE_URL: "http://127.0.0.1:1",
       FRAMEPILOT_DATA_DIR: "tmp/playwright-data",
       NEXT_TELEMETRY_DISABLED: "1",
+      // Explicitly isolate optional provider flags from the workspace .env.
+      FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY:
+        process.env.FRAMEPILOT_E2E_MODULAR === "1" ? "1" : "0",
+      FRAMEPILOT_ENABLE_HOSTED_GENERATION:
+        process.env.FRAMEPILOT_E2E_MODULAR === "1" ? "1" : "0",
+      FRAMEPILOT_ENABLE_CALIBRATED_PACING:
+        process.env.FRAMEPILOT_E2E_MODULAR === "1" ? "1" : "0",
+      AI_GATEWAY_API_KEY: "",
     },
   },
 });
