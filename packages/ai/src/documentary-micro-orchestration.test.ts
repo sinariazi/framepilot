@@ -1,4 +1,8 @@
+import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { openMicroDocumentaryStore } from "./documentary-micro-document-store.ts";
 import {
   documentarySectionDurations,
   generateMicroDocumentaryDraft,
@@ -38,9 +42,9 @@ const outline = {
   })),
 };
 
-function fixture(startScene = 0, allowGeneration = true) {
+function fixture(startScene = 0, allowGeneration = true, startPlan = startScene) {
   let scene = startScene;
-  let plans = startScene;
+  let plans = startPlan;
   let calls = 0;
   let outlines = 0;
   const provider: AiProvider = {
@@ -88,6 +92,81 @@ function fixture(startScene = 0, allowGeneration = true) {
 }
 
 describe("full micro documentary orchestration", () => {
+  it("durably recovers a partial section from disk and preserves every accepted record", async () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), "fp-micro-document-")));
+    const binding = { brief, identity, runId };
+    let store = openMicroDocumentaryStore(dir, binding);
+    try {
+      expect(store.load()).toBeUndefined();
+      expect(() => openMicroDocumentaryStore(dir, binding)).toThrow();
+      const initial = fixture();
+      const firstSectionScenes = segmentCount(durations[0]!);
+      const stopAfter = 1 + firstSectionScenes + 2;
+      let writes = 0;
+      await expect(generateMicroDocumentaryDraft(initial.provider, brief, {
+        identity,
+        runId,
+        onCheckpoint: async (value) => {
+          await store.save(value);
+          writes++;
+          if (writes === stopAfter) throw new Error("Interrupted after durable write");
+        },
+      })).rejects.toThrow("Interrupted after durable write");
+      expect(initial.calls()).toBe(stopAfter);
+      const saved = store.load()!;
+      expect(saved.sections[0]?.plan).toHaveLength(firstSectionScenes);
+      expect(saved.sections[0]?.scenes).toHaveLength(1);
+      expect(saved.sections[0]?.scenes[0]?.visual).toBeDefined();
+      const original = new Map(readdirSync(dir).filter((name) => name.endsWith(".json")).map((name) => [name, readFileSync(join(dir, name), "utf8")]));
+      expect(original.size).toBe(stopAfter);
+      store.close();
+      expect(() => store.load()).toThrow();
+      expect(() => openMicroDocumentaryStore(dir, { ...binding, runId: "wrong-run" })).toThrow("binding changed");
+      store = openMicroDocumentaryStore(dir, binding);
+      expect(store.load()).toEqual(saved);
+      const copy = store.load()!;
+      copy.outline.title = "Mutated caller copy";
+      expect(store.load()).toEqual(saved);
+      await expect(store.save(saved)).rejects.toThrow("stage sequence differs");
+
+      // Keep fixture counters consistent with the accepted plan and narration prefix.
+      // Complete the first section with the exact next expected synthetic scene.
+      const next = fixture(1, true, firstSectionScenes);
+      const result = await generateMicroDocumentaryDraft(next.provider, brief, {
+        identity, runId, resume: saved,
+        onCheckpoint: (value) => store.save(value),
+      });
+      expect(next.outlines()).toBe(0);
+      expect(next.calls()).toBe(1 + count * 3 - stopAfter);
+      expect(result.checkpoint.sections[0]?.plan).toEqual(saved.sections[0]?.plan);
+      expect(result.checkpoint.sections[0]?.scenes[0]).toEqual(saved.sections[0]?.scenes[0]);
+      for (const [name, bytes] of original)
+        expect(readFileSync(join(dir, name), "utf8")).toBe(bytes);
+      store.close();
+      expect(readdirSync(dir)).toHaveLength(1 + count * 3);
+      store = openMicroDocumentaryStore(dir, binding);
+      expect(store.load()).toEqual(result.checkpoint);
+      const replay = fixture(0, false);
+      expect(await generateMicroDocumentaryDraft(replay.provider, brief, {
+        identity, runId, resume: store.load(),
+        onCheckpoint: (value) => store.save(value),
+      })).toEqual(result);
+      expect(replay.calls()).toBe(0);
+      store.close();
+
+      const first = join(dir, "documentary-001.json");
+      const bytes = readFileSync(first, "utf8");
+      writeFileSync(first, bytes + " ");
+      expect(() => openMicroDocumentaryStore(dir, binding)).toThrow("hash chain differs");
+      writeFileSync(first, bytes);
+      rmSync(join(dir, "documentary-002.json"));
+      expect(() => openMicroDocumentaryStore(dir, binding)).toThrow("missing documentary record");
+    } finally {
+      store.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("persists each stage, resumes after a section boundary and replays without inference", async () => {
     let saved: MicroDocumentaryCheckpoint | undefined;
     let writes = 0;
