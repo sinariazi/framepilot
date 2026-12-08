@@ -75,10 +75,7 @@ import {
 import { artifactHash, checkedCacheKey, type CacheKind } from "./cache.ts";
 import { RenderAttemptRegistry } from "./render-attempts.ts";
 import { readBrandBinding, readExactBrandPreset } from "./brand-presets.ts";
-import {
-  prepareChannelVideo,
-  readChannelBinding,
-} from "./channel-profiles.ts";
+import { prepareChannelVideo, readChannelBinding } from "./channel-profiles.ts";
 import {
   freezeBrandPlan,
   FrozenBrandPlanRepository,
@@ -427,7 +424,9 @@ export class WorkflowService {
         expectedSha256,
       );
       if (!prepared.brief.topic.trim() || !prepared.brief.audience.trim())
-        throw new WorkflowError("Channel topic and audience must not be blank.");
+        throw new WorkflowError(
+          "Channel topic and audience must not be blank.",
+        );
       const created = await this.createDraft(
         client,
         title,

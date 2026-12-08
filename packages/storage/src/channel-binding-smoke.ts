@@ -102,8 +102,11 @@ async function main() {
     );
     assert.deepEqual(identity.rows, [{ name: role, role }]);
     assert.equal(
-      (await pool.query("SELECT 1 FROM pg_tables WHERE schemaname='public' LIMIT 1"))
-        .rowCount,
+      (
+        await pool.query(
+          "SELECT 1 FROM pg_tables WHERE schemaname='public' LIMIT 1",
+        )
+      ).rowCount,
       0,
     );
     await installPriorSchema(pool);
@@ -176,7 +179,10 @@ async function main() {
         assert.equal(saved.revision.brief.tone, profile.profile.channel.tone);
         assert.deepEqual(saved.theme, profile.profile.theme);
         assert.equal(saved.revision.storyboard, undefined);
-        assert.deepEqual(await workflow.getChannelProfile(result.revisionId), profile);
+        assert.deepEqual(
+          await workflow.getChannelProfile(result.revisionId),
+          profile,
+        );
         await assert.rejects(workflow.getBrandPreset(result.revisionId));
         created.push(result);
       }
@@ -188,7 +194,10 @@ async function main() {
       latest.sha256,
     );
     assert.deepEqual(updated.binding, latest);
-    assert.deepEqual(await workflow.getChannelProfile(target.revisionId), first);
+    assert.deepEqual(
+      await workflow.getChannelProfile(target.revisionId),
+      first,
+    );
 
     const checkpoint = await counts(pool);
     await assert.rejects(
@@ -245,7 +254,9 @@ async function main() {
       revisionId: target.revisionId,
       brief: state.revision.brief,
     };
-    await assert.rejects(repositories(pool).jobs.create(input), { code: "23514" });
+    await assert.rejects(repositories(pool).jobs.create(input), {
+      code: "23514",
+    });
     for (const [statement, values] of [
       [
         "UPDATE revisions SET brief=jsonb_set(brief,'{tone}',to_jsonb('motivational'::text)) WHERE id=$1",
@@ -264,7 +275,9 @@ async function main() {
         [target.revisionId],
       ],
     ] as const) {
-      await assert.rejects(pool.query(statement, [...values]), { code: "23514" });
+      await assert.rejects(pool.query(statement, [...values]), {
+        code: "23514",
+      });
     }
     assert.deepEqual(await counts(pool), checkpoint);
     const { channel, ...techBrand } = tech;
@@ -280,13 +293,22 @@ async function main() {
     await assert.rejects(
       pool.query(
         "INSERT INTO brand_preset_versions(preset_id,version,preset,sha256) VALUES ($1,$2,$3,$4)",
-        [legacy.preset.theme.id, 2, JSON.stringify(mixedLegacy), artifactHash(mixedLegacy)],
+        [
+          legacy.preset.theme.id,
+          2,
+          JSON.stringify(mixedLegacy),
+          artifactHash(mixedLegacy),
+        ],
       ),
       { code: "23514" },
     );
 
     // A normal legacy job must still be accepted, without a Worker running.
-    const plain = await workflow.create("Ordinary draft", legacyBrief, legacy.preset.theme);
+    const plain = await workflow.create(
+      "Ordinary draft",
+      legacyBrief,
+      legacy.preset.theme,
+    );
     await workflow.submit(plain.revisionId, "generate-storyboard");
     const plainState = await workflow.get(plain.revisionId);
     assert.equal(plainState.generation?.status, "queued");
@@ -296,11 +318,14 @@ async function main() {
       state.revision.brief,
       first.profile.theme,
     );
-    await repositories(pool).jobs.create({
-      ...input,
-      projectId: unbound.projectId,
-      revisionId: unbound.revisionId,
-    }, randomUUID());
+    await repositories(pool).jobs.create(
+      {
+        ...input,
+        projectId: unbound.projectId,
+        revisionId: unbound.revisionId,
+      },
+      randomUUID(),
+    );
     await assert.rejects(
       pool.query(
         "INSERT INTO revision_brand_presets(revision_id,preset_id,version) VALUES ($1,$2,$3)",
@@ -311,34 +336,49 @@ async function main() {
     const reconnect = createPool(url.toString());
     try {
       const reopened = new WorkflowService(reconnect);
-      assert.deepEqual(await reopened.getChannelProfile(target.revisionId), first);
-      assert.deepEqual(await reopened.getChannelProfile(updated.revisionId), latest);
-      assert.deepEqual(await reopened.getChannelProfile(created[3]!.revisionId), other);
+      assert.deepEqual(
+        await reopened.getChannelProfile(target.revisionId),
+        first,
+      );
+      assert.deepEqual(
+        await reopened.getChannelProfile(updated.revisionId),
+        latest,
+      );
+      assert.deepEqual(
+        await reopened.getChannelProfile(created[3]!.revisionId),
+        other,
+      );
     } finally {
       await reconnect.end();
     }
     assert.equal(
-      (await pool.query("SELECT 1 FROM jobs WHERE revision_id IN (SELECT revision_id FROM revision_brand_presets b JOIN brand_preset_versions p ON p.preset_id=b.preset_id AND p.version=b.version WHERE p.preset ? 'channel')")).rowCount,
+      (
+        await pool.query(
+          "SELECT 1 FROM jobs WHERE revision_id IN (SELECT revision_id FROM revision_brand_presets b JOIN brand_preset_versions p ON p.preset_id=b.preset_id AND p.version=b.version WHERE p.preset ? 'channel')",
+        )
+      ).rowCount,
       0,
     );
-    console.log(JSON.stringify({
-      status: "verified",
-      upgrade: [20],
-      previousMigrationLedgerPreserved: true,
-      legacyBindingPreserved: true,
-      repeatMigration: [],
-      channelDrafts: 7,
-      channelJobs: 0,
-      exactVersionAndDigest: true,
-      crossChannelIsolation: true,
-      rollbackAfterBindingFailure: true,
-      lockedDraftAndBinding: true,
-      legacyJobRejected: true,
-      existingJobBindingRejected: true,
-      directKindChangeRejected: true,
-      ordinaryLegacyJobAccepted: true,
-      reconnectReadback: true,
-    }));
+    console.log(
+      JSON.stringify({
+        status: "verified",
+        upgrade: [20],
+        previousMigrationLedgerPreserved: true,
+        legacyBindingPreserved: true,
+        repeatMigration: [],
+        channelDrafts: 7,
+        channelJobs: 0,
+        exactVersionAndDigest: true,
+        crossChannelIsolation: true,
+        rollbackAfterBindingFailure: true,
+        lockedDraftAndBinding: true,
+        legacyJobRejected: true,
+        existingJobBindingRejected: true,
+        directKindChangeRejected: true,
+        ordinaryLegacyJobAccepted: true,
+        reconnectReadback: true,
+      }),
+    );
   } finally {
     await pool.end();
   }
@@ -353,7 +393,8 @@ main().catch((error: unknown) => {
     "Channel binding qualification failed:",
     error instanceof assert.AssertionError
       ? error.message
-      : "Database or contract failure. Code: " + (/^[A-Z0-9_]{1,20}$/.test(code) ? code : "unknown"),
+      : "Database or contract failure. Code: " +
+          (/^[A-Z0-9_]{1,20}$/.test(code) ? code : "unknown"),
   );
   process.exitCode = 1;
 });
