@@ -644,7 +644,14 @@ export class WorkflowService {
     return linked.rowCount ? this.queue.get(checked) : undefined;
   }
   async isModularRecoveryPublicationJob(jobId: string) {
-    return Boolean((await this.pool.query("SELECT 1 FROM modular_recovery_claims WHERE id=$1",[IdSchema.parse(jobId)])).rowCount);
+    return Boolean(
+      (
+        await this.pool.query(
+          "SELECT 1 FROM modular_recovery_claims WHERE id=$1",
+          [IdSchema.parse(jobId)],
+        )
+      ).rowCount,
+    );
   }
   async submit(
     revisionId: string,

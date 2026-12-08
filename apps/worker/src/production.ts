@@ -287,10 +287,15 @@ export function productionHandlers(service: WorkflowService): Handlers {
     "generate-storyboard": async ({ job, signal, progress }) => {
       try {
         // Recovery publication jobs must never enter a fresh inference handler.
-        if (job.input.kind === "generate-storyboard" &&
-          job.input.generationSelection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE &&
-          await service.isModularRecoveryPublicationJob(job.id))
-          throw new PermanentJobError("Recovery publication requires the dedicated offline operator.");
+        if (
+          job.input.kind === "generate-storyboard" &&
+          job.input.generationSelection?.documentaryEngine ===
+            MODULAR_DOCUMENTARY_ENGINE &&
+          (await service.isModularRecoveryPublicationJob(job.id))
+        )
+          throw new PermanentJobError(
+            "Recovery publication requires the dedicated offline operator.",
+          );
 
         const { state, run } = await service.context(job);
         if (

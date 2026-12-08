@@ -171,8 +171,7 @@ export async function continueInterruptedModularDocumentary(
     if (!names.size) {
       check(!options.replayOnly, "No sealed continuation history.");
       save(root, "binding.json", binding);
-    }
-    else
+    } else
       check(
         names.delete("binding.json") &&
           same(JSON.parse(read(root, "binding.json")), binding),
@@ -288,8 +287,11 @@ export async function continueInterruptedModularDocumentary(
       previousSeal = hash(read(root, outcomeName));
     }
     if (options.replayOnly)
-      check(checkpoints.size === count && [...checkpoints.values()].every(value => sequence(value) === 24),
-        "Offline replay requires all episodes complete.");
+      check(
+        checkpoints.size === count &&
+          [...checkpoints.values()].every((value) => sequence(value) === 24),
+        "Offline replay requires all episodes complete.",
+      );
     let previousCall = performance.now();
     const transport = options.fetchImpl ?? fetch;
     for (let index = 0; index < count; index++) {
@@ -490,9 +492,16 @@ export async function continueInterruptedModularDocumentary(
 }
 
 // No credential, provider initialization or new journal entry is permitted.
-export function replayCompletedModularDocumentary(directory: string, source: Source) {
+export function replayCompletedModularDocumentary(
+  directory: string,
+  source: Source,
+) {
   return continueInterruptedModularDocumentary(directory, source, {
-    authorized: true, apiKey: "", replayOnly: true,
-    fetchImpl: async () => { throw new Error("Offline replay cannot transmit."); },
+    authorized: true,
+    apiKey: "",
+    replayOnly: true,
+    fetchImpl: async () => {
+      throw new Error("Offline replay cannot transmit.");
+    },
   });
 }
