@@ -35,83 +35,83 @@ export function IllustratedAssetV1({
   switch (kind) {
     case "browser":
       return (
-      <g stroke={foreground} strokeWidth={5} strokeLinejoin="round">
-        <rect
-          x={-106}
-          y={-86}
-          width={212}
-          height={145}
-          rx={17}
-          fill={background}
-        />
-        <path d="M-104 -49 H104" fill="none" />
-        {[-84, -66, -48].map((cx) => (
-          <circle
-            key={cx}
-            cx={cx}
-            cy={-68}
-            r={5}
-            fill={accent}
-            stroke="none"
+        <g stroke={foreground} strokeWidth={5} strokeLinejoin="round">
+          <rect
+            x={-106}
+            y={-86}
+            width={212}
+            height={145}
+            rx={17}
+            fill={background}
           />
-        ))}
-        <rect
-          x={-84}
-          y={-27}
-          width={80}
-          height={60}
-          rx={8}
-          fill={accent}
-          opacity={0.65}
-          stroke="none"
-        />
-        <path
-          d="M12 -19 H80 M12 2 H70 M12 23 H57"
-          stroke={accent}
-          strokeLinecap="round"
-        />
-        <path d="M-25 60 L-34 83 H34 L25 60" fill={foreground} />
-        <path d="M-57 86 H57" strokeLinecap="round" />
-      </g>
-      );
-    case "server":
-      return (
-      <g stroke={foreground} strokeWidth={5}>
-        <rect
-          x={-95}
-          y={-87}
-          width={190}
-          height={176}
-          rx={19}
-          fill={background}
-        />
-        {[-64, -13, 38].map((y) => (
-          <g key={y}>
-            <rect
-              x={-77}
-              y={y}
-              width={154}
-              height={37}
-              rx={8}
-              fill={accent}
-              fillOpacity={0.13}
-            />
+          <path d="M-104 -49 H104" fill="none" />
+          {[-84, -66, -48].map((cx) => (
             <circle
-              cx={-55}
-              cy={y + 18.5}
-              r={7}
+              key={cx}
+              cx={cx}
+              cy={-68}
+              r={5}
               fill={accent}
               stroke="none"
             />
-            <path
-              d={`M-28 ${y + 13} H50 M-28 ${y + 24} H30`}
-              stroke={accent}
-              strokeWidth={4}
-              strokeLinecap="round"
-            />
-          </g>
-        ))}
-      </g>
+          ))}
+          <rect
+            x={-84}
+            y={-27}
+            width={80}
+            height={60}
+            rx={8}
+            fill={accent}
+            opacity={0.65}
+            stroke="none"
+          />
+          <path
+            d="M12 -19 H80 M12 2 H70 M12 23 H57"
+            stroke={accent}
+            strokeLinecap="round"
+          />
+          <path d="M-25 60 L-34 83 H34 L25 60" fill={foreground} />
+          <path d="M-57 86 H57" strokeLinecap="round" />
+        </g>
+      );
+    case "server":
+      return (
+        <g stroke={foreground} strokeWidth={5}>
+          <rect
+            x={-95}
+            y={-87}
+            width={190}
+            height={176}
+            rx={19}
+            fill={background}
+          />
+          {[-64, -13, 38].map((y) => (
+            <g key={y}>
+              <rect
+                x={-77}
+                y={y}
+                width={154}
+                height={37}
+                rx={8}
+                fill={accent}
+                fillOpacity={0.13}
+              />
+              <circle
+                cx={-55}
+                cy={y + 18.5}
+                r={7}
+                fill={accent}
+                stroke="none"
+              />
+              <path
+                d={`M-28 ${y + 13} H50 M-28 ${y + 24} H30`}
+                stroke={accent}
+                strokeWidth={4}
+                strokeLinecap="round"
+              />
+            </g>
+          ))}
+        </g>
       );
     case "brain":
       return (
