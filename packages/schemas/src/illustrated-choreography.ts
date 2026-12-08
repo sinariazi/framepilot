@@ -99,12 +99,14 @@ export function compileIllustratedChoreographyV1(input: unknown) {
   events.sort((a, b) => a.startFrame - b.startFrame);
   for (const [i, event] of events.entries()) {
     if (
-      events.slice(0, i).some(
-        (prior) =>
-          prior.objectId === event.objectId &&
-          channel(prior.type) === channel(event.type) &&
-          prior.endFrame > event.startFrame,
-      )
+      events
+        .slice(0, i)
+        .some(
+          (prior) =>
+            prior.objectId === event.objectId &&
+            channel(prior.type) === channel(event.type) &&
+            prior.endFrame > event.startFrame,
+        )
     )
       throw new Error("Overlapping illustrated action property channel.");
   }

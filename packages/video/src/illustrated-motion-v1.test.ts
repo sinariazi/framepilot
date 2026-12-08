@@ -119,10 +119,8 @@ describe("illustrated caption-bound motion", () => {
     for (let frame = 0; frame < 100; frame++) {
       const state = at(frame)[1]!;
       const angle = (state.rotation * Math.PI) / 180;
-      const x =
-        state.scale * (112 * Math.cos(angle) + 100 * Math.sin(angle));
-      const y =
-        state.scale * (100 * Math.cos(angle) + 112 * Math.sin(angle));
+      const x = state.scale * (112 * Math.cos(angle) + 100 * Math.sin(angle));
+      const y = state.scale * (100 * Math.cos(angle) + 112 * Math.sin(angle));
       expect(x + Math.abs(state.shake)).toBeLessThanOrEqual(112);
       expect(y).toBeLessThanOrEqual(100);
     }
