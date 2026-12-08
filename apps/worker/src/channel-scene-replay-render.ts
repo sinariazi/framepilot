@@ -8,7 +8,11 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { inspectPcmWav, LocalAssetStore, verifyChannelSceneAudio } from "@framepilot/media";
+import {
+  inspectPcmWav,
+  LocalAssetStore,
+  verifyChannelSceneAudio,
+} from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import { narratedRenderDeadlines, type VideoFormat } from "@framepilot/schemas";
 import { verifyNarratedProbe } from "../../cli/src/narrated-render.ts";
@@ -71,7 +75,9 @@ async function main() {
   assert.deepEqual(process.argv.slice(2), ["--private-channel-replay"]);
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
-  const out = await realpath(process.env.FRAMEPILOT_CHANNEL_REPLAY_TARGET ?? "");
+  const out = await realpath(
+    process.env.FRAMEPILOT_CHANNEL_REPLAY_TARGET ?? "",
+  );
   assert.equal(dirname(out), tmp);
   assert.match(basename(out), /^fp060-channel-replay-[A-Za-z0-9_-]+$/);
   assert.equal((await lstat(out)).mode & 0o077, 0);
@@ -79,10 +85,26 @@ async function main() {
   const media = join(tmp, "fp060-composition-remediation-51Hk0gib");
   const prior = join(tmp, "fp060-auto-preview-D9RQLTT2", "technical");
   const inputs = [
-    { path: join(media, "original.wav"), sha256: TECHNICAL_REPLAY.wav, max: 8 * 1024 * 1024 },
-    { path: join(media, "original-captions.json"), sha256: TECHNICAL_REPLAY.captions, max: 1024 * 1024 },
-    { path: join(prior, "plan.json"), sha256: TECHNICAL_REPLAY.plan, max: 1024 * 1024 },
-    { path: join(prior, "landscape.mp4"), sha256: TECHNICAL_REPLAY.video, max: 64 * 1024 * 1024 },
+    {
+      path: join(media, "original.wav"),
+      sha256: TECHNICAL_REPLAY.wav,
+      max: 8 * 1024 * 1024,
+    },
+    {
+      path: join(media, "original-captions.json"),
+      sha256: TECHNICAL_REPLAY.captions,
+      max: 1024 * 1024,
+    },
+    {
+      path: join(prior, "plan.json"),
+      sha256: TECHNICAL_REPLAY.plan,
+      max: 1024 * 1024,
+    },
+    {
+      path: join(prior, "landscape.mp4"),
+      sha256: TECHNICAL_REPLAY.video,
+      max: 64 * 1024 * 1024,
+    },
   ];
   const [wav, captionsBytes, planBytes, videoBytes] = await Promise.all(
     inputs.map(({ path, sha256, max }) => pinned(path, sha256, max)),
@@ -152,25 +174,52 @@ async function main() {
       },
     );
     run("ffmpeg", [
-      "-nostdin", "-v", "error", "-n",
-      "-i", silent, "-i", reference,
-      "-map", "0:v:0", "-map", "1:a:0",
-      "-c", "copy", "-movflags", "+faststart", final,
+      "-nostdin",
+      "-v",
+      "error",
+      "-n",
+      "-i",
+      silent,
+      "-i",
+      reference,
+      "-map",
+      "0:v:0",
+      "-map",
+      "1:a:0",
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      final,
     ]);
     const probe: unknown = JSON.parse(
       run("ffprobe", [
-        "-v", "error",
+        "-v",
+        "error",
         "-show_entries",
         "stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration,start_time,sample_rate,channels:format=duration",
-        "-of", "json", final,
+        "-of",
+        "json",
+        final,
       ]),
     );
     const report = verifyNarratedProbe(probe, { format, durationInFrames });
     assert.equal(report.audioSampleRate, 24000);
     assert.equal(report.audioChannels, 1);
     run("ffmpeg", [
-      "-nostdin", "-v", "error", "-xerror", "-i", final,
-      "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-",
+      "-nostdin",
+      "-v",
+      "error",
+      "-xerror",
+      "-i",
+      final,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a:0",
+      "-f",
+      "null",
+      "-",
     ]);
     assert.equal(audioHash(final), TECHNICAL_REPLAY.decodedAudio);
     await save(join(out, name + "-ffprobe.json"), probe);
@@ -191,7 +240,8 @@ async function main() {
     measured,
     profile: profile.theme.id,
     profileVersion: profile.revision,
-    narrationProvenance: "historical accepted media; voice not independently attested",
+    narrationProvenance:
+      "historical accepted media; voice not independently attested",
     directorOrigin: "replayed-qualification",
     newInference: false,
     newSpeech: false,

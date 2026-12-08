@@ -23,7 +23,11 @@ export const replayHash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
 export function assertReplayBytes(bytes: Uint8Array, expected: string) {
-  assert.equal(replayHash(bytes), expected, "Historical evidence hash mismatch.");
+  assert.equal(
+    replayHash(bytes),
+    expected,
+    "Historical evidence hash mismatch.",
+  );
 }
 
 // Rebind an already accepted unbound V2 plan to a detached profile preview.
