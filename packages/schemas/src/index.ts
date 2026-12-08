@@ -26,3 +26,4 @@ export * from "./visual-plan-v1.ts";
 export * from "./visual-plan-v2.ts";
 export * from "./caption-boundary-frame.ts";
 export * from "./channel-profile.ts";
+export * from "./channel-scene-artifact.ts";

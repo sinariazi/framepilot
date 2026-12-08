@@ -102,6 +102,13 @@ const migrations = [
       import.meta.url,
     ),
   },
+  {
+    version: 21,
+    file: new URL(
+      "../migrations/021_channel_scene_artifacts.sql",
+      import.meta.url,
+    ),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(
