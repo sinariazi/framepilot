@@ -51,7 +51,18 @@ BEGIN
     RAISE EXCEPTION 'Replace a draft binding transactionally' USING ERRCODE='23514';
   END IF;
   IF TG_OP='DELETE' THEN target_id := OLD.revision_id;
-  ELSE target_id := NEW.revision_id; END IF;
+  ELSE
+    target_id := NEW.revision_id;
+    SELECT preset INTO selected_preset FROM brand_preset_versions
+      WHERE preset_id=NEW.preset_id AND version=NEW.version;
+    IF selected_preset ? 'channel' THEN
+      -- Match the workflow lock order and serialize pointer/theme updates
+      -- against creation of the immutable binding.
+      PERFORM 1 FROM workflow_runs WHERE revision_id=target_id FOR UPDATE;
+      PERFORM 1 FROM projects p JOIN revisions r ON r.project_id=p.id
+        WHERE r.id=target_id FOR UPDATE OF p;
+    END IF;
+  END IF;
   SELECT status,project_id,brief,storyboard,revision_number
     INTO target_status,target_project,target_brief,target_board,target_number
     FROM revisions WHERE id=target_id FOR UPDATE;
@@ -68,8 +79,6 @@ BEGIN
     RETURN OLD;
   END IF;
   SELECT theme INTO run_theme FROM workflow_runs WHERE revision_id=target_id;
-  SELECT preset INTO selected_preset FROM brand_preset_versions
-    WHERE preset_id=NEW.preset_id AND version=NEW.version;
   IF selected_preset IS NULL OR run_theme IS DISTINCT FROM selected_preset->'theme'
     OR target_brief->>'themeId' IS DISTINCT FROM NEW.preset_id THEN
     RAISE EXCEPTION 'Brand binding differs from draft or workflow theme' USING ERRCODE='23514';
@@ -96,7 +105,7 @@ $$;
 
 -- Freeze channel drafts during the authoring-only stage. Do not silently
 -- allow an unqualified legacy generation, regeneration or media route.
-CREATE FUNCTION is_channel_bound_revision(target_id text) RETURNS boolean LANGUAGE sql VOLATILE AS $
+CREATE FUNCTION is_channel_bound_revision(target_id text) RETURNS boolean LANGUAGE sql VOLATILE AS $$
   SELECT EXISTS (
     SELECT 1 FROM revision_brand_presets b JOIN brand_preset_versions p
     ON p.preset_id=b.preset_id AND p.version=b.version

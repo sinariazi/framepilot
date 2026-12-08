@@ -8,6 +8,7 @@ import { decodeBrandPresetRow } from "./brand-presets.ts";
 import {
   ChannelProfileRepository,
   decodeChannelProfileRow,
+  readChannelBinding,
 } from "./channel-profiles.ts";
 
 const row = () => {
@@ -86,5 +87,33 @@ describe("persistent channel profile boundary", () => {
     await expect(repo.prepareVideo(request, "0".repeat(64))).rejects.toThrow(
       /digest mismatch/,
     );
+  });
+});
+
+describe("channel revision binding reads", () => {
+  it("uses the immutable revision join and validates the stored digest", async () => {
+    const stored = row();
+    const query = vi.fn(async () => ({ rows: [stored] }));
+    const db = { query } as unknown as Pool;
+    expect(await readChannelBinding(db, "revision-1")).toEqual(
+      decodeChannelProfileRow(stored),
+    );
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining("p.version=b.version"),
+      ["revision-1"],
+    );
+    stored.sha256 = "0".repeat(64);
+    await expect(readChannelBinding(db, "revision-1")).rejects.toThrow(
+      /identity or digest/,
+    );
+  });
+
+  it("does not resolve a missing channel binding through latest", async () => {
+    const query = vi.fn(async () => ({ rows: [] }));
+    const db = { query } as unknown as Pool;
+    expect(await readChannelBinding(db, "revision-1")).toBeUndefined();
+    expect(query).toHaveBeenCalledTimes(1);
+    await expect(readChannelBinding(db, "../unsafe")).rejects.toThrow();
+    expect(query).toHaveBeenCalledTimes(1);
   });
 });

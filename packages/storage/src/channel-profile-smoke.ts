@@ -36,7 +36,7 @@ async function main() {
     const applied = await migrate(pool);
     assert.deepEqual(
       applied,
-      Array.from({ length: 19 }, (_, i) => i + 1),
+      Array.from({ length: 20 }, (_, i) => i + 1),
     );
     assert.deepEqual(await migrate(pool), []);
     const channels = new ChannelProfileRepository(pool);
