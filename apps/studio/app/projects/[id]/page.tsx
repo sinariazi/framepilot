@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IdSchema } from "@framepilot/schemas";
+import { loadRuntimeConfig } from "@framepilot/runtime";
 import { ProjectDetail } from "./project-detail";
 export const metadata: Metadata = { title: "Project" };
 export default async function ProjectPage({
@@ -9,6 +10,12 @@ export default async function ProjectPage({
   params: Promise<{ id: string }>;
 }) {
   const id = IdSchema.safeParse((await params).id);
+  let localModel: string | null = null;
+  try {
+    localModel = loadRuntimeConfig().ollamaModel;
+  } catch {
+    // Diagnostics owns sanitized configuration errors. Never expose the env.
+  }
   return (
     <>
       <Link className="back-link" href="/projects">
@@ -18,6 +25,8 @@ export default async function ProjectPage({
         <ProjectDetail
           key={id.data}
           projectId={id.data}
+          localModel={localModel}
+          hostedEnabled={process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION === "1"}
           modularEnabled={
             process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY === "1" &&
             process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION === "1" &&

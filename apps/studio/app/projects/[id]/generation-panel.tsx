@@ -25,6 +25,8 @@ import {
   generationFailure,
 } from "../../../lib/generation-state";
 
+import { providerReadinessLabels, verifiedRateDate } from "../../../lib/provider-readiness";
+
 function SceneDescription({ scene }: { scene: Scene }) {
   switch (scene.type) {
     case "typography":
@@ -104,9 +106,13 @@ export function GenerationPanel({
   state,
   onUpdate,
   modularEnabled = false,
+  localModel = null,
+  hostedEnabled = false,
 }: {
   state: RevisionDetailResponse;
   modularEnabled?: boolean;
+  localModel?: string | null;
+  hostedEnabled?: boolean;
   onUpdate: (value: RevisionDetailResponse) => void;
 }) {
   const revisionId = state.revision.id;
@@ -123,8 +129,10 @@ export function GenerationPanel({
   const [budget, setBudget] = useState(
     state.revision.brief.targetDurationSec >= 900 ? "0.75" : "0.10",
   );
-  const [inputRate, setInputRate] = useState("0.10");
-  const [outputRate, setOutputRate] = useState("0.36");
+  const [inputRate, setInputRate] = useState("");
+  const [outputRate, setOutputRate] = useState("");
+  const [rateDate, setRateDate] = useState("");
+  const labels = providerReadinessLabels({localModel, hostedEnabled, modularEnabled});
   const [authorized, setAuthorized] = useState(false);
   const [calibrated, setCalibrated] = useState(
     state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
@@ -158,12 +166,12 @@ export function GenerationPanel({
               : undefined,
           model: "alibaba/qwen4-35b-a3b",
           upstream: "alibaba",
-          authorized,
+          authorized: authorized && hostedEnabled && verifiedRateDate(rateDate),
           budgetNanoUsd: Math.round(Number(budget) * 1_000_000_000),
           rates: {
             inputNanoUsd: Math.round(Number(inputRate) * 1000),
             outputNanoUsd: Math.round(Number(outputRate) * 1000),
-            verifiedDate: new Date().toISOString().slice(0, 10),
+            verifiedDate: rateDate,
           },
         },
   );
@@ -429,12 +437,17 @@ export function GenerationPanel({
                   setAuthorized(false);
                 }}
               >
-                <option value="ollama">Ollama (configured local model)</option>
-                <option value="vercel-ai-gateway">
-                  Qwen4 35B A3B (Vercel AI Gateway)
-                </option>
+                <option value="ollama">{labels.local}</option>
+                <option value="vercel-ai-gateway">{labels.hosted}</option>
               </select>
             </label>
+            <div className="notice small" aria-label="Provider capability and availability">
+              <strong>{provider === "ollama" ? labels.local : labels.hosted}</strong>
+              <p>{provider === "ollama" ? "Configured local model; check Diagnostics for actual model availability." : labels.hostedStatus}</p>
+              <p>{provider === "ollama" ? labels.localDocumentary : labels.hostedDocumentary}</p>
+              <p>Scene proposals, narration corrections and AI choreography use the existing configured local model. Manual editing and rendering do not require hosted inference.</p>
+              <p>Hosted free quota is not verified. No automatic paid fallback.</p>
+            </div>
             {pacingAvailable && (
               <>
                 <label>
@@ -541,6 +554,19 @@ export function GenerationPanel({
                     </p>
                   </>
                 )}
+                <p className="muted small">
+                  Verify the current input and output rates for the selected model using the{" "}
+                  <a href="https://vercel.com/ai-gateway/models/alibaba/qwen4-35b-a3b" target="_blank" rel="noreferrer">official model listing</a>.
+                  Prices and free credits are not automatically verified by FramePilot.
+                </p>
+                <label>
+                  Date prices verified (UTC)
+                  <input type="date" value={rateDate} onChange={(event) => {
+                    setRateDate(event.target.value);
+                    setAuthorized(false);
+                  }} />
+                </label>
+                {rateDate && !verifiedRateDate(rateDate) && <p className="notice error">Enter a real verification date within the last seven days.</p>}
                 <label>
                   Input USD per million tokens
                   <input

@@ -39,6 +39,7 @@ test("modular documentary capability and explicit hosted consent", async ({
   });
 
   await expect(provider).toHaveValue("ollama");
+  await expect(panel.getByLabel("Provider capability and availability")).toContainText("no API charge");
   await expect(modular).toHaveCount(0);
   await pacing.check();
   await expect(modular).toHaveCount(0);
@@ -52,6 +53,13 @@ test("modular documentary capability and explicit hosted consent", async ({
   }
 
   await expect(modular).toBeVisible();
+  await expect(panel.getByLabel("Provider capability and availability")).toContainText("paid / metered");
+  await consent.check();
+  await expect(generate).toBeDisabled();
+  await panel.getByLabel("Date prices verified (UTC)").fill(new Date().toISOString().slice(0,10));
+  await panel.getByLabel("Input USD per million tokens").fill("0.06");
+  await panel.getByLabel("Output USD per million tokens").fill("0.48");
+  await expect(consent).not.toBeChecked();
   await micro.check();
   await recovery.check();
   await consent.check();
@@ -107,6 +115,7 @@ test("modular documentary capability and explicit hosted consent", async ({
       documentaryEngine: "modular-documentary-v1",
       authorized: true,
       budgetNanoUsd: 700_000_000,
+      rates: {inputNanoUsd:60,outputNanoUsd:480,verifiedDate:new Date().toISOString().slice(0,10)},
     },
   });
   expect(api.generationSubmissions[0]?.generationSelection).not.toHaveProperty(

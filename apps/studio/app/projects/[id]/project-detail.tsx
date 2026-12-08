@@ -33,9 +33,13 @@ type Summary = ProjectDetailResponse["revisions"][number];
 export function ProjectDetail({
   projectId,
   modularEnabled = false,
+  localModel = null,
+  hostedEnabled = false,
 }: {
   projectId: string;
   modularEnabled?: boolean;
+  localModel?: string | null;
+  hostedEnabled?: boolean;
 }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
   const [revision, setRevision] = useState<RevisionDetailResponse | null>(null);
@@ -661,6 +665,8 @@ export function ProjectDetail({
               state={selected}
               onUpdate={setRevision}
               modularEnabled={modularEnabled}
+              localModel={localModel}
+              hostedEnabled={hostedEnabled}
             />
           )}
           {selected?.revision.status === "draft" &&
