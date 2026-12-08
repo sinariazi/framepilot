@@ -106,17 +106,41 @@ describe("advisory visual review", () => {
 
 describe("long-form visual pacing advisories", () => {
   it("uses planned runtime rather than just scene count and preserves approval", () => {
-    const draft = board(Array.from({length:8},(_,i)=>({...newScene("s-"+i,i<3?"typography":"whiteboard","Review."),estimatedDurationSec:i<3?30:6})));
+    const draft = board(
+      Array.from({ length: 8 }, (_, i) => ({
+        ...newScene("s-" + i, i < 3 ? "typography" : "whiteboard", "Review."),
+        estimatedDurationSec: i < 3 ? 30 : 6,
+      })),
+    );
     const before = structuredClone(draft);
     const findings = reviewStoryboard(draft);
-    expect(findings).toContainEqual(expect.objectContaining({code:"text-heavy-documentary",message:expect.stringContaining("75%")}));
-    expect(findings).toContainEqual(expect.objectContaining({code:"long-repeated-visual-run",sceneId:"s-0"}));
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        code: "text-heavy-documentary",
+        message: expect.stringContaining("75%"),
+      }),
+    );
+    expect(findings).toContainEqual(
+      expect.objectContaining({
+        code: "long-repeated-visual-run",
+        sceneId: "s-0",
+      }),
+    );
     expect(approvalIssues(draft)).toEqual([]);
     expect(draft).toEqual(before);
   });
-  it("does not apply long-form warnings to short videos",()=>{
-    const draft = board(Array.from({length:8},(_,i)=>({...newScene("s-"+i,i<4?"typography":"whiteboard","Review."),estimatedDurationSec:5})));
-    expect(reviewStoryboard(draft).map(f=>f.code)).not.toContain("text-heavy-documentary");
-    expect(reviewStoryboard(draft).map(f=>f.code)).not.toContain("long-repeated-visual-run");
+  it("does not apply long-form warnings to short videos", () => {
+    const draft = board(
+      Array.from({ length: 8 }, (_, i) => ({
+        ...newScene("s-" + i, i < 4 ? "typography" : "whiteboard", "Review."),
+        estimatedDurationSec: 5,
+      })),
+    );
+    expect(reviewStoryboard(draft).map((f) => f.code)).not.toContain(
+      "text-heavy-documentary",
+    );
+    expect(reviewStoryboard(draft).map((f) => f.code)).not.toContain(
+      "long-repeated-visual-run",
+    );
   });
 });

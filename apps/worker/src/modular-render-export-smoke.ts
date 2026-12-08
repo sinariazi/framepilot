@@ -12,7 +12,12 @@ import {
 } from "node:fs/promises";
 import { resolve } from "node:path";
 import { DOCUMENTARY_PACING_PROFILE } from "@framepilot/ai";
-import { LocalAssetStore, loadCaptionSource, validateCaptionRecord, inspectPcmWav } from "@framepilot/media";
+import {
+  LocalAssetStore,
+  loadCaptionSource,
+  validateCaptionRecord,
+  inspectPcmWav,
+} from "@framepilot/media";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
   CreativeBriefSchema,
@@ -52,7 +57,10 @@ const hash = (bytes: Uint8Array) =>
 
 async function main() {
   const args = process.argv.slice(2);
-  assert(args.length === 0 || (args.length === 1 && args[0] === "--real-measured"), "Unexpected qualification mode.");
+  assert(
+    args.length === 0 || (args.length === 1 && args[0] === "--real-measured"),
+    "Unexpected qualification mode.",
+  );
   const real = args[0] === "--real-measured";
   const raw = process.env.FRAMEPILOT_MODULAR_EXPORT_TEST_DATABASE_URL;
   assert(raw, "Explicit disposable database required.");
@@ -75,8 +83,12 @@ async function main() {
       ? resolve(root, "tmp", "fp059-full-preview-7CcqLrOQ")
       : resolve(root, "data", "cli", sourceRun);
     assert.equal(await realpath(source), source);
-    const inputPath = real ? resolve(source, "measured-manifest.json") : resolve(source, "audio-manifests", sourceHash + ".json");
-    const expectedHash = real ? "4908da5fc1781ce09d3e1d78fd1b97c86ee3bae01c74ea1fe9fc4b59a3d8025b" : sourceHash;
+    const inputPath = real
+      ? resolve(source, "measured-manifest.json")
+      : resolve(source, "audio-manifests", sourceHash + ".json");
+    const expectedHash = real
+      ? "4908da5fc1781ce09d3e1d78fd1b97c86ee3bae01c74ea1fe9fc4b59a3d8025b"
+      : sourceHash;
     const bytes = await readFile(inputPath);
     assert.equal(hash(bytes), expectedHash);
     const old = VideoManifestSchema.parse(JSON.parse(bytes.toString("utf8")));
@@ -88,10 +100,15 @@ async function main() {
     );
     await mkdir(resolve(root, "tmp"), { recursive: true, mode: 0o700 });
     const requested = process.env.FRAMEPILOT_MODULAR_EXPORT_TARGET;
-    const target = requested ? await realpath(requested) : await mkdtemp(resolve(root, "tmp", "fp059-modular-export-"));
+    const target = requested
+      ? await realpath(requested)
+      : await mkdtemp(resolve(root, "tmp", "fp059-modular-export-"));
     if (requested) {
       assert.equal(target, resolve(root, "tmp", target.split("/").at(-1)!));
-      assert.match(target.split("/").at(-1)!, /^fp059-modular-export-[A-Za-z0-9_-]+$/);
+      assert.match(
+        target.split("/").at(-1)!,
+        /^fp059-modular-export-[A-Za-z0-9_-]+$/,
+      );
       assert.equal((await lstat(target)).mode & 0o077, 0);
       assert.equal((await readdir(target)).length, 0);
     }
@@ -125,11 +142,15 @@ async function main() {
         assert(pcm.peak > 0);
         // Keep real measured asset IDs and metadata in this private fresh store.
         // Never register imported data in production from this qualification.
-        await cp(resolve(source,"assets","assets",asset.id), resolve(data,"assets",asset.id), {recursive:true,errorOnExist:true,force:false});
+        await cp(
+          resolve(source, "assets", "assets", asset.id),
+          resolve(data, "assets", asset.id),
+          { recursive: true, errorOnExist: true, force: false },
+        );
         const verified = await store.read(asset.id);
-        assert.deepEqual(verified.asset,asset);
-        assert.equal(hash(verified.bytes),asset.sha256);
-        ids.set(asset.id,asset.id);
+        assert.deepEqual(verified.asset, asset);
+        assert.equal(hash(verified.bytes), asset.sha256);
+        ids.set(asset.id, asset.id);
         assets.push(asset);
         continue;
       }
@@ -203,7 +224,12 @@ async function main() {
       svc.generationCompletion(
         generation,
         board,
-        { model: real ? "private-reviewed-measured-fixture" : "synthetic-fixture", promptVersion: modularRenderProvenance },
+        {
+          model: real
+            ? "private-reviewed-measured-fixture"
+            : "synthetic-fixture",
+          promptVersion: modularRenderProvenance,
+        },
         result,
       ),
     );
@@ -213,18 +239,41 @@ async function main() {
     await svc.submit(revisionId, "prepare-media", 1);
     const media = await claim("prepare-media");
     for (const entry of manifest.scenes) {
-      const asset: Asset | undefined = assets.find((item) => item.id === entry.audioAssetId);
+      const asset: Asset | undefined = assets.find(
+        (item) => item.id === entry.audioAssetId,
+      );
       assert(asset?.kind === "audio", "Measured scene audio asset missing.");
       if (real) {
-        const speech: unknown = JSON.parse(await readFile(resolve(source, entry.scene.id + "-speech.json"), "utf8"));
-        const captions: unknown = JSON.parse(await readFile(resolve(source, entry.scene.id + "-captions.json"), "utf8"));
-        const checked = await loadCaptionSource(entry.scene, speech, brief.language, store);
+        const speech: unknown = JSON.parse(
+          await readFile(
+            resolve(source, entry.scene.id + "-speech.json"),
+            "utf8",
+          ),
+        );
+        const captions: unknown = JSON.parse(
+          await readFile(
+            resolve(source, entry.scene.id + "-captions.json"),
+            "utf8",
+          ),
+        );
+        const checked = await loadCaptionSource(
+          entry.scene,
+          speech,
+          brief.language,
+          store,
+        );
         assert.deepEqual(checked.asset, asset);
         const validated = validateCaptionRecord(captions, checked);
         assert.deepEqual(validated.cues, entry.captions);
         await svc.checkpoint(media, entry.scene.id, speech, validated, asset);
       } else {
-        await svc.checkpoint(media, entry.scene.id, { fixture: true, audioAssetId: asset.id }, { fixture: true, cues: entry.captions }, asset);
+        await svc.checkpoint(
+          media,
+          entry.scene.id,
+          { fixture: true, audioAssetId: asset.id },
+          { fixture: true, cues: entry.captions },
+          asset,
+        );
       }
     }
     await svc.queue.complete(
@@ -267,7 +316,11 @@ async function main() {
         projectId,
         workflowOnly: true,
         once: true,
-        signal: AbortSignal.timeout(real ? narratedRenderDeadlines(expectedFrames).supervisorMs + 120000 : 600000),
+        signal: AbortSignal.timeout(
+          real
+            ? narratedRenderDeadlines(expectedFrames).supervisorMs + 120000
+            : 600000,
+        ),
       },
     );
     const job = await svc.queue.get(submitted.jobId);
@@ -318,25 +371,29 @@ async function main() {
     assert.deepEqual(await svc.lifecycle.getFrozen(manifest.id), frozen);
     assert.equal(hash(await readFile(inputPath)), expectedHash);
     const report = {
-          status: "verified",
-          exportId: final.exportId,
-          output: paths.target,
-          frozenManifestSha256: frozen.sha256,
-          scenes: 64,
-          episodes: 8,
-          frames: expectedFrames,
-          samples: expectedFrames * 800,
-          realWorkerLoop: true,
-          atomicExport: true,
-          tamperedReceiptRejected: true,
-          externalAiRequests: 0,
-          syntheticAudio: !real,
-          importedMeasuredSource: real,
-          sourceManifestSha256: expectedHash,
-          editorialReleaseApproved: false,
-        };
-    await writeFile(resolve(target,"publication-report.json"), JSON.stringify(report,null,2)+"\n",{flag:"wx",mode:0o600});
-    console.log(JSON.stringify(report,null,2));
+      status: "verified",
+      exportId: final.exportId,
+      output: paths.target,
+      frozenManifestSha256: frozen.sha256,
+      scenes: 64,
+      episodes: 8,
+      frames: expectedFrames,
+      samples: expectedFrames * 800,
+      realWorkerLoop: true,
+      atomicExport: true,
+      tamperedReceiptRejected: true,
+      externalAiRequests: 0,
+      syntheticAudio: !real,
+      importedMeasuredSource: real,
+      sourceManifestSha256: expectedHash,
+      editorialReleaseApproved: false,
+    };
+    await writeFile(
+      resolve(target, "publication-report.json"),
+      JSON.stringify(report, null, 2) + "\n",
+      { flag: "wx", mode: 0o600 },
+    );
+    console.log(JSON.stringify(report, null, 2));
   } finally {
     await pool.end();
   }
