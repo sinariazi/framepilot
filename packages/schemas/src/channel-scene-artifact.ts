@@ -84,7 +84,8 @@ export function compileChannelSceneArtifactV1(input: unknown) {
   )
     throw new Error("Scene audio metadata or format mismatch.");
   if (
-    artifact.narrationSettings.voiceId !== profileSnapshot.channel.narration.voiceId ||
+    artifact.narrationSettings.voiceId !==
+      profileSnapshot.channel.narration.voiceId ||
     artifact.narrationSettings.speed !== profileSnapshot.channel.narration.speed
   )
     throw new Error("Scene narration settings differ from channel identity.");
@@ -94,13 +95,21 @@ export function compileChannelSceneArtifactV1(input: unknown) {
       director.decisions.reduce((sum, item) => sum + item.attempt, 0)
   )
     throw new Error("Scene decision count or attempt history mismatch.");
+  // The director assigns one identity per kind; otherwise kind-based raw
+  // choices could not distinguish two objects of the same kind.
+  if (
+    new Set(plan.objects.map((object) => object.kind)).size !==
+    plan.objects.length
+  )
+    throw new Error("Scene director object identity is ambiguous.");
   // The exact canonical action order must survive serialization. Do not
   // substitute an action to make a previously failed plan appear accepted.
   for (const [index, group] of plan.beats.entries()) {
     const decision = director.decisions[index]!;
     const expected = group.map((beat) => {
       const actor = plan.objects[beat.object]!.kind;
-      const target = beat.target === null ? "" : ":" + plan.objects[beat.target]!.kind;
+      const target =
+        beat.target === null ? "" : ":" + plan.objects[beat.target]!.kind;
       return actor + ":" + beat.action + target;
     });
     if (

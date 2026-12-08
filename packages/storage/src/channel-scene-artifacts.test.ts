@@ -103,6 +103,15 @@ describe("immutable channel scene artifact", () => {
     );
   });
 
+  it("rejects ambiguous duplicate identities despite matching raw choices", () => {
+    const { artifact } = row();
+    artifact.plan.objects.push({ kind: "browser", label: "Second browser" });
+    artifact.plan.beats[1]![1]!.object = 3;
+    expect(() => compileChannelSceneArtifactV1(artifact)).toThrow(
+      /identity is ambiguous/,
+    );
+  });
+
   it("rejects unknown fields that imply approval, files or paid authorization", () => {
     const { artifact } = row();
     for (const patch of [
