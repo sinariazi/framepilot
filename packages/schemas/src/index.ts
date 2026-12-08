@@ -18,3 +18,4 @@ export * from "./diagram-objects.ts";
 export * from "./object-animations.ts";
 export * from "./choreography.ts";
 export * from "./manifest-choreography.ts";
+export * from "./illustrated-composition.ts";

@@ -1,0 +1,100 @@
+import { z } from "zod";
+import { IdSchema, hasDuplicateIds } from "./primitives.ts";
+
+// Versioned, original renderer-owned pack. Never reinterpret v1 asset IDs.
+export const ILLUSTRATED_ASSET_KINDS_V1 = [
+  "browser",
+  "server",
+  "brain",
+  "clock",
+  "person",
+] as const;
+
+export const IllustratedAssetKindV1Schema = z.enum(ILLUSTRATED_ASSET_KINDS_V1);
+export type IllustratedAssetKindV1 = z.infer<
+  typeof IllustratedAssetKindV1Schema
+>;
+
+export const ILLUSTRATED_LAYOUTS_V1 = [
+  "comparison",
+  "cause-effect",
+  "character-story",
+] as const;
+
+const text = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .regex(/^[^\r\n]+$/)
+    .regex(/\S/);
+
+export const IllustratedObjectV1Schema = z.strictObject({
+  id: IdSchema,
+  kind: IllustratedAssetKindV1Schema,
+  label: text(24),
+});
+
+const RelationshipV1Schema = z.strictObject({
+  from: IdSchema,
+  to: IdSchema,
+});
+
+// Detached creator-owned contract. No new scene type, manifest field or
+// provider grammar is enabled until responsive rendering is qualified.
+export const IllustratedCompositionV1Schema = z
+  .strictObject({
+    version: z.literal(1),
+    packVersion: z.literal(1),
+    title: text(80),
+    layout: z.enum(ILLUSTRATED_LAYOUTS_V1),
+    objects: z.array(IllustratedObjectV1Schema).min(2).max(4),
+    relationships: z.array(RelationshipV1Schema).max(3),
+  })
+  .superRefine((value, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: "custom", path, message });
+
+    if (hasDuplicateIds(value.objects))
+      issue(["objects"], "Illustrated object IDs must be unique.");
+
+    // Ordered objects define semantic slots; the renderer owns geometry.
+    const ids = value.objects.map((object) => object.id);
+    const expected: { from: string; to: string }[] = [];
+    switch (value.layout) {
+      case "comparison":
+        if (ids.length !== 2)
+          issue(["objects"], "Comparison requires exactly two objects.");
+        break;
+      case "cause-effect":
+        for (let i = 1; i < ids.length; i++)
+          expected.push({ from: ids[i - 1]!, to: ids[i]! });
+        break;
+      case "character-story":
+        if (
+          value.objects[0]?.kind !== "person" ||
+          value.objects.slice(1).some((object) => object.kind === "person")
+        )
+          issue(["objects"], "Story requires one person in the first slot.");
+        for (const id of ids.slice(1))
+          expected.push({ from: ids[0]!, to: id });
+        break;
+    }
+
+    if (
+      value.relationships.length !== expected.length ||
+      expected.some(
+        (edge, i) =>
+          value.relationships[i]?.from !== edge.from ||
+          value.relationships[i]?.to !== edge.to,
+      )
+    )
+      issue(
+        ["relationships"],
+        "Relationships must match the layout and ordered object identities.",
+      );
+  });
+
+export type IllustratedCompositionV1 = z.infer<
+  typeof IllustratedCompositionV1Schema
+>;

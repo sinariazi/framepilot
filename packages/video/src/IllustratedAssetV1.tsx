@@ -1,16 +1,12 @@
+import type { IllustratedAssetKindV1 } from "@framepilot/schemas";
+
+export {
+  ILLUSTRATED_ASSET_KINDS_V1,
+  type IllustratedAssetKindV1,
+} from "@framepilot/schemas";
+
 // Original, renderer-owned artwork. Version 1 is immutable once qualified.
 // The transport browser/server geometry is extracted without visual changes.
-export const ILLUSTRATED_ASSET_KINDS_V1 = [
-  "browser",
-  "server",
-  "brain",
-  "clock",
-  "person",
-] as const;
-
-export type IllustratedAssetKindV1 =
-  (typeof ILLUSTRATED_ASSET_KINDS_V1)[number];
-
 export type IllustratedAssetV1Props = {
   kind: IllustratedAssetKindV1;
   background: string;
