@@ -93,7 +93,8 @@ export async function hostedModularGeneration(
       apiKey,
       rates: selection.rates,
       budgetNanoUsd: selection.budgetNanoUsd,
-      timeoutMs: config.inferenceTimeoutMs,
+      timeoutMs: process.env.FRAMEPILOT_ENABLE_ACTIVE_MODULAR_TIMEOUT_RECOVERY === "1" ? Math.max(config.inferenceTimeoutMs,240000) : config.inferenceTimeoutMs,
+      recoverRecordedTimeouts: process.env.FRAMEPILOT_ENABLE_ACTIVE_MODULAR_TIMEOUT_RECOVERY === "1",
       signal,
       executionFence: fence,
       persistence: {
@@ -118,5 +119,5 @@ export async function hostedModularGeneration(
     );
   await fence();
   await progress(90);
-  return modularGenerationCompletion(service, job, run.result, run.usage);
+  return modularGenerationCompletion(service, job, run.result, run.usage, run.timeoutRecoveryJournal);
 }

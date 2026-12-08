@@ -2,7 +2,7 @@ import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GATEWAY_MODEL, documentarySectionDurations } from "@framepilot/ai";
+import { AiError, GATEWAY_MODEL, documentarySectionDurations } from "@framepilot/ai";
 import { parseRuntimeConfig } from "@framepilot/runtime";
 import {
   CreativeBriefSchema,
@@ -162,10 +162,11 @@ describe("hosted modular dispatch", () => {
 });
 
 const databaseUrl = process.env.FRAMEPILOT_MODULAR_ROUTE_TEST_DATABASE_URL;
-it.skipIf(!databaseUrl)(
-  "publishes through Studio HTTP submission, production dispatch, shared mock hosted ledger and real PostgreSQL",
-  async () => {
+it.skipIf(!databaseUrl).each([false,true])(
+  "publishes through Studio HTTP and real PostgreSQL (active timeout recovery %s)",
+  async (recover) => {
     enable();
+    vi.stubEnv("FRAMEPILOT_ENABLE_ACTIVE_MODULAR_TIMEOUT_RECOVERY",recover ? "1" : "0");
     const pool = createPool(testDatabaseUrl(databaseUrl!));
     const root = await mkdtemp(join(tmpdir(), "fp-modular-route-db-"));
     vi.stubEnv("FRAMEPILOT_DATA_DIR", root);
@@ -221,6 +222,8 @@ it.skipIf(!databaseUrl)(
       const directory = join(root, "hosted-modular-generation", job!.id);
       let requests = 0;
       let failures = 0;
+      let timedOut = false;
+      let laterChapterVisited = false;
       const fetcher = vi
         .fn<typeof fetch>()
         .mockImplementation(async (_url, init) => {
@@ -250,6 +253,12 @@ it.skipIf(!databaseUrl)(
             };
           else if (context.narrativeRole) {
             const chapter = Number(context.section.heading.split(" ").at(-1));
+            if (recover && chapter === 2 && context.position === 3 && !timedOut) {
+              timedOut = true;
+              throw new AiError("TIMEOUT","Fixture lost response.");
+            }
+            if (recover && timedOut && chapter > 2) laterChapterVisited = true;
+            if (recover && timedOut && chapter === 2) expect(laterChapterVisited).toBe(true);
             if (chapter === 1 && context.position === 2 && failures < 2) {
               failures++;
               value = { objective: "Rejected ".repeat(100) };
@@ -299,7 +308,9 @@ it.skipIf(!databaseUrl)(
         },
       });
       expect(typeof publish).toBe("function");
-      expect(requests).toBe(195);
+      expect(requests).toBe(recover ? 196 : 195);
+      expect(timedOut).toBe(recover);
+      expect(laterChapterVisited).toBe(recover);
       expect(failures).toBe(2);
       expect(await readdir(directory)).toContain("session-001.outcome.json");
       expect(
@@ -334,13 +345,23 @@ it.skipIf(!databaseUrl)(
       const saved = await service.get(revisionId);
       expect(saved.generationResult).toMatchObject({
         hostedUsage: {
-          requests: 195,
-          unknownRequests: 0,
+          requests: recover ? 196 : 195,
+          unknownRequests: recover ? 1 : 0,
           budgetNanoUsd: 750_000_000,
         },
         editorialApproval: false,
         measuredAudioCertified: false,
       });
+      if (recover) {
+        const journal = (await readFile(join(directory,"session-001.usage.jsonl"),"utf8")).trim().split("\n").map(line=>JSON.parse(line));
+        const unknown = journal.find(event=>event.event==="unknown");
+        expect(unknown).toMatchObject({code:"TIMEOUT"});
+        const reservation=journal.find(event=>event.event==="reserved"&&event.request===unknown.request);
+        expect(saved.generationResult).toMatchObject({activeTimeoutRecovery:{policy:"active-job-recorded-timeouts-v1",unknownReservedNanoUsd:reservation.reservedNanoUsd,billingReconciled:false}});
+        expect(JSON.parse(await readFile(join(directory,"episode-02","attempt-001.outcome.json"),"utf8"))).toMatchObject({status:"retryable",code:"TIMEOUT",stages:2});
+        expect(JSON.parse(await readFile(join(directory,"episode-02","attempt-002.start.json"),"utf8"))).toMatchObject({stages:2});
+        expect(JSON.parse(await readFile(join(directory,"episode-02","attempt-002.outcome.json"),"utf8"))).toMatchObject({status:"complete",stages:24});
+      }
       const attempt = JSON.parse(
         await readFile(
           join(directory, "episode-01", "attempt-002.outcome.json"),
@@ -355,7 +376,7 @@ it.skipIf(!databaseUrl)(
           progress: async () => {},
         }),
       ).rejects.toThrow();
-      expect(fetcher).toHaveBeenCalledTimes(195);
+      expect(fetcher).toHaveBeenCalledTimes(recover ? 196 : 195);
       console.log(
         JSON.stringify({
           status: "verified",
@@ -368,6 +389,7 @@ it.skipIf(!databaseUrl)(
           studioSubmissionAndReadback: true,
           productionDispatch: true,
           originalCapPreserved: true,
+          activeTimeoutRecovery:recover,
         }),
       );
     } finally {

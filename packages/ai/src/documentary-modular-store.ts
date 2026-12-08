@@ -42,7 +42,7 @@ import {
   GATEWAY_MODEL,
   type GatewayOptions,
 } from "./gateway.ts";
-import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
+import { reconcileMicroUsage, reconcileTimeoutUsage } from "./documentary-micro-usage.ts";
 
 export type ModularExecutionFencePhase =
   | "preflight"
@@ -100,7 +100,7 @@ const OutcomeSchema = z.strictObject({
   attempt: z.number().int().min(1).max(MAX_EPISODE_ATTEMPTS),
   inputRunId: z.string(),
   stages: z.number().int().min(0).max(24),
-  code: z.enum(safeCodes).optional(),
+  code: z.enum([...safeCodes, "TIMEOUT"]).optional(),
 });
 
 function requireValid(value: unknown, message: string): asserts value {
@@ -155,7 +155,7 @@ function episodeDirectory(root: string, index: number) {
   return requirePrivateDirectory(join(root, name));
 }
 
-function inspectAttempts(dir: string, inputRunId: string, stages: number) {
+function inspectAttempts(dir: string, inputRunId: string, stages: number, allowTimeout = false) {
   const names = readdirSync(dir)
     .filter((name) => name.startsWith("attempt-"))
     .sort();
@@ -190,6 +190,7 @@ function inspectAttempts(dir: string, inputRunId: string, stages: number) {
         last.inputRunId === inputRunId &&
         last.stages >= accepted &&
         last.stages <= stages &&
+        (allowTimeout || last.code !== "TIMEOUT") &&
         (last.status === "retryable"
           ? last.code !== undefined
           : last.code === undefined),
@@ -215,6 +216,7 @@ async function runModularEpisode(
     signal?: AbortSignal;
     onRejected?: Parameters<typeof generateModularEpisode>[3]["onRejected"];
     mayRetry?: () => boolean;
+    mayRecoverTimeout?: () => boolean;
     executionFence?: ExecutionFence;
     persistence?: ModularApplicationPersistence;
   } = {},
@@ -229,7 +231,7 @@ async function runModularEpisode(
     if (checkpoint)
       checkpoint = validateModularEpisodeCheckpoint(plan, index, checkpoint);
     const stages = checkpoint ? sequence(checkpoint) : 0;
-    const history = inspectAttempts(dir, input.runId, stages);
+    const history = inspectAttempts(dir, input.runId, stages, Boolean(options.mayRecoverTimeout));
     await options.persistence?.verifyEpisode(plan, index, checkpoint);
     options.signal?.throwIfAborted();
     if (history.last?.status === "complete") {
@@ -291,14 +293,17 @@ async function runModularEpisode(
     } catch (error) {
       // Only normal domain failures can continue. Disk failures, cancellation,
       // transport errors and model identity changes stop the entire invocation.
-      const code = safeCodes.find(
+      const timeout = !persistenceFailed && !options.signal?.aborted &&
+        error instanceof AiError && error.code === "TIMEOUT" &&
+        options.mayRecoverTimeout?.() === true;
+      const code = timeout ? "TIMEOUT" : safeCodes.find(
         (value) => error instanceof AiError && value === error.code,
       );
       if (
         persistenceFailed ||
         options.signal?.aborted ||
         !code ||
-        (options.mayRetry && !options.mayRetry())
+        (!timeout && options.mayRetry && !options.mayRetry())
       ) {
         // Leave the start record unsealed if persistence is uncertain.
         if (!persistenceFailed) {
@@ -499,6 +504,8 @@ type HostedOptions = Pick<
   // Optional explicit subset, one attempt per listed episode in this call.
   // By default complete as many chapters as possible, in bounded rounds.
   episodeIndices?: readonly number[];
+  // Active fresh Worker only; never reopen a prior process/session.
+  recoverRecordedTimeouts?: boolean;
   // Optional application-owned lease/edit-version fence. This seam does
   // not persist a job binding or replace transactional DB fencing.
   executionFence?: ExecutionFence;
@@ -572,6 +579,9 @@ async function executeHostedModular(
     !options.persistence || fresh,
     "Application persistence requires a fresh job-bound plan.",
   );
+  const recover = options.recoverRecordedTimeouts === true;
+  requireValid(!recover || (fresh && options.executionFence && options.persistence && !options.episodeIndices),
+    "Recorded timeout recovery requires the active fresh application job.");
   await assertExecutionFence(options.executionFence, "preflight");
   options.signal?.throwIfAborted();
   const root = requirePrivateDirectory(directory);
@@ -610,6 +620,7 @@ async function executeHostedModular(
             policy: "modular-hosted-ledger-v1",
             planDigest: modularPlanDigest(plan!),
           }),
+      ...(recover ? {timeoutRecovery:"active-job-recorded-timeouts-v1"} : {}),
       model: GATEWAY_MODEL,
       rates: { ...options.rates },
       budgetNanoUsd: options.budgetNanoUsd,
@@ -646,6 +657,7 @@ async function executeHostedModular(
       names.length % 3 === 0 && names.length / 3 < MAX_HOSTED_SESSIONS,
       "Unsealed or exhausted hosted modular history.",
     );
+    requireValid(!recover || names.length === 0, "Active timeout recovery cannot reopen prior sessions.");
     const inventory = episodeInventory(root, Boolean(fresh));
     let prior = "";
     let priorSeal: string | null = null;
@@ -772,10 +784,11 @@ async function executeHostedModular(
       syncDirectory(root);
       let previousCall = prior ? performance.now() : undefined;
       const transport = options.fetchImpl ?? fetch;
-      const provider = new GatewayProvider({
+      const createProvider = (retained: string, withTimeouts = false) => new GatewayProvider({
         ...options,
         model: GATEWAY_MODEL,
-        retainedUsageJournal: prior || undefined,
+        retainedUsageJournal: withTimeouts ? undefined : retained || undefined,
+        retainedTimeoutUsageJournal: withTimeouts ? retained : undefined,
         recordUsage: (event) => {
           requireValid(!poisoned, "Hosted journal requires inspection.");
           try {
@@ -809,6 +822,7 @@ async function executeHostedModular(
           }
         },
       });
+      let provider = createProvider(prior);
       if (!plan) {
         requireValid(
           fresh && !prior && names.length === 0,
@@ -836,7 +850,8 @@ async function executeHostedModular(
         for (const index of indices) {
           if (completed.has(index) || exhausted.has(index)) continue;
           options.signal?.throwIfAborted();
-          const before = provider.summary().requests;
+          const before = provider.summary();
+          let recordedTimeout = false;
           const result = await runModularEpisode(root, plan, index, provider, {
             signal: options.signal,
             executionFence: options.executionFence,
@@ -846,11 +861,33 @@ async function executeHostedModular(
               return (
                 !poisoned &&
                 !summary.blocked &&
-                summary.unknownRequests === 0 &&
-                summary.requests > before
+                summary.unknownRequests === before.unknownRequests &&
+                summary.requests > before.requests
               );
             },
+            ...(recover ? {mayRecoverTimeout: () => {
+              const summary = provider.summary();
+              if (poisoned || !summary.blocked || summary.unknownRequests !== before.unknownRequests + 1 ||
+                  summary.requests <= before.requests) return false;
+              const raw = readJournal(journalPath);
+              const totals = reconcileTimeoutUsage(raw, binding.rates, binding.budgetNanoUsd);
+              const end = JSON.parse(raw.trimEnd().split("\n").at(-1)!);
+              requireValid(end.event === "unknown" && end.code === "TIMEOUT" && end.request === totals.requests &&
+                totals.requests === summary.requests && totals.reservedNanoUsd === summary.reservedNanoUsd &&
+                totals.estimatedNanoUsd === summary.estimatedReportedUsageNanoUsd && totals.unknownRequests === summary.unknownRequests,
+                "Recorded timeout accounting not reconciled.");
+              recordedTimeout = true;
+              return true;
+            }} : {}),
           });
+          if (recordedTimeout) {
+            // The previous adapter remains blocked. Only a new adapter bound
+            // to the entire durable original journal may visit another episode.
+            // All prior reservations, including the timeout, stay charged.
+            await assertExecutionFence(options.executionFence, "episode-outcome");
+            options.signal?.throwIfAborted();
+            provider = createProvider(readJournal(journalPath), true);
+          }
           options.onEpisode?.({
             index,
             status: result.status,
@@ -863,7 +900,8 @@ async function executeHostedModular(
         if (completed.size + exhausted.size === indices.length) break;
       }
       const raw = readJournal(journalPath);
-      const totals = totalsFor(
+      const timeoutTotals = recover ? reconcileTimeoutUsage(prior + raw, binding.rates, binding.budgetNanoUsd) : undefined;
+      const totals = timeoutTotals ?? totalsFor(
         prior + raw,
         binding.rates,
         binding.budgetNanoUsd,
@@ -872,7 +910,7 @@ async function executeHostedModular(
       requireValid(
         !poisoned &&
           !summary.blocked &&
-          !summary.unknownRequests &&
+          summary.unknownRequests === (timeoutTotals?.unknownRequests ?? 0) &&
           totals.requests === summary.requests &&
           totals.reservedNanoUsd === summary.reservedNanoUsd &&
           totals.estimatedNanoUsd === summary.estimatedReportedUsageNanoUsd,
@@ -901,6 +939,7 @@ async function executeHostedModular(
         completed: [...completed.keys()].sort((a, b) => a - b),
         exhausted: [...exhausted].sort((a, b) => a - b),
         usage: summary,
+        timeoutRecoveryJournal: timeoutTotals?.unknownRequests ? prior + raw : undefined,
         plan,
         result: complete
           ? assembleModularDocumentary(plan, [...completed.values()])

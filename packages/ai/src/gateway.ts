@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { schemaIssueSummary } from "./ollama.ts";
-import { reconcileMicroUsage } from "./documentary-micro-usage.ts";
+import { reconcileMicroUsage, reconcileTimeoutUsage } from "./documentary-micro-usage.ts";
 import {
   AiError,
   type AiProvider,
@@ -79,6 +79,9 @@ export interface GatewayOptions {
   // Only for a caller that has verified the original job and settled history.
   // The original budget is never replaced with an additional allowance.
   retainedUsageJournal?: string;
+  // Active modular scheduler only, after validating a fully recorded timeout.
+  // The original reservation remains charged; no non-TIMEOUT unknowns are accepted.
+  retainedTimeoutUsageJournal?: string;
   // Must synchronously persist reservations before any network call.
   recordUsage: (event: GatewayUsageEvent) => void;
   timeoutMs?: number;
@@ -184,6 +187,17 @@ export class GatewayProvider implements AiProvider {
       1_000_000_000,
       "Run budget",
     );
+    if (options.retainedTimeoutUsageJournal !== undefined) {
+      if (options.retainedUsageJournal !== undefined)
+        throw new AiError("INVALID_REQUEST", "Conflicting retained hosted journals.");
+      const prior = reconcileTimeoutUsage(options.retainedTimeoutUsageJournal, this.#rates, this.#budget);
+      if (!prior.unknownRequests)
+        throw new AiError("INVALID_REQUEST", "Recorded timeout evidence required.");
+      this.#reserved = prior.reservedNanoUsd;
+      this.#estimated = prior.estimatedNanoUsd;
+      this.#requests = prior.requests;
+      this.#unknownRequests = prior.unknownRequests;
+    }
     if (options.retainedUsageJournal !== undefined) {
       const prior = reconcileMicroUsage(
         options.retainedUsageJournal,
