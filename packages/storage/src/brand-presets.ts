@@ -65,8 +65,7 @@ export async function appendPresetVersion<
   decode: (row: PresetRow) => R,
 ): Promise<R> {
   versionNumber(expectedVersion, 0);
-  if (preset.revision !== expectedVersion + 1)
-    throw new BrandPresetConflict();
+  if (preset.revision !== expectedVersion + 1) throw new BrandPresetConflict();
   return transaction(pool, async (client) => {
     await client.query(
       "SELECT pg_advisory_xact_lock(741056038, hashtext($1))",

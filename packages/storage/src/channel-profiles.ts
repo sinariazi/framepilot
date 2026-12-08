@@ -98,7 +98,9 @@ export class ChannelProfileRepository {
        ORDER BY preset_id COLLATE "C",version DESC LIMIT $2`,
       [page.after ?? null, page.limit + 1],
     );
-    const profiles = result.rows.slice(0, page.limit).map(decodeChannelProfileRow);
+    const profiles = result.rows
+      .slice(0, page.limit)
+      .map(decodeChannelProfileRow);
     return {
       profiles,
       nextCursor:

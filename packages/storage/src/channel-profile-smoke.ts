@@ -34,7 +34,10 @@ async function main() {
     );
     assert.equal(tables.rowCount, 0);
     const applied = await migrate(pool);
-    assert.deepEqual(applied, Array.from({ length: 19 }, (_, i) => i + 1));
+    assert.deepEqual(
+      applied,
+      Array.from({ length: 19 }, (_, i) => i + 1),
+    );
     assert.deepEqual(await migrate(pool), []);
     const channels = new ChannelProfileRepository(pool);
     const brands = new BrandPresetRepository(pool);
@@ -53,7 +56,10 @@ async function main() {
         ),
       ),
     );
-    assert.equal(competing.filter((item) => item.status === "fulfilled").length, 1);
+    assert.equal(
+      competing.filter((item) => item.status === "fulfilled").length,
+      1,
+    );
     assert.ok(
       competing.find((item) => item.status === "rejected")?.reason instanceof
         BrandPresetConflict,
@@ -138,7 +144,9 @@ main().catch((error: unknown) => {
   // Avoid printing credentials or driver connection strings.
   console.error(
     "Channel profile database verification failed:",
-    error instanceof assert.AssertionError ? error.message : "Database or contract failure.",
+    error instanceof assert.AssertionError
+      ? error.message
+      : "Database or contract failure.",
   );
   process.exitCode = 1;
 });
