@@ -22,3 +22,4 @@ export * from "./illustrated-composition.ts";
 export * from "./illustrated-choreography.ts";
 export * from "./illustrated-story-beats.ts";
 export * from "./procrastination-preview.ts";
+export * from "./visual-plan-v1.ts";
