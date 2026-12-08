@@ -13,3 +13,4 @@ export * from "./preview-composition.ts";
 export * from "./brand-composition-contracts.ts";
 export * from "./BrandComposition.tsx";
 export * from "./brand-captions.ts";
+export * from "./ChannelSceneVisualFrame.tsx";
