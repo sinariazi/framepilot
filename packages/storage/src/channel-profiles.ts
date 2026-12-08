@@ -50,6 +50,39 @@ export async function readExactChannelProfile(
   return result.rows[0] ? decodeChannelProfileRow(result.rows[0]) : undefined;
 }
 
+// An exact revision binding is deliberately distinct from a legacy brand
+// read. Never strip the channel policies to make an old consumer accept it.
+export async function readChannelBinding(
+  db: Pool | PoolClient,
+  revisionId: string,
+): Promise<StoredChannelProfile | undefined> {
+  const result = await db.query<PresetRow>(
+    `SELECT p.preset_id,p.version,p.preset,p.sha256,p.created_at
+     FROM revision_brand_presets b JOIN brand_preset_versions p
+     ON p.preset_id=b.preset_id AND p.version=b.version
+     WHERE b.revision_id=$1 AND p.preset ? 'channel'`,
+    [IdSchema.parse(revisionId)],
+  );
+  return result.rows[0] ? decodeChannelProfileRow(result.rows[0]) : undefined;
+}
+
+export async function prepareChannelVideo(
+  db: Pool | PoolClient,
+  requestInput: unknown,
+  expectedSha256: string,
+) {
+  const request = ChannelVideoRequestV1Schema.parse(requestInput);
+  const digest = checkedCacheKey(expectedSha256);
+  const stored = await readExactChannelProfile(db, request.profile);
+  if (!stored || stored.sha256 !== digest)
+    throw new Error("Reviewed channel profile version or digest mismatch.");
+  return {
+    ...resolveChannelVideoV1(stored.profile, request),
+    profileSha256: stored.sha256,
+    profileCreatedAt: stored.createdAt,
+  };
+}
+
 // Internal authoring repository over the existing immutable preset table.
 // No channel record is projected into the legacy workflow automatically.
 export class ChannelProfileRepository {
@@ -131,15 +164,6 @@ export class ChannelProfileRepository {
   // immutable version. A later append cannot change this preparation.
   // Never submit generation, create a draft or grant paid consent here.
   async prepareVideo(requestInput: unknown, expectedSha256: string) {
-    const request = ChannelVideoRequestV1Schema.parse(requestInput);
-    const digest = checkedCacheKey(expectedSha256);
-    const stored = await readExactChannelProfile(this.pool, request.profile);
-    if (!stored || stored.sha256 !== digest)
-      throw new Error("Reviewed channel profile version or digest mismatch.");
-    return {
-      ...resolveChannelVideoV1(stored.profile, request),
-      profileSha256: stored.sha256,
-      profileCreatedAt: stored.createdAt,
-    };
+    return prepareChannelVideo(this.pool, requestInput, expectedSha256);
   }
 }

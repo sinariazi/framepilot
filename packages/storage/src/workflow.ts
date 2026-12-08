@@ -76,6 +76,10 @@ import { artifactHash, checkedCacheKey, type CacheKind } from "./cache.ts";
 import { RenderAttemptRegistry } from "./render-attempts.ts";
 import { readBrandBinding, readExactBrandPreset } from "./brand-presets.ts";
 import {
+  prepareChannelVideo,
+  readChannelBinding,
+} from "./channel-profiles.ts";
+import {
   freezeBrandPlan,
   FrozenBrandPlanRepository,
 } from "./frozen-brand-plans.ts";
@@ -375,30 +379,82 @@ export class WorkflowService {
       throw new WorkflowError(
         "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       );
+    return transaction(this.pool, (client) =>
+      this.createDraft(client, title, brief, theme),
+    );
+  }
+
+  private async createDraft(
+    client: PoolClient,
+    title: string,
+    brief: CreativeBrief,
+    theme: Theme,
+  ) {
+    const repo = repositories(client),
+      project = await repo.projects.create(title),
+      id = randomUUID();
+    const revision = await repo.revisions.create({
+      schemaVersion: 1,
+      id,
+      projectId: project.id,
+      revisionNumber: 1,
+      status: "draft",
+      brief,
+      createdAt: new Date().toISOString(),
+    });
+    await client.query(
+      "UPDATE projects SET current_draft_revision_id=$2 WHERE id=$1",
+      [project.id, id],
+    );
+    await client.query(
+      "INSERT INTO workflow_runs(revision_id,project_id,theme) VALUES ($1,$2,$3)",
+      [id, project.id, JSON.stringify(theme)],
+    );
+    return { projectId: project.id, revisionId: revision.id };
+  }
+
+  // Internal draft creation only. Migration 20 prevents legacy job insertion
+  // and edits until profile-aware consumers are qualified.
+  async createChannelDraft(
+    title: string,
+    requestInput: unknown,
+    expectedSha256: string,
+  ) {
     return transaction(this.pool, async (client) => {
-      const repo = repositories(client),
-        project = await repo.projects.create(title),
-        id = randomUUID();
-      const revision = await repo.revisions.create({
-        schemaVersion: 1,
-        id,
-        projectId: project.id,
-        revisionNumber: 1,
-        status: "draft",
-        brief,
-        createdAt: new Date().toISOString(),
-      });
-      await client.query(
-        "UPDATE projects SET current_draft_revision_id=$2 WHERE id=$1",
-        [project.id, id],
+      const prepared = await prepareChannelVideo(
+        client,
+        requestInput,
+        expectedSha256,
+      );
+      if (!prepared.brief.topic.trim() || !prepared.brief.audience.trim())
+        throw new WorkflowError("Channel topic and audience must not be blank.");
+      const created = await this.createDraft(
+        client,
+        title,
+        prepared.brief,
+        prepared.brand.theme,
       );
       await client.query(
-        "INSERT INTO workflow_runs(revision_id,project_id,theme) VALUES ($1,$2,$3)",
-        [id, project.id, JSON.stringify(theme)],
+        "INSERT INTO revision_brand_presets(revision_id,preset_id,version) VALUES ($1,$2,$3)",
+        [
+          created.revisionId,
+          prepared.reference.presetId,
+          prepared.reference.presetVersion,
+        ],
       );
-      return { projectId: project.id, revisionId: revision.id };
+      const binding = required(
+        await readChannelBinding(client, created.revisionId),
+      );
+      if (binding.sha256 !== prepared.profileSha256)
+        throw new WorkflowError("Channel binding digest mismatch.");
+      return { ...created, binding };
     });
   }
+
+  async getChannelProfile(revisionId: string) {
+    return readChannelBinding(this.pool, revisionId);
+  }
+
   async fork(approvedRevisionId: string, themeInput?: Theme) {
     return transaction(this.pool, async (client) => {
       const source = await locked(client, approvedRevisionId);
@@ -491,6 +547,8 @@ export class WorkflowService {
         presetVersion,
       );
       if (!selected) throw new WorkflowError("Brand preset version not found.");
+      if (await readChannelBinding(client, revisionId))
+        throw new WorkflowError("Channel draft identity is immutable.");
       const projection = applyBrandPresetToDraft(revision, selected.preset);
       // Remove only the draft binding inside this transaction, so the theme
       // consistency guards also cover ordinary edits outside this operation.
@@ -725,6 +783,10 @@ export class WorkflowService {
         [revisionId],
       );
       const revision = required(await repo.revisions.get(revisionId));
+      if (await readChannelBinding(client, revisionId))
+        throw new WorkflowError(
+          "Channel drafts require the profile-aware generation workflow.",
+        );
       const previous = run[columns[kind]];
       if (previous && !canRetry(required(await repo.jobs.get(previous)).status))
         throw new WorkflowError("Stage is already active or completed.");
