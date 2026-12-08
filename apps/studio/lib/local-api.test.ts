@@ -596,3 +596,70 @@ describe("local branded export API boundary", () => {
     );
   });
 });
+
+describe("private channel authoring API boundary", () => {
+  it("disables all channel endpoints by default before database access", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING", "0");
+    const api = isolatedApi();
+    for (const path of [
+      "channel-profiles",
+      "channel-profiles/channel/versions",
+      "channel-profiles/channel/versions/1",
+      "revisions/r1/channel-profile",
+    ])
+      await api.reject(path, 404, "NOT_FOUND");
+    await api.reject("channel-drafts", 404, "NOT_FOUND", { method: "POST" });
+  });
+
+  it("checks local origin, methods and query parameters before access", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING", "1");
+    const api = isolatedApi();
+    await api.reject("channel-profiles", 403, "FORBIDDEN", {
+      headers: { origin: "http://evil.example" },
+    });
+    await api.reject("channel-drafts", 405, "METHOD_NOT_ALLOWED");
+    await api.reject("channel-profiles?limit=101", 400, "INVALID_REQUEST");
+    await api.reject(
+      "channel-profiles/channel/versions/0",
+      400,
+      "INVALID_REQUEST",
+    );
+    await api.reject(
+      "revisions/r1/channel-profile?extra=1",
+      400,
+      "INVALID_REQUEST",
+    );
+  });
+
+  it("rejects unreviewed drafts and profile overrides before access", async () => {
+    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING", "1");
+    const api = isolatedApi();
+    const draft = {
+      title: "Channel video",
+      request: {
+        profile: { presetId: "channel", presetVersion: 1 },
+        topic: "Network latency",
+        kind: "short",
+        format: { width: 1080, height: 1920, fps: 30 },
+      },
+      expectedSha256: "a".repeat(64),
+    };
+    for (const patch of [
+      { expectedSha256: "not-reviewed" },
+      { request: { ...draft.request, tone: "educational" } },
+      { request: { ...draft.request, targetDurationSec: 900 } },
+      { request: { ...draft.request, topic: "   " } },
+      { generationSelection: { provider: "ollama" } },
+    ])
+      await api.reject("channel-drafts", 400, "INVALID_REQUEST", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ...draft, ...patch }),
+      });
+    await api.reject("channel-profiles", 400, "INVALID_REQUEST", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile: {} }),
+    });
+  });
+});

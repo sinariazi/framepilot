@@ -112,7 +112,11 @@ export function ChannelManager() {
         {profiles.map((item) => (
           <p key={item.profile.theme.id}>
             <button type="button" className="button secondary" disabled={busy}
-              onClick={() => void perform(() => select(item))}>
+              onClick={() => {
+                if (editor && !window.confirm("Discard unsaved profile changes?"))
+                  return;
+                void perform(() => select(item));
+              }}>
               {item.profile.theme.name} · v{item.profile.revision}
             </button>
           </p>
@@ -128,9 +132,9 @@ export function ChannelManager() {
         <h3>Create from a starting profile</h3>
         <p className="muted">Review and edit the template before saving.</p>
         <p><button className="button secondary" disabled={busy || uncertain}
-          onClick={() => seed(tech)}>Systems of Tomorrow template</button></p>
+          onClick={() => { if (!editor || window.confirm("Discard unsaved profile changes?")) seed(tech); }}>Systems of Tomorrow template</button></p>
         <p><button className="button secondary" disabled={busy || uncertain}
-          onClick={() => seed(human)}>The Human Paradox template</button></p>
+          onClick={() => { if (!editor || window.confirm("Discard unsaved profile changes?")) seed(human); }}>The Human Paradox template</button></p>
         {selected && (
           <>
             <h3>Saved versions</h3>
@@ -152,7 +156,7 @@ export function ChannelManager() {
                 })}>Older versions</button>
             )}
             <button className="button secondary" disabled={busy || uncertain}
-              onClick={() => edit(selected)}>Create successor of selected version</button>
+              onClick={() => { if (!editor || window.confirm("Discard unsaved profile changes?")) edit(selected); }}>Create successor of selected version</button>
           </>
         )}
       </section>

@@ -28,17 +28,17 @@ export default async function ProjectPage({
           enabled={process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1"}
         >
           <ProjectDetail
-          key={id.data}
-          projectId={id.data}
-          localModel={localModel}
-          hostedEnabled={
-            process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION === "1"
-          }
-          modularEnabled={
-            process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY === "1" &&
-            process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION === "1" &&
-            process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING === "1"
-          }
+            key={id.data}
+            projectId={id.data}
+            localModel={localModel}
+            hostedEnabled={
+              process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION === "1"
+            }
+            modularEnabled={
+              process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY === "1" &&
+              process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION === "1" &&
+              process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING === "1"
+            }
           />
         </ChannelProjectBoundary>
       ) : (
