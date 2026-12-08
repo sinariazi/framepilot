@@ -107,7 +107,12 @@ async function main() {
         timeoutMs: 180000,
       });
   const session = hosted
-    ? openHostedVisualPreview(root, tmp, out, technicalV2 ? "technical-v2" : "v1")
+    ? openHostedVisualPreview(
+        root,
+        tmp,
+        out,
+        technicalV2 ? "technical-v2" : "v1",
+      )
     : undefined;
   try {
     const provider = session?.provider ?? local;
@@ -192,17 +197,22 @@ async function main() {
           assert(index >= 0);
           await save(join(target, "decision-" + index + ".json"), decision);
         };
-        const result = technicalV2
-          ? await proposeIllustratedVisualPlanV2(provider, source, {
-              model,
-              onDecision,
-            })
-          : await proposeIllustratedVisualPlanV1(provider, source, {
-              model,
-              onDecision,
-            });
+        const result:
+          | Awaited<ReturnType<typeof proposeIllustratedVisualPlanV1>>
+          | Awaited<ReturnType<typeof proposeIllustratedVisualPlanV2>> =
+          technicalV2
+            ? await proposeIllustratedVisualPlanV2(provider, source, {
+                model,
+                onDecision,
+              })
+            : await proposeIllustratedVisualPlanV1(provider, source, {
+                model,
+                onDecision,
+              });
         assert.equal(result.model, model);
-        const compiled =
+        const compiled:
+          | ReturnType<typeof compileVisualPlanV1>
+          | ReturnType<typeof compileVisualPlanV2> =
           result.plan.version === 2
             ? compileVisualPlanV2(result.source, result.plan)
             : compileVisualPlanV1(result.source, result.plan);
