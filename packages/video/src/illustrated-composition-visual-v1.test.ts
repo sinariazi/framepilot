@@ -97,9 +97,7 @@ describe("responsive illustrated compositions", () => {
           const markup = render();
           expect(markup).toBe(render());
           expect(markup).toContain(`data-layout="${layout}"`);
-          expect(markup.match(/data-illustrated-object=/g)).toHaveLength(
-            count,
-          );
+          expect(markup.match(/data-illustrated-object=/g)).toHaveLength(count);
           expect(markup.match(/data-edge-to=/g) ?? []).toHaveLength(
             input.relationships.length,
           );
@@ -112,10 +110,7 @@ describe("responsive illustrated compositions", () => {
   it("rejects malformed inputs before calculating geometry", () => {
     const input = fixture("comparison", 2);
     expect(() =>
-      layoutIllustratedCompositionV1(
-        { ...input, objects: [] },
-        formats[0]!,
-      ),
+      layoutIllustratedCompositionV1({ ...input, objects: [] }, formats[0]!),
     ).toThrow();
   });
 });
