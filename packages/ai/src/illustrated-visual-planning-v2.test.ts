@@ -11,8 +11,8 @@ import {
   proposeIllustratedVisualPlanV2,
 } from "./illustrated-visual-planning-v2.ts";
 import { ChannelProfileV1Schema } from "@framepilot/schemas";
-import techInput from "../../../examples/channel-systems-of-tomorrow.json";
-import humanInput from "../../../examples/channel-the-human-paradox.json";
+import techInput from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
+import humanInput from "../../../examples/channel-the-human-paradox.json" with { type: "json" };
 
 const source = {
   version: 1,
@@ -175,13 +175,7 @@ describe("channel-scoped visual director", () => {
   it("rejects a server target even when the actor itself is allowed", async () => {
     const { provider, calls } = fake([send, send]);
     await expect(
-      proposeChannelVisualPlanV1(
-        provider,
-        source,
-        human,
-        ref(human),
-        local,
-      ),
+      proposeChannelVisualPlanV1(provider, source, human, ref(human), local),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(calls).toHaveLength(2);
     for (const call of calls) {
@@ -214,10 +208,7 @@ describe("channel-scoped visual director", () => {
 
   it("rejects stale and cross-channel references before inference", async () => {
     const { provider, calls } = fake([]);
-    for (const reference of [
-      ref(human),
-      { ...ref(tech), presetVersion: 2 },
-    ]) {
+    for (const reference of [ref(human), { ...ref(tech), presetVersion: 2 }]) {
       await expect(
         proposeChannelVisualPlanV1(provider, source, tech, reference, local),
       ).rejects.toThrow(/identity or version/);
@@ -229,7 +220,10 @@ describe("channel-scoped visual director", () => {
     const { provider, calls } = fake([]);
     for (const selection of [
       undefined,
-      { provider: "vercel-ai-gateway", model: tech.channel.preferredVisualModel },
+      {
+        provider: "vercel-ai-gateway",
+        model: tech.channel.preferredVisualModel,
+      },
       { provider: "vercel-ai-gateway", authorized: false },
     ]) {
       await expect(

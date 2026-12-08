@@ -56,14 +56,8 @@ export async function proposeChannelVisualPlanV1(
 ) {
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
   const selection = GenerationSelectionSchema.parse(selectionInput);
-  const model =
-    selection.provider === "ollama" ? "qwen3:4b" : selection.model;
-  const result = await propose(
-    provider,
-    input,
-    { ...options, model },
-    profile,
-  );
+  const model = selection.provider === "ollama" ? "qwen3:4b" : selection.model;
+  const result = await propose(provider, input, { ...options, model }, profile);
   const compiled = compileChannelVisualPlanV1(
     profile,
     referenceInput,
