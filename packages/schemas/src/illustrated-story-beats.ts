@@ -93,8 +93,7 @@ export function compileIllustratedStoryBeatsV1(
       ? 0
       : beat.endFrame - beat.startFrame === 1
         ? 1
-        : (frame - beat.startFrame) /
-          (beat.endFrame - beat.startFrame - 1);
+        : (frame - beat.startFrame) / (beat.endFrame - beat.startFrame - 1);
     return { ...beat, index, beforeStart, progress };
   }
 

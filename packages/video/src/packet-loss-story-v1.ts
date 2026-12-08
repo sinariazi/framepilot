@@ -17,7 +17,13 @@ export function compilePacketLossStoryV1(input: IllustratedChoreographyV1) {
   )
     throw new Error("Packet loss preview requires its qualified source.");
 
-  const stages = ["send", "timeout", "retry", "arrived", "consequence"] as const;
+  const stages = [
+    "send",
+    "timeout",
+    "retry",
+    "arrived",
+    "consequence",
+  ] as const;
   const story = compileIllustratedStoryBeatsV1(
     { captions, fps, durationInFrames },
     {

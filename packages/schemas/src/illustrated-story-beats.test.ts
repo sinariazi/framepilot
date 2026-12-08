@@ -78,10 +78,7 @@ describe("measured illustrated story beats", () => {
       { ...source, captions: [source.captions[0], source.captions[0]] },
       {
         ...source,
-        captions: [
-          source.captions[0],
-          { ...source.captions[1], startMs: 500 },
-        ],
+        captions: [source.captions[0], { ...source.captions[1], startMs: 500 }],
       },
     ]) {
       expect(() => compileIllustratedStoryBeatsV1(input, plan)).toThrow();
