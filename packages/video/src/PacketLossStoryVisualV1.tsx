@@ -87,21 +87,22 @@ export function PacketLossStoryVisualV1({
           accent={accent}
         />
       </g>
-      {[{ x: x1, label: "Client" }, { x: x2, label: "Server" }].map(
-        ({ x, label }) => (
-          <text
-            key={label}
-            x={x}
-            y={y + 100 * scale + 31}
-            textAnchor="middle"
-            fontSize={28}
-            fontWeight={700}
-            fill={foreground}
-          >
-            {label}
-          </text>
-        ),
-      )}
+      {[
+        { x: x1, label: "Client" },
+        { x: x2, label: "Server" },
+      ].map(({ x, label }) => (
+        <text
+          key={label}
+          x={x}
+          y={y + 100 * scale + 31}
+          textAnchor="middle"
+          fontSize={28}
+          fontWeight={700}
+          fill={foreground}
+        >
+          {label}
+        </text>
+      ))}
       <path
         d={`M${from} ${y} H${to} m-12 -9 l12 9 -12 9`}
         fill="none"
@@ -160,7 +161,12 @@ export function PacketLossStoryVisualV1({
       {state.retryArrived && (
         <g data-retry-arrived="true" transform={`translate(${to} ${y})`}>
           <circle r={16} fill={background} stroke={accent} strokeWidth={3} />
-          <path d="M-8 0 L-2 6 L9 -8" fill="none" stroke={foreground} strokeWidth={3} />
+          <path
+            d="M-8 0 L-2 6 L9 -8"
+            fill="none"
+            stroke={foreground}
+            strokeWidth={3}
+          />
         </g>
       )}
       <text
@@ -173,7 +179,9 @@ export function PacketLossStoryVisualV1({
       >
         {heading}
       </text>
-      <g transform={`translate(${clockX} ${clockY}) scale(${portrait ? 1 : 0.72})`}>
+      <g
+        transform={`translate(${clockX} ${clockY}) scale(${portrait ? 1 : 0.72})`}
+      >
         <IllustratedAssetV1
           kind="clock"
           background={background}

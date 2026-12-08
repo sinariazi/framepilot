@@ -28,10 +28,13 @@ export function compilePacketLossStoryV1(input: IllustratedChoreographyV1) {
   );
   const arrived = boundary(third.endMs);
   const consequence = boundary(captions[4]!.startMs);
-  if (
-    !(start < loss && loss < retry && retry < arrived &&
-      arrived <= consequence && consequence < durationInFrames)
-  )
+  if (!(
+    start < loss &&
+    loss < retry &&
+    retry < arrived &&
+    arrived <= consequence &&
+    consequence < durationInFrames
+  ))
     throw new Error("Insufficient packet loss story timing.");
 
   function at(frame: number) {

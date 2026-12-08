@@ -45,7 +45,8 @@ function run(executable: string, args: string[], timeout = 120000) {
 
 async function main() {
   const args = process.argv.slice(2);
-  const remediation = args[0] === "--private-illustrated-composition-remediation";
+  const remediation =
+    args[0] === "--private-illustrated-composition-remediation";
   assert.deepEqual(args, [
     remediation
       ? "--private-illustrated-composition-remediation"
