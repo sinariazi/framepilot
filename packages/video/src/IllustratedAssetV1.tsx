@@ -8,7 +8,8 @@ export const ILLUSTRATED_ASSET_KINDS_V1 = [
   "person",
 ] as const;
 
-export type IllustratedAssetKindV1 = (typeof ILLUSTRATED_ASSET_KINDS_V1)[number];
+export type IllustratedAssetKindV1 =
+  (typeof ILLUSTRATED_ASSET_KINDS_V1)[number];
 
 export type IllustratedAssetV1Props = {
   kind: IllustratedAssetKindV1;
