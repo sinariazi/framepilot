@@ -188,7 +188,10 @@ export async function proposeIllustratedVisualPlanV1(
   ];
   // Do not invent unused actors or silently drop a selected actor.
   if (kinds.length < 2 || kinds.length > 4)
-    throw new AiError("SCHEMA_INVALID", "Selected object count is unsupported.");
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Selected object count is unsupported.",
+    );
   const wire = {
     objects: kinds,
     beats: selected.map(({ actor, action, target }) => ({
@@ -214,7 +217,10 @@ export async function proposeIllustratedVisualPlanV1(
     beats: compiled.beats,
     model,
     metrics: {
-      elapsedMs: decisions.reduce((sum, item) => sum + item.metrics.elapsedMs, 0),
+      elapsedMs: decisions.reduce(
+        (sum, item) => sum + item.metrics.elapsedMs,
+        0,
+      ),
       attempts,
       acceptedCalls: decisions.length,
     },

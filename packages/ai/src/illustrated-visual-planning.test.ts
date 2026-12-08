@@ -48,7 +48,8 @@ function fake(responses: unknown[]) {
       const response = responses[calls.length - 1];
       if (response instanceof Error) throw response;
       const parsed = request.validator.safeParse(response);
-      if (!parsed.success) throw new AiError("SCHEMA_INVALID", "Invalid choice.");
+      if (!parsed.success)
+        throw new AiError("SCHEMA_INVALID", "Invalid choice.");
       return {
         data: parsed.data,
         model: "qwen3:4b",

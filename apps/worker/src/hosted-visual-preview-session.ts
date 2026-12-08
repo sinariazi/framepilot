@@ -31,7 +31,10 @@ export function openHostedVisualPreview(
     process.env.FP060_HOSTED_PREVIEW_AUTHORIZED !== "1" ||
     process.env.FP060_HOSTED_PREVIEW_BUDGET_NANO_USD !== String(budgetNanoUsd)
   )
-    throw new AiError("INVALID_REQUEST", "Explicit FP-060 paid consent required.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Explicit FP-060 paid consent required.",
+    );
   const apiKey = loadGatewayApiKey(root);
   // A new evidence directory cannot reset the paid authorization.
   const marker = join(tmp, "fp060-hosted-caption-v1-authorization.json");
@@ -73,10 +76,14 @@ export function openHostedVisualPreview(
       ): Promise<GenerationResult<T>> {
         const usage = gateway.summary();
         if (usage.blocked || usage.requests >= maxRequests)
-          throw new AiError("INVALID_REQUEST", "Hosted qualification is blocked.");
+          throw new AiError(
+            "INVALID_REQUEST",
+            "Hosted qualification is blocked.",
+          );
         if (previousStart !== undefined) {
           const wait = spacingMs - (performance.now() - previousStart);
-          if (wait > 0) await delay(wait, undefined, { signal: request.signal });
+          if (wait > 0)
+            await delay(wait, undefined, { signal: request.signal });
         }
         previousStart = performance.now();
         return gateway.generate(request);
