@@ -2,7 +2,12 @@ import { z } from "zod";
 import { BrandPresetSchema } from "./brand-preset.ts";
 import { IllustratedAssetKindV1Schema } from "./illustrated-composition.ts";
 import { NarrationSettingsSchema } from "./media.ts";
-import { FormatSchema, IdSchema, TargetDurationSchema } from "./primitives.ts";
+import {
+  FormatSchema,
+  IdSchema,
+  TargetDurationSchema,
+  TimestampSchema,
+} from "./primitives.ts";
 import {
   CreativeBriefSchema,
   isDocumentaryDuration,
@@ -147,3 +152,35 @@ export function compileChannelVisualPlanV1(
     theme: BrandPresetSchema.shape.theme.parse(profile.theme),
   };
 }
+
+const channelDigest = z.string().regex(/^[a-f0-9]{64}$/);
+export const StoredChannelProfileSchema = z.strictObject({
+  profile: ChannelProfileV1Schema,
+  sha256: channelDigest,
+  createdAt: TimestampSchema,
+});
+export const ChannelProfileListResponseSchema = z.strictObject({
+  profiles: z.array(StoredChannelProfileSchema).max(100),
+  nextCursor: IdSchema.nullable(),
+});
+export const ChannelProfileHistoryResponseSchema = z.strictObject({
+  versions: z.array(StoredChannelProfileSchema).max(100),
+  nextBefore: BrandPresetSchema.shape.revision.nullable(),
+});
+export const CreateChannelProfileRequestSchema = z.strictObject({
+  profile: ChannelProfileV1Schema,
+});
+export const AppendChannelProfileRequestSchema = z.strictObject({
+  profile: ChannelProfileV1Schema,
+  expectedVersion: BrandPresetSchema.shape.revision,
+});
+export const CreateChannelDraftRequestSchema = z.strictObject({
+  title: z.string().trim().min(1).max(160),
+  request: ChannelVideoRequestV1Schema,
+  expectedSha256: channelDigest,
+});
+export const CreateChannelDraftResponseSchema = z.strictObject({
+  projectId: IdSchema,
+  revisionId: IdSchema,
+  binding: StoredChannelProfileSchema,
+});

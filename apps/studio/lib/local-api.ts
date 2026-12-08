@@ -1,5 +1,12 @@
 import {
   ApiErrorSchema,
+  StoredChannelProfileSchema,
+  ChannelProfileListResponseSchema,
+  ChannelProfileHistoryResponseSchema,
+  CreateChannelProfileRequestSchema,
+  AppendChannelProfileRequestSchema,
+  CreateChannelDraftRequestSchema,
+  CreateChannelDraftResponseSchema,
   StoredBrandPresetSchema,
   BrandPresetListResponseSchema,
   BrandPresetHistoryResponseSchema,
@@ -52,6 +59,7 @@ import {
 import {
   repositories,
   BrandPresetRepository,
+  ChannelProfileRepository,
   BrandPresetConflict,
   BrandRenderQueue,
   WorkflowService,
@@ -103,6 +111,9 @@ const conflict = () =>
   new HttpError(409, "CONFLICT", "Resource state or version conflict.");
 const lifecycleConflicts = new Set([
   "Draft version conflict.",
+  "Channel drafts require the profile-aware generation workflow.",
+  "Channel draft identity is immutable.",
+  "Reviewed channel profile version or digest mismatch.",
   "Brand application requires the current reviewed draft version.",
   "Resolve active jobs and current proposals.",
   "Revision is not the current draft.",
@@ -327,6 +338,141 @@ export function createLocalApi(
         );
       }
       const [resource, rawId, action, filename] = segments;
+      if (resource === "channel-profiles") {
+        if (process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1")
+          throw missing();
+        if (segments.length === 1) {
+          if (request.method === "GET") {
+            const { limit, after } = page(request);
+            return json(
+              ChannelProfileListResponseSchema.parse(
+                await new ChannelProfileRepository(getDatabase()).list(
+                  limit,
+                  after,
+                ),
+              ),
+            );
+          }
+          if (request.method !== "POST") throw method();
+          noQuery(request);
+          const parsed = CreateChannelProfileRequestSchema.safeParse(
+            await readJson(request),
+          );
+          if (!parsed.success) throw invalid();
+          return json(
+            StoredChannelProfileSchema.parse(
+              await new ChannelProfileRepository(getDatabase()).create(
+                parsed.data.profile,
+              ),
+            ),
+            201,
+          );
+        }
+        const presetId = id(rawId);
+        if (segments.length === 2) {
+          if (request.method !== "GET") throw method();
+          noQuery(request);
+          const latest = await new ChannelProfileRepository(getDatabase()).latest(
+            presetId,
+          );
+          if (!latest) throw missing();
+          return json(StoredChannelProfileSchema.parse(latest));
+        }
+        if (action !== "versions") throw missing();
+        if (segments.length === 3 && request.method === "POST") {
+          noQuery(request);
+          const parsed = AppendChannelProfileRequestSchema.safeParse(
+            await readJson(request),
+          );
+          if (!parsed.success || parsed.data.profile.theme.id !== presetId)
+            throw invalid();
+          return json(
+            StoredChannelProfileSchema.parse(
+              await new ChannelProfileRepository(getDatabase()).append(
+                parsed.data.profile,
+                parsed.data.expectedVersion,
+              ),
+            ),
+            201,
+          );
+        }
+        if (segments.length !== 3 && segments.length !== 4) throw missing();
+        if (request.method !== "GET") throw method();
+        if (segments.length === 4) {
+          noQuery(request);
+          const version = presetVersion(filename);
+          const saved = await new ChannelProfileRepository(getDatabase()).get(
+            presetId,
+            version,
+          );
+          if (!saved) throw missing();
+          return json(StoredChannelProfileSchema.parse(saved));
+        }
+        const { limit, before } = presetHistoryPage(request);
+        const repo = new ChannelProfileRepository(getDatabase());
+        if (!(await repo.latest(presetId))) throw missing();
+        const versions = await repo.versions(presetId, limit, before);
+        return json(
+          ChannelProfileHistoryResponseSchema.parse({
+            versions,
+            nextBefore:
+              versions.length === limit && versions.at(-1)!.profile.revision > 1
+                ? versions.at(-1)!.profile.revision
+                : null,
+          }),
+        );
+      }
+      if (resource === "channel-drafts") {
+        if (process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1")
+          throw missing();
+        if (segments.length !== 1) throw missing();
+        if (request.method !== "POST") throw method();
+        noQuery(request);
+        const parsed = CreateChannelDraftRequestSchema.safeParse(
+          await readJson(request),
+        );
+        if (!parsed.success) throw invalid();
+        const { title, request: video, expectedSha256 } = parsed.data;
+        if (
+          !video.topic.trim() ||
+          (video.targetDurationSec !== undefined &&
+            (video.kind === "short"
+              ? video.targetDurationSec < 5 || video.targetDurationSec > 120
+              : video.targetDurationSec < 900 ||
+                video.targetDurationSec > 1200))
+        )
+          throw invalid();
+        return json(
+          CreateChannelDraftResponseSchema.parse(
+            await revisionAction(() =>
+              new WorkflowService(getDatabase()).createChannelDraft(
+                title,
+                video,
+                expectedSha256,
+              ),
+            ),
+          ),
+          201,
+        );
+      }
+      if (
+        resource === "revisions" &&
+        segments.length === 3 &&
+        action === "channel-profile"
+      ) {
+        if (process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1")
+          throw missing();
+        if (request.method !== "GET") throw method();
+        noQuery(request);
+        const revisionId = id(rawId);
+        const db = getDatabase();
+        if (!(await repositories(db).revisions.get(revisionId)))
+          throw missing();
+        const binding = await new WorkflowService(db).getChannelProfile(
+          revisionId,
+        );
+        return json(binding ? StoredChannelProfileSchema.parse(binding) : null);
+      }
       if (resource === "brand-presets") {
         if (segments.length === 1) {
           if (request.method === "GET") {

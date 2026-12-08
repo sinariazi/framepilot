@@ -8,11 +8,17 @@ export const metadata: Metadata = {
   description: "Local-first AI-assisted video production.",
 };
 
+export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <StudioShell>{children}</StudioShell>
+        <StudioShell
+          channelAuthoring={process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1"}
+        >
+          {children}
+        </StudioShell>
       </body>
     </html>
   );

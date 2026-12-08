@@ -62,7 +62,13 @@ export function StudioIcon({ name }: { name: IconName }) {
     </svg>
   );
 }
-export function StudioShell({ children }: { children: ReactNode }) {
+export function StudioShell({
+  children,
+  channelAuthoring = false,
+}: {
+  children: ReactNode;
+  channelAuthoring?: boolean;
+}) {
   const pathname = usePathname();
   return (
     <div className="studio">
@@ -85,7 +91,12 @@ export function StudioShell({ children }: { children: ReactNode }) {
           New project
         </Link>
         <nav aria-label="Main navigation" className="navigation">
-          {navigation.map((item) => {
+          {[
+            ...navigation,
+            ...(channelAuthoring
+              ? [{ href: "/channels", label: "Channels", icon: "film" as const }]
+              : []),
+          ].map((item) => {
             const active =
               item.href === "/"
                 ? pathname === "/"
