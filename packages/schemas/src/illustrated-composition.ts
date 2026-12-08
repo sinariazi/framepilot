@@ -76,8 +76,7 @@ export const IllustratedCompositionV1Schema = z
           value.objects.slice(1).some((object) => object.kind === "person")
         )
           issue(["objects"], "Story requires one person in the first slot.");
-        for (const id of ids.slice(1))
-          expected.push({ from: ids[0]!, to: id });
+        for (const id of ids.slice(1)) expected.push({ from: ids[0]!, to: id });
         break;
     }
 

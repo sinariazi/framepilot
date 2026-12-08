@@ -56,17 +56,14 @@ describe("detached illustrated composition v1", () => {
     },
   );
 
-  it.each(ILLUSTRATED_ASSET_KINDS_V1)(
-    "accepts registered asset %s",
-    (kind) => {
-      expect(
-        IllustratedCompositionV1Schema.safeParse({
-          ...comparison,
-          objects: [{ ...comparison.objects[0], kind }, comparison.objects[1]],
-        }).success,
-      ).toBe(true);
-    },
-  );
+  it.each(ILLUSTRATED_ASSET_KINDS_V1)("accepts registered asset %s", (kind) => {
+    expect(
+      IllustratedCompositionV1Schema.safeParse({
+        ...comparison,
+        objects: [{ ...comparison.objects[0], kind }, comparison.objects[1]],
+      }).success,
+    ).toBe(true);
+  });
 
   const invalid: [string, unknown][] = [
     ["unknown version", { ...comparison, version: 2 }],
@@ -103,10 +100,7 @@ describe("detached illustrated composition v1", () => {
       "arbitrary position",
       {
         ...comparison,
-        objects: [
-          { ...comparison.objects[0], x: 10 },
-          comparison.objects[1],
-        ],
+        objects: [{ ...comparison.objects[0], x: 10 }, comparison.objects[1]],
       },
     ],
     [
