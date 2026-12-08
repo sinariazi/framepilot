@@ -22,6 +22,7 @@ import {
 } from "@framepilot/schemas";
 import { verifyNarratedProbe } from "../../cli/src/narrated-render.ts";
 import { runSupervised } from "./process-supervisor.ts";
+import { assessAutomaticPreview } from "./automatic-visual-preview-gate.ts";
 import themeInput from "../../../examples/theme.json" with { type: "json" };
 
 const sha = (bytes: string | Uint8Array) =>
@@ -85,7 +86,11 @@ async function main() {
   const installed = (await provider.listModels()).find(
     (model) => model.name === "qwen3:4b",
   );
-  assert(installed?.digest, "Local model digest is required.");
+  assert.equal(
+    installed?.digest,
+    "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+  );
+  assert(installed);
   await save(join(out, "model.json"), installed);
   const outcomes = [];
   for (const item of cases) {
@@ -147,11 +152,20 @@ async function main() {
       console.log("Planning with local Qwen3:", item.name);
       const result = await proposeIllustratedVisualPlanV1(provider, source, {
         model: "qwen3:4b",
+        onDecision: async (decision) => {
+          console.log(serial(decision));
+          await save(join(target, "decision-" + decision.captionId + ".json"), decision);
+        },
       });
       assert.equal(result.model, "qwen3:4b");
       const compiled = compileVisualPlanV1(result.source, result.plan);
       await save(join(target, "plan.json"), result);
       const plan = compiled.plan;
+      const semantic = assessAutomaticPreview(item.name, plan);
+      await save(join(target, "semantic-gate.json"), semantic);
+      assert(semantic.passed, "Minimum semantic coverage failed: " + semantic.failures.join("; "));
+      // Release only the selected local model before CPU/GPU rendering.
+      await provider.releaseIfRunning();
       const durationInFrames = source.durationInFrames;
       const theme = ThemeSchema.parse(themeInput);
       const formats: { name: string; format: VideoFormat }[] = [
@@ -288,6 +302,7 @@ async function main() {
         sourceAudioSha256: item.audioSha,
         sourceCaptionsSha256: item.captionsSha,
         frames: item.frames,
+        semantic,
         metrics: result.metrics,
         attempts: result.attempts,
         reports,

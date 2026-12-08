@@ -21,13 +21,8 @@ const source = {
     { id: "b", startMs: 1000, endMs: 2000, text: "Process it." },
   ],
 };
-const valid = {
-  objects: ["browser", "server"],
-  beats: [
-    { object: 0, action: "send", target: 1 },
-    { object: 1, action: "process", target: -1 },
-  ],
-};
+const send = { choice: "browser:send:server" };
+const process = { choice: "server:process" };
 
 function fake(responses: unknown[]) {
   const calls: {
@@ -53,7 +48,7 @@ function fake(responses: unknown[]) {
       const response = responses[calls.length - 1];
       if (response instanceof Error) throw response;
       const parsed = request.validator.safeParse(response);
-      if (!parsed.success) throw new AiError("SCHEMA_INVALID", "Invalid plan.");
+      if (!parsed.success) throw new AiError("SCHEMA_INVALID", "Invalid choice.");
       return {
         data: parsed.data,
         model: "qwen3:4b",
@@ -64,79 +59,84 @@ function fake(responses: unknown[]) {
   return { provider, calls };
 }
 
-describe("illustrated visual director provider boundary", () => {
-  it("uses only caption content and a bounded structured generation request", async () => {
-    const { provider, calls } = fake([valid]);
+describe("caption-level visual director provider boundary", () => {
+  it("assembles exact decisions without inventing actions or actors", async () => {
+    const { provider, calls } = fake([send, process]);
+    const recorded: string[] = [];
     const result = await proposeIllustratedVisualPlanV1(provider, source, {
       model: "qwen3:4b",
+      onDecision: (decision) => {
+        recorded.push(decision.choice);
+      },
     });
-    expect(result.wire).toEqual(valid);
-    expect(result.plan).toEqual({
-      version: 1,
-      title: "Visual explanation",
-      objects: [
-        { kind: "browser", label: "Browser" },
-        { kind: "server", label: "Server" },
-      ],
-      beats: [
-        { object: 0, action: "send", target: 1 },
-        { object: 1, action: "process", target: null },
-      ],
-    });
-    expect(result.attempts).toBe(1);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]!.model).toBe("qwen3:4b");
-    expect(calls[0]!.maxAttempts).toBe(1);
-    const prompt = calls[0]!.messages
-      .map((message) => message.content)
-      .join(" ");
-    expect(prompt).toContain("Send a request.");
-    expect(prompt).not.toContain(source.audioSha256);
-    expect(prompt).not.toContain("audioAssetId");
-  });
-
-  it("retries semantic invalidity once without switching models", async () => {
-    const invalid = structuredClone(valid);
-    invalid.beats[0]!.object = 3;
-    const { provider, calls } = fake([invalid, valid]);
-    const result = await proposeIllustratedVisualPlanV1(provider, source, {
-      model: "qwen3:4b",
-    });
+    expect(result.plan.objects).toEqual([
+      { kind: "browser", label: "Browser" },
+      { kind: "server", label: "Server" },
+    ]);
+    expect(result.plan.beats).toEqual([
+      { object: 0, action: "send", target: 1 },
+      { object: 1, action: "process", target: null },
+    ]);
+    expect(recorded).toEqual([send.choice, process.choice]);
     expect(result.attempts).toBe(2);
-    expect(calls.map((call) => call.model)).toEqual(["qwen3:4b", "qwen3:4b"]);
+    expect(calls).toHaveLength(2);
+    expect(calls.every((call) => call.maxAttempts === 1)).toBe(true);
+    for (const [index, call] of calls.entries()) {
+      const prompt = call.messages.map((message) => message.content).join(" ");
+      expect(prompt).not.toContain(source.audioSha256);
+      expect(prompt).not.toContain("audioAssetId");
+      expect(JSON.parse(call.messages[1]!.content).current).toBe(
+        source.captions[index]!.text,
+      );
+    }
   });
 
-  it("assigns distinct labels to repeated asset kinds", async () => {
-    const response = {
-      objects: ["server", "server"],
-      beats: [
-        { object: 0, action: "send", target: 1 },
-        { object: 1, action: "process", target: -1 },
-      ],
-    };
-    const { provider } = fake([response]);
-    const result = await proposeIllustratedVisualPlanV1(provider, source);
-    expect(result.plan.objects.map((object) => object.label)).toEqual([
-      "Server 1",
-      "Server 2",
+  it("retries an invalid choice once per caption", async () => {
+    const { provider, calls } = fake([{}, send, process]);
+    const result = await proposeIllustratedVisualPlanV1(provider, source, {
+      model: "qwen3:4b",
+    });
+    expect(result.attempts).toBe(3);
+    expect(result.decisions.map((item) => item.attempt)).toEqual([2, 1]);
+    expect(calls.map((call) => call.model)).toEqual([
+      "qwen3:4b",
+      "qwen3:4b",
+      "qwen3:4b",
     ]);
   });
 
-  it("rejects unexpected free-text fields rather than repairing them", async () => {
-    const response = { ...valid, title: "Unexpected title" };
-    const { provider, calls } = fake([response, response]);
+  it("rejects extra fields and unsupported pairs", async () => {
+    const { provider, calls } = fake([
+      { ...send, title: "Unexpected title" },
+      { choice: "clock:send:server" },
+    ]);
     await expect(
       proposeIllustratedVisualPlanV1(provider, source),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(calls).toHaveLength(2);
   });
 
-  it("fails closed after the bounded repair attempt", async () => {
-    const { provider, calls } = fake([{}, {}]);
+  it("retains a single person identity across emotional changes", async () => {
+    const { provider } = fake([
+      { choice: "person:avoid:browser" },
+      { choice: "person:relief" },
+    ]);
+    const result = await proposeIllustratedVisualPlanV1(provider, source);
+    expect(result.plan.objects.map((object) => object.kind)).toEqual([
+      "person",
+      "browser",
+    ]);
+    expect(result.plan.beats.map((beat) => beat.object)).toEqual([0, 0]);
+  });
+
+  it("does not invent a second object if the model selects only one", async () => {
+    const { provider } = fake([
+      { choice: "person:think" },
+      { choice: "person:relief" },
+    ]);
     await expect(
       proposeIllustratedVisualPlanV1(provider, source),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
-    expect(calls).toHaveLength(2);
   });
 
   it("does not retry unknown completion or unavailable providers", async () => {
@@ -148,7 +148,7 @@ describe("illustrated visual director provider boundary", () => {
   });
 
   it("validates source before calling the provider", async () => {
-    const { provider, calls } = fake([valid]);
+    const { provider, calls } = fake([send]);
     await expect(
       proposeIllustratedVisualPlanV1(provider, {
         ...source,
