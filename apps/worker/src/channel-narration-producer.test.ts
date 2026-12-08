@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +14,9 @@ import { createChannelNarrationProducer } from "./channel-narration-producer.ts"
 let directory: string;
 let store: LocalAssetStore;
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), "fp-channel-producer-"));
+  directory = await realpath(
+    await mkdtemp(join(tmpdir(), "fp-channel-producer-")),
+  );
   store = await LocalAssetStore.create(directory);
 });
 afterEach(async () => {
@@ -189,6 +191,63 @@ describe("process-local channel narration producer", () => {
     changed[44] = 1;
     await writeFile(path, changed);
     await expect(f.verify()).rejects.toMatchObject({ code: "CORRUPT" });
+  });
+
+  it("recovers authenticated receipts in a new producer without synthesis", async () => {
+    const f = await prepared();
+    const dir = join(directory, "receipts");
+    await mkdir(dir, { mode: 0o700 });
+    const key = Buffer.alloc(32, 7);
+    const sha = await f.producer.persist(f.issued.handle, dir, key);
+    const other = setup();
+    const recovered = await other.producer.recover(
+      dir,
+      key,
+      sha,
+      f.revision,
+      f.profile,
+    );
+    expect(recovered.receipt).toEqual(f.issued.receipt);
+    expect(other.synthesize).not.toHaveBeenCalled();
+    expect(other.align).not.toHaveBeenCalled();
+    expect(recovered.audio.bytes).toEqual(pcm());
+    expect(
+      (await other.producer.verify(
+        recovered.handle,
+        f.artifact,
+        f.revision,
+        f.profile,
+      )).receiptSha256,
+    ).toBe(sha);
+    await expect(
+      f.producer.persist(f.issued.handle, dir, key),
+    ).rejects.toMatchObject({ code: "EEXIST" });
+  });
+
+  it("rejects tampered, forged and cross-revision durable receipts", async () => {
+    const f = await prepared();
+    const dir = join(directory, "receipts");
+    await mkdir(dir, { mode: 0o700 });
+    const key = Buffer.alloc(32, 7);
+    const sha = await f.producer.persist(f.issued.handle, dir, key);
+    const recover = (secret = key) =>
+      f.producer.recover(dir, secret, sha, f.revision, f.profile);
+    await expect(recover(Buffer.alloc(32, 8))).rejects.toThrow(
+      /authentication failed/,
+    );
+    f.revision.revisionNumber++;
+    await expect(recover()).rejects.toThrow(/exact channel revision/);
+    f.revision.revisionNumber--;
+    const path = join(dir, sha + ".json");
+    const envelope = JSON.parse(await readFile(path, "utf8")) as {
+      payload: string;
+    };
+    envelope.payload = envelope.payload.replace("af_sarah", "af_heart");
+    await writeFile(path, JSON.stringify(envelope));
+    await expect(recover()).rejects.toThrow(/authentication failed/);
+    await expect(f.producer.persist({}, dir, key)).rejects.toThrow(
+      /Unknown channel narration/,
+    );
   });
 
   it("rejects provider fingerprint drift and missing storyboard before issue", async () => {

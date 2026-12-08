@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { createHash } from "node:crypto";
 import {
   ChannelProfileV1Schema,
   compileChannelSceneArtifactV1,
@@ -8,6 +9,7 @@ import {
 } from "@framepilot/schemas";
 import {
   generateCaptionRecord,
+  inspectPcmWav,
   KokoroSpeechProvider,
   KOKORO_ID,
   synthesizeScene,
@@ -20,6 +22,7 @@ import {
 } from "@framepilot/media";
 import { artifactHash } from "@framepilot/storage";
 import { checkedSpeech, providerFingerprints } from "./artifact-cache.ts";
+import { openNarrationJournal } from "./channel-narration-journal.ts";
 
 type Fingerprints = { speech: string; caption: string };
 type Dependencies = {
@@ -145,11 +148,78 @@ async function produce(
   };
 }
 
+type Receipt = Awaited<ReturnType<typeof produce>>;
+
+async function verifyReceipt(
+  store: LocalAssetStore,
+  receipt: Receipt,
+  revisionInput: unknown,
+  profileInput: unknown,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
+  const selected = context(
+    revisionInput,
+    profileInput,
+    receipt.profileSha256,
+    receipt.source.sceneId,
+  );
+  const { source } = validateVisualPlanningSourceV1(receipt.source);
+  const { revision, profile, scene } = selected;
+  if (
+    receipt.version !== 1 ||
+    receipt.revisionSha256 !== selected.revisionSha256 ||
+    receipt.projectId !== revision.projectId ||
+    source.revisionId !== revision.id ||
+    source.sceneId !== scene.id ||
+    receipt.reference.presetId !== profile.theme.id ||
+    receipt.reference.presetVersion !== profile.revision ||
+    receipt.language !== profile.channel.language ||
+    jsonHash(receipt.settings) !== jsonHash(profile.channel.narration) ||
+    jsonHash(receipt.format) !== jsonHash(revision.brief.format) ||
+    source.fps !== revision.brief.format.fps ||
+    receipt.narrationSha256 !==
+      createHash("sha256").update(scene.narration).digest("hex") ||
+    ![
+      receipt.speechSha256,
+      receipt.captionRecordSha256,
+      receipt.fingerprints.speech,
+      receipt.fingerprints.caption,
+    ].every((value) => /^[a-f0-9]{64}$/.test(value))
+  )
+    throw new Error("Narration receipt differs from exact channel revision.");
+  const loaded = await store.read(source.audioAssetId);
+  const bytes = Buffer.from(loaded.bytes);
+  const asset = loaded.asset;
+  if (
+    asset.kind !== "audio" ||
+    asset.mimeType !== "audio/wav" ||
+    asset.provenance.source !== "generated" ||
+    asset.provenance.provider !== KOKORO_ID ||
+    jsonHash(asset) !== jsonHash(receipt.audioAsset) ||
+    asset.sha256 !== source.audioSha256 ||
+    asset.durationMs !== source.audioDurationMs ||
+    createHash("sha256").update(bytes).digest("hex") !== asset.sha256 ||
+    bytes.length !== asset.sizeBytes
+  )
+    throw new Error("Narration receipt audio mismatch.");
+  const measured = inspectPcmWav(bytes);
+  if (
+    measured.peak === 0 ||
+    measured.sampleRate !== 24000 ||
+    measured.durationMs !== source.audioDurationMs ||
+    source.durationInFrames !==
+      Math.ceil((measured.durationMs * source.fps) / 1000)
+  )
+    throw new Error("Narration receipt measurement mismatch.");
+  signal?.throwIfAborted();
+  return { asset, bytes, measured };
+}
+
 // Internal process-local producer boundary. A serialized receipt is evidence,
 // not a capability. Only handles issued by this instance can be consumed.
 // The caller must supply trusted repository snapshots and trusted adapters.
 export function createChannelNarrationProducer(deps: Dependencies) {
-  type Receipt = Awaited<ReturnType<typeof produce>>;
   const issued = new WeakMap<object, Receipt>();
   return {
     async issue(
@@ -167,6 +237,46 @@ export function createChannelNarrationProducer(deps: Dependencies) {
       const handle = Object.freeze({});
       issued.set(handle, structuredClone(receipt));
       return { handle, receipt: structuredClone(receipt) };
+    },
+    // Only the private issued snapshot can be sealed. The key and directory
+    // are trusted operator configuration, never request or model content.
+    async persist(
+      handle: object,
+      directory: string,
+      key: Uint8Array,
+      signal?: AbortSignal,
+    ) {
+      const receipt = issued.get(handle);
+      if (!receipt)
+        throw new Error("Unknown channel narration producer handle.");
+      signal?.throwIfAborted();
+      const journal = await openNarrationJournal(directory, key);
+      const sha256 = await journal.seal(receipt);
+      signal?.throwIfAborted();
+      return sha256;
+    },
+    async recover(
+      directory: string,
+      key: Uint8Array,
+      sha256: string,
+      revision: unknown,
+      profile: unknown,
+      signal?: AbortSignal,
+    ) {
+      signal?.throwIfAborted();
+      const journal = await openNarrationJournal(directory, key);
+      // The exact canonical payload has been authenticated before use.
+      const receipt = (await journal.read(sha256)) as Receipt;
+      const audio = await verifyReceipt(
+        deps.store,
+        receipt,
+        revision,
+        profile,
+        signal,
+      );
+      const handle = Object.freeze({});
+      issued.set(handle, structuredClone(receipt));
+      return { handle, receipt: structuredClone(receipt), audio, sha256 };
     },
     async verify(
       handle: object,
