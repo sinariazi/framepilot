@@ -87,9 +87,7 @@ function PreviewRoot() {
       fps={30}
       durationInFrames={30}
       calculateMetadata={({ props }) => {
-        const { source } = compileIllustratedChoreographyV1(
-          props.choreography,
-        );
+        const { source } = compileIllustratedChoreographyV1(props.choreography);
         const format = FormatSchema.parse(props.format);
         if (source.fps !== format.fps)
           throw new Error("Preview format does not match narration.");

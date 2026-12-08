@@ -44,7 +44,9 @@ function run(executable: string, args: string[], timeout = 120000) {
 }
 
 async function main() {
-  assert.deepEqual(process.argv.slice(2), ["--private-illustrated-composition"]);
+  assert.deepEqual(process.argv.slice(2), [
+    "--private-illustrated-composition",
+  ]);
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
   const source = join(tmp, "fp059-full-preview-7CcqLrOQ");
@@ -89,7 +91,8 @@ async function main() {
   const wav = join(target, "original.wav");
   await writeFile(wav, loaded.bytes, { flag: "wx", mode: 0o600 });
 
-  const anchor = (phrase: string) => uniqueCaptionWindow(entry.captions, phrase);
+  const anchor = (phrase: string) =>
+    uniqueCaptionWindow(entry.captions, phrase);
   const loss = anchor("packet loss");
   const retransmit = anchor("retransmit");
   const timeout = anchor("after a timeout");
@@ -154,15 +157,41 @@ async function main() {
   assert(duration > 0 && duration <= 45);
   const narration = join(target, "narration.m4a");
   run("ffmpeg", [
-    "-nostdin", "-v", "error", "-n", "-i", wav,
-    "-map", "0:a:0", "-af", "apad", "-t", String(duration),
-    "-c:a", "aac", "-b:a", "128k", narration,
+    "-nostdin",
+    "-v",
+    "error",
+    "-n",
+    "-i",
+    wav,
+    "-map",
+    "0:a:0",
+    "-af",
+    "apad",
+    "-t",
+    String(duration),
+    "-c:a",
+    "aac",
+    "-b:a",
+    "128k",
+    narration,
   ]);
   const audioHash = (file: string) =>
     run("ffmpeg", [
-      "-nostdin", "-v", "error", "-xerror", "-i", file,
-      "-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "hash",
-      "-hash", "sha256", "-",
+      "-nostdin",
+      "-v",
+      "error",
+      "-xerror",
+      "-i",
+      file,
+      "-map",
+      "0:a:0",
+      "-c:a",
+      "pcm_s16le",
+      "-f",
+      "hash",
+      "-hash",
+      "sha256",
+      "-",
     ]).trim();
   const referenceAudioHash = audioHash(narration);
   const reports = [];
@@ -177,10 +206,20 @@ async function main() {
     await runSupervised(
       "pnpm",
       [
-        "--filter", "@framepilot/video", "exec", "remotion", "render",
-        "src/illustrated-preview-entry.tsx", "FramePilotIllustratedPreviewV1",
-        silent, "--props=" + props, "--codec=h264", "--pixel-format=yuv420p",
-        "--concurrency=1", "--disallow-parallel-encoding", "--muted",
+        "--filter",
+        "@framepilot/video",
+        "exec",
+        "remotion",
+        "render",
+        "src/illustrated-preview-entry.tsx",
+        "FramePilotIllustratedPreviewV1",
+        silent,
+        "--props=" + props,
+        "--codec=h264",
+        "--pixel-format=yuv420p",
+        "--concurrency=1",
+        "--disallow-parallel-encoding",
+        "--muted",
       ],
       {
         cwd: root,
@@ -189,22 +228,53 @@ async function main() {
       },
     );
     run("ffmpeg", [
-      "-nostdin", "-v", "error", "-n", "-i", silent, "-i", narration,
-      "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
-      "-movflags", "+faststart", final,
+      "-nostdin",
+      "-v",
+      "error",
+      "-n",
+      "-i",
+      silent,
+      "-i",
+      narration,
+      "-map",
+      "0:v:0",
+      "-map",
+      "1:a:0",
+      "-c",
+      "copy",
+      "-movflags",
+      "+faststart",
+      final,
     ]);
-    const probe = JSON.parse(run("ffprobe", [
-      "-v", "error", "-show_entries",
-      "stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration,start_time,sample_rate,channels:format=duration",
-      "-of", "json", final,
-    ])) as unknown;
+    const probe = JSON.parse(
+      run("ffprobe", [
+        "-v",
+        "error",
+        "-show_entries",
+        "stream=codec_type,codec_name,width,height,avg_frame_rate,nb_frames,duration,start_time,sample_rate,channels:format=duration",
+        "-of",
+        "json",
+        final,
+      ]),
+    ) as unknown;
     const verified = verifyNarratedProbe(probe, {
       format,
       durationInFrames: entry.durationInFrames,
     });
     run("ffmpeg", [
-      "-nostdin", "-v", "error", "-xerror", "-i", final,
-      "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-",
+      "-nostdin",
+      "-v",
+      "error",
+      "-xerror",
+      "-i",
+      final,
+      "-map",
+      "0:v:0",
+      "-map",
+      "0:a:0",
+      "-f",
+      "null",
+      "-",
     ]);
     assert.equal(audioHash(final), referenceAudioHash);
     await save(join(target, name + "-ffprobe.json"), probe);
@@ -217,8 +287,16 @@ async function main() {
     ]);
     for (const frame of [...stillFrames].sort((a, b) => a - b)) {
       run("ffmpeg", [
-        "-nostdin", "-v", "error", "-n", "-i", final,
-        "-vf", "select=eq(n\\," + frame + ")", "-frames:v", "1",
+        "-nostdin",
+        "-v",
+        "error",
+        "-n",
+        "-i",
+        final,
+        "-vf",
+        "select=eq(n\\," + frame + ")",
+        "-frames:v",
+        "1",
         join(target, name + "-frame-" + frame + ".png"),
       ]);
     }
