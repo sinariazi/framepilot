@@ -1,11 +1,13 @@
 import {
   IllustratedCompositionV1Schema,
   type IllustratedCompositionV1,
+  type IllustratedChoreographyV1,
   type Theme,
   type VideoFormat,
 } from "@framepilot/schemas";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { layoutIllustratedCompositionV1 } from "./illustrated-layout-v1.ts";
+import { compileIllustratedMotionV1 } from "./illustrated-motion-v1.ts";
 import { safeBounds, themeTokens } from "./layout.ts";
 
 function lines(text: string, capacity: number): string[] {
@@ -25,13 +27,27 @@ export function IllustratedCompositionVisualV1({
   input,
   format,
   theme,
+  choreography,
+  frame = 0,
 }: {
   input: IllustratedCompositionV1;
   format: VideoFormat;
   theme: Theme;
+  choreography?: IllustratedChoreographyV1;
+  frame?: number;
 }) {
   const composition = IllustratedCompositionV1Schema.parse(input);
   const layout = layoutIllustratedCompositionV1(composition, format);
+  const motion = choreography
+    ? compileIllustratedMotionV1(choreography)
+    : undefined;
+  if (
+    motion &&
+    (motion.source.fps !== format.fps ||
+      JSON.stringify(motion.source.composition) !== JSON.stringify(composition))
+  )
+    throw new Error("Illustrated choreography source does not match scene.");
+  const states = motion?.at(frame);
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const bounds = safeBounds(format);
   const titleSize = bounds.portrait ? 30 : 44;
@@ -105,6 +121,7 @@ export function IllustratedCompositionVisualV1({
       )}
       {layout.slots.map((slot, i) => {
         const object = composition.objects[i]!;
+        const state = states?.[i];
         const labelSize = Math.min(28, Math.floor((slot.width - 16) / 13));
         const labelLines = lines(object.label, 12);
         return (
@@ -115,14 +132,15 @@ export function IllustratedCompositionVisualV1({
               rx={110 * slot.scale}
               ry={100 * slot.scale}
               fill={accent}
-              fillOpacity={0.07}
+              fillOpacity={state?.emphasis ? 0.3 : 0.07}
             />
             <g
-              transform={`translate(${slot.art.x} ${slot.art.y}) scale(${slot.scale})`}
+              transform={state ? `translate(${slot.art.x + state.shake * slot.scale} ${slot.art.y}) scale(${slot.scale * state.scale}) rotate(${state.rotation})` : `translate(${slot.art.x} ${slot.art.y}) scale(${slot.scale})`}
             >
               <ExpressiveIllustratedAssetV1
                 kind={object.kind}
-                appearance={object.appearance}
+                appearance={state ? state.appearance : object.appearance}
+                clockAngle={state?.clockAngle}
                 background={background}
                 foreground={foreground}
                 accent={accent}

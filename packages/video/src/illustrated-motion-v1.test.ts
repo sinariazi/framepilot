@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import {
+  compileIllustratedChoreographyV1,
+  ThemeSchema,
+  type IllustratedChoreographyV1,
+} from "@framepilot/schemas";
+import { compileIllustratedMotionV1 } from "./illustrated-motion-v1.ts";
+import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
+import themeInput from "../../../examples/theme.json";
+
+function fixture(): IllustratedChoreographyV1 {
+  return {
+    version: 1,
+    revisionId: "revision",
+    sceneId: "scene",
+    audioAssetId: "audio",
+    audioSha256: "a".repeat(64),
+    audioDurationMs: 3000,
+    fps: 30,
+    durationInFrames: 100,
+    captions: [
+      { id: "a", startMs: 1, endMs: 1001, text: "Wait." },
+      { id: "b", startMs: 1001, endMs: 2000, text: "Process." },
+      { id: "c", startMs: 2000, endMs: 3000, text: "Done." },
+    ],
+    composition: {
+      version: 1,
+      packVersion: 1,
+      title: "Time and processing",
+      layout: "cause-effect",
+      objects: [
+        { id: "clock", kind: "clock", label: "Time" },
+        { id: "server", kind: "server", label: "Server" },
+      ],
+      relationships: [{ from: "clock", to: "server" }],
+    },
+    cues: [
+      {
+        id: "run",
+        objectId: "clock",
+        startCaptionId: "a",
+        endCaptionId: "a",
+        type: "appearance",
+        appearance: { kind: "clock", state: "running" },
+      },
+      {
+        id: "process",
+        objectId: "server",
+        startCaptionId: "b",
+        endCaptionId: "b",
+        type: "appearance",
+        appearance: { kind: "server", state: "processing" },
+      },
+      {
+        id: "pulse",
+        objectId: "server",
+        startCaptionId: "b",
+        endCaptionId: "b",
+        type: "pulse",
+      },
+      {
+        id: "stop",
+        objectId: "clock",
+        startCaptionId: "c",
+        endCaptionId: "c",
+        type: "appearance",
+        appearance: { kind: "clock", state: "idle" },
+      },
+    ],
+  };
+}
+
+describe("illustrated caption-bound motion", () => {
+  it("uses half-open measured frame windows", () => {
+    const { events } = compileIllustratedChoreographyV1(fixture());
+    expect(events.map((e) => [e.startFrame, e.endFrame])).toEqual([
+      [1, 31],
+      [31, 60],
+      [31, 60],
+      [60, 90],
+    ]);
+  });
+
+  it("keeps persistent appearance and supports concurrent motion", () => {
+    const { at } = compileIllustratedMotionV1(fixture());
+    expect(at(0)[0]!.appearance).toBeUndefined();
+    expect(at(1)[0]!.appearance).toEqual({ kind: "clock", state: "running" });
+    expect(at(45)[1]!.appearance).toEqual({
+      kind: "server",
+      state: "processing",
+    });
+    expect(at(45)[1]!.scale).toBeGreaterThan(at(30)[1]!.scale);
+    expect(at(60)[1]!.scale).toBe(at(30)[1]!.scale);
+    expect(at(99)[1]!.appearance).toEqual(at(45)[1]!.appearance);
+    expect(at(59)[0]!.clockAngle!).toBeLessThan(at(60)[0]!.clockAngle!);
+    expect(at(60)[0]!.clockAngle).toBe(at(99)[0]!.clockAngle);
+    expect(at(31)).toEqual(at(31));
+    expect(() => at(100)).toThrow();
+  });
+
+  it("rejects incompatible appearance", () => {
+    const input = fixture();
+    input.cues[0] = {
+      ...input.cues[0]!,
+      type: "appearance",
+      appearance: { kind: "browser", state: "error" },
+    };
+    expect(() => compileIllustratedChoreographyV1(input)).toThrow();
+  });
+
+  it("rejects overlapping property channels", () => {
+    const input = fixture();
+    input.cues.push({ ...input.cues[2]!, id: "scale", type: "scale" });
+    expect(() => compileIllustratedChoreographyV1(input)).toThrow();
+  });
+
+  it("rejects missing captions, objects and duplicate identities", () => {
+    for (const patch of [
+      { startCaptionId: "missing" },
+      { objectId: "missing" },
+      { id: "process" },
+      { endCaptionId: "missing" },
+    ]) {
+      const input = fixture();
+      input.cues[0] = { ...input.cues[0]!, ...patch };
+      expect(() => compileIllustratedChoreographyV1(input)).toThrow();
+    }
+  });
+
+  it("rejects overlapping captions and truncated audio", () => {
+    const input = fixture();
+    input.captions[1]!.startMs = 900;
+    expect(() => compileIllustratedChoreographyV1(input)).toThrow();
+    expect(() =>
+      compileIllustratedChoreographyV1({ ...fixture(), durationInFrames: 80 }),
+    ).toThrow();
+  });
+
+  for (const format of [
+    { width: 1920, height: 1080, fps: 30 },
+    { width: 1080, height: 1920, fps: 30 },
+  ] as const) {
+    it("renders deterministic animated SVG at " + format.width, () => {
+      const choreography = fixture();
+      const props = {
+        input: choreography.composition,
+        format,
+        theme: ThemeSchema.parse(themeInput),
+        choreography,
+      };
+      const render = (frame: number) =>
+        renderToStaticMarkup(
+          createElement(IllustratedCompositionVisualV1, { ...props, frame }),
+        );
+      expect(render(45)).toContain('data-state="processing"');
+      expect(render(0)).not.toContain('data-state="processing"');
+      expect(render(45)).not.toBe(render(46));
+      expect(render(45)).toBe(render(45));
+      expect(() =>
+        renderToStaticMarkup(
+          createElement(IllustratedCompositionVisualV1, {
+            ...props,
+            input: { ...props.input, title: "Different" },
+            frame: 45,
+          }),
+        ),
+      ).toThrow("Illustrated choreography source does not match scene.");
+    });
+  }
+});

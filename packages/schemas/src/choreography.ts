@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
 import { CaptionSchema } from "./media.ts";
 import {
   IdSchema,
@@ -154,8 +155,8 @@ export function compileChoreographyCues(
     )
       next++;
     // Use the same half-open timestamp-to-frame convention as captions.
-    const startFrame = Math.ceil((ctx.captions[start]!.startMs * fps) / 1000);
-    const endFrame = Math.ceil((ctx.captions[end]!.endMs * fps) / 1000);
+    const startFrame = captionBoundaryFrame(ctx.captions[start]!.startMs, fps);
+    const endFrame = captionBoundaryFrame(ctx.captions[end]!.endMs, fps);
     const frames = endFrame - startFrame;
     const count = next - cursor;
     if (frames < count || endFrame > durationInFrames)

@@ -12,6 +12,7 @@ export type IllustratedAssetV1Props = {
   background: string;
   foreground: string;
   accent: string;
+  clockAngle?: number;
 };
 
 // All artwork uses local coordinates centered near (0, 0), with a nominal
@@ -21,6 +22,7 @@ export function IllustratedAssetV1({
   background,
   foreground,
   accent,
+  clockAngle,
 }: IllustratedAssetV1Props) {
   if (
     ![background, foreground, accent].every((color) =>
@@ -28,6 +30,9 @@ export function IllustratedAssetV1({
     )
   )
     throw new Error("Invalid illustrated asset palette.");
+
+  if (clockAngle !== undefined && (!Number.isFinite(clockAngle) || kind !== "clock"))
+    throw new Error("Invalid illustrated clock angle.");
 
   switch (kind) {
     case "browser":
@@ -131,7 +136,19 @@ export function IllustratedAssetV1({
           <circle r={82} fill={background} />
           <circle r={70} fill={accent} fillOpacity={0.13} stroke="none" />
           <path d="M0 -64 V-52 M64 0 H52 M0 64 V52 M-64 0 H-52" />
-          <path d="M0 -42 V0 L35 19" fill="none" strokeWidth={8} />
+          {clockAngle === undefined ? (
+            <path d="M0 -42 V0 L35 19" fill="none" strokeWidth={8} />
+          ) : (
+            <>
+              <path d="M0 0 L35 19" fill="none" strokeWidth={8} />
+              <path
+                d="M0 0 V-42"
+                transform={`rotate(${clockAngle % 360})`}
+                fill="none"
+                strokeWidth={8}
+              />
+            </>
+          )}
           <circle r={6} fill={accent} />
         </g>
       );
