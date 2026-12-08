@@ -129,21 +129,55 @@ describe("explicit hosted qualification adapter", () => {
 
   it("retains the entire recorded timeout reservation and never renews the cap", async () => {
     const original = setup({ budgetNanoUsd: 6_000_000 });
-    original.fetchImpl.mockRejectedValueOnce(new AiError("TIMEOUT","Lost response."));
-    await expect(original.provider.generate(request)).rejects.toMatchObject({code:"TIMEOUT"});
-    const journal = original.recordUsage.mock.calls.map(([event]) => JSON.stringify(event)+"\n").join("");
-    expect(() => setup({retainedUsageJournal:journal})).toThrow();
-    expect(() => setup({retainedTimeoutUsageJournal:journal.replace("TIMEOUT","UNAVAILABLE")})).toThrow();
-    expect(() => setup({retainedTimeoutUsageJournal:journal,retainedUsageJournal:journal})).toThrow();
-    const next = setup({budgetNanoUsd:6_000_000,retainedTimeoutUsageJournal:journal});
-    expect(next.provider.summary()).toMatchObject({requests:1,unknownRequests:1,reservedNanoUsd:original.provider.summary().reservedNanoUsd,estimatedReportedUsageNanoUsd:0,blocked:false});
+    original.fetchImpl.mockRejectedValueOnce(
+      new AiError("TIMEOUT", "Lost response."),
+    );
+    await expect(original.provider.generate(request)).rejects.toMatchObject({
+      code: "TIMEOUT",
+    });
+    const journal = original.recordUsage.mock.calls
+      .map(([event]) => JSON.stringify(event) + "\n")
+      .join("");
+    expect(() => setup({ retainedUsageJournal: journal })).toThrow();
+    expect(() =>
+      setup({
+        retainedTimeoutUsageJournal: journal.replace("TIMEOUT", "UNAVAILABLE"),
+      }),
+    ).toThrow();
+    expect(() =>
+      setup({
+        retainedTimeoutUsageJournal: journal,
+        retainedUsageJournal: journal,
+      }),
+    ).toThrow();
+    const next = setup({
+      budgetNanoUsd: 6_000_000,
+      retainedTimeoutUsageJournal: journal,
+    });
+    expect(next.provider.summary()).toMatchObject({
+      requests: 1,
+      unknownRequests: 1,
+      reservedNanoUsd: original.provider.summary().reservedNanoUsd,
+      estimatedReportedUsageNanoUsd: 0,
+      blocked: false,
+    });
     next.fetchImpl.mockResolvedValueOnce(reply());
     await next.provider.generate(request);
-    expect(next.recordUsage.mock.calls[0]?.[0]).toMatchObject({event:"reserved",request:2});
-    expect(next.provider.summary()).toMatchObject({requests:2,unknownRequests:1,estimatedReportedUsageNanoUsd:15600,budgetNanoUsd:6_000_000});
+    expect(next.recordUsage.mock.calls[0]?.[0]).toMatchObject({
+      event: "reserved",
+      request: 2,
+    });
+    expect(next.provider.summary()).toMatchObject({
+      requests: 2,
+      unknownRequests: 1,
+      estimatedReportedUsageNanoUsd: 15600,
+      budgetNanoUsd: 6_000_000,
+    });
     await expect(next.provider.generate(request)).rejects.toThrow("budget");
     expect(next.fetchImpl).toHaveBeenCalledTimes(1);
-    await expect(original.provider.generate(request)).rejects.toThrow("blocked");
+    await expect(original.provider.generate(request)).rejects.toThrow(
+      "blocked",
+    );
     expect(original.fetchImpl).toHaveBeenCalledTimes(1);
   });
 

@@ -41,19 +41,33 @@ export function modularGenerationCompletion(
   // or expected assembly between validation and transactional publication.
   expected = structuredClone(expected);
   usage = usage === undefined ? undefined : structuredClone(usage);
-  const timeoutTotals = timeoutRecoveryJournal !== undefined && selection.provider === "vercel-ai-gateway" &&
-      process.env.FRAMEPILOT_ENABLE_ACTIVE_MODULAR_TIMEOUT_RECOVERY === "1"
-    ? reconcileTimeoutUsage(timeoutRecoveryJournal,selection.rates,selection.budgetNanoUsd) : undefined;
-  if (timeoutRecoveryJournal !== undefined && (!timeoutTotals || !timeoutTotals.unknownRequests))
-    throw new PermanentJobError("Recorded timeout publication requires enabled reconciled evidence.");
+  const timeoutTotals =
+    timeoutRecoveryJournal !== undefined &&
+    selection.provider === "vercel-ai-gateway" &&
+    process.env.FRAMEPILOT_ENABLE_ACTIVE_MODULAR_TIMEOUT_RECOVERY === "1"
+      ? reconcileTimeoutUsage(
+          timeoutRecoveryJournal,
+          selection.rates,
+          selection.budgetNanoUsd,
+        )
+      : undefined;
+  if (
+    timeoutRecoveryJournal !== undefined &&
+    (!timeoutTotals || !timeoutTotals.unknownRequests)
+  )
+    throw new PermanentJobError(
+      "Recorded timeout publication requires enabled reconciled evidence.",
+    );
   if (selection.provider === "vercel-ai-gateway") {
     if (
       !usage ||
       usage.blocked ||
       usage.unknownRequests !== (timeoutTotals?.unknownRequests ?? 0) ||
-      (timeoutTotals && (timeoutTotals.requests !== usage.requests ||
-        timeoutTotals.reservedNanoUsd !== usage.reservedNanoUsd ||
-        timeoutTotals.estimatedNanoUsd !== usage.estimatedReportedUsageNanoUsd)) ||
+      (timeoutTotals &&
+        (timeoutTotals.requests !== usage.requests ||
+          timeoutTotals.reservedNanoUsd !== usage.reservedNanoUsd ||
+          timeoutTotals.estimatedNanoUsd !==
+            usage.estimatedReportedUsageNanoUsd)) ||
       usage.provider !== selection.provider ||
       usage.model !== selection.model ||
       usage.upstream !== selection.upstream ||
@@ -86,7 +100,11 @@ export function modularGenerationCompletion(
       throw new PermanentJobError(
         "Database assembly differs from scheduler assembly.",
       );
-    if (usage && usage.requests - usage.unknownRequests < 1 + assembled.storyboard.scenes.length * 3)
+    if (
+      usage &&
+      usage.requests - usage.unknownRequests <
+        1 + assembled.storyboard.scenes.length * 3
+    )
       throw new PermanentJobError("Modular hosted usage is incomplete.");
     const promptVersion =
       MODULAR_DOCUMENTARY_ENGINE + "/" + DOCUMENTARY_PACING_MARKER;
@@ -108,7 +126,15 @@ export function modularGenerationCompletion(
           identity: plan.identity,
         },
         ...(usage ? { hostedUsage: usage } : {}),
-        ...(timeoutTotals ? {activeTimeoutRecovery:{policy:"active-job-recorded-timeouts-v1",unknownReservedNanoUsd:timeoutTotals.unknownReservedNanoUsd,billingReconciled:false}} : {}),
+        ...(timeoutTotals
+          ? {
+              activeTimeoutRecovery: {
+                policy: "active-job-recorded-timeouts-v1",
+                unknownReservedNanoUsd: timeoutTotals.unknownReservedNanoUsd,
+                billingReconciled: false,
+              },
+            }
+          : {}),
       },
     };
   });

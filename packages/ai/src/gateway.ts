@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { schemaIssueSummary } from "./ollama.ts";
-import { reconcileMicroUsage, reconcileTimeoutUsage } from "./documentary-micro-usage.ts";
+import {
+  reconcileMicroUsage,
+  reconcileTimeoutUsage,
+} from "./documentary-micro-usage.ts";
 import {
   AiError,
   type AiProvider,
@@ -189,10 +192,20 @@ export class GatewayProvider implements AiProvider {
     );
     if (options.retainedTimeoutUsageJournal !== undefined) {
       if (options.retainedUsageJournal !== undefined)
-        throw new AiError("INVALID_REQUEST", "Conflicting retained hosted journals.");
-      const prior = reconcileTimeoutUsage(options.retainedTimeoutUsageJournal, this.#rates, this.#budget);
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Conflicting retained hosted journals.",
+        );
+      const prior = reconcileTimeoutUsage(
+        options.retainedTimeoutUsageJournal,
+        this.#rates,
+        this.#budget,
+      );
       if (!prior.unknownRequests)
-        throw new AiError("INVALID_REQUEST", "Recorded timeout evidence required.");
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Recorded timeout evidence required.",
+        );
       this.#reserved = prior.reservedNanoUsd;
       this.#estimated = prior.estimatedNanoUsd;
       this.#requests = prior.requests;
