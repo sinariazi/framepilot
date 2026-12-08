@@ -25,3 +25,4 @@ export * from "./procrastination-preview.ts";
 export * from "./visual-plan-v1.ts";
 export * from "./visual-plan-v2.ts";
 export * from "./caption-boundary-frame.ts";
+export * from "./channel-profile.ts";

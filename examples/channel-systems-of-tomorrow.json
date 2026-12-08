@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "revision": 1,
+  "theme": {
+    "schemaVersion": 1,
+    "id": "systems-of-tomorrow",
+    "name": "Systems of Tomorrow",
+    "background": "#101E30",
+    "foreground": "#E4EDF5",
+    "accent": "#6ED4DF",
+    "font": "sans"
+  },
+  "character": "preserve",
+  "transition": {
+    "type": "cut"
+  },
+  "captions": {
+    "background": "#101E30",
+    "foreground": "#E4EDF5",
+    "font": "sans",
+    "size": "standard"
+  },
+  "intro": {
+    "headline": "Systems of Tomorrow"
+  },
+  "outro": {
+    "headline": "Thanks for watching"
+  },
+  "channel": {
+    "version": 1,
+    "audience": "Curious learners interested in technology and engineering",
+    "tone": "educational",
+    "language": "en",
+    "narration": {
+      "voiceId": "af_sarah",
+      "speed": 1
+    },
+    "shortDefaultSec": 60,
+    "documentaryDefaultSec": 900,
+    "visual": {
+      "packVersion": 1,
+      "directorVersion": 2,
+      "style": "focus-pair",
+      "allowedAssets": [
+        "browser",
+        "server",
+        "clock"
+      ],
+      "characterAsset": "none"
+    },
+    "thumbnailStyle": "technical-diagram",
+    "preferredVisualModel": "alibaba/qwen4-35b-a3b"
+  }
+}
