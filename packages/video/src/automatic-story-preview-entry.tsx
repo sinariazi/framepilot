@@ -6,11 +6,13 @@ import {
 } from "remotion";
 import {
   compileVisualPlanV1,
+  compileVisualPlanV2,
   FormatSchema,
   ThemeSchema,
   type Theme,
   type VideoFormat,
   type VisualPlanV1,
+  type VisualPlanV2,
   type VisualPlanningSourceV1,
 } from "@framepilot/schemas";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
@@ -19,7 +21,7 @@ import themeInput from "../../../examples/theme.json";
 
 type Props = {
   source: VisualPlanningSourceV1;
-  plan: VisualPlanV1;
+  plan: VisualPlanV1 | VisualPlanV2;
   format: VideoFormat;
   theme: Theme;
 };
@@ -77,7 +79,10 @@ function Root() {
       fps={30}
       durationInFrames={60}
       calculateMetadata={({ props }) => {
-        const { source, plan } = compileVisualPlanV1(props.source, props.plan);
+        const { source, plan } =
+          props.plan.version === 2
+            ? compileVisualPlanV2(props.source, props.plan)
+            : compileVisualPlanV1(props.source, props.plan);
         const format = FormatSchema.parse(props.format);
         if (format.fps !== source.fps)
           throw new Error("Visual plan and format frame rates differ.");

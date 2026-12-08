@@ -168,6 +168,18 @@ export function compileVisualPlanV1(sourceInput: unknown, planInput: unknown) {
   const plan = VisualPlanV1Schema.parse(planInput);
   if (plan.beats.length !== source.captions.length)
     throw new Error("Provide exactly one visual beat per caption.");
+  return compileIndexedVisualActions(source, plan, timing);
+}
+
+// Internal shared action validation and persistent frame state. V1 timing
+// remains unchanged; V2 supplies its own caption subdivisions.
+export function compileIndexedVisualActions<
+  P extends Pick<VisualPlanV1, "objects" | "title" | "beats">,
+>(
+  source: VisualPlanningSourceV1,
+  plan: P,
+  timing: ReturnType<typeof validateVisualPlanningSourceV1>["timing"],
+) {
   const used = new Set<number>();
   for (const beat of plan.beats) {
     const object = plan.objects[beat.object];

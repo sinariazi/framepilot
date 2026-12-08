@@ -29,3 +29,4 @@ export {
 export { DOCUMENTARY_VISUAL_PLANNING_VERSION } from "./documentary-visual-policy.ts";
 export { compileCompletedMicroSection } from "./documentary-micro-section.ts";
 export * from "./illustrated-visual-planning.ts";
+export * from "./illustrated-visual-planning-v2.ts";

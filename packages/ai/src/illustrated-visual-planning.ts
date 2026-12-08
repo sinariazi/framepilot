@@ -11,7 +11,7 @@ import { AiError, type AiProvider, type GenerationResult } from "./types.ts";
 
 export const VISUAL_DIRECTOR_PROMPT_VERSION = "illustrated-director-1.2.0";
 
-const labels: Record<IllustratedAssetKindV1, string> = {
+export const visualDirectorLabels: Record<IllustratedAssetKindV1, string> = {
   browser: "Browser",
   server: "Server",
   person: "Person",
@@ -19,7 +19,7 @@ const labels: Record<IllustratedAssetKindV1, string> = {
   clock: "Time",
 };
 
-const meanings: Record<VisualActionV1, string> = {
+export const visualDirectorMeanings: Record<VisualActionV1, string> = {
   show: "Show this object without asserting an action",
   think: "Person is thinking or uncertain",
   worry: "Person experiences concern, difficulty or pressure",
@@ -45,7 +45,7 @@ type Choice = {
   target: IllustratedAssetKindV1 | null;
 };
 
-function catalog() {
+export function visualDirectorCatalog() {
   const choices = new Map<string, Choice>();
   for (const action of VISUAL_ACTIONS_V1) {
     for (const actor of VISUAL_ACTION_KINDS_V1[action]) {
@@ -85,14 +85,14 @@ export async function proposeIllustratedVisualPlanV1(
   } = {},
 ) {
   const { source } = validateVisualPlanningSourceV1(input);
-  const choices = catalog();
+  const choices = visualDirectorCatalog();
   const validator = z.strictObject({
     choice: z.enum([...choices.keys()]),
   });
   const jsonSchema = z.toJSONSchema(validator, { target: "draft-2020-12" });
   const actions = [...choices].map(([id, choice]) => ({
     id,
-    meaning: meanings[choice.action],
+    meaning: visualDirectorMeanings[choice.action],
   }));
   const decisions: VisualDirectorDecisionV1[] = [];
   let attempts = 0;
@@ -203,7 +203,7 @@ export async function proposeIllustratedVisualPlanV1(
   const compiled = compileVisualPlanV1(source, {
     version: 1,
     title: "Visual explanation",
-    objects: kinds.map((kind) => ({ kind, label: labels[kind] })),
+    objects: kinds.map((kind) => ({ kind, label: visualDirectorLabels[kind] })),
     beats: wire.beats.map((beat) => ({
       ...beat,
       target: beat.target === -1 ? null : beat.target,

@@ -1,14 +1,31 @@
 import {
   compileVisualPlanV1,
+  compileVisualPlanV2,
   type Theme,
   type VideoFormat,
   type VisualPlanV1,
+  type VisualPlanV2,
   type VisualPlanningSourceV1,
   type VisualActionV1,
 } from "@framepilot/schemas";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { fitIllustratedText } from "./illustrated-text-v1.ts";
 import { themeTokens } from "./layout.ts";
+
+// V2 prefers smaller complete words over breaking ordinary labels.
+export function fitWholeWords(
+  value: string,
+  width: number,
+  maximum: number,
+  maxLines: number,
+) {
+  const normalized = value.trim().replace(/\s+/g, " ");
+  for (let size = maximum; size >= 1; size--) {
+    const fitted = fitIllustratedText(value, width, size, maxLines);
+    if (fitted.lines.join(" ") === normalized) return fitted;
+  }
+  return fitIllustratedText(value, width, maximum, maxLines);
+}
 
 const actionLabels: Record<VisualActionV1, string> = {
   show: "",
@@ -38,12 +55,15 @@ export function AutomaticStoryVisualV1({
   frame,
 }: {
   source: VisualPlanningSourceV1;
-  plan: VisualPlanV1;
+  plan: VisualPlanV1 | VisualPlanV2;
   theme: Theme;
   format: VideoFormat;
   frame: number;
 }) {
-  const compiled = compileVisualPlanV1(source, plan);
+  const compiled =
+    plan.version === 2
+      ? compileVisualPlanV2(source, plan)
+      : compileVisualPlanV1(source, plan);
   if (compiled.source.fps !== format.fps)
     throw new Error("Visual plan and format frame rates differ.");
   const beat = compiled.at(frame);
@@ -83,12 +103,11 @@ export function AutomaticStoryVisualV1({
     labelSize: number,
     opacity = 1,
   ) {
-    const label = fitIllustratedText(
-      object.label,
-      Math.max(130, 224 * size),
-      labelSize,
-      2,
-    );
+    const labelWidth = Math.max(130, 224 * size);
+    const label =
+      plan.version === 2
+        ? fitWholeWords(object.label, labelWidth, labelSize, 2)
+        : fitIllustratedText(object.label, labelWidth, labelSize, 2);
     return (
       <g key={object.id} data-visual-object={object.id} opacity={opacity}>
         <g transform={`translate(${x} ${y}) scale(${size})`}>
