@@ -1,6 +1,12 @@
 import { compileChannelSceneArtifactV1, IdSchema } from "@framepilot/schemas";
-import { verifyChannelSceneAudio, type LocalAssetStore } from "@framepilot/media";
-import { artifactHash, type ChannelSceneArtifactRepository } from "@framepilot/storage";
+import {
+  verifyChannelSceneAudio,
+  type LocalAssetStore,
+} from "@framepilot/media";
+import {
+  artifactHash,
+  type ChannelSceneArtifactRepository,
+} from "@framepilot/storage";
 
 // Internal preview preparation only: no queue, approval, render or publication.
 // Read through the repository so historical profile and asset bindings are

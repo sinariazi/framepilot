@@ -130,7 +130,11 @@ describe("channel scene preview preparation", () => {
       prepareChannelScenePreview(repository, store, request, controller.signal),
     ).rejects.toMatchObject({ name: "AbortError" });
     await expect(
-      prepareChannelScenePreview({ get: async () => undefined }, store, request),
+      prepareChannelScenePreview(
+        { get: async () => undefined },
+        store,
+        request,
+      ),
     ).rejects.toThrow(/not found/);
   });
 });
