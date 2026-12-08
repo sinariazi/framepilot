@@ -20,6 +20,8 @@ import {
   VideoManifestSchema,
   MODULAR_DOCUMENTARY_ENGINE,
   narratedRenderDeadlines,
+  type Asset,
+  type VideoManifest,
 } from "@framepilot/schemas";
 import {
   createPool,
@@ -108,7 +110,7 @@ async function main() {
     const config = loadRuntimeConfig();
     assert.equal(config.databaseUrl, undefined);
     const store = await LocalAssetStore.create(data);
-    const assets = [];
+    const assets: Asset[] = [];
     const ids = new Map<string, string>();
     for (const asset of old.assets) {
       assert.equal(asset.kind, "audio");
@@ -163,7 +165,7 @@ async function main() {
       themeId: old.theme.id,
       scenes: old.scenes.map((entry) => entry.scene),
     });
-    const manifest = VideoManifestSchema.parse({
+    const manifest: VideoManifest = VideoManifestSchema.parse({
       ...old,
       id: randomUUID(),
       projectId,
@@ -185,8 +187,8 @@ async function main() {
       assert(job);
       return job;
     };
-    // Test-only injection of the previously qualified synthetic storyboard and
-    // audio through existing publication contracts. No generation or speech AI.
+    // Test-only injection of previously qualified storyboard and audio through
+    // existing publication contracts. No generation or speech AI.
     await svc.submit(revisionId, "generate-storyboard", 1);
     const generation = await claim("generate-storyboard");
     const result = {
@@ -211,7 +213,8 @@ async function main() {
     await svc.submit(revisionId, "prepare-media", 1);
     const media = await claim("prepare-media");
     for (const entry of manifest.scenes) {
-      const asset = assets.find((item) => item.id === entry.audioAssetId)!;
+      const asset: Asset | undefined = assets.find((item) => item.id === entry.audioAssetId);
+      assert(asset?.kind === "audio", "Measured scene audio asset missing.");
       if (real) {
         const speech: unknown = JSON.parse(await readFile(resolve(source, entry.scene.id + "-speech.json"), "utf8"));
         const captions: unknown = JSON.parse(await readFile(resolve(source, entry.scene.id + "-captions.json"), "utf8"));
