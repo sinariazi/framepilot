@@ -224,7 +224,7 @@ export function compileVisualPlanV1(sourceInput: unknown, planInput: unknown) {
   return {
     source: structuredClone(source),
     plan: structuredClone(plan),
-    beats: timing.beats,
+    beats: structuredClone(timing.beats),
     at,
   };
 }

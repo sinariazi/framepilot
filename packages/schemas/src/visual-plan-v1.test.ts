@@ -56,6 +56,7 @@ describe("automatic visual plan compiler", () => {
     const before = compiled.at(90);
     compiled.at(0);
     compiled.plan.objects[0]!.label = "Changed";
+    compiled.beats[1]!.startFrame = 0;
     compiled.source.captions[0]!.text = "Changed";
     expect(compiled.at(90)).toEqual(before);
   });
