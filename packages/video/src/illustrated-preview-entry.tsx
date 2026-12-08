@@ -16,13 +16,15 @@ import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
 import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
 import { PacketLossStoryVisualV1 } from "./PacketLossStoryVisualV1.tsx";
 import { compilePacketLossStoryV1 } from "./packet-loss-story-v1.ts";
+import { PsychologyStoryVisualV1 } from "./PsychologyStoryVisualV1.tsx";
+import { compileProcrastinationPreviewV1 } from "@framepilot/schemas";
 import themeInput from "../../../examples/theme.json";
 
 type PreviewProps = {
   choreography: IllustratedChoreographyV1;
   format: VideoFormat;
   theme: Theme;
-  editorialRevision?: "packet-loss-v1";
+  editorialRevision?: "packet-loss-v1" | "procrastination-v1";
 };
 
 const defaults: PreviewProps = {
@@ -78,6 +80,13 @@ function Preview({
           theme={theme}
           frame={frame}
         />
+      ) : editorialRevision === "procrastination-v1" ? (
+        <PsychologyStoryVisualV1
+          choreography={choreography}
+          format={format}
+          theme={theme}
+          frame={frame}
+        />
       ) : (
         <IllustratedCompositionVisualV1
           input={choreography.composition}
@@ -110,6 +119,8 @@ function PreviewRoot() {
           throw new Error("Preview format does not match narration.");
         if (props.editorialRevision === "packet-loss-v1")
           compilePacketLossStoryV1(source);
+        else if (props.editorialRevision === "procrastination-v1")
+          compileProcrastinationPreviewV1(source);
         else if (props.editorialRevision !== undefined)
           throw new Error("Unknown editorial preview revision.");
         return {
