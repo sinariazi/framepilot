@@ -1,4 +1,11 @@
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -212,12 +219,14 @@ describe("process-local channel narration producer", () => {
     expect(other.align).not.toHaveBeenCalled();
     expect(recovered.audio.bytes).toEqual(pcm());
     expect(
-      (await other.producer.verify(
-        recovered.handle,
-        f.artifact,
-        f.revision,
-        f.profile,
-      )).receiptSha256,
+      (
+        await other.producer.verify(
+          recovered.handle,
+          f.artifact,
+          f.revision,
+          f.profile,
+        )
+      ).receiptSha256,
     ).toBe(sha);
     await expect(
       f.producer.persist(f.issued.handle, dir, key),

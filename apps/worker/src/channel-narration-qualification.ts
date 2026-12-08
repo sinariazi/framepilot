@@ -109,7 +109,9 @@ async function main() {
     });
     console.log("Real local narration issued:", sha256);
   } else {
-    const issue = JSON.parse(await readFile(join(out, "issue.json"), "utf8")) as {
+    const issue = JSON.parse(
+      await readFile(join(out, "issue.json"), "utf8"),
+    ) as {
       sha256: string;
       receipt: unknown;
     };
