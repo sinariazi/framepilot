@@ -747,3 +747,38 @@ describe("detached original-cap continuation after a recorded timeout", () => {
     }
   }, 30_000);
 });
+
+describe("active recorded timeout recovery boundaries",()=>{
+  it("requires a fresh application-owned fence and persistence",async()=>{
+    const root=dir();
+    try {
+      const f=fixture(root);
+      await expect(runFreshHostedModularDocumentary(root,{brief:plan.brief,runId:"no-active-fence"},{...f.options,recoverRecordedTimeouts:true})).rejects.toThrow("active fresh application job");
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+      expect(readdirSync(root)).toEqual([]);
+    }finally{rmSync(root,{recursive:true,force:true});}
+  });
+  it.each(["UNAVAILABLE","TIMEOUT"] as const)("fails closed for %s outside an eligible episode",async(code)=>{
+    const root=dir();
+    try{
+      const f=fixture(root);
+      let sent=0;
+      const options={
+        ...f.options,recoverRecordedTimeouts:true,
+        executionFence:async()=>{},
+        persistence:{verifyPlan:async()=>{},plan:async()=>{},verifyEpisode:async()=>{},checkpoint:async()=>{}},
+        fetchImpl:async(url:Parameters<typeof fetch>[0],init?:Parameters<typeof fetch>[1])=>{
+          const response=await f.fetchImpl(url,init);
+          if(++sent===(code==="TIMEOUT"?1:2))throw new AiError(code,"Fixture blocked.");
+          return response;
+        },
+      };
+      const request={brief:plan.brief,runId:"active-blocked-"+code};
+      await expect(runFreshHostedModularDocumentary(root,request,options)).rejects.toThrow("Fixture blocked");
+      expect(sent).toBe(code==="TIMEOUT"?1:2);
+      expect(readdirSync(root)).not.toContain("session-001.outcome.json");
+      await expect(runFreshHostedModularDocumentary(root,request,options)).rejects.toThrow("Unsealed");
+      expect(f.fetchImpl).toHaveBeenCalledTimes(sent);
+    }finally{rmSync(root,{recursive:true,force:true});}
+  });
+});

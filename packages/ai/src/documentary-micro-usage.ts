@@ -99,7 +99,7 @@ function reconcile(
   };
 }
 
-// Normal production and GatewayProvider recovery remain settled-only.
+// Default production and ordinary retained-journal recovery remain settled-only.
 export function reconcileMicroUsage(
   journal: string,
   rates: GatewayRates,
@@ -114,7 +114,7 @@ export function reconcileMicroUsage(
   return { requests, reservedNanoUsd, estimatedNanoUsd };
 }
 
-// Explicit detached recovery: count every timeout's full reservation,
+// Explicit detached or active-job recovery: count every timeout's full reservation,
 // never invent a settlement or refund. Reported usage excludes unknowns.
 export function reconcileTimeoutUsage(
   journal: string,
