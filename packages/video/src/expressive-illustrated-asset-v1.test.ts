@@ -121,9 +121,9 @@ describe("expressive illustrated artwork", () => {
     { kind: "person", expression: "happy", pose: "custom" },
     { kind: "browser", state: "loaded", svg: "<svg/>" },
   ])("rejects unsupported appearance %j", (appearance) => {
-    expect(IllustratedAssetAppearanceV1Schema.safeParse(appearance).success).toBe(
-      false,
-    );
+    expect(
+      IllustratedAssetAppearanceV1Schema.safeParse(appearance).success,
+    ).toBe(false);
   });
 
   it("rejects mismatched appearance at the rendering boundary", () => {
