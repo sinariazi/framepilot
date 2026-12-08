@@ -132,6 +132,14 @@ export const ObjectAnimationBindingSchema = z
     const ordered = [...plan.events].sort(
       (a, b) => a.startFrame - b.startFrame,
     );
+    if (diagram.transportPresentation) {
+      const messages = diagram.transportPresentation.messages;
+      if (ordered.length !== messages.length ||
+          ordered.some((event,index) => event.type !== "packet" ||
+            event.from !== messages[index]?.from || event.to !== messages[index]?.to ||
+            (index > 0 && event.startFrame < ordered[index-1]!.endFrame)))
+        ctx.addIssue({code:"custom",path:["plan","events"],message:"Transport presentation requires the exact sequential packet message plan."});
+    }
     const visibility = new Map(
       diagram.nodes.map((node) => [
         node.id,

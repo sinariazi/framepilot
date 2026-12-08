@@ -72,6 +72,15 @@ export const ObjectDiagramPropsWireSchema = z.strictObject({
     .max(DIAGRAM_OBJECT_LIMITS.maxGroups),
   edges: z.array(DiagramObjectEdgeSchema).max(DIAGRAM_OBJECT_LIMITS.maxEdges),
   animation: z.enum(["reveal", "flow"]),
+  // Explicit creator-owned presentation, not offered to current AI grammars.
+  transportPresentation: z.strictObject({
+    version: z.literal(1),
+    messages: z.array(z.strictObject({
+      from: IdSchema,
+      to: IdSchema,
+      label: text(16),
+    })).min(1).max(5),
+  }).optional(),
 });
 
 export type DiagramObjectNode = z.infer<typeof DiagramObjectNodeSchema>;
@@ -184,12 +193,21 @@ export const ObjectDiagramPropsSchema =
 
       seenEdges.add(key);
     });
+    if (value.transportPresentation) {
+      if (value.nodes.length !== 2 || value.groups.length ||
+          value.nodes[0]?.kind !== "browser" || value.nodes[1]?.kind !== "server" ||
+          value.nodes.some(node => node.label.length > 20) || value.animation !== "reveal")
+        issue(["transportPresentation"], "Transport presentation requires a browser and server, in order, without groups and with reveal.");
+      for (const [index, message] of value.transportPresentation.messages.entries())
+        if (!seenEdges.has(message.from + ":" + message.to))
+          issue(["transportPresentation","messages",index], "Message requires a declared directed edge.");
+    }
   });
 
 export type ObjectDiagramProps = z.infer<typeof ObjectDiagramPropsSchema>;
 
 export function getObjectDiagramJsonSchema() {
-  return z.toJSONSchema(ObjectDiagramPropsWireSchema, {
+  return z.toJSONSchema(ObjectDiagramPropsWireSchema.omit({ transportPresentation: true }), {
     target: "draft-2020-12",
   });
 }

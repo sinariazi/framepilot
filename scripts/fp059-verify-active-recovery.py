@@ -88,12 +88,13 @@ def read_archive(path):
     # pg_restore writes COPY text only: no SQL execution, network or live DB.
     command = [
         "docker", "run", "--rm", "-i", "--network", "none", "--pull", "never",
-        "postgres:16", "pg_restore", "--data-only", "--no-owner", "--no-privileges",
+        "postgres:16", "pg_restore", "--file=-", "--data-only", "--no-owner", "--no-privileges",
     ]
     command.extend("--table=" + table for table in TABLES)
     with path.open("rb") as stream:
         result = subprocess.run(command, stdin=stream, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE, check=True, timeout=120)
+                                stderr=subprocess.PIPE, check=False, timeout=120)
+    require(result.returncode == 0, "Archive extraction failed: " + result.stderr.decode("utf-8", errors="replace")[:2000])
     data = {}
     active = None
     columns = []

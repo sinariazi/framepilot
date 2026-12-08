@@ -6,6 +6,7 @@ import { frameProgress } from "./animation.ts";
 import { diagramViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 import { ObjectDiagramVisual } from "./ObjectDiagramVisual.tsx";
+import { IllustratedTransportVisual } from "./IllustratedTransportVisual.tsx";
 
 type Diagram = Extract<Scene, { type: "diagram" }>;
 
@@ -19,6 +20,8 @@ export function DiagramVisual({
   if ("objectVersion" in scene.props) {
     if (scene.objectAnimation && scene.objectAnimation.fps !== format.fps)
       throw new Error("Animation frame rate does not match the scene format.");
+    if (scene.props.transportPresentation)
+      return <IllustratedTransportVisual diagram={scene.props} theme={theme} format={format} durationInFrames={durationInFrames} frame={frame} animationPlan={scene.objectAnimation?.plan} />;
     return (
       <ObjectDiagramVisual
         diagram={scene.props}
