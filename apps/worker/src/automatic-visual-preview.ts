@@ -10,10 +10,7 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import {
-  OllamaProvider,
-  proposeIllustratedVisualPlanV1,
-} from "@framepilot/ai";
+import { OllamaProvider, proposeIllustratedVisualPlanV1 } from "@framepilot/ai";
 import { inspectPcmWav } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
@@ -47,19 +44,27 @@ const cases = [
     name: "technical",
     dir: "fp060-composition-remediation-51Hk0gib",
     wav: "original.wav",
-    audioSha: "c48c151a818a3e4ad8abcf8d1ea60de046d5b89346e5cfd95a9ea2409d455076",
-    captionsSha: "25e4db281928e73acd975ac9a194d107b47c4f342cb355c0c39406dd1b3b6ccb",
+    captionsFile: "original-captions.json",
+    audioSha:
+      "c48c151a818a3e4ad8abcf8d1ea60de046d5b89346e5cfd95a9ea2409d455076",
+    captionsSha:
+      "25e4db281928e73acd975ac9a194d107b47c4f342cb355c0c39406dd1b3b6ccb",
     frames: 452,
-    audioHash: "SHA256=7e4aee8920f5b14a294bbb9cbb964caa8cd44e833efa04ad2695434dfe90dd2f",
+    audioHash:
+      "SHA256=7e4aee8920f5b14a294bbb9cbb964caa8cd44e833efa04ad2695434dfe90dd2f",
   },
   {
     name: "psychology",
     dir: "fp060-psychology-preview-TG04T7Py",
     wav: "narration.wav",
-    audioSha: "39a0fe040dc111660e239baff96baeefd5ad257955ba05b6bd64e5d791384d0e",
-    captionsSha: "d25ce2e63261afe0e28cd0a9f0f88a8d8a06f9ede47269e897418c3414b4ef8c",
+    captionsFile: "captions.json",
+    audioSha:
+      "39a0fe040dc111660e239baff96baeefd5ad257955ba05b6bd64e5d791384d0e",
+    captionsSha:
+      "d25ce2e63261afe0e28cd0a9f0f88a8d8a06f9ede47269e897418c3414b4ef8c",
     frames: 573,
-    audioHash: "SHA256=d39638d680dcc33e283969f7c3a5f60730d9a636969deb99f4a6e5d9c4c4f309",
+    audioHash:
+      "SHA256=d39638d680dcc33e283969f7c3a5f60730d9a636969deb99f4a6e5d9c4c4f309",
   },
 ] as const;
 
@@ -106,27 +111,19 @@ async function main() {
         durationInFrames: prior.durationInFrames,
       };
       assert.equal(source.audioSha256, item.audioSha);
-      assert.equal(sha(serial(source.captions)), item.captionsSha);
+      const captionsPath = join(original, item.captionsFile);
+      const captionBytes = await readFile(captionsPath);
+      assert.equal(sha(captionBytes), item.captionsSha);
+      assert.deepEqual(
+        JSON.parse(captionBytes.toString("utf8")),
+        source.captions,
+      );
       assert.equal(source.durationInFrames, item.frames);
       const wav = join(original, item.wav);
       const pcm = await readFile(wav);
       assert.equal(sha(pcm), item.audioSha);
       assert.equal(inspectPcmWav(pcm).durationMs, source.audioDurationMs);
       const narration = join(original, "narration.m4a");
-      console.log("Planning with local Qwen3:", item.name);
-      const result = await proposeIllustratedVisualPlanV1(provider, source, {
-        model: "qwen3:4b",
-      });
-      assert.equal(result.model, "qwen3:4b");
-      const compiled = compileVisualPlanV1(result.source, result.plan);
-      await save(join(target, "plan.json"), result);
-      const plan = compiled.plan;
-      const durationInFrames = source.durationInFrames;
-      const theme = ThemeSchema.parse(themeInput);
-      const formats: { name: string; format: VideoFormat }[] = [
-        { name: "landscape", format: { width: 1920, height: 1080, fps: 30 } },
-        { name: "portrait", format: { width: 1080, height: 1920, fps: 30 } },
-      ];
       const audioHash = (file: string) =>
         run("ffmpeg", [
           "-nostdin",
@@ -147,6 +144,20 @@ async function main() {
         ]).trim();
       const referenceAudioHash = audioHash(narration);
       assert.equal(referenceAudioHash, item.audioHash);
+      console.log("Planning with local Qwen3:", item.name);
+      const result = await proposeIllustratedVisualPlanV1(provider, source, {
+        model: "qwen3:4b",
+      });
+      assert.equal(result.model, "qwen3:4b");
+      const compiled = compileVisualPlanV1(result.source, result.plan);
+      await save(join(target, "plan.json"), result);
+      const plan = compiled.plan;
+      const durationInFrames = source.durationInFrames;
+      const theme = ThemeSchema.parse(themeInput);
+      const formats: { name: string; format: VideoFormat }[] = [
+        { name: "landscape", format: { width: 1920, height: 1080, fps: 30 } },
+        { name: "portrait", format: { width: 1080, height: 1920, fps: 30 } },
+      ];
       const reports = [];
       for (const { name, format } of formats) {
         const props = join(target, name + "-props.json");
@@ -270,6 +281,7 @@ async function main() {
         });
       }
       assert.equal(sha(await readFile(wav)), item.audioSha);
+      assert.equal(sha(await readFile(captionsPath)), item.captionsSha);
       const record = {
         name: item.name,
         passed: true,
@@ -306,7 +318,10 @@ async function main() {
     syntheticFallback: false,
     visualQualityApproved: false,
   });
-  assert(outcomes.every((item) => item.passed), "Automatic preview blocked.");
+  assert(
+    outcomes.every((item) => item.passed),
+    "Automatic preview blocked.",
+  );
 }
 
 main().catch((error: unknown) => {

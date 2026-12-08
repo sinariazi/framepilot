@@ -84,7 +84,12 @@ function Root() {
         return {
           ...format,
           durationInFrames: source.durationInFrames,
-          props: { source, plan, format, theme: ThemeSchema.parse(props.theme) },
+          props: {
+            source,
+            plan,
+            format,
+            theme: ThemeSchema.parse(props.theme),
+          },
         };
       }}
     />

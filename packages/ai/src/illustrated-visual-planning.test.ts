@@ -22,15 +22,10 @@ const source = {
   ],
 };
 const valid = {
-  version: 1,
-  title: "Request",
-  objects: [
-    { kind: "browser", label: "Client" },
-    { kind: "server", label: "Server" },
-  ],
+  objects: ["browser", "server"],
   beats: [
     { object: 0, action: "send", target: 1 },
-    { object: 1, action: "process", target: null },
+    { object: 1, action: "process", target: -1 },
   ],
 };
 
@@ -75,7 +70,19 @@ describe("illustrated visual director provider boundary", () => {
     const result = await proposeIllustratedVisualPlanV1(provider, source, {
       model: "qwen3:4b",
     });
-    expect(result.plan).toEqual(valid);
+    expect(result.wire).toEqual(valid);
+    expect(result.plan).toEqual({
+      version: 1,
+      title: "Visual explanation",
+      objects: [
+        { kind: "browser", label: "Browser" },
+        { kind: "server", label: "Server" },
+      ],
+      beats: [
+        { object: 0, action: "send", target: 1 },
+        { object: 1, action: "process", target: null },
+      ],
+    });
     expect(result.attempts).toBe(1);
     expect(calls).toHaveLength(1);
     expect(calls[0]!.model).toBe("qwen3:4b");
@@ -97,6 +104,31 @@ describe("illustrated visual director provider boundary", () => {
     });
     expect(result.attempts).toBe(2);
     expect(calls.map((call) => call.model)).toEqual(["qwen3:4b", "qwen3:4b"]);
+  });
+
+  it("assigns distinct labels to repeated asset kinds", async () => {
+    const response = {
+      objects: ["server", "server"],
+      beats: [
+        { object: 0, action: "send", target: 1 },
+        { object: 1, action: "process", target: -1 },
+      ],
+    };
+    const { provider } = fake([response]);
+    const result = await proposeIllustratedVisualPlanV1(provider, source);
+    expect(result.plan.objects.map((object) => object.label)).toEqual([
+      "Server 1",
+      "Server 2",
+    ]);
+  });
+
+  it("rejects unexpected free-text fields rather than repairing them", async () => {
+    const response = { ...valid, title: "Unexpected title" };
+    const { provider, calls } = fake([response, response]);
+    await expect(
+      proposeIllustratedVisualPlanV1(provider, source),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(calls).toHaveLength(2);
   });
 
   it("fails closed after the bounded repair attempt", async () => {

@@ -27,12 +27,13 @@ export const VISUAL_ACTIONS_V1 = [
   "lose",
 ] as const;
 
-export const VisualPlanningSourceV1Schema = IllustratedChoreographyV1Schema.omit({
-  composition: true,
-  cues: true,
-}).extend({
-  captions: IllustratedChoreographyV1Schema.shape.captions.min(2).max(12),
-});
+export const VisualPlanningSourceV1Schema =
+  IllustratedChoreographyV1Schema.omit({
+    composition: true,
+    cues: true,
+  }).extend({
+    captions: IllustratedChoreographyV1Schema.shape.captions.min(2).max(12),
+  });
 
 export type VisualPlanningSourceV1 = z.infer<
   typeof VisualPlanningSourceV1Schema
@@ -41,12 +42,22 @@ export type VisualPlanningSourceV1 = z.infer<
 const objectIndex = z.number().int().min(0).max(3);
 export const VisualPlanV1Schema = z.strictObject({
   version: z.literal(1),
-  title: z.string().min(1).max(60).regex(/^[^\r\n]+$/).regex(/\S/),
+  title: z
+    .string()
+    .min(1)
+    .max(60)
+    .regex(/^[^\r\n]+$/)
+    .regex(/\S/),
   objects: z
     .array(
       z.strictObject({
         kind: IllustratedAssetKindV1Schema,
-        label: z.string().min(1).max(24).regex(/^[^\r\n]+$/).regex(/\S/),
+        label: z
+          .string()
+          .min(1)
+          .max(24)
+          .regex(/^[^\r\n]+$/)
+          .regex(/\S/),
       }),
     )
     .min(2)
@@ -170,9 +181,9 @@ export function compileVisualPlanV1(sourceInput: unknown, planInput: unknown) {
       if (!target || beat.target === beat.object)
         throw new Error("Visual action requires a distinct target.");
       if (
-        (beat.action === "send" || beat.action === "lose"
+        beat.action === "send" || beat.action === "lose"
           ? !["browser", "server"].includes(target.kind)
-          : target.kind !== "browser")
+          : target.kind !== "browser"
       )
         throw new Error("Visual action has an incompatible target.");
     } else if (beat.target !== null)
@@ -182,8 +193,10 @@ export function compileVisualPlanV1(sourceInput: unknown, planInput: unknown) {
   }
   if (used.size !== plan.objects.length)
     throw new Error("Every selected object must participate in a beat.");
-  if (new Set(plan.objects.map((object) => object.label.trim().toLowerCase())).size !==
-      plan.objects.length)
+  if (
+    new Set(plan.objects.map((object) => object.label.trim().toLowerCase()))
+      .size !== plan.objects.length
+  )
     throw new Error("Visual object labels must be distinct.");
 
   function at(frame: number) {

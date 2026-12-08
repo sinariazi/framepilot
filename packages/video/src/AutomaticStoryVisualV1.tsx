@@ -62,7 +62,7 @@ export function AutomaticStoryVisualV1({
   const mainY = portrait ? 385 : 265;
   const mainX = pair ? (portrait ? 145 : 245) : width / 2;
   const otherX = portrait ? 530 : 955;
-  const scale = pair ? (portrait ? 0.9 : 1.02) : (portrait ? 1.7 : 1.05);
+  const scale = pair ? (portrait ? 0.9 : 1.02) : portrait ? 1.7 : 1.05;
   const action = beat.action;
   const transfer = action === "send" || action === "lose";
   const lost = action === "lose" && beat.progress >= 0.55;

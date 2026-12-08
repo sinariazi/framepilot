@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ThemeSchema, type VisualPlanV1, type VisualPlanningSourceV1 } from "@framepilot/schemas";
+import {
+  ThemeSchema,
+  type VisualPlanV1,
+  type VisualPlanningSourceV1,
+} from "@framepilot/schemas";
 import themeInput from "../../../examples/theme.json";
 import { AutomaticStoryVisualV1 } from "./AutomaticStoryVisualV1.tsx";
 
