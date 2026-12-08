@@ -4,7 +4,7 @@ import {
   type Theme,
   type VideoFormat,
 } from "@framepilot/schemas";
-import { IllustratedAssetV1 } from "./IllustratedAssetV1.tsx";
+import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { layoutIllustratedCompositionV1 } from "./illustrated-layout-v1.ts";
 import { safeBounds, themeTokens } from "./layout.ts";
 
@@ -120,8 +120,9 @@ export function IllustratedCompositionVisualV1({
             <g
               transform={`translate(${slot.art.x} ${slot.art.y}) scale(${slot.scale})`}
             >
-              <IllustratedAssetV1
+              <ExpressiveIllustratedAssetV1
                 kind={object.kind}
+                appearance={object.appearance}
                 background={background}
                 foreground={foreground}
                 accent={accent}

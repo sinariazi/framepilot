@@ -29,10 +29,42 @@ const text = (max: number) =>
     .regex(/^[^\r\n]+$/)
     .regex(/\S/);
 
+export const IllustratedAssetAppearanceV1Schema = z.discriminatedUnion(
+  "kind",
+  [
+    z.strictObject({
+      kind: z.literal("browser"),
+      state: z.enum(["idle", "loading", "loaded", "error"]),
+    }),
+    z.strictObject({
+      kind: z.literal("server"),
+      state: z.enum(["idle", "processing", "completed", "error"]),
+    }),
+    z.strictObject({
+      kind: z.literal("brain"),
+      state: z.enum(["neutral", "active", "overloaded"]),
+    }),
+    z.strictObject({
+      kind: z.literal("clock"),
+      state: z.enum(["idle", "running"]),
+    }),
+    z.strictObject({
+      kind: z.literal("person"),
+      expression: z.enum(["neutral", "happy", "sad", "confused", "determined"]),
+      pose: z.enum(["neutral", "thinking", "pointing", "explaining", "concerned"]),
+    }),
+  ],
+);
+
+export type IllustratedAssetAppearanceV1 = z.infer<
+  typeof IllustratedAssetAppearanceV1Schema
+>;
+
 export const IllustratedObjectV1Schema = z.strictObject({
   id: IdSchema,
   kind: IllustratedAssetKindV1Schema,
   label: text(24),
+  appearance: IllustratedAssetAppearanceV1Schema.optional(),
 });
 
 const RelationshipV1Schema = z.strictObject({
@@ -57,6 +89,11 @@ export const IllustratedCompositionV1Schema = z
 
     if (hasDuplicateIds(value.objects))
       issue(["objects"], "Illustrated object IDs must be unique.");
+
+    value.objects.forEach((object, i) => {
+      if (object.appearance && object.appearance.kind !== object.kind)
+        issue(["objects", i, "appearance"], "Appearance must match asset kind.");
+    });
 
     // Ordered objects define semantic slots; the renderer owns geometry.
     const ids = value.objects.map((object) => object.id);
