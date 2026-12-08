@@ -25,7 +25,10 @@ import {
   generationFailure,
 } from "../../../lib/generation-state";
 
-import { providerReadinessLabels, verifiedRateDate } from "../../../lib/provider-readiness";
+import {
+  providerReadinessLabels,
+  verifiedRateDate,
+} from "../../../lib/provider-readiness";
 
 function SceneDescription({ scene }: { scene: Scene }) {
   switch (scene.type) {
@@ -132,7 +135,11 @@ export function GenerationPanel({
   const [inputRate, setInputRate] = useState("");
   const [outputRate, setOutputRate] = useState("");
   const [rateDate, setRateDate] = useState("");
-  const labels = providerReadinessLabels({localModel, hostedEnabled, modularEnabled});
+  const labels = providerReadinessLabels({
+    localModel,
+    hostedEnabled,
+    modularEnabled,
+  });
   const [authorized, setAuthorized] = useState(false);
   const [calibrated, setCalibrated] = useState(
     state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
@@ -441,12 +448,31 @@ export function GenerationPanel({
                 <option value="vercel-ai-gateway">{labels.hosted}</option>
               </select>
             </label>
-            <div className="notice small" aria-label="Provider capability and availability">
-              <strong>{provider === "ollama" ? labels.local : labels.hosted}</strong>
-              <p>{provider === "ollama" ? "Configured local model; check Diagnostics for actual model availability." : labels.hostedStatus}</p>
-              <p>{provider === "ollama" ? labels.localDocumentary : labels.hostedDocumentary}</p>
-              <p>Scene proposals, narration corrections and AI choreography use the existing configured local model. Manual editing and rendering do not require hosted inference.</p>
-              <p>Hosted free quota is not verified. No automatic paid fallback.</p>
+            <div
+              className="notice small"
+              aria-label="Provider capability and availability"
+            >
+              <strong>
+                {provider === "ollama" ? labels.local : labels.hosted}
+              </strong>
+              <p>
+                {provider === "ollama"
+                  ? "Configured local model; check Diagnostics for actual model availability."
+                  : labels.hostedStatus}
+              </p>
+              <p>
+                {provider === "ollama"
+                  ? labels.localDocumentary
+                  : labels.hostedDocumentary}
+              </p>
+              <p>
+                Scene proposals, narration corrections and AI choreography use
+                the existing configured local model. Manual editing and
+                rendering do not require hosted inference.
+              </p>
+              <p>
+                Hosted free quota is not verified. No automatic paid fallback.
+              </p>
             </div>
             {pacingAvailable && (
               <>
@@ -555,18 +581,34 @@ export function GenerationPanel({
                   </>
                 )}
                 <p className="muted small">
-                  Verify the current input and output rates for the selected model using the{" "}
-                  <a href="https://vercel.com/ai-gateway/models/alibaba/qwen4-35b-a3b" target="_blank" rel="noreferrer">official model listing</a>.
-                  Prices and free credits are not automatically verified by FramePilot.
+                  Verify the current input and output rates for the selected
+                  model using the{" "}
+                  <a
+                    href="https://vercel.com/ai-gateway/models/alibaba/qwen4-35b-a3b"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    official model listing
+                  </a>
+                  . Prices and free credits are not automatically verified by
+                  FramePilot.
                 </p>
                 <label>
                   Date prices verified (UTC)
-                  <input type="date" value={rateDate} onChange={(event) => {
-                    setRateDate(event.target.value);
-                    setAuthorized(false);
-                  }} />
+                  <input
+                    type="date"
+                    value={rateDate}
+                    onChange={(event) => {
+                      setRateDate(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
                 </label>
-                {rateDate && !verifiedRateDate(rateDate) && <p className="notice error">Enter a real verification date within the last seven days.</p>}
+                {rateDate && !verifiedRateDate(rateDate) && (
+                  <p className="notice error">
+                    Enter a real verification date within the last seven days.
+                  </p>
+                )}
                 <label>
                   Input USD per million tokens
                   <input
