@@ -41,12 +41,7 @@
       "packVersion": 1,
       "directorVersion": 2,
       "style": "focus-pair",
-      "allowedAssets": [
-        "person",
-        "brain",
-        "clock",
-        "browser"
-      ],
+      "allowedAssets": ["person", "brain", "clock", "browser"],
       "characterAsset": "person-v1"
     },
     "thumbnailStyle": "character-editorial",

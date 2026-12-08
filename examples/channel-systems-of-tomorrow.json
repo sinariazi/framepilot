@@ -41,11 +41,7 @@
       "packVersion": 1,
       "directorVersion": 2,
       "style": "focus-pair",
-      "allowedAssets": [
-        "browser",
-        "server",
-        "clock"
-      ],
+      "allowedAssets": ["browser", "server", "clock"],
       "characterAsset": "none"
     },
     "thumbnailStyle": "technical-diagram",
