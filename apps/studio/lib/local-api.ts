@@ -372,9 +372,9 @@ export function createLocalApi(
         if (segments.length === 2) {
           if (request.method !== "GET") throw method();
           noQuery(request);
-          const latest = await new ChannelProfileRepository(getDatabase()).latest(
-            presetId,
-          );
+          const latest = await new ChannelProfileRepository(
+            getDatabase(),
+          ).latest(presetId);
           if (!latest) throw missing();
           return json(StoredChannelProfileSchema.parse(latest));
         }

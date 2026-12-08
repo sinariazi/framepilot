@@ -25,23 +25,37 @@ async function main() {
   const pool = createPool(url.toString());
   try {
     assert.deepEqual(
-      (await pool.query("SELECT current_database() AS name,current_user AS role")).rows,
+      (
+        await pool.query(
+          "SELECT current_database() AS name,current_user AS role",
+        )
+      ).rows,
       [{ name: role, role }],
     );
     assert.equal(
-      (await pool.query("SELECT 1 FROM pg_tables WHERE schemaname='public' LIMIT 1")).rowCount,
+      (
+        await pool.query(
+          "SELECT 1 FROM pg_tables WHERE schemaname='public' LIMIT 1",
+        )
+      ).rowCount,
       0,
     );
     const migrations = await migrate(pool);
-    assert.deepEqual(migrations, Array.from({ length: 20 }, (_, i) => i + 1));
+    assert.deepEqual(
+      migrations,
+      Array.from({ length: 20 }, (_, i) => i + 1),
+    );
     const api = createLocalApi(() => pool);
     async function call(path: string, status: number, body?: unknown) {
-      const request = new Request("http://127.0.0.1:3000/api/v1/" + path,
-        body === undefined ? {} : {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(body),
-        },
+      const request = new Request(
+        "http://127.0.0.1:3000/api/v1/" + path,
+        body === undefined
+          ? {}
+          : {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(body),
+            },
       );
       const response = await api(request, path.split("?")[0]!.split("/"));
       assert.equal(response.status, status, path);
@@ -70,7 +84,11 @@ async function main() {
       ).profiles,
       [other],
     );
-    const successor = { ...tech, revision: 2, theme: { ...tech.theme, accent: "#ABCDEF" } };
+    const successor = {
+      ...tech,
+      revision: 2,
+      theme: { ...tech.theme, accent: "#ABCDEF" },
+    };
     const next = StoredChannelProfileSchema.parse(
       await call("channel-profiles/" + tech.theme.id + "/versions", 201, {
         profile: successor,
@@ -83,7 +101,10 @@ async function main() {
     });
     assert.deepEqual(
       ChannelProfileHistoryResponseSchema.parse(
-        await call("channel-profiles/" + tech.theme.id + "/versions?limit=1", 200),
+        await call(
+          "channel-profiles/" + tech.theme.id + "/versions?limit=1",
+          200,
+        ),
       ),
       { versions: [next], nextBefore: 2 },
     );
@@ -103,7 +124,10 @@ async function main() {
       },
       expectedSha256: first.sha256,
     };
-    await call("channel-drafts", 409, { ...draft, expectedSha256: next.sha256 });
+    await call("channel-drafts", 409, {
+      ...draft,
+      expectedSha256: next.sha256,
+    });
     const created = CreateChannelDraftResponseSchema.parse(
       await call("channel-drafts", 201, draft),
     );
@@ -123,21 +147,23 @@ async function main() {
     assert.deepEqual(records.rows, [{ projects: 1, jobs: 0 }]);
     process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING = "0";
     await call("revisions/" + created.revisionId + "/channel-profile", 404);
-    console.log(JSON.stringify({
-      status: "verified",
-      migrations,
-      disabledByDefault: true,
-      profileCreateAndAppend: true,
-      pagination: true,
-      staleWriteRejected: true,
-      exactVersionRead: true,
-      wrongDigestRejected: true,
-      draftBinding: true,
-      legacyJobRejected: true,
-      projects: 1,
-      jobs: 0,
-      browser: false,
-    }));
+    console.log(
+      JSON.stringify({
+        status: "verified",
+        migrations,
+        disabledByDefault: true,
+        profileCreateAndAppend: true,
+        pagination: true,
+        staleWriteRejected: true,
+        exactVersionRead: true,
+        wrongDigestRejected: true,
+        draftBinding: true,
+        legacyJobRejected: true,
+        projects: 1,
+        jobs: 0,
+        browser: false,
+      }),
+    );
   } finally {
     await pool.end();
   }
@@ -146,7 +172,9 @@ async function main() {
 main().catch((error: unknown) => {
   console.error(
     "Channel API qualification failed:",
-    error instanceof assert.AssertionError ? error.message : "Database or contract failure.",
+    error instanceof assert.AssertionError
+      ? error.message
+      : "Database or contract failure.",
   );
   process.exitCode = 1;
 });

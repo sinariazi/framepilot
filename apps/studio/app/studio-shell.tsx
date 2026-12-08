@@ -94,7 +94,13 @@ export function StudioShell({
           {[
             ...navigation,
             ...(channelAuthoring
-              ? [{ href: "/channels", label: "Channels", icon: "film" as const }]
+              ? [
+                  {
+                    href: "/channels",
+                    label: "Channels",
+                    icon: "film" as const,
+                  },
+                ]
               : []),
           ].map((item) => {
             const active =

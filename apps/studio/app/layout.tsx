@@ -15,7 +15,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <StudioShell
-          channelAuthoring={process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1"}
+          channelAuthoring={
+            process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1"
+          }
         >
           {children}
         </StudioShell>
