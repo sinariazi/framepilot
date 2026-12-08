@@ -1,5 +1,6 @@
 import {
   compileIllustratedChoreographyV1,
+  compileIllustratedStoryBeatsV1,
   type IllustratedChoreographyV1,
 } from "@framepilot/schemas";
 
@@ -16,40 +17,26 @@ export function compilePacketLossStoryV1(input: IllustratedChoreographyV1) {
   )
     throw new Error("Packet loss preview requires its qualified source.");
 
-  const boundary = (ms: number) => Math.ceil((ms * fps) / 1000);
-  const second = captions[1]!;
-  const third = captions[2]!;
-  const start = boundary(captions[0]!.startMs);
-  const loss = Math.floor(
-    (boundary(second.startMs) + boundary(second.endMs)) / 2,
+  const stages = ["send", "timeout", "retry", "arrived", "consequence"] as const;
+  const story = compileIllustratedStoryBeatsV1(
+    { captions, fps, durationInFrames },
+    {
+      version: 1,
+      beats: [
+        { id: stages[0], captionId: captions[0]!.id, boundary: "start" },
+        { id: stages[1], captionId: captions[1]!.id, boundary: "middle" },
+        { id: stages[2], captionId: captions[2]!.id, boundary: "middle" },
+        { id: stages[3], captionId: captions[2]!.id, boundary: "end" },
+        { id: stages[4], captionId: captions[4]!.id, boundary: "start" },
+      ],
+    },
   );
-  const retry = Math.floor(
-    (boundary(third.startMs) + boundary(third.endMs)) / 2,
-  );
-  const arrived = boundary(third.endMs);
-  const consequence = boundary(captions[4]!.startMs);
-  if (!(
-    start < loss &&
-    loss < retry &&
-    retry < arrived &&
-    arrived <= consequence &&
-    consequence < durationInFrames
-  ))
-    throw new Error("Insufficient packet loss story timing.");
+  const [start, loss, retry, arrived, consequence] = story.beats.map(
+    (beat) => beat.startFrame,
+  ) as [number, number, number, number, number];
 
   function at(frame: number) {
-    if (!Number.isInteger(frame) || frame < 0 || frame >= durationInFrames)
-      throw new Error("Invalid packet loss preview frame.");
-    const stage =
-      frame < loss
-        ? "send"
-        : frame < retry
-          ? "timeout"
-          : frame < arrived
-            ? "retry"
-            : frame < consequence
-              ? "arrived"
-              : "consequence";
+    const stage = stages[story.at(frame).index]!;
     const packet =
       stage === "send"
         ? 0.5 * Math.max(0, (frame - start) / (loss - start))

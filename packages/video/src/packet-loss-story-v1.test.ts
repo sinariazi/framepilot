@@ -67,6 +67,45 @@ describe("private semantic packet loss preview", () => {
     expect(() => at(452)).toThrow();
   });
 
+  it("preserves the qualified packet story state at every fixture frame", () => {
+    const { at, boundaries } = compilePacketLossStoryV1(fixture);
+    expect(boundaries).toEqual({
+      start: 0,
+      loss: 135,
+      retry: 225,
+      arrived: 270,
+      consequence: 360,
+    });
+    for (let frame = 0; frame < 452; frame++) {
+      const stage =
+        frame < 135
+          ? "send"
+          : frame < 225
+            ? "timeout"
+            : frame < 270
+              ? "retry"
+              : frame < 360
+                ? "arrived"
+                : "consequence";
+      const wait = Math.max(0, Math.min(frame - 135, 90));
+      expect(at(frame)).toEqual({
+        stage,
+        packet:
+          stage === "send"
+            ? 0.5 * (frame / 135)
+            : stage === "retry"
+              ? (frame - 225) / 44
+              : null,
+        lost: frame >= 135,
+        retrySent: frame >= 225,
+        retryArrived: frame >= 270,
+        waiting: stage === "timeout",
+        waitProgress: wait / 90,
+        clockAngle: (wait * 180) / 30,
+      });
+    }
+  });
+
   it("rejects unrelated scenes", () => {
     expect(() =>
       compilePacketLossStoryV1({ ...fixture, sceneId: "other" }),
