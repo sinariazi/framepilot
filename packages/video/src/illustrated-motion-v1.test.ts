@@ -100,6 +100,38 @@ describe("illustrated caption-bound motion", () => {
     expect(() => at(100)).toThrow();
   });
 
+  it("keeps concurrent rotation, shake and scaling within the motion envelope", () => {
+    const input = fixture();
+    const anchor = {
+      objectId: "server",
+      startCaptionId: "b",
+      endCaptionId: "b",
+    };
+    input.cues.push(
+      { ...anchor, id: "rotate", type: "rotate" },
+      { ...anchor, id: "shake", type: "shake" },
+      { ...anchor, id: "focus", type: "highlight" },
+    );
+    const { at, source } = compileIllustratedMotionV1(input);
+    expect(at(45)[1]!.rotation).toBeGreaterThan(0);
+    expect(at(45)[1]!.emphasis).toBe(1);
+    expect(at(60)[1]!.emphasis).toBe(0);
+    for (let frame = 0; frame < 100; frame++) {
+      const state = at(frame)[1]!;
+      const angle = (state.rotation * Math.PI) / 180;
+      const x =
+        state.scale * (112 * Math.cos(angle) + 100 * Math.sin(angle));
+      const y =
+        state.scale * (100 * Math.cos(angle) + 112 * Math.sin(angle));
+      expect(x + Math.abs(state.shake)).toBeLessThanOrEqual(112);
+      expect(y).toBeLessThanOrEqual(100);
+    }
+    const before = at(45);
+    source.composition.objects[1]!.label = "Changed";
+    source.cues.length = 0;
+    expect(at(45)).toEqual(before);
+  });
+
   it("rejects incompatible appearance", () => {
     const input = fixture();
     input.cues[0] = {

@@ -70,12 +70,13 @@ export function compileIllustratedMotionV1(input: unknown) {
         rotation,
         shake,
         emphasis,
-        // One illustrated minute per two seconds of running narration.
+        // One illustrative revolution per two seconds of running narration.
         // Paused clocks retain their accumulated illustrated hand position.
-        clockAngle: object.kind === "clock" ? (clockFrames * 180) / source.fps : undefined,
+        clockAngle:
+          object.kind === "clock" ? (clockFrames * 180) / source.fps : undefined,
       };
     });
   }
 
-  return { source, at };
+  return { source: structuredClone(source), at };
 }

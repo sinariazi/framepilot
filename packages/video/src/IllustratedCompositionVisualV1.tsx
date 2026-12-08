@@ -135,7 +135,11 @@ export function IllustratedCompositionVisualV1({
               fillOpacity={state?.emphasis ? 0.3 : 0.07}
             />
             <g
-              transform={state ? `translate(${slot.art.x + state.shake * slot.scale} ${slot.art.y}) scale(${slot.scale * state.scale}) rotate(${state.rotation})` : `translate(${slot.art.x} ${slot.art.y}) scale(${slot.scale})`}
+              transform={
+                state
+                  ? `translate(${slot.art.x + state.shake * slot.scale} ${slot.art.y}) scale(${slot.scale * state.scale}) rotate(${state.rotation})`
+                  : `translate(${slot.art.x} ${slot.art.y}) scale(${slot.scale})`
+              }
             >
               <ExpressiveIllustratedAssetV1
                 kind={object.kind}

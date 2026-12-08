@@ -31,7 +31,10 @@ export function IllustratedAssetV1({
   )
     throw new Error("Invalid illustrated asset palette.");
 
-  if (clockAngle !== undefined && (!Number.isFinite(clockAngle) || kind !== "clock"))
+  if (
+    clockAngle !== undefined &&
+    (!Number.isFinite(clockAngle) || kind !== "clock")
+  )
     throw new Error("Invalid illustrated clock angle.");
 
   switch (kind) {

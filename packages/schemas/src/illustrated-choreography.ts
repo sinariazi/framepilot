@@ -40,7 +40,11 @@ export const IllustratedChoreographyV1Schema = z.strictObject({
   audioDurationMs: MillisecondsSchema.min(1),
   captions: z.array(CaptionSchema).min(1).max(LIMITS.maxCaptionsPerScene),
   fps: z.union([z.literal(24), z.literal(30), z.literal(60)]),
-  durationInFrames: z.number().int().positive().max(LIMITS.maxSceneSeconds * 60),
+  durationInFrames: z
+    .number()
+    .int()
+    .positive()
+    .max(LIMITS.maxSceneSeconds * 60),
   composition: IllustratedCompositionV1Schema,
   cues: z.array(IllustratedCueV1Schema).min(1).max(12),
 });
@@ -75,7 +79,9 @@ export function compileIllustratedChoreographyV1(input: unknown) {
     throw new Error("Invalid measured illustrated narration source.");
 
   const indices = new Map(captions.map((caption, i) => [caption.id, i]));
-  const objects = new Map(composition.objects.map((object) => [object.id, object]));
+  const objects = new Map(
+    composition.objects.map((object) => [object.id, object]),
+  );
   const events = cues.map((cue) => {
     const object = objects.get(cue.objectId);
     const start = indices.get(cue.startCaptionId);
