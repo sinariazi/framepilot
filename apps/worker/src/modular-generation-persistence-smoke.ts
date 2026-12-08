@@ -46,7 +46,7 @@ async function main() {
     const applied = await migrate(pool);
     assert.deepEqual(
       applied,
-      Array.from({ length: 18 }, (_, i) => i + 1),
+      Array.from({ length: 19 }, (_, i) => i + 1),
     );
     assert.deepEqual(await migrate(pool), []);
     const service = new WorkflowService(pool);
