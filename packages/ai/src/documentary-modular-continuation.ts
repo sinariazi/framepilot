@@ -83,6 +83,7 @@ type Source = {
 type Options = {
   authorized: true;
   apiKey: string;
+  replayOnly?: boolean;
   signal?: AbortSignal;
   fetchImpl?: typeof fetch;
   onEpisode?: (event: {
@@ -167,7 +168,10 @@ export async function continueInterruptedModularDocumentary(
     const names = new Set(
       readdirSync(root).filter((name) => name !== "writer.lock"),
     );
-    if (!names.size) save(root, "binding.json", binding);
+    if (!names.size) {
+      check(!options.replayOnly, "No sealed continuation history.");
+      save(root, "binding.json", binding);
+    }
     else
       check(
         names.delete("binding.json") &&
@@ -283,6 +287,9 @@ export async function continueInterruptedModularDocumentary(
       attempts[index]!++;
       previousSeal = hash(read(root, outcomeName));
     }
+    if (options.replayOnly)
+      check(checkpoints.size === count && [...checkpoints.values()].every(value => sequence(value) === 24),
+        "Offline replay requires all episodes complete.");
     let previousCall = performance.now();
     const transport = options.fetchImpl ?? fetch;
     for (let index = 0; index < count; index++) {
@@ -480,4 +487,12 @@ export async function continueInterruptedModularDocumentary(
     unlinkSync(lock);
     syncDirectory(root);
   }
+}
+
+// No credential, provider initialization or new journal entry is permitted.
+export function replayCompletedModularDocumentary(directory: string, source: Source) {
+  return continueInterruptedModularDocumentary(directory, source, {
+    authorized: true, apiKey: "", replayOnly: true,
+    fetchImpl: async () => { throw new Error("Offline replay cannot transmit."); },
+  });
 }

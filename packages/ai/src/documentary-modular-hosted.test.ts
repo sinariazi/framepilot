@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { GATEWAY_MODEL } from "./gateway.ts";
 import { AiError } from "./types.ts";
-import { continueInterruptedModularDocumentary } from "./documentary-modular-continuation.ts";
+import { continueInterruptedModularDocumentary, replayCompletedModularDocumentary } from "./documentary-modular-continuation.ts";
 import { DOCUMENTARY_PACING_PROFILE } from "./pacing.ts";
 import { documentarySectionDurations } from "./documentary.ts";
 import {
@@ -681,6 +681,8 @@ describe("detached original-cap continuation after a recorded timeout", () => {
       expect(firstRecovery.attempts[2]).toBe(2);
       expect(firstRecovery.totals.unknownRequests).toBe(2);
       const calls = next.fetchImpl.mock.calls.length;
+      await expect(replayCompletedModularDocumentary(recovery, source)).rejects.toThrow("Offline replay requires all episodes complete");
+      expect(next.fetchImpl).toHaveBeenCalledTimes(calls);
       await expect(
         continueInterruptedModularDocumentary(
           recovery,
@@ -714,6 +716,8 @@ describe("detached original-cap continuation after a recorded timeout", () => {
         original,
       );
       const finalCalls = next.fetchImpl.mock.calls.length;
+      expect(await replayCompletedModularDocumentary(recovery, source)).toEqual(result);
+      expect(next.fetchImpl).toHaveBeenCalledTimes(finalCalls);
       expect(
         await continueInterruptedModularDocumentary(recovery, source, options),
       ).toEqual(result);
