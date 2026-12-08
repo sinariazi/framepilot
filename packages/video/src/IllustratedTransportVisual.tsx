@@ -79,6 +79,7 @@ export function IllustratedTransportVisual({diagram,theme,format,durationInFrame
       })}
       {active ? <g data-transport-packet={active.label} data-packet-progress={state.progress}>
         <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke={foreground} strokeWidth={5} strokeOpacity={0.7}/>
+        <g transform={`translate(${end.x} ${end.y}) rotate(${Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI})`}><path d="M-19 -12 L0 0 L-19 12" fill="none" stroke={foreground} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round"/></g>
         <g transform={`translate(${x} ${y})`}>
           <rect x={-65} y={-35} width={130} height={70} rx={16} fill={background} stroke={foreground} strokeWidth={4}/>
           <path d="M-45 -16 H45" stroke={accent} strokeWidth={5} strokeLinecap="round"/>

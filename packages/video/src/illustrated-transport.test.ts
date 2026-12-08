@@ -28,7 +28,7 @@ describe("explicit illustrated transport",()=>{
     expect(()=>transportFrame(plan,90,90)).toThrow();
   });
   for(const portrait of [false,true]){
-    const format={width:portrait?1080:1920,height:portrait?1920:1080,fps:30 as const};
+    const format=portrait?({width:1080,height:1920,fps:30} as const):({width:1920,height:1080,fps:30} as const);
     const render=(frame:number,animated=true)=>renderToStaticMarkup(createElement(IllustratedTransportVisual,{diagram,theme,format,durationInFrames:90,frame,animationPlan:animated?plan:undefined}));
     it("renders readable labeled directional transfers in "+(portrait?"portrait":"landscape"),()=>{
       const forward=render(15),reverse=render(45),last=render(89);
