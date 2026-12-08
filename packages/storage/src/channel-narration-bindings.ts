@@ -64,14 +64,32 @@ async function base(client: PoolClient, scope: Scope) {
   };
 }
 
+// PostgreSQL readback uses UTC ISO timestamps with milliseconds, even
+// when the instant falls on a whole second. Channel storyboard projections
+// use the whole-second spelling consistently. Preserve nonzero milliseconds;
+// never normalize narration, profile content or any other receipt field.
+// Producers must issue receipts from this exact projected revision.
+export function projectChannelStoryboardRevision(
+  revision: ProjectRevision,
+  storyboard: unknown,
+): ProjectRevision {
+  if (revision.status !== "draft" || revision.storyboard)
+    throw new Error("Exact pristine channel draft required.");
+  return ProjectRevisionSchema.parse({
+    ...revision,
+    createdAt: revision.createdAt.replace(/\.000Z$/, "Z"),
+    storyboard: StoryboardSchema.parse(storyboard),
+  });
+}
+
 function snapshot(
   selected: Awaited<ReturnType<typeof base>>,
   storyboard: unknown,
 ): Snapshot {
-  const revision = ProjectRevisionSchema.parse({
-    ...selected.revision,
-    storyboard: StoryboardSchema.parse(storyboard),
-  });
+  const revision = projectChannelStoryboardRevision(
+    selected.revision,
+    storyboard,
+  );
   return { ...selected, revision, revisionSha256: jsonHash(revision) };
 }
 

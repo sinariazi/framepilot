@@ -16,6 +16,7 @@ import {
 } from "@framepilot/schemas";
 import {
   artifactHash,
+  projectChannelStoryboardRevision,
   validateChannelNarrationBinding,
 } from "@framepilot/storage";
 import { channelSceneFixture } from "../../../packages/storage/src/channel-scene-artifacts.fixture.ts";
@@ -277,6 +278,42 @@ describe("process-local channel narration producer", () => {
 });
 
 describe("durable workflow narration binding", () => {
+  it("recovers the exact receipt after database timestamp serialization", async () => {
+    const f = await prepared();
+    const dir = join(directory, "receipts");
+    await mkdir(dir, { mode: 0o700 });
+    const key = Buffer.alloc(32, 7);
+    const sha = await f.producer.persist(f.issued.handle, dir, key);
+    const { storyboard, ...draft } = f.revision;
+    const dbDraft = {
+      ...draft,
+      createdAt: new Date(draft.createdAt).toISOString(),
+    };
+    expect(dbDraft.createdAt).toBe("2026-12-08T10:00:00.000Z");
+    const projected = projectChannelStoryboardRevision(dbDraft, storyboard);
+    expect(projected.createdAt).toBe(f.revision.createdAt);
+    const other = setup();
+    const recovered = await other.producer.recover(
+      dir,
+      key,
+      sha,
+      projected,
+      f.profile,
+    );
+    expect(recovered.receipt).toEqual(f.issued.receipt);
+    expect(other.synthesize).not.toHaveBeenCalled();
+    expect(other.align).not.toHaveBeenCalled();
+
+    const changed = projectChannelStoryboardRevision(
+      { ...dbDraft, createdAt: "2026-12-08T10:00:00.001Z" },
+      storyboard,
+    );
+    expect(changed.createdAt).toBe("2026-12-08T10:00:00.001Z");
+    await expect(
+      other.producer.recover(dir, key, sha, changed, f.profile),
+    ).rejects.toThrow(/exact channel revision/);
+  });
+
   it("binds only the exact receipt, revision, profile, scene and audio", async () => {
     const f = await prepared();
     const receipt = f.issued.receipt;

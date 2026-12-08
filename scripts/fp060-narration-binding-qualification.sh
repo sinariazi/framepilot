@@ -161,7 +161,7 @@ import json, pathlib, sys
 report = json.loads(pathlib.Path(sys.argv[1]).read_text().splitlines()[-1])
 assert report["status"] == "verified"
 assert report["upgrade"] == [22]
-for flag in ("previousLedgerPreserved", "legacyDraftPreserved", "exactStoryboard", "authenticatedReceipt", "exactReplay", "wrongKeyRejected", "wrongSceneRejected", "wrongProjectRejected", "immutableRows", "directMismatchRejected", "registeredMetadataDriftRejected", "reconnectReadback", "legacyJobRejected"):
+for flag in ("previousLedgerPreserved", "legacyDraftPreserved", "exactStoryboard", "exactRevisionDigest", "authenticatedReceipt", "exactReplay", "wrongKeyRejected", "wrongSceneRejected", "wrongProjectRejected", "immutableRows", "directMismatchRejected", "registeredMetadataDriftRejected", "reconnectReadback", "legacyJobRejected"):
     assert report[flag] is True, flag
 assert report["providerCalls"] == report["jobs"] == report["exports"] == 0
 assert report["storyboards"] == report["bindings"] == report["assets"] == 1
@@ -189,6 +189,7 @@ printf 'Commit: %s\nEvidence: %s\n' "$head" "$evidence"
 printf 'Source checks: PASSED\n'
 printf 'Migration 21 to 22: VERIFIED (ISOLATED DATABASE ONLY)\n'
 printf 'Exact immutable storyboard: VERIFIED\n'
+printf 'Authenticated revision digest: VERIFIED\n'
 printf 'Real authenticated narration binding: VERIFIED\n'
 printf 'Concurrent exact replay and reconnect: VERIFIED\n'
 printf 'Wrong key, scope and metadata drift: REJECTED\n'

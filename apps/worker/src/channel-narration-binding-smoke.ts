@@ -155,6 +155,22 @@ async function main() {
     const frozen = await repo.freezeStoryboard(scope, storyboard);
     assert.deepEqual(frozen, await repo.freezeStoryboard(scope, storyboard));
     assert.deepEqual(frozen.revision.storyboard, storyboard);
+    // Verify the exact authenticated revision before the negative tests.
+    // The historical producer used a whole-second UTC timestamp.
+    assert.equal(legacy?.createdAt, "2026-12-08T10:00:00.000Z");
+    assert.equal(frozen.revision.createdAt, revision.createdAt);
+    assert.deepEqual(
+      JSON.parse(JSON.stringify(frozen.revision)),
+      JSON.parse(JSON.stringify(revision)),
+    );
+    const recovered = await producer.recover(
+      journal,
+      key,
+      receiptSha256,
+      frozen.revision,
+      frozen.profile,
+    );
+    assert.equal(recovered.receipt.revisionSha256, frozen.revisionSha256);
     await assert.rejects(
       repo.freezeStoryboard(scope, { ...storyboard, title: "Other" }),
       /already frozen/,
@@ -277,6 +293,7 @@ async function main() {
         previousLedgerPreserved: true,
         legacyDraftPreserved: true,
         exactStoryboard: true,
+        exactRevisionDigest: true,
         authenticatedReceipt: true,
         exactReplay: true,
         wrongKeyRejected: true,
