@@ -727,10 +727,15 @@ export class WorkflowService {
       if (kind === "generate-storyboard") {
         // A claimed recovery lineage cannot be replaced by normal generation
         // with a fresh budget. This shares the existing workflow row lock.
-        if (previous && (await client.query(
-          "SELECT 1 FROM modular_recovery_claims WHERE revision_id=$1",
-          [revisionId],
-        )).rowCount)
+        if (
+          previous &&
+          (
+            await client.query(
+              "SELECT 1 FROM modular_recovery_claims WHERE revision_id=$1",
+              [revisionId],
+            )
+          ).rowCount
+        )
           throw new WorkflowError("Modular recovery intent already exists.");
         if (revision.status !== "draft" || revision.storyboard)
           throw new WorkflowError("Generation requires an empty draft.");

@@ -90,7 +90,10 @@ const migrations = [
   },
   {
     version: 19,
-    file: new URL("../migrations/019_modular_recovery_claims.sql", import.meta.url),
+    file: new URL(
+      "../migrations/019_modular_recovery_claims.sql",
+      import.meta.url,
+    ),
   },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
