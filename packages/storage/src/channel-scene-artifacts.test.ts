@@ -29,7 +29,9 @@ describe("immutable channel scene artifact", () => {
     expect(compiled.at(30).action).toBe("wait");
     expect(compiled.at(45).action).toBe("send");
     saved.artifact.source.captions[0]!.text = "Changed.";
-    expect(original.artifact.source.captions[0]!.text).toBe("A packet is lost.");
+    expect(original.artifact.source.captions[0]!.text).toBe(
+      "A packet is lost.",
+    );
   });
 
   it("rejects changes in action order, model, caption or attempt count", () => {

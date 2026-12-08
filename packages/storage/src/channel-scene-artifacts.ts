@@ -49,7 +49,9 @@ export function decodeChannelSceneRow(row: ChannelSceneRow) {
     artifact.source.audioAssetId !== row.audio_asset_id ||
     artifactHash(artifact) !== row.sha256
   )
-    throw new Error("Stored channel scene artifact identity or digest mismatch.");
+    throw new Error(
+      "Stored channel scene artifact identity or digest mismatch.",
+    );
   return {
     artifact,
     sha256: row.sha256,
@@ -122,10 +124,13 @@ export class ChannelSceneArtifactRepository {
       const row =
         inserted.rows[0] ??
         (await readRow(client, artifact.id, artifact.source.revisionId));
-      if (!row) throw new Error("Scene artifact ID belongs to another revision.");
+      if (!row)
+        throw new Error("Scene artifact ID belongs to another revision.");
       const saved = decodeChannelSceneRow(row);
       if (saved.sha256 !== digest)
-        throw new Error("Scene artifact ID already belongs to different content.");
+        throw new Error(
+          "Scene artifact ID already belongs to different content.",
+        );
       return saved;
     });
   }
@@ -139,7 +144,8 @@ export class ChannelSceneArtifactRepository {
         saved.artifact;
       const current = await resolveArtifact(client, input);
       if (
-        artifactHash(current.profileSnapshot) !== artifactHash(profileSnapshot) ||
+        artifactHash(current.profileSnapshot) !==
+          artifactHash(profileSnapshot) ||
         artifactHash(current.audioAsset) !== artifactHash(audioAsset) ||
         artifactHash(current.format) !== artifactHash(format) ||
         current.captionSha256 !== captionSha256 ||

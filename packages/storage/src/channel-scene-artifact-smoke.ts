@@ -79,7 +79,9 @@ async function main() {
     const workflow = new WorkflowService(pool);
     const scenes = new ChannelSceneArtifactRepository(pool);
     const first = await profiles.create(fixture.profileSnapshot);
-    const human = await profiles.create(ChannelProfileV1Schema.parse(humanInput));
+    const human = await profiles.create(
+      ChannelProfileV1Schema.parse(humanInput),
+    );
     const request = (stored: typeof first) => ({
       profile: {
         presetId: stored.profile.theme.id,
@@ -117,7 +119,10 @@ async function main() {
       projectId: draft.projectId,
       source: { ...fixture.input.source, revisionId: draft.revisionId },
     };
-    const repeated = await Promise.all([scenes.freeze(input), scenes.freeze(input)]);
+    const repeated = await Promise.all([
+      scenes.freeze(input),
+      scenes.freeze(input),
+    ]);
     const saved = repeated[0]!;
     assert.deepEqual(saved, repeated[1]);
     assert.equal(saved.sha256, artifactHash(saved.artifact));
@@ -204,10 +209,10 @@ async function main() {
       scenes.get(input.id, draft.revisionId),
       /metadata changed/,
     );
-    await pool.query(
-      "UPDATE assets SET metadata=$2 WHERE id=$1",
-      [fixture.audioAsset.id, JSON.stringify(fixture.audioAsset)],
-    );
+    await pool.query("UPDATE assets SET metadata=$2 WHERE id=$1", [
+      fixture.audioAsset.id,
+      JSON.stringify(fixture.audioAsset),
+    ]);
     const reconnect = createPool(url.toString());
     try {
       assert.deepEqual(

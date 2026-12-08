@@ -84,5 +84,12 @@ export function channelSceneFixture() {
   });
   const { profileSnapshot, audioAsset, format, captionSha256, ...input } =
     artifact;
-  return { artifact, input, profileSnapshot, audioAsset, format, captionSha256 };
+  return {
+    artifact,
+    input,
+    profileSnapshot,
+    audioAsset,
+    format,
+    captionSha256,
+  };
 }

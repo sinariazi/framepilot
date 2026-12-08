@@ -52,12 +52,13 @@ export const ChannelScenePlanInputV1Schema = z.strictObject({
   }),
 });
 
-export const ChannelSceneArtifactV1Schema = ChannelScenePlanInputV1Schema.extend({
-  profileSnapshot: ChannelProfileV1Schema,
-  audioAsset: AssetSchema,
-  format: FormatSchema,
-  captionSha256: digest,
-});
+export const ChannelSceneArtifactV1Schema =
+  ChannelScenePlanInputV1Schema.extend({
+    profileSnapshot: ChannelProfileV1Schema,
+    audioAsset: AssetSchema,
+    format: FormatSchema,
+    captionSha256: digest,
+  });
 export type ChannelSceneArtifactV1 = z.infer<
   typeof ChannelSceneArtifactV1Schema
 >;
