@@ -8,7 +8,7 @@ import {
 import { artifactHash } from "./cache.ts";
 import { transaction } from "./database.ts";
 
-type PresetRow = {
+export type PresetRow = {
   preset_id: string;
   version: number;
   preset: unknown;
@@ -22,9 +22,9 @@ export type StoredBrandPreset = {
   createdAt: string;
 };
 
-const columns = "preset_id,version,preset,sha256,created_at";
+export const presetColumns = "preset_id,version,preset,sha256,created_at";
 
-function versionNumber(value: number, minimum = 1): number {
+export function versionNumber(value: number, minimum = 1): number {
   if (!Number.isInteger(value) || value < minimum || value > 2147483647)
     throw new Error("Invalid brand preset version.");
   return value;
@@ -52,6 +52,49 @@ export class BrandPresetConflict extends Error {
   }
 }
 
+// One namespace, transaction and advisory lock for both authoring profiles
+// and legacy presets. Validate the existing head with the same decoder to
+// forbid changing the record kind midway through a version history.
+export async function appendPresetVersion<
+  T extends { theme: { id: string }; revision: number },
+  R,
+>(
+  pool: Pool,
+  preset: T,
+  expectedVersion: number,
+  decode: (row: PresetRow) => R,
+): Promise<R> {
+  versionNumber(expectedVersion, 0);
+  if (preset.revision !== expectedVersion + 1)
+    throw new BrandPresetConflict();
+  return transaction(pool, async (client) => {
+    await client.query(
+      "SELECT pg_advisory_xact_lock(741056038, hashtext($1))",
+      [preset.theme.id],
+    );
+    const current = await client.query<PresetRow>(
+      `SELECT ${presetColumns} FROM brand_preset_versions
+       WHERE preset_id=$1 ORDER BY version DESC LIMIT 1`,
+      [preset.theme.id],
+    );
+    const head = current.rows[0];
+    if ((head?.version ?? 0) !== expectedVersion)
+      throw new BrandPresetConflict();
+    if (head) decode(head);
+    const result = await client.query<PresetRow>(
+      `INSERT INTO brand_preset_versions(preset_id,version,preset,sha256)
+       VALUES ($1,$2,$3,$4) RETURNING ${presetColumns}`,
+      [
+        preset.theme.id,
+        preset.revision,
+        JSON.stringify(preset),
+        artifactHash(preset),
+      ],
+    );
+    return decode(result.rows[0]!);
+  });
+}
+
 // Append-only version history. The caller must explicitly supply the version
 // it reviewed. Never resolve a historical selection through latest().
 export class BrandPresetRepository {
@@ -66,34 +109,12 @@ export class BrandPresetRepository {
     expectedVersion: number,
   ): Promise<StoredBrandPreset> {
     const preset = BrandPresetSchema.parse(input);
-    versionNumber(expectedVersion, 0);
-    if (preset.revision !== expectedVersion + 1)
-      throw new BrandPresetConflict();
-
-    return transaction(this.pool, async (client) => {
-      await client.query(
-        "SELECT pg_advisory_xact_lock(741056038, hashtext($1))",
-        [preset.theme.id],
-      );
-      const current = await client.query<{ version: number }>(
-        "SELECT coalesce(max(version),0) AS version FROM brand_preset_versions WHERE preset_id=$1",
-        [preset.theme.id],
-      );
-      if (current.rows[0]?.version !== expectedVersion)
-        throw new BrandPresetConflict();
-
-      const result = await client.query<PresetRow>(
-        `INSERT INTO brand_preset_versions(preset_id,version,preset,sha256)
-         VALUES ($1,$2,$3,$4) RETURNING ${columns}`,
-        [
-          preset.theme.id,
-          preset.revision,
-          JSON.stringify(preset),
-          artifactHash(preset),
-        ],
-      );
-      return decodeBrandPresetRow(result.rows[0]!);
-    });
+    return appendPresetVersion(
+      this.pool,
+      preset,
+      expectedVersion,
+      decodeBrandPresetRow,
+    );
   }
 
   async get(
@@ -106,7 +127,7 @@ export class BrandPresetRepository {
   async latest(idInput: string): Promise<StoredBrandPreset | undefined> {
     const id = IdSchema.parse(idInput);
     const result = await this.pool.query<PresetRow>(
-      `SELECT ${columns} FROM brand_preset_versions WHERE preset_id=$1 ORDER BY version DESC LIMIT 1`,
+      `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 ORDER BY version DESC LIMIT 1`,
       [id],
     );
     return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;
@@ -115,9 +136,10 @@ export class BrandPresetRepository {
   async list(limit = 50, after?: string) {
     const page = ListRequestSchema.parse({ limit, after });
     const result = await this.pool.query<PresetRow>(
-      `SELECT DISTINCT ON (preset_id COLLATE "C") ${columns}
+      `SELECT DISTINCT ON (preset_id COLLATE "C") ${presetColumns}
        FROM brand_preset_versions
-       WHERE ($1::text IS NULL OR preset_id COLLATE "C" > $1::text COLLATE "C")
+       WHERE NOT (preset ? 'channel')
+       AND ($1::text IS NULL OR preset_id COLLATE "C" > $1::text COLLATE "C")
        ORDER BY preset_id COLLATE "C",version DESC LIMIT $2`,
       [page.after ?? null, page.limit + 1],
     );
@@ -140,7 +162,7 @@ export class BrandPresetRepository {
     if (!Number.isInteger(limit) || limit < 1 || limit > 100)
       throw new Error("Invalid brand preset page limit.");
     const result = await this.pool.query<PresetRow>(
-      `SELECT ${columns} FROM brand_preset_versions
+      `SELECT ${presetColumns} FROM brand_preset_versions
        WHERE preset_id=$1 AND ($2::integer IS NULL OR version<$2)
        ORDER BY version DESC LIMIT $3`,
       [id, before === undefined ? null : versionNumber(before), limit],
@@ -169,7 +191,7 @@ export async function readExactBrandPreset(
   version: number,
 ): Promise<StoredBrandPreset | undefined> {
   const result = await db.query<PresetRow>(
-    `SELECT ${columns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2`,
+    `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2`,
     [IdSchema.parse(idInput), versionNumber(version)],
   );
   return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;
