@@ -16,7 +16,11 @@ import {
 } from "@framepilot/storage";
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
-import { profile, profileSha256, revision } from "./channel-narration-fixture.ts";
+import {
+  profile,
+  profileSha256,
+  revision,
+} from "./channel-narration-fixture.ts";
 
 const receiptSha256 =
   "5c17aaacb133daddb8e116ce904f6a5f85cf4a9eb146c2994094a7c82f0d6f35";
@@ -216,7 +220,10 @@ async function main() {
       "UPDATE assets SET metadata=jsonb_set(metadata,'{sizeBytes}',to_jsonb(1)) WHERE id=$1",
       [bound.receipt.audioAsset.id],
     );
-    await assert.rejects(workflow.get(scope, receiptSha256), /identity changed/);
+    await assert.rejects(
+      workflow.get(scope, receiptSha256),
+      /identity changed/,
+    );
     await pool.query("UPDATE assets SET metadata=$2 WHERE id=$1", [
       bound.receipt.audioAsset.id,
       JSON.stringify(bound.receipt.audioAsset),

@@ -84,7 +84,10 @@ async function boardRow(client: PoolClient, scope: Scope) {
   ).rows[0];
 }
 
-function decodeBoard(row: BoardRow, selected: Awaited<ReturnType<typeof base>>) {
+function decodeBoard(
+  row: BoardRow,
+  selected: Awaited<ReturnType<typeof base>>,
+) {
   const value = snapshot(selected, row.storyboard);
   if (
     row.project_id !== value.revision.projectId ||
@@ -179,7 +182,9 @@ export class ChannelNarrationBindingRepository {
       if (!row) throw new Error("Channel storyboard not found.");
       const saved = decodeBoard(row, selected);
       if (saved.revisionSha256 !== value.revisionSha256)
-        throw new Error("Channel storyboard already frozen with other content.");
+        throw new Error(
+          "Channel storyboard already frozen with other content.",
+        );
       return saved;
     });
   }

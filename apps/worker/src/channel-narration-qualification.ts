@@ -13,7 +13,11 @@ import { LocalAssetStore } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import { artifactHash } from "@framepilot/storage";
 import { createLocalChannelNarrationProducer } from "./channel-narration-producer.ts";
-import { profile, profileSha256, revision } from "./channel-narration-fixture.ts";
+import {
+  profile,
+  profileSha256,
+  revision,
+} from "./channel-narration-fixture.ts";
 
 const save = (path: string, value: unknown) =>
   writeFile(path, JSON.stringify(value, null, 2) + "\n", {
