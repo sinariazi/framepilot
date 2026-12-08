@@ -137,7 +137,8 @@ export async function proposeIllustratedVisualPlanV1(
                 previous: source.captions[index - 1]?.text ?? null,
                 current: caption.text,
                 next: source.captions[index + 1]?.text ?? null,
-                repair: attempt === 2 ? "Use exactly one listed ID." : undefined,
+                repair:
+                  attempt === 2 ? "Use exactly one listed ID." : undefined,
               }),
             },
           ],
@@ -145,7 +146,10 @@ export async function proposeIllustratedVisualPlanV1(
         if (options.signal?.aborted)
           throw new AiError("ABORTED", "Visual planning cancelled.");
         if (model !== undefined && result.model !== model)
-          throw new AiError("INVALID_RESPONSE", "Visual director model changed.");
+          throw new AiError(
+            "INVALID_RESPONSE",
+            "Visual director model changed.",
+          );
         if (!validator.safeParse(result.data).success)
           throw new AiError("SCHEMA_INVALID", "Invalid visual action choice.");
       } catch (error) {

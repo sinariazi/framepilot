@@ -27,9 +27,11 @@ export function assessAutomaticPreview(
     if (actions[4] !== "wait" && actions[4] !== "worry")
       failures.push("Missing time or pressure at beat 5");
     if (actions[5] !== "begin") failures.push("Missing start at beat 6");
-    if (!actions.slice(0, 2).some((action) =>
-      action === "think" || action === "worry"
-    ))
+    if (
+      !actions
+        .slice(0, 2)
+        .some((action) => action === "think" || action === "worry")
+    )
       failures.push("Missing initial difficulty");
   }
   return { passed: failures.length === 0, failures, actions, kinds };
