@@ -21,7 +21,16 @@ export function DiagramVisual({
     if (scene.objectAnimation && scene.objectAnimation.fps !== format.fps)
       throw new Error("Animation frame rate does not match the scene format.");
     if (scene.props.transportPresentation)
-      return <IllustratedTransportVisual diagram={scene.props} theme={theme} format={format} durationInFrames={durationInFrames} frame={frame} animationPlan={scene.objectAnimation?.plan} />;
+      return (
+        <IllustratedTransportVisual
+          diagram={scene.props}
+          theme={theme}
+          format={format}
+          durationInFrames={durationInFrames}
+          frame={frame}
+          animationPlan={scene.objectAnimation?.plan}
+        />
+      );
     return (
       <ObjectDiagramVisual
         diagram={scene.props}

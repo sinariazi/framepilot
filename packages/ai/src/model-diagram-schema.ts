@@ -12,17 +12,18 @@ import {
 // in the provider grammar; the original strict schema validates the result.
 const label = z.string().min(1).max(DIAGRAM_OBJECT_LIMITS.maxLabelChars);
 
-export const ModelObjectDiagramPropsSchema =
-  ObjectDiagramPropsWireSchema.omit({ transportPresentation: true }).extend({
-    title: z.string().min(1).max(DIAGRAM_OBJECT_LIMITS.maxTitleChars),
-    nodes: z
-      .array(DiagramObjectNodeSchema.extend({ label }))
-      .min(1)
-      .max(DIAGRAM_OBJECT_LIMITS.maxNodes),
-    groups: z
-      .array(DiagramObjectGroupSchema.extend({ label }))
-      .max(DIAGRAM_OBJECT_LIMITS.maxGroups),
-  });
+export const ModelObjectDiagramPropsSchema = ObjectDiagramPropsWireSchema.omit({
+  transportPresentation: true,
+}).extend({
+  title: z.string().min(1).max(DIAGRAM_OBJECT_LIMITS.maxTitleChars),
+  nodes: z
+    .array(DiagramObjectNodeSchema.extend({ label }))
+    .min(1)
+    .max(DIAGRAM_OBJECT_LIMITS.maxNodes),
+  groups: z
+    .array(DiagramObjectGroupSchema.extend({ label }))
+    .max(DIAGRAM_OBJECT_LIMITS.maxGroups),
+});
 
 export const ModelDiagramPropsSchema = z.union([
   LegacyDiagramPropsSchema,
