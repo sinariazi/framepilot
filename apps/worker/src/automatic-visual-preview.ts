@@ -14,11 +14,15 @@ import {
   GATEWAY_MODEL,
   OllamaProvider,
   proposeIllustratedVisualPlanV1,
+  proposeIllustratedVisualPlanV2,
+  type VisualDirectorDecisionV1,
+  type VisualDirectorDecisionV2,
 } from "@framepilot/ai";
 import { inspectPcmWav } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
   compileVisualPlanV1,
+  compileVisualPlanV2,
   IllustratedChoreographyV1Schema,
   narratedRenderDeadlines,
   ThemeSchema,
@@ -26,7 +30,10 @@ import {
 } from "@framepilot/schemas";
 import { verifyNarratedProbe } from "../../cli/src/narrated-render.ts";
 import { runSupervised } from "./process-supervisor.ts";
-import { assessAutomaticPreview } from "./automatic-visual-preview-gate.ts";
+import {
+  assessAutomaticPreview,
+  assessTechnicalMultiActionPreview,
+} from "./automatic-visual-preview-gate.ts";
 import { openHostedVisualPreview } from "./hosted-visual-preview-session.ts";
 import themeInput from "../../../examples/theme.json" with { type: "json" };
 
@@ -76,9 +83,14 @@ const cases = [
 
 async function main() {
   const args = process.argv.slice(2);
-  const hosted = args[0] === "--private-hosted-visual-plan";
+  const technicalV2 = args[0] === "--private-hosted-technical-v2";
+  const hosted = technicalV2 || args[0] === "--private-hosted-visual-plan";
   assert.deepEqual(args, [
-    hosted ? "--private-hosted-visual-plan" : "--private-automatic-visual-plan",
+    technicalV2
+      ? "--private-hosted-technical-v2"
+      : hosted
+        ? "--private-hosted-visual-plan"
+        : "--private-automatic-visual-plan",
   ]);
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
@@ -94,7 +106,9 @@ async function main() {
         model: "qwen3:4b",
         timeoutMs: 180000,
       });
-  const session = hosted ? openHostedVisualPreview(root, tmp, out) : undefined;
+  const session = hosted
+    ? openHostedVisualPreview(root, tmp, out, technicalV2 ? "technical-v2" : "v1")
+    : undefined;
   try {
     const provider = session?.provider ?? local;
     assert(provider);
@@ -110,7 +124,7 @@ async function main() {
       );
     await save(join(out, "model.json"), installed);
     const outcomes = [];
-    for (const item of cases) {
+    for (const item of technicalV2 ? [cases[0]] : cases) {
       const target = join(out, item.name);
       await mkdir(target, { mode: 0o700 });
       try {
@@ -168,22 +182,36 @@ async function main() {
         assert.equal(referenceAudioHash, item.audioHash);
         assert(!session?.summary().blocked, "Hosted usage is unresolved.");
         console.log("Planning with", model, ":", item.name);
-        const result = await proposeIllustratedVisualPlanV1(provider, source, {
-          model,
-          onDecision: async (decision) => {
-            console.log(serial(decision));
-            const index = source.captions.findIndex(
-              (caption) => caption.id === decision.captionId,
-            );
-            assert(index >= 0);
-            await save(join(target, "decision-" + index + ".json"), decision);
-          },
-        });
+        const onDecision = async (
+          decision: VisualDirectorDecisionV1 | VisualDirectorDecisionV2,
+        ) => {
+          console.log(serial(decision));
+          const index = source.captions.findIndex(
+            (caption) => caption.id === decision.captionId,
+          );
+          assert(index >= 0);
+          await save(join(target, "decision-" + index + ".json"), decision);
+        };
+        const result = technicalV2
+          ? await proposeIllustratedVisualPlanV2(provider, source, {
+              model,
+              onDecision,
+            })
+          : await proposeIllustratedVisualPlanV1(provider, source, {
+              model,
+              onDecision,
+            });
         assert.equal(result.model, model);
-        const compiled = compileVisualPlanV1(result.source, result.plan);
+        const compiled =
+          result.plan.version === 2
+            ? compileVisualPlanV2(result.source, result.plan)
+            : compileVisualPlanV1(result.source, result.plan);
         await save(join(target, "plan.json"), result);
         const plan = compiled.plan;
-        const semantic = assessAutomaticPreview(item.name, plan);
+        const semantic =
+          plan.version === 2
+            ? assessTechnicalMultiActionPreview(plan)
+            : assessAutomaticPreview(item.name, plan);
         await save(join(target, "semantic-gate.json"), semantic);
         assert(
           semantic.passed,
@@ -355,6 +383,7 @@ async function main() {
     const usage = session?.summary();
     await save(join(out, "qualification-report.json"), {
       provider: hosted ? "vercel-ai-gateway" : "ollama",
+      qualificationMode: technicalV2 ? "technical-v2" : "v1",
       model: installed,
       usage,
       outcomes,

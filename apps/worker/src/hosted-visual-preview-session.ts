@@ -18,18 +18,36 @@ const rates = {
   outputNanoUsd: 480,
   verifiedDate: "2026-12-06",
 };
-const budgetNanoUsd = 100_000_000;
-const maxRequests = 22;
 const spacingMs = 15000;
+
+const policies = {
+  v1: {
+    budgetNanoUsd: 100_000_000,
+    maxRequests: 22,
+    markerName: "fp060-hosted-caption-v1-authorization.json",
+    consent: "FP060_HOSTED_PREVIEW_AUTHORIZED",
+    budget: "FP060_HOSTED_PREVIEW_BUDGET_NANO_USD",
+  },
+  "technical-v2": {
+    budgetNanoUsd: 50_000_000,
+    maxRequests: 10,
+    markerName: "fp060-hosted-technical-v2-authorization.json",
+    consent: "FP060_HOSTED_TECHNICAL_V2_AUTHORIZED",
+    budget: "FP060_HOSTED_TECHNICAL_V2_BUDGET_NANO_USD",
+  },
+} as const;
 
 export function openHostedVisualPreview(
   root: string,
   tmp: string,
   out: string,
+  mode: keyof typeof policies = "v1",
 ) {
+  const policy = policies[mode];
+  const { budgetNanoUsd, maxRequests } = policy;
   if (
-    process.env.FP060_HOSTED_PREVIEW_AUTHORIZED !== "1" ||
-    process.env.FP060_HOSTED_PREVIEW_BUDGET_NANO_USD !== String(budgetNanoUsd)
+    process.env[policy.consent] !== "1" ||
+    process.env[policy.budget] !== String(budgetNanoUsd)
   )
     throw new AiError(
       "INVALID_REQUEST",
@@ -37,7 +55,7 @@ export function openHostedVisualPreview(
     );
   const apiKey = loadGatewayApiKey(root);
   // A new evidence directory cannot reset the paid authorization.
-  const marker = join(tmp, "fp060-hosted-caption-v1-authorization.json");
+  const marker = join(tmp, policy.markerName);
   const journal = openSync(join(out, "usage.jsonl"), "wx", 0o600);
   try {
     const gateway = new GatewayProvider({
