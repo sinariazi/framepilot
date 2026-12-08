@@ -109,6 +109,13 @@ const migrations = [
       import.meta.url,
     ),
   },
+  {
+    version: 22,
+    file: new URL(
+      "../migrations/022_channel_narration_bindings.sql",
+      import.meta.url,
+    ),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(

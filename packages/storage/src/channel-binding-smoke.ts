@@ -148,7 +148,7 @@ async function main() {
       "SELECT * FROM framepilot_migrations ORDER BY version",
     );
 
-    assert.deepEqual(await migrate(pool), [20, 21]);
+    assert.deepEqual(await migrate(pool), [20, 21, 22]);
     assert.deepEqual(await migrate(pool), []);
     const afterLedger = await pool.query(
       "SELECT * FROM framepilot_migrations ORDER BY version",
@@ -362,7 +362,7 @@ async function main() {
     console.log(
       JSON.stringify({
         status: "verified",
-        upgrade: [20, 21],
+        upgrade: [20, 21, 22],
         previousMigrationLedgerPreserved: true,
         legacyBindingPreserved: true,
         repeatMigration: [],

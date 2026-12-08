@@ -14,9 +14,13 @@ import {
   resolveChannelVideoV1,
   type ProjectRevision,
 } from "@framepilot/schemas";
-import { artifactHash } from "@framepilot/storage";
+import {
+  artifactHash,
+  validateChannelNarrationBinding,
+} from "@framepilot/storage";
 import { channelSceneFixture } from "../../../packages/storage/src/channel-scene-artifacts.fixture.ts";
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
+import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 
 let directory: string;
 let store: LocalAssetStore;
@@ -269,5 +273,104 @@ describe("process-local channel narration producer", () => {
     delete f.revision.storyboard;
     await expect(f.issue()).rejects.toThrow(/Exact channel storyboard/);
     expect(f.synthesize).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("durable workflow narration binding", () => {
+  it("binds only the exact receipt, revision, profile, scene and audio", async () => {
+    const f = await prepared();
+    const receipt = f.issued.receipt;
+    const sha = artifactHash(receipt);
+    const selected = {
+      revision: f.revision,
+      profile: f.profile,
+      profileSha256: receipt.profileSha256,
+      revisionSha256: receipt.revisionSha256,
+      editVersion: 1,
+    };
+    expect(
+      validateChannelNarrationBinding(
+        receipt,
+        sha,
+        selected,
+        receipt.source.sceneId,
+      ),
+    ).toEqual(receipt);
+    for (const changed of [
+      { ...receipt, projectId: "other" },
+      { ...receipt, narrationSha256: "c".repeat(64) },
+      { ...receipt, settings: { ...receipt.settings, speed: 1.1 } },
+      {
+        ...receipt,
+        audioAsset: {
+          ...receipt.audioAsset,
+          provenance: { source: "imported" },
+        },
+      },
+    ])
+      expect(() =>
+        validateChannelNarrationBinding(
+          changed,
+          artifactHash(changed),
+          selected,
+          receipt.source.sceneId,
+        ),
+      ).toThrow(/storyboard/);
+    expect(() =>
+      validateChannelNarrationBinding(receipt, sha, selected, "other"),
+    ).toThrow(/storyboard/);
+  });
+
+  it("reauthenticates a persisted scene and rejects fixture origin or digest drift", async () => {
+    const f = await prepared();
+    const dir = join(directory, "receipts");
+    await mkdir(dir, { mode: 0o700 });
+    const key = Buffer.alloc(32, 7);
+    const sha = await f.producer.persist(f.issued.handle, dir, key);
+    const receipt = f.issued.receipt;
+    const snapshot = {
+      revision: f.revision,
+      profile: f.profile,
+      profileSha256: receipt.profileSha256,
+      revisionSha256: receipt.revisionSha256,
+      editVersion: 1,
+    };
+    const scope = {
+      projectId: receipt.projectId,
+      revisionId: receipt.source.revisionId,
+      sceneId: receipt.source.sceneId,
+    };
+    const workflow = createChannelNarrationWorkflow(
+      {
+        bind: async () => ({ snapshot, receipt, sha256: sha }),
+        get: async (_scope, expected, authenticate) => {
+          expect(await authenticate(snapshot, expected)).toEqual(receipt);
+          return { snapshot, receipt, sha256: sha };
+        },
+      },
+      f.producer,
+      dir,
+      key,
+    );
+    const scenes = {
+      get: async () => ({
+        artifact: f.artifact,
+        sha256: artifactHash(f.artifact),
+        createdAt: "2026-12-08T10:00:00Z",
+      }),
+    };
+    const verify = (sceneSha256 = artifactHash(f.artifact)) =>
+      workflow.verifyScene(scenes, scope, {
+        id: f.artifact.id,
+        sceneSha256,
+        receiptSha256: sha,
+      });
+    // The test director output is synthetic; this asserts narration only.
+    expect((await verify()).receiptSha256).toBe(sha);
+    await expect(verify("0".repeat(64))).rejects.toThrow(
+      /frozen channel scene/,
+    );
+    f.artifact.origin = "qualification-fixture";
+    await expect(verify()).rejects.toThrow(/producer-issued narration/);
   });
 });

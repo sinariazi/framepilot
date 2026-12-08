@@ -12,3 +12,4 @@ export * from "./frozen-brand-plans.ts";
 export * from "./brand-render-queue.ts";
 export * from "./channel-profiles.ts";
 export * from "./channel-scene-artifacts.ts";
+export * from "./channel-narration-bindings.ts";
