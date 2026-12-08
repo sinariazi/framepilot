@@ -47,7 +47,10 @@ export async function proposeIllustratedVisualPlanV2(
       captionBoundaryFrame(caption.endMs, source.fps) -
       captionBoundaryFrame(caption.startMs, source.fps);
     const validator = z.strictObject({
-      choices: z.array(z.enum([...choices.keys()])).min(1).max(Math.min(3, span)),
+      choices: z
+        .array(z.enum([...choices.keys()]))
+        .min(1)
+        .max(Math.min(3, span)),
     });
     const jsonSchema = z.toJSONSchema(validator, { target: "draft-2020-12" });
     for (let attempt = 1; attempt <= 2; attempt++) {
@@ -92,7 +95,9 @@ export async function proposeIllustratedVisualPlanV2(
                 next: source.captions[index + 1]?.text ?? null,
                 previousChoices: decisions.at(-1)?.choices ?? [],
                 repair:
-                  attempt === 2 ? "Use only listed IDs, within the array limit." : undefined,
+                  attempt === 2
+                    ? "Use only listed IDs, within the array limit."
+                    : undefined,
               }),
             },
           ],
@@ -137,9 +142,11 @@ export async function proposeIllustratedVisualPlanV2(
   );
   const kinds = [
     ...new Set(
-      selected.flat().flatMap(({ actor, target }) =>
-        target === null ? [actor] : [actor, target],
-      ),
+      selected
+        .flat()
+        .flatMap(({ actor, target }) =>
+          target === null ? [actor] : [actor, target],
+        ),
     ),
   ];
   // Do not invent unused actors or silently drop a selected actor.

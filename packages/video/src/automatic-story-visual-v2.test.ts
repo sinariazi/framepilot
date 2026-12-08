@@ -7,7 +7,10 @@ import {
   type VisualPlanningSourceV1,
 } from "@framepilot/schemas";
 import themeInput from "../../../examples/theme.json";
-import { AutomaticStoryVisualV1, fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
+import {
+  AutomaticStoryVisualV1,
+  fitWholeWords,
+} from "./AutomaticStoryVisualV1.tsx";
 
 const source: VisualPlanningSourceV1 = {
   version: 1,

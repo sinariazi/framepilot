@@ -50,7 +50,12 @@ export function assessTechnicalMultiActionPreview(plan: VisualPlanV2) {
   const waiting = compound.indexOf("wait");
   if (waiting < 0 || !compound.slice(waiting + 1).includes("send"))
     failures.push("Missing ordered timeout and retransmission in caption 3");
-  if (!plan.beats.slice(0, 2).flat().some((beat) => beat.action === "lose"))
+  if (
+    !plan.beats
+      .slice(0, 2)
+      .flat()
+      .some((beat) => beat.action === "lose")
+  )
     failures.push("Missing loss before retransmission caption");
   return { ...prior, passed: failures.length === 0, failures };
 }

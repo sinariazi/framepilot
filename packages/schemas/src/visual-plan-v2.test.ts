@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileVisualPlanV1 } from "./visual-plan-v1.ts";
 import { compileVisualPlanV2 } from "./visual-plan-v2.ts";
-import {
-  technicalPlan,
-  technicalSource,
-} from "./visual-plan-v2.fixture.ts";
+import { technicalPlan, technicalSource } from "./visual-plan-v2.fixture.ts";
 
 describe("ordered measured multi-action plans", () => {
   it("allocates exact half-open frames to timeout then retransmission", () => {
