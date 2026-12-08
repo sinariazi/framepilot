@@ -61,6 +61,8 @@ export function decodeChannelSceneRow(row: ChannelSceneRow) {
 
 async function resolveArtifact(client: PoolClient, input: unknown) {
   const candidate = ChannelScenePlanInputV1Schema.parse(input);
+  if (candidate.origin === "replayed-qualification")
+    throw new Error("Historical preview replay is not a persisted channel scene.");
   const revision = await repositories(client).revisions.get(
     candidate.source.revisionId,
   );

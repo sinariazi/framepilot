@@ -23,9 +23,16 @@ export const ChannelScenePlanInputV1Schema = z.strictObject({
   narrationSettings: NarrationSettingsSchema,
   plan: VisualPlanV2Schema,
   // Explicitly distinguish test fixtures from actual director output.
-  origin: z.enum(["qualification-fixture", "director-output"]),
+  origin: z.enum([
+    "qualification-fixture",
+    "director-output",
+    "replayed-qualification",
+  ]),
   director: z.strictObject({
-    promptVersion: z.literal("illustrated-channel-director-1.0.0"),
+    promptVersion: z.enum([
+      "illustrated-channel-director-1.0.0",
+      "illustrated-director-2.0.0",
+    ]),
     model,
     attempts: z.number().int().min(2).max(24),
     decisions: z
@@ -69,6 +76,11 @@ export function compileChannelSceneArtifactV1(input: unknown) {
   const artifact = ChannelSceneArtifactV1Schema.parse(input);
   const { source, director, audioAsset, format, profileSnapshot, plan } =
     artifact;
+  if (
+    (artifact.origin === "replayed-qualification") !==
+    (director.promptVersion === "illustrated-director-2.0.0")
+  )
+    throw new Error("Scene origin and director prompt identity mismatch.");
   const compiled = compileChannelVisualPlanV1(
     profileSnapshot,
     artifact.reference,

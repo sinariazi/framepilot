@@ -114,6 +114,16 @@ describe("immutable channel scene artifact", () => {
     );
   });
 
+  it("preserves historical prompt identity without claiming new channel inference", () => {
+    const { artifact } = row();
+    artifact.origin = "replayed-qualification";
+    expect(() => compileChannelSceneArtifactV1(artifact)).toThrow(/origin/);
+    artifact.director.promptVersion = "illustrated-director-2.0.0";
+    expect(compileChannelSceneArtifactV1(artifact).artifact).toEqual(artifact);
+    artifact.origin = "director-output";
+    expect(() => compileChannelSceneArtifactV1(artifact)).toThrow(/origin/);
+  });
+
   it("rejects unknown fields that imply approval, files or paid authorization", () => {
     const { artifact } = row();
     for (const patch of [
