@@ -5,7 +5,14 @@ import type {
   GenerationResult,
 } from "./types.ts";
 import { AiError } from "./types.ts";
-import { proposeIllustratedVisualPlanV2 } from "./illustrated-visual-planning-v2.ts";
+import {
+  CHANNEL_VISUAL_DIRECTOR_PROMPT_VERSION,
+  proposeChannelVisualPlanV1,
+  proposeIllustratedVisualPlanV2,
+} from "./illustrated-visual-planning-v2.ts";
+import { ChannelProfileV1Schema } from "@framepilot/schemas";
+import techInput from "../../../examples/channel-systems-of-tomorrow.json";
+import humanInput from "../../../examples/channel-the-human-paradox.json";
 
 const source = {
   version: 1,
@@ -29,6 +36,7 @@ function fake(responses: unknown[]) {
     model: string | undefined;
     maxAttempts: number | undefined;
     messages: GenerationRequest<unknown>["messages"];
+    jsonSchema: GenerationRequest<unknown>["jsonSchema"];
   }[] = [];
   const provider: AiProvider = {
     async listModels() {
@@ -44,6 +52,7 @@ function fake(responses: unknown[]) {
         model: request.model,
         maxAttempts: request.maxAttempts,
         messages: request.messages,
+        jsonSchema: request.jsonSchema,
       });
       const response = responses[calls.length - 1];
       if (response instanceof Error) throw response;
@@ -125,5 +134,134 @@ describe("multi-action visual director provider boundary", () => {
       proposeIllustratedVisualPlanV2(provider, input),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(calls).toHaveLength(2);
+  });
+});
+
+describe("channel-scoped visual director", () => {
+  const tech = ChannelProfileV1Schema.parse(techInput);
+  const human = ChannelProfileV1Schema.parse(humanInput);
+  const ref = (profile: typeof tech) => ({
+    presetId: profile.theme.id,
+    presetVersion: profile.revision,
+  });
+  const local = { provider: "ollama" };
+
+  it("restricts the model catalog and schema before any request", async () => {
+    const { provider, calls } = fake([send, sequence]);
+    const result = await proposeChannelVisualPlanV1(
+      provider,
+      source,
+      tech,
+      ref(tech),
+      local,
+    );
+    expect(result.promptVersion).toBe(CHANNEL_VISUAL_DIRECTOR_PROMPT_VERSION);
+    expect(result.profileSnapshot).toEqual(tech);
+    expect(result.theme).toEqual(tech.theme);
+    expect(result.model).toBe("qwen3:4b");
+    expect(result.selection).toEqual(local);
+    for (const call of calls) {
+      const prompt = JSON.parse(call.messages[1]!.content);
+      expect(prompt.channel.allowedAssets).toEqual(
+        tech.channel.visual.allowedAssets,
+      );
+      expect(JSON.stringify(prompt.actions)).not.toMatch(/person:|brain:/);
+      expect(JSON.stringify(call.jsonSchema)).not.toMatch(/person:|brain:/);
+      expect(call.model).toBe("qwen3:4b");
+      expect(JSON.stringify(prompt)).not.toContain("alibaba/qwen4");
+    }
+  });
+
+  it("rejects a server target even when the actor itself is allowed", async () => {
+    const { provider, calls } = fake([send, send]);
+    await expect(
+      proposeChannelVisualPlanV1(
+        provider,
+        source,
+        human,
+        ref(human),
+        local,
+      ),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(calls).toHaveLength(2);
+    for (const call of calls) {
+      expect(JSON.stringify(call.jsonSchema)).not.toContain("server");
+    }
+  });
+
+  it("preserves permitted psychology actions and recurring person identity", async () => {
+    const { provider, calls } = fake([
+      { choices: ["person:worry"] },
+      { choices: ["person:avoid:browser", "person:begin:browser"] },
+    ]);
+    const result = await proposeChannelVisualPlanV1(
+      provider,
+      source,
+      human,
+      ref(human),
+      local,
+    );
+    expect(result.plan.objects.map((object) => object.kind)).toEqual([
+      "person",
+      "browser",
+    ]);
+    expect(result.decisions[1]?.choices).toEqual([
+      "person:avoid:browser",
+      "person:begin:browser",
+    ]);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("rejects stale and cross-channel references before inference", async () => {
+    const { provider, calls } = fake([]);
+    for (const reference of [
+      ref(human),
+      { ...ref(tech), presetVersion: 2 },
+    ]) {
+      await expect(
+        proposeChannelVisualPlanV1(provider, source, tech, reference, local),
+      ).rejects.toThrow(/identity or version/);
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it("requires explicit selection and does not infer paid authorization", async () => {
+    const { provider, calls } = fake([]);
+    for (const selection of [
+      undefined,
+      { provider: "vercel-ai-gateway", model: tech.channel.preferredVisualModel },
+      { provider: "vercel-ai-gateway", authorized: false },
+    ]) {
+      await expect(
+        proposeChannelVisualPlanV1(
+          provider,
+          source,
+          tech,
+          ref(tech),
+          selection,
+        ),
+      ).rejects.toThrow();
+    }
+    expect(calls).toHaveLength(0);
+  });
+
+  it("does not fall back when a separately selected hosted provider fails", async () => {
+    const { provider, calls } = fake([new AiError("TIMEOUT", "Unknown.")]);
+    await expect(
+      proposeChannelVisualPlanV1(provider, source, tech, ref(tech), {
+        provider: "vercel-ai-gateway",
+        model: "alibaba/qwen4-35b-a3b",
+        upstream: "alibaba",
+        authorized: true,
+        budgetNanoUsd: 50_000_000,
+        rates: {
+          inputNanoUsd: 60,
+          outputNanoUsd: 480,
+          verifiedDate: "2026-12-06",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "TIMEOUT" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.model).toBe("alibaba/qwen4-35b-a3b");
   });
 });
