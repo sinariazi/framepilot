@@ -99,14 +99,18 @@ async function main() {
       flag: "wx",
       mode: 0o600,
     });
-    segments.push({ ...segment, samples: pcm.frames, sha256: sha(produced.bytes) });
+    segments.push({
+      ...segment,
+      samples: pcm.frames,
+      sha256: sha(produced.bytes),
+    });
   }
   const combined = await processor.concatenate(chunks);
   const pcm = inspectPcmWav(combined.bytes);
   assert.equal(pcm.frames, samples);
   assert.equal(pcm.sampleRate, 24000);
   assert(pcm.peak > 0);
-  const durationInFrames = Math.ceil(pcm.durationMs * 30 / 1000);
+  const durationInFrames = Math.ceil((pcm.durationMs * 30) / 1000);
   const duration = durationInFrames / 30;
   assert(duration > 0 && duration <= 45);
   const wav = join(target, "narration.wav");

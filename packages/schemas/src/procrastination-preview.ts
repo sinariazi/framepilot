@@ -6,12 +6,27 @@ import { compileIllustratedStoryBeatsV1 } from "./illustrated-story-beats.ts";
 
 // Authored educational illustration, not a medical model or universal cause.
 export const PROCRASTINATION_PREVIEW_SEGMENTS = [
-  { id: "intention", text: "You intend to start a task, but it feels difficult." },
-  { id: "discomfort", text: "The discomfort can make another activity seem more appealing." },
-  { id: "avoidance", text: "Instead of starting, you reach for a distraction." },
+  {
+    id: "intention",
+    text: "You intend to start a task, but it feels difficult.",
+  },
+  {
+    id: "discomfort",
+    text: "The discomfort can make another activity seem more appealing.",
+  },
+  {
+    id: "avoidance",
+    text: "Instead of starting, you reach for a distraction.",
+  },
   { id: "relief", text: "Avoiding the task can bring a moment of relief." },
-  { id: "pressure", text: "Time passes, and the unfinished task may feel more stressful." },
-  { id: "start", text: "Try one small action to make starting feel more manageable." },
+  {
+    id: "pressure",
+    text: "Time passes, and the unfinished task may feel more stressful.",
+  },
+  {
+    id: "start",
+    text: "Try one small action to make starting feel more manageable.",
+  },
 ] as const;
 
 export function compileProcrastinationPreviewV1(input: unknown) {
