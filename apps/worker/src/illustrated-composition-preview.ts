@@ -44,8 +44,12 @@ function run(executable: string, args: string[], timeout = 120000) {
 }
 
 async function main() {
-  assert.deepEqual(process.argv.slice(2), [
-    "--private-illustrated-composition",
+  const args = process.argv.slice(2);
+  const remediation = args[0] === "--private-illustrated-composition-remediation";
+  assert.deepEqual(args, [
+    remediation
+      ? "--private-illustrated-composition-remediation"
+      : "--private-illustrated-composition",
   ]);
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
@@ -55,7 +59,12 @@ async function main() {
     process.env.FRAMEPILOT_COMPOSITION_PREVIEW_TARGET ?? "",
   );
   assert.equal(dirname(target), tmp);
-  assert.match(basename(target), /^fp060-composition-preview-[A-Za-z0-9_-]+$/);
+  assert.match(
+    basename(target),
+    remediation
+      ? /^fp060-composition-remediation-[A-Za-z0-9_-]+$/
+      : /^fp060-composition-preview-[A-Za-z0-9_-]+$/,
+  );
   assert.equal((await lstat(target)).mode & 0o077, 0);
   assert.equal((await readdir(target)).length, 0);
 
@@ -198,7 +207,12 @@ async function main() {
   for (const { name, format } of formats) {
     assert.equal(format.fps, master.format.fps);
     const props = join(target, name + "-props.json");
-    await save(props, { choreography, format, theme: master.theme });
+    await save(props, {
+      choreography,
+      format,
+      theme: master.theme,
+      ...(remediation ? { editorialRevision: "packet-loss-v1" } : {}),
+    });
     const silent = join(target, name + "-silent.mp4");
     const final = join(target, name + ".mp4");
     console.log("Rendering " + name + " " + entry.durationInFrames + " frames");
@@ -284,6 +298,13 @@ async function main() {
         Math.floor((event.startFrame + event.endFrame - 1) / 2),
       ),
       entry.durationInFrames - 1,
+      ...(remediation
+        ? entry.captions.flatMap((caption) => {
+            const start = Math.ceil((caption.startMs * format.fps) / 1000);
+            const end = Math.ceil((caption.endMs * format.fps) / 1000);
+            return [start, Math.floor((start + end - 1) / 2), end - 1];
+          })
+        : []),
     ]);
     for (const frame of [...stillFrames].sort((a, b) => a - b)) {
       run("ffmpeg", [
@@ -314,6 +335,7 @@ async function main() {
   assert.equal(sha(await readFile(wav)), asset.sha256);
   const report = {
     status: "private-illustrated-composition-media-verified",
+    ...(remediation ? { editorialRevision: "packet-loss-v1" } : {}),
     sceneId,
     sourceManifestSha256: sourceHash,
     originalAudioSha256: asset.sha256,

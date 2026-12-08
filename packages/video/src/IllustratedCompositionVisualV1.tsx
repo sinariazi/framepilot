@@ -10,18 +10,7 @@ import { layoutIllustratedCompositionV1 } from "./illustrated-layout-v1.ts";
 import { compileIllustratedMotionV1 } from "./illustrated-motion-v1.ts";
 import { safeBounds, themeTokens } from "./layout.ts";
 
-function lines(text: string, capacity: number): string[] {
-  const characters = Array.from(text);
-  const result: string[] = [];
-  while (characters.length) {
-    if (characters.length <= capacity) {
-      result.push(characters.join(""));
-      break;
-    }
-    result.push(characters.splice(0, capacity).join(""));
-  }
-  return result;
-}
+import { fitIllustratedText } from "./illustrated-text-v1.ts";
 
 export function IllustratedCompositionVisualV1({
   input,
@@ -50,10 +39,11 @@ export function IllustratedCompositionVisualV1({
   const states = motion?.at(frame);
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const bounds = safeBounds(format);
-  const titleSize = bounds.portrait ? 30 : 44;
-  const titleLines = lines(
+  const { size: titleSize, lines: titleLines } = fitIllustratedText(
     composition.title,
-    Math.floor(bounds.width / (titleSize * 1.05)),
+    bounds.width,
+    bounds.portrait ? 44 : 52,
+    2,
   );
   return (
     <svg
@@ -122,8 +112,12 @@ export function IllustratedCompositionVisualV1({
       {layout.slots.map((slot, i) => {
         const object = composition.objects[i]!;
         const state = states?.[i];
-        const labelSize = Math.min(28, Math.floor((slot.width - 16) / 13));
-        const labelLines = lines(object.label, 12);
+        const { size: labelSize, lines: labelLines } = fitIllustratedText(
+          object.label,
+          slot.width - 16,
+          28,
+          2,
+        );
         return (
           <g key={slot.id} data-illustrated-object={slot.id}>
             <ellipse

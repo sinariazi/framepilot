@@ -14,12 +14,15 @@ import {
 } from "@framepilot/schemas";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
 import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
+import { PacketLossStoryVisualV1 } from "./PacketLossStoryVisualV1.tsx";
+import { compilePacketLossStoryV1 } from "./packet-loss-story-v1.ts";
 import themeInput from "../../../examples/theme.json";
 
 type PreviewProps = {
   choreography: IllustratedChoreographyV1;
   format: VideoFormat;
   theme: Theme;
+  editorialRevision?: "packet-loss-v1";
 };
 
 const defaults: PreviewProps = {
@@ -58,18 +61,32 @@ const defaults: PreviewProps = {
   },
 };
 
-function Preview({ choreography, format, theme }: PreviewProps) {
+function Preview({
+  choreography,
+  format,
+  theme,
+  editorialRevision,
+}: PreviewProps) {
   const frame = useCurrentFrame();
   const caption = activeCaption(choreography.captions, frame, format.fps);
   return (
     <AbsoluteFill>
-      <IllustratedCompositionVisualV1
-        input={choreography.composition}
-        format={format}
-        theme={theme}
-        choreography={choreography}
-        frame={frame}
-      />
+      {editorialRevision === "packet-loss-v1" ? (
+        <PacketLossStoryVisualV1
+          choreography={choreography}
+          format={format}
+          theme={theme}
+          frame={frame}
+        />
+      ) : (
+        <IllustratedCompositionVisualV1
+          input={choreography.composition}
+          format={format}
+          theme={theme}
+          choreography={choreography}
+          frame={frame}
+        />
+      )}
       {caption && <CaptionLayer text={caption.text} format={format} />}
     </AbsoluteFill>
   );
@@ -91,6 +108,10 @@ function PreviewRoot() {
         const format = FormatSchema.parse(props.format);
         if (source.fps !== format.fps)
           throw new Error("Preview format does not match narration.");
+        if (props.editorialRevision === "packet-loss-v1")
+          compilePacketLossStoryV1(source);
+        else if (props.editorialRevision !== undefined)
+          throw new Error("Unknown editorial preview revision.");
         return {
           ...format,
           durationInFrames: source.durationInFrames,
@@ -98,6 +119,7 @@ function PreviewRoot() {
             choreography: source,
             format,
             theme: ThemeSchema.parse(props.theme),
+            editorialRevision: props.editorialRevision,
           },
         };
       }}
