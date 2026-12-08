@@ -7,16 +7,19 @@ import {
   readFile,
   lstat,
   writeFile,
+  realpath,
+  readdir,
 } from "node:fs/promises";
 import { resolve } from "node:path";
 import { DOCUMENTARY_PACING_PROFILE } from "@framepilot/ai";
-import { LocalAssetStore } from "@framepilot/media";
+import { LocalAssetStore, loadCaptionSource, validateCaptionRecord, inspectPcmWav } from "@framepilot/media";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
   CreativeBriefSchema,
   StoryboardSchema,
   VideoManifestSchema,
   MODULAR_DOCUMENTARY_ENGINE,
+  narratedRenderDeadlines,
 } from "@framepilot/schemas";
 import {
   createPool,
@@ -46,6 +49,9 @@ const hash = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 
 async function main() {
+  const args = process.argv.slice(2);
+  assert(args.length === 0 || (args.length === 1 && args[0] === "--real-measured"), "Unexpected qualification mode.");
+  const real = args[0] === "--real-measured";
   const raw = process.env.FRAMEPILOT_MODULAR_EXPORT_TEST_DATABASE_URL;
   assert(raw, "Explicit disposable database required.");
   const url = new URL(raw);
@@ -63,19 +69,31 @@ async function main() {
       Array.from({ length: 18 }, (_, i) => i + 1),
     );
     const root = findWorkspaceRoot();
-    const source = resolve(root, "data", "cli", sourceRun);
-    const bytes = await readFile(
-      resolve(source, "audio-manifests", sourceHash + ".json"),
-    );
-    assert.equal(hash(bytes), sourceHash);
+    const source = real
+      ? resolve(root, "tmp", "fp059-full-preview-7CcqLrOQ")
+      : resolve(root, "data", "cli", sourceRun);
+    assert.equal(await realpath(source), source);
+    const inputPath = real ? resolve(source, "measured-manifest.json") : resolve(source, "audio-manifests", sourceHash + ".json");
+    const expectedHash = real ? "4908da5fc1781ce09d3e1d78fd1b97c86ee3bae01c74ea1fe9fc4b59a3d8025b" : sourceHash;
+    const bytes = await readFile(inputPath);
+    assert.equal(hash(bytes), expectedHash);
     const old = VideoManifestSchema.parse(JSON.parse(bytes.toString("utf8")));
-    assert.equal(old.durationInFrames, 982);
+    const expectedFrames = real ? 29323 : 982;
+    assert.equal(old.durationInFrames, expectedFrames);
     assert.equal(old.scenes.length, 64);
     const priorStore = await LocalAssetStore.create(
-      resolve(source, "fixture-assets"),
+      resolve(source, real ? "assets" : "fixture-assets"),
     );
     await mkdir(resolve(root, "tmp"), { recursive: true, mode: 0o700 });
-    const target = await mkdtemp(resolve(root, "tmp", "fp059-modular-export-"));
+    const requested = process.env.FRAMEPILOT_MODULAR_EXPORT_TARGET;
+    const target = requested ? await realpath(requested) : await mkdtemp(resolve(root, "tmp", "fp059-modular-export-"));
+    if (requested) {
+      assert.equal(target, resolve(root, "tmp", target.split("/").at(-1)!));
+      assert.match(target.split("/").at(-1)!, /^fp059-modular-export-[A-Za-z0-9_-]+$/);
+      assert.equal((await lstat(target)).mode & 0o077, 0);
+      assert.equal((await readdir(target)).length, 0);
+    }
+    console.log("Qualification target: " + target);
     const data = resolve(target, "data");
     process.env.DATABASE_URL = "";
     process.env.FRAMEPILOT_DATA_DIR = data;
@@ -98,6 +116,21 @@ async function main() {
       const loaded = await priorStore.read(asset.id);
       assert.deepEqual(loaded.asset, asset);
       assert.equal(hash(loaded.bytes), asset.sha256);
+      if (real) {
+        const pcm = inspectPcmWav(loaded.bytes);
+        assert.equal(pcm.sampleRate, 24000);
+        assert.equal(pcm.durationMs, asset.durationMs);
+        assert(pcm.peak > 0);
+        // Keep real measured asset IDs and metadata in this private fresh store.
+        // Never register imported data in production from this qualification.
+        await cp(resolve(source,"assets","assets",asset.id), resolve(data,"assets",asset.id), {recursive:true,errorOnExist:true,force:false});
+        const verified = await store.read(asset.id);
+        assert.deepEqual(verified.asset,asset);
+        assert.equal(hash(verified.bytes),asset.sha256);
+        ids.set(asset.id,asset.id);
+        assets.push(asset);
+        continue;
+      }
       const copied = await store.put(loaded.bytes, {
         kind: "audio",
         mimeType: "audio/wav",
@@ -110,7 +143,7 @@ async function main() {
     const svc = new WorkflowService(pool);
     const brief = CreativeBriefSchema.parse({
       schemaVersion: 1,
-      topic: "Synthetic modular export fixture",
+      topic: real ? old.title : "Synthetic modular export fixture",
       audience: "Test",
       tone: "educational",
       language: "en",
@@ -161,13 +194,14 @@ async function main() {
       promptVersion: modularRenderProvenance,
       documentary: { pacingProfile: DOCUMENTARY_PACING_PROFILE },
       fixture: true,
+      ...(real ? { measuredSourceSha256: expectedHash } : {}),
     };
     await svc.queue.complete(
       leaseFor(generation),
       svc.generationCompletion(
         generation,
         board,
-        { model: "synthetic-fixture", promptVersion: modularRenderProvenance },
+        { model: real ? "private-reviewed-measured-fixture" : "synthetic-fixture", promptVersion: modularRenderProvenance },
         result,
       ),
     );
@@ -178,13 +212,17 @@ async function main() {
     const media = await claim("prepare-media");
     for (const entry of manifest.scenes) {
       const asset = assets.find((item) => item.id === entry.audioAssetId)!;
-      await svc.checkpoint(
-        media,
-        entry.scene.id,
-        { fixture: true, audioAssetId: asset.id },
-        { fixture: true, cues: entry.captions },
-        asset,
-      );
+      if (real) {
+        const speech: unknown = JSON.parse(await readFile(resolve(source, entry.scene.id + "-speech.json"), "utf8"));
+        const captions: unknown = JSON.parse(await readFile(resolve(source, entry.scene.id + "-captions.json"), "utf8"));
+        const checked = await loadCaptionSource(entry.scene, speech, brief.language, store);
+        assert.deepEqual(checked.asset, asset);
+        const validated = validateCaptionRecord(captions, checked);
+        assert.deepEqual(validated.cues, entry.captions);
+        await svc.checkpoint(media, entry.scene.id, speech, validated, asset);
+      } else {
+        await svc.checkpoint(media, entry.scene.id, { fixture: true, audioAssetId: asset.id }, { fixture: true, cues: entry.captions }, asset);
+      }
     }
     await svc.queue.complete(
       leaseFor(media),
@@ -226,7 +264,7 @@ async function main() {
         projectId,
         workflowOnly: true,
         once: true,
-        signal: AbortSignal.timeout(600000),
+        signal: AbortSignal.timeout(real ? narratedRenderDeadlines(expectedFrames).supervisorMs + 120000 : 600000),
       },
     );
     const job = await svc.queue.get(submitted.jobId);
@@ -240,7 +278,7 @@ async function main() {
     assert(metadata);
     const paths = attemptPaths(root, data, final.exportId);
     assert.deepEqual(await fingerprintExport(paths.target), metadata.files);
-    assert.equal(metadata.video.frames, 982);
+    assert.equal(metadata.video.frames, expectedFrames);
     assert.equal(metadata.video.audioSampleRate, 24000);
     assert.equal(metadata.video.audioChannels, 1);
     await assert.rejects(lstat(paths.directory), { code: "ENOENT" });
@@ -251,7 +289,7 @@ async function main() {
     assert.equal(approved.method, "approved-modular-workflow-snapshot");
     assert.equal(approved.episodeManifestSha256.length, 8);
     assert.equal(approved.episodeVideoSha256.length, 8);
-    assert.equal(approved.samples, 785600);
+    assert.equal(approved.samples, expectedFrames * 800);
     const copied = resolve(target, "tamper-fixture");
     await cp(paths.target, copied, {
       recursive: true,
@@ -275,35 +313,27 @@ async function main() {
     );
     assert.deepEqual(await fingerprintExport(paths.target), metadata.files);
     assert.deepEqual(await svc.lifecycle.getFrozen(manifest.id), frozen);
-    assert.equal(
-      hash(
-        await readFile(
-          resolve(source, "audio-manifests", sourceHash + ".json"),
-        ),
-      ),
-      sourceHash,
-    );
-    console.log(
-      JSON.stringify(
-        {
+    assert.equal(hash(await readFile(inputPath)), expectedHash);
+    const report = {
           status: "verified",
           exportId: final.exportId,
           output: paths.target,
           frozenManifestSha256: frozen.sha256,
           scenes: 64,
           episodes: 8,
-          frames: 982,
-          samples: 785600,
+          frames: expectedFrames,
+          samples: expectedFrames * 800,
           realWorkerLoop: true,
           atomicExport: true,
           tamperedReceiptRejected: true,
           externalAiRequests: 0,
-          syntheticAudio: true,
-        },
-        null,
-        2,
-      ),
-    );
+          syntheticAudio: !real,
+          importedMeasuredSource: real,
+          sourceManifestSha256: expectedHash,
+          editorialReleaseApproved: false,
+        };
+    await writeFile(resolve(target,"publication-report.json"), JSON.stringify(report,null,2)+"\n",{flag:"wx",mode:0o600});
+    console.log(JSON.stringify(report,null,2));
   } finally {
     await pool.end();
   }

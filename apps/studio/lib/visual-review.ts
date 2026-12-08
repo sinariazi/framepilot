@@ -3,6 +3,8 @@ import type { FigureAction, Scene, Storyboard } from "@framepilot/schemas";
 export type VisualReviewFinding = {
   code:
     | "all-typography"
+    | "text-heavy-documentary"
+    | "long-repeated-visual-run"
     | "chart-unspecified"
     | "chart-illustrative"
     | "chart-creator"
@@ -118,5 +120,23 @@ export function reviewStoryboard(board: Storyboard): VisualReviewFinding[] {
       message:
         "All scenes use typography. Consider diagrams, charts or character actions where they would explain the narration better.",
     });
+  // Editorial heuristics, not quality scores or an approval blocker.
+  // Time-weighted review catches long text slides that scene counts miss.
+  const total = board.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0);
+  if (total >= 120 && board.scenes.length >= 8) {
+    const textSeconds = board.scenes.filter(scene => scene.type === "typography" || scene.type === "quote").reduce((sum,scene) => sum + scene.estimatedDurationSec,0);
+    const percent = Math.round(100 * textSeconds / total);
+    if (textSeconds / total > 0.4 && !findings.some(f => f.code === "all-typography"))
+      findings.push({code:"text-heavy-documentary",message: percent + "% of planned runtime uses text-led scenes. Review explanatory visuals; changing a scene type alone does not establish semantic accuracy or motion."});
+    let runStart = 0;
+    for (let i=1;i<=board.scenes.length;i++) {
+      if (board.scenes[i]?.type === board.scenes[runStart]?.type) continue;
+      const run = board.scenes.slice(runStart,i);
+      const seconds = run.reduce((sum,scene)=>sum+scene.estimatedDurationSec,0);
+      if (run.length >= 3 && seconds >= 45)
+        findings.push({code:"long-repeated-visual-run",sceneId:run[0]!.id,message:run.length+" consecutive "+run[0]!.type+" scenes over "+Math.round(seconds)+" planned seconds. Review visual pacing and meaningful changes, not decorative cuts."});
+      runStart=i;
+    }
+  }
   return [...findings, ...board.scenes.flatMap(reviewScene)];
 }
