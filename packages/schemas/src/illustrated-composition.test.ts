@@ -84,7 +84,10 @@ describe("detached illustrated composition v1", () => {
     ["wrong story lead", { ...story, objects: cause.objects }],
     [
       "duplicate object IDs",
-      { ...comparison, objects: [comparison.objects[0], comparison.objects[0]] },
+      {
+        ...comparison,
+        objects: [comparison.objects[0], comparison.objects[0]],
+      },
     ],
     [
       "unknown asset",
@@ -110,7 +113,10 @@ describe("detached illustrated composition v1", () => {
       "dangling edge",
       {
         ...cause,
-        relationships: [{ from: "client", to: "missing" }, cause.relationships[1]],
+        relationships: [
+          { from: "client", to: "missing" },
+          cause.relationships[1],
+        ],
       },
     ],
     [
