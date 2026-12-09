@@ -41,11 +41,7 @@
       "packVersion": 1,
       "directorVersion": 2,
       "style": "focus-pair",
-      "allowedAssets": [
-        "browser",
-        "server",
-        "clock"
-      ],
+      "allowedAssets": ["browser", "server", "clock"],
       "characterAsset": "none",
       "editorialPack": {
         "version": 1,
@@ -58,15 +54,9 @@
           "queue",
           "sensor"
         ],
-        "allowedWorlds": [
-          "system-workspace-v1",
-          "system-workspace-v2"
-        ],
+        "allowedWorlds": ["system-workspace-v1", "system-workspace-v2"],
         "scenery": {
-          "backdrops": [
-            "blueprint-v1",
-            "equipment-hall-v1"
-          ]
+          "backdrops": ["blueprint-v1", "equipment-hall-v1"]
         }
       }
     },

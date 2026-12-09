@@ -41,12 +41,7 @@
       "packVersion": 1,
       "directorVersion": 2,
       "style": "focus-pair",
-      "allowedAssets": [
-        "person",
-        "brain",
-        "clock",
-        "browser"
-      ],
+      "allowedAssets": ["person", "brain", "clock", "browser"],
       "characterAsset": "person-v1",
       "editorialPack": {
         "version": 1,
@@ -59,16 +54,9 @@
           "mug",
           "attention"
         ],
-        "allowedWorlds": [
-          "illustrated-study-v1",
-          "illustrated-study-v2"
-        ],
+        "allowedWorlds": ["illustrated-study-v1", "illustrated-study-v2"],
         "scenery": {
-          "backdrops": [
-            "sunset-study-v1",
-            "reading-room-v1",
-            "rainy-cafe-v1"
-          ],
+          "backdrops": ["sunset-study-v1", "reading-room-v1", "rainy-cafe-v1"],
           "cast": "person-v1-study"
         }
       }

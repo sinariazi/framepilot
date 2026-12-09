@@ -78,7 +78,11 @@ export async function planSemanticChannelScene(
   signal?: AbortSignal,
   onCandidate?: (candidate: unknown, index: number) => Promise<void>,
   editorial = false,
-  narrativeContext?: { topic: string; sceneIndex: number; scenes: readonly { id: string; narration: string }[] },
+  narrativeContext?: {
+    topic: string;
+    sceneIndex: number;
+    scenes: readonly { id: string; narration: string }[];
+  },
 ) {
   const mode = ChannelQualityModeSchema.parse(modeInput);
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
@@ -184,7 +188,11 @@ export async function planSemanticChannelScene(
     ? editorialBase.extend({
         cinematic: (framingVariants.length === 1
           ? framingVariants[0]!
-          : z.union([framingVariants[0]!, framingVariants[1]!, ...framingVariants.slice(2)])
+          : z.union([
+              framingVariants[0]!,
+              framingVariants[1]!,
+              ...framingVariants.slice(2),
+            ])
         ).nullable(),
       })
     : editorialBase;
@@ -205,17 +213,27 @@ export async function planSemanticChannelScene(
     captions: source.captions.map(({ id, text, startMs, endMs }) =>
       editorial ? { id, text, startMs, endMs } : { id, text },
     ),
-    ...(editorial && narrativeContext ? {
-      narrative: {
-        topic: narrativeContext.topic.slice(0, 240),
-        sceneIndex: narrativeContext.sceneIndex,
-        sceneCount: narrativeContext.scenes.length,
-        // All neighboring scenes for short references, bounded context for long-form.
-        scenes: narrativeContext.scenes.map((scene, index) => ({scene,index}))
-          .filter(({index}) => Math.abs(index - narrativeContext.sceneIndex) <= 3)
-          .map(({scene,index}) => ({index,id:scene.id,narration:scene.narration.slice(0,900)})),
-      },
-    } : {}),
+    ...(editorial && narrativeContext
+      ? {
+          narrative: {
+            topic: narrativeContext.topic.slice(0, 240),
+            sceneIndex: narrativeContext.sceneIndex,
+            sceneCount: narrativeContext.scenes.length,
+            // All neighboring scenes for short references, bounded context for long-form.
+            scenes: narrativeContext.scenes
+              .map((scene, index) => ({ scene, index }))
+              .filter(
+                ({ index }) =>
+                  Math.abs(index - narrativeContext.sceneIndex) <= 3,
+              )
+              .map(({ scene, index }) => ({
+                index,
+                id: scene.id,
+                narration: scene.narration.slice(0, 900),
+              })),
+          },
+        }
+      : {}),
     channel: {
       audience: profile.channel.audience,
       tone: profile.channel.tone,
@@ -231,13 +249,18 @@ export async function planSemanticChannelScene(
               ),
           }
         : {}),
-      ...(editorial && profile.channel.visual.editorialPack?.scenery ? {
-        scenery: {
-          cast: profile.channel.visual.editorialPack.scenery.cast ?? null,
-          backdrops: profile.channel.visual.editorialPack.scenery.backdrops.map(backdrop => ({backdrop,...cinematicBackdrops[backdrop]})),
-          systemRoles: cinematicSystemRoles,
-        },
-      } : {}),
+      ...(editorial && profile.channel.visual.editorialPack?.scenery
+        ? {
+            scenery: {
+              cast: profile.channel.visual.editorialPack.scenery.cast ?? null,
+              backdrops:
+                profile.channel.visual.editorialPack.scenery.backdrops.map(
+                  (backdrop) => ({ backdrop, ...cinematicBackdrops[backdrop] }),
+                ),
+              systemRoles: cinematicSystemRoles,
+            },
+          }
+        : {}),
       ...(editorial && allowedWorlds.length
         ? {
             worlds: allowedWorlds.map((world) => ({
@@ -515,7 +538,8 @@ export async function planSemanticChannelScene(
       ).size;
       const cinematic = presentation?.layoutTrack.cinematic;
       const stagedActions =
-        cinematic?.world === "illustrated-study-v1" || cinematic?.world === "illustrated-study-v2"
+        cinematic?.world === "illustrated-study-v1" ||
+        cinematic?.world === "illustrated-study-v2"
           ? new Set(cinematic.shots.map(({ action }) => action)).size
           : 0;
       stage = "review";

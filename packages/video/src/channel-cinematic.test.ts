@@ -154,7 +154,9 @@ describe("cinematic editorial presentation", () => {
 
 function configuredFixture(index: number) {
   const props = fixture(index);
-  props.profile = ChannelProfileV1Schema.parse(index === 0 ? techCinematic : humanCinematic);
+  props.profile = ChannelProfileV1Schema.parse(
+    index === 0 ? techCinematic : humanCinematic,
+  );
   props.reference.presetVersion = props.profile.revision;
   const track = props.layoutTrack.cinematic!;
   if (track.world === "system-workspace-v1") {
@@ -174,10 +176,15 @@ function configuredFixture(index: number) {
       cast: "person-v1-study",
       task: "notebook",
       prop: "mug",
-      shots: track.shots.map(({camera, action, ...shot}) => ({
+      shots: track.shots.map(({ camera, action, ...shot }) => ({
         ...shot,
         camera: camera === "phone" ? "prop" : camera,
-        action: action === "notice-phone" ? "notice-prop" : action === "use-phone" ? "use-prop" : action,
+        action:
+          action === "notice-phone"
+            ? "notice-prop"
+            : action === "use-phone"
+              ? "use-prop"
+              : action,
       })),
     };
   }
@@ -185,32 +192,52 @@ function configuredFixture(index: number) {
 }
 
 describe("configurable cinematic worlds", () => {
-  it.each([false, true])("renders interchangeable roles and props in both orientations (portrait: %s)", (portrait) => {
-    const format = portrait ? {width:1080,height:1920,fps:30} : {width:1920,height:1080,fps:30};
-    const render = (props: ReturnType<typeof fixture>, frame: number) =>
-      renderToStaticMarkup(createElement(ChannelSemanticVisualFrame, {...props, format, frame, captionMode:"burned-in"}));
-    const tech = configuredFixture(0);
-    const human = configuredFixture(1);
-    expect(compile(tech).at(201).world).toBe("system-workspace-v2");
-    expect(render(tech,201)).toContain('data-cinematic-backdrop="equipment-hall-v1"');
-    expect(render(tech,201)).toContain('data-system-unit="gateway"');
-    expect(render(tech,280)).toContain('data-system-unit="queue"');
-    expect(render(tech,280)).toContain('data-system-transfer="1:0"');
-    expect(render(human,250)).toContain('data-cinematic-backdrop="reading-room-v1"');
-    expect(render(human,250)).toContain('data-study-task="notebook"');
-    expect(render(human,250)).toContain('data-prop-position="in-hand"');
-    expect(render(human,485)).toContain('data-prop-position="on-desk"');
-    expect(render(human,250)).not.toContain("data-phone=");
-    expect(render(human,250)).not.toMatch(/NaN|Infinity/);
-    const track = human.layoutTrack.cinematic!;
-    if (track.world !== "illustrated-study-v2") throw Error("Unexpected test world.");
-    track.backdrop = "rainy-cafe-v1";
-    expect(render(human,250)).toContain('data-cinematic-backdrop="rainy-cafe-v1"');
-  });
+  it.each([false, true])(
+    "renders interchangeable roles and props in both orientations (portrait: %s)",
+    (portrait) => {
+      const format = portrait
+        ? { width: 1080, height: 1920, fps: 30 }
+        : { width: 1920, height: 1080, fps: 30 };
+      const render = (props: ReturnType<typeof fixture>, frame: number) =>
+        renderToStaticMarkup(
+          createElement(ChannelSemanticVisualFrame, {
+            ...props,
+            format,
+            frame,
+            captionMode: "burned-in",
+          }),
+        );
+      const tech = configuredFixture(0);
+      const human = configuredFixture(1);
+      expect(compile(tech).at(201).world).toBe("system-workspace-v2");
+      expect(render(tech, 201)).toContain(
+        'data-cinematic-backdrop="equipment-hall-v1"',
+      );
+      expect(render(tech, 201)).toContain('data-system-unit="gateway"');
+      expect(render(tech, 280)).toContain('data-system-unit="queue"');
+      expect(render(tech, 280)).toContain('data-system-transfer="1:0"');
+      expect(render(human, 250)).toContain(
+        'data-cinematic-backdrop="reading-room-v1"',
+      );
+      expect(render(human, 250)).toContain('data-study-task="notebook"');
+      expect(render(human, 250)).toContain('data-prop-position="in-hand"');
+      expect(render(human, 485)).toContain('data-prop-position="on-desk"');
+      expect(render(human, 250)).not.toContain("data-phone=");
+      expect(render(human, 250)).not.toMatch(/NaN|Infinity/);
+      const track = human.layoutTrack.cinematic!;
+      if (track.world !== "illustrated-study-v2")
+        throw Error("Unexpected test world.");
+      track.backdrop = "rainy-cafe-v1";
+      expect(render(human, 250)).toContain(
+        'data-cinematic-backdrop="rainy-cafe-v1"',
+      );
+    },
+  );
   it("rejects scene configurations outside the locked profile and roster", () => {
     const props = configuredFixture(1);
     const track = props.layoutTrack.cinematic!;
-    if (track.world !== "illustrated-study-v2") throw Error("Unexpected test world.");
+    if (track.world !== "illustrated-study-v2")
+      throw Error("Unexpected test world.");
     track.cast = "person-v2-study";
     expect(() => compile(props)).toThrow("cast or prop");
     track.cast = "person-v1-study";

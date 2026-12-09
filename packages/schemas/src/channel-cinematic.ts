@@ -1,28 +1,52 @@
 import { z } from "zod";
-import { channelEditorialWorlds, cinematicBackdrops, cinematicSystemRole, CinematicBackdropSchema, CinematicCastSchema } from "./channel-editorial-assets.ts";
+import {
+  channelEditorialWorlds,
+  cinematicBackdrops,
+  cinematicSystemRole,
+  CinematicBackdropSchema,
+  CinematicCastSchema,
+} from "./channel-editorial-assets.ts";
 import { IllustratedPersonAppearanceV1Schema } from "./illustrated-composition.ts";
 import { IdSchema } from "./primitives.ts";
 import type { compileChannelSemanticPlanV1 } from "./channel-semantic-plan.ts";
 
 const start = { fromCaptionId: IdSchema };
-const systemShot = z.strictObject({...start,camera:z.enum(["workspace","controller","exchange","tool"]),intake:z.boolean()});
+const systemShot = z.strictObject({
+  ...start,
+  camera: z.enum(["workspace", "controller", "exchange", "tool"]),
+  intake: z.boolean(),
+});
 export const CinematicTrackSchema = z.union([
   z.strictObject({
-    world:z.literal("system-workspace-v2"),
-    backdrop:CinematicBackdropSchema,
-    shots:z.array(systemShot).min(1).max(8),
+    world: z.literal("system-workspace-v2"),
+    backdrop: CinematicBackdropSchema,
+    shots: z.array(systemShot).min(1).max(8),
   }),
   z.strictObject({
-    world:z.literal("illustrated-study-v2"),
-    backdrop:CinematicBackdropSchema,
-    cast:CinematicCastSchema,
-    task:z.enum(["laptop","notebook","book","document"]),
-    prop:z.enum(["phone","mug"]).nullable(),
-    shots:z.array(z.strictObject({
-      ...start,camera:z.enum(["room","person","prop","task"]),
-      action:z.enum(["consider","notice-prop","pick-up","use-prop","put-down","start-work","gesture"]),
-      expression:IllustratedPersonAppearanceV1Schema.shape.expression,
-    })).min(1).max(8),
+    world: z.literal("illustrated-study-v2"),
+    backdrop: CinematicBackdropSchema,
+    cast: CinematicCastSchema,
+    task: z.enum(["laptop", "notebook", "book", "document"]),
+    prop: z.enum(["phone", "mug"]).nullable(),
+    shots: z
+      .array(
+        z.strictObject({
+          ...start,
+          camera: z.enum(["room", "person", "prop", "task"]),
+          action: z.enum([
+            "consider",
+            "notice-prop",
+            "pick-up",
+            "use-prop",
+            "put-down",
+            "start-work",
+            "gesture",
+          ]),
+          expression: IllustratedPersonAppearanceV1Schema.shape.expression,
+        }),
+      )
+      .min(1)
+      .max(8),
   }),
   z.strictObject({
     world: z.literal("system-workspace-v1"),
@@ -89,37 +113,82 @@ export function compileCinematicTrack(
     throw new Error("Cinematic shots must start at ordered measured captions.");
 
   if ("backdrop" in track) {
-    const scenery=profile.channel.visual.editorialPack?.scenery;
-    const family=track.world==="system-workspace-v2"?"system":"study";
-    if(!scenery?.backdrops.includes(track.backdrop)||cinematicBackdrops[track.backdrop].family!==family)
-      throw new Error("Cinematic backdrop is not allowed by the channel profile.");
-    if(track.world==="system-workspace-v2"){
-      const processors=kinds.filter(kind=>cinematicSystemRole(kind)==="processor");
-      const endpoints=kinds.filter(kind=>cinematicSystemRole(kind)==="endpoint");
-      if(processors.length!==1||endpoints.length!==1)
-        throw new Error("Cinematic system requires one processor and one endpoint.");
-      const pair=new Set([kinds.indexOf(processors[0]!),kinds.indexOf(endpoints[0]!)]);
-      if(phases.some(({event})=>event!==null&&(!pair.has(event.from)||!pair.has(event.to))))
+    const scenery = profile.channel.visual.editorialPack?.scenery;
+    const family = track.world === "system-workspace-v2" ? "system" : "study";
+    if (
+      !scenery?.backdrops.includes(track.backdrop) ||
+      cinematicBackdrops[track.backdrop].family !== family
+    )
+      throw new Error(
+        "Cinematic backdrop is not allowed by the channel profile.",
+      );
+    if (track.world === "system-workspace-v2") {
+      const processors = kinds.filter(
+        (kind) => cinematicSystemRole(kind) === "processor",
+      );
+      const endpoints = kinds.filter(
+        (kind) => cinematicSystemRole(kind) === "endpoint",
+      );
+      if (processors.length !== 1 || endpoints.length !== 1)
+        throw new Error(
+          "Cinematic system requires one processor and one endpoint.",
+        );
+      const pair = new Set([
+        kinds.indexOf(processors[0]!),
+        kinds.indexOf(endpoints[0]!),
+      ]);
+      if (
+        phases.some(
+          ({ event }) =>
+            event !== null && (!pair.has(event.from) || !pair.has(event.to)),
+        )
+      )
         throw new Error("Cinematic event endpoints do not match system roles.");
     } else {
-      if(track.cast!==scenery.cast||!kinds.includes(track.task)||
-        (track.prop!==null&&!kinds.includes(track.prop))||
-        kinds.some(kind=>!["person",track.task,track.prop,"clock"].includes(kind)))
-        throw new Error("Cinematic cast or prop binding does not match the scene.");
+      if (
+        track.cast !== scenery.cast ||
+        !kinds.includes(track.task) ||
+        (track.prop !== null && !kinds.includes(track.prop)) ||
+        kinds.some(
+          (kind) => !["person", track.task, track.prop, "clock"].includes(kind),
+        )
+      )
+        throw new Error(
+          "Cinematic cast or prop binding does not match the scene.",
+        );
     }
   }
 
-  if (track.world === "illustrated-study-v1" || track.world === "illustrated-study-v2") {
+  if (
+    track.world === "illustrated-study-v1" ||
+    track.world === "illustrated-study-v2"
+  ) {
     let holding = false;
     for (const { action, camera } of track.shots) {
-      const usesProp=["notice-phone","notice-prop","pick-up","use-phone","use-prop","put-down"].includes(action);
-      if (track.world==="illustrated-study-v2"&&((usesProp||camera==="prop")&&track.prop===null))
+      const usesProp = [
+        "notice-phone",
+        "notice-prop",
+        "pick-up",
+        "use-phone",
+        "use-prop",
+        "put-down",
+      ].includes(action);
+      if (
+        track.world === "illustrated-study-v2" &&
+        (usesProp || camera === "prop") &&
+        track.prop === null
+      )
         throw new Error("Cinematic action requires the selected prop.");
       if (
         (holding &&
-          ["pick-up", "consider", "notice-phone", "notice-prop", "start-work", "gesture"].includes(
-            action,
-          )) ||
+          [
+            "pick-up",
+            "consider",
+            "notice-phone",
+            "notice-prop",
+            "start-work",
+            "gesture",
+          ].includes(action)) ||
         (!holding && ["put-down", "use-phone", "use-prop"].includes(action)) ||
         ((camera === "phone" || camera === "prop") &&
           !["pick-up", "use-phone", "use-prop", "put-down"].includes(action))
@@ -134,7 +203,9 @@ export function compileCinematicTrack(
         const active = phases.slice(starts[i], starts[i + 1]);
         return (
           (shot.intake && active.some(({ event }) => event !== null)) ||
-          (track.world==="system-workspace-v2"&&(shot.camera==="controller"||shot.camera==="tool")&&active.some(({event})=>event!==null)) ||
+          (track.world === "system-workspace-v2" &&
+            (shot.camera === "controller" || shot.camera === "tool") &&
+            active.some(({ event }) => event !== null)) ||
           (shot.camera === "exchange" &&
             active.every(({ event }) => event === null))
         );
@@ -167,10 +238,27 @@ export function compileCinematicTrack(
             Math.min(seconds, (activeEnd - start - 1) / source.fps),
           ),
       );
-    if(track.world==="system-workspace-v2")
-      return {world:track.world,backdrop:track.backdrop,shot:track.shots[index]!,previous:track.shots[index-1],elapsed,progress};
-    if(track.world==="illustrated-study-v2")
-      return {world:track.world,backdrop:track.backdrop,cast:track.cast,task:track.task,prop:track.prop,shot:track.shots[index]!,previous:track.shots[index-1],elapsed,progress};
+    if (track.world === "system-workspace-v2")
+      return {
+        world: track.world,
+        backdrop: track.backdrop,
+        shot: track.shots[index]!,
+        previous: track.shots[index - 1],
+        elapsed,
+        progress,
+      };
+    if (track.world === "illustrated-study-v2")
+      return {
+        world: track.world,
+        backdrop: track.backdrop,
+        cast: track.cast,
+        task: track.task,
+        prop: track.prop,
+        shot: track.shots[index]!,
+        previous: track.shots[index - 1],
+        elapsed,
+        progress,
+      };
     if (track.world === "illustrated-study-v1")
       return {
         world: track.world,

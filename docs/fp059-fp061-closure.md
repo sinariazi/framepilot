@@ -7,6 +7,7 @@ The maintainer explicitly authorized removal of requirements made unnecessary by
 The current architecture uses one explicitly selected, configured model per generation job: local Ollama by default, or the allowlisted hosted Qwen4 35B A3B with explicit consent and a bounded reservation. It does not need a model marketplace, automatic router, per-operation hosted selection or multiple persistent model defaults to make documentaries. Broader model management, additional capability qualification and cost UI remain optional FP-062. Existing local scene proposals, narration corrections and choreography retain their configured local path.
 
 Accepted evidence:
+
 - Local-only workflow and approved historical exports qualified; no cloud dependency.
 - Real hosted short Studio/Worker draft: four settled requests, exact deployed images, private isolated database, explicit consent and frozen selection (`a199c77`, `tmp/fp061-live-wfxktdq1`). Real representative eight-scene HTTP section also technically accepted (`tmp/fp061-benchmark-sSSg9M`); failed attempts and local Qwen3 limitations are retained. The benchmarks are not a controlled identical end-to-end speed/cost comparison; no invoice or quality claim.
 - Strict structured generation, no unauthorized fallback, bounded journal, identity, error/cancellation/recovery behavior verified in existing source and application checks. New UI explicitly names configured local model, labels local/no API charge versus hosted/paid, shows availability/capability limitations, requires explicit recent rate-verification date and blocks submission when hosted is disabled.
@@ -20,6 +21,7 @@ Removed as closure prerequisites: general model discovery/defaults, per-operatio
 The monolithic model request was replaced by a shared outline and independent, bounded episodes with durable per-stage checkpoints. The model no longer has to reason over the full film. The application assembles the measured local media and independent rendered episodes.
 
 Accepted evidence:
+
 - Real hosted generation/recovery: eight episodes, 64 scenes, 900 planned seconds, 201 historical requests, original USD 0.75 reservation cap, USD 0.43732992 reserved, USD 0.009654 reported settled estimate, one unknown USD 0.00208896 retained. `tmp/fp059-interrupted-preview-oqaI6BEY`. Billing not reconciled.
 - Real measured film: 977.433333 seconds (16:17.43), 29,323 frames, 345 caption cues, independent episode rendering and complete decode, exact final media fingerprint. `9bd3d2a`, `tmp/fp059-full-preview-7CcqLrOQ`.
 - Actual full-duration isolated Worker publication: same final video bytes, frozen manifest, atomic DB publication, rejected tampered receipt. `5097ee7`, `tmp/fp059-modular-export-a4lGedlK`.

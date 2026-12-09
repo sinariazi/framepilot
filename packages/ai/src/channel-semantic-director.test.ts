@@ -74,25 +74,71 @@ describe("semantic director integration", () => {
     profile.revision += 3;
     profile.channel.visual.editorialPack = {
       version: 1,
-      allowedAssets: ["gateway","queue","memory"],
+      allowedAssets: ["gateway", "queue", "memory"],
       allowedWorlds: ["system-workspace-v2"],
-      scenery: {backdrops:["equipment-hall-v1"]},
+      scenery: { backdrops: ["equipment-hall-v1"] },
     };
-    const cinematic = {world:"system-workspace-v2",backdrop:"equipment-hall-v1",shots:[
-      {fromCaptionId:cues[0]!.captionId,camera:"workspace",intake:false},
-      {fromCaptionId:cues[2]!.captionId,camera:"exchange",intake:false},
-    ]};
-    const directed={...proposal,objects:[{kind:"gateway",label:"Gateway"},{kind:"queue",label:"Pending requests"},{kind:"memory",label:"Context"}],
-      cues:cues.map(cue=>({...cue,framing:{kind:"wide"}})),cinematic};
-    const premium=fake(PREMIUM_GATEWAY_MODEL,[directed,positive]);
-    const narrative={topic:"How a reliable service works",sceneIndex:1,scenes:[{id:"opening",narration:"The request begins."},{id:semanticSource.sceneId,narration:"A service responds."},{id:"conclusion",narration:"A system stops."}]};
-    const result=await planSemanticChannelScene({premium:premium.provider},semanticSource,profile,{...semanticReference,presetVersion:profile.revision},"premium-first",undefined,undefined,true,narrative);
+    const cinematic = {
+      world: "system-workspace-v2",
+      backdrop: "equipment-hall-v1",
+      shots: [
+        {
+          fromCaptionId: cues[0]!.captionId,
+          camera: "workspace",
+          intake: false,
+        },
+        {
+          fromCaptionId: cues[2]!.captionId,
+          camera: "exchange",
+          intake: false,
+        },
+      ],
+    };
+    const directed = {
+      ...proposal,
+      objects: [
+        { kind: "gateway", label: "Gateway" },
+        { kind: "queue", label: "Pending requests" },
+        { kind: "memory", label: "Context" },
+      ],
+      cues: cues.map((cue) => ({ ...cue, framing: { kind: "wide" } })),
+      cinematic,
+    };
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [directed, positive]);
+    const narrative = {
+      topic: "How a reliable service works",
+      sceneIndex: 1,
+      scenes: [
+        { id: "opening", narration: "The request begins." },
+        { id: semanticSource.sceneId, narration: "A service responds." },
+        { id: "conclusion", narration: "A system stops." },
+      ],
+    };
+    const result = await planSemanticChannelScene(
+      { premium: premium.provider },
+      semanticSource,
+      profile,
+      { ...semanticReference, presetVersion: profile.revision },
+      "premium-first",
+      undefined,
+      undefined,
+      true,
+      narrative,
+    );
     expect(result.status).toBe("review-required");
-    expect(result.candidates[0]?.presentation?.layoutTrack.cinematic).toEqual(cinematic);
-    const request=JSON.parse(premium.calls.mock.calls[0]![0].messages[1]!.content);
+    expect(result.candidates[0]?.presentation?.layoutTrack.cinematic).toEqual(
+      cinematic,
+    );
+    const request = JSON.parse(
+      premium.calls.mock.calls[0]![0].messages[1]!.content,
+    );
     expect(request.narrative.scenes).toHaveLength(3);
-    expect(request.captions[0].startMs).toBe(semanticSource.captions[0]!.startMs);
-    expect(request.channel.scenery.backdrops).toMatchObject([{backdrop:"equipment-hall-v1"}]);
+    expect(request.captions[0].startMs).toBe(
+      semanticSource.captions[0]!.startMs,
+    );
+    expect(request.channel.scenery.backdrops).toMatchObject([
+      { backdrop: "equipment-hall-v1" },
+    ]);
   });
   it("binds a profile-allowed cinematic sequence to the same semantic plan and reviewer", async () => {
     const profile = structuredClone(semanticProfile);

@@ -16,12 +16,20 @@ const move = (a: Point, b: Point, t: number): Point => ({
 
 export function studyPose(frame: Frame) {
   const { shot, previous, elapsed, progress } = frame;
-  const action = shot.action==="notice-prop"?"notice-phone":shot.action==="use-prop"?"use-phone":shot.action;
+  const action =
+    shot.action === "notice-prop"
+      ? "notice-phone"
+      : shot.action === "use-prop"
+        ? "use-phone"
+        : shot.action;
   const t = progress(1.3);
   const lift = ease((t - 0.39) / 0.58);
   const touch = ease(t / 0.39);
   const setDown = ease(t / 0.62);
-  const tap = Math.sin(elapsed * 16) * ease(t) * (frame.world === "illustrated-study-v2" && frame.task === "book" ? 0 : 1);
+  const tap =
+    Math.sin(elapsed * 16) *
+    ease(t) *
+    (frame.world === "illustrated-study-v2" && frame.task === "book" ? 0 : 1);
   const right =
     action === "pick-up"
       ? move(move(rest, phoneRest, touch), held, lift)
@@ -38,14 +46,23 @@ export function studyPose(frame: Frame) {
                 { x: keyboard.x + 11, y: keyboard.y + tap * 3 },
                 ease(t),
               )
-            : action==="gesture" ? move(rest,{x:748,y:405},ease(t)) : rest;
+            : action === "gesture"
+              ? move(rest, { x: 748, y: 405 }, ease(t))
+              : rest;
   const phoneAttached =
     action === "use-phone" ||
     (action === "pick-up" && t >= 0.39) ||
     (action === "put-down" && t < 0.62);
   const gaze =
     action === "pick-up"
-      ? mix(previous?.action === "notice-phone" || previous?.action === "notice-prop" ? 0.8 : -0.5, 1, touch)
+      ? mix(
+          previous?.action === "notice-phone" ||
+            previous?.action === "notice-prop"
+            ? 0.8
+            : -0.5,
+          1,
+          touch,
+        )
       : action === "use-phone"
         ? 1
         : action === "put-down"
@@ -92,11 +109,11 @@ export function CinematicStudy({
   const { right, phone, phoneAttached, gaze, tilt, tap, work } =
     studyPose(shot);
   const expression = shot.shot.expression;
-  const configured=shot.world==="illustrated-study-v2";
-  const cast=configured?shot.cast:"person-v1-study";
-  const task=configured?shot.task:"laptop";
-  const prop=configured?shot.prop:"phone";
-  const alternateCast=cast==="person-v2-study";
+  const configured = shot.world === "illustrated-study-v2";
+  const cast = configured ? shot.cast : "person-v1-study";
+  const task = configured ? shot.task : "laptop";
+  const prop = configured ? shot.prop : "phone";
+  const alternateCast = cast === "person-v2-study";
   const worry = expression === "sad" || expression === "confused";
   const happy = expression === "happy";
   const determined = expression === "determined";
@@ -185,91 +202,111 @@ export function CinematicStudy({
           <path d="M253 356V164a144 144 0 0 1 288 0v192z" />
         </clipPath>
       </defs>
-      {configured&&shot.backdrop!=="sunset-study-v1"?<StudyScenery backdrop={shot.backdrop}/>:<>
-      <rect x="-250" y="-180" width="1720" height="1120" fill={paint("wall")} />
-      <path d="M-360 545H1540V890H-360z" fill="#a46854" />
-      <path d="M-280 544H1540v17H-280z" fill="#ad725d" />
-      <path
-        d="M160 850l400 -290M488 850l155 -290M910 850L780 560M1300 850L881 560"
-        stroke="#8b5248"
-        opacity=".4"
-        strokeWidth="4"
-      />
-      <ellipse cx="530" cy="344" rx="475" ry="328" fill={paint("halo")} />
-      <path
-        d="M241 369V162a156 156 0 0 1 312 0v207z"
-        fill="#9d5a50"
-        opacity=".33"
-        transform="translate(11 13)"
-      />
-      <g clipPath={paint("window")}>
-        <rect x="250" y="12" width="295" height="348" fill={paint("sky")} />
-        <circle cx="422" cy="205" r="52" fill="#ffdb9a" />
-        <path
-          d="M174 295l114-53 77 19 41 30 55-32 99-26 66 44v83H174z"
-          fill="#9a5968"
-        />
-        <path
-          d="M227 304l57 19 41-24 34 8 40-30 52 28 35-13 70 23v64H227z"
-          fill="#674758"
-        />
-        <path
-          d="M331 351v-27l28-11 34 15v23m56 2v-35l39-17 37 22v30"
-          fill="#513b50"
-        />
-        <path d="M358 331v9m125-20v9m15 3v9" stroke="#edb780" strokeWidth="5" />
-        <path
-          d="M276 293l172-262 52 32-189 295z"
-          fill="#ffd7a4"
-          opacity=".09"
-        />
-      </g>
-      <path
-        d="M253 356V164a144 144 0 0 1 288 0v192zM397 23v332M255 212h284"
-        fill="none"
-        stroke="#743f3d"
-        strokeWidth="10"
-      />
-      <path
-        d="M239 358h319v15H239z"
-        fill="#e1a97b"
-        stroke="#894e44"
-        strokeWidth="3"
-      />
-      <path d="M517 370l363 175h-395L300 372z" fill="#ffe4a8" opacity=".22" />
-      <path
-        d="M966 195h166v132H966z"
-        fill="#8b504c"
-        opacity=".25"
-        transform="translate(10 13)"
-      />
-      <path
-        d="M963 193h165v130H963z"
-        fill="#a7624b"
-        stroke="#784b47"
-        strokeWidth="5"
-      />
-      <path d="M977 206h137v103H977z" fill="#f3cb92" />
-      <path d="M977 281l45-40 29 24 22-34 41 45v32H977z" fill="#b57662" />
-      <circle cx="1031" cy="234" r="11" fill="#edaa6c" />
-      </>}
-      {(!configured||hasClock)&&<g transform="translate(808 205)">
-        <circle cx="5" cy="8" r="44" fill="#884e47" opacity=".29" />
-        <circle r="42" fill="#f2d5a7" stroke="#805043" strokeWidth="5" />
-        <path
-          d="M0 -33v7m33 26h-7M0 33v-7m-33-26h7M0 5v-21"
-          stroke="#805043"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-        <path
-          d="M0 0v-27"
-          transform={`rotate(${68 + 118 * ease(clockProgress)})`}
-          stroke="#b16659"
-          strokeWidth="2.8"
-        />
-        <circle r="3" fill="#805043" />
-      </g>}
+      {configured && shot.backdrop !== "sunset-study-v1" ? (
+        <StudyScenery backdrop={shot.backdrop} />
+      ) : (
+        <>
+          <rect
+            x="-250"
+            y="-180"
+            width="1720"
+            height="1120"
+            fill={paint("wall")}
+          />
+          <path d="M-360 545H1540V890H-360z" fill="#a46854" />
+          <path d="M-280 544H1540v17H-280z" fill="#ad725d" />
+          <path
+            d="M160 850l400 -290M488 850l155 -290M910 850L780 560M1300 850L881 560"
+            stroke="#8b5248"
+            opacity=".4"
+            strokeWidth="4"
+          />
+          <ellipse cx="530" cy="344" rx="475" ry="328" fill={paint("halo")} />
+          <path
+            d="M241 369V162a156 156 0 0 1 312 0v207z"
+            fill="#9d5a50"
+            opacity=".33"
+            transform="translate(11 13)"
+          />
+          <g clipPath={paint("window")}>
+            <rect x="250" y="12" width="295" height="348" fill={paint("sky")} />
+            <circle cx="422" cy="205" r="52" fill="#ffdb9a" />
+            <path
+              d="M174 295l114-53 77 19 41 30 55-32 99-26 66 44v83H174z"
+              fill="#9a5968"
+            />
+            <path
+              d="M227 304l57 19 41-24 34 8 40-30 52 28 35-13 70 23v64H227z"
+              fill="#674758"
+            />
+            <path
+              d="M331 351v-27l28-11 34 15v23m56 2v-35l39-17 37 22v30"
+              fill="#513b50"
+            />
+            <path
+              d="M358 331v9m125-20v9m15 3v9"
+              stroke="#edb780"
+              strokeWidth="5"
+            />
+            <path
+              d="M276 293l172-262 52 32-189 295z"
+              fill="#ffd7a4"
+              opacity=".09"
+            />
+          </g>
+          <path
+            d="M253 356V164a144 144 0 0 1 288 0v192zM397 23v332M255 212h284"
+            fill="none"
+            stroke="#743f3d"
+            strokeWidth="10"
+          />
+          <path
+            d="M239 358h319v15H239z"
+            fill="#e1a97b"
+            stroke="#894e44"
+            strokeWidth="3"
+          />
+          <path
+            d="M517 370l363 175h-395L300 372z"
+            fill="#ffe4a8"
+            opacity=".22"
+          />
+          <path
+            d="M966 195h166v132H966z"
+            fill="#8b504c"
+            opacity=".25"
+            transform="translate(10 13)"
+          />
+          <path
+            d="M963 193h165v130H963z"
+            fill="#a7624b"
+            stroke="#784b47"
+            strokeWidth="5"
+          />
+          <path d="M977 206h137v103H977z" fill="#f3cb92" />
+          <path d="M977 281l45-40 29 24 22-34 41 45v32H977z" fill="#b57662" />
+          <circle cx="1031" cy="234" r="11" fill="#edaa6c" />
+        </>
+      )}
+      {(!configured || hasClock) && (
+        <g transform="translate(808 205)">
+          <circle cx="5" cy="8" r="44" fill="#884e47" opacity=".29" />
+          <circle r="42" fill="#f2d5a7" stroke="#805043" strokeWidth="5" />
+          <path
+            d="M0 -33v7m33 26h-7M0 33v-7m-33-26h7M0 5v-21"
+            stroke="#805043"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path
+            d="M0 0v-27"
+            transform={`rotate(${68 + 118 * ease(clockProgress)})`}
+            stroke="#b16659"
+            strokeWidth="2.8"
+          />
+          <circle r="3" fill="#805043" />
+        </g>
+      )}
       <g transform="translate(286 460)">
         <path
           d="M-2 0q25-64 4-125m6 88q-42-42-48-78m51 72q29-50 47-69"
@@ -336,7 +373,7 @@ export function CinematicStudy({
         />
         <path
           d="M657 375q19 24 43-3c45 13 59 51 39 104h-126c-20-52 8-94 44-101z"
-          fill={alternateCast?"#795965":"#295d57"}
+          fill={alternateCast ? "#795965" : "#295d57"}
           stroke="#173d42"
           strokeWidth="5"
         />
@@ -360,7 +397,7 @@ export function CinematicStudy({
           />
           <path
             d="M-42-39q2-36 45-36 45 4 48 39L48 5Q44 43 7 49q-39-1-47-39z"
-            fill={alternateCast?"#a86d50":"#e5a078"}
+            fill={alternateCast ? "#a86d50" : "#e5a078"}
             stroke="#94544d"
             strokeWidth="3"
           />
@@ -371,7 +408,11 @@ export function CinematicStudy({
             strokeWidth="3"
           />
           <path
-            d={alternateCast?"M-48-25Q-65-57-40-82Q-54-110-17-114Q1-134 25-109Q65-112 63-75Q68-41 49-27Q29-42 23-63Q-8-48-48-25Z":"M-10-69Q-23-33-46-27l-5-20q-9-33 10-48 54-23 84 14 13 19 11 44-24-9-37-35-13 16-27 3z"}
+            d={
+              alternateCast
+                ? "M-48-25Q-65-57-40-82Q-54-110-17-114Q1-134 25-109Q65-112 63-75Q68-41 49-27Q29-42 23-63Q-8-48-48-25Z"
+                : "M-10-69Q-23-33-46-27l-5-20q-9-33 10-48 54-23 84 14 13 19 11 44-24-9-37-35-13 16-27 3z"
+            }
             fill="#51313a"
           />
           <path
@@ -457,107 +498,161 @@ export function CinematicStudy({
         opacity=".55"
         strokeWidth="2"
       />
-      {task==="laptop"?<g data-study-task="laptop">
-      <path
-        d="M469 446l30 29h145l-22-31z"
-        fill="#685253"
-        stroke="#483c45"
-        strokeWidth="3"
-      />
-      <path d="M506 455l15 11h101l-12-11z" fill="#998485" />
-      <path
-        d="M474 446l-21-83 128-7 40 85z"
-        fill="#355354"
-        stroke="#32424a"
-        strokeWidth="5"
-      />
-      <path d="M480 434l-16-64 110-6 35 69z" fill="#56827b" />
-      <path
-        d="M490 380l59-3m-54 13l72-3m-65 12l83-3"
-        stroke="#a9b393"
-        strokeWidth="3"
-        strokeLinecap="round"
-      />
-      <path
-        d="M507 411l77-3"
-        stroke="#d4c7a2"
-        strokeWidth="3"
-        strokeLinecap="round"
-        opacity={0.28 + work * 0.7}
-      />
-      {work > 0.75 && (
-        <path
-          d="M511 421l54-2"
-          stroke="#f8dfa7"
-          strokeWidth="3"
-          strokeLinecap="round"
-          opacity={0.55 + tap * 0.22}
-        />
+      {task === "laptop" ? (
+        <g data-study-task="laptop">
+          <path
+            d="M469 446l30 29h145l-22-31z"
+            fill="#685253"
+            stroke="#483c45"
+            strokeWidth="3"
+          />
+          <path d="M506 455l15 11h101l-12-11z" fill="#998485" />
+          <path
+            d="M474 446l-21-83 128-7 40 85z"
+            fill="#355354"
+            stroke="#32424a"
+            strokeWidth="5"
+          />
+          <path d="M480 434l-16-64 110-6 35 69z" fill="#56827b" />
+          <path
+            d="M490 380l59-3m-54 13l72-3m-65 12l83-3"
+            stroke="#a9b393"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+          <path
+            d="M507 411l77-3"
+            stroke="#d4c7a2"
+            strokeWidth="3"
+            strokeLinecap="round"
+            opacity={0.28 + work * 0.7}
+          />
+          {work > 0.75 && (
+            <path
+              d="M511 421l54-2"
+              stroke="#f8dfa7"
+              strokeWidth="3"
+              strokeLinecap="round"
+              opacity={0.55 + tap * 0.22}
+            />
+          )}
+        </g>
+      ) : (
+        <g data-study-task={task}>
+          <path
+            d="M470 430L554 416 644 441 629 475 551 460 483 472Z"
+            fill="#77504a"
+            stroke="#69453d"
+            strokeWidth="3"
+          />
+          <path
+            d="M476 425L554 412 639 437 625 468 552 453 487 466Z"
+            fill="#f3ddb6"
+            stroke="#a9785b"
+            strokeWidth="2"
+          />
+          {task !== "document" && (
+            <path d="M554 412L552 453" stroke="#a9785b" strokeWidth="3" />
+          )}
+          <path
+            d="M489 436l51-9m-45 19l43-8m28-8l53 15m-55-3l47 14"
+            stroke="#8c9b88"
+            strokeWidth="2.4"
+          />
+          {work > 0.4 && task !== "book" && (
+            <path
+              d="M551 456l36-23 3 5-35 22Z"
+              fill="#5b4143"
+              stroke="#8a5848"
+              strokeWidth="2"
+            />
+          )}
+        </g>
       )}
-      </g>:<g data-study-task={task}>
-        <path d="M470 430L554 416 644 441 629 475 551 460 483 472Z" fill="#77504a" stroke="#69453d" strokeWidth="3"/>
-        <path d="M476 425L554 412 639 437 625 468 552 453 487 466Z" fill="#f3ddb6" stroke="#a9785b" strokeWidth="2"/>
-        {task!=="document"&&<path d="M554 412L552 453" stroke="#a9785b" strokeWidth="3"/>}
-        <path d="M489 436l51-9m-45 19l43-8m28-8l53 15m-55-3l47 14" stroke="#8c9b88" strokeWidth="2.4"/>
-        {work>0.4&&task!=="book"&&<path d="M551 456l36-23 3 5-35 22Z" fill="#5b4143" stroke="#8a5848" strokeWidth="2"/>}
-      </g>}
-      {prop!=="mug"&&<>
-      <path
-        d="M822 446q25-16 38-2l-5 25q-16 9-30-1z"
-        fill="#eed2a2"
-        stroke="#9d664c"
-        strokeWidth="2.5"
-      />
-      <ellipse
-        cx="841"
-        cy="443"
-        rx="17"
-        ry="6"
-        fill="#5b4143"
-        stroke="#e5b98d"
-        strokeWidth="2"
-      />
-      </>}
+      {prop !== "mug" && (
+        <>
+          <path
+            d="M822 446q25-16 38-2l-5 25q-16 9-30-1z"
+            fill="#eed2a2"
+            stroke="#9d664c"
+            strokeWidth="2.5"
+          />
+          <ellipse
+            cx="841"
+            cy="443"
+            rx="17"
+            ry="6"
+            fill="#5b4143"
+            stroke="#e5b98d"
+            strokeWidth="2"
+          />
+        </>
+      )}
       {arm(`M640 ${394 + sway}Q609 444 ${left.x} ${left.y}`, left)}
       {arm(
         `M714 ${391 + sway}Q${Math.max(687, right.x + 24)} 438 ${right.x} ${right.y}`,
         right,
       )}
-      {prop==="phone"?<g
-        data-phone={phoneAttached ? "in-hand" : "on-desk"}
-        transform={`translate(${phone.x} ${phone.y}) rotate(${phoneAttached ? -14 : -25}) ${phoneAttached ? "" : "scale(1 .5)"}`}
-      >
-        <rect
-          x="-13"
-          y="-21"
-          width="26"
-          height="43"
-          rx="6"
-          fill="#443843"
-          stroke="#694750"
-          strokeWidth="2.5"
-        />
-        <rect
-          x="-9"
-          y="-16"
-          width="18"
-          height="30"
-          rx="3"
-          fill={phoneAttached ? "#c9e2bb" : "#776266"}
-        />
-        {phoneAttached && (
-          <path
-            d="M-5-10h10m-10 7h8m-8 7h10"
-            stroke="#6b987e"
-            strokeWidth="2"
-            strokeLinecap="round"
+      {prop === "phone" ? (
+        <g
+          data-phone={phoneAttached ? "in-hand" : "on-desk"}
+          transform={`translate(${phone.x} ${phone.y}) rotate(${phoneAttached ? -14 : -25}) ${phoneAttached ? "" : "scale(1 .5)"}`}
+        >
+          <rect
+            x="-13"
+            y="-21"
+            width="26"
+            height="43"
+            rx="6"
+            fill="#443843"
+            stroke="#694750"
+            strokeWidth="2.5"
           />
-        )}
-      </g>:prop==="mug"?<g data-study-prop="mug" data-prop-position={phoneAttached?"in-hand":"on-desk"} transform={`translate(${phone.x} ${phone.y})`}>
-        <path d="M15-18Q42-27 40-5Q38 12 16 11" fill="none" stroke="#9d664c" strokeWidth="6"/>
-        <path d="M-22-22L-18 17Q0 29 18 17L22-22Z" fill="#eed2a2" stroke="#9d664c" strokeWidth="3"/>
-        <ellipse cy="-22" rx="22" ry="8" fill="#5b4143" stroke="#e5b98d" strokeWidth="3"/>
-      </g>:null}
+          <rect
+            x="-9"
+            y="-16"
+            width="18"
+            height="30"
+            rx="3"
+            fill={phoneAttached ? "#c9e2bb" : "#776266"}
+          />
+          {phoneAttached && (
+            <path
+              d="M-5-10h10m-10 7h8m-8 7h10"
+              stroke="#6b987e"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          )}
+        </g>
+      ) : prop === "mug" ? (
+        <g
+          data-study-prop="mug"
+          data-prop-position={phoneAttached ? "in-hand" : "on-desk"}
+          transform={`translate(${phone.x} ${phone.y})`}
+        >
+          <path
+            d="M15-18Q42-27 40-5Q38 12 16 11"
+            fill="none"
+            stroke="#9d664c"
+            strokeWidth="6"
+          />
+          <path
+            d="M-22-22L-18 17Q0 29 18 17L22-22Z"
+            fill="#eed2a2"
+            stroke="#9d664c"
+            strokeWidth="3"
+          />
+          <ellipse
+            cy="-22"
+            rx="22"
+            ry="8"
+            fill="#5b4143"
+            stroke="#e5b98d"
+            strokeWidth="3"
+          />
+        </g>
+      ) : null}
       <rect
         x="-250"
         y="-180"

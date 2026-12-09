@@ -61,7 +61,8 @@ export function CinematicEditorialStage({
         background: theme.background,
       }}
     >
-      {world.world === "system-workspace-v1" || world.world === "system-workspace-v2" ? (
+      {world.world === "system-workspace-v1" ||
+      world.world === "system-workspace-v2" ? (
         <SystemWorkspace
           shot={world}
           portrait={portrait}
@@ -74,7 +75,7 @@ export function CinematicEditorialStage({
           shot={world}
           portrait={portrait}
           clockProgress={Math.min(1, waitingFrames / (format.fps * 2.4))}
-          hasClock={clockIndex>=0}
+          hasClock={clockIndex >= 0}
         />
       )}
       {caption && (
