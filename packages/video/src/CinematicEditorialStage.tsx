@@ -1,0 +1,89 @@
+import type {
+  CinematicFrame,
+  VideoFormat,
+  compileChannelSemanticPlanV1,
+} from "@framepilot/schemas";
+import { BrandCaption } from "./BrandComposition.tsx";
+import { activeCaption } from "./CaptionLayer.tsx";
+import { CinematicStudy } from "./CinematicStudy.tsx";
+import { SystemWorkspace } from "./SystemWorkspace.tsx";
+
+type Composition = ReturnType<typeof compileChannelSemanticPlanV1>;
+export type CinematicObject = ReturnType<Composition["at"]>["objects"][number];
+export type WorldFrame<T extends CinematicFrame["world"]> = Extract<
+  CinematicFrame,
+  { world: T }
+>;
+
+export function CinematicEditorialStage({
+  world,
+  composition,
+  format,
+  frame,
+  burnedIn,
+}: {
+  world: CinematicFrame;
+  composition: Composition;
+  format: VideoFormat;
+  frame: number;
+  burnedIn: boolean;
+}) {
+  const portrait = format.height > format.width;
+  const { theme, captions } = composition.profile;
+  const caption = burnedIn
+    ? activeCaption(composition.source.captions, frame, format.fps)
+    : undefined;
+  const now = composition.at(frame);
+  const clockIndex = now.objects.findIndex(({ kind }) => kind === "clock");
+  const waitingFrames =
+    clockIndex < 0
+      ? 0
+      : composition.phases.reduce(
+          (total, phase) =>
+            total +
+            (phase.states[clockIndex] === "waiting"
+              ? Math.max(
+                  0,
+                  Math.min(frame, phase.activeEndFrame) - phase.startFrame,
+                )
+              : 0),
+          0,
+        );
+  return (
+    <div
+      data-cinematic-world={world.world}
+      data-cinematic-camera={world.shot.camera}
+      style={{
+        position: "relative",
+        width: format.width,
+        height: format.height,
+        overflow: "hidden",
+        background: theme.background,
+      }}
+    >
+      {world.world === "system-workspace-v1" ? (
+        <SystemWorkspace
+          shot={world}
+          portrait={portrait}
+          accent={theme.accent}
+          title={composition.plan.title}
+          state={now}
+        />
+      ) : (
+        <CinematicStudy
+          shot={world}
+          portrait={portrait}
+          clockProgress={Math.min(1, waitingFrames / (format.fps * 2.4))}
+        />
+      )}
+      {caption && (
+        <BrandCaption
+          text={caption.text}
+          format={format}
+          theme={theme}
+          style={captions}
+        />
+      )}
+    </div>
+  );
+}

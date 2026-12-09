@@ -42,3 +42,19 @@ pnpm --filter @framepilot/worker workflow editorial-review <project> <revision> 
 Give each direction attempt its own existing mode-0700 directory. Keep completed run fingerprints and assemble the JSON array in storyboard order: each element contains `sceneId`, the absolute run `directory`, `narrationReceiptSha256`, and the selected run's `runSha256`. A blocked run is not eligible. The review target must be an empty mode-0700 directory under the workspace's `tmp/`, with a name beginning `fp060-editorial-video-` (for example, create one with `mktemp -d "$PWD/tmp/fp060-editorial-video-XXXXXXXX"`).
 
 Review produces a cut-only MP4, SRT/VTT and byte fingerprints for that exact frozen draft and format. No generation runs during review; it reuses and checks each narration WAV and writes one frame-aligned audio track. It does not update project status, activate the production Worker, issue editorial approval or publish anything. Hosted and premium requests are not exposed by these CLI commands. Do not start a hosted run while prior usage is unresolved or before explicit applicable budget authorization.
+
+### Cinematic scene worlds
+
+On a new profile revision, add an `allowedWorlds` list to the existing editorial pack. For `system-workspace-v1`, allow `ai-agent` and `tool` (optionally `memory` or `database`). For `illustrated-study-v1`, retain `person-v1` and allow `laptop` and `phone` (optionally an existing clock or document). These are versioned, original renderer-owned SVG variants. Existing profile versions and card compositions do not change.
+
+- **System workspace:** deep blue perspective grid and layered hardware silhouettes; teal outward data and amber return data use the same physical ports. Fixed upper callouts and responsive composition keep labels and captions separate. The workspace, controller, exchange and tool cameras draw attention to different parts of the same mechanism.
+- **Illustrated study:** warm paper-textured room, purple/orange window light, teal character costume and a consistent face. The camera reframes around the same desk for room, person, phone and task shots. Gaze anticipates reaching; the phone attaches to the hand only after contact, and must be put down before typing. The time cue is illustrative, not a calibrated clock.
+
+The director proposes the world and a sparse list of shot starts tied to caption IDs. The world owns framing, prop anchors and easing; shots persist across captions and the underlying semantic events and states still control data direction and visible context. World selection and prop continuity are validated before the reviewer sees them and again when the authenticated candidate is recovered for rendering. Existing per-caption framing remains available outside these worlds.
+
+The private authored comparison uses the exact verified narration and pre-existing baseline video. It renders through the same Remotion entry as existing editorial previews and exports matched before/after clips and comparison sheets locally. It is an art reference, not automatic direction or an editorial pass. To reproduce it with the retained FP-060 baseline:
+
+```sh
+export FP060_ART_COMPARISON_TARGET="$(mktemp -d "$PWD/tmp/fp060-art-comparison-XXXXXXXX")"
+pnpm --filter @framepilot/worker exec tsx src/channel-art-comparison.ts --private-art-comparison
+```

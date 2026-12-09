@@ -69,6 +69,63 @@ const plan = (
   );
 
 describe("semantic director integration", () => {
+  it("binds a profile-allowed cinematic sequence to the same semantic plan and reviewer", async () => {
+    const profile = structuredClone(semanticProfile);
+    profile.revision++;
+    profile.channel.visual.editorialPack = {
+      version: 1,
+      allowedAssets: ["ai-agent", "tool", "memory"],
+      allowedWorlds: ["system-workspace-v1"],
+    };
+    const cinematic = {
+      world: "system-workspace-v1",
+      shots: [
+        {
+          fromCaptionId: cues[0]!.captionId,
+          camera: "workspace",
+          intake: false,
+        },
+        {
+          fromCaptionId: cues[2]!.captionId,
+          camera: "exchange",
+          intake: false,
+        },
+      ],
+    };
+    const directed = {
+      ...proposal,
+      objects: [
+        { kind: "ai-agent", label: "Controller" },
+        { kind: "tool", label: "Tool" },
+        { kind: "memory", label: "Context" },
+      ],
+      cues: cues.map((cue) => ({ ...cue, framing: { kind: "wide" } })),
+      cinematic,
+    };
+    const local = fake("qwen3:4b", [directed, positive]);
+    const result = await planSemanticChannelScene(
+      { local: local.provider },
+      semanticSource,
+      profile,
+      { ...semanticReference, presetVersion: profile.revision },
+      "local-only",
+      undefined,
+      undefined,
+      true,
+    );
+    expect(result.status).toBe("review-required");
+    expect(result.candidates[0]?.presentation?.layoutTrack.cinematic).toEqual(
+      cinematic,
+    );
+    const review = JSON.parse(
+      local.calls.mock.calls[1]![0].messages[1]!.content,
+    );
+    expect(review.cinematic).toEqual(cinematic);
+    expect(review.channel.worlds).toMatchObject([
+      { world: "system-workspace-v1" },
+    ]);
+  });
+
   it("reviews real editorial layout, direction and shot options and rejects incompatible choices", async () => {
     const feedback = {
       kind: "feedback-loop",

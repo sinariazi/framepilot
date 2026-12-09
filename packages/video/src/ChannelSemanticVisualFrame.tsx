@@ -5,6 +5,7 @@ import {
   FormatSchema,
 } from "@framepilot/schemas";
 import { ChannelSemanticEditorialStage } from "./ChannelSemanticEditorialStage.tsx";
+import { CinematicEditorialStage } from "./CinematicEditorialStage.tsx";
 import { ChannelSemanticObject } from "./ChannelSemanticObject.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
@@ -64,17 +65,23 @@ export function ChannelSemanticVisualFrame({
     throw new Error(
       "Editorial layout track requires editorial presentation and choreography.",
     );
-  const layout =
+  const compiledLayout =
     layoutTrack !== undefined && compiledMotion
-      ? compileChannelEditorialLayoutV1(
-          compiled,
-          compiledMotion,
-          layoutTrack,
-        ).at(frame)
+      ? compileChannelEditorialLayoutV1(compiled, compiledMotion, layoutTrack)
       : null;
   if (presentation !== undefined) {
     if (presentation !== "editorial-v1" || !motion)
       throw new Error("Editorial presentation requires valid choreography.");
+    if (compiledLayout?.cinematic)
+      return (
+        <CinematicEditorialStage
+          world={compiledLayout.cinematic.at(frame)}
+          composition={compiled}
+          format={format}
+          frame={frame}
+          burnedIn={burnedIn}
+        />
+      );
     return (
       <ChannelSemanticEditorialStage
         composition={compiled}
@@ -82,7 +89,7 @@ export function ChannelSemanticVisualFrame({
         format={format}
         frame={frame}
         burnedIn={burnedIn}
-        layout={layout}
+        layout={compiledLayout?.at(frame) ?? null}
       />
     );
   }

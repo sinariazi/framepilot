@@ -34,3 +34,4 @@ export * from "./channel-semantic-plan.ts";
 export * from "./channel-semantic-choreography.ts";
 export * from "./channel-editorial-layout.ts";
 export * from "./channel-editorial-assets.ts";
+export * from "./channel-cinematic.ts";

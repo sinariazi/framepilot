@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { IdSchema } from "./primitives.ts";
 import {
+  CinematicTrackSchema,
+  compileCinematicTrack,
+} from "./channel-cinematic.ts";
+import {
   IllustratedAssetAppearanceV1Schema,
   type IllustratedAssetAppearanceV1,
 } from "./illustrated-composition.ts";
@@ -22,6 +26,7 @@ const selection = z.enum([
 export const ChannelEditorialLayoutV1Schema = z.strictObject({
   version: z.literal(1),
   kind: z.literal("channel-editorial-layout"),
+  cinematic: CinematicTrackSchema.optional(),
   cues: z
     .array(
       z.strictObject({
@@ -63,6 +68,9 @@ export function compileChannelEditorialLayoutV1(
 ) {
   const track = ChannelEditorialLayoutV1Schema.parse(input);
   const { phases, plan, source } = composition;
+  const cinematic = track.cinematic
+    ? compileCinematicTrack(composition, track.cinematic)
+    : undefined;
   if (
     track.cues.length !== phases.length ||
     track.cues.some((cue, i) => cue.captionId !== source.captions[i]!.id)
@@ -112,6 +120,8 @@ export function compileChannelEditorialLayoutV1(
         throw new Error("Default editorial layout has no order.");
       continue;
     }
+    if (cinematic)
+      throw new Error("Cinematic shots cannot mix with card layouts.");
     const count = plan.objects.length;
     if (phases[i]!.event || choreography.track.cues[i]?.shot !== "wide")
       throw new Error(
@@ -157,5 +167,12 @@ export function compileChannelEditorialLayoutV1(
         : {}),
     };
   }
-  return { track: structuredClone(track), at };
+  if (
+    cinematic &&
+    choreography.track.cues.some(
+      ({ shot }) => shot !== "wide" && shot !== "event",
+    )
+  )
+    throw new Error("Cinematic shots own the camera.");
+  return { track: structuredClone(track), at, cinematic };
 }

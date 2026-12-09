@@ -3,6 +3,8 @@ import {
   ChannelSemanticPlanV1Schema,
   ChannelEditorialLayoutV1Schema,
   channelEditorialAssets,
+  channelEditorialWorlds,
+  CinematicTrackSchema,
   compileChannelEditorialLayoutV1,
   compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
@@ -27,7 +29,7 @@ import { AiError, type AiProvider } from "./types.ts";
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.2.0";
+  "channel-editorial-director-1.3.0";
 const localModel = "qwen3:4b";
 type Model =
   typeof localModel | typeof GATEWAY_MODEL | typeof PREMIUM_GATEWAY_MODEL;
@@ -50,6 +52,13 @@ const compilerIssues = new Set([
   "Default editorial layout has no order.",
   "Editorial relationship layouts require a non-transfer wide shot.",
   "Invalid editorial relationship roster.",
+  "Cinematic world is not allowed by the channel profile.",
+  "Cinematic world requires compatible actors and props.",
+  "Cinematic shots must start at ordered measured captions.",
+  "Cinematic character action breaks prop continuity.",
+  "Cinematic mechanism shot does not match the directed event.",
+  "Cinematic shots cannot mix with card layouts.",
+  "Cinematic shots own the camera.",
 ]);
 
 // New candidate contract; never reinterpret an accepted historical V2 plan.
@@ -137,7 +146,12 @@ export async function planSemanticChannelScene(
   const canTransfer =
     SEMANTIC_COMMUNICATION_KINDS.filter((kind) => allowedAssets.includes(kind))
       .length >= 2;
-  const editorialWire = compositionWire.extend({
+  const allowedWorlds =
+    profile.channel.visual.editorialPack?.allowedWorlds ?? [];
+  const framingVariants = CinematicTrackSchema.options.filter((option) =>
+    allowedWorlds.includes(option.shape.world.value),
+  );
+  const editorialBase = compositionWire.extend({
     objects: z
       .array(
         compositionWire.shape.objects.element.extend({
@@ -158,6 +172,14 @@ export async function planSemanticChannelScene(
       )
       .length(ids.length),
   });
+  const editorialWire = framingVariants.length
+    ? editorialBase.extend({
+        cinematic: (framingVariants.length === 1
+          ? framingVariants[0]!
+          : CinematicTrackSchema
+        ).nullable(),
+      })
+    : editorialBase;
   const wire = editorial ? editorialWire : semanticWire;
   const reviewSchema = z.strictObject({
     progression: z.enum(["coherent", "incomplete", "misleading"]),
@@ -186,6 +208,16 @@ export async function planSemanticChannelScene(
                   ...channelEditorialAssets[kind],
                 }),
               ),
+          }
+        : {}),
+      ...(editorial && allowedWorlds.length
+        ? {
+            worlds: allowedWorlds.map((world) => ({
+              world,
+              meaning: channelEditorialWorlds[world].meaning,
+              requiredAssets: channelEditorialWorlds[world].required,
+              optionalAssets: channelEditorialWorlds[world].optional,
+            })),
           }
         : {}),
     },
@@ -277,6 +309,14 @@ export async function planSemanticChannelScene(
                     "Choose a layout, gesture or shot that clarifies the narrated idea. Preserve roles between cuts and use trace only where the narration describes that direction.",
                   ]
                 : []),
+              ...(editorial && allowedWorlds.length
+                ? [
+                    "Choose cinematic for a coherent setting and purposeful sequences, or null if no offered world fits. Do not mix cinematic with per-caption framing other than wide.",
+                    "Start the first cinematic shot at the first caption. Use later shot boundaries sparingly; a shot persists across intervening captions.",
+                    "The study shows a seated person, not floating metaphors. Consider, notice-phone and start-work require the phone on the desk. Use pick-up before use-phone and put-down before returning to work.",
+                    "In the system workspace, set intake only when a request or goal is being introduced, not during a directed transfer. Exchange frames a real transfer; use the underlying event to describe endpoints and result.",
+                  ]
+                : []),
               "Updates change persistent object states; use an empty array when unchanged.",
               "Directed events have kind, from, to and label. None and hold have only kind.",
               "Expected means no actual delivery; hold means no replay. Do not invent actions.",
@@ -327,7 +367,9 @@ export async function planSemanticChannelScene(
           },
         );
         if (editorial) {
-          const directed = editorialWire.parse(proposal).cues;
+          const rendered = editorialWire.parse(proposal);
+          const directed = rendered.cues;
+          const cinematic = "cinematic" in rendered ? rendered.cinematic : null;
           const choreography = compileChannelSemanticChoreographyV1(compiled, {
             version: 1,
             kind: "channel-semantic-choreography",
@@ -348,6 +390,7 @@ export async function planSemanticChannelScene(
             {
               version: 1,
               kind: "channel-editorial-layout",
+              ...(cinematic ? { cinematic } : {}),
               cues: directed.map(({ captionId, framing }) => {
                 if (!("order" in framing))
                   return { captionId, layout: "default", order: [] };
@@ -439,6 +482,11 @@ export async function planSemanticChannelScene(
           }),
         ),
       ).size;
+      const cinematic = presentation?.layoutTrack.cinematic;
+      const stagedActions =
+        cinematic?.world === "illustrated-study-v1"
+          ? new Set(cinematic.shots.map(({ action }) => action)).size
+          : 0;
       stage = "review";
       const assessed = await provider.generate({
         ...settings,
@@ -468,7 +516,12 @@ export async function planSemanticChannelScene(
           },
           {
             role: "user",
-            content: JSON.stringify({ ...context, plan, phases }),
+            content: JSON.stringify({
+              ...context,
+              plan,
+              phases,
+              ...(cinematic ? { cinematic } : {}),
+            }),
           },
         ],
       });
@@ -483,7 +536,7 @@ export async function planSemanticChannelScene(
         throw new AiError("SCHEMA_INVALID", "Invalid semantic review order.");
       review = checked.data;
       const reasons = [
-        ...(distinct < 2 ? ["NO_SEMANTIC_CHANGE"] : []),
+        ...(distinct < 2 && stagedActions < 2 ? ["NO_SEMANTIC_CHANGE"] : []),
         ...(review.progression !== "coherent" ? ["CAUSAL_PROGRESSION"] : []),
         ...review.captions
           .filter((entry) => ["missing", "misleading"].includes(entry.verdict))

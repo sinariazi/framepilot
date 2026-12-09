@@ -340,6 +340,14 @@ export function ChannelManager() {
                 )}
               </p>
             )}
+            {selected.profile.channel.visual.editorialPack?.allowedWorlds && (
+              <p>
+                Scene worlds:{" "}
+                {selected.profile.channel.visual.editorialPack.allowedWorlds.join(
+                  ", ",
+                )}
+              </p>
+            )}
             <p>
               Preferred model: {selected.profile.channel.preferredVisualModel}{" "}
               (not authorization)
