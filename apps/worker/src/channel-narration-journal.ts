@@ -24,10 +24,7 @@ async function privateDirectory(directory: string) {
 // Internal trusted Worker storage, not a public signing service. HMAC protects
 // receipt content under an operator-held 32-byte key. It does not protect
 // against a compromised Worker, its OS account, or theft of that key.
-export function openNarrationJournal(
-  directory: string,
-  keyInput: Uint8Array,
-) {
+export function openNarrationJournal(directory: string, keyInput: Uint8Array) {
   return openJournal(directory, keyInput, narrationDomain);
 }
 
