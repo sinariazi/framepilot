@@ -130,8 +130,9 @@ FP-055 remains mandatory before public packaged software distribution. Publishin
 
 **Final active model decision (2026-12-09; governing Codex instruction).**
 
-**Rollback safeguard (governs implementation):** The first cleanup was reverted after 25 local regression failures. The previous working source is restored; its legacy model paths are not permission to use those models. Preserve feature parity before merging any new model retirement. Implement and qualify provider-neutral replacements on a separate branch first; do not remove a working execution path or its behavioral regression coverage until its required functionality has an equivalent tested replacement. Historical model IDs and immutable evidence remain readable. All new paid inference stays on HOLD. Supersedes
-all previous active recommendations, defaults, escalation paths and next-pilot
+**Rollback safeguard (governs implementation):** The first cleanup was reverted after 25 local regression failures. The previous working source is restored; its legacy model paths are not permission to use those models. Preserve feature parity before merging any new model retirement. Implement and qualify provider-neutral replacements on a separate branch first; do not remove a working execution path or its behavioral regression coverage until its required functionality has an equivalent tested replacement. Historical model IDs and immutable evidence remain readable. All new paid inference stays on HOLD.
+
+This policy supersedes all previous active recommendations, defaults, escalation paths and next-pilot
 suggestions in this tracker. Older provider qualification records below are
 historical evidence, not instructions to execute or retain those models as
 selectable candidates. Keep the existing provider-neutral architecture, local
