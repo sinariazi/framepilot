@@ -34,7 +34,7 @@ export function workspaceRoute(ports: readonly Point[], progress: number) {
   throw new Error("Unusable workspace path.");
 }
 
-function Core({
+export function Core({
   accent,
   awake,
   elapsed,
@@ -148,7 +148,7 @@ function Core({
   );
 }
 
-function ToolBay({
+export function ToolBay({
   accent,
   busy,
   elapsed,
@@ -219,7 +219,7 @@ function ToolBay({
   );
 }
 
-function ContextBay({ type }: { type: "memory" | "database" }) {
+export function ContextBay({ type }: { type: "memory" | "database" }) {
   return (
     <g data-system-unit={type}>
       <path
