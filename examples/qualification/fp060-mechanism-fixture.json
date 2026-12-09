@@ -1,0 +1,187 @@
+{
+  "source": {
+    "version": 1,
+    "revisionId": "mechanism-test",
+    "sceneId": "mechanism-test-scene",
+    "audioAssetId": "mechanism-test-audio",
+    "audioSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "audioDurationMs": 24000,
+    "fps": 30,
+    "durationInFrames": 720,
+    "captions": [
+      {
+        "id": "intro",
+        "text": "Meet the agent, tool and external service.",
+        "startMs": 0,
+        "endMs": 3000
+      },
+      {
+        "id": "prepare",
+        "text": "The agent prepares a check.",
+        "startMs": 3000,
+        "endMs": 6000
+      },
+      {
+        "id": "request",
+        "text": "The agent requests status from the tool.",
+        "startMs": 6000,
+        "endMs": 9000
+      },
+      {
+        "id": "forward",
+        "text": "The tool checks the external service.",
+        "startMs": 9000,
+        "endMs": 12000
+      },
+      {
+        "id": "hold",
+        "text": "The request has arrived.",
+        "startMs": 12000,
+        "endMs": 15000
+      },
+      {
+        "id": "lost",
+        "text": "The service response is lost.",
+        "startMs": 15000,
+        "endMs": 18000
+      },
+      {
+        "id": "expected",
+        "text": "The agent expects a result.",
+        "startMs": 18000,
+        "endMs": 21000
+      },
+      {
+        "id": "finish",
+        "text": "The agent remains uncertain.",
+        "startMs": 21000,
+        "endMs": 24000
+      }
+    ]
+  },
+  "plan": {
+    "version": 1,
+    "kind": "channel-semantic-composition",
+    "title": "Check an external service",
+    "objects": [
+      {
+        "kind": "ai-agent",
+        "label": "Agent"
+      },
+      {
+        "kind": "tool",
+        "label": "Status tool"
+      },
+      {
+        "kind": "server",
+        "label": "External service"
+      },
+      {
+        "kind": "memory",
+        "label": "Context"
+      }
+    ],
+    "cues": [
+      {
+        "captionId": "intro",
+        "updates": [],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "prepare",
+        "updates": [
+          {
+            "object": 0,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "request",
+        "updates": [
+          {
+            "object": 0,
+            "state": "waiting"
+          },
+          {
+            "object": 1,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "delivered",
+          "from": 0,
+          "to": 1,
+          "label": "Status request"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "forward",
+        "updates": [],
+        "event": {
+          "kind": "delivered",
+          "from": 1,
+          "to": 2,
+          "label": "Service check"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "hold",
+        "updates": [],
+        "event": {
+          "kind": "hold"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "lost",
+        "updates": [
+          {
+            "object": 2,
+            "state": "timed-out"
+          }
+        ],
+        "event": {
+          "kind": "lost",
+          "from": 2,
+          "to": 1,
+          "label": "Response lost"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "expected",
+        "updates": [],
+        "event": {
+          "kind": "expected",
+          "from": 1,
+          "to": 0,
+          "label": "Expected result"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "finish",
+        "updates": [
+          {
+            "object": 0,
+            "state": "uncertain"
+          }
+        ],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      }
+    ]
+  }
+}
