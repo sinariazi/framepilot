@@ -271,12 +271,39 @@ export function layoutEditorialRelationship({
   const cellHeight = (region.height - (rows - 1) * gap) / rows;
   const placements: EditorialPlacement[] = [];
   const cells: EditorialRegion[] = [];
+  const panoramicLoop =
+    selection.spaciousLoop &&
+    loop &&
+    count === 3 &&
+    !portrait &&
+    region.height >= 210;
 
   const spatialOrder =
     selection.stablePair && layout === "cause-effect" && count === 2
       ? [0, 1]
       : order;
   spatialOrder.forEach((index, n) => {
+    if (panoramicLoop) {
+      // Stagger the center actor above the closing edge. Reserve the full
+      // top label envelope before sizing the glyphs; the other two actors
+      // sit at the bottom of their independent columns.
+      const width = (region.width - 2 * gap) / 3;
+      const cell = { ...region, x: region.x + n * (width + gap), width };
+      cells[index] = cell;
+      placements[index] = fitEditorialPlacement(
+        {
+          x: cell.x + width / 2,
+          y: n === 1 ? cell.y : cell.y + cell.height,
+          scale: Math.min(
+            0.92,
+            (cell.height - 108) / (3 * EDITORIAL_OBJECT_RADIUS),
+          ),
+          labelWidth: Math.min(width - 16, 230),
+        },
+        cell,
+      );
+      return;
+    }
     // Snake ordering keeps each consecutive edge between adjacent cells.
     // The 3-node cycle is triangular, rather than inventing a fourth actor.
     const col = grid

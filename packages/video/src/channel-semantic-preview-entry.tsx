@@ -1,9 +1,10 @@
-import { Composition, registerRoot, useCurrentFrame } from "remotion";
+import { Composition, registerRoot, Sequence, useCurrentFrame } from "remotion";
 import {
   compileChannelSemanticChoreographyV1,
   compileChannelEditorialLayoutV1,
   compileChannelSemanticPlanV1,
   FormatSchema,
+  LIMITS,
 } from "@framepilot/schemas";
 import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
 
@@ -16,6 +17,7 @@ type Props = {
   choreography?: unknown;
   presentation?: unknown;
   layoutTrack?: unknown;
+  captionMode?: "burned-in" | "sidecar";
 };
 
 function Preview(props: Props) {
@@ -24,68 +26,152 @@ function Preview(props: Props) {
     <ChannelSemanticVisualFrame
       {...props}
       frame={frame}
-      captionMode="burned-in"
+      captionMode={props.captionMode ?? "burned-in"}
     />
   );
+}
+
+function compilePreview(props: Props) {
+  const compiled = compileChannelSemanticPlanV1(
+    props.profile,
+    props.reference,
+    props.source,
+    props.plan,
+  );
+  const motion =
+    props.choreography === undefined
+      ? null
+      : compileChannelSemanticChoreographyV1(compiled, props.choreography);
+  if (props.layoutTrack !== undefined) {
+    if (props.presentation !== "editorial-v1" || !motion)
+      throw new Error(
+        "Editorial layout track requires editorial presentation and choreography.",
+      );
+    compileChannelEditorialLayoutV1(compiled, motion, props.layoutTrack);
+  }
+  if (
+    props.presentation !== undefined &&
+    (props.presentation !== "editorial-v1" || !motion)
+  )
+    throw new Error("Editorial presentation requires valid choreography.");
+  const format = FormatSchema.parse(props.format);
+  if (format.fps !== compiled.source.fps)
+    throw new Error("Semantic preview frame rate mismatch.");
+  return { compiled, format };
+}
+
+type VideoProps = {
+  format: unknown;
+  scenes: Props[];
+  captionMode: "burned-in" | "sidecar";
+};
+
+function EditorialVideo({ scenes, captionMode }: VideoProps) {
+  let from = 0;
+  return scenes.map((scene) => {
+    const source = scene.source as {
+      sceneId: string;
+      durationInFrames: number;
+    };
+    const start = from;
+    from += source.durationInFrames;
+    return (
+      <Sequence
+        key={source.sceneId}
+        from={start}
+        durationInFrames={source.durationInFrames}
+      >
+        <Preview {...scene} captionMode={captionMode} />
+      </Sequence>
+    );
+  });
 }
 
 // Private qualification entry, never registered in production.
 function Root() {
   return (
-    <Composition
-      id="FramePilotChannelSemanticPreview"
-      component={Preview}
-      defaultProps={
-        {
-          profile: null,
-          reference: null,
-          source: null,
-          plan: null,
-          format: null,
-        } as Props
-      }
-      width={1920}
-      height={1080}
-      fps={30}
-      durationInFrames={60}
-      calculateMetadata={({ props }) => {
-        const compiled = compileChannelSemanticPlanV1(
-          props.profile,
-          props.reference,
-          props.source,
-          props.plan,
-        );
-        const motion =
-          props.choreography === undefined
-            ? null
-            : compileChannelSemanticChoreographyV1(
-                compiled,
-                props.choreography,
-              );
-        if (props.layoutTrack !== undefined) {
-          if (props.presentation !== "editorial-v1" || !motion)
-            throw new Error(
-              "Editorial layout track requires editorial presentation and choreography.",
-            );
-          compileChannelEditorialLayoutV1(compiled, motion, props.layoutTrack);
+    <>
+      <Composition
+        id="FramePilotChannelSemanticPreview"
+        component={Preview}
+        defaultProps={
+          {
+            profile: null,
+            reference: null,
+            source: null,
+            plan: null,
+            format: null,
+          } as Props
         }
-        if (
-          props.presentation !== undefined &&
-          (props.presentation !== "editorial-v1" ||
-            props.choreography === undefined)
-        )
-          throw new Error(
-            "Editorial presentation requires valid choreography.",
-          );
-        const format = FormatSchema.parse(props.format);
-        if (format.fps !== compiled.source.fps)
-          throw new Error("Semantic preview frame rate mismatch.");
-        return {
-          ...format,
-          durationInFrames: compiled.source.durationInFrames,
-        };
-      }}
-    />
+        width={1920}
+        height={1080}
+        fps={30}
+        durationInFrames={60}
+        calculateMetadata={({ props }) => {
+          const { compiled, format } = compilePreview(props);
+          return {
+            ...format,
+            durationInFrames: compiled.source.durationInFrames,
+          };
+        }}
+      />
+      <Composition
+        id="FramePilotChannelEditorialReview"
+        component={EditorialVideo}
+        defaultProps={
+          { scenes: [], format: null, captionMode: "sidecar" } as VideoProps
+        }
+        width={1920}
+        height={1080}
+        fps={30}
+        durationInFrames={1}
+        calculateMetadata={({ props }) => {
+          const { scenes, captionMode } = props;
+          const format = FormatSchema.parse(props.format);
+          if (
+            !Array.isArray(scenes) ||
+            scenes.length === 0 ||
+            scenes.length > LIMITS.maxScenes ||
+            (captionMode !== "burned-in" && captionMode !== "sidecar")
+          )
+            throw new Error("Complete editorial review inputs required.");
+          const seen = new Set<string>();
+          let revision: string | undefined;
+          let profile: string | undefined;
+          let duration = 0;
+          const resolved = scenes.map((scene) => {
+            const { compiled, format: sceneFormat } = compilePreview(scene);
+            const { source } = compiled;
+            const profileKey = JSON.stringify(compiled.profile);
+            if (
+              scene.presentation !== "editorial-v1" ||
+              scene.layoutTrack === undefined ||
+              seen.has(source.sceneId) ||
+              (revision !== undefined && revision !== source.revisionId) ||
+              (profile !== undefined && profile !== profileKey) ||
+              sceneFormat.width !== format.width ||
+              sceneFormat.height !== format.height ||
+              sceneFormat.fps !== format.fps ||
+              (captionMode === "burned-in" &&
+                source.captions.some(({ text }) => text.length > 120))
+            )
+              throw new Error("Incompatible editorial review scene.");
+            seen.add(source.sceneId);
+            revision = source.revisionId;
+            profile = profileKey;
+            duration += source.durationInFrames;
+            return { ...scene, source };
+          });
+          if (duration > LIMITS.maxVideoSeconds * format.fps)
+            throw new Error("Editorial review duration exceeds limits.");
+          return {
+            ...format,
+            durationInFrames: duration,
+            props: { ...props, scenes: resolved },
+          };
+        }}
+      />
+    </>
   );
 }
 

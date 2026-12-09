@@ -25,3 +25,20 @@ Verified by maintainer: Docker services healthy, older projects accessible, succ
 ## Final acceptance — 2026-11-30
 
 Maintainer confirmed media preparation and preview for all three projects, applicable character motion and readable chart provenance, synchronized narration/captions without visual overlap, and three playable final MP4s. Active render cancellation, retry and both history entries also confirmed. FP-048 and FP-029 are closed. Exact generated payloads and new render job IDs were not supplied; real production acceptance is maintainer-reported. Static pose/composition polish and more general semantic understanding remain future improvements.
+
+## Private channel editorial review (FP-060)
+
+The editorial director proposes semantic events, persistent object states and per-caption shot, layout and character actions together. It compiles them against the exact channel profile and measured narration, then performs a separate coverage review. Only the selected candidate of a completed, authenticated run can supply render props. Provider acceptance means **ready for human review**, not ready to publish.
+
+Use the existing channel profile version editor to opt into `channel.visual.editorialPack` on a **new immutable profile revision**. The first pack accepts `{ "version": 1, "allowedAssets": [...] }`: technology assets are `ai-agent`, `tool`, `memory` and `database`; everyday assets are `document`, `laptop` and `phone`. These are renderer-owned original vector assets, including existing technical diagram glyphs; no new third-party artwork is included. Use only what the channel needs. The original roster and recurring `person-v1` identity remain unchanged. The premium model ID can be saved as a preference, but is not billing authorization and cannot change the local-only CLI mode.
+
+The private Worker commands require an existing channel storyboard and authenticated measured narration for every intended scene. They use the configured local database and asset store. Set `FP_CHANNEL_NARRATION_JOURNAL` to the absolute private narration receipt directory and `FP_CHANNEL_NARRATION_KEY` and `FP_CHANNEL_DIRECTOR_KEY` to the absolute paths of the respective operator-owned 32-byte key files (mode 0600). Keep the keys out of Git and out of the input JSON.
+
+```sh
+pnpm --filter @framepilot/worker workflow editorial-direct-local <project> <revision> <scene> <narration-sha> <qwen3-digest> <private-run-dir>
+pnpm --filter @framepilot/worker workflow editorial-review <project> <revision> <scene-refs-json> <burned-in-or-sidecar> <private-target>
+```
+
+Give each direction attempt its own existing mode-0700 directory. Keep completed run fingerprints and assemble the JSON array in storyboard order: each element contains `sceneId`, the absolute run `directory`, `narrationReceiptSha256`, and the selected run's `runSha256`. A blocked run is not eligible. The review target must be an empty mode-0700 directory under the workspace's `tmp/`, with a name beginning `fp060-editorial-video-` (for example, create one with `mktemp -d "$PWD/tmp/fp060-editorial-video-XXXXXXXX"`).
+
+Review produces a cut-only MP4, SRT/VTT and byte fingerprints for that exact frozen draft and format. No generation runs during review; it reuses and checks each narration WAV and writes one frame-aligned audio track. It does not update project status, activate the production Worker, issue editorial approval or publish anything. Hosted and premium requests are not exposed by these CLI commands. Do not start a hosted run while prior usage is unresolved or before explicit applicable budget authorization.

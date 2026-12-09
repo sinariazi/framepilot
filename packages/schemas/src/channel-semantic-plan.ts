@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
+import { ChannelEditorialAssetKindSchema } from "./channel-editorial-assets.ts";
 import { resolveChannelProfileV1 } from "./channel-profile.ts";
 import { IllustratedAssetKindV1Schema } from "./illustrated-composition.ts";
 import { IdSchema } from "./primitives.ts";
@@ -12,6 +13,16 @@ const shortText = z
   .max(48)
   .regex(/^[^\r\n]+$/);
 const indexSchema = z.number().int().min(0).max(3);
+export const ChannelSemanticAssetKindSchema = z.union([
+  IllustratedAssetKindV1Schema,
+  ChannelEditorialAssetKindSchema,
+]);
+export const SEMANTIC_COMMUNICATION_KINDS = [
+  "browser",
+  "server",
+  "ai-agent",
+  "tool",
+] as const;
 export const SemanticObjectStateSchema = z.enum([
   "neutral",
   "uncertain",
@@ -44,7 +55,10 @@ export const ChannelSemanticPlanV1Schema = z.strictObject({
   title: shortText,
   objects: z
     .array(
-      z.strictObject({ kind: IllustratedAssetKindV1Schema, label: shortText }),
+      z.strictObject({
+        kind: ChannelSemanticAssetKindSchema,
+        label: shortText,
+      }),
     )
     .min(2)
     .max(4),
@@ -84,7 +98,11 @@ export function compileChannelSemanticPlanV1(
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
   const { source } = validateVisualPlanningSourceV1(sourceInput);
   const plan = ChannelSemanticPlanV1Schema.parse(planInput);
-  const allowed = new Set(profile.channel.visual.allowedAssets);
+  const allowed = new Set([
+    ...profile.channel.visual.allowedAssets,
+    ...(profile.channel.visual.editorialPack?.allowedAssets ?? []),
+  ]);
+  const endpoints = new Set<string>(SEMANTIC_COMMUNICATION_KINDS);
   if (
     plan.objects.some((object) => !allowed.has(object.kind)) ||
     new Set(plan.objects.map((object) => object.kind)).size !==
@@ -122,7 +140,7 @@ export function compileChannelSemanticPlanV1(
         !plan.objects[selected.from] ||
         !plan.objects[selected.to] ||
         ![selected.from, selected.to].every((i) =>
-          ["browser", "server"].includes(plan.objects[i]!.kind),
+          endpoints.has(plan.objects[i]!.kind),
         )
       )
         throw new Error("Invalid semantic communication endpoints.");

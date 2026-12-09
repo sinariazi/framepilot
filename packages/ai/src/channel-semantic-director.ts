@@ -1,24 +1,56 @@
 import { z } from "zod";
 import {
   ChannelSemanticPlanV1Schema,
+  ChannelEditorialLayoutV1Schema,
+  channelEditorialAssets,
+  compileChannelEditorialLayoutV1,
+  compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
   resolveChannelProfileV1,
   SemanticObjectStateSchema,
+  SEMANTIC_COMMUNICATION_KINDS,
+  IllustratedAssetKindV1Schema,
+  IllustratedPersonAppearanceV1Schema,
   validateVisualPlanningSourceV1,
   type ChannelSemanticPlanV1,
+  type ChannelSemanticChoreographyV1,
+  type ChannelEditorialLayoutV1,
 } from "@framepilot/schemas";
 import {
   ChannelQualityModeSchema,
   type planQualityChannelScene,
 } from "./channel-quality-director.ts";
 import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
+import { schemaIssueSummary } from "./ollama.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
+export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
+  "channel-editorial-director-1.2.0";
 const localModel = "qwen3:4b";
 type Model =
   typeof localModel | typeof GATEWAY_MODEL | typeof PREMIUM_GATEWAY_MODEL;
+
+// Report only compiler-owned messages, never arbitrary provider text or
+// source content. These messages can also steer a bounded repair.
+const compilerIssues = new Set([
+  "Invalid semantic composition asset roster.",
+  "Exact ordered semantic caption coverage required.",
+  "Invalid or duplicate semantic object update.",
+  "Cannot hold an absent semantic event.",
+  "Invalid semantic communication endpoints.",
+  "Invalid semantic choreography shot.",
+  "Stable pair requires a two-object causal arrangement.",
+  "Trace requires an explicitly directed relationship.",
+  "Spacious loop requires a three-object feedback arrangement.",
+  "Desk action requires a character-story layout.",
+  "Relationship character appearance requires exactly one person.",
+  "Editorial character appearance must be explicit and character-only.",
+  "Default editorial layout has no order.",
+  "Editorial relationship layouts require a non-transfer wide shot.",
+  "Invalid editorial relationship roster.",
+]);
 
 // New candidate contract; never reinterpret an accepted historical V2 plan.
 export async function planSemanticChannelScene(
@@ -29,6 +61,7 @@ export async function planSemanticChannelScene(
   modeInput: unknown,
   signal?: AbortSignal,
   onCandidate?: (candidate: unknown, index: number) => Promise<void>,
+  editorial = false,
 ) {
   const mode = ChannelQualityModeSchema.parse(modeInput);
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
@@ -47,7 +80,85 @@ export async function planSemanticChannelScene(
   const ids = source.captions.map((cue) => cue.id);
   if (ids.length < 2 || ids.length > 12)
     throw new AiError("INVALID_REQUEST", "Unsupported semantic caption count.");
-  const wire = ChannelSemanticPlanV1Schema.omit({ version: true, kind: true });
+  const compositionWire = ChannelSemanticPlanV1Schema.omit({
+    version: true,
+    kind: true,
+  });
+  const semanticWire = compositionWire.extend({
+    objects: z
+      .array(
+        compositionWire.shape.objects.element.extend({
+          kind: IllustratedAssetKindV1Schema,
+        }),
+      )
+      .min(2)
+      .max(4),
+  });
+  // Select exactly one shot or layout. A wide shot cannot carry a focus
+  // target, and a desk action cannot be attached to a non-character layout.
+  const layoutCue = ChannelEditorialLayoutV1Schema.shape.cues.element;
+  const order = layoutCue.shape.order;
+  const relation = {
+    order,
+    trace: z.boolean(),
+    personAppearance: IllustratedPersonAppearanceV1Schema.nullable(),
+  };
+  const framing = z.union([
+    z.strictObject({ kind: z.enum(["wide", "recap"]) }),
+    z.strictObject({
+      kind: z.literal("focus"),
+      object: z.number().int().min(0).max(3),
+    }),
+    z.strictObject({
+      kind: z.enum(["comparison", "internal-mechanism"]),
+      order,
+    }),
+    z.strictObject({
+      kind: z.literal("cause-effect"),
+      ...relation,
+      stablePair: z.boolean(),
+    }),
+    z.strictObject({
+      kind: z.literal("feedback-loop"),
+      ...relation,
+      spaciousLoop: z.boolean(),
+    }),
+    z.strictObject({
+      kind: z.literal("character-story"),
+      order,
+      appearance: IllustratedPersonAppearanceV1Schema,
+      deskAction: layoutCue.shape.deskAction.unwrap().nullable(),
+    }),
+  ]);
+  const allowedAssets = [
+    ...profile.channel.visual.allowedAssets,
+    ...(profile.channel.visual.editorialPack?.allowedAssets ?? []),
+  ];
+  const canTransfer =
+    SEMANTIC_COMMUNICATION_KINDS.filter((kind) => allowedAssets.includes(kind))
+      .length >= 2;
+  const editorialWire = compositionWire.extend({
+    objects: z
+      .array(
+        compositionWire.shape.objects.element.extend({
+          kind: z.enum(allowedAssets),
+        }),
+      )
+      .min(2)
+      .max(4),
+    cues: z
+      .array(
+        semanticWire.shape.cues.element.extend({
+          captionId: z.enum(ids),
+          event: canTransfer
+            ? semanticWire.shape.cues.element.shape.event
+            : z.strictObject({ kind: z.literal("none") }),
+          framing,
+        }),
+      )
+      .length(ids.length),
+  });
+  const wire = editorial ? editorialWire : semanticWire;
   const reviewSchema = z.strictObject({
     progression: z.enum(["coherent", "incomplete", "misleading"]),
     captions: z
@@ -66,6 +177,17 @@ export async function planSemanticChannelScene(
       audience: profile.channel.audience,
       tone: profile.channel.tone,
       allowedAssets: profile.channel.visual.allowedAssets,
+      ...(editorial && profile.channel.visual.editorialPack
+        ? {
+            editorialAssets:
+              profile.channel.visual.editorialPack.allowedAssets.map(
+                (kind) => ({
+                  kind,
+                  ...channelEditorialAssets[kind],
+                }),
+              ),
+          }
+        : {}),
     },
     states: SemanticObjectStateSchema.options,
     renderer: {
@@ -78,8 +200,23 @@ export async function planSemanticChannelScene(
         lost: "packet stops and disappears halfway along lane",
         delivered: "packet moves from from-object to to-object",
       },
-      limits:
-        "One event per caption. Communication endpoints must be browser and server. State labels and annotations are text. No camera movement, animated clock, or additional actions.",
+      limits: editorial
+        ? canTransfer
+          ? "One event per caption. Communication endpoints are browser, server, ai-agent or tool if in the profile roster. State labels and annotations are text."
+          : "This asset roster cannot depict a directed transfer. Event must be none. Use states, expressions, desk actions or other relevant compositions."
+        : "One event per caption. Communication endpoints must be browser and server. State labels and annotations are text. No camera movement, animated clock, or additional actions.",
+      ...(editorial
+        ? {
+            presentation: {
+              shots:
+                "Use one framing object per cue. wide and recap have only kind. focus has kind and object (zero-based). A wide shot already displays any active or held transfer. Shots use cuts; waiting clocks visibly advance.",
+              layouts:
+                "A named layout replaces a shot and requires no active or held event. Its order must be a permutation of the roster. comparison: two objects; cause-effect: ordered causal chain; feedback-loop: ordered cycle, at least three objects; internal-mechanism: lead component first, no person; character-story: person first.",
+              options:
+                "For character-story choose an explicit person appearance and deskAction pause, phone, work or null. A desk action depicts sitting at a laptop, reaching for a phone, or typing; no walking. cause-effect and feedback-loop can use trace (one pass, not delivery or replay) and personAppearance (null unless relevant). stablePair keeps a two-object causal layout in position. spaciousLoop enlarges a three-object landscape loop. Use false or null for unused fields of the chosen kind only.",
+            },
+          }
+        : {}),
     },
   };
   type Candidate = {
@@ -88,6 +225,10 @@ export async function planSemanticChannelScene(
     reasons: string[];
     proposal?: z.infer<typeof wire>;
     plan?: ChannelSemanticPlanV1;
+    presentation?: {
+      choreography: ChannelSemanticChoreographyV1;
+      layoutTrack: ChannelEditorialLayoutV1;
+    };
     review?: z.infer<typeof reviewSchema>;
     failure?: {
       stage: "proposal" | "compile" | "review";
@@ -102,6 +243,7 @@ export async function planSemanticChannelScene(
     signal?.throwIfAborted();
     let proposal: z.infer<typeof wire> | undefined;
     let plan: ChannelSemanticPlanV1 | undefined;
+    let presentation: Candidate["presentation"];
     let review: z.infer<typeof reviewSchema> | undefined;
     let stage: "proposal" | "compile" | "review" = "proposal";
     let candidate: Candidate;
@@ -117,7 +259,7 @@ export async function planSemanticChannelScene(
       keepAlive: "2m" as const,
     };
     try {
-      const proposed = await provider.generate({
+      const proposed = await provider.generate<z.infer<typeof wire>>({
         ...settings,
         validator: wire,
         jsonSchema: z.toJSONSchema(wire),
@@ -129,6 +271,12 @@ export async function planSemanticChannelScene(
               "Return JSON with title, objects and cues, with every required field.",
               "Choose two to four distinct allowed asset kinds. Use zero-based roster indexes.",
               "For every caption in exact order return captionId, updates, event, annotation.",
+              ...(editorial
+                ? [
+                    "In the same cue return framing, one object with the keys for exactly one shot or named layout. Do not mix fields from different kinds.",
+                    "Choose a layout, gesture or shot that clarifies the narrated idea. Preserve roles between cuts and use trace only where the narration describes that direction.",
+                  ]
+                : []),
               "Updates change persistent object states; use an empty array when unchanged.",
               "Directed events have kind, from, to and label. None and hold have only kind.",
               "Expected means no actual delivery; hold means no replay. Do not invent actions.",
@@ -164,13 +312,93 @@ export async function planSemanticChannelScene(
           referenceInput,
           source,
           {
-            ...proposal,
             version: 1,
             kind: "channel-semantic-composition",
+            title: proposal.title,
+            objects: proposal.objects,
+            cues: proposal.cues.map(
+              ({ captionId, updates, event, annotation }) => ({
+                captionId,
+                updates,
+                event,
+                annotation,
+              }),
+            ),
           },
         );
-      } catch {
-        throw new AiError("SCHEMA_INVALID", "Invalid semantic composition.");
+        if (editorial) {
+          const directed = editorialWire.parse(proposal).cues;
+          const choreography = compileChannelSemanticChoreographyV1(compiled, {
+            version: 1,
+            kind: "channel-semantic-choreography",
+            cues: directed.map(({ captionId, framing }, i) => ({
+              captionId,
+              shot:
+                "order" in framing
+                  ? "wide"
+                  : framing.kind === "wide" && compiled.phases[i]!.event
+                    ? "event"
+                    : framing.kind,
+              focus: framing.kind === "focus" ? framing.object : null,
+            })),
+          });
+          const layout = compileChannelEditorialLayoutV1(
+            compiled,
+            choreography,
+            {
+              version: 1,
+              kind: "channel-editorial-layout",
+              cues: directed.map(({ captionId, framing }) => {
+                if (!("order" in framing))
+                  return { captionId, layout: "default", order: [] };
+                const { kind: layout, order } = framing;
+                return {
+                  captionId,
+                  layout,
+                  order,
+                  ...(framing.kind === "character-story"
+                    ? {
+                        appearance: framing.appearance,
+                        ...(framing.deskAction
+                          ? { deskAction: framing.deskAction }
+                          : {}),
+                      }
+                    : {}),
+                  ...("stablePair" in framing && framing.stablePair
+                    ? { stablePair: true }
+                    : {}),
+                  ...("spaciousLoop" in framing && framing.spaciousLoop
+                    ? { spaciousLoop: true }
+                    : {}),
+                  ...("trace" in framing && framing.trace
+                    ? { trace: true }
+                    : {}),
+                  ...("personAppearance" in framing && framing.personAppearance
+                    ? { personAppearance: framing.personAppearance }
+                    : {}),
+                };
+              }),
+            },
+          );
+          presentation = {
+            choreography: choreography.track,
+            layoutTrack: layout.track,
+          };
+        }
+      } catch (error) {
+        const issues =
+          error instanceof z.ZodError
+            ? schemaIssueSummary(error).split("; ")
+            : error instanceof Error && compilerIssues.has(error.message)
+              ? [error.message]
+              : undefined;
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Invalid semantic composition.",
+          undefined,
+          undefined,
+          issues,
+        );
       }
       plan = compiled.plan;
       const phases = compiled.phases.map(
@@ -180,10 +408,36 @@ export async function planSemanticChannelScene(
           event,
           annotation,
           replayed: event !== null && eventOrigin === i,
+          ...(presentation
+            ? {
+                shot: presentation.choreography.cues[i]!.shot,
+                focus: presentation.choreography.cues[i]!.focus,
+                layout: presentation.layoutTrack.cues[i],
+              }
+            : {}),
         }),
       );
       const distinct = new Set(
-        phases.map(({ states, event }) => JSON.stringify({ states, event })),
+        phases.map(({ states, event, layout }) =>
+          JSON.stringify({
+            states,
+            event,
+            // Framing and annotation alone do not add a semantic event.
+            meaning: layout
+              ? [
+                  layout.layout,
+                  layout.order,
+                  layout.appearance?.kind === "person"
+                    ? layout.appearance.expression
+                    : null,
+                  layout.personAppearance?.kind === "person"
+                    ? layout.personAppearance.expression
+                    : null,
+                  layout.deskAction,
+                ]
+              : undefined,
+          }),
+        ),
       ).size;
       stage = "review";
       const assessed = await provider.generate({
@@ -199,6 +453,12 @@ export async function planSemanticChannelScene(
               "Check causality, direction, expected versus actual delivery, loss and resolution.",
               "A caption about loss must depict loss or a valid prior loss state, not just sending.",
               "A text annotation alone does not demonstrate a missing concrete event.",
+              ...(editorial
+                ? [
+                    "Check chosen layouts, order, expressions and desk actions as visible evidence. A framing change or diagram trace is not proof of an event.",
+                    "Reject wrong causality and unrelated or contradictory gestures, and do not assume camera moves, a visible environment beyond the desk, or unstated props.",
+                  ]
+                : []),
               "Allow coherent held state for an abstract recap; do not require invented motion.",
               "Mark missing or misleading events and incomplete progression explicitly.",
               "Return JSON with progression and captions in exact supplied order.",
@@ -234,6 +494,7 @@ export async function planSemanticChannelScene(
         status: reasons.length ? "rejected" : "accepted",
         reasons,
         plan,
+        ...(presentation ? { presentation } : {}),
         review,
       };
     } catch (error) {
@@ -254,6 +515,7 @@ export async function planSemanticChannelScene(
           ...(error.schemaIssues?.length ? { issues: error.schemaIssues } : {}),
         },
         ...(plan ? { plan } : proposal ? { proposal } : {}),
+        ...(presentation ? { presentation } : {}),
         ...(review ? { review } : {}),
       };
     }
@@ -295,7 +557,9 @@ export async function planSemanticChannelScene(
       accepted = await attempt(deps.premium, PREMIUM_GATEWAY_MODEL, true);
   }
   return {
-    version: CHANNEL_SEMANTIC_DIRECTOR_VERSION,
+    version: editorial
+      ? CHANNEL_EDITORIAL_DIRECTOR_VERSION
+      : CHANNEL_SEMANTIC_DIRECTOR_VERSION,
     mode,
     status: accepted ? ("review-required" as const) : ("blocked" as const),
     candidates,

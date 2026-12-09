@@ -28,8 +28,14 @@ import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts"
 import { createChannelDirectorWorkflow } from "./channel-director-workflow.ts";
 import { createChannelVideoAssembly } from "./channel-video-assembly.ts";
 import {
+  prepareChannelEditorialVideo,
+  renderChannelEditorialVideo,
+} from "./channel-editorial-video.ts";
+import {
   runChannelQualityDirector,
   runChannelSemanticDirector,
+  runChannelEditorialDirector,
+  recoverChannelEditorialScene,
 } from "./channel-quality-director.ts";
 import {
   openChannelQualityJournal,
@@ -988,6 +994,188 @@ it("assembles two independently authenticated scenes in storyboard order", async
   expect(f.align).toHaveBeenCalledTimes(2);
 });
 
+it("assembles selected editorial candidates with one locked profile and frame clock", async () => {
+  const f = setup();
+  f.profile.revision++;
+  f.profile.channel.preferredVisualModel = "openai/gpt-6.2-sol";
+  f.profile.channel.visual.editorialPack = {
+    version: 1,
+    allowedAssets: ["ai-agent", "tool", "memory"],
+  };
+  const storyboard = f.revision.storyboard!;
+  const first = storyboard.scenes[0]!;
+  storyboard.scenes.push({ ...first, id: "another-scene" });
+  const snapshot = {
+    revision: f.revision,
+    profile: f.profile,
+    profileSha256: artifactHash(f.profile),
+    revisionSha256: artifactHash(JSON.parse(JSON.stringify(f.revision))),
+    editVersion: 1,
+  };
+  const key = Buffer.alloc(32, 19);
+  const narrationDir = await mkdtemp(join(directory, "narration-"));
+  const receipts = new Map<string, Awaited<ReturnType<typeof f.issue>>>();
+  const narration = createChannelNarrationWorkflow(
+    {
+      async bind() {
+        throw new Error("No database writes in this test.");
+      },
+      async get(scope, sha256, authenticate) {
+        const issued = receipts.get(sha256);
+        if (!issued || issued.receipt.source.sceneId !== scope.sceneId)
+          return undefined;
+        return {
+          snapshot: structuredClone(snapshot),
+          receipt: validateChannelNarrationBinding(
+            await authenticate(snapshot, sha256),
+            sha256,
+            snapshot,
+            scope.sceneId,
+          ),
+          sha256,
+        };
+      },
+    },
+    f.producer,
+    narrationDir,
+    key,
+  );
+  const { projectId, id: revisionId } = f.revision;
+  const scope = { projectId, revisionId };
+  const modelDigest = "d".repeat(64);
+  const refs = [];
+  for (const [index, scene] of storyboard.scenes.entries()) {
+    const issued = await f.producer.issue(
+      f.revision,
+      f.profile,
+      snapshot.profileSha256,
+      scene.id,
+      f.signal,
+    );
+    const narrationReceiptSha256 = await f.producer.persist(
+      issued.handle,
+      narrationDir,
+      key,
+    );
+    receipts.set(narrationReceiptSha256, issued);
+    const directoryForScene = await mkdtemp(join(directory, "director-"));
+    const ids = issued.receipt.source.captions.map(({ id }) => id);
+    const proposal = {
+      title: index === 0 ? "Tool call" : "Retry loop",
+      objects: [
+        { kind: "ai-agent", label: "Controller" },
+        { kind: "tool", label: "Tool" },
+        { kind: "clock", label: "Timer" },
+      ],
+      cues: ids.map((captionId, cueIndex) => ({
+        captionId,
+        updates: [],
+        event:
+          cueIndex === 0
+            ? { kind: "lost", from: 0, to: 1, label: "Tool request" }
+            : { kind: "none" },
+        annotation: null,
+        framing:
+          cueIndex === 0
+            ? { kind: "wide" }
+            : {
+                kind: "feedback-loop",
+                order: [0, 1, 2],
+                trace: true,
+                spaciousLoop: true,
+                personAppearance: null,
+              },
+      })),
+    };
+    const positive = {
+      progression: "coherent",
+      captions: ids.map((captionId) => ({
+        captionId,
+        verdict: "covered",
+        reason: "Synthetic review.",
+      })),
+    };
+    let attempts = 0;
+    const result = await runChannelEditorialDirector({
+      narration,
+      scope: { ...scope, sceneId: scene.id },
+      narrationReceiptSha256,
+      directory: directoryForScene,
+      key,
+      mode: "local-only",
+      localModelDigest: modelDigest,
+      localProvider: {
+        async listModels() {
+          return [{ name: "qwen3:4b", digest: modelDigest }];
+        },
+        async unload() {
+          return;
+        },
+        async generate<T>(request: GenerationRequest<T>) {
+          expect(request.model).toBe("qwen3:4b");
+          return {
+            model: "qwen3:4b",
+            data: request.validator.parse(
+              attempts++ === 0 ? proposal : positive,
+            ),
+            metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+          };
+        },
+      },
+    });
+    expect(result.result.status).toBe("review-required");
+    refs.push({
+      sceneId: scene.id,
+      directory: directoryForScene,
+      narrationReceiptSha256,
+      runSha256: result.sha256,
+    });
+  }
+  const input = {
+    scope,
+    narration,
+    key,
+    scenes: refs,
+    captionMode: "burned-in" as const,
+    boards: {
+      async getStoryboard() {
+        return structuredClone(snapshot);
+      },
+    },
+  };
+  const prepared = await prepareChannelEditorialVideo(input);
+  expect(prepared.profileSha256).toBe(snapshot.profileSha256);
+  expect(prepared.durationInFrames).toBe(120);
+  expect(
+    prepared.items.map(({ startFrame, props }) => [
+      startFrame,
+      props.plan.title,
+    ]),
+  ).toEqual([
+    [0, "Tool call"],
+    [60, "Retry loop"],
+  ]);
+  expect(prepared.captions.map(({ startMs }) => startMs)).toEqual([
+    0, 1000, 2000, 3000,
+  ]);
+  await expect(
+    prepareChannelEditorialVideo({ ...input, scenes: [...refs].reverse() }),
+  ).rejects.toThrow("Complete ordered editorial scene references required");
+  const renderTarget = process.env.FP060_TEST_EDITORIAL_VIDEO_TARGET;
+  if (renderTarget) {
+    const report = await renderChannelEditorialVideo(
+      input,
+      store,
+      renderTarget,
+    );
+    expect(report).toMatchObject({
+      frames: 120,
+      samples: 96000,
+      captionMode: "burned-in",
+    });
+  }
+}, 180000);
+
 describe("authenticated budgeted quality director", () => {
   const selection = () => ({
     provider: "vercel-ai-gateway",
@@ -1210,84 +1398,136 @@ describe("authenticated premium director", () => {
 });
 
 describe("authenticated semantic director", () => {
-  it("binds a semantic candidate to exact narration without legacy publication", async () => {
-    const f = await directorSetup();
-    const dir = join(directory, "semantic-run");
-    await mkdir(dir, { mode: 0o700 });
-    const key = Buffer.alloc(32, 13);
-    const ids = f.issued.receipt.source.captions.map((cue) => cue.id);
-    const responses = [
-      {
-        title: "Packet loss and retry",
-        objects: [
-          { kind: "browser", label: "Sender" },
-          { kind: "server", label: "Receiver" },
-        ],
-        cues: ids.map((captionId, i) => ({
-          captionId,
-          updates: [],
-          event: {
-            kind: i === 0 ? "lost" : "delivered",
-            from: 0,
-            to: 1,
-            label: "Packet",
+  it.each([false, true])(
+    "binds a semantic candidate to exact narration (editorial: %s)",
+    async (editorial) => {
+      const f = await directorSetup();
+      const dir = join(directory, editorial ? "editorial-run" : "semantic-run");
+      await mkdir(dir, { mode: 0o700 });
+      const key = Buffer.alloc(32, 13);
+      const ids = f.issued.receipt.source.captions.map((cue) => cue.id);
+      const responses = [
+        {
+          title: "Packet loss and retry",
+          objects: [
+            { kind: "browser", label: "Sender" },
+            { kind: "server", label: "Receiver" },
+          ],
+          cues: ids.map((captionId, i) => ({
+            captionId,
+            updates: [],
+            event: {
+              kind: i === 0 ? "lost" : "delivered",
+              from: 0,
+              to: 1,
+              label: "Packet",
+            },
+            annotation: null,
+            ...(editorial
+              ? {
+                  framing:
+                    i === 0 ? { kind: "wide" } : { kind: "focus", object: 1 },
+                }
+              : {}),
+          })),
+        },
+        {
+          progression: "coherent",
+          captions: ids.map((captionId) => ({
+            captionId,
+            verdict: "covered",
+            reason: "Synthetic review.",
+          })),
+        },
+      ];
+      let count = 0;
+      const localProvider: AiProvider = {
+        listModels: f.listModels,
+        async unload() {
+          return;
+        },
+        async generate<T>(request: GenerationRequest<T>) {
+          return {
+            model: "qwen3:4b",
+            data: request.validator.parse(responses[count++]),
+            metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+          };
+        },
+      };
+      const input = {
+        narration: f.narration,
+        scope: f.scope,
+        narrationReceiptSha256: f.request.narrationReceiptSha256,
+        mode: "local-only",
+        localModelDigest: f.modelDigest,
+        localProvider,
+        directory: dir,
+        key,
+      };
+      const run = editorial
+        ? runChannelEditorialDirector
+        : runChannelSemanticDirector;
+      const result = await run(input);
+      expect(result.result.status).toBe("review-required");
+      expect(result.evidence.kind).toBe("channel-semantic-run");
+      expect(result.evidence.identity.contract).toBe(
+        editorial ? "editorial-v1" : "semantic-v1",
+      );
+      expect(result.evidence.identity.narrationReceiptSha256).toBe(
+        f.request.narrationReceiptSha256,
+      );
+      const journal = await openChannelSemanticJournal(dir, key);
+      expect(await journal.read(result.sha256)).toEqual(result.evidence);
+      const candidate = await journal.read(result.evidence.candidateSha256s[0]);
+      expect(candidate).toMatchObject({
+        kind: "channel-semantic-candidate",
+        candidate: { plan: { kind: "channel-semantic-composition" } },
+      });
+      const legacy = await openChannelQualityJournal(dir, key);
+      await expect(legacy.read(result.sha256)).rejects.toThrow(
+        /authentication/,
+      );
+      await expect(run(input)).rejects.toMatchObject({
+        code: "EEXIST",
+      });
+      const recover = { ...input, runSha256: result.sha256 };
+      if (editorial) {
+        const selected = await recoverChannelEditorialScene(recover);
+        expect(selected.candidateSha256).toBe(
+          result.evidence.candidateSha256s[0],
+        );
+        expect(selected.props).toMatchObject({
+          source: f.issued.receipt.source,
+          format: f.issued.receipt.format,
+          presentation: "editorial-v1",
+          choreography: {
+            cues: [
+              { captionId: ids[0], shot: "event", focus: null },
+              ...ids
+                .slice(1)
+                .map((captionId) => ({ captionId, shot: "focus", focus: 1 })),
+            ],
           },
-          annotation: null,
-        })),
-      },
-      {
-        progression: "coherent",
-        captions: ids.map((captionId) => ({
-          captionId,
-          verdict: "covered",
-          reason: "Synthetic review.",
-        })),
-      },
-    ];
-    let count = 0;
-    const localProvider: AiProvider = {
-      listModels: f.listModels,
-      async unload() {
-        return;
-      },
-      async generate<T>(request: GenerationRequest<T>) {
-        return {
-          model: "qwen3:4b",
-          data: request.validator.parse(responses[count++]),
-          metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
-        };
-      },
-    };
-    const input = {
-      narration: f.narration,
-      scope: f.scope,
-      narrationReceiptSha256: f.request.narrationReceiptSha256,
-      mode: "local-only",
-      localModelDigest: f.modelDigest,
-      localProvider,
-      directory: dir,
-      key,
-    };
-    const result = await runChannelSemanticDirector(input);
-    expect(result.result.status).toBe("review-required");
-    expect(result.evidence.kind).toBe("channel-semantic-run");
-    expect(result.evidence.identity.contract).toBe("semantic-v1");
-    expect(result.evidence.identity.narrationReceiptSha256).toBe(
-      f.request.narrationReceiptSha256,
-    );
-    const journal = await openChannelSemanticJournal(dir, key);
-    expect(await journal.read(result.sha256)).toEqual(result.evidence);
-    const candidate = await journal.read(result.evidence.candidateSha256s[0]);
-    expect(candidate).toMatchObject({
-      kind: "channel-semantic-candidate",
-      candidate: { plan: { kind: "channel-semantic-composition" } },
-    });
-    const legacy = await openChannelQualityJournal(dir, key);
-    await expect(legacy.read(result.sha256)).rejects.toThrow(/authentication/);
-    await expect(runChannelSemanticDirector(input)).rejects.toMatchObject({
-      code: "EEXIST",
-    });
-    expect(count).toBe(2);
-    expect(f.freeze).not.toHaveBeenCalled();
-  });
+        });
+        await expect(
+          recoverChannelEditorialScene({
+            ...recover,
+            runSha256: selected.candidateSha256,
+          }),
+        ).rejects.toThrow("Complete selected editorial director run required");
+        await expect(
+          recoverChannelEditorialScene({
+            ...recover,
+            scope: { ...input.scope, sceneId: "another-scene" },
+          }),
+        ).rejects.toThrow("Complete selected editorial director run required");
+      } else {
+        await expect(recoverChannelEditorialScene(recover)).rejects.toThrow(
+          "Complete selected editorial director run required",
+        );
+      }
+      expect(count).toBe(2);
+      expect(f.freeze).not.toHaveBeenCalled();
+    },
+  );
 });

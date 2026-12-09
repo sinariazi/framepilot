@@ -5,7 +5,7 @@ import {
   FormatSchema,
 } from "@framepilot/schemas";
 import { ChannelSemanticEditorialStage } from "./ChannelSemanticEditorialStage.tsx";
-import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
+import { ChannelSemanticObject } from "./ChannelSemanticObject.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
@@ -201,7 +201,7 @@ export function ChannelSemanticVisualFrame({
             />
             {label(object.label, x, y + 42, cardWidth - 20, 26)}
             <g transform={`translate(${x} ${y + 140}) scale(${scale})`}>
-              <ExpressiveIllustratedAssetV1 {...palette} kind={object.kind} />
+              <ChannelSemanticObject {...palette} kind={object.kind} />
             </g>
             {clock !== undefined && clock !== null && (
               <g data-semantic-clock-progress={clock}>

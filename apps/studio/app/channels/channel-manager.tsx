@@ -331,6 +331,15 @@ export function ChannelManager() {
             <p>
               Assets: {selected.profile.channel.visual.allowedAssets.join(", ")}
             </p>
+            {selected.profile.channel.visual.editorialPack && (
+              <p>
+                Editorial pack v
+                {selected.profile.channel.visual.editorialPack.version}:{" "}
+                {selected.profile.channel.visual.editorialPack.allowedAssets.join(
+                  ", ",
+                )}
+              </p>
+            )}
             <p>
               Preferred model: {selected.profile.channel.preferredVisualModel}{" "}
               (not authorization)

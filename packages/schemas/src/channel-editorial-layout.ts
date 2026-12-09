@@ -31,6 +31,7 @@ export const ChannelEditorialLayoutV1Schema = z.strictObject({
         appearance: IllustratedAssetAppearanceV1Schema.optional(),
         stablePair: z.literal(true).optional(),
         trace: z.literal(true).optional(),
+        spaciousLoop: z.literal(true).optional(),
         deskAction: EditorialDeskActionSchema.optional(),
         personAppearance: IllustratedAssetAppearanceV1Schema.optional(),
       }),
@@ -48,6 +49,7 @@ export type EditorialLayoutSelection = {
   appearance?: Extract<IllustratedAssetAppearanceV1, { kind: "person" }>;
   stablePair?: true;
   trace?: true;
+  spaciousLoop?: true;
   deskAction?: EditorialDeskAction;
   personAppearance?: Extract<IllustratedAssetAppearanceV1, { kind: "person" }>;
 };
@@ -79,6 +81,13 @@ export function compileChannelEditorialLayoutV1(
       throw new Error("Stable pair requires a two-object causal arrangement.");
     if (cue.trace && !relationship)
       throw new Error("Trace requires an explicitly directed relationship.");
+    if (
+      cue.spaciousLoop &&
+      (cue.layout !== "feedback-loop" || plan.objects.length !== 3)
+    )
+      throw new Error(
+        "Spacious loop requires a three-object feedback arrangement.",
+      );
     if (cue.deskAction && !character)
       throw new Error("Desk action requires a character-story layout.");
     if (
@@ -138,6 +147,7 @@ export function compileChannelEditorialLayoutV1(
       order: [...cue.order],
       ...(cue.stablePair ? { stablePair: cue.stablePair } : {}),
       ...(cue.trace ? { trace: cue.trace } : {}),
+      ...(cue.spaciousLoop ? { spaciousLoop: cue.spaciousLoop } : {}),
       ...(cue.deskAction ? { deskAction: cue.deskAction } : {}),
       ...(cue.personAppearance?.kind === "person"
         ? { personAppearance: structuredClone(cue.personAppearance) }

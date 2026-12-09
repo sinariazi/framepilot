@@ -67,6 +67,12 @@ export function ChannelProjectBoundary({
       <p>{profile.channel.audience}</p>
       <p>Voice: {profile.channel.narration.voiceId}</p>
       <p>Assets: {profile.channel.visual.allowedAssets.join(", ")}</p>
+      {profile.channel.visual.editorialPack && (
+        <p>
+          Editorial pack v{profile.channel.visual.editorialPack.version}:{" "}
+          {profile.channel.visual.editorialPack.allowedAssets.join(", ")}
+        </p>
+      )}
       <p>
         Preferred model: {profile.channel.preferredVisualModel} (no paid
         consent)

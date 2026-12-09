@@ -172,6 +172,65 @@ describe("opt-in editorial action correction", () => {
       },
     );
   }
+  it("expands a panoramic loop without crossing the third actor or changing portrait", () => {
+    const region = { x: 0, y: 82, width: 1200, height: 330 };
+    const selection = {
+      layout: "feedback-loop",
+      order: [0, 1, 2],
+      trace: true,
+    } as const;
+    const legacy = { ...selection, order: [...selection.order] };
+    const spacious = { ...legacy, spaciousLoop: true as const };
+    const normal = layoutEditorialRelationship({
+      region,
+      portrait: false,
+      selection: legacy,
+    });
+    const wide = layoutEditorialRelationship({
+      region,
+      portrait: false,
+      selection: spacious,
+    });
+    expect(wide.placements[0]!.scale).toBeGreaterThan(
+      normal.placements[0]!.scale * 1.5,
+    );
+    expect(wide.connectors.map(({ from, to }) => [from, to])).toEqual([
+      [0, 1],
+      [1, 2],
+      [2, 0],
+    ]);
+    for (const { x, y, width, height } of wide.placements.map(
+      editorialObjectBounds,
+    )) {
+      expect(x).toBeGreaterThan(region.x);
+      expect(x + width).toBeLessThan(region.x + region.width);
+      expect(y).toBeGreaterThan(region.y);
+      expect(y + height).toBeLessThan(region.y + region.height);
+      for (let i = 0; i <= 100; i++) {
+        const point = editorialTracePoint(wide.connectors, i / 100);
+        expect(
+          point.x >= x &&
+            point.x <= x + width &&
+            point.y >= y &&
+            point.y <= y + height,
+        ).toBe(false);
+      }
+    }
+    expect(
+      layoutEditorialRelationship({
+        region,
+        portrait: true,
+        selection: spacious,
+      }),
+    ).toEqual(
+      layoutEditorialRelationship({
+        region,
+        portrait: true,
+        selection: legacy,
+      }),
+    );
+  });
+
   it("rejects unbound motion, invalid pair and unrelated character actions", () => {
     const props = input(0, 0);
     const compiled = compileChannelSemanticPlanV1(

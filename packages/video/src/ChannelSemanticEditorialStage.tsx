@@ -4,7 +4,7 @@ import type {
   VideoFormat,
   EditorialLayoutSelection,
 } from "@framepilot/schemas";
-import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
+import { ChannelSemanticObject } from "./ChannelSemanticObject.tsx";
 import { EditorialDeskCharacter } from "./EditorialDeskCharacter.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
@@ -387,7 +387,7 @@ export function ChannelSemanticEditorialStage({
                     progress={cueProgress}
                   />
                 ) : (
-                  <ExpressiveIllustratedAssetV1
+                  <ChannelSemanticObject
                     {...palette}
                     kind={object.kind}
                     {...(personAppearance

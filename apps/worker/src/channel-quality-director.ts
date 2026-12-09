@@ -2,6 +2,7 @@ import { closeSync, fsyncSync, openSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
 import {
+  CHANNEL_EDITORIAL_DIRECTOR_VERSION,
   ChannelQualityModeSchema,
   GatewayProvider,
   GATEWAY_MODEL,
@@ -14,7 +15,13 @@ import {
   type AiProvider,
   type GatewayUsageEvent,
 } from "@framepilot/ai";
-import { GenerationSelectionSchema, IdSchema } from "@framepilot/schemas";
+import {
+  compileChannelEditorialLayoutV1,
+  compileChannelSemanticChoreographyV1,
+  compileChannelSemanticPlanV1,
+  GenerationSelectionSchema,
+  IdSchema,
+} from "@framepilot/schemas";
 import {
   artifactHash,
   checkedCacheKey,
@@ -60,10 +67,17 @@ export function runChannelSemanticDirector(input: DirectorInput) {
   return runDirector(input, planSemanticChannelScene, true);
 }
 
+export function runChannelEditorialDirector(input: DirectorInput) {
+  const planEditorial = (...args: Parameters<typeof planQualityChannelScene>) =>
+    planSemanticChannelScene(...args, true);
+  return runDirector(input, planEditorial, true, true);
+}
+
 async function runDirector<T>(
   input: DirectorInput,
   planner: (...args: Parameters<typeof planQualityChannelScene>) => Promise<T>,
   semantic: boolean,
+  editorial = false,
 ) {
   const scope = {
     projectId: IdSchema.parse(input.scope.projectId),
@@ -157,7 +171,9 @@ async function runDirector<T>(
 
   const identity = {
     version: 1,
-    ...(semantic ? { contract: "semantic-v1" } : {}),
+    ...(semantic
+      ? { contract: editorial ? "editorial-v1" : "semantic-v1" }
+      : {}),
     ...scope,
     narrationReceiptSha256,
     revisionSha256: receipt.revisionSha256,
@@ -347,4 +363,134 @@ async function runDirector<T>(
     if (usageFd !== undefined) closeSync(usageFd);
     if (premiumUsageFd !== undefined) closeSync(premiumUsageFd);
   }
+}
+
+type EditorialReceipt = {
+  kind?: unknown;
+  identity?: Record<string, unknown>;
+  candidateSha256s?: unknown[];
+  result?: {
+    version?: unknown;
+    status?: unknown;
+    selected?: number;
+    candidates?: unknown[];
+  };
+};
+type EditorialCandidate = {
+  kind?: unknown;
+  identity?: unknown;
+  index?: unknown;
+  candidate?: {
+    status?: unknown;
+    plan?: unknown;
+    presentation?: { choreography?: unknown; layoutTrack?: unknown };
+  };
+};
+
+// Only the selected, independently sealed candidate of a completed run can
+// supply render props. This is eligibility for private review, not approval.
+export async function recoverChannelEditorialScene(
+  input: Pick<
+    DirectorInput,
+    | "directory"
+    | "key"
+    | "narration"
+    | "scope"
+    | "narrationReceiptSha256"
+    | "signal"
+  > & {
+    runSha256: string;
+  },
+) {
+  const { scope, signal } = input;
+  const runSha256 = checkedCacheKey(input.runSha256);
+  const narrationSha256 = checkedCacheKey(input.narrationReceiptSha256);
+  signal?.throwIfAborted();
+  const journal = await openChannelSemanticJournal(input.directory, input.key);
+  const run = (await journal.read(runSha256)) as EditorialReceipt;
+  const result = run?.result;
+  const identity = run?.identity;
+  const index = result?.selected;
+  if (
+    run?.kind !== "channel-semantic-run" ||
+    identity?.contract !== "editorial-v1" ||
+    identity.projectId !== scope.projectId ||
+    identity.revisionId !== scope.revisionId ||
+    identity.sceneId !== scope.sceneId ||
+    identity.narrationReceiptSha256 !== narrationSha256 ||
+    !result ||
+    (result.version !== CHANNEL_EDITORIAL_DIRECTOR_VERSION &&
+      result.version !== "channel-editorial-director-1.1.0" &&
+      result.version !== "channel-editorial-director-1.0.0") ||
+    result.status !== "review-required" ||
+    !Array.isArray(result.candidates) ||
+    !Array.isArray(run.candidateSha256s) ||
+    run.candidateSha256s.length !== result.candidates.length ||
+    index === undefined ||
+    !Number.isInteger(index) ||
+    index !== result.candidates.length - 1
+  )
+    throw new Error("Complete selected editorial director run required.");
+  const digest = run.candidateSha256s[index];
+  if (typeof digest !== "string")
+    throw new Error("Selected editorial candidate fingerprint required.");
+  const candidateSha256 = checkedCacheKey(digest);
+  const selected = (await journal.read(candidateSha256)) as EditorialCandidate;
+  const candidate = selected?.candidate;
+  if (
+    selected?.kind !== "channel-semantic-candidate" ||
+    selected.index !== index ||
+    hash(selected.identity) !== hash(identity) ||
+    candidate?.status !== "accepted" ||
+    !candidate.presentation ||
+    hash(candidate) !== hash(result.candidates[index])
+  )
+    throw new Error("Exact accepted editorial candidate required.");
+  const bound = await input.narration.get(scope, narrationSha256, signal);
+  if (!bound || bound.sha256 !== narrationSha256)
+    throw new Error("Exact authenticated narration binding required.");
+  const receipt = validateChannelNarrationBinding(
+    bound.receipt,
+    narrationSha256,
+    bound.snapshot,
+    scope.sceneId,
+  );
+  if (
+    receipt.projectId !== scope.projectId ||
+    receipt.source.revisionId !== scope.revisionId ||
+    receipt.revisionSha256 !== identity.revisionSha256 ||
+    receipt.profileSha256 !== identity.profileSha256
+  )
+    throw new Error("Editorial run differs from authenticated narration.");
+  const composition = compileChannelSemanticPlanV1(
+    bound.snapshot.profile,
+    receipt.reference,
+    receipt.source,
+    candidate.plan,
+  );
+  const choreography = compileChannelSemanticChoreographyV1(
+    composition,
+    candidate.presentation.choreography,
+  );
+  const layout = compileChannelEditorialLayoutV1(
+    composition,
+    choreography,
+    candidate.presentation.layoutTrack,
+  );
+  signal?.throwIfAborted();
+  return {
+    runSha256,
+    candidateSha256,
+    receipt,
+    props: {
+      profile: composition.profile,
+      reference: receipt.reference,
+      source: composition.source,
+      format: receipt.format,
+      plan: composition.plan,
+      presentation: "editorial-v1" as const,
+      choreography: choreography.track,
+      layoutTrack: layout.track,
+    },
+  };
 }

@@ -1,12 +1,15 @@
-import { readFile, lstat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { readFile, lstat, open } from "node:fs/promises";
 import {
   attemptPaths,
   cleanAttempt,
   fingerprintExport,
 } from "./export-artifacts.ts";
-import { resolve } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+import { LocalAssetStore } from "@framepilot/media";
 import {
+  ChannelNarrationBindingRepository,
   createPool,
   testDatabaseUrl,
   WorkflowService,
@@ -20,6 +23,10 @@ import {
   StoryboardSchema,
   IdSchema,
 } from "@framepilot/schemas";
+import { createLocalChannelNarrationProducer } from "./channel-narration-producer.ts";
+import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
+import { runChannelEditorialDirector } from "./channel-quality-director.ts";
+import { renderChannelEditorialVideo } from "./channel-editorial-video.ts";
 
 async function json(path: string) {
   const file = resolve(findWorkspaceRoot(), path),
@@ -28,12 +35,131 @@ async function json(path: string) {
     throw new WorkflowError("Invalid local JSON file.");
   return JSON.parse(await readFile(file, "utf8")) as unknown;
 }
+async function editorialKey(path: string | undefined) {
+  if (!path || !isAbsolute(path))
+    throw new WorkflowError("Absolute private editorial key path required.");
+  const file = await open(
+    path,
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  try {
+    const stat = await file.stat();
+    if (
+      !stat.isFile() ||
+      stat.nlink !== 1 ||
+      stat.size !== 32 ||
+      (stat.mode & 0o077) !== 0 ||
+      (process.getuid && stat.uid !== process.getuid())
+    )
+      throw new WorkflowError(
+        "A private 32-byte editorial key file is required.",
+      );
+    const key = Buffer.alloc(33);
+    if ((await file.read(key, 0, key.length, 0)).bytesRead !== 32)
+      throw new WorkflowError("Private editorial key changed during read.");
+    return key.subarray(0, 32);
+  } finally {
+    await file.close();
+  }
+}
+
+async function editorial(
+  command: "editorial-direct-local" | "editorial-review",
+  values: string[],
+  pool: ReturnType<typeof createPool>,
+  config: ReturnType<typeof loadRuntimeConfig>,
+) {
+  const [project, revision, third, fourth, fifth, sixth] = values;
+  const scope = {
+    projectId: IdSchema.parse(project),
+    revisionId: IdSchema.parse(revision),
+  };
+  if (
+    (command === "editorial-direct-local" && values.length !== 6) ||
+    (command === "editorial-review" && values.length !== 5)
+  )
+    throw new WorkflowError("Invalid editorial command arguments.");
+  const journal = process.env.FP_CHANNEL_NARRATION_JOURNAL;
+  if (!journal || !isAbsolute(journal))
+    throw new WorkflowError(
+      "FP_CHANNEL_NARRATION_JOURNAL must be an absolute private journal path.",
+    );
+  const key = await editorialKey(process.env.FP_CHANNEL_DIRECTOR_KEY);
+  try {
+    const store = await LocalAssetStore.create(config.dataDir);
+    const boards = new ChannelNarrationBindingRepository(pool);
+    const narrationKey = await editorialKey(
+      process.env.FP_CHANNEL_NARRATION_KEY,
+    );
+    const narration = createChannelNarrationWorkflow(
+      boards,
+      createLocalChannelNarrationProducer(
+        findWorkspaceRoot(),
+        store,
+        config.ffmpegPath,
+      ),
+      journal,
+      narrationKey,
+    );
+    narrationKey.fill(0);
+    if (command === "editorial-direct-local") {
+      const { result, sha256 } = await runChannelEditorialDirector({
+        key,
+        scope: { ...scope, sceneId: IdSchema.parse(third) },
+        narration,
+        narrationReceiptSha256: fourth!,
+        localModelDigest: fifth!,
+        directory: sixth!,
+        mode: "local-only",
+      });
+      return {
+        status: result.status,
+        runSha256: sha256,
+        reasons: result.candidates.map((item) => item.reasons),
+      };
+    }
+    if (fourth !== "burned-in" && fourth !== "sidecar")
+      throw new WorkflowError("Choose burned-in or sidecar captions.");
+    const refs = await json(third!);
+    if (!Array.isArray(refs))
+      throw new WorkflowError("Ordered editorial scene references required.");
+    const scenes = refs.map((item: unknown) => {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        !("directory" in item) ||
+        typeof item.directory !== "string" ||
+        !("runSha256" in item) ||
+        typeof item.runSha256 !== "string" ||
+        !("narrationReceiptSha256" in item) ||
+        typeof item.narrationReceiptSha256 !== "string" ||
+        !("sceneId" in item)
+      )
+        throw new WorkflowError("Invalid editorial scene reference.");
+      return {
+        sceneId: IdSchema.parse(item.sceneId),
+        directory: item.directory,
+        runSha256: item.runSha256,
+        narrationReceiptSha256: item.narrationReceiptSha256,
+      };
+    });
+    return await renderChannelEditorialVideo(
+      { key, scope, narration, boards, scenes, captionMode: fourth },
+      store,
+      fifth!,
+      config,
+    );
+  } finally {
+    key.fill(0);
+  }
+}
 async function main() {
   const args = process.argv.slice(2),
     test = args[0] === "--test";
   if (test) args.shift();
   const [command, ...values] = args;
-  const url = loadRuntimeConfig().databaseUrl;
+  const config = loadRuntimeConfig();
+  const url = config.databaseUrl;
   if (!url) throw new Error("DATABASE_URL missing.");
   const pool = createPool(
     test
@@ -49,6 +175,15 @@ async function main() {
       );
       if (db.rows[0]?.name !== "framepilot_test")
         throw new Error("Wrong test database.");
+    }
+    if (
+      command === "editorial-direct-local" ||
+      command === "editorial-review"
+    ) {
+      console.log(
+        JSON.stringify(await editorial(command, values, pool, config), null, 2),
+      );
+      return;
     }
     const service = new WorkflowService(pool);
     let result: unknown;
@@ -160,7 +295,7 @@ async function main() {
       );
     } else
       throw new WorkflowError(
-        "Usage: workflow [--test] create <title> <brief> <theme> | fork <approved-revision> [theme-json] | status|summary|storyboard|manifest <revision> | cancel|events|attempts <job-id> | reconcile | export-info <export-id> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve",
+        "Usage: workflow [--test] create <title> <brief> <theme> | fork <approved-revision> [theme-json] | status|summary|storyboard|manifest <revision> | cancel|events|attempts <job-id> | reconcile | export-info <export-id> | submit <revision> <kind> | edit <revision> <version> <storyboard> | approve <revision> <version> --approve | editorial-direct-local <project> <revision> <scene> <narration-sha> <model-digest> <private-run-dir> | editorial-review <project> <revision> <scene-refs-json> <caption-mode> <private-target>",
       );
     console.log(JSON.stringify(result, null, 2));
   } finally {

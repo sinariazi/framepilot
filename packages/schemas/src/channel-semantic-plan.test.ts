@@ -17,6 +17,50 @@ const compile = (plan: unknown = semanticPlan, source = semanticSource) =>
   );
 
 describe("persistent channel semantic composition", () => {
+  it("uses extended technical assets only in the locked profile revision", () => {
+    const plan = {
+      ...semanticPlan,
+      objects: [
+        { kind: "ai-agent", label: "Controller" },
+        { kind: "tool", label: "Tool" },
+        semanticPlan.objects[2],
+      ],
+    };
+    expect(() => compile(plan)).toThrow(
+      "Invalid semantic composition asset roster",
+    );
+    const profile = structuredClone(semanticProfile);
+    profile.revision++;
+    profile.channel.visual.editorialPack = {
+      version: 1,
+      allowedAssets: ["ai-agent", "tool"],
+    };
+    expect(() =>
+      compileChannelSemanticPlanV1(
+        profile,
+        semanticReference,
+        semanticSource,
+        plan,
+      ),
+    ).toThrow("Channel profile identity or version mismatch");
+    const reference = { ...semanticReference, presetVersion: profile.revision };
+    expect(
+      compileChannelSemanticPlanV1(profile, reference, semanticSource, plan).at(
+        0,
+      ).event,
+    ).toMatchObject({ kind: "lost", from: 0, to: 1 });
+    expect(() =>
+      compileChannelSemanticPlanV1(profile, reference, semanticSource, {
+        ...plan,
+        objects: [
+          plan.objects[0],
+          { kind: "phone", label: "Phone" },
+          plan.objects[2],
+        ],
+      }),
+    ).toThrow("Invalid semantic composition asset roster");
+  });
+
   it("distinguishes loss, uncertainty, expectation, retry and actual acknowledgment", () => {
     const { at, phases } = compile();
     const [loss, uncertain, waiting, timeout, retry, ack, recap] = phases;

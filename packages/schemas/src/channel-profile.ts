@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BrandPresetSchema } from "./brand-preset.ts";
+import { ChannelEditorialAssetPackV1Schema } from "./channel-editorial-assets.ts";
 import { IllustratedAssetKindV1Schema } from "./illustrated-composition.ts";
 import { NarrationSettingsSchema } from "./media.ts";
 import {
@@ -34,6 +35,7 @@ export const ChannelProfileV1Schema = BrandPresetSchema.extend({
         style: z.literal("focus-pair"),
         allowedAssets: z.array(IllustratedAssetKindV1Schema).min(2).max(5),
         characterAsset: z.enum(["none", "person-v1"]),
+        editorialPack: ChannelEditorialAssetPackV1Schema.optional(),
       })
       .refine(
         (visual) =>
@@ -44,7 +46,11 @@ export const ChannelProfileV1Schema = BrandPresetSchema.extend({
       ),
     thumbnailStyle: z.enum(["technical-diagram", "character-editorial"]),
     // Preference only; never carries credentials, billing consent or rates.
-    preferredVisualModel: z.enum(["qwen3:4b", "alibaba/qwen4-35b-a3b"]),
+    preferredVisualModel: z.enum([
+      "qwen3:4b",
+      "alibaba/qwen4-35b-a3b",
+      "openai/gpt-6.2-sol",
+    ]),
   }),
 }).superRefine((profile, ctx) => {
   // Current long-form pacing calibration is Sarah at speed 1. Do not claim

@@ -29,6 +29,12 @@ const text = (max: number) =>
     .regex(/^[^\r\n]+$/)
     .regex(/\S/);
 
+export const IllustratedPersonAppearanceV1Schema = z.strictObject({
+  kind: z.literal("person"),
+  expression: z.enum(["neutral", "happy", "sad", "confused", "determined"]),
+  pose: z.enum(["neutral", "thinking", "pointing", "explaining", "concerned"]),
+});
+
 export const IllustratedAssetAppearanceV1Schema = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("browser"),
@@ -46,17 +52,7 @@ export const IllustratedAssetAppearanceV1Schema = z.discriminatedUnion("kind", [
     kind: z.literal("clock"),
     state: z.enum(["idle", "running"]),
   }),
-  z.strictObject({
-    kind: z.literal("person"),
-    expression: z.enum(["neutral", "happy", "sad", "confused", "determined"]),
-    pose: z.enum([
-      "neutral",
-      "thinking",
-      "pointing",
-      "explaining",
-      "concerned",
-    ]),
-  }),
+  IllustratedPersonAppearanceV1Schema,
 ]);
 
 export type IllustratedAssetAppearanceV1 = z.infer<

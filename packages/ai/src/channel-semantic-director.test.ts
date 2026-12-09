@@ -69,6 +69,93 @@ const plan = (
   );
 
 describe("semantic director integration", () => {
+  it("reviews real editorial layout, direction and shot options and rejects incompatible choices", async () => {
+    const feedback = {
+      kind: "feedback-loop",
+      order: [0, 1, 2],
+      trace: true,
+      spaciousLoop: true,
+      personAppearance: null,
+    };
+    const directed = {
+      ...proposal,
+      cues: cues.map((cue, i) => ({
+        ...cue,
+        framing: { kind: "wide" },
+        ...(i === cues.length - 1
+          ? {
+              event: { kind: "none" },
+              framing: feedback,
+            }
+          : {}),
+      })),
+    };
+    const invalid = {
+      ...directed,
+      cues: directed.cues.map((cue, i) =>
+        i === 1
+          ? {
+              ...cue,
+              framing: {
+                kind: "cause-effect",
+                order: [0, 1, 2],
+                stablePair: false,
+                trace: true,
+                personAppearance: null,
+              },
+            }
+          : cue,
+      ),
+    };
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [invalid, directed, positive]);
+    const result = await planSemanticChannelScene(
+      { premium: premium.provider },
+      semanticSource,
+      semanticProfile,
+      semanticReference,
+      "premium-first",
+      undefined,
+      undefined,
+      true,
+    );
+    expect(result.candidates[0]?.failure?.stage).toBe("compile");
+    expect(result.candidates[0]?.failure?.issues).toEqual([
+      "Editorial relationship layouts require a non-transfer wide shot.",
+    ]);
+    const validator = premium.calls.mock.calls[0]![0].validator;
+    for (const framing of [
+      { kind: "wide", object: 0 },
+      { kind: "wide", deskAction: "work" },
+      { kind: "event" },
+    ])
+      expect(
+        validator.safeParse({
+          ...directed,
+          cues: [{ ...directed.cues[0], framing }, ...directed.cues.slice(1)],
+        }).success,
+      ).toBe(false);
+    expect(result.status).toBe("review-required");
+    expect(result.candidates[1]?.presentation?.choreography.cues[0]?.shot).toBe(
+      "event",
+    );
+    expect(
+      result.candidates[1]?.presentation?.layoutTrack.cues.at(-1),
+    ).toMatchObject({
+      layout: "feedback-loop",
+      order: [0, 1, 2],
+      trace: true,
+    });
+    const review = JSON.parse(
+      premium.calls.mock.calls[2]![0].messages[1]!.content,
+    );
+    expect(review.phases.at(-1).layout).toMatchObject({
+      layout: "feedback-loop",
+      order: [0, 1, 2],
+      trace: true,
+    });
+    expect(review.plan.cues[0]).not.toHaveProperty("shot");
+  });
+
   it("compiles explicit uncertainty and expected events before reviewing", async () => {
     const local = fake("qwen3:4b", [proposal, positive]);
     const hosted = fake(GATEWAY_MODEL, []);
