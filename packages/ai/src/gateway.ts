@@ -438,6 +438,9 @@ export class GatewayProvider implements AiProvider {
           "SCHEMA_INVALID",
           "Gateway JSON failed domain validation: " +
             schemaIssueSummary(validated.error),
+          undefined,
+          undefined,
+          schemaIssueSummary(validated.error).split("; "),
         );
       return {
         data: validated.data,

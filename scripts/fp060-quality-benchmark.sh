@@ -4,9 +4,9 @@ set -euo pipefail
 umask 077
 cd "$(git rev-parse --show-toplevel)"
 test "$#" -eq 1
-test "$1" = "--authorize-v2-0.02-usd"
+test "$1" = "--authorize-v3-0.03-usd"
 head="$(git rev-parse HEAD)"
-base="763accb97a8e5c580ae859169a20eb2cf013de64"
+base="1d5096926d1a49dc35bc6c96defb7bb7d66cfd07"
 test "$(git branch --show-current)" = "main"
 test -z "$(git status --porcelain)"
 test "$head" = "$(git rev-parse origin/main)"
@@ -28,22 +28,25 @@ verify_prior() {
     "b5628bdda6d90bab3b65ec760bd98d8bebdf8839c58c66bf54245d8d85852a33"
   test "$(shasum -a 256 "$PWD/tmp/fp060-channel-quality-checks-1JCrzSwf/comparison.json" | awk '{print $1}')" = \
     "54c28fa5369d9ad94bcdb2f8d3f97ad1af937f0e917e3928aea3dfa6cff64b29"
-  echo "Accepted evidence and rejected v1 comparison: VERIFIED"
+  test "$(shasum -a 256 "$PWD/tmp/fp060-channel-quality-checks-RdDS9H8x/comparison.json" | awk '{print $1}')" = \
+    "7fd032e4101a1a4d3d8f54d1a87972066ce7f01085618ac06536771ca465043b"
+  echo "Accepted evidence and rejected v1/v2 comparisons: VERIFIED"
 }
 verify_prior
-target="$PWD/tmp/fp060-channel-quality-benchmark-v2"
+target="$PWD/tmp/fp060-channel-quality-benchmark-v3"
 test ! -e "$target"
 evidence="$(mktemp -d "$PWD/tmp/fp060-channel-quality-checks-XXXXXXXX")"
 echo "Qualification evidence: $evidence"
 echo "=== Source checks before any inference ==="
 format_failed=0
-for file in apps/worker/src/channel-quality-benchmark.ts packages/ai/src/channel-quality-director.ts packages/ai/src/channel-quality-director.test.ts todo.md; do
+while IFS= read -r file; do
+  case "$file" in *.ts|*.md) ;; *) continue ;; esac
   if ! pnpm exec prettier --check "$file" 2>&1 | tee -a "$evidence/formatting.log"; then
     format_failed=1
     pnpm exec prettier "$file" > "$evidence/formatted.tmp"
     diff -u "$file" "$evidence/formatted.tmp" | tee -a "$evidence/formatting-diff.log" || true
   fi
-done
+done < <(git diff --name-only "$base" "$head")
 rm -f "$evidence/formatted.tmp"
 if [ "$format_failed" -ne 0 ]; then
   echo "Inference: NOT STARTED"
@@ -51,6 +54,7 @@ if [ "$format_failed" -ne 0 ]; then
 fi
 pnpm exec vitest run packages/ai/src/channel-quality-director.test.ts \
   apps/worker/src/channel-narration-producer.test.ts packages/ai/src/gateway.test.ts \
+  packages/ai/src/ollama.test.ts \
   2>&1 | tee "$evidence/focused.log"
 pnpm typecheck 2>&1 | tee "$evidence/typecheck.log"
 pnpm lint 2>&1 | tee "$evidence/lint.log"
@@ -102,8 +106,8 @@ echo "Private run directory: $target"
 echo "=== Real local complete-scene director ==="
 pnpm --filter @framepilot/worker exec tsx \
   src/channel-quality-benchmark.ts --local 2>&1 | tee "$evidence/local.log"
-echo "=== Real hosted complete-scene director v2; authorized reservation USD 0.02 ==="
-export FP060_ALLOW_PAID_COMPARISON=v2-0.02-usd
+echo "=== Real hosted complete-scene director v3; authorized reservation USD 0.03 ==="
+export FP060_ALLOW_PAID_COMPARISON=v3-0.03-usd
 pnpm --filter @framepilot/worker exec tsx \
   src/channel-quality-benchmark.ts --hosted 2>&1 | tee "$evidence/hosted.log"
 unset FP060_ALLOW_PAID_COMPARISON
@@ -121,7 +125,7 @@ test -z "$(git status --porcelain)"
 git fetch origin main </dev/null
 test "$head" = "$(git rev-parse HEAD)"
 test "$head" = "$(git rev-parse origin/main)"
-printf '\nFP-060 9Q2b REAL DIRECTOR COMPARISON RECORDED\n'
+printf '\nFP-060 9Q2c REAL DIRECTOR COMPARISON RECORDED\n'
 printf 'Commit: %s\nEvidence: %s\n' "$head" "$evidence"
 printf 'Local and hosted candidates: AUTHENTICATED\n'
 printf 'Hosted usage: RECONCILED\n'

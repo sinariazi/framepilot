@@ -284,7 +284,7 @@ it("records length exhaustion separately from compile and review failures", asyn
     reference,
     "quality-first",
   );
-  expect(result.version).toBe("channel-quality-director-1.1.0");
+  expect(result.version).toBe("channel-quality-director-1.2.0");
   expect(result.status).toBe("blocked");
   expect(result.candidates.map((entry) => entry.failure)).toEqual([
     {
@@ -300,4 +300,35 @@ it("records length exhaustion separately from compile and review failures", asyn
     hosted.calls.mock.calls[1]![0].messages[1]!.content,
   );
   expect(repair.previousCandidate.failure.stage).toBe("compile");
+});
+
+it("reserves separate hosted structural and semantic repairs", async () => {
+  const hosted = fake(GATEWAY_MODEL, [
+    new AiError("SCHEMA_INVALID", "Invalid.", undefined, undefined, [
+      "groups.0.choices (invalid_value)",
+    ]),
+    good,
+    negative,
+    good,
+    positive,
+  ]);
+  const result = await planQualityChannelScene(
+    { hosted: hosted.provider },
+    source,
+    profile,
+    reference,
+    "hosted-first",
+  );
+  expect(result.status).toBe("review-required");
+  expect(result.selected).toBe(2);
+  expect(hosted.calls).toHaveBeenCalledTimes(5);
+  expect(result.candidates[0]?.failure?.issues).toEqual([
+    "groups.0.choices (invalid_value)",
+  ]);
+  expect(result.candidates[1]?.reasons).toContain("COVERAGE:cue-5");
+  const repair = JSON.parse(
+    hosted.calls.mock.calls[3]![0].messages[1]!.content,
+  );
+  expect(repair.previousCandidate.review.progression).toBe("incomplete");
+  expect(repair.previousCandidate.proposal).toEqual(good);
 });

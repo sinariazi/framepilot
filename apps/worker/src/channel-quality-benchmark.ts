@@ -77,7 +77,7 @@ const rates = {
   outputNanoUsd: 480,
   verifiedDate: "2026-12-09",
 };
-const budgetNanoUsd = 20_000_000;
+const budgetNanoUsd = 30_000_000;
 const localModelDigest =
   "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7";
 const selection = {
@@ -114,7 +114,7 @@ async function main() {
   const tmp = await realpath(resolve(root, "tmp"));
   const out = await realpath(process.env.FP060_QUALITY_TARGET ?? "");
   assert.equal(dirname(out), tmp);
-  assert.equal(basename(out), "fp060-channel-quality-benchmark-v2");
+  assert.equal(basename(out), "fp060-channel-quality-benchmark-v3");
   assert.equal((await lstat(out)).mode & 0o077, 0);
   const prior = await realpath(
     resolve(root, "tmp", "fp060-channel-local-narration-BNkgvtjM"),
@@ -200,7 +200,7 @@ async function main() {
       assert.equal(hash(evidence), saved.sha256);
       const run = saved.evidence;
       assert.equal(run.kind, "channel-quality-run");
-      assert.equal(run.result.version, "channel-quality-director-1.1.0");
+      assert.equal(run.result.version, "channel-quality-director-1.2.0");
       assert.equal(run.identity.narrationReceiptSha256, narrationReceiptSha256);
       assert.equal(run.identity.revisionSha256, bound!.receipt.revisionSha256);
       assert.equal(run.identity.profileSha256, bound!.receipt.profileSha256);
@@ -213,7 +213,7 @@ async function main() {
       );
       assert.equal(run.result.candidates.length, run.candidateSha256s.length);
       assert(run.result.candidates.length >= 1);
-      assert(run.result.candidates.length <= (name === "local" ? 1 : 2));
+      assert(run.result.candidates.length <= (name === "local" ? 1 : 3));
       for (const [index, digest] of run.candidateSha256s.entries()) {
         const candidate = (await journal.read(digest)) as {
           kind: string;
@@ -242,7 +242,7 @@ async function main() {
             .map((line) => JSON.parse(line)),
           run.usage,
         );
-        assert(accounted.requests >= 1 && accounted.requests <= 4);
+        assert(accounted.requests >= 1 && accounted.requests <= 6);
         assert.equal(accounted.requests, run.summary.requests);
         assert.equal(accounted.reservedNanoUsd, run.summary.reservedNanoUsd);
         assert.equal(
@@ -287,7 +287,7 @@ async function main() {
     } else {
       const name = mode === "--local" ? "local" : "hosted";
       if (name === "hosted") {
-        assert.equal(process.env.FP060_ALLOW_PAID_COMPARISON, "v2-0.02-usd");
+        assert.equal(process.env.FP060_ALLOW_PAID_COMPARISON, "v3-0.03-usd");
         await readRun("local");
       }
       const result = await runChannelQualityDirector({

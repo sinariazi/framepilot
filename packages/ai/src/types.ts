@@ -20,6 +20,7 @@ export class AiError extends Error {
     message: string,
     status?: number,
     readonly completionReason?: "length",
+    readonly schemaIssues?: string[],
   ) {
     super(message);
     this.code = code;

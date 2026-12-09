@@ -154,6 +154,12 @@ async function readJson(response: Response): Promise<unknown> {
 // Report only fixed schema field names, bounded array indices and issue codes.
 // Never echo received values, arbitrary keys or Zod messages into a repair.
 const diagnosticFields = new Set([
+  "captions",
+  "captionId",
+  "choices",
+  "progression",
+  "verdict",
+  "reason",
   "scenes",
   "segments",
   "schemaVersion",
@@ -477,6 +483,9 @@ export class OllamaProvider implements AiProvider {
             " issue(s)). Check " +
             schemaIssueSummary(validated.error) +
             ".",
+          undefined,
+          undefined,
+          schemaIssueSummary(validated.error).split("; "),
         );
       return {
         data: validated.data,
