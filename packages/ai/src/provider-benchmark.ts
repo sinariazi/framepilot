@@ -11,10 +11,12 @@ import {
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { CreativeBriefSchema } from "@framepilot/schemas";
+import { CreativeBriefSchema, SceneSchema } from "@framepilot/schemas";
+import { z } from "zod";
 import {
   AiError,
   DraftGenerationError,
+  RETIRED_QWEN4_MODEL,
   DOCUMENTARY_PROMPT_VERSION,
   DOCUMENTARY_SCRIPT_POLICY_VERSION,
   PROMPT_VERSION,
@@ -28,7 +30,18 @@ import {
 const FIXTURE = "fp059-generation-p7fzre9t";
 const FIXTURE_HASH =
   "5c90eed2e7384b0ca3df5a425a48c5ed280d2af08b0d99b0988bd0794006667a";
-const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+const RECOVERY = "fp061-benchmark-5VoMTT";
+const RECOVERY_HASH =
+  "5e9777bcd99960ac374b1b38b48844732362be59b5008b61ab43f7775a541120";
+const SCRIPT_HASH =
+  "b7262c9432dffdb6841c67c02d66333a19797b49eb0f95364a532e31f73e6cf7";
+const VISUAL_RECOVERY = "fp061-benchmark-z6iWjf";
+const VISUAL_RECOVERY_HASH =
+  "aafc7d4df10ff9c5c1fbb55678fef7dfa528a3c8edba5d4e54350494ccc58e4e";
+const VISUAL_HASH =
+  "e047682e85705bf3b8b45b95efab63c5225b01860790f5c2407484e40a227ac0";
+const digest = (data: Buffer) =>
+  createHash("sha256").update(data).digest("hex");
 
 function checkpoint(root: string): unknown {
   const dir = realpathSync(join(root, "tmp", FIXTURE));
@@ -56,8 +69,223 @@ function checkpoint(root: string): unknown {
   return value.data;
 }
 
+function recoveredScript(root: string): unknown {
+  const dir = realpathSync(join(root, "tmp", RECOVERY));
+  assert.equal(dirname(dir), realpathSync(join(root, "tmp")));
+  assert.equal(basename(dir), RECOVERY);
+  const sums = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(digest(sums), RECOVERY_HASH);
+  const expected = new Set([
+    "accepted-script.json",
+    "report.json",
+    "usage.jsonl",
+  ]);
+  let script: unknown;
+  for (const line of sums.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  \.\/([a-z.-]+)$/.exec(line);
+    assert(match, "Unexpected recovery manifest entry.");
+    const [, hash, name] = match;
+    assert(name && expected.delete(name), "Unexpected recovery file.");
+    const path = join(dir, name);
+    assert.equal(realpathSync(path), path);
+    const bytes = readFileSync(path);
+    assert.equal(digest(bytes), hash);
+    if (name === "accepted-script.json") {
+      assert.equal(hash, SCRIPT_HASH);
+      script = JSON.parse(bytes.toString("utf8"));
+    }
+  }
+  assert.equal(expected.size, 0);
+  assert(script, "Recovered narration missing.");
+  return script;
+}
+
+function retainedVisual(root: string) {
+  const dir = realpathSync(join(root, "tmp", VISUAL_RECOVERY));
+  assert.equal(dirname(dir), realpathSync(join(root, "tmp")));
+  assert.equal(basename(dir), VISUAL_RECOVERY);
+  const sums = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(digest(sums), VISUAL_RECOVERY_HASH);
+  const expected = new Set(["report.json", "usage.jsonl", "visual-01.json"]);
+  let visual: unknown;
+  for (const line of sums.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  \.\/([a-z0-9.-]+)$/.exec(line);
+    assert(match, "Unexpected visual recovery manifest entry.");
+    const [, hash, name] = match;
+    assert(name && expected.delete(name));
+    const path = join(dir, name);
+    assert.equal(realpathSync(path), path);
+    const bytes = readFileSync(path);
+    assert.equal(digest(bytes), hash);
+    if (name === "visual-01.json") {
+      assert.equal(hash, VISUAL_HASH);
+      visual = JSON.parse(bytes.toString("utf8"));
+    }
+  }
+  assert.equal(expected.size, 0);
+  return z
+    .strictObject({
+      data: SceneSchema,
+      model: z.literal(RETIRED_QWEN4_MODEL),
+      metrics: z.strictObject({
+        elapsedMs: z.number().nonnegative(),
+        promptTokens: z.number().int().nonnegative(),
+        outputTokens: z.number().int().nonnegative(),
+        attempts: z.literal(1),
+        reasoningRemoved: z.boolean(),
+      }),
+      attempts: z.literal(1),
+    })
+    .parse(visual);
+}
+
+// This specific recovery source was interrupted before its manifest was
+// written. The operator seals it locally and supplies the manifest digest.
+// Validate the report against the recorded run and the already pinned scene.
+function retainedVisualPrefix(root: string, manifestHash: string) {
+  assert(/^[a-f0-9]{64}$/.test(manifestHash), "Invalid resume manifest hash.");
+  const name = "fp061-benchmark-3YhmPJ";
+  const dir = realpathSync(join(root, "tmp", name));
+  assert.equal(dirname(dir), realpathSync(join(root, "tmp")));
+  assert.equal(basename(dir), name);
+  const sums = readFileSync(join(dir, "SHA256SUMS"));
+  assert.equal(digest(sums), manifestHash);
+  const names = Array.from(
+    { length: 6 },
+    (_, index) => "visual-" + String(index + 1).padStart(2, "0") + ".json",
+  );
+  const expected = new Set(["report.json", "usage.jsonl", ...names]);
+  const files = new Map<string, Buffer>();
+  for (const line of sums.toString("utf8").trim().split("\n")) {
+    const match = /^([a-f0-9]{64})  \.\/([a-z0-9.-]+)$/.exec(line);
+    assert(match, "Unexpected prefix manifest entry.");
+    const [, hash, member] = match;
+    assert(member && expected.delete(member));
+    const path = join(dir, member);
+    assert.equal(realpathSync(path), path);
+    const bytes = readFileSync(path);
+    assert.equal(digest(bytes), hash);
+    files.set(member, bytes);
+  }
+  assert.equal(expected.size, 0);
+  const report = JSON.parse(files.get("report.json")!.toString("utf8"));
+  assert.equal(report.passed, false);
+  assert.equal(report.mode, "hosted");
+  assert.equal(report.fixture, "recovered-visuals");
+  assert.equal(report.model, RETIRED_QWEN4_MODEL);
+  assert.equal(report.fixtureSha256, FIXTURE_HASH);
+  assert.equal(report.recoveredEvidenceSha256, RECOVERY_HASH);
+  assert.equal(report.recoveredScriptSha256, SCRIPT_HASH);
+  assert.equal(report.retainedVisualSha256, VISUAL_HASH);
+  assert.equal(report.retainedVisualEvidenceSha256, VISUAL_RECOVERY_HASH);
+  assert.deepEqual(report.failure, {
+    code: "HTTP_ERROR",
+    detail: "storyboard: Gateway returned HTTP 429.",
+  });
+  assert.equal(report.persisted, false);
+  assert.equal(report.editorialApproval, false);
+  assert.equal(report.usage.requests, 6);
+  assert.equal(report.usage.unknownRequests, 1);
+  assert.equal(report.usage.blocked, true);
+  assert.equal(report.usage.reservedNanoUsd, 24084480);
+  assert.equal(report.usage.estimatedReportedUsageNanoUsd, 384760);
+  const journal = files
+    .get("usage.jsonl")!
+    .toString("utf8")
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
+  assert.equal(journal.length, 12);
+  const tokens = [
+    [603, 56, 80460],
+    [455, 59, 66740],
+    [349, 49, 52540],
+    [452, 57, 65720],
+    [797, 110, 119300],
+  ];
+  for (let i = 0; i < 6; i++) {
+    assert.deepEqual(journal[i * 2], {
+      event: "reserved",
+      request: i + 1,
+      inputTokenAllowance: 32768,
+      outputTokenAllowance: 2048,
+      reservedNanoUsd: 4014080,
+    });
+    if (i < 5) {
+      const [promptTokens, outputTokens, estimatedNanoUsd] = tokens[i]!;
+      assert.deepEqual(journal[i * 2 + 1], {
+        event: "settled",
+        request: i + 1,
+        promptTokens,
+        outputTokens,
+        reasoningTokens: 0,
+        estimatedNanoUsd,
+      });
+    } else {
+      assert.deepEqual(journal[i * 2 + 1], {
+        event: "unknown",
+        request: 6,
+        code: "HTTP_ERROR",
+      });
+    }
+  }
+  const stage = z.strictObject({
+    data: SceneSchema,
+    model: z.literal(RETIRED_QWEN4_MODEL),
+    metrics: z.strictObject({
+      elapsedMs: z.number().nonnegative(),
+      promptTokens: z.number().int().nonnegative(),
+      outputTokens: z.number().int().nonnegative(),
+      attempts: z.literal(1),
+      reasoningRemoved: z.boolean(),
+    }),
+    attempts: z.literal(1),
+  });
+  const retained = names.map((member) =>
+    stage.parse(JSON.parse(files.get(member)!.toString("utf8"))),
+  );
+  assert.deepEqual(retained[0], retainedVisual(root));
+  for (const [index, result] of retained.slice(1).entries()) {
+    assert.equal(result.metrics.promptTokens, tokens[index]![0]);
+    assert.equal(result.metrics.outputTokens, tokens[index]![1]);
+  }
+  return retained;
+}
+
+// Historical readback never loads credentials or constructs a provider.
+function inspectHistoricalRecovery(root: string, manifestHash?: string) {
+  checkpoint(root);
+  recoveredScript(root);
+  const visuals = manifestHash
+    ? retainedVisualPrefix(root, manifestHash)
+    : [retainedVisual(root)];
+  console.log(
+    JSON.stringify(
+      {
+        status: "historical-provider-evidence-verified",
+        model: RETIRED_QWEN4_MODEL,
+        fixtureSha256: FIXTURE_HASH,
+        recoveredEvidenceSha256: RECOVERY_HASH,
+        retainedVisualEvidenceSha256: VISUAL_RECOVERY_HASH,
+        ...(manifestHash ? { retainedPrefixSha256: manifestHash } : {}),
+        retainedSceneCount: visuals.length,
+        newHostedRequests: 0,
+        editorialApproval: false,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
 async function main() {
-  const [mode = "local", fixture = "section", ...extra] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  if (args[0] === "--inspect-historical-recovery") {
+    assert(args.length <= 2, "Supply at most one retained manifest digest.");
+    inspectHistoricalRecovery(findWorkspaceRoot(), args[1]);
+    return;
+  }
+  const [mode = "local", fixture = "section", ...extra] = args;
   assert.equal(
     mode,
     "local",
@@ -71,7 +299,10 @@ async function main() {
   const config = loadRuntimeConfig();
   const source = fixture !== "short" ? checkpoint(root) : undefined;
   if (process.env.FP061_VISUAL_RESUME_SHA256 !== undefined)
-    throw new AiError("INVALID_REQUEST", "Historical visual resume is retired.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Historical visual resume is retired.",
+    );
   if (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
     throw new AiError(
       "INVALID_REQUEST",
