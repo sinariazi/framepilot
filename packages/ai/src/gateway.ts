@@ -13,6 +13,8 @@ import {
 } from "./types.ts";
 
 export const GATEWAY_MODEL = "alibaba/qwen4-35b-a3b";
+export const PREMIUM_GATEWAY_MODEL = "openai/gpt-6.2-sol";
+export type GatewayModel = typeof GATEWAY_MODEL | typeof PREMIUM_GATEWAY_MODEL;
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 const UPSTREAM = "alibaba";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -73,10 +75,11 @@ export type GatewayUsageEvent =
       code: string;
     };
 
-export interface GatewayOptions {
+export interface GatewayOptions<M extends GatewayModel = typeof GATEWAY_MODEL> {
   authorized: true;
   apiKey: string;
-  model: typeof GATEWAY_MODEL;
+  model: M;
+  premiumAuthorized?: true;
   rates: GatewayRates;
   budgetNanoUsd: number;
   // Only for a caller that has verified the original job and settled history.
@@ -154,7 +157,11 @@ async function readEnvelope(response: Response): Promise<unknown> {
 
 // Qualification-only adapter. No automatic retries or provider/model fallback.
 // Reservations are retained even after successful responses; they are not bills.
-export class GatewayProvider implements AiProvider {
+export class GatewayProvider<
+  M extends GatewayModel = typeof GATEWAY_MODEL,
+> implements AiProvider {
+  #model: M;
+  #upstream: string;
   #apiKey: string;
   #rates: GatewayRates;
   #budget: number;
@@ -168,10 +175,11 @@ export class GatewayProvider implements AiProvider {
   #blocked = false;
   #active = false;
 
-  constructor(options: GatewayOptions) {
+  constructor(options: GatewayOptions<M>) {
     if (
       options.authorized !== true ||
-      options.model !== GATEWAY_MODEL ||
+      (options.model !== GATEWAY_MODEL &&
+        options.model !== PREMIUM_GATEWAY_MODEL) ||
       !options.apiKey ||
       options.apiKey.length > 4096 ||
       /\s/.test(options.apiKey) ||
@@ -182,6 +190,22 @@ export class GatewayProvider implements AiProvider {
         "Hosted inference requires explicit authorization, configured credentials and usage recording.",
       );
     validateRates(options.rates);
+    const premium = options.model === PREMIUM_GATEWAY_MODEL;
+    if (
+      (premium &&
+        (options.premiumAuthorized !== true ||
+          options.rates.inputNanoUsd < 2000 ||
+          options.rates.outputNanoUsd < 10000 ||
+          options.retainedUsageJournal !== undefined ||
+          options.retainedTimeoutUsageJournal !== undefined)) ||
+      (!premium && options.premiumAuthorized !== undefined)
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Premium inference requires a separate authorized rate and budget.",
+      );
+    this.#model = options.model;
+    this.#upstream = premium ? "openai" : UPSTREAM;
     this.#apiKey = options.apiKey;
     this.#rates = { ...options.rates };
     this.#budget = integer(
@@ -229,8 +253,8 @@ export class GatewayProvider implements AiProvider {
   summary() {
     return {
       provider: "vercel-ai-gateway",
-      upstream: UPSTREAM,
-      model: GATEWAY_MODEL,
+      upstream: this.#upstream,
+      model: this.#model,
       modelRevision: "unpinned-upstream",
       rates: { ...this.#rates },
       budgetNanoUsd: this.#budget,
@@ -245,7 +269,7 @@ export class GatewayProvider implements AiProvider {
   async listModels(signal?: AbortSignal): Promise<ModelInfo[]> {
     signal?.throwIfAborted();
     // Configured candidate only, not a discovery/entitlement assertion.
-    return [{ name: GATEWAY_MODEL }];
+    return [{ name: this.#model }];
   }
 
   async unload(): Promise<void> {
@@ -264,7 +288,7 @@ export class GatewayProvider implements AiProvider {
       );
     validateRates(this.#rates);
     if (
-      (request.model !== undefined && request.model !== GATEWAY_MODEL) ||
+      (request.model !== undefined && request.model !== this.#model) ||
       !request.messages.length ||
       request.messages.length > 32 ||
       request.messages.some(
@@ -300,12 +324,12 @@ export class GatewayProvider implements AiProvider {
     // Chat Completions extensions documented by Vercel. Actual model support
     // for the structured schema and reasoning controls requires live evidence.
     const body = JSON.stringify({
-      model: GATEWAY_MODEL,
+      model: this.#model,
       messages: request.messages,
       stream: false,
       n: 1,
       max_tokens: maxTokens,
-      temperature,
+      ...(this.#model === PREMIUM_GATEWAY_MODEL ? {} : { temperature }),
       reasoning: { effort: request.think === true ? "medium" : "none" },
       response_format: {
         type: "json_schema",
@@ -315,7 +339,7 @@ export class GatewayProvider implements AiProvider {
           schema: request.jsonSchema,
         },
       },
-      providerOptions: { gateway: { only: [UPSTREAM] } },
+      providerOptions: { gateway: { only: [this.#upstream] } },
     });
     const bytes = Buffer.byteLength(body, "utf8");
     if (bytes > MAX_REQUEST_BYTES)
@@ -382,7 +406,7 @@ export class GatewayProvider implements AiProvider {
           "Invalid gateway response shape.",
         );
       const output = parsed.data;
-      if (output.model !== GATEWAY_MODEL)
+      if (output.model !== this.#model)
         throw new AiError(
           "INVALID_RESPONSE",
           "Gateway model identity changed.",

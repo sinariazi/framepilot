@@ -1104,3 +1104,103 @@ describe("authenticated budgeted quality director", () => {
     expect(f.freeze).not.toHaveBeenCalled();
   });
 });
+
+describe("authenticated premium director", () => {
+  it("binds explicit premium authorization, separate usage and exact combined cap", async () => {
+    const f = await directorSetup();
+    const dir = join(directory, "premium-run");
+    await mkdir(dir, { mode: 0o700 });
+    const key = Buffer.alloc(32, 12);
+    const ids = f.issued.receipt.source.captions.map((cue) => cue.id);
+    const responses = [
+      {
+        title: "Packet loss and retry",
+        groups: ids.map((captionId, i) => ({
+          captionId,
+          choices: [i === 0 ? "browser:lose:server" : "browser:send:server"],
+        })),
+      },
+      {
+        progression: "coherent",
+        captions: ids.map((captionId) => ({
+          captionId,
+          verdict: "covered",
+          reason: "Synthetic premium review.",
+        })),
+      },
+    ];
+    let count = 0;
+    const fetchImpl = vi.fn<typeof fetch>(async (_url, init) => {
+      const journal = await readFile(join(dir, "premium-usage.jsonl"), "utf8");
+      const last = JSON.parse(journal.trimEnd().split("\n").at(-1)!);
+      expect(last).toMatchObject({ event: "reserved", request: count + 1 });
+      expect(JSON.parse(String(init?.body))).toMatchObject({
+        model: "openai/gpt-6.2-sol",
+        providerOptions: { gateway: { only: ["openai"] } },
+      });
+      return new Response(
+        JSON.stringify({
+          model: "openai/gpt-6.2-sol",
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                role: "assistant",
+                content: JSON.stringify(responses[count++]),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 20 },
+        }),
+      );
+    });
+    const input = {
+      narration: f.narration,
+      scope: f.scope,
+      narrationReceiptSha256: f.request.narrationReceiptSha256,
+      mode: "premium-first",
+      premiumSelection: {
+        provider: "vercel-ai-gateway",
+        model: "openai/gpt-6.2-sol",
+        upstream: "openai",
+        authorized: true,
+        budgetNanoUsd: 300_000_000,
+        rates: {
+          inputNanoUsd: 2000,
+          outputNanoUsd: 10000,
+          verifiedDate: new Date().toISOString().slice(0, 10),
+        },
+      },
+      combinedBudgetNanoUsd: 300_000_000,
+      apiKey: "test-key-not-real",
+      directory: dir,
+      key,
+      fetchImpl,
+    };
+    await expect(
+      runChannelQualityDirector({ ...input, combinedBudgetNanoUsd: 1 }),
+    ).rejects.toThrow(/combined scene budget/i);
+    expect(fetchImpl).not.toHaveBeenCalled();
+    const result = await runChannelQualityDirector(input);
+    expect(result.result.status).toBe("review-required");
+    expect(result.summary).toBeNull();
+    expect(result.premiumSummary).toMatchObject({
+      model: "openai/gpt-6.2-sol",
+      requests: 2,
+      reservedNanoUsd: 294912000,
+      estimatedReportedUsageNanoUsd: 800000,
+      unknownRequests: 0,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const journal = await openChannelQualityJournal(dir, key);
+    expect(await journal.read(result.sha256)).toEqual(result.evidence);
+    expect(result.evidence.usage).toEqual([]);
+    expect(result.evidence.premiumUsage).toHaveLength(4);
+    expect(JSON.stringify(result.evidence)).not.toContain(input.apiKey);
+    await expect(runChannelQualityDirector(input)).rejects.toMatchObject({
+      code: "EEXIST",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(f.freeze).not.toHaveBeenCalled();
+  });
+});

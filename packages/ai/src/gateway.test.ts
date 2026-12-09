@@ -4,6 +4,7 @@ import { AiError } from "./types.ts";
 import {
   GatewayProvider,
   GATEWAY_MODEL,
+  PREMIUM_GATEWAY_MODEL,
   type GatewayOptions,
 } from "./gateway.ts";
 
@@ -386,5 +387,84 @@ describe("explicit hosted qualification adapter", () => {
         },
       }),
     ).toThrow("rate");
+  });
+});
+
+describe("explicit premium gateway qualification adapter", () => {
+  function options() {
+    return {
+      authorized: true as const,
+      premiumAuthorized: true as const,
+      apiKey: "test-key-not-real",
+      model: PREMIUM_GATEWAY_MODEL as typeof PREMIUM_GATEWAY_MODEL,
+      rates: {
+        inputNanoUsd: 2000,
+        outputNanoUsd: 10000,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 300_000_000,
+      recordUsage: vi.fn<GatewayOptions["recordUsage"]>(),
+      fetchImpl: vi.fn<typeof fetch>(),
+    };
+  }
+
+  it("uses the separately pinned model and provider with premium accounting", async () => {
+    const config = options();
+    const provider = new GatewayProvider(config);
+    config.fetchImpl.mockResolvedValueOnce(
+      reply({ model: PREMIUM_GATEWAY_MODEL }),
+    );
+    await expect(
+      provider.generate({
+        ...request,
+        model: PREMIUM_GATEWAY_MODEL,
+        think: true,
+        maxTokens: 8192,
+      }),
+    ).resolves.toMatchObject({ model: PREMIUM_GATEWAY_MODEL });
+    const body = JSON.parse(String(config.fetchImpl.mock.calls[0]![1]?.body));
+    expect(body).toMatchObject({
+      model: PREMIUM_GATEWAY_MODEL,
+      max_tokens: 8192,
+      reasoning: { effort: "medium" },
+      providerOptions: { gateway: { only: ["openai"] } },
+    });
+    expect(body).not.toHaveProperty("temperature");
+    expect(provider.summary()).toMatchObject({
+      model: PREMIUM_GATEWAY_MODEL,
+      upstream: "openai",
+      requests: 1,
+      reservedNanoUsd: 147456000,
+      estimatedReportedUsageNanoUsd: 400000,
+    });
+    await expect(provider.generate(request)).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
+    expect(config.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects absent authorization, underpriced rates and prior journals", () => {
+    const config = options();
+    for (const invalid of [
+      { ...config, premiumAuthorized: undefined },
+      { ...config, rates: { ...config.rates, inputNanoUsd: 60 } },
+      { ...config, retainedUsageJournal: "" },
+    ])
+      expect(() => new GatewayProvider(invalid)).toThrow(/premium/i);
+    expect(config.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("blocks further premium execution on unknown HTTP outcomes", async () => {
+    const config = options();
+    const provider = new GatewayProvider(config);
+    config.fetchImpl.mockResolvedValueOnce(new Response("", { status: 503 }));
+    const selected = { ...request, model: PREMIUM_GATEWAY_MODEL };
+    await expect(provider.generate(selected)).rejects.toMatchObject({
+      code: "HTTP_ERROR",
+      status: 503,
+    });
+    await expect(provider.generate(selected)).rejects.toThrow("blocked");
+    expect(provider.summary().unknownRequests).toBe(1);
+    expect(config.fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

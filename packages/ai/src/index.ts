@@ -31,3 +31,4 @@ export { compileCompletedMicroSection } from "./documentary-micro-section.ts";
 export * from "./illustrated-visual-planning.ts";
 export * from "./illustrated-visual-planning-v2.ts";
 export * from "./channel-quality-director.ts";
+export * from "./premium-director-selection.ts";

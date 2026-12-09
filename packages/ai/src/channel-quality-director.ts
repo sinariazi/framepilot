@@ -6,7 +6,7 @@ import {
   validateVisualPlanningSourceV1,
   type VisualPlanV2,
 } from "@framepilot/schemas";
-import { GATEWAY_MODEL } from "./gateway.ts";
+import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
 import {
   visualDirectorCatalog,
   visualDirectorLabels,
@@ -20,11 +20,15 @@ export const ChannelQualityModeSchema = z.enum([
   "local-only",
   "quality-first",
   "hosted-first",
+  "premium-first",
 ]);
 export type ChannelQualityMode = z.infer<typeof ChannelQualityModeSchema>;
 
 const localModel = "qwen3:4b";
-type Model = typeof localModel | typeof GATEWAY_MODEL;
+type Model =
+  | typeof localModel
+  | typeof GATEWAY_MODEL
+  | typeof PREMIUM_GATEWAY_MODEL;
 
 // This is a conservative warning about prolonged generic action selection,
 // not a universal measure of visual quality. The real rejected local sample
@@ -73,7 +77,7 @@ function structuralFailure(error: unknown) {
 // A candidate is authoring evidence only. It cannot be rendered, approved or
 // published through the legacy per-caption director receipt.
 export async function planQualityChannelScene(
-  deps: { local?: AiProvider; hosted?: AiProvider },
+  deps: { local?: AiProvider; hosted?: AiProvider; premium?: AiProvider },
   sourceInput: unknown,
   profileInput: unknown,
   referenceInput: unknown,
@@ -84,12 +88,23 @@ export async function planQualityChannelScene(
   const mode = ChannelQualityModeSchema.parse(modeInput);
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
   const { source } = validateVisualPlanningSourceV1(sourceInput);
-  if (mode !== "hosted-first" && !deps.local)
+  if ((mode === "local-only" || mode === "quality-first") && !deps.local)
     throw new AiError("INVALID_REQUEST", "Local director unavailable.");
-  if (mode !== "local-only" && !deps.hosted)
+  if ((mode === "quality-first" || mode === "hosted-first") && !deps.hosted)
     throw new AiError(
       "INVALID_REQUEST",
       "Authorized hosted director required.",
+    );
+
+  if (mode === "premium-first" && !deps.premium)
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Authorized premium director required.",
+    );
+  if (mode === "local-only" && deps.premium)
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Premium director not permitted in local-only mode.",
     );
 
   const catalog = visualDirectorCatalog();
@@ -229,10 +244,10 @@ export async function planQualityChannelScene(
         signal,
         maxAttempts: 1,
         timeoutMs: 120000,
-        maxTokens: 4096,
-        contextTokens: 8192,
+        maxTokens: model === PREMIUM_GATEWAY_MODEL ? 8192 : 4096,
+        contextTokens: model === PREMIUM_GATEWAY_MODEL ? 16384 : 8192,
         temperature: 0,
-        think: false,
+        think: model === PREMIUM_GATEWAY_MODEL,
         keepAlive: "2m",
         validator: planSchema,
         jsonSchema: z.toJSONSchema(planSchema),
@@ -289,10 +304,10 @@ export async function planQualityChannelScene(
         signal,
         maxAttempts: 1,
         timeoutMs: 120000,
-        maxTokens: 4096,
-        contextTokens: 8192,
+        maxTokens: model === PREMIUM_GATEWAY_MODEL ? 8192 : 4096,
+        contextTokens: model === PREMIUM_GATEWAY_MODEL ? 16384 : 8192,
         temperature: 0,
-        think: false,
+        think: model === PREMIUM_GATEWAY_MODEL,
         keepAlive: "2m",
         validator: reviewSchema,
         jsonSchema: z.toJSONSchema(reviewSchema),
@@ -384,9 +399,9 @@ export async function planQualityChannelScene(
   }
 
   let accepted = false;
-  if (mode !== "hosted-first")
+  if (mode === "local-only" || mode === "quality-first")
     accepted = await attempt(deps.local!, localModel, false);
-  if (!accepted && mode !== "local-only") {
+  if (!accepted && (mode === "quality-first" || mode === "hosted-first")) {
     accepted = await attempt(deps.hosted!, GATEWAY_MODEL, false);
     let structuralRepairs = 0;
     let semanticRepairs = 0;
@@ -404,8 +419,21 @@ export async function planQualityChannelScene(
       accepted = await attempt(deps.hosted!, GATEWAY_MODEL, true);
     }
   }
+  // No catch around a provider failure: transport/unknown settlement
+  // terminates the run before another paid model can be invoked.
+  if (!accepted && mode !== "local-only" && deps.premium) {
+    accepted = await attempt(
+      deps.premium,
+      PREMIUM_GATEWAY_MODEL,
+      candidates.length > 0,
+    );
+    if (!accepted)
+      accepted = await attempt(deps.premium, PREMIUM_GATEWAY_MODEL, true);
+  }
   return {
-    version: CHANNEL_QUALITY_DIRECTOR_VERSION,
+    version: deps.premium
+      ? "channel-quality-director-1.3.0"
+      : CHANNEL_QUALITY_DIRECTOR_VERSION,
     mode,
     status: accepted ? ("review-required" as const) : ("blocked" as const),
     candidates,

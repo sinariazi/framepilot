@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ChannelProfileV1Schema } from "@framepilot/schemas";
 import profileInput from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import { planQualityChannelScene } from "./channel-quality-director.ts";
-import { GATEWAY_MODEL } from "./gateway.ts";
+import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 const profile = ChannelProfileV1Schema.parse(profileInput);
@@ -331,4 +331,83 @@ it("reserves separate hosted structural and semantic repairs", async () => {
   );
   expect(repair.previousCandidate.review.progression).toBe("incomplete");
   expect(repair.previousCandidate.proposal).toEqual(good);
+});
+
+describe("premium director routing", () => {
+  it("escalates only after bounded Qwen rejection and passes the prior review", async () => {
+    const local = fake("qwen3:4b", [bad, negative]);
+    const hosted = fake(GATEWAY_MODEL, [good, negative, good, negative]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [good, positive]);
+    const result = await planQualityChannelScene(
+      {
+        local: local.provider,
+        hosted: hosted.provider,
+        premium: premium.provider,
+      },
+      source,
+      profile,
+      reference,
+      "quality-first",
+    );
+    expect(result.version).toBe("channel-quality-director-1.3.0");
+    expect(result.selected).toBe(3);
+    expect(result.candidates.map((candidate) => candidate.model)).toEqual([
+      "qwen3:4b",
+      GATEWAY_MODEL,
+      GATEWAY_MODEL,
+      PREMIUM_GATEWAY_MODEL,
+    ]);
+    const first = premium.calls.mock.calls[0]![0];
+    expect(first.think).toBe(true);
+    expect(first.maxTokens).toBe(8192);
+    expect(
+      JSON.parse(first.messages[1]!.content).previousCandidate.review,
+    ).toEqual(negative);
+    expect(premium.calls).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not spend premium tokens when a lower tier passes", async () => {
+    const hosted = fake(GATEWAY_MODEL, [good, positive]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
+    const result = await planQualityChannelScene(
+      { hosted: hosted.provider, premium: premium.provider },
+      source,
+      profile,
+      reference,
+      "hosted-first",
+    );
+    expect(result.selected).toBe(0);
+    expect(premium.calls).not.toHaveBeenCalled();
+  });
+
+  it("does not escalate after a hosted HTTP failure", async () => {
+    const hosted = fake(GATEWAY_MODEL, [
+      new AiError("HTTP_ERROR", "Unknown.", 503),
+    ]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
+    await expect(
+      planQualityChannelScene(
+        { hosted: hosted.provider, premium: premium.provider },
+        source,
+        profile,
+        reference,
+        "hosted-first",
+      ),
+    ).rejects.toMatchObject({ code: "HTTP_ERROR" });
+    expect(premium.calls).not.toHaveBeenCalled();
+  });
+
+  it("permits explicitly selected premium-first without lower-tier calls", async () => {
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [good, positive]);
+    const result = await planQualityChannelScene(
+      { premium: premium.provider },
+      source,
+      profile,
+      reference,
+      "premium-first",
+    );
+    expect(result.selected).toBe(0);
+    expect(result.status).toBe("review-required");
+    expect(premium.calls).toHaveBeenCalledTimes(2);
+  });
 });
