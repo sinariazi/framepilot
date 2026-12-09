@@ -106,8 +106,8 @@ async function main() {
     editorial
       ? /^fp060-semantic-editorial-[A-Za-z0-9_-]+$/
       : motion
-      ? /^fp060-semantic-motion-[A-Za-z0-9_-]+$/
-      : /^fp060-semantic-reference-[A-Za-z0-9_-]+$/,
+        ? /^fp060-semantic-motion-[A-Za-z0-9_-]+$/
+        : /^fp060-semantic-reference-[A-Za-z0-9_-]+$/,
   );
   assert.equal((await lstat(out)).mode & 0o077, 0);
   assert.deepEqual(await readdir(out), []);
@@ -309,8 +309,8 @@ async function main() {
     scope: editorial
       ? "private hand-authored semantic editorial reference"
       : motion
-      ? "private hand-authored semantic choreography reference"
-      : "private hand-authored semantic reference",
+        ? "private hand-authored semantic choreography reference"
+        : "private hand-authored semantic reference",
     narrationSha,
     directorSha,
     sceneSha,

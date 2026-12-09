@@ -69,13 +69,13 @@ export function ChannelSemanticEditorialStage({
           x: width * ((n + 0.5) / others.length),
           y: height * 0.54,
           scale: Math.min(0.42, 1.4 / others.length),
-          labelWidth: width * 0.85 / others.length,
+          labelWidth: (width * 0.85) / others.length,
         };
       return {
         x: width * (0.59 + ((n + 0.5) * 0.38) / others.length),
         y: height * 0.38,
         scale: Math.min(0.55, 1.25 / others.length),
-        labelWidth: width * 0.35 / others.length,
+        labelWidth: (width * 0.35) / others.length,
       };
     }
     if (eventShot) {
@@ -92,12 +92,14 @@ export function ChannelSemanticEditorialStage({
         .map((_, n) => n)
         .filter((n) => n !== first && n !== second);
       return {
-        x: width * (portrait
-          ? (others.indexOf(i) + 0.5) / others.length
-          : 0.36 + ((others.indexOf(i) + 0.5) * 0.28) / others.length),
+        x:
+          width *
+          (portrait
+            ? (others.indexOf(i) + 0.5) / others.length
+            : 0.36 + ((others.indexOf(i) + 0.5) * 0.28) / others.length),
         y: height * (portrait ? 0.54 : 0.36),
         scale: portrait ? 0.43 : 0.34,
-        labelWidth: width * (portrait ? 0.85 : 0.25) / others.length,
+        labelWidth: (width * (portrait ? 0.85 : 0.25)) / others.length,
       };
     }
     const columns = portrait ? 2 : count;
@@ -107,7 +109,7 @@ export function ChannelSemanticEditorialStage({
       x: width * (((i % columns) + 0.5 + (columns - inRow) / 2) / columns),
       y: height * (portrait ? 0.25 + row * 0.25 : recap ? 0.42 : 0.35),
       scale: portrait ? 0.7 : Math.min(0.75, 2.5 / count),
-      labelWidth: width * 0.85 / columns,
+      labelWidth: (width * 0.85) / columns,
     };
   }
 
@@ -143,10 +145,9 @@ export function ChannelSemanticEditorialStage({
   const to = reverse ? left : right;
   const laneY = height * 0.72;
   const lost = event?.kind === "lost" && current.progress >= 0.5;
-  const packet = from + (to - from) * Math.min(
-    event?.kind === "lost" ? 0.5 : 1,
-    current.progress,
-  );
+  const packet =
+    from +
+    (to - from) * Math.min(event?.kind === "lost" ? 0.5 : 1, current.progress);
   const arrowBack = reverse ? 14 : -14;
   const title =
     recap && current.annotation ? current.annotation : composition.plan.title;
@@ -248,19 +249,38 @@ export function ChannelSemanticEditorialStage({
                     <circle r={7} fill={foreground} />
                   </g>
                 ) : (
-                  <ExpressiveIllustratedAssetV1 {...palette} kind={object.kind} />
+                  <ExpressiveIllustratedAssetV1
+                    {...palette}
+                    kind={object.kind}
+                  />
                 )}
               </g>
-              {label(object.label, p.x, p.y + 120 * p.scale + 20, p.labelWidth, primary ? 30 : 23)}
+              {label(
+                object.label,
+                p.x,
+                p.y + 120 * p.scale + 20,
+                p.labelWidth,
+                primary ? 30 : 23,
+              )}
               {object.state !== "neutral" &&
-                label(state, p.x, p.y + 120 * p.scale + 45, p.labelWidth, 22, 1, accent)}
+                label(
+                  state,
+                  p.x,
+                  p.y + 120 * p.scale + 45,
+                  p.labelWidth,
+                  22,
+                  1,
+                  accent,
+                )}
             </g>
           );
         })}
         {event && (
           <g
             data-semantic-event={event.kind}
-            data-semantic-direction={reverse ? "right-to-left" : "left-to-right"}
+            data-semantic-direction={
+              reverse ? "right-to-left" : "left-to-right"
+            }
           >
             {label(
               objects[reverse ? event.to : event.from]!.label +
@@ -276,7 +296,9 @@ export function ChannelSemanticEditorialStage({
               fill="none"
               stroke={accent}
               strokeWidth={4}
-              strokeDasharray={event.kind === "expected" || lost ? "9 7" : undefined}
+              strokeDasharray={
+                event.kind === "expected" || lost ? "9 7" : undefined
+              }
             />
             {event.kind !== "expected" && !lost && (
               <circle
@@ -300,7 +322,15 @@ export function ChannelSemanticEditorialStage({
               </g>
             )}
             {label(
-              event.label + " · " + (event.kind === "expected" ? "expected" : lost ? "lost" : current.progress === 1 ? "delivered" : "in transit"),
+              event.label +
+                " · " +
+                (event.kind === "expected"
+                  ? "expected"
+                  : lost
+                    ? "lost"
+                    : current.progress === 1
+                      ? "delivered"
+                      : "in transit"),
               width / 2,
               laneY + 36,
               width * 0.85,
@@ -312,13 +342,37 @@ export function ChannelSemanticEditorialStage({
         )}
         {current.annotation && !recap && (
           <g data-semantic-annotation={current.annotation}>
-            {label(current.annotation, width / 2, height * 0.88, width * 0.86, 30, 2)}
+            {label(
+              current.annotation,
+              width / 2,
+              height * 0.88,
+              width * 0.86,
+              30,
+              2,
+            )}
           </g>
         )}
         {motion.captionIndex >= 0 && (
           <g data-editorial-progress={motion.captionIndex}>
-            <rect x={width * 0.1} y={height * 0.96} width={width * 0.8} height={4} rx={2} fill={foreground} opacity={0.15} />
-            <rect x={width * 0.1} y={height * 0.96} width={width * 0.8 * (motion.captionIndex + 1) / motion.captionCount} height={4} rx={2} fill={accent} />
+            <rect
+              x={width * 0.1}
+              y={height * 0.96}
+              width={width * 0.8}
+              height={4}
+              rx={2}
+              fill={foreground}
+              opacity={0.15}
+            />
+            <rect
+              x={width * 0.1}
+              y={height * 0.96}
+              width={
+                (width * 0.8 * (motion.captionIndex + 1)) / motion.captionCount
+              }
+              height={4}
+              rx={2}
+              fill={accent}
+            />
           </g>
         )}
       </svg>

@@ -60,7 +60,9 @@ function Root() {
           (props.presentation !== "editorial-v1" ||
             props.choreography === undefined)
         )
-          throw new Error("Editorial presentation requires valid choreography.");
+          throw new Error(
+            "Editorial presentation requires valid choreography.",
+          );
         const format = FormatSchema.parse(props.format);
         if (format.fps !== compiled.source.fps)
           throw new Error("Semantic preview frame rate mismatch.");
