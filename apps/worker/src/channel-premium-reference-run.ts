@@ -138,6 +138,10 @@ async function preflight(root: string) {
   });
   assert.equal(settled.reservedNanoUsd + 3932160, 23_592_960);
   const journalSha = digest(journal);
+  assert.equal(
+    journalSha,
+    "d483854e4075bbe4ef0bffd1e530a1d22436a36076cdcc3b00a99907ee7b1f37",
+  );
   const billing = {
     priorJournalSha256: journalSha,
     settledRequests: settled.requests,
@@ -184,28 +188,45 @@ async function main() {
   const receipt = JSON.parse(evidence.toString("utf8")) as {
     disposition?: string;
     priorJournalSha256?: string;
-    requestId?: string;
+    requestCorrelation?: {
+      observedAt: string;
+      model: string;
+      provider: string;
+      authentication: string;
+      httpStatus: number;
+      reportedUsage: string;
+      durationSeconds: number;
+    };
+    screenshotSha256?: string;
     settlementEvidence?: string;
-    actualCostUsd?: number;
+    reportedCostUsd?: number;
     operatorApproved?: boolean;
   };
   assert.equal(receipt.disposition, "reconciled");
   assert.equal(receipt.priorJournalSha256, journalSha);
   assert.equal(receipt.operatorApproved, true);
-  assert(
-    typeof receipt.requestId === "string" &&
-      receipt.requestId.trim().length > 0,
+  // The provider log list exposes no request ID. Correlate its visible row
+  // with the exact pinned local journal instead of fabricating an ID.
+  assert.deepEqual(receipt.requestCorrelation, {
+    observedAt: "2026-12-09T12:13:32+01:00",
+    model: "alibaba/qwen4-35b-a3b",
+    provider: "Alibaba Cloud",
+    authentication: "FramePilot",
+    httpStatus: 429,
+    reportedUsage: "not displayed",
+    durationSeconds: 0.04,
+  });
+  assert.equal(
+    receipt.screenshotSha256,
+    "4d95f50ceba548638ef9ebf4dc58bf033e7a00e2abc5b4f02120f068852af7ba",
   );
   assert(
     typeof receipt.settlementEvidence === "string" &&
       receipt.settlementEvidence.trim().length >= 20,
   );
-  assert(
-    typeof receipt.actualCostUsd === "number" &&
-      Number.isFinite(receipt.actualCostUsd) &&
-      receipt.actualCostUsd >= 0 &&
-      receipt.actualCostUsd <= 0.00393216,
-  );
+  // Record the displayed cost, not a claim of an independently audited
+  // invoice. Preserve the historical reservation and never retry request 6.
+  assert.equal(receipt.reportedCostUsd, 0);
   const role = process.env.FP060_TEST_ROLE ?? "";
   const url = new URL(process.env.FP060_TEST_DATABASE_URL ?? "");
   assert.match(role, /^fp060_[a-f0-9]{16}$/);
