@@ -78,9 +78,16 @@ function compilePreview(props: Props) {
 function compileMechanismPreview(props: Props) {
   const resolved = compilePreview(props);
   mechanismTopology(resolved.compiled);
-  if (props.captionMode !== undefined && props.captionMode !== "burned-in" && props.captionMode !== "sidecar")
+  if (
+    props.captionMode !== undefined &&
+    props.captionMode !== "burned-in" &&
+    props.captionMode !== "sidecar"
+  )
     throw new Error("Invalid channel caption mode.");
-  if (props.captionMode !== "sidecar" && resolved.compiled.source.captions.some(({ text }) => text.length > 120))
+  if (
+    props.captionMode !== "sidecar" &&
+    resolved.compiled.source.captions.some(({ text }) => text.length > 120)
+  )
     throw new Error("Burned-in caption exceeds 120 characters.");
   return resolved;
 }
@@ -88,7 +95,14 @@ function compileMechanismPreview(props: Props) {
 function MechanismPreview(props: Props) {
   const frame = useCurrentFrame();
   const { compiled, format } = compileMechanismPreview(props);
-  return <MechanismWorld composition={compiled} format={format} frame={frame} burnedIn={props.captionMode !== "sidecar"} />;
+  return (
+    <MechanismWorld
+      composition={compiled}
+      format={format}
+      frame={frame}
+      burnedIn={props.captionMode !== "sidecar"}
+    />
+  );
 }
 
 type VideoProps = {
