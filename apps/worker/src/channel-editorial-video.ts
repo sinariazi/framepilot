@@ -47,6 +47,11 @@ const hash = (value: unknown) =>
 // No inference, approval or writes to project history. Only accepted runs
 // for the same frozen storyboard may supply review render instructions.
 export async function prepareChannelEditorialVideo(input: ReviewInput) {
+  return prepareEditorialReview(input, false);
+}
+
+// A private preview is never a complete-video approval or export.
+async function prepareEditorialReview(input: ReviewInput, preview: boolean) {
   const projectId = IdSchema.parse(input.scope.projectId);
   const revisionId = IdSchema.parse(input.scope.revisionId);
   const scope = { projectId, revisionId };
@@ -67,7 +72,10 @@ export async function prepareChannelEditorialVideo(input: ReviewInput) {
   )
     throw new Error("Exact frozen channel storyboard required.");
   const references = input.scenes.map((item) => ({ ...item }));
-  if (
+  if (preview) {
+    if (references.length !== 1 || !storyboard.scenes.some(({id}) => id === references[0]!.sceneId))
+      throw new Error("One exact frozen storyboard scene required for a private preview.");
+  } else if (
     references.length === 0 ||
     references.length !== storyboard.scenes.length ||
     references.some(({ sceneId }, i) => sceneId !== storyboard.scenes[i]!.id)
@@ -148,6 +156,25 @@ export async function renderChannelEditorialVideo(
   target: string,
   binaries = { ffmpegPath: "ffmpeg", ffprobePath: "ffprobe" },
 ) {
+  return renderEditorialReview(input, store, target, binaries, false);
+}
+
+export async function renderChannelEditorialScenePreview(
+  input: ReviewInput,
+  store: Pick<LocalAssetStore, "read">,
+  target: string,
+  binaries = { ffmpegPath: "ffmpeg", ffprobePath: "ffprobe" },
+) {
+  return renderEditorialReview(input, store, target, binaries, true);
+}
+
+async function renderEditorialReview(
+  input: ReviewInput,
+  store: Pick<LocalAssetStore, "read">,
+  target: string,
+  binaries: { ffmpegPath: string; ffprobePath: string },
+  preview: boolean,
+) {
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
   const out = await realpath(target);
@@ -162,7 +189,7 @@ export async function renderChannelEditorialVideo(
     (await readdir(out)).length > 0
   )
     throw new Error("An empty private editorial video directory is required.");
-  const prepared = await prepareChannelEditorialVideo(input);
+  const prepared = await prepareEditorialReview(input, preview);
   const { format, items, captions, durationInFrames } = prepared;
   const deadlines = narratedRenderDeadlines(durationInFrames);
   const signal = AbortSignal.any([
@@ -321,7 +348,7 @@ export async function renderChannelEditorialVideo(
   for await (const chunk of createReadStream(final, { signal }))
     videoHash.update(chunk);
   const report = {
-    scope: "private editorial review, not approved",
+    scope: preview ? "private editorial scene preview, not approved" : "private editorial review, not approved",
     projectId: prepared.projectId,
     revisionId: prepared.revisionId,
     revisionSha256: prepared.revisionSha256,

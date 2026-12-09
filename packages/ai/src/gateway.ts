@@ -15,8 +15,37 @@ import {
 export const GATEWAY_MODEL = "alibaba/qwen4-35b-a3b";
 export const PREMIUM_GATEWAY_MODEL = "openai/gpt-6.2-sol";
 export const DEEPSEEK_DIRECTOR_MODEL = "deepseek/deepseek-v3.2-thinking";
-export type AdvancedGatewayModel =
-  typeof PREMIUM_GATEWAY_MODEL | typeof DEEPSEEK_DIRECTOR_MODEL;
+export const GPT52_DIRECTOR_MODEL = "openai/gpt-5.2";
+export const GPT5_MINI_DIRECTOR_MODEL = "openai/gpt-5-mini";
+export const GPT_OSS_DIRECTOR_MODEL = "openai/gpt-oss-120b";
+
+// Rates are conservative local reservation floors, not provider invoices.
+// Default routing is explicit for the three models whose direct API access
+// was demonstrated without forcing an upstream. No model substitution.
+export const advancedDirectorModels = {
+  [PREMIUM_GATEWAY_MODEL]: { upstream: "openai", inputNanoUsd: 2000, outputNanoUsd: 10000, maxOutputTokens: 16384, directorOutputTokens: 8192, timeoutMs: 120000, jsonMode: false, sendReasoning: true },
+  [DEEPSEEK_DIRECTOR_MODEL]: { upstream: "deepinfra", inputNanoUsd: 260, outputNanoUsd: 380, maxOutputTokens: 8000, directorOutputTokens: 8000, timeoutMs: 420000, jsonMode: true, sendReasoning: false },
+  [GPT52_DIRECTOR_MODEL]: { upstream: "gateway-default", inputNanoUsd: 1750, outputNanoUsd: 14000, maxOutputTokens: 16384, directorOutputTokens: 8192, timeoutMs: 420000, jsonMode: false, sendReasoning: true },
+  [GPT5_MINI_DIRECTOR_MODEL]: { upstream: "gateway-default", inputNanoUsd: 250, outputNanoUsd: 2000, maxOutputTokens: 16384, directorOutputTokens: 8192, timeoutMs: 420000, jsonMode: false, sendReasoning: true },
+  // Reserve at the higher published provider rates rather than the cheapest
+  // advertised OSS route. The lowest output limit of listed routes is 8000.
+  [GPT_OSS_DIRECTOR_MODEL]: { upstream: "gateway-default", inputNanoUsd: 350, outputNanoUsd: 750, maxOutputTokens: 8000, directorOutputTokens: 8000, timeoutMs: 420000, jsonMode: true, sendReasoning: true },
+} as const;
+
+export type AdvancedGatewayModel = keyof typeof advancedDirectorModels;
+export function isAdvancedGatewayModel(model: string): model is AdvancedGatewayModel {
+  return Object.hasOwn(advancedDirectorModels, model);
+}
+
+export function directorGenerationLimits(model: string) {
+  const config = isAdvancedGatewayModel(model) ? advancedDirectorModels[model] : undefined;
+  return {
+    timeoutMs: config?.timeoutMs ?? 120000,
+    maxTokens: config?.directorOutputTokens ?? 4096,
+    contextTokens: config ? 16384 : 8192,
+    think: config !== undefined,
+  };
+}
 export type GatewayModel = typeof GATEWAY_MODEL | AdvancedGatewayModel;
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 const UPSTREAM = "alibaba";
@@ -159,7 +188,8 @@ async function readEnvelope(response: Response): Promise<unknown> {
   }
 }
 
-// Qualification-only adapter. No automatic retries or provider/model fallback.
+// Qualification-only adapter. No application retries or model fallback.
+// Explicit gateway-default routing permits gateway-side same-model failover.
 // Reservations are retained even after successful responses; they are not bills.
 export class GatewayProvider<
   M extends GatewayModel = typeof GATEWAY_MODEL,
@@ -183,8 +213,7 @@ export class GatewayProvider<
     if (
       options.authorized !== true ||
       (options.model !== GATEWAY_MODEL &&
-        options.model !== PREMIUM_GATEWAY_MODEL &&
-        options.model !== DEEPSEEK_DIRECTOR_MODEL) ||
+        !isAdvancedGatewayModel(options.model)) ||
       !options.apiKey ||
       options.apiKey.length > 4096 ||
       /\s/.test(options.apiKey) ||
@@ -195,23 +224,24 @@ export class GatewayProvider<
         "Hosted inference requires explicit authorization, configured credentials and usage recording.",
       );
     validateRates(options.rates);
-    const deepseek = options.model === DEEPSEEK_DIRECTOR_MODEL;
-    const premium = options.model !== GATEWAY_MODEL;
+    const advanced = isAdvancedGatewayModel(options.model)
+      ? advancedDirectorModels[options.model]
+      : undefined;
     if (
-      (premium &&
+      (advanced &&
         (options.premiumAuthorized !== true ||
-          options.rates.inputNanoUsd < (deepseek ? 260 : 2000) ||
-          options.rates.outputNanoUsd < (deepseek ? 380 : 10000) ||
+          options.rates.inputNanoUsd < advanced.inputNanoUsd ||
+          options.rates.outputNanoUsd < advanced.outputNanoUsd ||
           options.retainedUsageJournal !== undefined ||
           options.retainedTimeoutUsageJournal !== undefined)) ||
-      (!premium && options.premiumAuthorized !== undefined)
+      (!advanced && options.premiumAuthorized !== undefined)
     )
       throw new AiError(
         "INVALID_REQUEST",
         "Premium inference requires a separate authorized rate and budget.",
       );
     this.#model = options.model;
-    this.#upstream = deepseek ? "deepinfra" : premium ? "openai" : UPSTREAM;
+    this.#upstream = advanced?.upstream ?? UPSTREAM;
     this.#apiKey = options.apiKey;
     this.#rates = { ...options.rates };
     this.#budget = integer(
@@ -304,10 +334,13 @@ export class GatewayProvider<
       )
     )
       throw new AiError("INVALID_REQUEST", "Invalid hosted model or messages.");
+    const advanced = isAdvancedGatewayModel(this.#model)
+      ? advancedDirectorModels[this.#model]
+      : undefined;
     const maxTokens = integer(
       request.maxTokens ?? 2048,
       1,
-      this.#model === DEEPSEEK_DIRECTOR_MODEL ? 8000 : 16384,
+      advanced?.maxOutputTokens ?? 16384,
       "Output tokens",
     );
     const timeoutMs = integer(
@@ -329,10 +362,10 @@ export class GatewayProvider<
 
     // Chat Completions extensions documented by Vercel. Actual model support
     // for the structured schema and reasoning controls requires live evidence.
-    const deepseek = this.#model === DEEPSEEK_DIRECTOR_MODEL;
+    const jsonMode = advanced?.jsonMode === true;
     const body = JSON.stringify({
       model: this.#model,
-      messages: deepseek
+      messages: jsonMode
         ? [
             {
               role: "system",
@@ -346,15 +379,13 @@ export class GatewayProvider<
       stream: false,
       n: 1,
       max_tokens: maxTokens,
-      ...(this.#model === PREMIUM_GATEWAY_MODEL || deepseek
-        ? {}
-        : { temperature }),
-      ...(deepseek
+      ...(advanced ? {} : { temperature }),
+      ...(advanced?.sendReasoning === false
         ? {}
         : {
             reasoning: { effort: request.think === true ? "medium" : "none" },
           }),
-      response_format: deepseek
+      response_format: jsonMode
         ? { type: "json_object" }
         : {
             type: "json_schema",
@@ -364,7 +395,9 @@ export class GatewayProvider<
               schema: request.jsonSchema,
             },
           },
-      providerOptions: { gateway: { only: [this.#upstream] } },
+      ...(this.#upstream === "gateway-default"
+        ? {}
+        : { providerOptions: { gateway: { only: [this.#upstream] } } }),
     });
     const bytes = Buffer.byteLength(body, "utf8");
     if (bytes > MAX_REQUEST_BYTES)

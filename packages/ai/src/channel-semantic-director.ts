@@ -27,7 +27,7 @@ import {
 import {
   GATEWAY_MODEL,
   PREMIUM_GATEWAY_MODEL,
-  DEEPSEEK_DIRECTOR_MODEL,
+  directorGenerationLimits,
   type AdvancedGatewayModel,
 } from "./gateway.ts";
 import { schemaIssueSummary } from "./ollama.ts";
@@ -338,18 +338,8 @@ export async function planSemanticChannelScene(
       model,
       signal,
       maxAttempts: 1 as const,
-      timeoutMs: model === DEEPSEEK_DIRECTOR_MODEL ? 420000 : 120000,
-      maxTokens:
-        model === DEEPSEEK_DIRECTOR_MODEL
-          ? 8000
-          : model === PREMIUM_GATEWAY_MODEL
-            ? 8192
-            : 4096,
-      contextTokens:
-        model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
+      ...directorGenerationLimits(model),
       temperature: 0,
-      think:
-        model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
       keepAlive: "2m" as const,
     };
     try {

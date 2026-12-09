@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { DEEPSEEK_DIRECTOR_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
+import {
+  advancedDirectorModels,
+  DEEPSEEK_DIRECTOR_MODEL,
+  GPT52_DIRECTOR_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
+  GPT_OSS_DIRECTOR_MODEL,
+  PREMIUM_GATEWAY_MODEL,
+  type AdvancedGatewayModel,
+} from "./gateway.ts";
 
 const common = {
   provider: z.literal("vercel-ai-gateway"),
@@ -8,26 +16,25 @@ const common = {
 };
 const verifiedDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+function selection<M extends AdvancedGatewayModel>(model: M) {
+  const config = advancedDirectorModels[model];
+  return z.strictObject({
+    ...common,
+    model: z.literal(model),
+    upstream: z.literal(config.upstream),
+    rates: z.strictObject({
+      inputNanoUsd: z.number().int().min(config.inputNanoUsd).max(1_000_000),
+      outputNanoUsd: z.number().int().min(config.outputNanoUsd).max(1_000_000),
+      verifiedDate,
+    }),
+  });
+}
+
 // Private authoring contract, separate from legacy production selection.
 export const PremiumDirectorSelectionSchema = z.discriminatedUnion("model", [
-  z.strictObject({
-    ...common,
-    model: z.literal(PREMIUM_GATEWAY_MODEL),
-    upstream: z.literal("openai"),
-    rates: z.strictObject({
-      inputNanoUsd: z.number().int().min(2000).max(1_000_000),
-      outputNanoUsd: z.number().int().min(10000).max(1_000_000),
-      verifiedDate,
-    }),
-  }),
-  z.strictObject({
-    ...common,
-    model: z.literal(DEEPSEEK_DIRECTOR_MODEL),
-    upstream: z.literal("deepinfra"),
-    rates: z.strictObject({
-      inputNanoUsd: z.number().int().min(260).max(1_000_000),
-      outputNanoUsd: z.number().int().min(380).max(1_000_000),
-      verifiedDate,
-    }),
-  }),
+  selection(PREMIUM_GATEWAY_MODEL),
+  selection(DEEPSEEK_DIRECTOR_MODEL),
+  selection(GPT52_DIRECTOR_MODEL),
+  selection(GPT5_MINI_DIRECTOR_MODEL),
+  selection(GPT_OSS_DIRECTOR_MODEL),
 ]);

@@ -9,7 +9,7 @@ import {
 import {
   GATEWAY_MODEL,
   PREMIUM_GATEWAY_MODEL,
-  DEEPSEEK_DIRECTOR_MODEL,
+  directorGenerationLimits,
   type AdvancedGatewayModel,
 } from "./gateway.ts";
 import {
@@ -250,18 +250,8 @@ export async function planQualityChannelScene(
         model,
         signal,
         maxAttempts: 1,
-        timeoutMs: model === DEEPSEEK_DIRECTOR_MODEL ? 420000 : 120000,
-        maxTokens:
-          model === DEEPSEEK_DIRECTOR_MODEL
-            ? 8000
-            : model === PREMIUM_GATEWAY_MODEL
-              ? 8192
-              : 4096,
-        contextTokens:
-          model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
+        ...directorGenerationLimits(model),
         temperature: 0,
-        think:
-          model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
         keepAlive: "2m",
         validator: planSchema,
         jsonSchema: z.toJSONSchema(planSchema),
@@ -317,18 +307,8 @@ export async function planQualityChannelScene(
         model,
         signal,
         maxAttempts: 1,
-        timeoutMs: model === DEEPSEEK_DIRECTOR_MODEL ? 420000 : 120000,
-        maxTokens:
-          model === DEEPSEEK_DIRECTOR_MODEL
-            ? 8000
-            : model === PREMIUM_GATEWAY_MODEL
-              ? 8192
-              : 4096,
-        contextTokens:
-          model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
+        ...directorGenerationLimits(model),
         temperature: 0,
-        think:
-          model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
         keepAlive: "2m",
         validator: reviewSchema,
         jsonSchema: z.toJSONSchema(reviewSchema),

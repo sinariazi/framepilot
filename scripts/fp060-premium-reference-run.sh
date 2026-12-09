@@ -4,11 +4,11 @@ umask 077
 cd "$(git rev-parse --show-toplevel)"
 test "$#" -eq 1
 case "$1" in
-  --inspect|--inspect-deepseek)
+  --inspect|--inspect-deepseek|--inspect-openai-pilots)
     pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$1"
     exit 0
     ;;
-  --authorize-6-usd|--authorize-deepseek-pilot) ;;
+  --authorize-6-usd|--authorize-deepseek-pilot|--authorize-gpt-5-mini-pilot|--authorize-gpt-oss-120b-pilot|--authorize-gpt-5.2-pilot) ;;
   *) exit 2 ;;
 esac
 test "$(git branch --show-current)" = "main"
@@ -16,10 +16,16 @@ test -z "$(git status --porcelain)"
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
 target="$PWD/tmp/fp060-reference-preparation-ZCxqgNNU"
 test -s "$target/provider-reconciliation.json"
-if [ "$1" = "--authorize-deepseek-pilot" ]; then
+if [[ "$1" == --authorize-*-pilot ]]; then
+  slug="${1#--authorize-}"
+  slug="${slug%-pilot}"
   test -s "$target/sol-provider-reconciliation.json"
-  test ! -e "$PWD/tmp/fp060-deepseek-pilot-ZCxqgNNU"
-  test ! -e "$PWD/tmp/fp060-deepseek-pilot-ZCxqgNNU.key"
+  test ! -e "$PWD/tmp/fp060-$slug-pilot-ZCxqgNNU"
+  test ! -e "$PWD/tmp/fp060-$slug-pilot-ZCxqgNNU.key"
+  if [ "$slug" != "deepseek" ]; then
+    test -s "$target/deepseek-provider-reconciliation.json"
+    test ! -e "$PWD/tmp/fp060-editorial-video-ZCxqgNNU-${slug//./-}-pilot"
+  fi
 else
   test ! -e "$PWD/tmp/fp060-premium-batch-ZCxqgNNU"
   test ! -e "$PWD/tmp/fp060-premium-batch-ZCxqgNNU.key"
@@ -59,8 +65,8 @@ export FP060_TEST_DATABASE_URL="postgresql://$role:$password@127.0.0.1:$port/$ro
 unset password
 docker exec -i "$container_id" psql -X -v ON_ERROR_STOP=1 -U "$role" -d "$role" < "$target/isolated-database.sql" >/dev/null
 pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$1"
-if [ "$1" = "--authorize-deepseek-pilot" ]; then
-  printf '\nFP-060 DEEPSEEK PILOT DIRECTED — REVIEW REQUIRED\n'
+if [[ "$1" == --authorize-*-pilot ]]; then
+  printf '\nFP-060 SELECTED MODEL PILOT — REVIEW REQUIRED\n'
   exit 0
 fi
 shasum -a 256 \

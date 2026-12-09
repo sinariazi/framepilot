@@ -6,6 +6,10 @@ import {
   GATEWAY_MODEL,
   PREMIUM_GATEWAY_MODEL,
   DEEPSEEK_DIRECTOR_MODEL,
+  GPT52_DIRECTOR_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
+  GPT_OSS_DIRECTOR_MODEL,
+  advancedDirectorModels,
   type GatewayOptions,
 } from "./gateway.ts";
 
@@ -538,4 +542,34 @@ describe("explicit DeepSeek director qualification", () => {
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
+});
+
+describe("access-qualified OpenAI model choices", () => {
+  for (const model of [GPT52_DIRECTOR_MODEL, GPT5_MINI_DIRECTOR_MODEL, GPT_OSS_DIRECTOR_MODEL] as const) {
+    it("uses explicit identity, default gateway routing and local validation for " + model, async () => {
+      const config = advancedDirectorModels[model];
+      const fetchImpl = vi.fn<typeof fetch>();
+      const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
+      const options = {
+        authorized: true as const, premiumAuthorized: true as const,
+        model, apiKey: "test-key-not-real",
+        rates: {inputNanoUsd:config.inputNanoUsd,outputNanoUsd:config.outputNanoUsd,verifiedDate:new Date().toISOString().slice(0,10)},
+        budgetNanoUsd:1_000_000_000,fetchImpl,recordUsage,
+      };
+      expect(() => new GatewayProvider({...options,rates:{...options.rates,inputNanoUsd:config.inputNanoUsd-1}})).toThrow();
+      const provider = new GatewayProvider(options);
+      fetchImpl.mockResolvedValueOnce(reply({model}));
+      await expect(provider.generate({...request,model,maxTokens:config.directorOutputTokens,think:true})).resolves.toMatchObject({model,data:{text:"ok"}});
+      const body=JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body));
+      expect(body).toMatchObject({model,max_tokens:config.directorOutputTokens,reasoning:{effort:"medium"},response_format:{type:config.jsonMode?"json_object":"json_schema"}});
+      expect(body).not.toHaveProperty("providerOptions");
+      expect(body).not.toHaveProperty("temperature");
+      if (config.jsonMode) expect(body.messages[0].content).toContain(JSON.stringify(request.jsonSchema));
+      expect(provider.summary()).toMatchObject({upstream:"gateway-default",model,requests:1});
+      expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(fetchImpl.mock.invocationCallOrder[0]!);
+      fetchImpl.mockResolvedValueOnce(reply({model,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"unexpected":true}'}}]}));
+      await expect(provider.generate({...request,model,maxTokens:config.directorOutputTokens})).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    });
+  }
 });
