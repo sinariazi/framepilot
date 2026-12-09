@@ -225,5 +225,36 @@
         "annotation": null
       }
     ]
+  },
+  "sourceIdentity": {
+    "version": 1,
+    "revisionId": "a4c5693d-44b7-4000-970e-f0865c9c8455",
+    "sceneId": "agent-and-tool",
+    "audioAssetId": "0ab4999a-7faf-427b-932b-7302426f2f7c",
+    "audioSha256": "714670738e20e083e2431e60cf85b42b9696928516120278372c6c944ffd9e6a",
+    "audioDurationMs": 23594,
+    "fps": 30,
+    "durationInFrames": 708
+  },
+  "fetchSubsteps": [
+    {
+      "from": 1,
+      "to": 2,
+      "start": 0,
+      "end": 0.43,
+      "payload": "QUERY"
+    },
+    {
+      "from": 2,
+      "to": 1,
+      "start": 0.57,
+      "end": 1,
+      "payload": "STATUS"
+    }
+  ],
+  "illustrativeStatus": {
+    "value": "200 OK",
+    "qualifier": "Example response",
+    "caveat": "One response is not a guarantee of continued availability."
   }
 }
