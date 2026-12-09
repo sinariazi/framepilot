@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { IdSchema } from "./primitives.ts";
-import { IllustratedAssetAppearanceV1Schema, type IllustratedAssetAppearanceV1 } from "./illustrated-composition.ts";
+import {
+  IllustratedAssetAppearanceV1Schema,
+  type IllustratedAssetAppearanceV1,
+} from "./illustrated-composition.ts";
 import type { compileChannelSemanticPlanV1 } from "./channel-semantic-plan.ts";
 import type { compileChannelSemanticChoreographyV1 } from "./channel-semantic-choreography.ts";
 
@@ -56,8 +59,14 @@ export function compileChannelEditorialLayoutV1(
     );
   for (const [i, cue] of track.cues.entries()) {
     const character = cue.layout === "character-story";
-    if (character ? cue.appearance?.kind !== "person" : cue.appearance !== undefined)
-      throw new Error("Editorial character appearance must be explicit and character-only.");
+    if (
+      character
+        ? cue.appearance?.kind !== "person"
+        : cue.appearance !== undefined
+    )
+      throw new Error(
+        "Editorial character appearance must be explicit and character-only.",
+      );
     if (cue.layout === "default") {
       if (cue.order.length !== 0)
         throw new Error("Default editorial layout has no order.");
@@ -74,10 +83,14 @@ export function compileChannelEditorialLayoutV1(
       cue.order.some((index) => !plan.objects[index]) ||
       (cue.layout === "comparison" && count !== 2) ||
       (cue.layout === "feedback-loop" && count < 3) ||
-      (character && (plan.objects[cue.order[0]!]?.kind !== "person" ||
-        cue.order.slice(1).some(index => plan.objects[index]?.kind === "person"))) ||
-      (cue.layout === "internal-mechanism" && (plan.objects[cue.order[0]!]?.kind === "person" ||
-        cue.order.some(index => plan.objects[index]?.kind === "person")))
+      (character &&
+        (plan.objects[cue.order[0]!]?.kind !== "person" ||
+          cue.order
+            .slice(1)
+            .some((index) => plan.objects[index]?.kind === "person"))) ||
+      (cue.layout === "internal-mechanism" &&
+        (plan.objects[cue.order[0]!]?.kind === "person" ||
+          cue.order.some((index) => plan.objects[index]?.kind === "person")))
     )
       throw new Error("Invalid editorial relationship roster.");
   }
@@ -89,7 +102,13 @@ export function compileChannelEditorialLayoutV1(
     );
     const cue = track.cues[index];
     if (!cue || cue.layout === "default") return null;
-    return { layout: cue.layout, order: [...cue.order], ...(cue.appearance?.kind === "person" ? { appearance: structuredClone(cue.appearance) } : {}) };
+    return {
+      layout: cue.layout,
+      order: [...cue.order],
+      ...(cue.appearance?.kind === "person"
+        ? { appearance: structuredClone(cue.appearance) }
+        : {}),
+    };
   }
   return { track: structuredClone(track), at };
 }

@@ -230,16 +230,23 @@ export function ChannelSemanticEditorialStage({
               height={relationship.group.height - 4}
               rx={20}
               fill={accent}
-              fillOpacity={layout?.layout === "internal-mechanism" ? 0.08 : 0.035}
+              fillOpacity={
+                layout?.layout === "internal-mechanism" ? 0.08 : 0.035
+              }
               stroke={accent}
               strokeOpacity={0.45}
               strokeWidth={2}
-              strokeDasharray={layout?.layout === "internal-mechanism" ? "8 5" : undefined}
+              strokeDasharray={
+                layout?.layout === "internal-mechanism" ? "8 5" : undefined
+              }
             />
             {layout?.layout === "character-story" && relationship.lead && (
               <path
                 d={`M${relationship.lead.x + 16} ${relationship.lead.y + relationship.lead.height - 4} H${relationship.lead.x + relationship.lead.width - 16}`}
-                fill="none" stroke={accent} strokeOpacity={0.45} strokeWidth={3}
+                fill="none"
+                stroke={accent}
+                strokeOpacity={0.45}
+                strokeWidth={3}
               />
             )}
           </g>
@@ -276,7 +283,11 @@ export function ChannelSemanticEditorialStage({
           const pulse = pulsing
             ? 0.5 + 0.5 * Math.sin((frame / format.fps) * Math.PI * 2)
             : 0;
-          const primary = (detailShot && i === focus) || ((layout?.layout === "internal-mechanism" || layout?.layout === "character-story") && i === layout.order[0]);
+          const primary =
+            (detailShot && i === focus) ||
+            ((layout?.layout === "internal-mechanism" ||
+              layout?.layout === "character-story") &&
+              i === layout.order[0]);
           const state = object.state.replaceAll("-", " ");
           return (
             <g
@@ -340,7 +351,11 @@ export function ChannelSemanticEditorialStage({
                   <ExpressiveIllustratedAssetV1
                     {...palette}
                     kind={object.kind}
-                    {...(layout?.layout === "character-story" && i === layout.order[0] && layout.appearance ? { appearance: layout.appearance } : {})}
+                    {...(layout?.layout === "character-story" &&
+                    i === layout.order[0] &&
+                    layout.appearance
+                      ? { appearance: layout.appearance }
+                      : {})}
                   />
                 )}
               </g>
