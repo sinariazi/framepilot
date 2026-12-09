@@ -16,7 +16,9 @@ describe("registered editorial prop artwork", () => {
         accent: "#6ED4DF",
       };
       const render = () =>
-        renderToStaticMarkup(createElement(ChannelSemanticObject, props));
+        renderToStaticMarkup(
+          createElement("svg", null, createElement(ChannelSemanticObject, props)),
+        );
       const markup = render();
       expect(markup).toContain(`data-editorial-asset="${kind}"`);
       expect(markup).not.toMatch(/NaN|Infinity|<image|<script/);
