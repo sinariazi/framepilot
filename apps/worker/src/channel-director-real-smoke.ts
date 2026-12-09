@@ -273,9 +273,9 @@ async function main() {
       assertCounts(await counts(pool), 1);
     }
     const evidence = ChannelDirectorReceiptV1Schema.parse(
-      await (await openDirectorJournal(journal, directorKey)).read(
-        reference.directorSha256,
-      ),
+      await (
+        await openDirectorJournal(journal, directorKey)
+      ).read(reference.directorSha256),
     );
     assert.equal(evidence.narrationReceiptSha256, narrationReceiptSha256);
     assert.equal(evidence.artifact.source.audioSha256, audioSha256);
