@@ -64,18 +64,18 @@ export function runChannelQualityDirector(input: DirectorInput) {
 }
 
 export function runChannelSemanticDirector(input: DirectorInput) {
-  return runDirector(input, planSemanticChannelScene, true);
+  return runDirector(input, (...args: Parameters<typeof planQualityChannelScene>) => planSemanticChannelScene(...args), true);
 }
 
 export function runChannelEditorialDirector(input: DirectorInput) {
-  const planEditorial = (...args: Parameters<typeof planQualityChannelScene>) =>
-    planSemanticChannelScene(...args, true);
+  const planEditorial = (...args: [...Parameters<typeof planQualityChannelScene>, narrative?: Parameters<typeof planSemanticChannelScene>[8]]) =>
+    planSemanticChannelScene(args[0],args[1],args[2],args[3],args[4],args[5],args[6],true,args[7]);
   return runDirector(input, planEditorial, true, true);
 }
 
 async function runDirector<T>(
   input: DirectorInput,
-  planner: (...args: Parameters<typeof planQualityChannelScene>) => Promise<T>,
+  planner: (...args: [...Parameters<typeof planQualityChannelScene>, narrative?: Parameters<typeof planSemanticChannelScene>[8]]) => Promise<T>,
   semantic: boolean,
   editorial = false,
 ) {
@@ -292,6 +292,8 @@ async function runDirector<T>(
     }
     await checkLocal();
     const candidateSha256s: string[] = [];
+    const narrative = bound.snapshot.revision.storyboard;
+    const sceneIndex = narrative?.scenes.findIndex(scene => scene.id === scope.sceneId) ?? -1;
     const result = await planner(
       { local, hosted, premium },
       receipt.source,
@@ -317,6 +319,11 @@ async function runDirector<T>(
         );
         candidateSha256s.push(sha256);
       },
+      editorial && narrative && sceneIndex >= 0 ? {
+        topic: bound.snapshot.revision.brief.topic,
+        sceneIndex,
+        scenes: narrative.scenes.map(({id,narration})=>({id,narration})),
+      } : undefined,
     );
     await checkLocal();
     const summary = hosted?.summary() ?? null;
@@ -420,6 +427,7 @@ export async function recoverChannelEditorialScene(
     identity.narrationReceiptSha256 !== narrationSha256 ||
     !result ||
     (result.version !== CHANNEL_EDITORIAL_DIRECTOR_VERSION &&
+      result.version !== "channel-editorial-director-1.3.0" &&
       result.version !== "channel-editorial-director-1.2.0" &&
       result.version !== "channel-editorial-director-1.1.0" &&
       result.version !== "channel-editorial-director-1.0.0") ||

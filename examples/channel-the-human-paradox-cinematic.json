@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "revision": 3,
+  "theme": {
+    "schemaVersion": 1,
+    "id": "the-human-paradox",
+    "name": "The Human Paradox",
+    "background": "#F3E8D8",
+    "foreground": "#483B35",
+    "accent": "#657C70",
+    "font": "sans"
+  },
+  "character": "person",
+  "transition": {
+    "type": "cut"
+  },
+  "captions": {
+    "background": "#F3E8D8",
+    "foreground": "#483B35",
+    "font": "sans",
+    "size": "standard"
+  },
+  "intro": {
+    "headline": "The Human Paradox"
+  },
+  "outro": {
+    "headline": "Thanks for watching"
+  },
+  "channel": {
+    "version": 1,
+    "audience": "Curious adults interested in everyday behavior and psychology",
+    "tone": "reflective",
+    "language": "en",
+    "narration": {
+      "voiceId": "af_sarah",
+      "speed": 1
+    },
+    "shortDefaultSec": 60,
+    "documentaryDefaultSec": 900,
+    "visual": {
+      "packVersion": 1,
+      "directorVersion": 2,
+      "style": "focus-pair",
+      "allowedAssets": [
+        "person",
+        "brain",
+        "clock",
+        "browser"
+      ],
+      "characterAsset": "person-v1",
+      "editorialPack": {
+        "version": 1,
+        "allowedAssets": [
+          "document",
+          "laptop",
+          "phone",
+          "notebook",
+          "book",
+          "mug",
+          "attention"
+        ],
+        "allowedWorlds": [
+          "illustrated-study-v1",
+          "illustrated-study-v2"
+        ],
+        "scenery": {
+          "backdrops": [
+            "sunset-study-v1",
+            "reading-room-v1",
+            "rainy-cafe-v1"
+          ],
+          "cast": "person-v1-study"
+        }
+      }
+    },
+    "thumbnailStyle": "character-editorial",
+    "preferredVisualModel": "openai/gpt-6.2-sol"
+  }
+}

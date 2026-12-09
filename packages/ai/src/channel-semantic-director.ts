@@ -4,6 +4,8 @@ import {
   ChannelEditorialLayoutV1Schema,
   channelEditorialAssets,
   channelEditorialWorlds,
+  cinematicBackdrops,
+  cinematicSystemRoles,
   CinematicTrackSchema,
   compileChannelEditorialLayoutV1,
   compileChannelSemanticChoreographyV1,
@@ -29,7 +31,7 @@ import { AiError, type AiProvider } from "./types.ts";
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.3.0";
+  "channel-editorial-director-1.4.0";
 const localModel = "qwen3:4b";
 type Model =
   typeof localModel | typeof GATEWAY_MODEL | typeof PREMIUM_GATEWAY_MODEL;
@@ -59,6 +61,11 @@ const compilerIssues = new Set([
   "Cinematic mechanism shot does not match the directed event.",
   "Cinematic shots cannot mix with card layouts.",
   "Cinematic shots own the camera.",
+  "Cinematic backdrop is not allowed by the channel profile.",
+  "Cinematic system requires one processor and one endpoint.",
+  "Cinematic event endpoints do not match system roles.",
+  "Cinematic cast or prop binding does not match the scene.",
+  "Cinematic action requires the selected prop.",
 ]);
 
 // New candidate contract; never reinterpret an accepted historical V2 plan.
@@ -71,6 +78,7 @@ export async function planSemanticChannelScene(
   signal?: AbortSignal,
   onCandidate?: (candidate: unknown, index: number) => Promise<void>,
   editorial = false,
+  narrativeContext?: { topic: string; sceneIndex: number; scenes: readonly { id: string; narration: string }[] },
 ) {
   const mode = ChannelQualityModeSchema.parse(modeInput);
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
@@ -176,7 +184,7 @@ export async function planSemanticChannelScene(
     ? editorialBase.extend({
         cinematic: (framingVariants.length === 1
           ? framingVariants[0]!
-          : CinematicTrackSchema
+          : z.union([framingVariants[0]!, framingVariants[1]!, ...framingVariants.slice(2)])
         ).nullable(),
       })
     : editorialBase;
@@ -194,7 +202,20 @@ export async function planSemanticChannelScene(
       .length(ids.length),
   });
   const context = {
-    captions: source.captions.map(({ id, text }) => ({ id, text })),
+    captions: source.captions.map(({ id, text, startMs, endMs }) =>
+      editorial ? { id, text, startMs, endMs } : { id, text },
+    ),
+    ...(editorial && narrativeContext ? {
+      narrative: {
+        topic: narrativeContext.topic.slice(0, 240),
+        sceneIndex: narrativeContext.sceneIndex,
+        sceneCount: narrativeContext.scenes.length,
+        // All neighboring scenes for short references, bounded context for long-form.
+        scenes: narrativeContext.scenes.map((scene, index) => ({scene,index}))
+          .filter(({index}) => Math.abs(index - narrativeContext.sceneIndex) <= 3)
+          .map(({scene,index}) => ({index,id:scene.id,narration:scene.narration.slice(0,900)})),
+      },
+    } : {}),
     channel: {
       audience: profile.channel.audience,
       tone: profile.channel.tone,
@@ -210,6 +231,13 @@ export async function planSemanticChannelScene(
               ),
           }
         : {}),
+      ...(editorial && profile.channel.visual.editorialPack?.scenery ? {
+        scenery: {
+          cast: profile.channel.visual.editorialPack.scenery.cast ?? null,
+          backdrops: profile.channel.visual.editorialPack.scenery.backdrops.map(backdrop => ({backdrop,...cinematicBackdrops[backdrop]})),
+          systemRoles: cinematicSystemRoles,
+        },
+      } : {}),
       ...(editorial && allowedWorlds.length
         ? {
             worlds: allowedWorlds.map((world) => ({
@@ -315,6 +343,9 @@ export async function planSemanticChannelScene(
                     "Start the first cinematic shot at the first caption. Use later shot boundaries sparingly; a shot persists across intervening captions.",
                     "The study shows a seated person, not floating metaphors. Consider, notice-phone and start-work require the phone on the desk. Use pick-up before use-phone and put-down before returning to work.",
                     "In the system workspace, set intake only when a request or goal is being introduced, not during a directed transfer. Exchange frames a real transfer; use the underlying event to describe endpoints and result.",
+                    "For system-workspace-v2 choose an allowed system backdrop, one processor (ai-agent or gateway), one endpoint (tool, queue or sensor), and optional memory/database. Only processor and endpoint may exchange data; use workspace or exchange camera throughout the event.",
+                    "For illustrated-study-v2 choose the exact locked cast, a permitted study backdrop, one task (laptop, notebook, book or document) and one optional prop (phone or mug, otherwise null). Include the person, selected task and selected prop in the roster. notice-prop and pick-up require the prop on the desk; use-prop and put-down require it in hand. Use gesture for a small arm movement; start-work shows the selected task. Do not claim walking, page turning, drinking or actions the renderer does not depict.",
+                    "Use the surrounding narrative to preserve recurring roles and channel identity. Prefer sustained purposeful sequences and camera continuity to changing shot for every caption.",
                   ]
                 : []),
               "Updates change persistent object states; use an empty array when unchanged.",
@@ -484,7 +515,7 @@ export async function planSemanticChannelScene(
       ).size;
       const cinematic = presentation?.layoutTrack.cinematic;
       const stagedActions =
-        cinematic?.world === "illustrated-study-v1"
+        cinematic?.world === "illustrated-study-v1" || cinematic?.world === "illustrated-study-v2"
           ? new Set(cinematic.shots.map(({ action }) => action)).size
           : 0;
       stage = "review";
@@ -504,7 +535,7 @@ export async function planSemanticChannelScene(
               ...(editorial
                 ? [
                     "Check chosen layouts, order, expressions and desk actions as visible evidence. A framing change or diagram trace is not proof of an event.",
-                    "Reject wrong causality and unrelated or contradictory gestures, and do not assume camera moves, a visible environment beyond the desk, or unstated props.",
+                    "Reject wrong causality, unrelated or contradictory gestures, unstated props and camera choices that hide narrated actions. For cinematic tracks inspect the actual world, backdrop, cast, task, prop and actions. Camera movement alone is not semantic progress.",
                   ]
                 : []),
               "Allow coherent held state for an abstract recap; do not require invented motion.",
