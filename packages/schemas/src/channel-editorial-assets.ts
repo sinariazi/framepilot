@@ -33,6 +33,24 @@ export const channelEditorialWorlds = {
     anchors: ["controller-port", "tool-port", "context-bay"],
     source: "Original FramePilot vector artwork (MIT repository license)",
   },
+  "system-workspace-v2": {
+    category: "technology",
+    tags: ["architecture","system-roles","data-flow"],
+    meaning: "Interchangeable processor, endpoint and contextual modules in a selected technical backdrop.",
+    required: [],
+    optional: ["ai-agent","gateway","tool","queue","sensor","memory","database"],
+    anchors: ["controller-port","tool-port","context-bay"],
+    source: "Original FramePilot vector artwork (MIT repository license)",
+  },
+  "illustrated-study-v2": {
+    category: "environment",
+    tags: ["character","everyday","task","interchangeable"],
+    meaning: "Recurring seated cast in a chosen room, working on a selected task and optionally interacting with a handheld prop.",
+    required: ["person"],
+    optional: ["laptop","notebook","book","document","phone","mug","clock"],
+    anchors: ["task-surface","prop-rest","right-hand"],
+    source: "Original FramePilot vector artwork (MIT repository license)",
+  },
   "illustrated-study-v1": {
     category: "environment",
     tags: ["desk", "attention", "character", "everyday"],
@@ -112,7 +130,7 @@ export const ChannelEditorialAssetPackV1Schema = z
     allowedWorlds: z
       .array(ChannelEditorialWorldSchema)
       .min(1)
-      .max(2)
+      .max(4)
       .optional(),
     scenery: z.strictObject({
       backdrops: z.array(CinematicBackdropSchema).min(1).max(CinematicBackdropSchema.options.length),

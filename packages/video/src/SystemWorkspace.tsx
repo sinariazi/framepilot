@@ -1,10 +1,12 @@
 import { useId } from "react";
-import type { compileChannelSemanticPlanV1 } from "@framepilot/schemas";
+import { cinematicSystemRole, type compileChannelSemanticPlanV1 } from "@framepilot/schemas";
+import { CinematicProp } from "./CinematicProp.tsx";
+import { EquipmentHall } from "./CinematicScenery.tsx";
 import type { WorldFrame } from "./CinematicEditorialStage.tsx";
 import { ease, mix } from "./cinematic-motion.ts";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 
-type Frame = WorldFrame<"system-workspace-v1">;
+type Frame = WorldFrame<"system-workspace-v1" | "system-workspace-v2">;
 type State = ReturnType<ReturnType<typeof compileChannelSemanticPlanV1>["at"]>;
 type Point = readonly [number, number];
 
@@ -286,13 +288,13 @@ export function SystemWorkspace({
     y: mix(from.y, to.y, t),
     scale: mix(from.zoom, to.zoom, t),
   };
-  const controller = state.objects.find(({ kind }) => kind === "ai-agent")!;
-  const service = state.objects.find(({ kind }) => kind === "tool")!;
+  const controller = state.objects.find(({ kind }) => cinematicSystemRole(kind) === "processor")!;
+  const service = state.objects.find(({ kind }) => cinematicSystemRole(kind) === "endpoint")!;
   const additional = state.objects.filter(
     ({ kind }) => kind === "memory" || kind === "database",
   );
   const event = state.event;
-  const returning = event ? state.objects[event.from]!.kind === "tool" : false;
+  const returning = event ? state.objects[event.from]!.id === service.id : false;
   const start: Point = portrait
     ? [system[0], system[1] + 81]
     : [system[0] + 142, system[1] + 5];
@@ -409,6 +411,7 @@ export function SystemWorkspace({
         </pattern>
       </defs>
       <rect width={width} height={height} fill={paint("space")} />
+      {shot.world==="system-workspace-v2"&&shot.backdrop==="equipment-hall-v1"&&<EquipmentHall width={width} height={height} accent={accent}/>}
       <g
         transform={`translate(${midX} ${midY}) scale(${camera.scale}) translate(${-camera.x} ${-camera.y})`}
       >
@@ -513,12 +516,12 @@ export function SystemWorkspace({
           transform={`translate(${system[0]} ${system[1]})`}
           opacity={opacity("controller")}
         >
-          <Core
+          {controller.kind==="gateway"?<g data-system-unit="gateway"><g transform="scale(1.18)"><CinematicProp kind="gateway" background="#142739" foreground="#dbe4e6" accent={accent}/></g><path d={portrait?"M0 64V81":"M108 5H142"} stroke={accent} strokeWidth="4"/><circle cx={portrait?0:142} cy={portrait?81:5} r="7" fill="#142739" stroke={accent} strokeWidth="3"/></g>:<Core
             accent={accent}
             awake={controller.state === "processing"}
             elapsed={shot.elapsed}
             portrait={portrait}
-          />
+          />}
           {opacity("controller") > 0.78 &&
             label(controller.label, portrait ? -111 : 127)}
         </g>
@@ -526,12 +529,12 @@ export function SystemWorkspace({
           transform={`translate(${tool[0]} ${tool[1]})`}
           opacity={opacity("tool")}
         >
-          <ToolBay
+          {service.kind==="queue"||service.kind==="sensor"?<g data-system-unit={service.kind}><CinematicProp kind={service.kind} background="#142739" foreground="#dbe4e6" accent={accent}/><circle cx="-88" cy="22" r="7" fill="#142739" stroke={accent} strokeWidth="3"/></g>:<ToolBay
             accent={accent}
             busy={service.state === "processing"}
             elapsed={shot.elapsed}
             done={service.state === "completed"}
-          />
+          />}
           {opacity("tool") > 0.78 && label(service.label, 111)}
         </g>
         {event && (

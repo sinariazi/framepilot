@@ -1,8 +1,9 @@
 import { useId } from "react";
 import type { WorldFrame } from "./CinematicEditorialStage.tsx";
 import { ease, mix } from "./cinematic-motion.ts";
+import { StudyScenery } from "./CinematicScenery.tsx";
 
-type Frame = WorldFrame<"illustrated-study-v1">;
+type Frame = WorldFrame<"illustrated-study-v1" | "illustrated-study-v2">;
 type Point = { x: number; y: number };
 const rest = { x: 714, y: 460 };
 const phoneRest = { x: 786, y: 460 };
@@ -14,7 +15,7 @@ const move = (a: Point, b: Point, t: number): Point => ({
 });
 
 export function studyPose({ shot, previous, elapsed, progress }: Frame) {
-  const { action } = shot;
+  const action = shot.action==="notice-prop"?"notice-phone":shot.action==="use-prop"?"use-phone":shot.action;
   const t = progress(1.3);
   const lift = ease((t - 0.39) / 0.58);
   const touch = ease(t / 0.39);
@@ -36,14 +37,14 @@ export function studyPose({ shot, previous, elapsed, progress }: Frame) {
                 { x: keyboard.x + 11, y: keyboard.y + tap * 3 },
                 ease(t),
               )
-            : rest;
+            : action==="gesture" ? move(rest,{x:748,y:405},ease(t)) : rest;
   const phoneAttached =
     action === "use-phone" ||
     (action === "pick-up" && t >= 0.39) ||
     (action === "put-down" && t < 0.62);
   const gaze =
     action === "pick-up"
-      ? mix(previous?.action === "notice-phone" ? 0.8 : -0.5, 1, touch)
+      ? mix(previous?.action === "notice-phone" || previous?.action === "notice-prop" ? 0.8 : -0.5, 1, touch)
       : action === "use-phone"
         ? 1
         : action === "put-down"
@@ -68,6 +69,7 @@ const cameras = {
   room: { x: 626, y: 338, zoom: 1 },
   person: { x: 669, y: 348, zoom: 1.27 },
   phone: { x: 716, y: 365, zoom: 1.4 },
+  prop: { x: 716, y: 365, zoom: 1.4 },
   task: { x: 610, y: 388, zoom: 1.32 },
 } as const;
 
@@ -77,16 +79,23 @@ export function CinematicStudy({
   shot,
   portrait,
   clockProgress,
+  hasClock = true,
 }: {
   shot: Frame;
   portrait: boolean;
   clockProgress: number;
+  hasClock?: boolean;
 }) {
   const ids = useId();
   const paint = (name: string) => `url(#${ids}-${name})`;
   const { right, phone, phoneAttached, gaze, tilt, tap, work } =
     studyPose(shot);
   const expression = shot.shot.expression;
+  const configured=shot.world==="illustrated-study-v2";
+  const cast=configured?shot.cast:"person-v1-study";
+  const task=configured?shot.task:"laptop";
+  const prop=configured?shot.prop:"phone";
+  const alternateCast=cast==="person-v2-study";
   const worry = expression === "sad" || expression === "confused";
   const happy = expression === "happy";
   const determined = expression === "determined";
@@ -175,6 +184,7 @@ export function CinematicStudy({
           <path d="M253 356V164a144 144 0 0 1 288 0v192z" />
         </clipPath>
       </defs>
+      {configured&&shot.backdrop!=="sunset-study-v1"?<StudyScenery backdrop={shot.backdrop}/>:<>
       <rect x="-250" y="-180" width="1720" height="1120" fill={paint("wall")} />
       <path d="M-360 545H1540V890H-360z" fill="#a46854" />
       <path d="M-280 544H1540v17H-280z" fill="#ad725d" />
@@ -241,7 +251,8 @@ export function CinematicStudy({
       <path d="M977 206h137v103H977z" fill="#f3cb92" />
       <path d="M977 281l45-40 29 24 22-34 41 45v32H977z" fill="#b57662" />
       <circle cx="1031" cy="234" r="11" fill="#edaa6c" />
-      <g transform="translate(808 205)">
+      </>}
+      {(!configured||hasClock)&&<g transform="translate(808 205)">
         <circle cx="5" cy="8" r="44" fill="#884e47" opacity=".29" />
         <circle r="42" fill="#f2d5a7" stroke="#805043" strokeWidth="5" />
         <path
@@ -257,7 +268,7 @@ export function CinematicStudy({
           strokeWidth="2.8"
         />
         <circle r="3" fill="#805043" />
-      </g>
+      </g>}
       <g transform="translate(286 460)">
         <path
           d="M-2 0q25-64 4-125m6 88q-42-42-48-78m51 72q29-50 47-69"
@@ -312,7 +323,7 @@ export function CinematicStudy({
         fill="#423541"
       />
       <g
-        data-character-rig="person-v1-study"
+        data-character-rig={cast}
         data-character-gaze={gaze}
         transform={`translate(0 ${sway})`}
       >
@@ -324,7 +335,7 @@ export function CinematicStudy({
         />
         <path
           d="M657 375q19 24 43-3c45 13 59 51 39 104h-126c-20-52 8-94 44-101z"
-          fill="#295d57"
+          fill={alternateCast?"#795965":"#295d57"}
           stroke="#173d42"
           strokeWidth="5"
         />
@@ -348,7 +359,7 @@ export function CinematicStudy({
           />
           <path
             d="M-42-39q2-36 45-36 45 4 48 39L48 5Q44 43 7 49q-39-1-47-39z"
-            fill="#e5a078"
+            fill={alternateCast?"#a86d50":"#e5a078"}
             stroke="#94544d"
             strokeWidth="3"
           />
@@ -359,7 +370,7 @@ export function CinematicStudy({
             strokeWidth="3"
           />
           <path
-            d="M-10-69Q-23-33-46-27l-5-20q-9-33 10-48 54-23 84 14 13 19 11 44-24-9-37-35-13 16-27 3z"
+            d={alternateCast?"M-48-25Q-65-57-40-82Q-54-110-17-114Q1-134 25-109Q65-112 63-75Q68-41 49-27Q29-42 23-63Q-8-48-48-25Z":"M-10-69Q-23-33-46-27l-5-20q-9-33 10-48 54-23 84 14 13 19 11 44-24-9-37-35-13 16-27 3z"}
             fill="#51313a"
           />
           <path
@@ -445,6 +456,7 @@ export function CinematicStudy({
         opacity=".55"
         strokeWidth="2"
       />
+      {task==="laptop"?<>
       <path
         d="M469 446l30 29h145l-22-31z"
         fill="#685253"
@@ -481,6 +493,14 @@ export function CinematicStudy({
           opacity={0.55 + tap * 0.22}
         />
       )}
+      </>:<g data-study-task={task}>
+        <path d="M470 430L554 416 644 441 629 475 551 460 483 472Z" fill="#77504a" stroke="#69453d" strokeWidth="3"/>
+        <path d="M476 425L554 412 639 437 625 468 552 453 487 466Z" fill="#f3ddb6" stroke="#a9785b" strokeWidth="2"/>
+        {task!=="document"&&<path d="M554 412L552 453" stroke="#a9785b" strokeWidth="3"/>}
+        <path d="M489 436l51-9m-45 19l43-8m28-8l53 15m-55-3l47 14" stroke="#8c9b88" strokeWidth="2.4"/>
+        {work>0.4&&task!=="book"&&<path d="M551 456l36-23 3 5-35 22Z" fill="#5b4143" stroke="#8a5848" strokeWidth="2"/>}
+      </g>}
+      {prop!=="mug"&&<>
       <path
         d="M822 446q25-16 38-2l-5 25q-16 9-30-1z"
         fill="#eed2a2"
@@ -496,12 +516,13 @@ export function CinematicStudy({
         stroke="#e5b98d"
         strokeWidth="2"
       />
+      </>}
       {arm(`M640 ${394 + sway}Q609 444 ${left.x} ${left.y}`, left)}
       {arm(
         `M714 ${391 + sway}Q${Math.max(687, right.x + 24)} 438 ${right.x} ${right.y}`,
         right,
       )}
-      <g
+      {prop==="phone"?<g
         data-phone={phoneAttached ? "in-hand" : "on-desk"}
         transform={`translate(${phone.x} ${phone.y}) rotate(${phoneAttached ? -14 : -25}) ${phoneAttached ? "" : "scale(1 .5)"}`}
       >
@@ -531,7 +552,11 @@ export function CinematicStudy({
             strokeLinecap="round"
           />
         )}
-      </g>
+      </g>:prop==="mug"?<g data-study-prop="mug" data-prop-position={phoneAttached?"in-hand":"on-desk"} transform={`translate(${phone.x} ${phone.y})`}>
+        <path d="M15-18Q42-27 40-5Q38 12 16 11" fill="none" stroke="#9d664c" strokeWidth="6"/>
+        <path d="M-22-22L-18 17Q0 29 18 17L22-22Z" fill="#eed2a2" stroke="#9d664c" strokeWidth="3"/>
+        <ellipse cy="-22" rx="22" ry="8" fill="#5b4143" stroke="#e5b98d" strokeWidth="3"/>
+      </g>:null}
       <rect
         x="-250"
         y="-180"

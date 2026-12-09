@@ -22,6 +22,9 @@ export const SEMANTIC_COMMUNICATION_KINDS = [
   "server",
   "ai-agent",
   "tool",
+  "gateway",
+  "queue",
+  "sensor",
 ] as const;
 export const SemanticObjectStateSchema = z.enum([
   "neutral",
