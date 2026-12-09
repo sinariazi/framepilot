@@ -200,7 +200,7 @@ export function cinematicMechanismFrame(
 }
 
 // A separately staged service uses a rack silhouette, not the tool bay.
-function ServiceRack({
+export function ServiceRack({
   accent,
   busy,
   elapsed,
