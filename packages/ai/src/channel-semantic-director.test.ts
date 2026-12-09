@@ -6,7 +6,7 @@ import {
   semanticSource,
 } from "../../schemas/src/channel-semantic-plan.fixture.ts";
 import { planSemanticChannelScene } from "./channel-semantic-director.ts";
-import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
+import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL, DEEPSEEK_DIRECTOR_MODEL } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 const { title, objects, cues } = semanticPlan;
@@ -139,6 +139,19 @@ describe("semantic director integration", () => {
     expect(request.channel.scenery.backdrops).toMatchObject([
       { backdrop: "equipment-hall-v1" },
     ]);
+  });
+  it("keeps the explicit DeepSeek model for proposal and review", async () => {
+    const deepseek = fake(DEEPSEEK_DIRECTOR_MODEL, [proposal, positive]);
+    const result = await plan(
+      { premium: deepseek.provider, premiumModel: DEEPSEEK_DIRECTOR_MODEL },
+      "premium-first",
+    );
+    expect(result.status).toBe("review-required");
+    expect(result.candidates[0]?.model).toBe(DEEPSEEK_DIRECTOR_MODEL);
+    expect(deepseek.calls).toHaveBeenCalledTimes(2);
+    for(const [request] of deepseek.calls.mock.calls) {
+      expect(request).toMatchObject({model:DEEPSEEK_DIRECTOR_MODEL,maxTokens:8000,think:true,timeoutMs:420000});
+    }
   });
   it("binds a profile-allowed cinematic sequence to the same semantic plan and reviewer", async () => {
     const profile = structuredClone(semanticProfile);

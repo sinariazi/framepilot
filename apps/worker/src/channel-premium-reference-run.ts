@@ -165,6 +165,7 @@ async function main() {
   const { tmp, prepared, report, journalSha, billing } = await preflight(root);
   const deepseek = mode === "--inspect-deepseek" || mode === "--authorize-deepseek-pilot";
   let solJournalSha: string | undefined;
+  let solEvidenceSha: string | undefined;
   if (deepseek) {
     const path = join(tmp,"fp060-premium-batch-ZCxqgNNU","video-1-scene-1","premium-usage.jsonl");
     const prior = await privateFile(path);
@@ -177,7 +178,9 @@ async function main() {
       console.log(JSON.stringify({model:DEEPSEEK_DIRECTOR_MODEL,solJournalSha256:solJournalSha,solJournalModifiedAt:(await lstat(path)).mtime.toISOString(),retainedSolReservationUsd:0.147456,proposedPilotReservationUsd:0.10,newHostedRequests:0},null,2));
       return;
     }
-    const settlement = JSON.parse((await privateFile(join(prepared,"sol-provider-reconciliation.json"))).toString("utf8"));
+    const solEvidence = await privateFile(join(prepared,"sol-provider-reconciliation.json"));
+    solEvidenceSha = digest(solEvidence);
+    const settlement = JSON.parse(solEvidence.toString("utf8"));
     assert.equal(settlement.priorJournalSha256,solJournalSha);
     assert.equal(settlement.model,PREMIUM_GATEWAY_MODEL);
     assert.equal(settlement.disposition,"reconciled");
@@ -321,6 +324,9 @@ async function main() {
         const budgetNanoUsd=100_000_000;
         const scope={...video.scope,sceneId:scene.sceneId};
         const config={model:DEEPSEEK_DIRECTOR_MODEL,provider:"vercel-ai-gateway",upstream:"deepinfra",authorized:true,budgetNanoUsd,rates:{inputNanoUsd:260,outputNanoUsd:380,verifiedDate:"2026-12-09"}};
+        // Outside the scene journal directory, which must be empty at entry.
+        // Exclusive marker retains authorization evidence even on HTTP failure.
+        await writeFile(directory+"-authorization.json",JSON.stringify({scope,selection:config,priorSolJournalSha256:solJournalSha,priorSolProviderEvidenceSha256:solEvidenceSha,retainedSolReservationNanoUsd:147456000,narrationReceiptSha256:scene.narrationReceiptSha256},null,2)+"\n",{flag:"wx",mode:0o600});
         const run=await runChannelEditorialDirector({narration,scope,narrationReceiptSha256:scene.narrationReceiptSha256,mode:"premium-first",premiumSelection:config,combinedBudgetNanoUsd:budgetNanoUsd,apiKey,directory,key:directorKey});
         const result={status:run.result.status,model:DEEPSEEK_DIRECTOR_MODEL,scope,runSha256:run.sha256,narrationReceiptSha256:scene.narrationReceiptSha256,premiumSummary:run.premiumSummary,candidates:run.result.candidates,retainedSolReservationNanoUsd:147456000,solJournalSha256:solJournalSha};
         await writeFile(directory+"-result.json",JSON.stringify(result,null,2)+"\n",{flag:"wx",mode:0o600});
