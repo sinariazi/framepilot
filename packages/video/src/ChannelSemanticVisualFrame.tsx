@@ -1,4 +1,7 @@
-import { compileChannelSemanticPlanV1, FormatSchema } from "@framepilot/schemas";
+import {
+  compileChannelSemanticPlanV1,
+  FormatSchema,
+} from "@framepilot/schemas";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
@@ -25,7 +28,12 @@ export function ChannelSemanticVisualFrame({
   frame: number;
   captionMode: CaptionMode;
 }) {
-  const compiled = compileChannelSemanticPlanV1(profile, reference, source, plan);
+  const compiled = compileChannelSemanticPlanV1(
+    profile,
+    reference,
+    source,
+    plan,
+  );
   const format = FormatSchema.parse(formatInput);
   if (format.fps !== compiled.source.fps)
     throw new Error("Semantic composition frame rate mismatch.");
@@ -50,9 +58,14 @@ export function ChannelSemanticVisualFrame({
   const right = width - 95;
   const event = current.event;
   const lost = event?.kind === "lost" && current.progress >= 0.5;
+  // Keep the event lane oriented by stable object order, not by event order.
+  const reverse = event !== null && event.from > event.to;
+  const fromX = reverse ? right : left;
+  const toX = reverse ? left : right;
+  const arrowBack = reverse ? 12 : -12;
   const packetX =
-    left +
-    (right - left) *
+    fromX +
+    (toX - fromX) *
       (event?.kind === "lost"
         ? Math.min(0.5, current.progress)
         : current.progress);
@@ -135,7 +148,10 @@ export function ChannelSemanticVisualFrame({
                 />
                 {label(object.label, x, y + 42, cardWidth - 20, 26)}
                 <g transform={`translate(${x} ${y + 140}) scale(${scale})`}>
-                  <ExpressiveIllustratedAssetV1 {...palette} kind={object.kind} />
+                  <ExpressiveIllustratedAssetV1
+                    {...palette}
+                    kind={object.kind}
+                  />
                 </g>
                 {object.state !== "neutral" &&
                   label(
@@ -151,18 +167,23 @@ export function ChannelSemanticVisualFrame({
             );
           })}
           {event && (
-            <g data-semantic-event={event.kind}>
+            <g
+              data-semantic-event={event.kind}
+              data-semantic-direction={
+                reverse ? "right-to-left" : "left-to-right"
+              }
+            >
               {label(
-                current.objects[event.from]!.label +
-                  " → " +
-                  current.objects[event.to]!.label,
+                current.objects[reverse ? event.to : event.from]!.label +
+                  (reverse ? " ← " : " → ") +
+                  current.objects[reverse ? event.from : event.to]!.label,
                 width / 2,
                 laneY - 38,
                 width - 120,
                 26,
               )}
               <path
-                d={`M${left} ${laneY} H${right} m-12 -9 l12 9 -12 9`}
+                d={`M${fromX} ${laneY} H${toX} m${arrowBack} -9 l${-arrowBack} 9 ${arrowBack} 9`}
                 fill="none"
                 stroke={accent}
                 strokeWidth={4}

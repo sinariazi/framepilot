@@ -33,15 +33,27 @@ describe("semantic composition frame preview", () => {
       expect(loss).not.toContain('data-semantic-packet="true"');
       const waiting = render(captionBoundaryFrame(6440, 30));
       expect(waiting).toContain('data-semantic-event="expected"');
+      expect(waiting).toContain('data-semantic-direction="right-to-left"');
       expect(waiting).toContain('stroke-dasharray="9 7"');
       expect(waiting).not.toContain('data-semantic-packet="true"');
       expect(waiting).toContain("Acknowledgment · expected");
+      expect(waiting).toContain("Sender ← Receiver");
       const retry = render(captionBoundaryFrame(11920, 30));
       expect(retry).toContain('data-semantic-event="delivered"');
       expect(retry).toContain('data-semantic-packet="true"');
       expect(retry).toContain("Retry · in transit");
+      expect(retry).toContain('data-semantic-direction="left-to-right"');
+      const returnStart = render(captionBoundaryFrame(13880, 30));
+      const left = 95;
+      const right = format.width > format.height ? 1105 : 580;
+      expect(retry).toContain(`data-semantic-packet="true" cx="${left}"`);
+      expect(returnStart).toContain('data-semantic-direction="right-to-left"');
+      expect(returnStart).toContain(
+        `data-semantic-packet="true" cx="${right}"`,
+      );
       const final = render(767);
       expect(final).toContain("Acknowledgment · delivered");
+      expect(final).toContain(`data-semantic-packet="true" cx="${left}"`);
       expect(final).toContain(
         'data-semantic-annotation="Automatic recovery, no manual restart"',
       );

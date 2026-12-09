@@ -9,7 +9,12 @@ import {
 } from "./channel-semantic-plan.fixture.ts";
 
 const compile = (plan: unknown = semanticPlan, source = semanticSource) =>
-  compileChannelSemanticPlanV1(semanticProfile, semanticReference, source, plan);
+  compileChannelSemanticPlanV1(
+    semanticProfile,
+    semanticReference,
+    source,
+    plan,
+  );
 
 describe("persistent channel semantic composition", () => {
   it("distinguishes loss, uncertainty, expectation, retry and actual acknowledgment", () => {
@@ -117,7 +122,9 @@ describe("persistent channel semantic composition", () => {
   it("covers every measured frame and rejects invalid seeking", () => {
     const { at, phases } = compile();
     expect(phases.map((phase) => phase.startFrame)).toEqual(
-      semanticSource.captions.map((cue) => captionBoundaryFrame(cue.startMs, 30)),
+      semanticSource.captions.map((cue) =>
+        captionBoundaryFrame(cue.startMs, 30),
+      ),
     );
     for (let frame = 0; frame < 768; frame++) {
       const current = at(frame);
@@ -129,7 +136,6 @@ describe("persistent channel semantic composition", () => {
         "object-2",
       ]);
     }
-    for (const frame of [-1, 768, 0.5, NaN])
-      expect(() => at(frame)).toThrow();
+    for (const frame of [-1, 768, 0.5, NaN]) expect(() => at(frame)).toThrow();
   });
 });
