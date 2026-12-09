@@ -2,20 +2,38 @@ import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { loadGatewayApiKey, reconcileMicroUsage, PREMIUM_GATEWAY_MODEL } from "@framepilot/ai";
+import {
+  loadGatewayApiKey,
+  reconcileMicroUsage,
+  PREMIUM_GATEWAY_MODEL,
+} from "@framepilot/ai";
 import { LocalAssetStore, KOKORO_ID, WHISPER_ID } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
-import { ChannelNarrationBindingRepository, createPool } from "@framepilot/storage";
+import {
+  ChannelNarrationBindingRepository,
+  createPool,
+} from "@framepilot/storage";
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { runPremiumChannelReferenceBatch } from "./channel-premium-reference-batch.ts";
 
-const digest = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const digest = (bytes: Uint8Array) =>
+  createHash("sha256").update(bytes).digest("hex");
 const preparedName = "fp060-reference-preparation-ZCxqgNNU";
-const preparedReportSha = "e3c13fdf423bec0f63d9b1812782ffa7ec856d592e4c78636f12e13f53bd5211";
-const preparedDumpSha = "7079cd2dc4529590ce06cac30c96b0ca8dc25e983f4605f90f146f29fb7183a4";
-const oldRates = { inputNanoUsd: 60, outputNanoUsd: 480, verifiedDate: "2026-12-09" };
-const premiumRates = { inputNanoUsd: 2000, outputNanoUsd: 10000, verifiedDate: "2026-12-09" };
+const preparedReportSha =
+  "e3c13fdf423bec0f63d9b1812782ffa7ec856d592e4c78636f12e13f53bd5211";
+const preparedDumpSha =
+  "7079cd2dc4529590ce06cac30c96b0ca8dc25e983f4605f90f146f29fb7183a4";
+const oldRates = {
+  inputNanoUsd: 60,
+  outputNanoUsd: 480,
+  verifiedDate: "2026-12-09",
+};
+const premiumRates = {
+  inputNanoUsd: 2000,
+  outputNanoUsd: 10000,
+  verifiedDate: "2026-12-09",
+};
 const sceneBudget = 1_000_000_000;
 
 type Preparation = {
@@ -27,13 +45,22 @@ type Preparation = {
     profileSha256: string;
     frames: number;
     seconds: number;
-    scenes: { sceneId: string; narrationReceiptSha256: string; frames: number; captions: number; audioSha256: string }[];
+    scenes: {
+      sceneId: string;
+      narrationReceiptSha256: string;
+      frames: number;
+      captions: number;
+      audioSha256: string;
+    }[];
   }[];
 };
 
 async function privateFile(path: string) {
   const stat = await lstat(path);
-  assert(stat.isFile() && stat.nlink === 1 && (stat.mode & 0o077) === 0, "Private regular file required.");
+  assert(
+    stat.isFile() && stat.nlink === 1 && (stat.mode & 0o077) === 0,
+    "Private regular file required.",
+  );
   assert(!process.getuid || stat.uid === process.getuid());
   return readFile(path);
 }
@@ -43,25 +70,43 @@ async function preflight(root: string) {
   const prepared = join(tmp, preparedName);
   const bytes = await privateFile(join(prepared, "preparation-report.json"));
   assert.equal(digest(bytes), preparedReportSha);
-  assert.equal(digest(await privateFile(join(prepared, "isolated-database.sql"))), preparedDumpSha);
+  assert.equal(
+    digest(await privateFile(join(prepared, "isolated-database.sql"))),
+    preparedDumpSha,
+  );
   const report = JSON.parse(bytes.toString("utf8")) as Preparation;
   assert.equal(report.status, "narration-prepared");
   assert.equal(report.results.length, 2);
-  assert.equal(report.results.map(({channel})=>channel).join(","), "systems-of-tomorrow,the-human-paradox");
+  assert.equal(
+    report.results.map(({ channel }) => channel).join(","),
+    "systems-of-tomorrow,the-human-paradox",
+  );
   for (const result of report.results) {
-    assert.equal(result.scenes.length,3);
-    assert(result.seconds>=60 && result.seconds<=90);
-    assert.equal(result.scenes.reduce((n,scene)=>n+scene.frames,0),result.frames);
+    assert.equal(result.scenes.length, 3);
+    assert(result.seconds >= 60 && result.seconds <= 90);
+    assert.equal(
+      result.scenes.reduce((n, scene) => n + scene.frames, 0),
+      result.frames,
+    );
   }
-  const journalPath = join(tmp, "fp060-channel-quality-benchmark-v3", "hosted", "quality-usage.jsonl");
+  const journalPath = join(
+    tmp,
+    "fp060-channel-quality-benchmark-v3",
+    "hosted",
+    "quality-usage.jsonl",
+  );
   const journal = await privateFile(journalPath);
   const raw = journal.toString("utf8");
   assert(raw.endsWith("\n"));
-  const lines=raw.trimEnd().split("\n");
-  assert.equal(lines.length,12);
-  const settled=reconcileMicroUsage(lines.slice(0,10).join("\n")+"\n",oldRates,30_000_000);
-  assert.equal(settled.requests,5);
-  assert.equal(settled.estimatedNanoUsd,1_347_180);
+  const lines = raw.trimEnd().split("\n");
+  assert.equal(lines.length, 12);
+  const settled = reconcileMicroUsage(
+    lines.slice(0, 10).join("\n") + "\n",
+    oldRates,
+    30_000_000,
+  );
+  assert.equal(settled.requests, 5);
+  assert.equal(settled.estimatedNanoUsd, 1_347_180);
   const reservation = JSON.parse(lines[10]!) as {
     event: string;
     request: number;
@@ -71,13 +116,28 @@ async function preflight(root: string) {
   };
   assert.equal(reservation.event, "reserved");
   assert.equal(reservation.request, 6);
-  assert(Number.isSafeInteger(reservation.inputTokenAllowance) && reservation.inputTokenAllowance >= 32768);
-  assert(Number.isSafeInteger(reservation.outputTokenAllowance) && reservation.outputTokenAllowance > 0 && reservation.outputTokenAllowance <= 16384);
-  assert.equal(reservation.reservedNanoUsd, reservation.inputTokenAllowance * oldRates.inputNanoUsd + reservation.outputTokenAllowance * oldRates.outputNanoUsd);
+  assert(
+    Number.isSafeInteger(reservation.inputTokenAllowance) &&
+      reservation.inputTokenAllowance >= 32768,
+  );
+  assert(
+    Number.isSafeInteger(reservation.outputTokenAllowance) &&
+      reservation.outputTokenAllowance > 0 &&
+      reservation.outputTokenAllowance <= 16384,
+  );
+  assert.equal(
+    reservation.reservedNanoUsd,
+    reservation.inputTokenAllowance * oldRates.inputNanoUsd +
+      reservation.outputTokenAllowance * oldRates.outputNanoUsd,
+  );
   assert.equal(reservation.reservedNanoUsd, 3932160);
-  assert.deepEqual(JSON.parse(lines[11]!),{event:"unknown",request:6,code:"HTTP_ERROR"});
-  assert.equal(settled.reservedNanoUsd+3932160,23_592_960);
-  const journalSha=digest(journal);
+  assert.deepEqual(JSON.parse(lines[11]!), {
+    event: "unknown",
+    request: 6,
+    code: "HTTP_ERROR",
+  });
+  assert.equal(settled.reservedNanoUsd + 3932160, 23_592_960);
+  const journalSha = digest(journal);
   const billing = {
     priorJournalSha256: journalSha,
     settledRequests: settled.requests,
@@ -87,23 +147,41 @@ async function preflight(root: string) {
     providerSettlement: "not established",
     journalModifiedAt: (await lstat(journalPath)).mtime.toISOString(),
   };
-  return {tmp,prepared,report,journalSha,billing};
+  return { tmp, prepared, report, journalSha, billing };
 }
 
 async function main() {
-  const mode=process.argv[2];
-  assert.deepEqual(process.argv.slice(2),[mode]);
-  assert(mode==="--inspect" || mode==="--authorize-6-usd");
-  const root=findWorkspaceRoot();
-  const {tmp,prepared,report,journalSha,billing}=await preflight(root);
-  if(mode==="--inspect"){
-    console.log(JSON.stringify({status:"prepared-for-operator-reconciliation",preparedReportSha,preparedDumpSha,referenceDurations:report.results.map(({channel,seconds})=>({channel,seconds})),...billing,newHostedRequests:0},null,2));
+  const mode = process.argv[2];
+  assert.deepEqual(process.argv.slice(2), [mode]);
+  assert(mode === "--inspect" || mode === "--authorize-6-usd");
+  const root = findWorkspaceRoot();
+  const { tmp, prepared, report, journalSha, billing } = await preflight(root);
+  if (mode === "--inspect") {
+    console.log(
+      JSON.stringify(
+        {
+          status: "prepared-for-operator-reconciliation",
+          preparedReportSha,
+          preparedDumpSha,
+          referenceDurations: report.results.map(({ channel, seconds }) => ({
+            channel,
+            seconds,
+          })),
+          ...billing,
+          newHostedRequests: 0,
+        },
+        null,
+        2,
+      ),
+    );
     return;
   }
   // Evidence is operator-attested, not inferred from local estimates or an
   // absent log row. The original journal is never modified.
-  const evidence=await privateFile(join(prepared,"provider-reconciliation.json"));
-  const receipt=JSON.parse(evidence.toString("utf8")) as {
+  const evidence = await privateFile(
+    join(prepared, "provider-reconciliation.json"),
+  );
+  const receipt = JSON.parse(evidence.toString("utf8")) as {
     disposition?: string;
     priorJournalSha256?: string;
     requestId?: string;
@@ -111,78 +189,157 @@ async function main() {
     actualCostUsd?: number;
     operatorApproved?: boolean;
   };
-  assert.equal(receipt.disposition,"reconciled");
-  assert.equal(receipt.priorJournalSha256,journalSha);
-  assert.equal(receipt.operatorApproved,true);
-  assert(typeof receipt.requestId==="string" && receipt.requestId.trim().length>0);
-  assert(typeof receipt.settlementEvidence==="string" && receipt.settlementEvidence.trim().length>=20);
-  assert(typeof receipt.actualCostUsd==="number" && Number.isFinite(receipt.actualCostUsd) && receipt.actualCostUsd>=0 && receipt.actualCostUsd<=0.00393216);
-  const role=process.env.FP060_TEST_ROLE??"";
-  const url=new URL(process.env.FP060_TEST_DATABASE_URL??"");
-  assert.match(role,/^fp060_[a-f0-9]{16}$/);
-  assert.equal(url.protocol,"postgresql:");
-  assert.equal(url.hostname,"127.0.0.1");
-  assert(Number(url.port)>1024 && Number(url.port)!==5433);
-  assert.equal(url.username,role);
-  assert.equal(url.pathname,"/"+role);
-  assert(/^[a-f0-9]{48}$/.test(url.password), "Invalid isolated database credential.");
-  assert.equal(url.search+url.hash,"");
-  const key=await privateFile(join(prepared,"private-receipt.key"));
-  assert.equal(key.byteLength,32);
-  const store=await LocalAssetStore.create(join(prepared,"isolated-store"));
-  async function forbidden():Promise<never>{throw new Error("New speech or caption generation forbidden.");}
-  const producer=createChannelNarrationProducer({
-    store,speech:{id:KOKORO_ID,synthesize:forbidden},captions:{id:WHISPER_ID,align:forbidden},fingerprints:forbidden,
+  assert.equal(receipt.disposition, "reconciled");
+  assert.equal(receipt.priorJournalSha256, journalSha);
+  assert.equal(receipt.operatorApproved, true);
+  assert(
+    typeof receipt.requestId === "string" &&
+      receipt.requestId.trim().length > 0,
+  );
+  assert(
+    typeof receipt.settlementEvidence === "string" &&
+      receipt.settlementEvidence.trim().length >= 20,
+  );
+  assert(
+    typeof receipt.actualCostUsd === "number" &&
+      Number.isFinite(receipt.actualCostUsd) &&
+      receipt.actualCostUsd >= 0 &&
+      receipt.actualCostUsd <= 0.00393216,
+  );
+  const role = process.env.FP060_TEST_ROLE ?? "";
+  const url = new URL(process.env.FP060_TEST_DATABASE_URL ?? "");
+  assert.match(role, /^fp060_[a-f0-9]{16}$/);
+  assert.equal(url.protocol, "postgresql:");
+  assert.equal(url.hostname, "127.0.0.1");
+  assert(Number(url.port) > 1024 && Number(url.port) !== 5433);
+  assert.equal(url.username, role);
+  assert.equal(url.pathname, "/" + role);
+  assert(
+    /^[a-f0-9]{48}$/.test(url.password),
+    "Invalid isolated database credential.",
+  );
+  assert.equal(url.search + url.hash, "");
+  const key = await privateFile(join(prepared, "private-receipt.key"));
+  assert.equal(key.byteLength, 32);
+  const store = await LocalAssetStore.create(join(prepared, "isolated-store"));
+  async function forbidden(): Promise<never> {
+    throw new Error("New speech or caption generation forbidden.");
+  }
+  const producer = createChannelNarrationProducer({
+    store,
+    speech: { id: KOKORO_ID, synthesize: forbidden },
+    captions: { id: WHISPER_ID, align: forbidden },
+    fingerprints: forbidden,
   });
-  const pool=createPool(url.toString());
+  const pool = createPool(url.toString());
   try {
-    assert.deepEqual((await pool.query("SELECT current_database() AS name,current_user AS role")).rows,[{name:role,role}]);
-    const boards=new ChannelNarrationBindingRepository(pool);
-    const narration=createChannelNarrationWorkflow(boards,producer,join(prepared,"receipts"),key);
-    for(const result of report.results){
-      const board=await boards.getStoryboard(result.scope);
-      assert(board && board.profile.revision===3);
-      assert.equal(board.revisionSha256,result.revisionSha256);
-      assert.equal(board.profileSha256,result.profileSha256);
-      for(const scene of result.scenes){
-        const bound=await narration.get({...result.scope,sceneId:scene.sceneId},scene.narrationReceiptSha256);
+    assert.deepEqual(
+      (
+        await pool.query(
+          "SELECT current_database() AS name,current_user AS role",
+        )
+      ).rows,
+      [{ name: role, role }],
+    );
+    const boards = new ChannelNarrationBindingRepository(pool);
+    const narration = createChannelNarrationWorkflow(
+      boards,
+      producer,
+      join(prepared, "receipts"),
+      key,
+    );
+    for (const result of report.results) {
+      const board = await boards.getStoryboard(result.scope);
+      assert(board && board.profile.revision === 3);
+      assert.equal(board.revisionSha256, result.revisionSha256);
+      assert.equal(board.profileSha256, result.profileSha256);
+      for (const scene of result.scenes) {
+        const bound = await narration.get(
+          { ...result.scope, sceneId: scene.sceneId },
+          scene.narrationReceiptSha256,
+        );
         assert(bound);
-        assert.equal(bound.receipt.source.audioSha256,scene.audioSha256);
-        assert.equal(bound.receipt.source.durationInFrames,scene.frames);
-        assert.equal(bound.receipt.source.captions.length,scene.captions);
+        assert.equal(bound.receipt.source.audioSha256, scene.audioSha256);
+        assert.equal(bound.receipt.source.durationInFrames, scene.frames);
+        assert.equal(bound.receipt.source.captions.length, scene.captions);
       }
     }
-    const apiKey=loadGatewayApiKey(root);
+    const apiKey = loadGatewayApiKey(root);
     // Fixed directory for this exact preparation: no fresh run/budget after
     // an ambiguous request. Retain the directory even if execution fails.
-    const directory=join(tmp,"fp060-premium-batch-ZCxqgNNU");
-    await mkdir(directory,{mode:0o700});
-    const directorKey=randomBytes(32);
+    const directory = join(tmp, "fp060-premium-batch-ZCxqgNNU");
+    await mkdir(directory, { mode: 0o700 });
+    const directorKey = randomBytes(32);
     // The existing batch requires an empty directory; keep the key beside it.
-    const directorKeyPath=directory+".key";
-    await writeFile(directorKeyPath,directorKey,{flag:"wx",mode:0o600});
-    const references=report.results.map(result=>({
-      scope:result.scope,
-      scenes:result.scenes.map(({sceneId,narrationReceiptSha256})=>({sceneId,narrationReceiptSha256,budgetNanoUsd:sceneBudget})),
-      budgetNanoUsd:3*sceneBudget,
-      target:join(tmp,"fp060-editorial-video-ZCxqgNNU-"+result.channel),
+    const directorKeyPath = directory + ".key";
+    await writeFile(directorKeyPath, directorKey, { flag: "wx", mode: 0o600 });
+    const references = report.results.map((result) => ({
+      scope: result.scope,
+      scenes: result.scenes.map(({ sceneId, narrationReceiptSha256 }) => ({
+        sceneId,
+        narrationReceiptSha256,
+        budgetNanoUsd: sceneBudget,
+      })),
+      budgetNanoUsd: 3 * sceneBudget,
+      target: join(tmp, "fp060-editorial-video-ZCxqgNNU-" + result.channel),
     }));
     try {
-      for(const reference of references)await mkdir(reference.target,{mode:0o700});
-      console.log("Private premium batch:",directory);
-      const reports=await runPremiumChannelReferenceBatch({
-        boards,narration,key:directorKey,captionMode:"burned-in",references,
-        aggregateBudgetNanoUsd:6*sceneBudget,
-        premiumSelection:{model:PREMIUM_GATEWAY_MODEL,provider:"vercel-ai-gateway",upstream:"openai",authorized:true,budgetNanoUsd:sceneBudget,rates:premiumRates},
-        priorUsage:{disposition:"reconciled",priorJournalSha256:journalSha,providerEvidenceSha256:digest(evidence),operatorApproved:true},
-        directory,apiKey,store,
+      for (const reference of references)
+        await mkdir(reference.target, { mode: 0o700 });
+      console.log("Private premium batch:", directory);
+      const reports = await runPremiumChannelReferenceBatch({
+        boards,
+        narration,
+        key: directorKey,
+        captionMode: "burned-in",
+        references,
+        aggregateBudgetNanoUsd: 6 * sceneBudget,
+        premiumSelection: {
+          model: PREMIUM_GATEWAY_MODEL,
+          provider: "vercel-ai-gateway",
+          upstream: "openai",
+          authorized: true,
+          budgetNanoUsd: sceneBudget,
+          rates: premiumRates,
+        },
+        priorUsage: {
+          disposition: "reconciled",
+          priorJournalSha256: journalSha,
+          providerEvidenceSha256: digest(evidence),
+          operatorApproved: true,
+        },
+        directory,
+        apiKey,
+        store,
       });
-      console.log(JSON.stringify({status:"owner-review-required",directory,outputs:references.map(({target})=>join(target,"video.mp4")),reports},null,2));
-    } finally {directorKey.fill(0);}
-  } finally {key.fill(0);await pool.end();}
+      console.log(
+        JSON.stringify(
+          {
+            status: "owner-review-required",
+            directory,
+            outputs: references.map(({ target }) => join(target, "video.mp4")),
+            reports,
+          },
+          null,
+          2,
+        ),
+      );
+    } finally {
+      directorKey.fill(0);
+    }
+  } finally {
+    key.fill(0);
+    await pool.end();
+  }
 }
-main().catch((error:unknown)=>{
+main().catch((error: unknown) => {
   // No raw transport or database errors, credentials, or key bytes.
-  console.error("Reference execution stopped:",error instanceof Error?error.name:"unknown",error instanceof assert.AssertionError?error.message:"Inspect the private run evidence before any further attempt.");
-  process.exitCode=1;
+  console.error(
+    "Reference execution stopped:",
+    error instanceof Error ? error.name : "unknown",
+    error instanceof assert.AssertionError
+      ? error.message
+      : "Inspect the private run evidence before any further attempt.",
+  );
+  process.exitCode = 1;
 });
