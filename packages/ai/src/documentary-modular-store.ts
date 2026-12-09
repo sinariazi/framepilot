@@ -39,7 +39,7 @@ import {
 import { AiError, type AiProvider } from "./types.ts";
 import {
   GatewayProvider,
-  RETIRED_QWEN4_MODEL,
+  GATEWAY_MODEL,
   type GatewayOptions,
 } from "./gateway.ts";
 import {
@@ -542,7 +542,7 @@ const FreshHostedPlanRequestSchema = z.strictObject({
 type FreshHostedPlanRequest = z.infer<typeof FreshHostedPlanRequestSchema>;
 const hostedIdentity = {
   provider: "vercel-ai-gateway",
-  model: RETIRED_QWEN4_MODEL,
+  model: GATEWAY_MODEL,
   upstream: "alibaba",
   modelRevision: "unpinned-upstream",
 } as const;
@@ -647,7 +647,7 @@ async function executeHostedModular(
       ...(recover
         ? { timeoutRecovery: "active-job-recorded-timeouts-v1" }
         : {}),
-      model: RETIRED_QWEN4_MODEL,
+      model: GATEWAY_MODEL,
       rates: { ...options.rates },
       budgetNanoUsd: options.budgetNanoUsd,
       authorized: true,
@@ -656,7 +656,7 @@ async function executeHostedModular(
     // This probe cannot transmit: it has no generate call.
     new GatewayProvider({
       ...options,
-      model: RETIRED_QWEN4_MODEL,
+      model: GATEWAY_MODEL,
       recordUsage: () => {
         throw Error("Unexpected inference");
       },
@@ -816,7 +816,7 @@ async function executeHostedModular(
       const createProvider = (retained: string, withTimeouts = false) =>
         new GatewayProvider({
           ...options,
-          model: RETIRED_QWEN4_MODEL,
+          model: GATEWAY_MODEL,
           retainedUsageJournal: withTimeouts
             ? undefined
             : retained || undefined,

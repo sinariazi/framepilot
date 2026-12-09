@@ -8,9 +8,9 @@ import {
 } from "../../schemas/src/channel-semantic-plan.fixture.ts";
 import { planSemanticChannelScene } from "./channel-semantic-director.ts";
 import {
-  RETIRED_QWEN4_MODEL,
-  RETIRED_SOL_MODEL,
-  RETIRED_DEEPSEEK_MODEL,
+  GATEWAY_MODEL,
+  PREMIUM_GATEWAY_MODEL,
+  DEEPSEEK_DIRECTOR_MODEL,
   GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
@@ -194,7 +194,7 @@ describe("semantic director integration", () => {
       cues: cues.map((cue) => ({ ...cue, framing: { kind: "wide" } })),
       cinematic,
     };
-    const premium = fake(GPT52_DIRECTOR_MODEL, [directed, positive]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [directed, positive]);
     const narrative = {
       topic: "How a reliable service works",
       sceneIndex: 1,
@@ -205,7 +205,7 @@ describe("semantic director integration", () => {
       ],
     };
     const result = await planSemanticChannelScene(
-      { premium: premium.provider, premiumModel: GPT52_DIRECTOR_MODEL },
+      { premium: premium.provider },
       semanticSource,
       profile,
       { ...semanticReference, presetVersion: profile.revision },
@@ -230,20 +230,24 @@ describe("semantic director integration", () => {
       { backdrop: "equipment-hall-v1" },
     ]);
   });
-  it.each([RETIRED_QWEN4_MODEL, RETIRED_SOL_MODEL, RETIRED_DEEPSEEK_MODEL])(
-    "rejects retired %s before invoking the provider",
-    async (model) => {
-      const retired = fake(model, []);
-      await expect(
-        plan(
-          { premium: retired.provider, premiumModel: model as never },
-          "premium-first",
-        ),
-      ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
-      expect(retired.calls).not.toHaveBeenCalled();
-    },
-  );
-
+  it("keeps the explicit DeepSeek model for proposal and review", async () => {
+    const deepseek = fake(DEEPSEEK_DIRECTOR_MODEL, [proposal, positive]);
+    const result = await plan(
+      { premium: deepseek.provider, premiumModel: DEEPSEEK_DIRECTOR_MODEL },
+      "premium-first",
+    );
+    expect(result.status).toBe("review-required");
+    expect(result.candidates[0]?.model).toBe(DEEPSEEK_DIRECTOR_MODEL);
+    expect(deepseek.calls).toHaveBeenCalledTimes(2);
+    for (const [request] of deepseek.calls.mock.calls) {
+      expect(request).toMatchObject({
+        model: DEEPSEEK_DIRECTOR_MODEL,
+        maxTokens: 8000,
+        think: true,
+        timeoutMs: 420000,
+      });
+    }
+  });
   it("binds a profile-allowed cinematic sequence to the same semantic plan and reviewer", async () => {
     const profile = structuredClone(semanticProfile);
     profile.revision++;
@@ -339,9 +343,9 @@ describe("semantic director integration", () => {
           : cue,
       ),
     };
-    const premium = fake(GPT52_DIRECTOR_MODEL, [invalid, directed, positive]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [invalid, directed, positive]);
     const result = await planSemanticChannelScene(
-      { premium: premium.provider, premiumModel: GPT52_DIRECTOR_MODEL },
+      { premium: premium.provider },
       semanticSource,
       semanticProfile,
       semanticReference,
@@ -390,9 +394,14 @@ describe("semantic director integration", () => {
 
   it("compiles explicit uncertainty and expected events before reviewing", async () => {
     const local = fake("qwen3:4b", [proposal, positive]);
-    const result = await plan({ local: local.provider }, "local-only");
+    const hosted = fake(GATEWAY_MODEL, []);
+    const result = await plan(
+      { local: local.provider, hosted: hosted.provider },
+      "quality-first",
+    );
     expect(result.status).toBe("review-required");
     expect(result.candidates[0]?.plan).toEqual(semanticPlan);
+    expect(hosted.calls).not.toHaveBeenCalled();
     const context = JSON.parse(
       local.calls.mock.calls[0]![0].messages[1]!.content,
     );
@@ -406,22 +415,38 @@ describe("semantic director integration", () => {
     expect(review.phases[3].replayed).toBe(false);
   });
 
-  it("rejects old automatic handoff modes before invoking a provider", async () => {
-    const local = fake("qwen3:4b", []);
-    const hosted = fake(GPT52_DIRECTOR_MODEL, []);
-    for (const mode of ["quality-first", "hosted-first"])
-      await expect(
-        plan(
-          {
-            local: local.provider,
-            premium: hosted.provider,
-            premiumModel: GPT52_DIRECTOR_MODEL,
-          },
-          mode,
-        ),
-      ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
-    expect(local.calls).not.toHaveBeenCalled();
-    expect(hosted.calls).not.toHaveBeenCalled();
+  it("escalates structurally invalid local plans to the authorized hosted tier", async () => {
+    const invalid = { ...proposal, cues: [...cues].reverse() };
+    const local = fake("qwen3:4b", [invalid]);
+    const hosted = fake(GATEWAY_MODEL, [proposal, positive]);
+    const result = await plan(
+      { local: local.provider, hosted: hosted.provider },
+      "quality-first",
+    );
+    expect(result.candidates[0]?.failure?.stage).toBe("compile");
+    expect(result.selected).toBe(1);
+    expect(hosted.calls).toHaveBeenCalledTimes(2);
+  });
+
+  it("escalates rejected hosted plans to premium with review feedback", async () => {
+    const hosted = fake(GATEWAY_MODEL, [
+      proposal,
+      negative,
+      proposal,
+      negative,
+    ]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [proposal, positive]);
+    const result = await plan(
+      { hosted: hosted.provider, premium: premium.provider },
+      "hosted-first",
+    );
+    expect(result.selected).toBe(2);
+    expect(result.candidates[1]?.reasons).toContain("COVERAGE:cue-3");
+    const prompt = JSON.parse(
+      premium.calls.mock.calls[0]![0].messages[1]!.content,
+    );
+    expect(prompt.previousCandidate.review).toEqual(negative);
+    expect(premium.calls).toHaveBeenCalledTimes(2);
   });
 
   it("blocks annotation-only plans even after favorable review", async () => {
@@ -439,28 +464,29 @@ describe("semantic director integration", () => {
     expect(result.candidates[0]?.reasons).toEqual(["NO_SEMANTIC_CHANGE"]);
   });
 
-  it("does not repair after unknown transport or failed durable recording", async () => {
-    const hosted = fake(GPT52_DIRECTOR_MODEL, [
+  it("does not escalate after unknown transport or failed durable recording", async () => {
+    const hosted = fake(GATEWAY_MODEL, [
       new AiError("HTTP_ERROR", "Unknown.", 503),
     ]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
     await expect(
       plan(
-        { premium: hosted.provider, premiumModel: GPT52_DIRECTOR_MODEL },
-        "premium-first",
+        { hosted: hosted.provider, premium: premium.provider },
+        "hosted-first",
       ),
     ).rejects.toMatchObject({ code: "HTTP_ERROR" });
-    expect(hosted.calls).toHaveBeenCalledTimes(1);
-    const rejected = fake(GPT52_DIRECTOR_MODEL, [proposal, negative]);
+    const rejected = fake(GATEWAY_MODEL, [proposal, negative]);
     await expect(
       plan(
-        { premium: rejected.provider, premiumModel: GPT52_DIRECTOR_MODEL },
-        "premium-first",
+        { hosted: rejected.provider, premium: premium.provider },
+        "hosted-first",
         async () => {
           throw new AiError("SCHEMA_INVALID", "Journal failure.");
         },
       ),
     ).rejects.toThrow("Journal failure.");
     expect(rejected.calls).toHaveBeenCalledTimes(2);
+    expect(premium.calls).not.toHaveBeenCalled();
   });
 
   it("allows explicit premium-first and rejects disallowed assets", async () => {
@@ -468,11 +494,8 @@ describe("semantic director integration", () => {
       ...proposal,
       objects: [{ kind: "person", label: "Person" }, ...objects.slice(1)],
     };
-    const premium = fake(GPT52_DIRECTOR_MODEL, [invalid, proposal, positive]);
-    const result = await plan(
-      { premium: premium.provider, premiumModel: GPT52_DIRECTOR_MODEL },
-      "premium-first",
-    );
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [invalid, proposal, positive]);
+    const result = await plan({ premium: premium.provider }, "premium-first");
     expect(result.candidates[0]?.failure?.stage).toBe("compile");
     expect(result.selected).toBe(1);
     expect(premium.calls).toHaveBeenCalledTimes(3);

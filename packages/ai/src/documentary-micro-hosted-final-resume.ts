@@ -17,7 +17,7 @@ import { openMicroCheckpointStore } from "./documentary-micro-store.ts";
 import { DOCUMENTARY_MICRO_POLICY_VERSION } from "./documentary-micro.ts";
 import {
   GatewayProvider,
-  RETIRED_QWEN4_MODEL,
+  GATEWAY_MODEL,
   type GatewayUsageEvent,
 } from "./gateway.ts";
 import { loadGatewayApiKey } from "./gateway-credentials.ts";
@@ -82,7 +82,7 @@ const RATES = {
 };
 const IDENTITY = {
   provider: "vercel-ai-gateway",
-  model: RETIRED_QWEN4_MODEL,
+  model: GATEWAY_MODEL,
   upstream: "alibaba",
   modelRevision: "unpinned-upstream",
 } as const;
@@ -380,7 +380,7 @@ async function main() {
     provider = new GatewayProvider({
       authorized: true,
       apiKey,
-      model: RETIRED_QWEN4_MODEL,
+      model: GATEWAY_MODEL,
       rates: RATES,
       budgetNanoUsd: remaining,
       timeoutMs: 120_000,

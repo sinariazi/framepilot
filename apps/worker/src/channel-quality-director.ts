@@ -5,6 +5,7 @@ import {
   CHANNEL_EDITORIAL_DIRECTOR_VERSION,
   ChannelQualityModeSchema,
   GatewayProvider,
+  GATEWAY_MODEL,
   OllamaProvider,
   type AdvancedGatewayModel,
   PremiumDirectorSelectionSchema,
@@ -18,6 +19,7 @@ import {
   compileChannelEditorialLayoutV1,
   compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
+  GenerationSelectionSchema,
   IdSchema,
 } from "@framepilot/schemas";
 import {
@@ -111,23 +113,36 @@ async function runDirector<T>(
   };
   const mode = ChannelQualityModeSchema.parse(input.mode);
   const narrationReceiptSha256 = checkedCacheKey(input.narrationReceiptSha256);
+  const selection =
+    mode === "local-only" || mode === "premium-first"
+      ? undefined
+      : GenerationSelectionSchema.parse(input.selection);
   const premiumSelection =
     input.premiumSelection === undefined
       ? undefined
       : PremiumDirectorSelectionSchema.parse(input.premiumSelection);
   if (
-    input.selection !== undefined ||
     (mode === "local-only" &&
-      (input.apiKey !== undefined || premiumSelection !== undefined)) ||
-    (mode === "premium-first" && (!premiumSelection || !input.apiKey))
+      (input.selection !== undefined ||
+        input.apiKey !== undefined ||
+        premiumSelection !== undefined)) ||
+    (mode === "premium-first" &&
+      (!premiumSelection || !input.apiKey || input.selection !== undefined)) ||
+    ((mode === "quality-first" || mode === "hosted-first") &&
+      (selection?.provider !== "vercel-ai-gateway" ||
+        selection.documentaryEngine ||
+        selection.recoverSettledAttempts ||
+        !input.apiKey))
   )
     throw new Error("Explicit budgeted hosted authorization required.");
   if (premiumSelection) {
     const combined = input.combinedBudgetNanoUsd;
+    const standardBudget =
+      selection?.provider === "vercel-ai-gateway" ? selection.budgetNanoUsd : 0;
     if (
       combined === undefined ||
       !Number.isSafeInteger(combined) ||
-      combined < premiumSelection.budgetNanoUsd ||
+      combined < standardBudget + premiumSelection.budgetNanoUsd ||
       combined > 1_000_000_000
     )
       throw new Error("Explicit combined scene budget required.");
@@ -162,7 +177,7 @@ async function runDirector<T>(
     throw new Error("Exact authenticated scene scope required.");
 
   const local =
-    mode === "premium-first"
+    mode === "hosted-first" || mode === "premium-first"
       ? undefined
       : (input.localProvider ??
         new OllamaProvider({
@@ -192,7 +207,7 @@ async function runDirector<T>(
     profileSha256: receipt.profileSha256,
     mode,
     localModelDigest: localDigest,
-    selection: null,
+    selection: selection ?? null,
     ...(premiumSelection
       ? {
           premiumSelection,
@@ -220,9 +235,38 @@ async function runDirector<T>(
     await parent.close();
   }
 
+  const usage: GatewayUsageEvent[] = [];
+  let usageFd: number | undefined;
   let premiumUsageFd: number | undefined;
   const premiumUsage: GatewayUsageEvent[] = [];
   try {
+    let hosted: GatewayProvider | undefined;
+    if (selection?.provider === "vercel-ai-gateway") {
+      usageFd = openSync(
+        join(input.directory, "quality-usage.jsonl"),
+        "wx",
+        0o600,
+      );
+      const parent = await open(input.directory, "r");
+      try {
+        await parent.sync();
+      } finally {
+        await parent.close();
+      }
+      hosted = new GatewayProvider({
+        authorized: true,
+        apiKey: input.apiKey!,
+        model: GATEWAY_MODEL,
+        rates: selection.rates,
+        budgetNanoUsd: selection.budgetNanoUsd,
+        fetchImpl: input.fetchImpl,
+        recordUsage(event) {
+          writeFileSync(usageFd!, JSON.stringify(event) + "\n");
+          fsyncSync(usageFd!);
+          usage.push(event);
+        },
+      });
+    }
     let premium: GatewayProvider<AdvancedGatewayModel> | undefined;
     if (premiumSelection) {
       premiumUsageFd = openSync(
@@ -251,6 +295,28 @@ async function runDirector<T>(
         },
       });
     }
+    function checkStandardSettlement() {
+      const current = hosted?.summary();
+      if (current?.blocked || current?.unknownRequests)
+        throw new Error("Unreconciled hosted director usage.");
+      if (
+        current &&
+        selection?.provider === "vercel-ai-gateway" &&
+        usage.length
+      ) {
+        const accounted = reconcileMicroUsage(
+          usage.map((event) => JSON.stringify(event) + "\n").join(""),
+          selection.rates,
+          selection.budgetNanoUsd,
+        );
+        if (
+          accounted.requests !== current.requests ||
+          accounted.reservedNanoUsd !== current.reservedNanoUsd ||
+          accounted.estimatedNanoUsd !== current.estimatedReportedUsageNanoUsd
+        )
+          throw new Error("Hosted director usage reconciliation failed.");
+      }
+    }
     await checkLocal();
     const candidateSha256s: string[] = [];
     const narrative = bound.snapshot.revision.storyboard;
@@ -259,6 +325,7 @@ async function runDirector<T>(
     const result = await planner(
       {
         local,
+        hosted,
         premium,
         ...(premiumSelection ? { premiumModel: premiumSelection.model } : {}),
       },
@@ -270,6 +337,7 @@ async function runDirector<T>(
       async (candidate, index) => {
         signal.throwIfAborted();
         if (index === 0 && local) await checkLocal();
+        checkStandardSettlement();
         const sha256 = await journal.seal(
           json({
             kind: semantic
@@ -278,7 +346,7 @@ async function runDirector<T>(
             identity,
             index,
             candidate,
-            usage: [],
+            usage,
             ...(premiumSelection ? { premiumUsage } : {}),
           }),
         );
@@ -296,6 +364,8 @@ async function runDirector<T>(
         : undefined,
     );
     await checkLocal();
+    const summary = hosted?.summary() ?? null;
+    checkStandardSettlement();
     const premiumSummary = premium?.summary() ?? null;
     if (premiumSummary?.blocked || premiumSummary?.unknownRequests)
       throw new Error("Unreconciled premium director usage.");
@@ -310,7 +380,8 @@ async function runDirector<T>(
         accounted.reservedNanoUsd !== premiumSummary.reservedNanoUsd ||
         accounted.estimatedNanoUsd !==
           premiumSummary.estimatedReportedUsageNanoUsd ||
-        accounted.reservedNanoUsd > input.combinedBudgetNanoUsd!
+        accounted.reservedNanoUsd + (summary?.reservedNanoUsd ?? 0) >
+          input.combinedBudgetNanoUsd!
       )
         throw new Error("Premium usage reconciliation failed.");
     }
@@ -327,13 +398,14 @@ async function runDirector<T>(
       identity,
       candidateSha256s,
       result,
-      summary: null,
-      usage: [],
+      summary,
+      usage,
       ...(premiumSelection ? { premiumUsage, premiumSummary } : {}),
     });
     const sha256 = await journal.seal(evidence);
-    return { sha256, evidence, result, summary: null, premiumSummary };
+    return { sha256, evidence, result, summary, premiumSummary };
   } finally {
+    if (usageFd !== undefined) closeSync(usageFd);
     if (premiumUsageFd !== undefined) closeSync(premiumUsageFd);
   }
 }
@@ -393,7 +465,6 @@ export async function recoverChannelEditorialScene(
     identity.narrationReceiptSha256 !== narrationSha256 ||
     !result ||
     (result.version !== CHANNEL_EDITORIAL_DIRECTOR_VERSION &&
-      result.version !== "channel-editorial-director-1.5.0" &&
       result.version !== "channel-editorial-director-1.4.0" &&
       result.version !== "channel-editorial-director-1.3.0" &&
       result.version !== "channel-editorial-director-1.2.0" &&

@@ -1,13 +1,5 @@
 # FP-061 — Selectable AI providers
 
-## Current execution policy (FP-060)
-
-New Studio queue submissions use local Ollama. GPT-5 mini, GPT-OSS 120B and GPT-5.2 are the only hosted models allowed for private editorial direction; each run requires an explicit model, verified rates and a fresh budget grant. GPT-5.2 is the candidate for demanding reference work. These are intended roles, not creative or account-access qualifications.
-
-Use the [reusable-reference preflight and grant workflow](semantic-visual-planning.md#reusable-visual-sequences-and-reference-qualification). Historical provider selections, immutable profiles and usage ledgers still decode, but cannot authorize inference or resume a paid run. The old Qwen4 queue, Sol, DeepSeek and legacy paid pilot flags are retired.
-
-The qualification records below describe the historical FP-061 surface. Commands, environment flags and suggestions in those records are not enabled execution paths today.
-
 ## Initial provider qualification
 
 Ollama remains the only production generation provider until the

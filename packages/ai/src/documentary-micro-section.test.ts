@@ -16,7 +16,7 @@ import {
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 import {
   GatewayProvider,
-  RETIRED_QWEN4_MODEL,
+  GATEWAY_MODEL,
   type GatewayUsageEvent,
 } from "./gateway.ts";
 
@@ -207,7 +207,7 @@ describe("recoverable micro-section generation", () => {
       ...input,
       identity: {
         provider: "vercel-ai-gateway",
-        model: RETIRED_QWEN4_MODEL,
+        model: GATEWAY_MODEL,
         upstream: "alibaba",
         modelRevision: "unpinned-upstream",
       },
@@ -232,7 +232,7 @@ describe("recoverable micro-section generation", () => {
       fetchImpl.mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            model: RETIRED_QWEN4_MODEL,
+            model: GATEWAY_MODEL,
             choices: [
               {
                 finish_reason: "stop",
@@ -247,7 +247,7 @@ describe("recoverable micro-section generation", () => {
     const provider = new GatewayProvider({
       authorized: true,
       apiKey: "test-key-not-real",
-      model: RETIRED_QWEN4_MODEL,
+      model: GATEWAY_MODEL,
       rates: {
         inputNanoUsd: 60,
         outputNanoUsd: 480,
@@ -301,7 +301,7 @@ describe("recoverable micro-section generation", () => {
       fetchImpl.mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            model: RETIRED_QWEN4_MODEL,
+            model: GATEWAY_MODEL,
             choices: [
               {
                 finish_reason: "stop",
@@ -316,7 +316,7 @@ describe("recoverable micro-section generation", () => {
     const provider = new GatewayProvider({
       authorized: true,
       apiKey: "test-key-not-real",
-      model: RETIRED_QWEN4_MODEL,
+      model: GATEWAY_MODEL,
       rates: {
         inputNanoUsd: 60,
         outputNanoUsd: 480,
@@ -333,7 +333,7 @@ describe("recoverable micro-section generation", () => {
         ...input,
         identity: {
           provider: "vercel-ai-gateway",
-          model: RETIRED_QWEN4_MODEL,
+          model: GATEWAY_MODEL,
           upstream: "alibaba",
           modelRevision: "unpinned-upstream",
         },

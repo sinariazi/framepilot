@@ -1,9 +1,11 @@
 import { z } from "zod";
 import {
   advancedDirectorModels,
+  DEEPSEEK_DIRECTOR_MODEL,
   GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
+  PREMIUM_GATEWAY_MODEL,
   type AdvancedGatewayModel,
 } from "./gateway.ts";
 
@@ -30,6 +32,8 @@ function selection<M extends AdvancedGatewayModel>(model: M) {
 
 // Private authoring contract, separate from legacy production selection.
 export const PremiumDirectorSelectionSchema = z.discriminatedUnion("model", [
+  selection(PREMIUM_GATEWAY_MODEL),
+  selection(DEEPSEEK_DIRECTOR_MODEL),
   selection(GPT52_DIRECTOR_MODEL),
   selection(GPT5_MINI_DIRECTOR_MODEL),
   selection(GPT_OSS_DIRECTOR_MODEL),

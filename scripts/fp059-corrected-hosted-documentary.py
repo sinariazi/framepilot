@@ -203,7 +203,6 @@ def main():
     require(sys.argv[1:] in (["--authorize-one-corrected-hosted-documentary-usd-0.75"], ["--monitor-existing"]),
             "Explicit one-job spend/data-processing authorization or read-only monitor required")
     submit = sys.argv[1].startswith("--authorize")
-    require(not submit, "Historical Qwen4 submission is retired; use --monitor-existing for readback.")
     head, state, db = preflight()
     if submit:
         require(not OUT.exists() and not OUT.is_symlink(), "Submission already attempted; monitor only")

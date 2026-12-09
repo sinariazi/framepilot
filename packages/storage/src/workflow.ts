@@ -24,9 +24,6 @@ import {
   IdSchema,
   JobInputSchema,
   GenerationSelectionSchema,
-  ActiveVisualModelSchema,
-  canQueueGeneration,
-  RETIRED_HOSTED_QUEUE_MESSAGE,
   MODULAR_DOCUMENTARY_ENGINE,
   MICRO_DOCUMENTARY_ENGINE,
   PacingProfileIdSchema,
@@ -426,13 +423,6 @@ export class WorkflowService {
         requestInput,
         expectedSha256,
       );
-      if (
-        !ActiveVisualModelSchema.safeParse(prepared.preferredVisualModel)
-          .success
-      )
-        throw new WorkflowError(
-          "Create a new channel profile revision with an active visual model before starting a new draft.",
-        );
       if (!prepared.brief.topic.trim() || !prepared.brief.audience.trim())
         throw new WorkflowError(
           "Channel topic and audience must not be blank.",
@@ -735,14 +725,36 @@ export class WorkflowService {
         : GenerationSelectionSchema.parse(generationSelection);
     if (selection && kind !== "generate-storyboard")
       throw new WorkflowError("Provider selection requires generation.");
-    if (selection && !canQueueGeneration(selection))
-      throw new WorkflowError(RETIRED_HOSTED_QUEUE_MESSAGE);
+    // Server-side opt-in; local modular routing has not been qualified.
+    if (selection?.documentaryEngine === MODULAR_DOCUMENTARY_ENGINE) {
+      if (
+        selection.provider !== "vercel-ai-gateway" ||
+        process.env.FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY !== "1" ||
+        process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1" ||
+        process.env.FRAMEPILOT_ENABLE_CALIBRATED_PACING !== "1"
+      )
+        throw new WorkflowError(
+          "Modular documentary generation is not enabled.",
+        );
+      maxAttempts = 1;
+    }
     const pacing =
       pacingProfileId === undefined
         ? undefined
         : PacingProfileIdSchema.parse(pacingProfileId);
     if (pacing && kind !== "generate-storyboard")
       throw new WorkflowError("Pacing profile requires generation.");
+    if (selection?.provider === "vercel-ai-gateway") {
+      if (selection.recoverSettledAttempts) {
+        if (!selection.documentaryEngine || !pacing)
+          throw new WorkflowError(
+            "Hosted recovery requires micro documentary and calibrated pacing.",
+          );
+        maxAttempts = 3;
+      } else {
+        maxAttempts = 1;
+      }
+    }
     if (
       kind === "regenerate-scene" ||
       kind === "voice-preview" ||

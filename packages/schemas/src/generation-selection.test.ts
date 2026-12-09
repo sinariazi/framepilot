@@ -31,14 +31,13 @@ describe("generation provider authorization", () => {
       provider: "ollama",
     });
   });
-  it("decodes legacy authorization but rejects new hosted queue submissions", () => {
-    expect(GenerationSelectionSchema.parse(hosted)).toEqual(hosted);
+  it("binds a hosted job to its explicit non-secret authorization", () => {
     expect(
-      SubmitJobRequestSchema.safeParse({
+      SubmitJobRequestSchema.parse({
         kind: "generate-storyboard",
         generationSelection: hosted,
-      }).success,
-    ).toBe(false);
+      }),
+    ).toEqual({ kind: "generate-storyboard", generationSelection: hosted });
   });
   it.each([
     { ...hosted, authorized: false },
@@ -73,7 +72,7 @@ describe("documentary pacing selection", () => {
     format: { width: 1920, height: 1080, fps: 30 },
     themeId: "minimal-ink",
   };
-  it.each([{ provider: "ollama" }])(
+  it.each([{ provider: "ollama" }, hosted])(
     "preserves explicit pacing in the submission and persisted job (%#)",
     (generationSelection) => {
       const request = SubmitJobRequestSchema.parse({
@@ -95,7 +94,7 @@ describe("documentary pacing selection", () => {
     },
   );
 
-  it.each([{ provider: "ollama" }])(
+  it.each([{ provider: "ollama" }, hosted])(
     "persists the selected micro engine without changing provider authorization (%#)",
     (generationSelection) => {
       const selection = {
@@ -126,18 +125,17 @@ describe("documentary pacing selection", () => {
     },
   );
 
-  it("round-trips an old hosted micro recovery authorization without accepting a new submission", () => {
+  it("requires explicit hosted micro recovery authorization", () => {
     const selection = {
       ...hosted,
       documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
       recoverSettledAttempts: true,
     };
-    const request = {
-      kind: "generate-storyboard" as const,
+    const request = SubmitJobRequestSchema.parse({
+      kind: "generate-storyboard",
       generationSelection: selection,
       pacingProfileId,
-    };
-    expect(SubmitJobRequestSchema.safeParse(request).success).toBe(false);
+    });
     const job = JobInputSchema.parse({
       ...request,
       schemaVersion: 1,
@@ -168,12 +166,11 @@ describe("documentary pacing selection", () => {
         ...provider,
         documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
       };
-      const request = {
-        kind: "generate-storyboard" as const,
+      const request = SubmitJobRequestSchema.parse({
+        kind: "generate-storyboard",
         generationSelection,
         pacingProfileId,
-      };
-      expect(SubmitJobRequestSchema.safeParse(request).success).toBe(false);
+      });
       const job = {
         ...request,
         schemaVersion: 1,

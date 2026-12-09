@@ -6,9 +6,11 @@ import {
   AiError,
   loadGatewayApiKey,
   reconcileMicroUsage,
-  RETIRED_SOL_MODEL,
-  RETIRED_DEEPSEEK_MODEL,
+  PREMIUM_GATEWAY_MODEL,
+  DEEPSEEK_DIRECTOR_MODEL,
+  GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
+  GPT_OSS_DIRECTOR_MODEL,
   advancedDirectorModels,
   CHANNEL_EDITORIAL_DIRECTOR_VERSION,
 } from "@framepilot/ai";
@@ -22,6 +24,12 @@ import { createChannelNarrationProducer } from "./channel-narration-producer.ts"
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { runPremiumChannelReferenceBatch } from "./channel-premium-reference-batch.ts";
 import { readReferenceAuthorization } from "./channel-reference-authorization.ts";
+import { renderChannelEditorialScenePreview } from "./channel-editorial-video.ts";
+import {
+  runChannelEditorialDirector,
+  recoverChannelEditorialScene,
+} from "./channel-quality-director.ts";
+
 const digest = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
 const preparedName = "fp060-reference-preparation-ZCxqgNNU";
@@ -34,6 +42,33 @@ const oldRates = {
   outputNanoUsd: 480,
   verifiedDate: "2026-12-09",
 };
+const premiumRates = {
+  inputNanoUsd: 2000,
+  outputNanoUsd: 10000,
+  verifiedDate: "2026-12-09",
+};
+const sceneBudget = 1_000_000_000;
+
+// Separately authorized, one-shot allocations for the same measured scene.
+// No automatic switch from a rejected pilot to a different model.
+const openAiPilots = {
+  "--authorize-gpt-5-mini-pilot": {
+    slug: "gpt-5-mini",
+    model: GPT5_MINI_DIRECTOR_MODEL,
+    budgetNanoUsd: 150_000_000,
+  },
+  "--authorize-gpt-oss-120b-pilot": {
+    slug: "gpt-oss-120b",
+    model: GPT_OSS_DIRECTOR_MODEL,
+    budgetNanoUsd: 100_000_000,
+  },
+  "--authorize-gpt-5.2-pilot": {
+    slug: "gpt-5.2",
+    model: GPT52_DIRECTOR_MODEL,
+    budgetNanoUsd: 750_000_000,
+  },
+} as const;
+
 type Preparation = {
   status: "narration-prepared";
   results: {
@@ -140,30 +175,57 @@ async function preflight(root: string) {
     journalSha,
     "d483854e4075bbe4ef0bffd1e530a1d22436a36076cdcc3b00a99907ee7b1f37",
   );
-  return { tmp, prepared, report, journalSha };
+  const billing = {
+    priorJournalSha256: journalSha,
+    settledRequests: settled.requests,
+    settledEstimatedNanoUsd: settled.estimatedNanoUsd,
+    unresolvedRequest: 6,
+    unknownReservedNanoUsd: 3932160,
+    providerSettlement: "not established",
+    journalModifiedAt: (await lstat(journalPath)).mtime.toISOString(),
+  };
+  return { tmp, prepared, report, journalSha, billing };
 }
 
 async function main() {
-  const [mode, grantPath, ...extra] = process.argv.slice(2);
-  const inspectReusable = [
-    "--inspect",
-    "--inspect-deepseek",
-    "--inspect-openai-pilots",
-    "--inspect-reusable-reference",
-  ].includes(mode ?? "");
+  const mode = process.argv[2];
+  const grantPath =
+    mode === "--run-reusable-reference" ? process.argv[3] : undefined;
+  const inspectReusable = mode === "--inspect-reusable-reference";
+  assert.deepEqual(
+    process.argv.slice(2),
+    grantPath ? [mode, grantPath] : [mode],
+  );
+  const openAiPilot =
+    mode && Object.hasOwn(openAiPilots, mode)
+      ? openAiPilots[mode as keyof typeof openAiPilots]
+      : undefined;
+  const inspectOpenAi = mode === "--inspect-openai-pilots";
   assert(
-    extra.length === 0 &&
-      ((inspectReusable && !grantPath) ||
-        (mode === "--run-reusable-reference" && grantPath)),
-    "Only read-only inspection or a fresh reusable-reference grant is supported.",
+    mode === "--inspect" ||
+      mode === "--authorize-6-usd" ||
+      mode === "--inspect-deepseek" ||
+      mode === "--authorize-deepseek-pilot" ||
+      inspectOpenAi ||
+      inspectReusable ||
+      Boolean(grantPath) ||
+      openAiPilot !== undefined,
   );
   const root = findWorkspaceRoot();
-  const { tmp, prepared, report, journalSha } = await preflight(root);
+  const { tmp, prepared, report, journalSha, billing } = await preflight(root);
+  const deepseek =
+    mode === "--inspect-deepseek" || mode === "--authorize-deepseek-pilot";
+  const needsSolReconciliation =
+    deepseek ||
+    inspectOpenAi ||
+    Boolean(openAiPilot) ||
+    inspectReusable ||
+    Boolean(grantPath);
   let deepseekJournalSha: string | undefined;
   let deepseekEvidenceSha: string | undefined;
   let solJournalSha: string | undefined;
   let solEvidenceSha: string | undefined;
-  {
+  if (needsSolReconciliation) {
     const path = join(
       tmp,
       "fp060-premium-batch-ZCxqgNNU",
@@ -189,13 +251,30 @@ async function main() {
       ],
     );
     solJournalSha = digest(prior);
+    if (mode === "--inspect-deepseek") {
+      console.log(
+        JSON.stringify(
+          {
+            model: DEEPSEEK_DIRECTOR_MODEL,
+            solJournalSha256: solJournalSha,
+            solJournalModifiedAt: (await lstat(path)).mtime.toISOString(),
+            retainedSolReservationUsd: 0.147456,
+            proposedPilotReservationUsd: 0.1,
+            newHostedRequests: 0,
+          },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
     const solEvidence = await privateFile(
       join(prepared, "sol-provider-reconciliation.json"),
     );
     solEvidenceSha = digest(solEvidence);
     const settlement = JSON.parse(solEvidence.toString("utf8"));
     assert.equal(settlement.priorJournalSha256, solJournalSha);
-    assert.equal(settlement.model, RETIRED_SOL_MODEL);
+    assert.equal(settlement.model, PREMIUM_GATEWAY_MODEL);
     assert.equal(settlement.disposition, "reconciled");
     assert.equal(settlement.operatorApproved, true);
     assert(
@@ -209,7 +288,7 @@ async function main() {
         settlement.reportedCostUsd <= 0.147456,
     );
   }
-  {
+  if (inspectOpenAi || openAiPilot || inspectReusable || grantPath) {
     const previous = await privateFile(
       join(tmp, "fp060-deepseek-pilot-ZCxqgNNU", "premium-usage.jsonl"),
     );
@@ -244,16 +323,33 @@ async function main() {
       .split("\n")
       .map((line) => JSON.parse(line));
     assert.equal(probeEvents.length, 2);
-    assert.equal(probeEvents[0].model, RETIRED_DEEPSEEK_MODEL);
+    assert.equal(probeEvents[0].model, DEEPSEEK_DIRECTOR_MODEL);
     assert.equal(probeEvents[1].status, 403);
     assert.equal(probeEvents[1].error?.param?.name, "RestrictedModelsError");
+    if (inspectOpenAi) {
+      console.log(
+        JSON.stringify(
+          {
+            status: "openai-pilots-prepared",
+            newHostedRequests: 0,
+            solJournalSha256: solJournalSha,
+            deepseekJournalSha256: deepseekJournalSha,
+            deepseekProbeSha256: digest(probe),
+            pilotOptions: Object.values(openAiPilots),
+          },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
     const evidence = await privateFile(
       join(prepared, "deepseek-provider-reconciliation.json"),
     );
     deepseekEvidenceSha = digest(evidence);
     const settlement = JSON.parse(evidence.toString("utf8"));
     assert.equal(settlement.disposition, "reconciled");
-    assert.equal(settlement.model, RETIRED_DEEPSEEK_MODEL);
+    assert.equal(settlement.model, DEEPSEEK_DIRECTOR_MODEL);
     assert.equal(settlement.priorJournalSha256, deepseekJournalSha);
     assert.equal(settlement.probeJournalSha256, digest(probe));
     assert.equal(settlement.operatorApproved, true);
@@ -263,6 +359,26 @@ async function main() {
       typeof settlement.providerEvidence === "string" &&
         settlement.providerEvidence.trim().length >= 20,
     );
+  }
+  if (mode === "--inspect") {
+    console.log(
+      JSON.stringify(
+        {
+          status: "prepared-for-operator-reconciliation",
+          preparedReportSha,
+          preparedDumpSha,
+          referenceDurations: report.results.map(({ channel, seconds }) => ({
+            channel,
+            seconds,
+          })),
+          ...billing,
+          newHostedRequests: 0,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
   }
   // Evidence is operator-attested, not inferred from local estimates or an
   // absent log row. The original journal is never modified.
@@ -313,73 +429,74 @@ async function main() {
   assert.equal(receipt.reportedCostUsd, 0);
   // Inspect the exact, operator-attested historical settlements without
   // rewriting reservations, contacting a provider, or allocating new spend.
-
-  assert(
-    solEvidenceSha &&
-      deepseekEvidenceSha &&
-      solJournalSha &&
-      deepseekJournalSha,
-  );
-  const mini = await privateFile(
-    join(tmp, "fp060-gpt-5-mini-pilot-ZCxqgNNU", "premium-usage.jsonl"),
-  );
-  const miniConfig = advancedDirectorModels[GPT5_MINI_DIRECTOR_MODEL];
-  const checkedMini = reconcileMicroUsage(
-    mini.toString("utf8"),
-    {
-      inputNanoUsd: miniConfig.inputNanoUsd,
-      outputNanoUsd: miniConfig.outputNanoUsd,
-      verifiedDate: "2026-12-09",
-    },
-    150_000_000,
-  );
-  assert.equal(checkedMini.requests, 4);
-  assert.equal(checkedMini.reservedNanoUsd, 98_304_000);
-  const reconciliationSha = digest(
-    Buffer.from(
-      JSON.stringify({
-        original: { journal: journalSha, evidence: digest(evidence) },
-        sol: { journal: solJournalSha, evidence: solEvidenceSha },
-        deepseek: {
-          journal: deepseekJournalSha,
-          evidence: deepseekEvidenceSha,
-        },
-        miniSettledJournal: digest(mini),
-      }),
-    ),
-  );
-  if (inspectReusable) {
-    console.log(
-      JSON.stringify(
-        {
-          status:
-            "reference-preparation-verified; fresh authorization required",
-          preparationSha256: preparedReportSha,
-          reconciliationSha256: reconciliationSha,
-          directorVersion: CHANNEL_EDITORIAL_DIRECTOR_VERSION,
-          activeHostedModels: Object.keys(advancedDirectorModels),
-          profilePreference:
-            "Prepared historical snapshots are unchanged; a fresh grant explicitly selects the active director.",
-          references: report.results.map(({ channel, seconds, scenes }) => ({
-            channel,
-            seconds,
-            scenes: scenes.length,
-          })),
-          newHostedRequests: 0,
-        },
-        null,
-        2,
+  let fresh: ReturnType<typeof readReferenceAuthorization> | undefined;
+  let freshSha: string | undefined;
+  let reconciliationSha = digest(evidence);
+  if (inspectReusable || grantPath) {
+    assert(
+      solEvidenceSha &&
+        deepseekEvidenceSha &&
+        solJournalSha &&
+        deepseekJournalSha,
+    );
+    const mini = await privateFile(
+      join(tmp, "fp060-gpt-5-mini-pilot-ZCxqgNNU", "premium-usage.jsonl"),
+    );
+    const miniConfig = advancedDirectorModels[GPT5_MINI_DIRECTOR_MODEL];
+    const checkedMini = reconcileMicroUsage(
+      mini.toString("utf8"),
+      {
+        inputNanoUsd: miniConfig.inputNanoUsd,
+        outputNanoUsd: miniConfig.outputNanoUsd,
+        verifiedDate: "2026-12-09",
+      },
+      150_000_000,
+    );
+    assert.equal(checkedMini.requests, 4);
+    assert.equal(checkedMini.reservedNanoUsd, 98_304_000);
+    reconciliationSha = digest(
+      Buffer.from(
+        JSON.stringify({
+          original: { journal: journalSha, evidence: digest(evidence) },
+          sol: { journal: solJournalSha, evidence: solEvidenceSha },
+          deepseek: {
+            journal: deepseekJournalSha,
+            evidence: deepseekEvidenceSha,
+          },
+          miniSettledJournal: digest(mini),
+        }),
       ),
     );
-    return;
+    if (inspectReusable) {
+      console.log(
+        JSON.stringify(
+          {
+            status:
+              "reference-preparation-verified; fresh authorization required",
+            preparationSha256: preparedReportSha,
+            reconciliationSha256: reconciliationSha,
+            directorVersion: CHANNEL_EDITORIAL_DIRECTOR_VERSION,
+            references: report.results.map(({ channel, seconds, scenes }) => ({
+              channel,
+              seconds,
+              scenes: scenes.length,
+            })),
+            newHostedRequests: 0,
+          },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
+    const grant = await privateFile(resolve(root, grantPath!));
+    freshSha = digest(grant);
+    fresh = readReferenceAuthorization(JSON.parse(grant.toString("utf8")), {
+      preparationSha256: preparedReportSha,
+      reconciliationSha256: reconciliationSha,
+      sceneCounts: report.results.map(({ scenes }) => scenes.length),
+    });
   }
-  const grant = await privateFile(resolve(root, grantPath!));
-  const freshSha = digest(grant);
-  const fresh = readReferenceAuthorization(JSON.parse(grant.toString("utf8")), {
-    preparationSha256: preparedReportSha,
-    reconciliationSha256: reconciliationSha,
-    sceneCounts: report.results.map(({ scenes }) => scenes.length),
-  });
   const role = process.env.FP060_TEST_ROLE ?? "";
   const url = new URL(process.env.FP060_TEST_DATABASE_URL ?? "");
   assert.match(role, /^fp060_[a-f0-9]{16}$/);
@@ -439,11 +556,172 @@ async function main() {
       }
     }
     const apiKey = loadGatewayApiKey(root);
+    if (deepseek || openAiPilot) {
+      const model = openAiPilot?.model ?? DEEPSEEK_DIRECTOR_MODEL;
+      const modelConfig = advancedDirectorModels[model];
+      const slug = openAiPilot?.slug ?? "deepseek";
+      const directory = join(tmp, "fp060-" + slug + "-pilot-ZCxqgNNU");
+      const previewTarget = join(
+        tmp,
+        "fp060-editorial-video-ZCxqgNNU-" +
+          slug.replaceAll(".", "-") +
+          "-pilot",
+      );
+      await mkdir(directory, { mode: 0o700 });
+      const directorKey = randomBytes(32);
+      try {
+        await writeFile(directory + ".key", directorKey, {
+          flag: "wx",
+          mode: 0o600,
+        });
+        const video = report.results[0]!,
+          scene = video.scenes[0]!;
+        const budgetNanoUsd = openAiPilot?.budgetNanoUsd ?? 100_000_000;
+        const scope = { ...video.scope, sceneId: scene.sceneId };
+        const config = {
+          model,
+          provider: "vercel-ai-gateway",
+          upstream: modelConfig.upstream,
+          authorized: true,
+          budgetNanoUsd,
+          rates: {
+            inputNanoUsd: modelConfig.inputNanoUsd,
+            outputNanoUsd: modelConfig.outputNanoUsd,
+            verifiedDate: "2026-12-09",
+          },
+        };
+        // Outside the scene journal directory, which must be empty at entry.
+        // Exclusive marker retains authorization evidence even on HTTP failure.
+        await writeFile(
+          directory + "-authorization.json",
+          JSON.stringify(
+            {
+              scope,
+              selection: config,
+              priorSolJournalSha256: solJournalSha,
+              priorSolProviderEvidenceSha256: solEvidenceSha,
+              retainedSolReservationNanoUsd: 147456000,
+              ...(openAiPilot
+                ? {
+                    priorDeepseekJournalSha256: deepseekJournalSha,
+                    priorDeepseekProviderEvidenceSha256: deepseekEvidenceSha,
+                    retainedDeepseekReservationNanoUsd: 11559680,
+                  }
+                : {}),
+              narrationReceiptSha256: scene.narrationReceiptSha256,
+            },
+            null,
+            2,
+          ) + "\n",
+          { flag: "wx", mode: 0o600 },
+        );
+        const run = await runChannelEditorialDirector({
+          narration,
+          scope,
+          narrationReceiptSha256: scene.narrationReceiptSha256,
+          mode: "premium-first",
+          premiumSelection: config,
+          combinedBudgetNanoUsd: budgetNanoUsd,
+          apiKey,
+          directory,
+          key: directorKey,
+        });
+        const result = {
+          status: run.result.status,
+          model,
+          scope,
+          runSha256: run.sha256,
+          narrationReceiptSha256: scene.narrationReceiptSha256,
+          premiumSummary: run.premiumSummary,
+          candidates: run.result.candidates,
+          retainedSolReservationNanoUsd: 147456000,
+          solJournalSha256: solJournalSha,
+          ...(openAiPilot
+            ? {
+                deepseekJournalSha256: deepseekJournalSha,
+                retainedDeepseekReservationNanoUsd: 11559680,
+              }
+            : {}),
+        };
+        await writeFile(
+          directory + "-result.json",
+          JSON.stringify(result, null, 2) + "\n",
+          { flag: "wx", mode: 0o600 },
+        );
+        if (run.result.status !== "review-required")
+          throw new Error("Selected director pilot rejected.");
+        const recovered = await recoverChannelEditorialScene({
+          directory,
+          key: directorKey,
+          narration,
+          scope,
+          narrationReceiptSha256: scene.narrationReceiptSha256,
+          runSha256: run.sha256,
+        });
+        await writeFile(
+          directory + "-props.json",
+          JSON.stringify(recovered.props, null, 2) + "\n",
+          { flag: "wx", mode: 0o600 },
+        );
+        // Render the exact authenticated scene locally, using the existing
+        // editorial master renderer and measured narration, not a fixture.
+        // Old pilot entry points remain available for evidence recovery.
+        const preview = openAiPilot
+          ? await (async () => {
+              await mkdir(previewTarget, { mode: 0o700 });
+              return renderChannelEditorialScenePreview(
+                {
+                  boards,
+                  narration,
+                  key: directorKey,
+                  scope: video.scope,
+                  captionMode: "burned-in",
+                  scenes: [
+                    {
+                      sceneId: scene.sceneId,
+                      directory,
+                      narrationReceiptSha256: scene.narrationReceiptSha256,
+                      runSha256: run.sha256,
+                    },
+                  ],
+                },
+                store,
+                previewTarget,
+              );
+            })()
+          : undefined;
+        console.log(
+          JSON.stringify(
+            {
+              status: "director-pilot-review-required",
+              model,
+              ...(preview
+                ? {
+                    preview: join(previewTarget, "video.mp4"),
+                    verification: preview,
+                  }
+                : {}),
+              directory,
+              runSha256: run.sha256,
+              premiumSummary: run.premiumSummary,
+              sceneId: scene.sceneId,
+            },
+            null,
+            2,
+          ),
+        );
+      } finally {
+        directorKey.fill(0);
+      }
+      return;
+    }
     // Fixed directory for this exact preparation: no fresh run/budget after
     // an ambiguous request. Retain the directory even if execution fails.
     // The address is bound to the exact preparation, not to mutable
     // whitespace, model choice, or caps in an authorization document.
-    const batchSlug = "reuse-" + preparedReportSha.slice(0, 24);
+    const batchSlug = fresh
+      ? "reuse-" + preparedReportSha.slice(0, 24)
+      : "ZCxqgNNU";
     const directory = join(tmp, "fp060-premium-batch-" + batchSlug);
     await mkdir(directory, { mode: 0o700 });
     const directorKey = randomBytes(32);
@@ -455,21 +733,25 @@ async function main() {
       scenes: result.scenes.map(({ sceneId, narrationReceiptSha256 }) => ({
         sceneId,
         narrationReceiptSha256,
-        budgetNanoUsd: fresh.selection.budgetNanoUsd,
+        budgetNanoUsd: fresh?.selection.budgetNanoUsd ?? sceneBudget,
       })),
-      budgetNanoUsd: fresh.videoBudgetNanoUsd,
+      budgetNanoUsd: fresh?.videoBudgetNanoUsd ?? 3 * sceneBudget,
       target: join(
         tmp,
         "fp060-editorial-video-" + batchSlug + "-" + result.channel,
       ),
-      portraitTarget: join(
-        tmp,
-        "fp060-editorial-video-" +
-          batchSlug +
-          "-" +
-          result.channel +
-          "-portrait",
-      ),
+      ...(fresh
+        ? {
+            portraitTarget: join(
+              tmp,
+              "fp060-editorial-video-" +
+                batchSlug +
+                "-" +
+                result.channel +
+                "-portrait",
+            ),
+          }
+        : {}),
     }));
     try {
       for (const reference of references) {
@@ -484,9 +766,17 @@ async function main() {
         key: directorKey,
         captionMode: "burned-in",
         references,
-        aggregateBudgetNanoUsd: fresh.aggregateBudgetNanoUsd,
-        authorizationSha256: freshSha,
-        premiumSelection: fresh.selection,
+        aggregateBudgetNanoUsd:
+          fresh?.aggregateBudgetNanoUsd ?? 6 * sceneBudget,
+        ...(freshSha ? { authorizationSha256: freshSha } : {}),
+        premiumSelection: fresh?.selection ?? {
+          model: PREMIUM_GATEWAY_MODEL,
+          provider: "vercel-ai-gateway",
+          upstream: "openai",
+          authorized: true,
+          budgetNanoUsd: sceneBudget,
+          rates: premiumRates,
+        },
         priorUsage: {
           disposition: "reconciled",
           priorJournalSha256: journalSha,

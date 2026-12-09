@@ -14,7 +14,7 @@ import {
   compileCompletedMicroSection,
   continueInterruptedModularDocumentary,
   loadGatewayApiKey,
-  RETIRED_QWEN4_MODEL,
+  GATEWAY_MODEL,
   modularPlanDigest,
   reconcileMicroUsage,
   validateModularDocumentaryPlan,
@@ -129,7 +129,7 @@ async function main() {
   assert.equal(outcome.acceptedRecords, 51);
   const binding = await read(join(ledger, "hosted-authorization.json"));
   assert.equal(binding.policy, "modular-hosted-fresh-ledger-v1");
-  assert.equal(binding.model, RETIRED_QWEN4_MODEL);
+  assert.equal(binding.model, GATEWAY_MODEL);
   assert.equal(binding.budgetNanoUsd, 750_000_000);
   same(binding.rates, auth.selection.rates);
   assert.equal(binding.request.runId, jobId);
@@ -255,7 +255,7 @@ async function main() {
   const review = {
     sourceManifestSha256: manifestHash,
     originalJobId: jobId,
-    model: RETIRED_QWEN4_MODEL,
+    model: GATEWAY_MODEL,
     terminalError: "TIMEOUT",
     acceptedRecords: records.length,
     completeEpisodes: 2,

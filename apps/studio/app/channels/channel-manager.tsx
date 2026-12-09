@@ -2,12 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ActiveChannelProfileSchema,
-  ActiveVisualModelSchema,
-  ChannelProfileV1Schema,
-  VISUAL_MODEL_LABELS,
-} from "@framepilot/schemas";
+import { ChannelProfileV1Schema } from "@framepilot/schemas";
 import tech from "../../../../examples/channel-systems-of-tomorrow.json";
 import human from "../../../../examples/channel-the-human-paradox.json";
 import {
@@ -100,9 +95,7 @@ export function ChannelManager() {
 
   function seed(value: unknown) {
     setBase(null);
-    const profile = ChannelProfileV1Schema.parse(value);
-    profile.channel.preferredVisualModel = "qwen3:4b";
-    setEditor(JSON.stringify(profile, null, 2));
+    setEditor(JSON.stringify(ChannelProfileV1Schema.parse(value), null, 2));
   }
 
   let parsed: ReturnType<typeof ChannelProfileV1Schema.safeParse> | undefined;
@@ -113,16 +106,10 @@ export function ChannelManager() {
   }
   const valid =
     parsed?.success &&
-    ActiveChannelProfileSchema.safeParse(parsed.data).success &&
     (base
       ? parsed.data.theme.id === base.profile.theme.id &&
         parsed.data.revision === base.profile.revision + 1
       : parsed.data.revision === 1);
-  const activePreference =
-    selected &&
-    ActiveVisualModelSchema.safeParse(
-      selected.profile.channel.preferredVisualModel,
-    ).success;
   const duration =
     selected?.profile.channel[
       kind === "short" ? "shortDefaultSec" : "documentaryDefaultSec"
@@ -269,54 +256,9 @@ export function ChannelManager() {
                 onChange={(event) => setEditor(event.target.value)}
               />
             </label>
-            {parsed?.success && (
-              <label className="field">
-                Preferred visual model
-                <select
-                  value={
-                    ActiveVisualModelSchema.safeParse(
-                      parsed.data.channel.preferredVisualModel,
-                    ).success
-                      ? parsed.data.channel.preferredVisualModel
-                      : ""
-                  }
-                  disabled={busy || uncertain}
-                  onChange={(event) => {
-                    if (!parsed?.success) return;
-                    const model = ActiveVisualModelSchema.safeParse(
-                      event.target.value,
-                    );
-                    if (model.success)
-                      setEditor(
-                        JSON.stringify(
-                          {
-                            ...parsed.data,
-                            channel: {
-                              ...parsed.data.channel,
-                              preferredVisualModel: model.data,
-                            },
-                          },
-                          null,
-                          2,
-                        ),
-                      );
-                  }}
-                >
-                  <option value="" disabled>
-                    Choose an active visual model
-                  </option>
-                  {ActiveVisualModelSchema.options.map((model) => (
-                    <option key={model} value={model}>
-                      {VISUAL_MODEL_LABELS[model]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
             {!valid && (
               <p className="muted">
-                Use a valid profile with the correct ID and revision, and choose
-                an active visual model.
+                Use a valid profile with the correct ID and revision.
               </p>
             )}
             <button
@@ -408,9 +350,7 @@ export function ChannelManager() {
             )}
             <p>
               Preferred model: {selected.profile.channel.preferredVisualModel}{" "}
-              {activePreference
-                ? "(not authorization)"
-                : "(historical; choose an active model in a new revision)"}
+              (not authorization)
             </p>
             <details>
               <summary>Reviewed fingerprint</summary>
@@ -425,7 +365,6 @@ export function ChannelManager() {
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!activePreference) return;
                 void perform(async () => {
                   const result = await createChannelDraft({
                     title,
@@ -453,7 +392,7 @@ export function ChannelManager() {
                 }, true);
               }}
             >
-              <fieldset disabled={busy || uncertain || !activePreference}>
+              <fieldset disabled={busy || uncertain}>
                 <label className="field">
                   Project title
                   <input

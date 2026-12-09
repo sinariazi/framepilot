@@ -1,9 +1,9 @@
 import { z } from "zod";
-import {
-  ActiveHostedModelSchema,
-  RETIRED_QWEN4_MODEL,
-} from "@framepilot/schemas";
 import { schemaIssueSummary } from "./ollama.ts";
+import {
+  reconcileMicroUsage,
+  reconcileTimeoutUsage,
+} from "./documentary-micro-usage.ts";
 import {
   AiError,
   type AiProvider,
@@ -12,11 +12,9 @@ import {
   type ModelInfo,
 } from "./types.ts";
 
-export {
-  RETIRED_QWEN4_MODEL,
-  RETIRED_SOL_MODEL,
-  RETIRED_DEEPSEEK_MODEL,
-} from "@framepilot/schemas";
+export const GATEWAY_MODEL = "alibaba/qwen4-35b-a3b";
+export const PREMIUM_GATEWAY_MODEL = "openai/gpt-6.2-sol";
+export const DEEPSEEK_DIRECTOR_MODEL = "deepseek/deepseek-v3.2-thinking";
 export const GPT52_DIRECTOR_MODEL = "openai/gpt-5.2";
 export const GPT5_MINI_DIRECTOR_MODEL = "openai/gpt-5-mini";
 export const GPT_OSS_DIRECTOR_MODEL = "openai/gpt-oss-120b";
@@ -25,6 +23,26 @@ export const GPT_OSS_DIRECTOR_MODEL = "openai/gpt-oss-120b";
 // Default routing is explicit for the three models whose direct API access
 // was demonstrated without forcing an upstream. No model substitution.
 export const advancedDirectorModels = {
+  [PREMIUM_GATEWAY_MODEL]: {
+    upstream: "openai",
+    inputNanoUsd: 2000,
+    outputNanoUsd: 10000,
+    maxOutputTokens: 16384,
+    directorOutputTokens: 8192,
+    timeoutMs: 120000,
+    jsonMode: false,
+    sendReasoning: true,
+  },
+  [DEEPSEEK_DIRECTOR_MODEL]: {
+    upstream: "deepinfra",
+    inputNanoUsd: 260,
+    outputNanoUsd: 380,
+    maxOutputTokens: 8000,
+    directorOutputTokens: 8000,
+    timeoutMs: 420000,
+    jsonMode: true,
+    sendReasoning: false,
+  },
   [GPT52_DIRECTOR_MODEL]: {
     upstream: "gateway-default",
     inputNanoUsd: 1750,
@@ -33,6 +51,7 @@ export const advancedDirectorModels = {
     directorOutputTokens: 8192,
     timeoutMs: 420000,
     jsonMode: false,
+    sendReasoning: true,
   },
   [GPT5_MINI_DIRECTOR_MODEL]: {
     upstream: "gateway-default",
@@ -42,6 +61,7 @@ export const advancedDirectorModels = {
     directorOutputTokens: 8192,
     timeoutMs: 420000,
     jsonMode: false,
+    sendReasoning: true,
   },
   // Reserve at the higher published provider rates rather than the cheapest
   // advertised OSS route. The lowest output limit of listed routes is 8000.
@@ -53,6 +73,7 @@ export const advancedDirectorModels = {
     directorOutputTokens: 8000,
     timeoutMs: 420000,
     jsonMode: true,
+    sendReasoning: true,
   },
 } as const;
 
@@ -60,7 +81,7 @@ export type AdvancedGatewayModel = keyof typeof advancedDirectorModels;
 export function isAdvancedGatewayModel(
   model: string,
 ): model is AdvancedGatewayModel {
-  return ActiveHostedModelSchema.safeParse(model).success;
+  return Object.hasOwn(advancedDirectorModels, model);
 }
 
 export function directorGenerationLimits(model: string) {
@@ -74,8 +95,9 @@ export function directorGenerationLimits(model: string) {
     think: config !== undefined,
   };
 }
-export type GatewayModel = typeof RETIRED_QWEN4_MODEL | AdvancedGatewayModel;
+export type GatewayModel = typeof GATEWAY_MODEL | AdvancedGatewayModel;
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
+const UPSTREAM = "alibaba";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 128 * 1024;
 const tokenCount = z.number().int().min(0).max(10_000_000);
@@ -135,18 +157,18 @@ export type GatewayUsageEvent =
       code: string;
     };
 
-export interface GatewayOptions<
-  M extends GatewayModel = typeof RETIRED_QWEN4_MODEL,
-> {
+export interface GatewayOptions<M extends GatewayModel = typeof GATEWAY_MODEL> {
   authorized: true;
   apiKey: string;
   model: M;
   premiumAuthorized?: true;
   rates: GatewayRates;
   budgetNanoUsd: number;
-  // Legacy caller compatibility. The active adapter rejects resuming any
-  // historical paid ledger; offline reconciliation is separate.
+  // Only for a caller that has verified the original job and settled history.
+  // The original budget is never replaced with an additional allowance.
   retainedUsageJournal?: string;
+  // Active modular scheduler only, after validating a fully recorded timeout.
+  // The original reservation remains charged; no non-TIMEOUT unknowns are accepted.
   retainedTimeoutUsageJournal?: string;
   // Must synchronously persist reservations before any network call.
   recordUsage: (event: GatewayUsageEvent) => void;
@@ -219,11 +241,10 @@ async function readEnvelope(response: Response): Promise<unknown> {
 // Explicit gateway-default routing permits gateway-side same-model failover.
 // Reservations are retained even after successful responses; they are not bills.
 export class GatewayProvider<
-  M extends GatewayModel = typeof RETIRED_QWEN4_MODEL,
+  M extends GatewayModel = typeof GATEWAY_MODEL,
 > implements AiProvider {
   #model: M;
   #upstream: string;
-  #config: (typeof advancedDirectorModels)[AdvancedGatewayModel];
   #apiKey: string;
   #rates: GatewayRates;
   #budget: number;
@@ -238,13 +259,10 @@ export class GatewayProvider<
   #active = false;
 
   constructor(options: GatewayOptions<M>) {
-    if (!isAdvancedGatewayModel(options.model))
-      throw new AiError(
-        "INVALID_REQUEST",
-        "Hosted model is retired or not on the active allowlist.",
-      );
     if (
       options.authorized !== true ||
+      (options.model !== GATEWAY_MODEL &&
+        !isAdvancedGatewayModel(options.model)) ||
       !options.apiKey ||
       options.apiKey.length > 4096 ||
       /\s/.test(options.apiKey) ||
@@ -255,21 +273,24 @@ export class GatewayProvider<
         "Hosted inference requires explicit authorization, configured credentials and usage recording.",
       );
     validateRates(options.rates);
-    const advanced = advancedDirectorModels[options.model];
+    const advanced = isAdvancedGatewayModel(options.model)
+      ? advancedDirectorModels[options.model]
+      : undefined;
     if (
-      options.premiumAuthorized !== true ||
-      options.rates.inputNanoUsd < advanced.inputNanoUsd ||
-      options.rates.outputNanoUsd < advanced.outputNanoUsd ||
-      options.retainedUsageJournal !== undefined ||
-      options.retainedTimeoutUsageJournal !== undefined
+      (advanced &&
+        (options.premiumAuthorized !== true ||
+          options.rates.inputNanoUsd < advanced.inputNanoUsd ||
+          options.rates.outputNanoUsd < advanced.outputNanoUsd ||
+          options.retainedUsageJournal !== undefined ||
+          options.retainedTimeoutUsageJournal !== undefined)) ||
+      (!advanced && options.premiumAuthorized !== undefined)
     )
       throw new AiError(
         "INVALID_REQUEST",
         "Premium inference requires a separate authorized rate and budget.",
       );
     this.#model = options.model;
-    this.#upstream = advanced.upstream;
-    this.#config = advanced;
+    this.#upstream = advanced?.upstream ?? UPSTREAM;
     this.#apiKey = options.apiKey;
     this.#rates = { ...options.rates };
     this.#budget = integer(
@@ -278,6 +299,37 @@ export class GatewayProvider<
       1_000_000_000,
       "Run budget",
     );
+    if (options.retainedTimeoutUsageJournal !== undefined) {
+      if (options.retainedUsageJournal !== undefined)
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Conflicting retained hosted journals.",
+        );
+      const prior = reconcileTimeoutUsage(
+        options.retainedTimeoutUsageJournal,
+        this.#rates,
+        this.#budget,
+      );
+      if (!prior.unknownRequests)
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Recorded timeout evidence required.",
+        );
+      this.#reserved = prior.reservedNanoUsd;
+      this.#estimated = prior.estimatedNanoUsd;
+      this.#requests = prior.requests;
+      this.#unknownRequests = prior.unknownRequests;
+    }
+    if (options.retainedUsageJournal !== undefined) {
+      const prior = reconcileMicroUsage(
+        options.retainedUsageJournal,
+        this.#rates,
+        this.#budget,
+      );
+      this.#reserved = prior.reservedNanoUsd;
+      this.#estimated = prior.estimatedNanoUsd;
+      this.#requests = prior.requests;
+    }
     this.#recordUsage = options.recordUsage;
     this.#fetch = options.fetchImpl ?? fetch;
     this.#timeout = integer(options.timeoutMs ?? 120000, 1, 900000, "Timeout");
@@ -331,11 +383,13 @@ export class GatewayProvider<
       )
     )
       throw new AiError("INVALID_REQUEST", "Invalid hosted model or messages.");
-    const advanced = this.#config;
+    const advanced = isAdvancedGatewayModel(this.#model)
+      ? advancedDirectorModels[this.#model]
+      : undefined;
     const maxTokens = integer(
       request.maxTokens ?? 2048,
       1,
-      advanced.maxOutputTokens,
+      advanced?.maxOutputTokens ?? 16384,
       "Output tokens",
     );
     const timeoutMs = integer(
@@ -357,7 +411,7 @@ export class GatewayProvider<
 
     // Chat Completions extensions documented by Vercel. Actual model support
     // for the structured schema and reasoning controls requires live evidence.
-    const jsonMode = advanced.jsonMode;
+    const jsonMode = advanced?.jsonMode === true;
     const body = JSON.stringify({
       model: this.#model,
       messages: jsonMode
@@ -374,7 +428,12 @@ export class GatewayProvider<
       stream: false,
       n: 1,
       max_tokens: maxTokens,
-      reasoning: { effort: request.think === true ? "medium" : "none" },
+      ...(advanced ? {} : { temperature }),
+      ...(advanced?.sendReasoning === false
+        ? {}
+        : {
+            reasoning: { effort: request.think === true ? "medium" : "none" },
+          }),
       response_format: jsonMode
         ? { type: "json_object" }
         : {
@@ -385,6 +444,9 @@ export class GatewayProvider<
               schema: request.jsonSchema,
             },
           },
+      ...(this.#upstream === "gateway-default"
+        ? {}
+        : { providerOptions: { gateway: { only: [this.#upstream] } } }),
     });
     const bytes = Buffer.byteLength(body, "utf8");
     if (bytes > MAX_REQUEST_BYTES)

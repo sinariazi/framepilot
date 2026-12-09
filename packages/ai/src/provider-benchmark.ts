@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {
   closeSync,
+  fsyncSync,
   mkdirSync,
   mkdtempSync,
   openSync,
@@ -10,20 +11,25 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { CreativeBriefSchema, SceneSchema } from "@framepilot/schemas";
 import { z } from "zod";
+import { loadGatewayApiKey } from "./gateway-credentials.ts";
 import {
   AiError,
   DraftGenerationError,
-  RETIRED_QWEN4_MODEL,
+  GatewayProvider,
+  GATEWAY_MODEL,
   DOCUMENTARY_PROMPT_VERSION,
   DOCUMENTARY_SCRIPT_POLICY_VERSION,
   PROMPT_VERSION,
   benchmarkNextDocumentarySection,
+  benchmarkRecoveredDocumentaryVisuals,
   createAiProvider,
   generateDraft,
   proposeScene,
+  type GatewayUsageEvent,
   type DraftOptions,
 } from "./index.ts";
 
@@ -126,7 +132,7 @@ function retainedVisual(root: string) {
   return z
     .strictObject({
       data: SceneSchema,
-      model: z.literal(RETIRED_QWEN4_MODEL),
+      model: z.literal(GATEWAY_MODEL),
       metrics: z.strictObject({
         elapsedMs: z.number().nonnegative(),
         promptTokens: z.number().int().nonnegative(),
@@ -172,7 +178,7 @@ function retainedVisualPrefix(root: string, manifestHash: string) {
   assert.equal(report.passed, false);
   assert.equal(report.mode, "hosted");
   assert.equal(report.fixture, "recovered-visuals");
-  assert.equal(report.model, RETIRED_QWEN4_MODEL);
+  assert.equal(report.model, GATEWAY_MODEL);
   assert.equal(report.fixtureSha256, FIXTURE_HASH);
   assert.equal(report.recoveredEvidenceSha256, RECOVERY_HASH);
   assert.equal(report.recoveredScriptSha256, SCRIPT_HASH);
@@ -231,7 +237,7 @@ function retainedVisualPrefix(root: string, manifestHash: string) {
   }
   const stage = z.strictObject({
     data: SceneSchema,
-    model: z.literal(RETIRED_QWEN4_MODEL),
+    model: z.literal(GATEWAY_MODEL),
     metrics: z.strictObject({
       elapsedMs: z.number().nonnegative(),
       promptTokens: z.number().int().nonnegative(),
@@ -252,65 +258,74 @@ function retainedVisualPrefix(root: string, manifestHash: string) {
   return retained;
 }
 
-// Historical readback never loads credentials or constructs a provider.
-function inspectHistoricalRecovery(root: string, manifestHash?: string) {
-  checkpoint(root);
-  recoveredScript(root);
-  const visuals = manifestHash
-    ? retainedVisualPrefix(root, manifestHash)
-    : [retainedVisual(root)];
-  console.log(
-    JSON.stringify(
-      {
-        status: "historical-provider-evidence-verified",
-        model: RETIRED_QWEN4_MODEL,
-        fixtureSha256: FIXTURE_HASH,
-        recoveredEvidenceSha256: RECOVERY_HASH,
-        retainedVisualEvidenceSha256: VISUAL_RECOVERY_HASH,
-        ...(manifestHash ? { retainedPrefixSha256: manifestHash } : {}),
-        retainedSceneCount: visuals.length,
-        newHostedRequests: 0,
-        editorialApproval: false,
-      },
-      null,
-      2,
-    ),
-  );
+// Conservative spacing for this detached recovery only. No automatic
+// retry after HTTP 429, and no assertion about the actual provider limit.
+function spacedFetch(): typeof fetch {
+  let lastCompleted: number | undefined;
+  return async (input, init) => {
+    if (lastCompleted !== undefined) {
+      const wait = Math.max(0, 15000 - (performance.now() - lastCompleted));
+      await delay(wait, undefined, { signal: init?.signal ?? undefined });
+    }
+    try {
+      return await fetch(input, init);
+    } finally {
+      lastCompleted = performance.now();
+    }
+  };
+}
+
+function integerEnv(key: string) {
+  const raw = process.env[key] ?? "";
+  if (!/^\d+$/.test(raw))
+    throw new AiError("INVALID_REQUEST", key + " must be explicitly set.");
+  return Number(raw);
 }
 
 async function main() {
-  const args = process.argv.slice(2);
-  if (args[0] === "--inspect-historical-recovery") {
-    assert(args.length <= 2, "Supply at most one retained manifest digest.");
-    inspectHistoricalRecovery(findWorkspaceRoot(), args[1]);
-    return;
-  }
-  const [mode = "local", fixture = "section", ...extra] = args;
-  assert.equal(
-    mode,
-    "local",
-    "Hosted Qwen4 benchmark is retired; existing reports are historical evidence.",
-  );
+  const [mode = "local", fixture = "section", ...extra] = process.argv.slice(2);
   assert(
-    (fixture === "section" || fixture === "short") && extra.length === 0,
-    "Usage: provider:benchmark local section|short",
+    (mode === "local" || mode === "hosted") &&
+      (fixture === "section" ||
+        fixture === "short" ||
+        (mode === "hosted" && fixture === "recovered-visuals")) &&
+      extra.length === 0,
+    "Usage: provider:benchmark local|hosted section|short; hosted recovered-visuals",
   );
   const root = findWorkspaceRoot();
   const config = loadRuntimeConfig();
   const source = fixture !== "short" ? checkpoint(root) : undefined;
-  if (process.env.FP061_VISUAL_RESUME_SHA256 !== undefined)
-    throw new AiError(
-      "INVALID_REQUEST",
-      "Historical visual resume is retired.",
-    );
-  if (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
+  const recovered =
+    fixture === "recovered-visuals" ? recoveredScript(root) : undefined;
+  const prefixHash = process.env.FP061_VISUAL_RESUME_SHA256;
+  if (prefixHash !== undefined && fixture !== "recovered-visuals")
+    throw new AiError("INVALID_REQUEST", "Unexpected visual resume digest.");
+  const retained =
+    fixture === "recovered-visuals"
+      ? prefixHash !== undefined
+        ? retainedVisualPrefix(root, prefixHash)
+        : [retainedVisual(root)]
+      : [];
+  if (
+    mode === "local" &&
+    (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
+  )
     throw new AiError(
       "INVALID_REQUEST",
       "The local benchmark requires loopback Ollama with remote access disabled.",
     );
+  if (mode === "hosted" && process.env.FP061_AUTHORIZE_HOSTED !== "1")
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Explicit hosted benchmark and spending authorization is required.",
+    );
   mkdirSync(resolve(root, "tmp"), { recursive: true });
   const dir = mkdtempSync(join(root, "tmp", "fp061-benchmark-"));
   const journal = openSync(join(dir, "usage.jsonl"), "wx", 0o600);
+  const recordUsage = (event: GatewayUsageEvent) => {
+    writeFileSync(journal, JSON.stringify(event) + "\n");
+    fsyncSync(journal);
+  };
   const save = (name: string, value: unknown) =>
     writeFileSync(join(dir, name), JSON.stringify(value, null, 2) + "\n", {
       flag: "wx",
@@ -321,12 +336,31 @@ async function main() {
   process.once("SIGINT", cancel);
   process.once("SIGTERM", cancel);
   let provider: ReturnType<typeof createAiProvider> | undefined;
-  const model = config.ollamaModel;
+  const model = mode === "local" ? config.ollamaModel : GATEWAY_MODEL;
   const rejections: unknown[] = [];
   let localModelDigest: string | undefined;
   const started = performance.now();
   try {
-    provider = createAiProvider({ provider: "ollama", config });
+    provider =
+      mode === "local"
+        ? createAiProvider({ provider: "ollama", config })
+        : createAiProvider({
+            provider: "vercel-ai-gateway",
+            options: {
+              authorized: true,
+              model: GATEWAY_MODEL,
+              apiKey: loadGatewayApiKey(root),
+              rates: {
+                inputNanoUsd: integerEnv("FP061_INPUT_NANO_USD_PER_TOKEN"),
+                outputNanoUsd: integerEnv("FP061_OUTPUT_NANO_USD_PER_TOKEN"),
+                verifiedDate: process.env.FP061_PRICE_VERIFIED_DATE ?? "",
+              },
+              budgetNanoUsd: integerEnv("FP061_BUDGET_NANO_USD"),
+              recordUsage,
+              timeoutMs: config.inferenceTimeoutMs,
+              fetchImpl: prefixHash === undefined ? undefined : spacedFetch(),
+            },
+          });
     if (mode === "local") {
       const installed = (await provider.listModels(controller.signal)).find(
         (entry) => entry.name === model,
@@ -340,7 +374,7 @@ async function main() {
     const options: DraftOptions & { model: string } = {
       model,
       signal: controller.signal,
-      finalStoryboardReasoningRepair: false,
+      finalStoryboardReasoningRepair: mode === "hosted",
       onScriptAccepted: (accepted) => {
         assert.equal(accepted.model, model);
         save("accepted-script.json", {
@@ -348,7 +382,7 @@ async function main() {
           fixture,
           fixtureSha256: fixture === "section" ? FIXTURE_HASH : undefined,
           model,
-          provider: "ollama",
+          provider: mode === "hosted" ? "vercel-ai-gateway" : "ollama",
           localModelDigest,
           promptVersion:
             fixture === "section" ? DOCUMENTARY_PROMPT_VERSION : PROMPT_VERSION,
@@ -367,7 +401,34 @@ async function main() {
     };
     console.log("Evidence directory: " + dir);
     let result: unknown;
-    if (fixture === "section") {
+    if (fixture === "recovered-visuals") {
+      result = await benchmarkRecoveredDocumentaryVisuals(
+        provider,
+        source,
+        recovered,
+        {
+          ...options,
+          fixtureSha256: FIXTURE_HASH,
+          retainedVisuals: retained,
+          // Explicit fixture-only selection, not automatic production policy.
+          visualTypes: [
+            "diagram",
+            "comparison",
+            "whiteboard",
+            "typography",
+            "whiteboard",
+            "diagram",
+            "diagram",
+            "typography",
+          ],
+          onVisualAccepted: (index, accepted) =>
+            save(
+              "visual-" + String(index + 1).padStart(2, "0") + ".json",
+              accepted,
+            ),
+        },
+      );
+    } else if (fixture === "section") {
       result = await benchmarkNextDocumentarySection(provider, source, options);
     } else {
       const brief = CreativeBriefSchema.parse({
@@ -405,15 +466,28 @@ async function main() {
     save("result.json", result);
     save("report.json", {
       passed: true,
-      finalStoryboardReasoningRepair: false,
+      finalStoryboardReasoningRepair:
+        mode === "hosted" && fixture !== "recovered-visuals",
       mode,
       model,
       fixture,
       fixtureSha256: fixture !== "short" ? FIXTURE_HASH : undefined,
-      retainedSceneCount: 0,
+      recoveredEvidenceSha256:
+        fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
+      recoveredScriptSha256:
+        fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
+      retainedVisualSha256:
+        fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
+      retainedVisualEvidenceSha256:
+        fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
+      retainedPrefixSha256: prefixHash,
+      retainedSceneCount: retained.length,
+      minimumRequestSpacingMs: prefixHash === undefined ? undefined : 15000,
       elapsedMs: Math.round(performance.now() - started),
       localModelDigest,
       rejections,
+      usage:
+        provider instanceof GatewayProvider ? provider.summary() : undefined,
       persisted: false,
       editorialApproval: false,
     });
@@ -425,16 +499,29 @@ async function main() {
         : { code: "BENCHMARK_FAILED" };
     save("report.json", {
       passed: false,
-      finalStoryboardReasoningRepair: false,
+      finalStoryboardReasoningRepair:
+        mode === "hosted" && fixture !== "recovered-visuals",
       mode,
       model,
       fixture,
       fixtureSha256: fixture !== "short" ? FIXTURE_HASH : undefined,
-      retainedSceneCount: 0,
+      recoveredEvidenceSha256:
+        fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
+      recoveredScriptSha256:
+        fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
+      retainedVisualSha256:
+        fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
+      retainedVisualEvidenceSha256:
+        fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
+      retainedPrefixSha256: prefixHash,
+      retainedSceneCount: retained.length,
+      minimumRequestSpacingMs: prefixHash === undefined ? undefined : 15000,
       failure,
       localModelDigest,
       elapsedMs: Math.round(performance.now() - started),
       rejections,
+      usage:
+        provider instanceof GatewayProvider ? provider.summary() : undefined,
       persisted: false,
       editorialApproval: false,
     });

@@ -1,17 +1,10 @@
 import type { RuntimeConfig } from "@framepilot/runtime";
-import {
-  GatewayProvider,
-  type AdvancedGatewayModel,
-  type GatewayOptions,
-} from "./gateway.ts";
+import { GatewayProvider, type GatewayOptions } from "./gateway.ts";
 import { OllamaProvider } from "./ollama.ts";
 
 export type ProviderSelection =
   | { provider: "ollama"; config: RuntimeConfig }
-  | {
-      provider: "vercel-ai-gateway";
-      options: GatewayOptions<AdvancedGatewayModel>;
-    };
+  | { provider: "vercel-ai-gateway"; options: GatewayOptions };
 
 export function createAiProvider(selection: ProviderSelection) {
   if (selection.provider === "vercel-ai-gateway")

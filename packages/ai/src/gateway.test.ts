@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { AiError } from "./types.ts";
 import {
   GatewayProvider,
-  RETIRED_QWEN4_MODEL,
-  RETIRED_SOL_MODEL,
-  RETIRED_DEEPSEEK_MODEL,
+  GATEWAY_MODEL,
+  PREMIUM_GATEWAY_MODEL,
+  DEEPSEEK_DIRECTOR_MODEL,
   GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
@@ -14,7 +15,7 @@ import {
 
 const validator = z.strictObject({ text: z.string() });
 const request = {
-  model: GPT5_MINI_DIRECTOR_MODEL,
+  model: GATEWAY_MODEL,
   messages: [{ role: "user" as const, content: "Return an object." }],
   jsonSchema: z.toJSONSchema(validator),
   validator,
@@ -23,7 +24,7 @@ const request = {
 const reply = (overrides: Record<string, unknown> = {}) =>
   new Response(
     JSON.stringify({
-      model: GPT5_MINI_DIRECTOR_MODEL,
+      model: GATEWAY_MODEL,
       choices: [
         {
           finish_reason: "stop",
@@ -35,19 +36,16 @@ const reply = (overrides: Record<string, unknown> = {}) =>
     }),
   );
 
-function setup(
-  overrides: Partial<GatewayOptions<typeof GPT5_MINI_DIRECTOR_MODEL>> = {},
-) {
+function setup(overrides: Partial<GatewayOptions> = {}) {
   const fetchImpl = vi.fn<typeof fetch>();
   const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
-  const options: GatewayOptions<typeof GPT5_MINI_DIRECTOR_MODEL> = {
+  const options: GatewayOptions = {
     authorized: true,
-    premiumAuthorized: true,
     apiKey: "test-key-not-real",
-    model: GPT5_MINI_DIRECTOR_MODEL,
+    model: GATEWAY_MODEL,
     rates: {
-      inputNanoUsd: 250,
-      outputNanoUsd: 2000,
+      inputNanoUsd: 60,
+      outputNanoUsd: 480,
       verifiedDate: new Date().toISOString().slice(0, 10),
     },
     budgetNanoUsd: 100_000_000,
@@ -59,7 +57,7 @@ function setup(
 }
 
 describe("explicit hosted qualification adapter", () => {
-  it("uses fixed HTTPS, explicit same-model routing and structured output", async () => {
+  it("uses fixed HTTPS, a pinned routing allowlist and structured output", async () => {
     const { provider, fetchImpl, recordUsage } = setup();
     fetchImpl.mockResolvedValueOnce(reply());
     const result = await provider.generate(request);
@@ -73,8 +71,9 @@ describe("explicit hosted qualification adapter", () => {
       authorization: "Bearer test-key-not-real",
     });
     expect(JSON.parse(String(init?.body))).toMatchObject({
-      model: GPT5_MINI_DIRECTOR_MODEL,
+      model: GATEWAY_MODEL,
       max_tokens: 2048,
+      providerOptions: { gateway: { only: ["alibaba"] } },
       response_format: {
         type: "json_schema",
         json_schema: { strict: true, schema: request.jsonSchema },
@@ -84,15 +83,13 @@ describe("explicit hosted qualification adapter", () => {
     expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(
       fetchImpl.mock.invocationCallOrder[0]!,
     );
-    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(65_000);
+    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(15600);
     expect(JSON.stringify(provider)).not.toContain("test-key");
   });
 
   it("does not imply catalog access or unload remote weights", async () => {
     const { provider, fetchImpl } = setup();
-    expect(await provider.listModels()).toEqual([
-      { name: GPT5_MINI_DIRECTOR_MODEL },
-    ]);
+    expect(await provider.listModels()).toEqual([{ name: GATEWAY_MODEL }]);
     await provider.unload();
     expect(fetchImpl).not.toHaveBeenCalled();
   });
@@ -104,16 +101,94 @@ describe("explicit hosted qualification adapter", () => {
     expect(recordUsage).not.toHaveBeenCalled();
   });
 
-  it("does not reopen retained journals on a new hosted provider", () => {
-    expect(() => setup({ retainedUsageJournal: "" })).toThrow(/premium/i);
-    expect(() => setup({ retainedTimeoutUsageJournal: "" })).toThrow(
-      /premium/i,
+  it("continues global request numbering and never renews a restored budget", async () => {
+    const first = setup({ budgetNanoUsd: 6_000_000 });
+    first.fetchImpl.mockResolvedValueOnce(reply());
+    await first.provider.generate(request);
+    const journal = first.recordUsage.mock.calls
+      .map(([event]) => JSON.stringify(event) + "\n")
+      .join("");
+    const next = setup({
+      budgetNanoUsd: 6_000_000,
+      retainedUsageJournal: journal,
+    });
+    expect(next.provider.summary()).toEqual(first.provider.summary());
+    next.fetchImpl.mockResolvedValueOnce(reply());
+    await next.provider.generate(request);
+    expect(next.recordUsage.mock.calls[0]?.[0]).toMatchObject({
+      event: "reserved",
+      request: 2,
+    });
+    expect(next.provider.summary().requests).toBe(2);
+    expect(next.provider.summary().estimatedReportedUsageNanoUsd).toBe(31_200);
+    await expect(next.provider.generate(request)).rejects.toThrow("budget");
+    expect(next.fetchImpl).toHaveBeenCalledTimes(1);
+    expect(() =>
+      setup({
+        retainedUsageJournal:
+          journal +
+          JSON.stringify({ event: "unknown", request: 2, code: "TIMEOUT" }) +
+          "\n",
+      }),
+    ).toThrow();
+  });
+
+  it("retains the entire recorded timeout reservation and never renews the cap", async () => {
+    const original = setup({ budgetNanoUsd: 6_000_000 });
+    original.fetchImpl.mockRejectedValueOnce(
+      new AiError("TIMEOUT", "Lost response."),
     );
-    expect(() => setup({ premiumAuthorized: undefined })).toThrow(/premium/i);
+    await expect(original.provider.generate(request)).rejects.toMatchObject({
+      code: "TIMEOUT",
+    });
+    const journal = original.recordUsage.mock.calls
+      .map(([event]) => JSON.stringify(event) + "\n")
+      .join("");
+    expect(() => setup({ retainedUsageJournal: journal })).toThrow();
+    expect(() =>
+      setup({
+        retainedTimeoutUsageJournal: journal.replace("TIMEOUT", "UNAVAILABLE"),
+      }),
+    ).toThrow();
+    expect(() =>
+      setup({
+        retainedTimeoutUsageJournal: journal,
+        retainedUsageJournal: journal,
+      }),
+    ).toThrow();
+    const next = setup({
+      budgetNanoUsd: 6_000_000,
+      retainedTimeoutUsageJournal: journal,
+    });
+    expect(next.provider.summary()).toMatchObject({
+      requests: 1,
+      unknownRequests: 1,
+      reservedNanoUsd: original.provider.summary().reservedNanoUsd,
+      estimatedReportedUsageNanoUsd: 0,
+      blocked: false,
+    });
+    next.fetchImpl.mockResolvedValueOnce(reply());
+    await next.provider.generate(request);
+    expect(next.recordUsage.mock.calls[0]?.[0]).toMatchObject({
+      event: "reserved",
+      request: 2,
+    });
+    expect(next.provider.summary()).toMatchObject({
+      requests: 2,
+      unknownRequests: 1,
+      estimatedReportedUsageNanoUsd: 15600,
+      budgetNanoUsd: 6_000_000,
+    });
+    await expect(next.provider.generate(request)).rejects.toThrow("budget");
+    expect(next.fetchImpl).toHaveBeenCalledTimes(1);
+    await expect(original.provider.generate(request)).rejects.toThrow(
+      "blocked",
+    );
+    expect(original.fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("does not refund reservations for a successful response", async () => {
-    const { provider, fetchImpl } = setup({ budgetNanoUsd: 20_000_000 });
+    const { provider, fetchImpl } = setup({ budgetNanoUsd: 3_000_000 });
     fetchImpl.mockResolvedValueOnce(reply());
     await provider.generate(request);
     await expect(provider.generate(request)).rejects.toThrow("budget");
@@ -204,7 +279,7 @@ describe("explicit hosted qualification adapter", () => {
       code: "GENERATION_FAILED",
       completionReason: "length",
     });
-    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(65_000);
+    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(15600);
   });
 
   it("rejects pre-cancellation and a model override without sending a request", async () => {
@@ -302,8 +377,8 @@ describe("explicit hosted qualification adapter", () => {
     expect(() =>
       setup({
         rates: {
-          inputNanoUsd: 250,
-          outputNanoUsd: 2000,
+          inputNanoUsd: 60,
+          outputNanoUsd: 480,
           verifiedDate: "2020-01-01",
         },
       }),
@@ -312,7 +387,7 @@ describe("explicit hosted qualification adapter", () => {
       setup({
         rates: {
           inputNanoUsd: 0,
-          outputNanoUsd: 2000,
+          outputNanoUsd: 480,
           verifiedDate: new Date().toISOString().slice(0, 10),
         },
       }),
@@ -320,34 +395,152 @@ describe("explicit hosted qualification adapter", () => {
   });
 });
 
-describe("historical models are not executable", () => {
-  it.each([
-    RETIRED_QWEN4_MODEL,
-    RETIRED_SOL_MODEL,
-    RETIRED_DEEPSEEK_MODEL,
-    "minimax/minimax-m2.7",
-  ])("rejects %s before reserving or transmitting", (model) => {
+describe("explicit premium gateway qualification adapter", () => {
+  function options() {
+    return {
+      authorized: true as const,
+      premiumAuthorized: true as const,
+      apiKey: "test-key-not-real",
+      model: PREMIUM_GATEWAY_MODEL as typeof PREMIUM_GATEWAY_MODEL,
+      rates: {
+        inputNanoUsd: 2000,
+        outputNanoUsd: 10000,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 300_000_000,
+      recordUsage: vi.fn<GatewayOptions["recordUsage"]>(),
+      fetchImpl: vi.fn<typeof fetch>(),
+    };
+  }
+
+  it("uses the separately pinned model and provider with premium accounting", async () => {
+    const config = options();
+    const provider = new GatewayProvider(config);
+    config.fetchImpl.mockResolvedValueOnce(
+      reply({ model: PREMIUM_GATEWAY_MODEL }),
+    );
+    await expect(
+      provider.generate({
+        ...request,
+        model: PREMIUM_GATEWAY_MODEL,
+        think: true,
+        maxTokens: 8192,
+      }),
+    ).resolves.toMatchObject({ model: PREMIUM_GATEWAY_MODEL });
+    const body = JSON.parse(String(config.fetchImpl.mock.calls[0]![1]?.body));
+    expect(body).toMatchObject({
+      model: PREMIUM_GATEWAY_MODEL,
+      max_tokens: 8192,
+      reasoning: { effort: "medium" },
+      providerOptions: { gateway: { only: ["openai"] } },
+    });
+    expect(body).not.toHaveProperty("temperature");
+    expect(provider.summary()).toMatchObject({
+      model: PREMIUM_GATEWAY_MODEL,
+      upstream: "openai",
+      requests: 1,
+      reservedNanoUsd: 147456000,
+      estimatedReportedUsageNanoUsd: 400000,
+    });
+    await expect(provider.generate(request)).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
+    expect(config.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects absent authorization, underpriced rates and prior journals", () => {
+    const config = options();
+    for (const invalid of [
+      { ...config, premiumAuthorized: undefined },
+      { ...config, rates: { ...config.rates, inputNanoUsd: 60 } },
+      { ...config, retainedUsageJournal: "" },
+    ])
+      expect(() => new GatewayProvider(invalid)).toThrow(/premium/i);
+    expect(config.fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("blocks further premium execution on unknown HTTP outcomes", async () => {
+    const config = options();
+    const provider = new GatewayProvider(config);
+    config.fetchImpl.mockResolvedValueOnce(new Response("", { status: 503 }));
+    const selected = { ...request, model: PREMIUM_GATEWAY_MODEL };
+    await expect(provider.generate(selected)).rejects.toMatchObject({
+      code: "HTTP_ERROR",
+      status: 503,
+    });
+    await expect(provider.generate(selected)).rejects.toThrow("blocked");
+    expect(provider.summary().unknownRequests).toBe(1);
+    expect(config.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("explicit DeepSeek director qualification", () => {
+  it("uses fixed DeepInfra routing, JSON mode and local schema validation", async () => {
     const fetchImpl = vi.fn<typeof fetch>();
-    const recordUsage = vi.fn();
-    expect(
-      () =>
-        new GatewayProvider({
-          authorized: true,
-          premiumAuthorized: true,
-          model: model as typeof RETIRED_QWEN4_MODEL,
-          apiKey: "test-key-not-real",
-          rates: {
-            inputNanoUsd: 2000,
-            outputNanoUsd: 10000,
-            verifiedDate: new Date().toISOString().slice(0, 10),
+    const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
+    const provider = new GatewayProvider({
+      authorized: true,
+      premiumAuthorized: true,
+      apiKey: "test-key-not-real",
+      model: DEEPSEEK_DIRECTOR_MODEL,
+      rates: {
+        inputNanoUsd: 260,
+        outputNanoUsd: 380,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 100_000_000,
+      fetchImpl,
+      recordUsage,
+    });
+    fetchImpl.mockResolvedValueOnce(
+      reply({
+        model: DEEPSEEK_DIRECTOR_MODEL,
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              role: "assistant",
+              content: '{"text":"ok"}',
+              reasoning_content: "private reasoning",
+            },
           },
-          budgetNanoUsd: 500_000_000,
-          fetchImpl,
-          recordUsage,
-        }),
-    ).toThrow("retired or not on the active allowlist");
-    expect(fetchImpl).not.toHaveBeenCalled();
-    expect(recordUsage).not.toHaveBeenCalled();
+        ],
+      }),
+    );
+    await expect(
+      provider.generate({
+        ...request,
+        model: DEEPSEEK_DIRECTOR_MODEL,
+        maxTokens: 8000,
+        think: true,
+      }),
+    ).resolves.toMatchObject({
+      model: DEEPSEEK_DIRECTOR_MODEL,
+      data: { text: "ok" },
+      metrics: { reasoningRemoved: true },
+    });
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body));
+    expect(body).toMatchObject({
+      model: DEEPSEEK_DIRECTOR_MODEL,
+      max_tokens: 8000,
+      providerOptions: { gateway: { only: ["deepinfra"] } },
+      response_format: { type: "json_object" },
+    });
+    expect(body).not.toHaveProperty("reasoning");
+    expect(body.messages[0].content).toContain(
+      JSON.stringify(request.jsonSchema),
+    );
+    expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(
+      fetchImpl.mock.invocationCallOrder[0]!,
+    );
+    await expect(
+      provider.generate({
+        ...request,
+        model: DEEPSEEK_DIRECTOR_MODEL,
+        maxTokens: 8192,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
 

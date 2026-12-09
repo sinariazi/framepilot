@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { RETIRED_QWEN4_MODEL, type GatewayProvider } from "@framepilot/ai";
+import { GATEWAY_MODEL, type GatewayProvider } from "@framepilot/ai";
 import {
   DOCUMENTARY_PACING_PROFILE_ID,
   JobInputSchema,
@@ -35,7 +35,7 @@ function fixture() {
     pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
     generationSelection: {
       provider: "vercel-ai-gateway",
-      model: RETIRED_QWEN4_MODEL,
+      model: GATEWAY_MODEL,
       upstream: "alibaba",
       documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
       authorized: true,
@@ -58,7 +58,7 @@ function fixture() {
   };
   const usage: Usage = {
     provider: "vercel-ai-gateway",
-    model: RETIRED_QWEN4_MODEL,
+    model: GATEWAY_MODEL,
     upstream: "alibaba",
     modelRevision: "unpinned-upstream",
     rates,

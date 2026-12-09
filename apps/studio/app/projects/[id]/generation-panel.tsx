@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
+  GenerationSelectionSchema,
   DOCUMENTARY_PACING_PROFILE_ID,
   MICRO_DOCUMENTARY_ENGINE,
   MODULAR_DOCUMENTARY_ENGINE,
@@ -24,7 +25,10 @@ import {
   generationFailure,
 } from "../../../lib/generation-state";
 
-import { providerReadinessLabels } from "../../../lib/provider-readiness";
+import {
+  providerReadinessLabels,
+  verifiedRateDate,
+} from "../../../lib/provider-readiness";
 
 function SceneDescription({ scene }: { scene: Scene }) {
   switch (scene.type) {
@@ -104,10 +108,14 @@ function SceneDescription({ scene }: { scene: Scene }) {
 export function GenerationPanel({
   state,
   onUpdate,
+  modularEnabled = false,
   localModel = null,
+  hostedEnabled = false,
 }: {
   state: RevisionDetailResponse;
+  modularEnabled?: boolean;
   localModel?: string | null;
+  hostedEnabled?: boolean;
   onUpdate: (value: RevisionDetailResponse) => void;
 }) {
   const revisionId = state.revision.id;
@@ -118,18 +126,62 @@ export function GenerationPanel({
   const [error, setError] = useState("");
   const [pollError, setPollError] = useState("");
   const [statusNote, setStatusNote] = useState("");
-  const labels = providerReadinessLabels(localModel);
+  const [provider, setProvider] = useState<"ollama" | "vercel-ai-gateway">(
+    "ollama",
+  );
+  const [budget, setBudget] = useState(
+    state.revision.brief.targetDurationSec >= 900 ? "0.75" : "0.10",
+  );
+  const [inputRate, setInputRate] = useState("");
+  const [outputRate, setOutputRate] = useState("");
+  const [rateDate, setRateDate] = useState("");
+  const labels = providerReadinessLabels({
+    localModel,
+    hostedEnabled,
+    modularEnabled,
+  });
+  const [authorized, setAuthorized] = useState(false);
   const [calibrated, setCalibrated] = useState(
     state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
   );
   const [micro, setMicro] = useState(
     state.generationSelection?.documentaryEngine === MICRO_DOCUMENTARY_ENGINE,
   );
+  const [modular, setModular] = useState(false);
+  const [recoverSettled, setRecoverSettled] = useState(false);
   const pacingAvailable = supportsCalibratedPacing(state.revision.brief);
   const pacingProfileId =
     calibrated && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
   const documentaryEngine =
-    micro && pacingProfileId ? MICRO_DOCUMENTARY_ENGINE : undefined;
+    pacingProfileId &&
+    modular &&
+    modularEnabled &&
+    provider === "vercel-ai-gateway"
+      ? MODULAR_DOCUMENTARY_ENGINE
+      : micro && pacingProfileId
+        ? MICRO_DOCUMENTARY_ENGINE
+        : undefined;
+  const selection = GenerationSelectionSchema.safeParse(
+    provider === "ollama"
+      ? { provider, documentaryEngine }
+      : {
+          provider,
+          documentaryEngine,
+          recoverSettledAttempts:
+            documentaryEngine === MICRO_DOCUMENTARY_ENGINE && recoverSettled
+              ? true
+              : undefined,
+          model: "alibaba/qwen4-35b-a3b",
+          upstream: "alibaba",
+          authorized: authorized && hostedEnabled && verifiedRateDate(rateDate),
+          budgetNanoUsd: Math.round(Number(budget) * 1_000_000_000),
+          rates: {
+            inputNanoUsd: Math.round(Number(inputRate) * 1000),
+            outputNanoUsd: Math.round(Number(outputRate) * 1000),
+            verifiedDate: rateDate,
+          },
+        },
+  );
   const locked = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
   const active = generationActive(state);
@@ -180,6 +232,11 @@ export function GenerationPanel({
       if (signal.aborted) return;
       onUpdate(current);
       if (action === "generate" && canGenerate(current)) {
+        if (!selection.success)
+          throw new Error("Confirm the provider, prices and budget first.");
+        // A lost response can still mean the job was submitted. Require new
+        // consent before any subsequent hosted submission.
+        setAuthorized(false);
         if (
           pacingProfileId &&
           !supportsCalibratedPacing(current.revision.brief)
@@ -189,7 +246,7 @@ export function GenerationPanel({
           );
         const job = await submitGeneration(
           revisionId,
-          { provider: "ollama", documentaryEngine },
+          selection.data,
           pacingProfileId,
         );
         if (signal.aborted) return;
@@ -343,8 +400,7 @@ export function GenerationPanel({
             Submitted provider:{" "}
             {state.generationSelection.provider === "ollama"
               ? "Ollama"
-              : "Historical · " +
-                state.generationSelection.model +
+              : state.generationSelection.model +
                 " · authorized USD " +
                 (state.generationSelection.budgetNanoUsd / 1e9).toFixed(2)}
           </p>
@@ -373,13 +429,50 @@ export function GenerationPanel({
         {canGenerate(state) && (
           <fieldset disabled={pending !== null || reconcile || !!pollError}>
             <legend>Generation provider</legend>
+            <label>
+              <select
+                aria-label="Generation provider"
+                value={provider}
+                onChange={(event) => {
+                  setProvider(
+                    event.target.value === "vercel-ai-gateway"
+                      ? "vercel-ai-gateway"
+                      : "ollama",
+                  );
+                  setModular(false);
+                  setRecoverSettled(false);
+                  setAuthorized(false);
+                }}
+              >
+                <option value="ollama">{labels.local}</option>
+                <option value="vercel-ai-gateway">{labels.hosted}</option>
+              </select>
+            </label>
             <div
               className="notice small"
               aria-label="Provider capability and availability"
             >
-              <strong>{labels.local}</strong>
-              <p>{labels.localDocumentary}</p>
-              <p>{labels.hostedStatus}</p>
+              <strong>
+                {provider === "ollama" ? labels.local : labels.hosted}
+              </strong>
+              <p>
+                {provider === "ollama"
+                  ? "Configured local model; check Diagnostics for actual model availability."
+                  : labels.hostedStatus}
+              </p>
+              <p>
+                {provider === "ollama"
+                  ? labels.localDocumentary
+                  : labels.hostedDocumentary}
+              </p>
+              <p>
+                Scene proposals, narration corrections and AI choreography use
+                the existing configured local model. Manual editing and
+                rendering do not require hosted inference.
+              </p>
+              <p>
+                Hosted free quota is not verified. No automatic paid fallback.
+              </p>
             </div>
             {pacingAvailable && (
               <>
@@ -389,7 +482,12 @@ export function GenerationPanel({
                     checked={calibrated}
                     onChange={(event) => {
                       setCalibrated(event.target.checked);
-                      if (!event.target.checked) setMicro(false);
+                      if (!event.target.checked) {
+                        setMicro(false);
+                        setModular(false);
+                        setRecoverSettled(false);
+                      }
+                      setAuthorized(false);
                     }}
                   />
                   Use measured documentary pacing (Kokoro af_sarah, 1.0×)
@@ -409,6 +507,9 @@ export function GenerationPanel({
                         checked={micro}
                         onChange={(event) => {
                           setMicro(event.target.checked);
+                          if (event.target.checked) setModular(false);
+                          if (!event.target.checked) setRecoverSettled(false);
+                          setAuthorized(false);
                         }}
                       />
                       Use recoverable micro documentary engine (experimental)
@@ -417,11 +518,147 @@ export function GenerationPanel({
                       Saves accepted objectives, narrations and visuals
                       individually. Requires explicit Worker enablement. Local
                       automatic retries resume the same job; a new submission
-                      starts fresh. Measured audio and editorial review are
-                      still required.
+                      starts fresh. Hosted recovery is separately optional.
+                      Measured audio and editorial review are still required.
+                    </p>
+                    {modularEnabled && provider === "vercel-ai-gateway" && (
+                      <>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={modular}
+                            onChange={(event) => {
+                              setModular(event.target.checked);
+                              if (event.target.checked) setMicro(false);
+                              setRecoverSettled(false);
+                              setAuthorized(false);
+                            }}
+                          />
+                          Use modular documentary engine (experimental · hosted)
+                        </label>
+                        <p className="muted small">
+                          Generates independent episodes under one master
+                          outline and one authorized budget. Each episode has up
+                          to three bounded attempts; the entire job has one
+                          queue attempt. Completed episodes are retained.
+                          Interrupted jobs require inspection; a new submission
+                          starts fresh.
+                        </p>
+                      </>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+            {provider === "vercel-ai-gateway" && (
+              <>
+                <p className="muted small">
+                  Experimental hosted generation requires an enabled worker and
+                  a server-side API key. Creative brief and narration data are
+                  sent to Vercel and Alibaba Cloud. Media preparation and other
+                  AI actions keep their existing local configuration. Each
+                  hosted submission starts a fresh generation with a new budget.
+                </p>
+                {documentaryEngine === MICRO_DOCUMENTARY_ENGINE && (
+                  <>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={recoverSettled}
+                        onChange={(event) => {
+                          setRecoverSettled(event.target.checked);
+                          setAuthorized(false);
+                        }}
+                      />
+                      Allow up to three total attempts under the original budget
+                    </label>
+                    <p className="muted small">
+                      Requires the separately enabled hosted recovery worker.
+                      Only settled generation failures can resume accepted
+                      checkpoints. Unknown charges, missing journal records or
+                      changed checkpoints block recovery. No budget renewal.
                     </p>
                   </>
                 )}
+                <p className="muted small">
+                  Verify the current input and output rates for the selected
+                  model using the{" "}
+                  <a
+                    href="https://vercel.com/ai-gateway/models/alibaba/qwen4-35b-a3b"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    official model listing
+                  </a>
+                  . Prices and free credits are not automatically verified by
+                  FramePilot.
+                </p>
+                <label>
+                  Date prices verified (UTC)
+                  <input
+                    type="date"
+                    value={rateDate}
+                    onChange={(event) => {
+                      setRateDate(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
+                </label>
+                {rateDate && !verifiedRateDate(rateDate) && (
+                  <p className="notice error">
+                    Enter a real verification date within the last seven days.
+                  </p>
+                )}
+                <label>
+                  Input USD per million tokens
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={inputRate}
+                    onChange={(event) => {
+                      setInputRate(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
+                </label>
+                <label>
+                  Output USD per million tokens
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    value={outputRate}
+                    onChange={(event) => {
+                      setOutputRate(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
+                </label>
+                <label>
+                  Maximum estimated reservation (USD, up to 1)
+                  <input
+                    type="number"
+                    min="0.01"
+                    max="1"
+                    step="0.01"
+                    value={budget}
+                    onChange={(event) => {
+                      setBudget(event.target.value);
+                      setAuthorized(false);
+                    }}
+                  />
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={authorized}
+                    onChange={(event) => setAuthorized(event.target.checked)}
+                  />
+                  I verified current prices, accept hosted data processing and
+                  authorize this run. The local reservation is not a provider
+                  billing cap.
+                </label>
               </>
             )}
           </fieldset>
@@ -431,7 +668,12 @@ export function GenerationPanel({
             <button
               type="button"
               className="button primary"
-              disabled={pending !== null || reconcile || !!pollError}
+              disabled={
+                pending !== null ||
+                reconcile ||
+                !!pollError ||
+                !selection.success
+              }
               onClick={() => void act("generate")}
             >
               {pending === "generate"

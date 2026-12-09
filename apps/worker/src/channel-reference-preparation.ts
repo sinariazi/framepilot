@@ -4,10 +4,7 @@ import { lstat, mkdir, readdir, realpath, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { LocalAssetStore } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
-import {
-  ActiveChannelProfileSchema,
-  StoryboardSchema,
-} from "@framepilot/schemas";
+import { ChannelProfileV1Schema, StoryboardSchema } from "@framepilot/schemas";
 import {
   ChannelNarrationBindingRepository,
   ChannelProfileRepository,
@@ -15,8 +12,10 @@ import {
   migrate,
   WorkflowService,
 } from "@framepilot/storage";
-import systemsCinematic from "../../../examples/channel-systems-of-tomorrow-cinematic-v4.json" with { type: "json" };
-import humanCinematic from "../../../examples/channel-the-human-paradox-cinematic-v4.json" with { type: "json" };
+import systemsBase from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
+import humanBase from "../../../examples/channel-the-human-paradox.json" with { type: "json" };
+import systemsCinematic from "../../../examples/channel-systems-of-tomorrow-cinematic.json" with { type: "json" };
+import humanCinematic from "../../../examples/channel-the-human-paradox-cinematic.json" with { type: "json" };
 import { createLocalChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { editorialBenchmarkVideos } from "./channel-editorial-benchmark-fixtures.ts";
@@ -103,21 +102,41 @@ async function main() {
     const results = [];
     const format = { width: 1920, height: 1080, fps: 30 };
     for (const [i, screenplay] of screenplays.entries()) {
-      // Start a fresh profile in this new isolated database. Do not
-      // counterfeit old versions or rewrite the pinned preparation.
-      const profile = ActiveChannelProfileSchema.parse({
-        ...(i === 0 ? systemsCinematic : humanCinematic),
-        revision: 1,
+      const first = ChannelProfileV1Schema.parse(
+        i === 0 ? systemsBase : humanBase,
+      );
+      const third = ChannelProfileV1Schema.parse(
+        i === 0 ? systemsCinematic : humanCinematic,
+      );
+      assert.equal(first.theme.id, screenplay.id);
+      assert.equal(third.theme.id, screenplay.id);
+      // Reconstruct the previously authored version-2 cinematic profile
+      // in this fresh isolated database before appending exact version 3.
+      const second = ChannelProfileV1Schema.parse({
+        ...first,
+        revision: 2,
+        channel: {
+          ...first.channel,
+          visual: {
+            ...first.channel.visual,
+            editorialPack: {
+              version: 1,
+              allowedAssets:
+                i === 0 ? ["ai-agent", "tool"] : ["laptop", "phone"],
+              allowedWorlds: [
+                i === 0 ? "system-workspace-v1" : "illustrated-study-v1",
+              ],
+            },
+          },
+        },
       });
-      assert.equal(profile.theme.id, screenplay.id);
-      const stored = await profiles.create(profile);
+      await profiles.create(first);
+      await profiles.append(second, 1);
+      const stored = await profiles.append(third, 2);
       const created = await workflow.createChannelDraft(
         screenplay.title,
         {
-          profile: {
-            presetId: profile.theme.id,
-            presetVersion: profile.revision,
-          },
+          profile: { presetId: third.theme.id, presetVersion: third.revision },
           topic: screenplay.title,
           kind: "short",
           format,
@@ -132,7 +151,7 @@ async function main() {
       const storyboard = StoryboardSchema.parse({
         schemaVersion: 1,
         title: screenplay.title,
-        themeId: profile.theme.id,
+        themeId: third.theme.id,
         format,
         scenes: screenplay.scenes.map(({ id, title, narration }) => ({
           id,

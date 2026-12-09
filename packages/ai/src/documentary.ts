@@ -36,7 +36,7 @@ import {
   validateDocumentaryVisuals,
 } from "./documentary-visual-policy.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
-import { GatewayProvider, RETIRED_QWEN4_MODEL } from "./gateway.ts";
+import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
 import {
   MicroSectionInputSchema,
   MicroSectionCheckpointSchema,
@@ -128,7 +128,7 @@ export const DocumentaryCheckpointSchema = z
   .refine(
     (value) =>
       value.hostedIdentity
-        ? value.model === RETIRED_QWEN4_MODEL && value.modelDigest === undefined
+        ? value.model === GATEWAY_MODEL && value.modelDigest === undefined
         : value.modelDigest !== undefined,
     { message: "Invalid documentary provider identity." },
   );
@@ -939,7 +939,7 @@ export async function generateDocumentaryDraft(
   if (
     options.hosted &&
     (!(provider instanceof GatewayProvider) ||
-      options.model !== RETIRED_QWEN4_MODEL ||
+      options.model !== GATEWAY_MODEL ||
       options.resume !== undefined)
   )
     throw new AiError(

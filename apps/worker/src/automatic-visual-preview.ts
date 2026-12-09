@@ -11,7 +11,7 @@ import {
 } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import {
-  RETIRED_QWEN4_MODEL,
+  GATEWAY_MODEL,
   OllamaProvider,
   proposeIllustratedVisualPlanV1,
   proposeIllustratedVisualPlanV2,
@@ -117,7 +117,7 @@ async function main() {
   try {
     const provider = session?.provider ?? local;
     assert(provider);
-    const model = hosted ? RETIRED_QWEN4_MODEL : "qwen3:4b";
+    const model = hosted ? GATEWAY_MODEL : "qwen3:4b";
     const installed = (await provider.listModels()).find(
       (candidate) => candidate.name === model,
     );

@@ -5,7 +5,7 @@ import timers, { setTimeout as sleep } from "node:timers/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { reconcileHostedMicroAttempts } from "./hosted-micro-recovery.ts";
 import {
-  RETIRED_QWEN4_MODEL,
+  GATEWAY_MODEL,
   reconcileMicroUsage,
   MicroDocumentaryCheckpointSchema,
   inspectMicroDocumentaryCheckpoint,
@@ -26,7 +26,7 @@ import {
 import { runWorker } from "./worker.ts";
 import themeInput from "../../../examples/theme.json" with { type: "json" };
 
-const model = RETIRED_QWEN4_MODEL;
+const model = GATEWAY_MODEL;
 const fakeKey = "fixture-only-not-a-real-gateway-key";
 const profileId = "kokoro-af-sarah-en-us-1.0-fp059-v1";
 

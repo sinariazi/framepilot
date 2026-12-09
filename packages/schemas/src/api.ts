@@ -11,8 +11,8 @@ import {
   ProjectRevisionSchema,
   RegenerateMediaRequestSchema,
   GenerationSelectionSchema,
-  NewQueuedGenerationSelectionSchema,
   PacingProfileIdSchema,
+  MODULAR_DOCUMENTARY_ENGINE,
 } from "./projects.ts";
 
 import { VideoManifestSchema } from "./manifest.ts";
@@ -74,21 +74,35 @@ export const JobKindSchema = z.enum([
   "voice-preview",
   "regenerate-media",
 ]);
-export const SubmitJobRequestSchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("generate-storyboard"),
-    generationSelection: NewQueuedGenerationSelectionSchema.optional(),
-    pacingProfileId: PacingProfileIdSchema.optional(),
-  }),
-  z.strictObject({
-    kind: z.literal("prepare-media"),
-    narrationSettings: NarrationSettingsSchema.optional(),
-  }),
-  z.strictObject({
-    kind: z.literal("render"),
-    expectedManifestId: IdSchema.optional(),
-  }),
-]);
+export const SubmitJobRequestSchema = z
+  .discriminatedUnion("kind", [
+    z.strictObject({
+      kind: z.literal("generate-storyboard"),
+      generationSelection: GenerationSelectionSchema.optional(),
+      pacingProfileId: PacingProfileIdSchema.optional(),
+    }),
+    z.strictObject({
+      kind: z.literal("prepare-media"),
+      narrationSettings: NarrationSettingsSchema.optional(),
+    }),
+    z.strictObject({
+      kind: z.literal("render"),
+      expectedManifestId: IdSchema.optional(),
+    }),
+  ])
+  .superRefine((request, ctx) => {
+    if (
+      request.kind === "generate-storyboard" &&
+      request.generationSelection?.documentaryEngine ===
+        MODULAR_DOCUMENTARY_ENGINE &&
+      !request.pacingProfileId
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["pacingProfileId"],
+        message: "Modular generation requires calibrated documentary pacing.",
+      });
+  });
 export const SubmitJobResponseSchema = z.strictObject({
   jobId: IdSchema,
   revisionId: IdSchema,

@@ -2,7 +2,6 @@ import type { Pool, PoolClient } from "pg";
 import {
   ChannelProfileRefV1Schema,
   ChannelProfileV1Schema,
-  ActiveChannelProfileSchema,
   ChannelVideoRequestV1Schema,
   IdSchema,
   ListRequestSchema,
@@ -99,7 +98,7 @@ export class ChannelProfileRepository {
   ): Promise<StoredChannelProfile> {
     return appendPresetVersion(
       this.pool,
-      ActiveChannelProfileSchema.parse(input),
+      ChannelProfileV1Schema.parse(input),
       expectedVersion,
       decodeChannelProfileRow,
     );

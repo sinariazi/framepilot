@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { lstat, mkdir, open, realpath } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import {
-  RETIRED_QWEN4_MODEL,
+  GATEWAY_MODEL,
   GatewayProvider,
   loadGatewayApiKey,
 } from "@framepilot/ai";
@@ -46,7 +46,7 @@ const brief = CreativeBriefSchema.parse({
 const theme = ThemeSchema.parse(themeInput);
 const selection = GenerationSelectionSchema.parse({
   provider: "vercel-ai-gateway",
-  model: RETIRED_QWEN4_MODEL,
+  model: GATEWAY_MODEL,
   upstream: "alibaba",
   authorized: true,
   documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
@@ -99,7 +99,7 @@ async function main() {
     // instance has a deliberately unusable transport, including in preflight.
     const provider = new GatewayProvider({
       authorized: true,
-      model: RETIRED_QWEN4_MODEL,
+      model: GATEWAY_MODEL,
       apiKey: loadGatewayApiKey(root),
       rates,
       budgetNanoUsd: cap,
@@ -120,7 +120,7 @@ async function main() {
       JSON.stringify(
         {
           status: "preflight-passed",
-          model: RETIRED_QWEN4_MODEL,
+          model: GATEWAY_MODEL,
           targetDurationSec: 900,
           episodes: 8,
           scenes: 64,
