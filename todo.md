@@ -24,11 +24,11 @@ Every human or AI coding contributor should read this file and the architecture 
 ### Quality-first generation policy (maintainer decision, 2026-12-09)
 
 - **Primary objective:** smooth, coherent, factually accurate, channel-consistent and YouTube-ready videos. Minimize cost only among options that meet the required quality. Do not equate schema validity, passing infrastructure tests or successful rendering with editorial acceptance.
-- **Provider routing:** use local Qwen3 4B for work that passes semantic and visual quality gates. Automatically escalate inadequate local results to the explicitly configured hosted Qwen4 35B A3B provider; allow direct hosted selection for complex narrative/visual planning rather than requiring a knowingly inadequate local attempt. The maintainer accepts reasonable paid inference to improve final quality. This replaces the earlier assumption that all new creative work must remain free, but does not authorize unlimited expenditure.
+- **Provider routing:** The final active model decision in **AI direction and spending policy** below supersedes all earlier Qwen4/Sol/DeepSeek escalation and pilot instructions. Retain local Qwen3 4B for qualified simple/offline operations; curate hosted GPT-5 mini, GPT-OSS 120B and GPT-5.2 only. Prefer direct selection for demanding creative work instead of forcing an inadequate local attempt. No implicit paid fallback, no automatic model switch and no new spend without applicable authorization.
 - **Budget and provenance:** implement a quality-first operating mode with explicit provider/model availability, configured per-video and aggregate spending caps, verified rate snapshots, bounded repair/escalation attempts, actual usage accounting, auditable provider decisions, and separate authenticated receipts for each accepted candidate. No automatic retry or fallback when hosted usage is unknown or unsettled; reconcile first. Missing credentials, insufficient budget or failed quality gates must leave the video in review/blocked state rather than silently publishing a worse result. No new numeric spending cap is established by this decision; use an explicitly configured or separately authorized limit before live hosted execution.
 - **Creative architecture:** prioritize complete-scene semantic event planning, causal coverage, coherent choreography and composition, then deterministic timing compilation. Compare local and hosted results against the same immutable narration, captions and profile. Use the existing qualified local narration, alignment, render and assembly engines when suitable; escalate only work that benefits from stronger intelligence. Expand reusable assets and camera/motion vocabulary where the renderer, rather than the model, limits quality.
 - **Release criteria:** evaluate factual correctness, semantic event coverage, purposeful variation, visual continuity, readable composition/captions, speech and animation synchronization, audio quality and final rendered playback. Keep rejected candidates and prior qualification evidence immutable. Structural or heuristic checks alone are not editorial approval. Require explicit review of the final result before publication; do not activate unqualified production paths.
-- **Implementation priority:** after the pending 9D4c isolated assembly qualification, prioritize authenticated budgeted hosted director execution, a versioned scene-level semantic plan, quality-driven routing and bounded repair, and identical-input local/hosted comparisons. Verify real rendered samples before declaring commercial readiness or scaling across channels. Existing technical acceptance is preserved. These are requirements, not implemented or qualified capabilities.
+- **Implementation priority:** Continue from the existing integrated director 1.5 and reusable visual-beat renderer at `7b15f6d`; do not recreate or requalify completed infrastructure without a demonstrated regression. First complete active-model catalog/route cleanup and offline regressions. Then qualify the prepared two automatic references with one explicitly selected eligible model and a fresh applicable budget grant. Independently review final visual quality before long-form or publication.
 
 ### Definition of done
 
@@ -46,7 +46,7 @@ For documentation-only tasks, the verification is review of the committed docume
 ## Current focus
 
 - **Milestone:** M6 — Advanced production (post-MVP); FP-037 private local deployment complete
-- **Next task:** FP-060 — the reusable visual-beat track is now in the existing director and review renderer. Two unrelated offline fixture stories passed technical rendering in both orientations. Qualify actual selected-model direction on the two prepared 60–90s references only after fresh budget authorization and confirmed model access; review the resulting videos before any long-form work. Preserve prior paid attempts and authored exemplars as separate evidence; no new paid calls, production integration or publishing authorized.
+- **Next task:** FP-060 — implement the final active-model cleanup and routing decision below on top of Codex's integrated director 1.5 (`7b15f6d`). Preserve the two unrelated offline fixture renders and existing authored/paid evidence. Qualify cleanup without inference, then use the existing `--inspect-reusable-reference` preflight and `--run-reusable-reference` path for the two prepared 60–90s references only after fresh model-specific budget authorization. Prefer GPT-5.2 for this demanding first benchmark; GPT-5 mini is the routine candidate and GPT-OSS 120B the economy candidate. No new paid calls, production integration or publishing authorized.
 - **Application state:** Local PostgreSQL, workspace and runtime diagnostics verified (FP-045, FP-001, FP-002). Domain contracts verified (FP-003). Ollama provider verified with real model (FP-004). Creative draft pipeline verified (FP-005). Remotion foundation verified (FP-006). Animation registry verified (FP-007). Silent timeline verified (FP-008). Real reviewed AI-to-MP4 CLI export verified (FP-009); M1 technical gate passed. Media provider contracts and asset storage verified (FP-010). Local Kokoro speech synthesis and selective regeneration verified (FP-011). FFmpeg media utilities verified (FP-012). Local caption generation, editing and export verified (FP-013). Audio-first timeline compiler verified (FP-014). Narrated rendering verified with real 61.6 s local video and playback (FP-015); M2 gate passed. PostgreSQL persistence verified including database restart (FP-016). Revision lifecycle verified with immutable snapshots (FP-017). Durable queue verified including killed-worker recovery (FP-018). Real workflow orchestration and isolated render retry verified (FP-019). Artifact caching and recovery verified with real edited export (FP-020). Real rendering cancellation, worker crash recovery, model release and verified publication passed; application migrations 006–007 applied (FP-021). Full local HTTP lifecycle, real media and export retrieval, restart persistence and manual playback verified (FP-022); M3 gate passed. Creator Studio shell, project creation, navigation, diagnostics, Tailwind and responsive browser acceptance verified (FP-023). Real Studio generation, persistence, active cancellation and retry verified (FP-024). Storyboard editing, real selective AI replacement, explicit approval and isolated revision forking verified (FP-025). Migration 008 applied. FP-026 through FP-029 and FP-046 through FP-050 verified; FP-030 formal M4 acceptance passed, including fresh real production in both orientations, manual edits and AI scene proposals, unrelated asset reuse across revisions, historical recovery, native playback and independent HTTP artifact verification.
 - **Scope:** Single-user, local-first desktop/browser workflow; no mandatory cloud AI provider.
 
@@ -76,7 +76,7 @@ For documentation-only tasks, the verification is review of the committed docume
 
 1. **Start now with renderer/asset quality, in parallel with resolving the existing paid-model blocker.** Inspect the current 9Q4e5 exports and produce a small cohesive art-direction/contact sheet plus one genuinely improved 15–25s excerpt per niche using existing measured narration and revised reusable assets/animation. Prefer changes that generalize to other topics. Include wide/context and detail/action shots and actual landscape/portrait reframing. Compare directly with the old frames and moving excerpts. No fresh speech/model spend needed for this first visual comparison. One focused comparison is sufficient; do not start a prolonged series of tiny layout-only experiments. If it still looks like an animated slide deck, revise the design/asset approach, not the test count.
 2. **Integrate the richer capability into the existing director-to-review path**, not another private renderer with hand-authored one-off code. Update the actual channel asset selection and compact director prompt/typed grammar; make supported actions, context, shot purpose and continuity explicit. Reuse existing authenticated selected-candidate and multi-scene review path, existing queue/approval integration where applicable. A premium model can choose and sequence available art but cannot invent unsupported assets/animations or validate final pixels merely from a plan. Allow an explicit creator-authored plan for evaluation; automatic reference acceptance still requires actual model-generated direction with no hidden hand-coded substitution.
-3. **Unblock real premium direction**: the prior three failed local attempts are evidence; do not retry unchanged Qwen3 to force acceptance. Inspect/reconcile the unresolved hosted request without sending new inference or exposing credentials. Present the owner the specific outstanding billing/authorization decision if needed. Implement a minimal explicit hosted/premium counterpart to the current local-only private CLI using the existing adapter and authenticated budget/receipt mechanisms, with shared video-level reservation and bounded per-operation usage; keep local default. Real GPT-6.2 Sol (or another actually qualified selected stronger model) on representative difficult scenes is the next paid test only after fresh applicable authorization and verified rates. Use existing Qwen evidence as comparison, cap repair, stop on ambiguous usage, and preserve failed candidates. Do not silently downgrade, switch providers, clear reservations or keep retrying paid jobs. If authorization is blocked, continue unpaid renderer/asset/assembly work and report the blocker once.
+3. **Qualify selected-model direction**: follow the final model decision below. Do not retry unchanged Qwen3 for autonomous complex visual planning or reattempt retired DeepSeek, GPT-6.2 Sol, MiniMax or rate-limited Qwen4. Codex has integrated the reusable director and one-shot budgeted reference path; clean up active choices and obsolete execution modes first, retain historical reconciliation/readback, then use the prepared sources and a new grant for an eligible selected model. Prefer GPT-5.2 for the first demanding automatic reference, compare routine/economy models only if useful and separately authorized. Stop on unknown usage, access failure or quality rejection; continue unpaid visual work if blocked.
 4. **Produce the full two 60–90s reference videos automatically** via the actual selected director, profile, measured narration, render/assembly and review pipeline. Preserve existing benchmark audio when suitable; change script only to fix verified editorial/claim issues. Review both orientations and the whole final video. Do not count authored benchmark or synthetic four-second smoke as automatic acceptance. Use FP-041 for music/SFX, final mix and listening before publication; audio and packaging can be prepared in parallel where independent, but do not use music to disguise weak visuals.
 5. Keep the remaining long-form and multi-video channel consistency goals from this plan; scale only after the visual acceptance gate below. No new milestone, no reopening FP-059/FP-061 merely to repeat qualified work. Source changes and local private tests/renders do not authorize deployment or YouTube upload.
 
@@ -128,7 +128,117 @@ FP-055 remains mandatory before public packaged software distribution. Publishin
 
 ### AI direction and spending policy
 
-Use quality-first routing with the existing local Qwen3 4B, hosted Qwen4 35B A3B and premium GPT-6.2 Sol (configured Gateway model ID `openai/gpt-6.2-sol`). Prefer the capable model for the task; local remains available for qualified simple operations and offline use. Premium model support is source-qualified, not yet live-qualified for a finished semantic video; no claim that it fixes renderer limitations, fact-checks external sources or guarantees publishable quality. Direct hosted/premium selection and escalation require explicit applicable authorization, verified current model/rates and bounded spending. Extend the existing scene-level accounting to a shared video-level allowance before unattended multi-scene paid runs, retain unknown reservations, and stop on ambiguous transport/billing outcomes. The earlier unresolved hosted request must be reconciled or explicitly disposed of by the operator under the existing fail-closed policy; no automatic retry or new spend from this roadmap edit. Preserve locked profile/assets, immutable revisions, deterministic renderer ownership and validation; no model-generated executable code. Prioritize a small live premium comparison on representative difficult scenes and actual rendered outputs, not a broad new provider marketplace. If local or Qwen4 is already adequate for an operation, do not pay for premium merely for completeness.
+**Final active model decision (2026-12-09; governing Codex instruction).** Supersedes
+all previous active recommendations, defaults, escalation paths and next-pilot
+suggestions in this tracker. Older provider qualification records below are
+historical evidence, not instructions to execute or retain those models as
+selectable candidates. Keep the existing provider-neutral architecture, local
+media engines and deterministic renderer. Model selection is operation-specific
+and quality-first; a more expensive text model cannot compensate for missing
+visual assets or unsupported animation.
+
+| Model / exact ID | Final role | Evidence and qualification boundary |
+| --- | --- | --- |
+| Local Qwen3 4B (`qwen3:4b`) | Retain for offline, simple, proven operations and local regression | Real local workflow qualified; failed demanding autonomous/long-form attempts. No forced local-first retry for complex planning. |
+| GPT-5 mini (`openai/gpt-5-mini`) | Preferred routine hosted candidate for structured planning, narration and visual direction | Exact-model access probe passed; actual four-request cinematic pilot technically passed, editorial HOLD. Requalify reusable director before automatic publication. |
+| GPT-OSS 120B (`openai/gpt-oss-120b`) | Economy candidate for simpler structured work | Exact-model access probe passed; creative reliability and quality not yet qualified. Use only if an operation passes its gates. |
+| GPT-5.2 (`openai/gpt-5.2`) | Quality-first candidate for complex narrative/visual planning, difficult sections, repairs and demanding benchmark references | Exact-model access probe passed; full creative/reference quality not yet qualified. Prefer for the first demanding integrated reference, with fresh authorization. |
+
+These are the only three hosted models to keep as active creative candidates
+for the next phase. Their intended roles are a routing policy, not proof of
+relative creative performance or a promise of availability.
+
+**Remove from active selection and new execution:**
+
+- DeepSeek V3.2 Thinking (`deepseek/deepseek-v3.2-thinking`): pilot HTTP 403,
+  subsequent Team probe restricted/no providers. Retire active support; do
+  not retry, reroute or purchase access.
+- GPT-6.2 Sol (`openai/gpt-6.2-sol`): HTTP 403 before routing. Retire active
+  premium default and executable pilot/batch paths; replace stale channel
+  preferences in new revisions, not immutable historical profiles.
+- Alibaba Qwen4 35B A3B (`alibaba/qwen4-35b-a3b`): previously qualified
+  under FP-061 and limited FP-060 samples, later HTTP 429. Retire from new
+  creative routing and automatic escalation for this phase, not a claim that
+  the earlier qualification failed. Preserve historical readback/recovery.
+- MiniMax M2.7: probe HTTP 503; no accepted creative output. Do not add or
+  expose it as an active option. Do not expand the provider marketplace or
+  introduce generative video models for this milestone.
+
+**Implementation work for Codex (P0, before another paid reference):**
+
+1. Inspect actual current catalogs, provider/selection schemas, runtime and UI
+   selection/defaults, prompts, profile examples, launcher modes and tests.
+   At `7b15f6d`, `packages/ai/src/gateway.ts` still declares
+   `GATEWAY_MODEL`, `PREMIUM_GATEWAY_MODEL` and
+   `DEEPSEEK_DIRECTOR_MODEL`; `premium-director-selection.ts` still accepts
+   DeepSeek, and `apps/worker/src/channel-premium-reference-run.ts` still
+   exposes old pilot modes and a fixed Sol fallback for the legacy batch.
+   Remove obsolete models from active catalogs, newly submitted jobs,
+   selectable UI options, automatic fallbacks, current reference launchers
+   and active documentation. Remove dead provider-specific execution code
+   and obsolete tests/scripts where safe; replace tests with rejection
+   coverage. Do not merely hide a model in the UI while leaving executable
+   routes. Keep provider adapter, generic catalog and shared budget/receipt
+   machinery rather than creating three independent implementations.
+2. Separate historical decode/verification and accounting from eligibility
+   for new work. Preserve existing immutable manifests, exact profiles,
+   accepted and rejected candidates, usage journals, reservations,
+   reconciliation and evidence hashes, including old model IDs required to
+   verify them. Keep narrowly scoped legacy parsers/read-only inspection
+   where necessary; do not rewrite old receipts, remove billing evidence,
+   reset budgets, migrate existing records silently or invalidate recovery.
+   FP-059/FP-061 remain closed under recorded scope. Treat any incompatible
+   legacy preference as an explicit review/configuration issue; create a
+   new profile revision for new work. Do not deploy or migrate production.
+3. Enforce an explicit active model allowlist at the server/worker execution
+   boundary and the fresh reference authorization parser. Never default an
+   absent selection to Sol, DeepSeek or Qwen4. Disable old live pilot and
+   batch commands while retaining their historical inspection/reconciliation
+   path. Ensure the three eligible hosted models share the current
+   schema-constrained director, typed reusable visual-beat track, validation,
+   same-model routing policy and authenticated preview/master path. Keep
+   local-only operation credential-free.
+4. Verify current account access, exact model/routing, structured-output
+   capability, dated conservative rates and a fresh model-specific
+   authorization before any hosted creative execution. Use
+   `--inspect-reusable-reference` (read-only) and
+   `--run-reusable-reference <private-authorization-json>` with the prepared
+   sources and isolated restored database. Bind the grant to preparation
+   and reconciliation hashes, director version, explicit scene/video/aggregate
+   caps and the chosen model. Prior probe success or prior pilot grant is
+   not consent to another request. Retain unknown reservations and fail
+   closed; no automatic retry on HTTP/billing failure, silent substitution,
+   or new run identity to bypass consumed grants. This policy sets no new
+   numeric budget and authorizes zero new paid requests.
+5. Quality-first use: GPT-5 mini is the routine candidate; GPT-OSS 120B is
+   optional for proven low-complexity work where savings are meaningful.
+   GPT-5.2 is preferred directly for demanding narrative structure and
+   visual direction, especially the first two prepared reference videos.
+   Escalation from a settled, rejected cheaper result requires explicit
+   authorization for the replacement model and remaining allowance; do not
+   silently switch. Reuse narration, captions, profile/asset versions and
+   deterministic rendering for comparisons. Do not benchmark all models
+   merely to increase the test count.
+6. Run pinned formatting on changed supported files, relevant types/lint,
+   provider/schema/UI/worker/receipt/regression tests, historical readback,
+   retired-model rejection, and no-network preflight; verify that no
+   retired live execution path is reachable. Record actual commands and
+   evidence. Then (separately authorized) qualify the two prepared automatic
+   references, 72.333s and 67.300s, both orientations from the same
+   authenticated selections. Evaluate real narration-to-visual coverage,
+   story variety, reusable assets/animation and full owner playback, not
+   model name or passing schemas. Continue unpaid artwork/motion work while
+   authorization is absent. No publication or production activation until
+   the existing separate gates pass.
+
+**Cost and architecture:** Keep local Kokoro, caption alignment, reusable
+illustrations, Remotion, FFmpeg and modular long-form assembly. Spend only on
+intelligence that improves a measurable creative outcome. No new image/video
+generation provider requirement. Preserve deterministic timing, locked
+profiles/assets, immutable revisions and receipt provenance; never execute
+model-generated code. Record observed usage and provider-reported settlement
+separately from estimates. Compare quality at the video level before
+expanding across channels.
 
 ## Milestones
 
@@ -238,7 +348,7 @@ These tasks are intentionally deferred until the core workflow is useful and sta
 #### [ ] FP-060 — Expand reusable visual packs and illustrated motion graphics
 - **Reusable sequencing (2026-12-09; software and offline-render verified):** Director 1.5 proposes a typed sequence of establishing, choice, goal, operation, communication and evidence beats against the exact storyboard and measured caption starts/subcues. The normal preview/master path reuses the cinematic world, assets, actor rig and connected ports; no topic/source IDs or authored example fallbacks in the renderer. The compiler rejects missing actors, competing transfers, unordered beats and short label dwell; authenticated scene selection carries the track into the master. Added same-run portrait rendering from the original authenticated selections, with no second inference charge.
 - **Local evidence:** `tmp/fp060-reusable-beats-dfROKw42`: two independent silent fixtures, weather telemetry (20.000s/600 frames) and library recall (16.000s/480 frames), each rendered and fully decoded in landscape and portrait. Contact sheets checked a directed request/response within one caption, changing object/shot compositions, readable captions, and a consistent study character returning after cutaways. These authored fixtures are not automated videos or editorial approval; secondary technical labels and continuous final playback still need live-video review. 1841 tests passed / 2 skipped in 172 files; workspace/E2E typecheck and lint, focused tests and pinned formatting passed. No new speech, provider calls, Qwen3 retries, deployment or publishing.
-- **Paid qualification readiness (HOLD):** Read-only preflight verified six prepared narration receipts' report and dump for Systems of Tomorrow (72.333s) and The Human Paradox (67.300s) and the existing owner-attested reconciliations, including DeepSeek HTTP 403 / $0 reported cost linked to `466da54fdd307b68b5d5c6db621703b796967e0afc59c3d7834f3bf03e16a5e5`. GPT-5 mini's four requests are settled; operator evidence retains the original Alibaba, DeepSeek and Sol reservations unchanged. Added a new one-shot path bound to preparation, reconciliation, model/rates and fresh scene/video/aggregate limits. Zero new hosted requests. Last recorded Sol access was HTTP 403; confirm access and authorize fresh spend, or explicitly select and authorize an alternative. The two actual automated references remain outstanding.
+- **Paid qualification readiness (HOLD):** Read-only preflight verified six prepared narration receipts, report and dump for Systems of Tomorrow (72.333s) and The Human Paradox (67.300s), plus owner-attested reconciliations. GPT-5 mini's four requests are settled; historical Alibaba, DeepSeek and Sol reservations remain preserved. One-shot reusable reference path binds preparation, reconciliation, model/rates and fresh scene/video/aggregate limits. Zero new hosted requests. The final model decision above retires failed/unavailable active options; clean up first, then obtain fresh authorization for an eligible selected model (GPT-5.2 preferred for the demanding reference). Both actual automated references remain outstanding.
 - **Current delivery handoff (2026-12-09):** Existing cinematic excerpts are technically verified, owner quality approval pending. Latest consolidated work extends the 14-kind editorial catalog / 19 total semantic assets with actual artwork for seven new kinds and configurable v2 scene worlds, reusing original workspace and study renderers with five selectable backdrop IDs, two locked cast variants, interchangeable task/handheld props and processor/endpoint roles. The director 1.4 uses measured cue timing and bounded neighboring narration from the exact authenticated storyboard, offers profile-approved scenery and validates bindings. Version-3 example profiles preserve earlier profile snapshots. Host source qualification passed at `fc4d342ad7ae529d31a5feb7eb6e175a38b0fbbd`: 1816 tests passed / 2 skipped across 168 files, global formatting, workspace/E2E lint and types passed; remote main synchronized. SVG-only prop test warnings corrected and verified at `0fa30a2`. Real visual review pending. This is not a full body/environment animation engine or actual automated qualification. Private premium reference batch entry point now binds two complete 60–90s measured storyboards, fixed scene/video/aggregate allocations and operator-attested prior reconciliation evidence to one-shot durable run markers; accepted model-directed scene receipts feed the existing master renderer. Budget allocation and interchangeable world compiler/renderer tests passed on host. Added private one-shot launcher with pinned preparation and historical journal checks, operator reconciliation and explicit $6 reservation authorization, isolated restored database and speech-disabled receipt recovery. Launcher host verification pending; no paid execution authorized. No claim that the reconciliation hashes establish provider settlement themselves. The sixth hosted reservation is preserved; see provider reconciliation below. No new paid calls, no unchanged Qwen3 retries, no production changes.
 - **Premium reference execution preflight and operator evidence (2026-12-09):** Host `a50ee1fc43fa57825c2cda92db927f7d749e2ca0` passed global formatting and Worker types/lint; exact prepared report and dump SHA verified. Historical journal SHA `d483854e4075bbe4ef0bffd1e530a1d22436a36076cdcc3b00a99907ee7b1f37`, 5 settled estimated 1347180 nanoUSD, sixth reservation 3932160 nanoUSD, local journal mtime 11:13:32.759 UTC. Owner supplied Vercel log screenshot (uploaded image SHA-256 `4d95f50ceba548638ef9ebf4dc58bf033e7a00e2abc5b4f02120f068852af7ba`) with matching 12:13:32 CET row: Alibaba Cloud, `alibaba/qwen4-35b-a3b`, FramePilot authentication, 429, no usage displayed, 0.04s, $0 displayed. No internal request ID visible; correlation is timestamp/model/authentication, not invented ID or independently audited invoice. Overview shows $4.97 free credit. Owner explicitly authorized up to $6 aggregate, $3 per video / $1 per scene, conditional on reconciliation. Historical journal remains immutable; reported cost resolves the operator gate for this run, with no retry/refund of old reservation. Record the observed evidence in the private reconciliation JSON; paid execution not yet started.
 - **Premium reference first execution (2026-12-09; HOLD):** Owner supplied expanded historical provider row with request ID `gen_01M9D84DGWTRKGERW8KBJ43Q69`, no usage and $0.0000 total; prior reconciliation accepted. Host `2d064c4cb834fbd2740fb06012e008ae3d133833` passed global formatting and Worker types/lint. Authorized batch `tmp/fp060-premium-batch-ZCxqgNNU` stopped at video-1-scene-1 with AiError. Read-only inspection found batch-authorization.json, quality-run.json and exactly two usage events: request 1 reserved 32768 input / 8192 output allowance, 147456000 nanoUSD; unknown HTTP_ERROR. No settled event, accepted scene receipt or final video. Actual provider status/cost unknown. No renewed reservation or execution. Safe launcher error diagnostics now expose only typed error code, numeric HTTP status if present and length reason, not raw messages or credentials. Source correction pending host checks; historical journal remains untouched.
