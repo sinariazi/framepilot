@@ -30,12 +30,13 @@ describe("private multi-participant mechanism world", () => {
     const first = render(0);
     expect(first).toContain('data-mechanism-shot="overview"');
     expect(first).toContain('data-mechanism-actor="object-3"');
-    expect(first).toContain("External service");
+    expect(first).toContain('data-mechanism-actor="object-2"');
+    expect(first.replace(/<\/text><text[^>]*>/g, " ")).toContain("External service");
     expect(render(110)).toContain('data-mechanism-shot="focus"');
     expect(render(210)).toContain('data-mechanism-transfer="0:1"');
     const forwarded = render(300);
     expect(forwarded).toContain('data-mechanism-transfer="1:2"');
-    expect(forwarded).toContain("Service check");
+    expect(forwarded.replace(/<\/text><text[^>]*>/g, " ")).toContain("Service check");
     expect(mechanismFrame(compiled, 375, portrait).state.progress).toBe(1);
     expect(render(500)).toContain('data-mechanism-loss="true"');
     expect(render(500)).not.toContain("data-mechanism-packet");
