@@ -5,6 +5,7 @@ import {
   ChannelProfileV1Schema,
   compileChannelSemanticPlanV1,
   ChannelSemanticPlanV1Schema,
+  type VideoFormat,
 } from "@framepilot/schemas";
 import systems from "../../../examples/channel-systems-of-tomorrow-cinematic.json" with { type: "json" };
 import { MechanismWorld, mechanismFrame, mechanismTopology } from "./MechanismWorld.tsx";
@@ -23,7 +24,7 @@ describe("private multi-participant mechanism world", () => {
     const props = fixture();
     const before = JSON.stringify(props);
     const compiled = compileChannelSemanticPlanV1(props.profile, props.reference, props.source, props.plan);
-    const format = portrait ? { width: 1080, height: 1920, fps: 30 } : { width: 1920, height: 1080, fps: 30 };
+    const format: VideoFormat = portrait ? { width: 1080, height: 1920, fps: 30 } : { width: 1920, height: 1080, fps: 30 };
     const render = (frame: number) => renderToStaticMarkup(createElement(MechanismWorld, { composition: compiled, format, frame, burnedIn: true }));
     expect(mechanismTopology(compiled)).toEqual({ actors: [0, 1, 2], edges: [{ from: 0, to: 1 }, { from: 1, to: 2 }, { from: 2, to: 1 }, { from: 1, to: 0 }] });
     const first = render(0);
