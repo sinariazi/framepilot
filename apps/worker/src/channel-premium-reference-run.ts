@@ -50,9 +50,21 @@ const sceneBudget = 1_000_000_000;
 // Separately authorized, one-shot allocations for the same measured scene.
 // No automatic switch from a rejected pilot to a different model.
 const openAiPilots = {
-  "--authorize-gpt-5-mini-pilot": {slug:"gpt-5-mini",model:GPT5_MINI_DIRECTOR_MODEL,budgetNanoUsd:150_000_000},
-  "--authorize-gpt-oss-120b-pilot": {slug:"gpt-oss-120b",model:GPT_OSS_DIRECTOR_MODEL,budgetNanoUsd:100_000_000},
-  "--authorize-gpt-5.2-pilot": {slug:"gpt-5.2",model:GPT52_DIRECTOR_MODEL,budgetNanoUsd:750_000_000},
+  "--authorize-gpt-5-mini-pilot": {
+    slug: "gpt-5-mini",
+    model: GPT5_MINI_DIRECTOR_MODEL,
+    budgetNanoUsd: 150_000_000,
+  },
+  "--authorize-gpt-oss-120b-pilot": {
+    slug: "gpt-oss-120b",
+    model: GPT_OSS_DIRECTOR_MODEL,
+    budgetNanoUsd: 100_000_000,
+  },
+  "--authorize-gpt-5.2-pilot": {
+    slug: "gpt-5.2",
+    model: GPT52_DIRECTOR_MODEL,
+    budgetNanoUsd: 750_000_000,
+  },
 } as const;
 
 type Preparation = {
@@ -176,21 +188,25 @@ async function preflight(root: string) {
 async function main() {
   const mode = process.argv[2];
   assert.deepEqual(process.argv.slice(2), [mode]);
-  const openAiPilot = mode && Object.hasOwn(openAiPilots, mode)
-    ? openAiPilots[mode as keyof typeof openAiPilots]
-    : undefined;
+  const openAiPilot =
+    mode && Object.hasOwn(openAiPilots, mode)
+      ? openAiPilots[mode as keyof typeof openAiPilots]
+      : undefined;
   const inspectOpenAi = mode === "--inspect-openai-pilots";
   assert(
     mode === "--inspect" ||
       mode === "--authorize-6-usd" ||
       mode === "--inspect-deepseek" ||
-      mode === "--authorize-deepseek-pilot" || inspectOpenAi || openAiPilot !== undefined,
+      mode === "--authorize-deepseek-pilot" ||
+      inspectOpenAi ||
+      openAiPilot !== undefined,
   );
   const root = findWorkspaceRoot();
   const { tmp, prepared, report, journalSha, billing } = await preflight(root);
   const deepseek =
     mode === "--inspect-deepseek" || mode === "--authorize-deepseek-pilot";
-  const needsSolReconciliation = deepseek || inspectOpenAi || Boolean(openAiPilot);
+  const needsSolReconciliation =
+    deepseek || inspectOpenAi || Boolean(openAiPilot);
   let deepseekJournalSha: string | undefined;
   let deepseekEvidenceSha: string | undefined;
   let solJournalSha: string | undefined;
@@ -259,34 +275,76 @@ async function main() {
     );
   }
   if (inspectOpenAi || openAiPilot) {
-    const previous = await privateFile(join(tmp,"fp060-deepseek-pilot-ZCxqgNNU","premium-usage.jsonl"));
+    const previous = await privateFile(
+      join(tmp, "fp060-deepseek-pilot-ZCxqgNNU", "premium-usage.jsonl"),
+    );
     deepseekJournalSha = digest(previous);
-    assert.equal(deepseekJournalSha,"466da54fdd307b68b5d5c6db621703b796967e0afc59c3d7834f3bf03e16a5e5");
-    assert.deepEqual(previous.toString("utf8").trimEnd().split("\n").map(line=>JSON.parse(line)),[
-      {event:"reserved",request:1,inputTokenAllowance:32768,outputTokenAllowance:8000,reservedNanoUsd:11559680},
-      {event:"unknown",request:1,code:"HTTP_ERROR"},
-    ]);
-    const probe = await privateFile(join(tmp,"fp060-deepseek-team-access-probe.jsonl"));
-    const probeEvents = probe.toString("utf8").trimEnd().split("\n").map(line=>JSON.parse(line));
-    assert.equal(probeEvents.length,2);
-    assert.equal(probeEvents[0].model,DEEPSEEK_DIRECTOR_MODEL);
-    assert.equal(probeEvents[1].status,403);
-    assert.equal(probeEvents[1].error?.param?.name,"RestrictedModelsError");
+    assert.equal(
+      deepseekJournalSha,
+      "466da54fdd307b68b5d5c6db621703b796967e0afc59c3d7834f3bf03e16a5e5",
+    );
+    assert.deepEqual(
+      previous
+        .toString("utf8")
+        .trimEnd()
+        .split("\n")
+        .map((line) => JSON.parse(line)),
+      [
+        {
+          event: "reserved",
+          request: 1,
+          inputTokenAllowance: 32768,
+          outputTokenAllowance: 8000,
+          reservedNanoUsd: 11559680,
+        },
+        { event: "unknown", request: 1, code: "HTTP_ERROR" },
+      ],
+    );
+    const probe = await privateFile(
+      join(tmp, "fp060-deepseek-team-access-probe.jsonl"),
+    );
+    const probeEvents = probe
+      .toString("utf8")
+      .trimEnd()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    assert.equal(probeEvents.length, 2);
+    assert.equal(probeEvents[0].model, DEEPSEEK_DIRECTOR_MODEL);
+    assert.equal(probeEvents[1].status, 403);
+    assert.equal(probeEvents[1].error?.param?.name, "RestrictedModelsError");
     if (inspectOpenAi) {
-      console.log(JSON.stringify({status:"openai-pilots-prepared",newHostedRequests:0,solJournalSha256:solJournalSha,deepseekJournalSha256:deepseekJournalSha,deepseekProbeSha256:digest(probe),pilotOptions:Object.values(openAiPilots)},null,2));
+      console.log(
+        JSON.stringify(
+          {
+            status: "openai-pilots-prepared",
+            newHostedRequests: 0,
+            solJournalSha256: solJournalSha,
+            deepseekJournalSha256: deepseekJournalSha,
+            deepseekProbeSha256: digest(probe),
+            pilotOptions: Object.values(openAiPilots),
+          },
+          null,
+          2,
+        ),
+      );
       return;
     }
-    const evidence = await privateFile(join(prepared,"deepseek-provider-reconciliation.json"));
+    const evidence = await privateFile(
+      join(prepared, "deepseek-provider-reconciliation.json"),
+    );
     deepseekEvidenceSha = digest(evidence);
     const settlement = JSON.parse(evidence.toString("utf8"));
-    assert.equal(settlement.disposition,"reconciled");
-    assert.equal(settlement.model,DEEPSEEK_DIRECTOR_MODEL);
-    assert.equal(settlement.priorJournalSha256,deepseekJournalSha);
-    assert.equal(settlement.probeJournalSha256,digest(probe));
-    assert.equal(settlement.operatorApproved,true);
-    assert.equal(settlement.httpStatus,403);
-    assert.equal(settlement.reportedCostUsd,0);
-    assert(typeof settlement.providerEvidence==="string" && settlement.providerEvidence.trim().length>=20);
+    assert.equal(settlement.disposition, "reconciled");
+    assert.equal(settlement.model, DEEPSEEK_DIRECTOR_MODEL);
+    assert.equal(settlement.priorJournalSha256, deepseekJournalSha);
+    assert.equal(settlement.probeJournalSha256, digest(probe));
+    assert.equal(settlement.operatorApproved, true);
+    assert.equal(settlement.httpStatus, 403);
+    assert.equal(settlement.reportedCostUsd, 0);
+    assert(
+      typeof settlement.providerEvidence === "string" &&
+        settlement.providerEvidence.trim().length >= 20,
+    );
   }
   if (mode === "--inspect") {
     console.log(
@@ -419,7 +477,12 @@ async function main() {
       const modelConfig = advancedDirectorModels[model];
       const slug = openAiPilot?.slug ?? "deepseek";
       const directory = join(tmp, "fp060-" + slug + "-pilot-ZCxqgNNU");
-      const previewTarget = join(tmp,"fp060-editorial-video-ZCxqgNNU-"+slug.replaceAll(".","-")+"-pilot");
+      const previewTarget = join(
+        tmp,
+        "fp060-editorial-video-ZCxqgNNU-" +
+          slug.replaceAll(".", "-") +
+          "-pilot",
+      );
       await mkdir(directory, { mode: 0o700 });
       const directorKey = randomBytes(32);
       try {
@@ -454,7 +517,13 @@ async function main() {
               priorSolJournalSha256: solJournalSha,
               priorSolProviderEvidenceSha256: solEvidenceSha,
               retainedSolReservationNanoUsd: 147456000,
-              ...(openAiPilot ? {priorDeepseekJournalSha256:deepseekJournalSha,priorDeepseekProviderEvidenceSha256:deepseekEvidenceSha,retainedDeepseekReservationNanoUsd:11559680} : {}),
+              ...(openAiPilot
+                ? {
+                    priorDeepseekJournalSha256: deepseekJournalSha,
+                    priorDeepseekProviderEvidenceSha256: deepseekEvidenceSha,
+                    retainedDeepseekReservationNanoUsd: 11559680,
+                  }
+                : {}),
               narrationReceiptSha256: scene.narrationReceiptSha256,
             },
             null,
@@ -483,7 +552,12 @@ async function main() {
           candidates: run.result.candidates,
           retainedSolReservationNanoUsd: 147456000,
           solJournalSha256: solJournalSha,
-          ...(openAiPilot ? {deepseekJournalSha256:deepseekJournalSha,retainedDeepseekReservationNanoUsd:11559680} : {}),
+          ...(openAiPilot
+            ? {
+                deepseekJournalSha256: deepseekJournalSha,
+                retainedDeepseekReservationNanoUsd: 11559680,
+              }
+            : {}),
         };
         await writeFile(
           directory + "-result.json",
@@ -508,19 +582,41 @@ async function main() {
         // Render the exact authenticated scene locally, using the existing
         // editorial master renderer and measured narration, not a fixture.
         // Old pilot entry points remain available for evidence recovery.
-        const preview = openAiPilot ? await (async()=>{
-          await mkdir(previewTarget,{mode:0o700});
-          return renderChannelEditorialScenePreview({
-            boards,narration,key:directorKey,scope:video.scope,captionMode:"burned-in",
-            scenes:[{sceneId:scene.sceneId,directory,narrationReceiptSha256:scene.narrationReceiptSha256,runSha256:run.sha256}],
-          },store,previewTarget);
-        })() : undefined;
+        const preview = openAiPilot
+          ? await (async () => {
+              await mkdir(previewTarget, { mode: 0o700 });
+              return renderChannelEditorialScenePreview(
+                {
+                  boards,
+                  narration,
+                  key: directorKey,
+                  scope: video.scope,
+                  captionMode: "burned-in",
+                  scenes: [
+                    {
+                      sceneId: scene.sceneId,
+                      directory,
+                      narrationReceiptSha256: scene.narrationReceiptSha256,
+                      runSha256: run.sha256,
+                    },
+                  ],
+                },
+                store,
+                previewTarget,
+              );
+            })()
+          : undefined;
         console.log(
           JSON.stringify(
             {
               status: "director-pilot-review-required",
               model,
-              ...(preview ? {preview:join(previewTarget,"video.mp4"),verification:preview} : {}),
+              ...(preview
+                ? {
+                    preview: join(previewTarget, "video.mp4"),
+                    verification: preview,
+                  }
+                : {}),
               directory,
               runSha256: run.sha256,
               premiumSummary: run.premiumSummary,

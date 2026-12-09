@@ -77,16 +77,29 @@ const plan = (
   );
 
 describe("semantic director integration", () => {
-  for (const model of [GPT52_DIRECTOR_MODEL,GPT5_MINI_DIRECTOR_MODEL,GPT_OSS_DIRECTOR_MODEL] as const) {
-    it("keeps the selected model for proposal and review: "+model,async()=>{
-      const selected=fake(model,[proposal,positive]);
-      const result=await plan({premium:selected.provider,premiumModel:model},"premium-first");
-      expect(result.status).toBe("review-required");
-      expect(result.candidates[0]?.model).toBe(model);
-      expect(selected.calls).toHaveBeenCalledTimes(2);
-      for(const [request] of selected.calls.mock.calls)
-        expect(request).toMatchObject({model,...directorGenerationLimits(model)});
-    });
+  for (const model of [
+    GPT52_DIRECTOR_MODEL,
+    GPT5_MINI_DIRECTOR_MODEL,
+    GPT_OSS_DIRECTOR_MODEL,
+  ] as const) {
+    it(
+      "keeps the selected model for proposal and review: " + model,
+      async () => {
+        const selected = fake(model, [proposal, positive]);
+        const result = await plan(
+          { premium: selected.provider, premiumModel: model },
+          "premium-first",
+        );
+        expect(result.status).toBe("review-required");
+        expect(result.candidates[0]?.model).toBe(model);
+        expect(selected.calls).toHaveBeenCalledTimes(2);
+        for (const [request] of selected.calls.mock.calls)
+          expect(request).toMatchObject({
+            model,
+            ...directorGenerationLimits(model),
+          });
+      },
+    );
   }
   it("offers profile-bound reusable worlds and surrounding measured narrative to the selected model", async () => {
     const profile = structuredClone(semanticProfile);

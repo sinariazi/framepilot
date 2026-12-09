@@ -73,8 +73,13 @@ async function prepareEditorialReview(input: ReviewInput, preview: boolean) {
     throw new Error("Exact frozen channel storyboard required.");
   const references = input.scenes.map((item) => ({ ...item }));
   if (preview) {
-    if (references.length !== 1 || !storyboard.scenes.some(({id}) => id === references[0]!.sceneId))
-      throw new Error("One exact frozen storyboard scene required for a private preview.");
+    if (
+      references.length !== 1 ||
+      !storyboard.scenes.some(({ id }) => id === references[0]!.sceneId)
+    )
+      throw new Error(
+        "One exact frozen storyboard scene required for a private preview.",
+      );
   } else if (
     references.length === 0 ||
     references.length !== storyboard.scenes.length ||
@@ -348,7 +353,9 @@ async function renderEditorialReview(
   for await (const chunk of createReadStream(final, { signal }))
     videoHash.update(chunk);
   const report = {
-    scope: preview ? "private editorial scene preview, not approved" : "private editorial review, not approved",
+    scope: preview
+      ? "private editorial scene preview, not approved"
+      : "private editorial review, not approved",
     projectId: prepared.projectId,
     revisionId: prepared.revisionId,
     revisionSha256: prepared.revisionSha256,

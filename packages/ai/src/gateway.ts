@@ -23,22 +23,71 @@ export const GPT_OSS_DIRECTOR_MODEL = "openai/gpt-oss-120b";
 // Default routing is explicit for the three models whose direct API access
 // was demonstrated without forcing an upstream. No model substitution.
 export const advancedDirectorModels = {
-  [PREMIUM_GATEWAY_MODEL]: { upstream: "openai", inputNanoUsd: 2000, outputNanoUsd: 10000, maxOutputTokens: 16384, directorOutputTokens: 8192, timeoutMs: 120000, jsonMode: false, sendReasoning: true },
-  [DEEPSEEK_DIRECTOR_MODEL]: { upstream: "deepinfra", inputNanoUsd: 260, outputNanoUsd: 380, maxOutputTokens: 8000, directorOutputTokens: 8000, timeoutMs: 420000, jsonMode: true, sendReasoning: false },
-  [GPT52_DIRECTOR_MODEL]: { upstream: "gateway-default", inputNanoUsd: 1750, outputNanoUsd: 14000, maxOutputTokens: 16384, directorOutputTokens: 8192, timeoutMs: 420000, jsonMode: false, sendReasoning: true },
-  [GPT5_MINI_DIRECTOR_MODEL]: { upstream: "gateway-default", inputNanoUsd: 250, outputNanoUsd: 2000, maxOutputTokens: 16384, directorOutputTokens: 8192, timeoutMs: 420000, jsonMode: false, sendReasoning: true },
+  [PREMIUM_GATEWAY_MODEL]: {
+    upstream: "openai",
+    inputNanoUsd: 2000,
+    outputNanoUsd: 10000,
+    maxOutputTokens: 16384,
+    directorOutputTokens: 8192,
+    timeoutMs: 120000,
+    jsonMode: false,
+    sendReasoning: true,
+  },
+  [DEEPSEEK_DIRECTOR_MODEL]: {
+    upstream: "deepinfra",
+    inputNanoUsd: 260,
+    outputNanoUsd: 380,
+    maxOutputTokens: 8000,
+    directorOutputTokens: 8000,
+    timeoutMs: 420000,
+    jsonMode: true,
+    sendReasoning: false,
+  },
+  [GPT52_DIRECTOR_MODEL]: {
+    upstream: "gateway-default",
+    inputNanoUsd: 1750,
+    outputNanoUsd: 14000,
+    maxOutputTokens: 16384,
+    directorOutputTokens: 8192,
+    timeoutMs: 420000,
+    jsonMode: false,
+    sendReasoning: true,
+  },
+  [GPT5_MINI_DIRECTOR_MODEL]: {
+    upstream: "gateway-default",
+    inputNanoUsd: 250,
+    outputNanoUsd: 2000,
+    maxOutputTokens: 16384,
+    directorOutputTokens: 8192,
+    timeoutMs: 420000,
+    jsonMode: false,
+    sendReasoning: true,
+  },
   // Reserve at the higher published provider rates rather than the cheapest
   // advertised OSS route. The lowest output limit of listed routes is 8000.
-  [GPT_OSS_DIRECTOR_MODEL]: { upstream: "gateway-default", inputNanoUsd: 350, outputNanoUsd: 750, maxOutputTokens: 8000, directorOutputTokens: 8000, timeoutMs: 420000, jsonMode: true, sendReasoning: true },
+  [GPT_OSS_DIRECTOR_MODEL]: {
+    upstream: "gateway-default",
+    inputNanoUsd: 350,
+    outputNanoUsd: 750,
+    maxOutputTokens: 8000,
+    directorOutputTokens: 8000,
+    timeoutMs: 420000,
+    jsonMode: true,
+    sendReasoning: true,
+  },
 } as const;
 
 export type AdvancedGatewayModel = keyof typeof advancedDirectorModels;
-export function isAdvancedGatewayModel(model: string): model is AdvancedGatewayModel {
+export function isAdvancedGatewayModel(
+  model: string,
+): model is AdvancedGatewayModel {
   return Object.hasOwn(advancedDirectorModels, model);
 }
 
 export function directorGenerationLimits(model: string) {
-  const config = isAdvancedGatewayModel(model) ? advancedDirectorModels[model] : undefined;
+  const config = isAdvancedGatewayModel(model)
+    ? advancedDirectorModels[model]
+    : undefined;
   return {
     timeoutMs: config?.timeoutMs ?? 120000,
     maxTokens: config?.directorOutputTokens ?? 4096,
