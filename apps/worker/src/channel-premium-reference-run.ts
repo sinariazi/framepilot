@@ -7,6 +7,7 @@ import {
   loadGatewayApiKey,
   reconcileMicroUsage,
   PREMIUM_GATEWAY_MODEL,
+  DEEPSEEK_DIRECTOR_MODEL,
 } from "@framepilot/ai";
 import { LocalAssetStore, KOKORO_ID, WHISPER_ID } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
@@ -17,6 +18,7 @@ import {
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { runPremiumChannelReferenceBatch } from "./channel-premium-reference-batch.ts";
+import { runChannelEditorialDirector, recoverChannelEditorialScene } from "./channel-quality-director.ts";
 
 const digest = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -158,9 +160,31 @@ async function preflight(root: string) {
 async function main() {
   const mode = process.argv[2];
   assert.deepEqual(process.argv.slice(2), [mode]);
-  assert(mode === "--inspect" || mode === "--authorize-6-usd");
+  assert(mode === "--inspect" || mode === "--authorize-6-usd" || mode === "--inspect-deepseek" || mode === "--authorize-deepseek-pilot");
   const root = findWorkspaceRoot();
   const { tmp, prepared, report, journalSha, billing } = await preflight(root);
+  const deepseek = mode === "--inspect-deepseek" || mode === "--authorize-deepseek-pilot";
+  let solJournalSha: string | undefined;
+  if (deepseek) {
+    const path = join(tmp,"fp060-premium-batch-ZCxqgNNU","video-1-scene-1","premium-usage.jsonl");
+    const prior = await privateFile(path);
+    assert.deepEqual(prior.toString("utf8").trimEnd().split("\n").map(line=>JSON.parse(line)),[
+      {event:"reserved",request:1,inputTokenAllowance:32768,outputTokenAllowance:8192,reservedNanoUsd:147456000},
+      {event:"unknown",request:1,code:"HTTP_ERROR"},
+    ]);
+    solJournalSha = digest(prior);
+    if(mode === "--inspect-deepseek"){
+      console.log(JSON.stringify({model:DEEPSEEK_DIRECTOR_MODEL,solJournalSha256:solJournalSha,solJournalModifiedAt:(await lstat(path)).mtime.toISOString(),retainedSolReservationUsd:0.147456,proposedPilotReservationUsd:0.10,newHostedRequests:0},null,2));
+      return;
+    }
+    const settlement = JSON.parse((await privateFile(join(prepared,"sol-provider-reconciliation.json"))).toString("utf8"));
+    assert.equal(settlement.priorJournalSha256,solJournalSha);
+    assert.equal(settlement.model,PREMIUM_GATEWAY_MODEL);
+    assert.equal(settlement.disposition,"reconciled");
+    assert.equal(settlement.operatorApproved,true);
+    assert(typeof settlement.providerEvidence==="string" && settlement.providerEvidence.trim().length>=20);
+    assert(typeof settlement.reportedCostUsd==="number" && Number.isFinite(settlement.reportedCostUsd) && settlement.reportedCostUsd>=0 && settlement.reportedCostUsd<=0.147456);
+  }
   if (mode === "--inspect") {
     console.log(
       JSON.stringify(
@@ -287,6 +311,26 @@ async function main() {
       }
     }
     const apiKey = loadGatewayApiKey(root);
+    if(deepseek){
+      const directory=join(tmp,"fp060-deepseek-pilot-ZCxqgNNU");
+      await mkdir(directory,{mode:0o700});
+      const directorKey=randomBytes(32);
+      try {
+        await writeFile(directory+".key",directorKey,{flag:"wx",mode:0o600});
+        const video=report.results[0]!,scene=video.scenes[0]!;
+        const budgetNanoUsd=100_000_000;
+        const scope={...video.scope,sceneId:scene.sceneId};
+        const config={model:DEEPSEEK_DIRECTOR_MODEL,provider:"vercel-ai-gateway",upstream:"deepinfra",authorized:true,budgetNanoUsd,rates:{inputNanoUsd:260,outputNanoUsd:380,verifiedDate:"2026-12-09"}};
+        const run=await runChannelEditorialDirector({narration,scope,narrationReceiptSha256:scene.narrationReceiptSha256,mode:"premium-first",premiumSelection:config,combinedBudgetNanoUsd:budgetNanoUsd,apiKey,directory,key:directorKey});
+        const result={status:run.result.status,model:DEEPSEEK_DIRECTOR_MODEL,scope,runSha256:run.sha256,narrationReceiptSha256:scene.narrationReceiptSha256,premiumSummary:run.premiumSummary,candidates:run.result.candidates,retainedSolReservationNanoUsd:147456000,solJournalSha256:solJournalSha};
+        await writeFile(directory+"-result.json",JSON.stringify(result,null,2)+"\n",{flag:"wx",mode:0o600});
+        if(run.result.status!=="review-required") throw new Error("DeepSeek pilot rejected.");
+        const recovered=await recoverChannelEditorialScene({directory,key:directorKey,narration,scope,narrationReceiptSha256:scene.narrationReceiptSha256,runSha256:run.sha256});
+        await writeFile(directory+"-props.json",JSON.stringify(recovered.props,null,2)+"\n",{flag:"wx",mode:0o600});
+        console.log(JSON.stringify({status:"director-pilot-review-required",directory,runSha256:run.sha256,premiumSummary:run.premiumSummary,sceneId:scene.sceneId},null,2));
+      } finally {directorKey.fill(0);}
+      return;
+    }
     // Fixed directory for this exact preparation: no fresh run/budget after
     // an ambiguous request. Retain the directory even if execution fails.
     const directory = join(tmp, "fp060-premium-batch-ZCxqgNNU");

@@ -7,7 +7,7 @@ import {
   GatewayProvider,
   GATEWAY_MODEL,
   OllamaProvider,
-  PREMIUM_GATEWAY_MODEL,
+  type AdvancedGatewayModel,
   PremiumDirectorSelectionSchema,
   planQualityChannelScene,
   planSemanticChannelScene,
@@ -265,7 +265,7 @@ async function runDirector<T>(
         },
       });
     }
-    let premium: GatewayProvider<typeof PREMIUM_GATEWAY_MODEL> | undefined;
+    let premium: GatewayProvider<AdvancedGatewayModel> | undefined;
     if (premiumSelection) {
       premiumUsageFd = openSync(
         join(input.directory, "premium-usage.jsonl"),
@@ -282,7 +282,7 @@ async function runDirector<T>(
         authorized: true,
         premiumAuthorized: true,
         apiKey: input.apiKey!,
-        model: PREMIUM_GATEWAY_MODEL,
+        model: premiumSelection.model,
         rates: premiumSelection.rates,
         budgetNanoUsd: premiumSelection.budgetNanoUsd,
         fetchImpl: input.fetchImpl,
@@ -321,7 +321,7 @@ async function runDirector<T>(
     const sceneIndex =
       narrative?.scenes.findIndex((scene) => scene.id === scope.sceneId) ?? -1;
     const result = await planner(
-      { local, hosted, premium },
+      { local, hosted, premium, ...(premiumSelection ? {premiumModel:premiumSelection.model} : {}) },
       receipt.source,
       bound.snapshot.profile,
       receipt.reference,

@@ -14,7 +14,9 @@ import {
 
 export const GATEWAY_MODEL = "alibaba/qwen4-35b-a3b";
 export const PREMIUM_GATEWAY_MODEL = "openai/gpt-6.2-sol";
-export type GatewayModel = typeof GATEWAY_MODEL | typeof PREMIUM_GATEWAY_MODEL;
+export const DEEPSEEK_DIRECTOR_MODEL = "deepseek/deepseek-v3.2-thinking";
+export type AdvancedGatewayModel = typeof PREMIUM_GATEWAY_MODEL | typeof DEEPSEEK_DIRECTOR_MODEL;
+export type GatewayModel = typeof GATEWAY_MODEL | AdvancedGatewayModel;
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 const UPSTREAM = "alibaba";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -31,6 +33,7 @@ const EnvelopeSchema = z.object({
           content: z.string().nullable(),
           refusal: z.string().nullish(),
           reasoning: z.string().nullish(),
+          reasoning_content: z.string().nullish(),
         }),
       }),
     )
@@ -179,7 +182,8 @@ export class GatewayProvider<
     if (
       options.authorized !== true ||
       (options.model !== GATEWAY_MODEL &&
-        options.model !== PREMIUM_GATEWAY_MODEL) ||
+        options.model !== PREMIUM_GATEWAY_MODEL &&
+        options.model !== DEEPSEEK_DIRECTOR_MODEL) ||
       !options.apiKey ||
       options.apiKey.length > 4096 ||
       /\s/.test(options.apiKey) ||
@@ -190,12 +194,13 @@ export class GatewayProvider<
         "Hosted inference requires explicit authorization, configured credentials and usage recording.",
       );
     validateRates(options.rates);
-    const premium = options.model === PREMIUM_GATEWAY_MODEL;
+    const deepseek = options.model === DEEPSEEK_DIRECTOR_MODEL;
+    const premium = options.model !== GATEWAY_MODEL;
     if (
       (premium &&
         (options.premiumAuthorized !== true ||
-          options.rates.inputNanoUsd < 2000 ||
-          options.rates.outputNanoUsd < 10000 ||
+          options.rates.inputNanoUsd < (deepseek ? 260 : 2000) ||
+          options.rates.outputNanoUsd < (deepseek ? 380 : 10000) ||
           options.retainedUsageJournal !== undefined ||
           options.retainedTimeoutUsageJournal !== undefined)) ||
       (!premium && options.premiumAuthorized !== undefined)
@@ -205,7 +210,7 @@ export class GatewayProvider<
         "Premium inference requires a separate authorized rate and budget.",
       );
     this.#model = options.model;
-    this.#upstream = premium ? "openai" : UPSTREAM;
+    this.#upstream = deepseek ? "deepinfra" : premium ? "openai" : UPSTREAM;
     this.#apiKey = options.apiKey;
     this.#rates = { ...options.rates };
     this.#budget = integer(
@@ -301,7 +306,7 @@ export class GatewayProvider<
     const maxTokens = integer(
       request.maxTokens ?? 2048,
       1,
-      16384,
+      this.#model === DEEPSEEK_DIRECTOR_MODEL ? 8000 : 16384,
       "Output tokens",
     );
     const timeoutMs = integer(
@@ -323,15 +328,16 @@ export class GatewayProvider<
 
     // Chat Completions extensions documented by Vercel. Actual model support
     // for the structured schema and reasoning controls requires live evidence.
+    const deepseek = this.#model === DEEPSEEK_DIRECTOR_MODEL;
     const body = JSON.stringify({
       model: this.#model,
-      messages: request.messages,
+      messages: deepseek ? [{role:"system",content:"Return only a JSON object matching this schema: "+JSON.stringify(request.jsonSchema)},...request.messages] : request.messages,
       stream: false,
       n: 1,
       max_tokens: maxTokens,
-      ...(this.#model === PREMIUM_GATEWAY_MODEL ? {} : { temperature }),
-      reasoning: { effort: request.think === true ? "medium" : "none" },
-      response_format: {
+      ...(this.#model === PREMIUM_GATEWAY_MODEL || deepseek ? {} : { temperature }),
+      ...(deepseek ? {} : {reasoning: { effort: request.think === true ? "medium" : "none" }}),
+      response_format: deepseek ? { type: "json_object" } : {
         type: "json_schema",
         json_schema: {
           name: "framepilot_output",
@@ -474,7 +480,7 @@ export class GatewayProvider<
           promptTokens: usage.prompt_tokens,
           outputTokens: usage.completion_tokens,
           attempts: 1,
-          reasoningRemoved: Boolean(choice.message.reasoning),
+          reasoningRemoved: Boolean(choice.message.reasoning || choice.message.reasoning_content),
         },
       };
     } catch (error) {

@@ -5,6 +5,7 @@ import {
   GatewayProvider,
   GATEWAY_MODEL,
   PREMIUM_GATEWAY_MODEL,
+  DEEPSEEK_DIRECTOR_MODEL,
   type GatewayOptions,
 } from "./gateway.ts";
 
@@ -466,5 +467,27 @@ describe("explicit premium gateway qualification adapter", () => {
     await expect(provider.generate(selected)).rejects.toThrow("blocked");
     expect(provider.summary().unknownRequests).toBe(1);
     expect(config.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("explicit DeepSeek director qualification", () => {
+  it("uses fixed DeepInfra routing, JSON mode and local schema validation", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
+    const provider = new GatewayProvider({
+      authorized: true, premiumAuthorized: true, apiKey: "test-key-not-real",
+      model: DEEPSEEK_DIRECTOR_MODEL,
+      rates: {inputNanoUsd:260,outputNanoUsd:380,verifiedDate:new Date().toISOString().slice(0,10)},
+      budgetNanoUsd:100_000_000, fetchImpl,recordUsage,
+    });
+    fetchImpl.mockResolvedValueOnce(reply({model:DEEPSEEK_DIRECTOR_MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"text":"ok"}',reasoning_content:"private reasoning"}}]}));
+    await expect(provider.generate({...request,model:DEEPSEEK_DIRECTOR_MODEL,maxTokens:8000,think:true})).resolves.toMatchObject({model:DEEPSEEK_DIRECTOR_MODEL,data:{text:"ok"},metrics:{reasoningRemoved:true}});
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body));
+    expect(body).toMatchObject({model:DEEPSEEK_DIRECTOR_MODEL,max_tokens:8000,providerOptions:{gateway:{only:["deepinfra"]}},response_format:{type:"json_object"}});
+    expect(body).not.toHaveProperty("reasoning");
+    expect(body.messages[0].content).toContain(JSON.stringify(request.jsonSchema));
+    expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(fetchImpl.mock.invocationCallOrder[0]!);
+    await expect(provider.generate({...request,model:DEEPSEEK_DIRECTOR_MODEL,maxTokens:8192})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

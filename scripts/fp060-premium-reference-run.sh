@@ -4,11 +4,11 @@ umask 077
 cd "$(git rev-parse --show-toplevel)"
 test "$#" -eq 1
 case "$1" in
-  --inspect)
-    pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts --inspect
+  --inspect|--inspect-deepseek)
+    pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$1"
     exit 0
     ;;
-  --authorize-6-usd) ;;
+  --authorize-6-usd|--authorize-deepseek-pilot) ;;
   *) exit 2 ;;
 esac
 test "$(git branch --show-current)" = "main"
@@ -16,8 +16,14 @@ test -z "$(git status --porcelain)"
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
 target="$PWD/tmp/fp060-reference-preparation-ZCxqgNNU"
 test -s "$target/provider-reconciliation.json"
-test ! -e "$PWD/tmp/fp060-premium-batch-ZCxqgNNU"
-test ! -e "$PWD/tmp/fp060-premium-batch-ZCxqgNNU.key"
+if [ "$1" = "--authorize-deepseek-pilot" ]; then
+  test -s "$target/sol-provider-reconciliation.json"
+  test ! -e "$PWD/tmp/fp060-deepseek-pilot-ZCxqgNNU"
+  test ! -e "$PWD/tmp/fp060-deepseek-pilot-ZCxqgNNU.key"
+else
+  test ! -e "$PWD/tmp/fp060-premium-batch-ZCxqgNNU"
+  test ! -e "$PWD/tmp/fp060-premium-batch-ZCxqgNNU.key"
+fi
 test "$(shasum -a 256 "$target/isolated-database.sql" | awk '{print $1}')" = "7079cd2dc4529590ce06cac30c96b0ca8dc25e983f4605f90f146f29fb7183a4"
 unset DATABASE_URL FRAMEPILOT_ENABLE_CHANNEL_AUTHORING
 docker image inspect postgres:16 >/dev/null
@@ -52,7 +58,11 @@ test "$port" -ne 5433
 export FP060_TEST_DATABASE_URL="postgresql://$role:$password@127.0.0.1:$port/$role"
 unset password
 docker exec -i "$container_id" psql -X -v ON_ERROR_STOP=1 -U "$role" -d "$role" < "$target/isolated-database.sql" >/dev/null
-pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts --authorize-6-usd
+pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$1"
+if [ "$1" = "--authorize-deepseek-pilot" ]; then
+  printf '\nFP-060 DEEPSEEK PILOT DIRECTED — REVIEW REQUIRED\n'
+  exit 0
+fi
 shasum -a 256 \
   "$PWD/tmp/fp060-editorial-video-ZCxqgNNU-systems-of-tomorrow/video.mp4" \
   "$PWD/tmp/fp060-editorial-video-ZCxqgNNU-the-human-paradox/video.mp4" \
