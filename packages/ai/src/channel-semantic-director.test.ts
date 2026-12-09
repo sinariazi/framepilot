@@ -106,7 +106,12 @@ describe("semantic director integration", () => {
   });
 
   it("escalates rejected hosted plans to premium with review feedback", async () => {
-    const hosted = fake(GATEWAY_MODEL, [proposal, negative, proposal, negative]);
+    const hosted = fake(GATEWAY_MODEL, [
+      proposal,
+      negative,
+      proposal,
+      negative,
+    ]);
     const premium = fake(PREMIUM_GATEWAY_MODEL, [proposal, positive]);
     const result = await plan(
       { hosted: hosted.provider, premium: premium.provider },

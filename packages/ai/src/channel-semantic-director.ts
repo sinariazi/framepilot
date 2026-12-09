@@ -78,7 +78,8 @@ export async function planSemanticChannelScene(
         lost: "packet stops and disappears halfway along lane",
         delivered: "packet moves from from-object to to-object",
       },
-      limits: "One event per caption. Communication endpoints must be browser and server. State labels and annotations are text. No camera movement, animated clock, or additional actions.",
+      limits:
+        "One event per caption. Communication endpoints must be browser and server. State labels and annotations are text. No camera movement, animated clock, or additional actions.",
     },
   };
   type Candidate = {
