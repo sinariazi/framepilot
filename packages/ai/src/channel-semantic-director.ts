@@ -37,8 +37,7 @@ export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.1.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
   "channel-editorial-director-1.6.0";
-const localModel = "qwen3:4b";
-type Model = typeof localModel | AdvancedGatewayModel;
+type Model = "qwen3:4b" | AdvancedGatewayModel;
 
 // Report only compiler-owned messages, never arbitrary provider text or
 // source content. These messages can also steer a bounded repair.
