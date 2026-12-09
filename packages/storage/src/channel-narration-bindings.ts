@@ -179,6 +179,14 @@ async function narrationRow(client: PoolClient, scope: SceneScope) {
 export class ChannelNarrationBindingRepository {
   constructor(private readonly pool: Pool) {}
 
+  async getStoryboard(scope: Scope) {
+    return transaction(this.pool, async (client) => {
+      const selected = await base(client, scope);
+      const row = await boardRow(client, scope);
+      return row ? decodeBoard(row, selected) : undefined;
+    });
+  }
+
   async freezeStoryboard(scope: Scope, storyboard: unknown) {
     return transaction(this.pool, async (client) => {
       const selected = await base(client, scope);

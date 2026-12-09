@@ -29,3 +29,4 @@ export * from "./channel-profile.ts";
 export * from "./channel-scene-artifact.ts";
 export * from "./channel-narration-receipt.ts";
 export * from "./channel-director-receipt.ts";
+export * from "./channel-video-assembly.ts";

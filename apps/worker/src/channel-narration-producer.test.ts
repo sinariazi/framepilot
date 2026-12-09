@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KOKORO_ID, LocalAssetStore, WHISPER_ID } from "@framepilot/media";
 import type { AiProvider, GenerationRequest } from "@framepilot/ai";
 import {
+  ChannelVideoManifestV1Schema,
   compileChannelSceneArtifactV1,
   resolveChannelVideoV1,
   type ProjectRevision,
@@ -25,6 +26,7 @@ import { channelSceneFixture } from "../../../packages/storage/src/channel-scene
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { createChannelDirectorWorkflow } from "./channel-director-workflow.ts";
+import { createChannelVideoAssembly } from "./channel-video-assembly.ts";
 import { openNarrationJournal } from "./channel-narration-journal.ts";
 
 let directory: string;
@@ -626,4 +628,354 @@ describe("authenticated local channel director workflow", () => {
     expect(f.freeze).not.toHaveBeenCalled();
     expect(f.calls()).toBe(2);
   });
+});
+
+async function assemblySetup() {
+  const f = await directorSetup();
+  const reference = await f.issue();
+  await f.workflow.publish(f.scope, reference);
+  const scope = {
+    projectId: f.scope.projectId,
+    revisionId: f.scope.revisionId,
+  };
+  const references = [{ ...reference, sceneId: f.scope.sceneId }];
+  const receipt = f.issued.receipt;
+  const snapshot = {
+    revision: f.revision,
+    profile: f.profile,
+    profileSha256: receipt.profileSha256,
+    revisionSha256: receipt.revisionSha256,
+    editVersion: 1,
+  };
+  const getStoryboard = vi.fn(async () => structuredClone(snapshot));
+  const verify = vi.fn(f.workflow.verify);
+  const dir = join(directory, "approval-receipts");
+  await mkdir(dir, { mode: 0o700 });
+  const key = Buffer.alloc(32, 9);
+  const assembly = createChannelVideoAssembly(
+    { getStoryboard },
+    { verify },
+    dir,
+    key,
+  );
+  return {
+    ...f,
+    scope,
+    references,
+    snapshot,
+    getStoryboard,
+    verify,
+    approvalDir: dir,
+    approvalKey: key,
+    assembly,
+  };
+}
+
+describe("complete channel video assembly and private approval", () => {
+  it("binds a deterministic measured timeline and recovers explicit approval", async () => {
+    const f = await assemblySetup();
+    const prepared = await f.assembly.prepare(
+      f.scope,
+      f.references,
+      "burned-in",
+    );
+    expect(prepared.manifest.durationInFrames).toBe(60);
+    expect(prepared.manifest.totalAudioSamples).toBe(48000);
+    expect(prepared.manifest.scenes[0]).toMatchObject({
+      startFrame: 0,
+      durationInFrames: 60,
+      audioStartSample: 0,
+      audioSamples: 48000,
+      silenceSamples: 0,
+    });
+    expect(
+      await f.assembly.prepare(f.scope, f.references, "burned-in"),
+    ).toEqual(prepared);
+    const approved = await f.assembly.approve(
+      f.scope,
+      f.references,
+      "burned-in",
+      prepared.sha256,
+      "qualification-operator",
+    );
+    const reopened = createChannelVideoAssembly(
+      { getStoryboard: f.getStoryboard },
+      { verify: f.verify },
+      f.approvalDir,
+      f.approvalKey,
+    );
+    expect(
+      await reopened.verifyApproved(
+        f.scope,
+        approved.approvalSha256,
+        prepared.sha256,
+      ),
+    ).toEqual(approved);
+    expect(f.calls()).toBe(2);
+    expect(f.freeze).toHaveBeenCalledTimes(1);
+    expect(f.synthesize).toHaveBeenCalledTimes(1);
+    expect(f.align).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects incomplete or reordered references before director verification", async () => {
+    const f = await assemblySetup();
+    const first = f.references[0]!;
+    for (const refs of [
+      [],
+      [{ ...first, sceneId: "other-scene" }],
+      [first, first],
+    ])
+      await expect(
+        f.assembly.prepare(f.scope, refs, "sidecar"),
+      ).rejects.toThrow(/complete ordered/i);
+    expect(f.verify).not.toHaveBeenCalled();
+    const snapshot = structuredClone(f.snapshot);
+    const board = snapshot.revision.storyboard!;
+    board.scenes.push({ ...board.scenes[0]!, id: "second" });
+    snapshot.revisionSha256 = artifactHash(snapshot.revision);
+    f.getStoryboard.mockResolvedValue(snapshot);
+    await expect(
+      f.assembly.prepare(
+        f.scope,
+        [{ ...first, sceneId: "second", id: "second-artifact" }, first],
+        "sidecar",
+      ),
+    ).rejects.toThrow(/complete ordered/i);
+    expect(f.verify).not.toHaveBeenCalled();
+  });
+
+  it("rejects changed review digest, caption mode, key and current storyboard", async () => {
+    const f = await assemblySetup();
+    const prepared = await f.assembly.prepare(f.scope, f.references, "sidecar");
+    await expect(
+      f.assembly.approve(
+        f.scope,
+        f.references,
+        "burned-in",
+        prepared.sha256,
+        "qualification-operator",
+      ),
+    ).rejects.toThrow(/reviewed channel video fingerprint/i);
+    const approved = await f.assembly.approve(
+      f.scope,
+      f.references,
+      "sidecar",
+      prepared.sha256,
+      "qualification-operator",
+    );
+    await expect(
+      f.assembly.verifyApproved(
+        f.scope,
+        approved.approvalSha256,
+        "0".repeat(64),
+      ),
+    ).rejects.toThrow(/exact approved channel video/i);
+    const wrongKey = createChannelVideoAssembly(
+      { getStoryboard: f.getStoryboard },
+      { verify: f.verify },
+      f.approvalDir,
+      Buffer.alloc(32),
+    );
+    await expect(
+      wrongKey.verifyApproved(
+        f.scope,
+        approved.approvalSha256,
+        prepared.sha256,
+      ),
+    ).rejects.toThrow(/authentication failed/);
+    const altered = structuredClone(f.snapshot);
+    altered.editVersion++;
+    f.getStoryboard.mockResolvedValueOnce(f.snapshot);
+    f.getStoryboard.mockResolvedValueOnce(altered);
+    await expect(
+      f.assembly.prepare(f.scope, f.references, "sidecar"),
+    ).rejects.toThrow(/storyboard changed/);
+    expect(f.calls()).toBe(2);
+  });
+
+  it("validates multi-scene frame continuity and exact sample padding", async () => {
+    const f = await assemblySetup();
+    const { manifest } = await f.assembly.prepare(
+      f.scope,
+      f.references,
+      "sidecar",
+    );
+    const first = manifest.scenes[0]!;
+    const second = {
+      ...first,
+      id: "second-artifact",
+      sceneId: "second-scene",
+      startFrame: 60,
+      durationInFrames: 61,
+      audioStartSample: 48000,
+      audioSamples: 48001,
+      silenceSamples: 799,
+    };
+    const multi = {
+      ...manifest,
+      durationInFrames: 121,
+      totalAudioSamples: 96800,
+      scenes: [first, second],
+    };
+    expect(ChannelVideoManifestV1Schema.parse(multi)).toEqual(multi);
+    for (const change of [
+      { startFrame: 59 },
+      { audioStartSample: 47999 },
+      { silenceSamples: 800 },
+      { id: first.id },
+      { sceneId: first.sceneId },
+    ])
+      expect(
+        ChannelVideoManifestV1Schema.safeParse({
+          ...multi,
+          scenes: [first, { ...second, ...change }],
+        }).success,
+      ).toBe(false);
+  });
+});
+
+it("assembles two independently authenticated scenes in storyboard order", async () => {
+  const f = setup();
+  const storyboard = f.revision.storyboard!;
+  const firstScene = storyboard.scenes[0]!;
+  storyboard.scenes.push({ ...firstScene, id: "second-scene" });
+  const dir = join(directory, "multi-director");
+  const narrationDir = join(directory, "multi-narration");
+  const approvalDir = join(directory, "multi-approval");
+  for (const path of [dir, narrationDir, approvalDir])
+    await mkdir(path, { mode: 0o700 });
+  const key = Buffer.alloc(32, 7);
+  const receipts = new Map<string, Awaited<ReturnType<typeof f.issue>>>();
+  for (const scene of storyboard.scenes) {
+    const issued = await f.producer.issue(
+      f.revision,
+      f.profile,
+      f.artifact.profileSha256,
+      scene.id,
+      f.signal,
+    );
+    const sha256 = await f.producer.persist(issued.handle, narrationDir, key);
+    receipts.set(sha256, issued);
+  }
+  const snapshot = {
+    revision: f.revision,
+    profile: f.profile,
+    profileSha256: f.artifact.profileSha256,
+    revisionSha256: artifactHash(JSON.parse(JSON.stringify(f.revision))),
+    editVersion: 1,
+  };
+  const getStoryboard = async () => structuredClone(snapshot);
+  const narration = createChannelNarrationWorkflow(
+    {
+      async bind() {
+        throw new Error("Binding is not part of this mock test.");
+      },
+      async get(scope, sha256, authenticate) {
+        const issued = receipts.get(sha256);
+        if (!issued || issued.receipt.source.sceneId !== scope.sceneId)
+          return undefined;
+        expect(await authenticate(snapshot, sha256)).toEqual(issued.receipt);
+        return { snapshot, receipt: issued.receipt, sha256 };
+      },
+    },
+    f.producer,
+    narrationDir,
+    key,
+  );
+  const modelDigest = "d".repeat(64);
+  let calls = 0;
+  const provider: AiProvider = {
+    async listModels() {
+      return [{ name: "qwen3:4b", digest: modelDigest }];
+    },
+    async unload() {
+      return;
+    },
+    async generate<T>(request: GenerationRequest<T>) {
+      calls++;
+      return {
+        data: request.validator.parse({ choices: ["browser:lose:server"] }),
+        model: "qwen3:4b",
+        metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+      };
+    },
+  };
+  const savedScenes = new Map<
+    string,
+    {
+      artifact: typeof f.artifact;
+      sha256: string;
+      createdAt: string;
+    }
+  >();
+  const director = createChannelDirectorWorkflow(
+    narration,
+    {
+      async freeze(input) {
+        const candidate = input as { source: { sceneId: string } };
+        const issued = [...receipts.values()].find(
+          (entry) => entry.receipt.source.sceneId === candidate.source.sceneId,
+        )!;
+        const { artifact } = compileChannelSceneArtifactV1({
+          ...(input as object),
+          profileSnapshot: f.profile,
+          audioAsset: issued.receipt.audioAsset,
+          format: issued.receipt.format,
+          captionSha256: artifactHash(issued.receipt.source.captions),
+        });
+        const saved = {
+          artifact,
+          sha256: artifactHash(artifact),
+          createdAt: "2026-12-08T10:00:00Z",
+        };
+        savedScenes.set(artifact.id, saved);
+        return saved;
+      },
+      async get(id) {
+        return savedScenes.get(id);
+      },
+    },
+    provider,
+    dir,
+    key,
+  );
+  const scope = {
+    projectId: f.revision.projectId,
+    revisionId: f.revision.id,
+  };
+  const refs = [];
+  for (const [sha256, issued] of receipts) {
+    const sceneId = issued.receipt.source.sceneId;
+    const sceneScope = { ...scope, sceneId };
+    const ref = await director.issue(
+      sceneScope,
+      { id: "artifact-" + sceneId, narrationReceiptSha256: sha256 },
+      { provider: "ollama" },
+      modelDigest,
+      f.signal,
+    );
+    await director.publish(sceneScope, ref);
+    refs.push({ ...ref, sceneId });
+  }
+  const assembly = createChannelVideoAssembly(
+    { getStoryboard },
+    director,
+    approvalDir,
+    Buffer.alloc(32, 9),
+  );
+  const prepared = await assembly.prepare(scope, refs, "sidecar");
+  expect(prepared.manifest.durationInFrames).toBe(120);
+  expect(prepared.manifest.totalAudioSamples).toBe(96000);
+  expect(prepared.manifest.scenes.map((entry) => entry.startFrame)).toEqual([
+    0, 60,
+  ]);
+  expect(
+    prepared.manifest.scenes.map((entry) => entry.audioStartSample),
+  ).toEqual([0, 48000]);
+  expect(
+    prepared.manifest.scenes.map((entry) => entry.narrationReceiptSha256),
+  ).toEqual(refs.map((entry) => entry.narrationReceiptSha256));
+  expect(calls).toBe(4);
+  expect(f.synthesize).toHaveBeenCalledTimes(2);
+  expect(f.align).toHaveBeenCalledTimes(2);
 });
