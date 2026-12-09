@@ -39,16 +39,16 @@ Exact retained props SHA-256:
 This is a plan-level assessment, not an assessment of an unrendered cinematic
 preview. Roster: Controller (0), StatusTool (1), ContextStore (2).
 
-| Cue | Time (s) | Narrated concept or action | Actual plan evidence | Preliminary coverage |
-| --- | --- | --- | --- | --- |
-| cue-1 | 0–3.80 | Agent chooses actions toward a goal | Controller ready; role annotation | Partial: no explicit goal/action selection |
-| cue-2 | 3.80–6.84 | Tool performs a particular operation | Tool processing | Partial: no depicted specific operation |
-| cue-3 | 6.84–10.68 | Agent asked to check service availability | Controller waiting; goal annotation | Partial: service absent |
-| cue-4 | 10.68–13.52 | Controller decides needed information | Controller processing; annotation | Partial: decision mechanism unspecified |
-| cue-5 | 13.52–16.35 | Structured request to tool | Delivered 0→1 request | Candidate for covered, subject to rendered review |
-| cue-6 | 16.35–18.22 | Tool fetches status from service | No event or state update; annotation only | Missing: external service and fetch interaction |
-| cue-7 | 18.22–21.54 | Tool returns data | Delivered 1→0 response; tool completed | Candidate for covered, subject to rendered review |
-| cue-8 | 21.54–23.36 | Data does not guarantee a correct conclusion | Controller uncertain; annotation | Partial: uncertainty shown, reasoning distinction not demonstrated |
+| Cue   | Time (s)    | Narrated concept or action                   | Actual plan evidence                      | Preliminary coverage                                               |
+| ----- | ----------- | -------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
+| cue-1 | 0–3.80      | Agent chooses actions toward a goal          | Controller ready; role annotation         | Partial: no explicit goal/action selection                         |
+| cue-2 | 3.80–6.84   | Tool performs a particular operation         | Tool processing                           | Partial: no depicted specific operation                            |
+| cue-3 | 6.84–10.68  | Agent asked to check service availability    | Controller waiting; goal annotation       | Partial: service absent                                            |
+| cue-4 | 10.68–13.52 | Controller decides needed information        | Controller processing; annotation         | Partial: decision mechanism unspecified                            |
+| cue-5 | 13.52–16.35 | Structured request to tool                   | Delivered 0→1 request                     | Candidate for covered, subject to rendered review                  |
+| cue-6 | 16.35–18.22 | Tool fetches status from service             | No event or state update; annotation only | Missing: external service and fetch interaction                    |
+| cue-7 | 18.22–21.54 | Tool returns data                            | Delivered 1→0 response; tool completed    | Candidate for covered, subject to rendered review                  |
+| cue-8 | 21.54–23.36 | Data does not guarantee a correct conclusion | Controller uncertain; annotation          | Partial: uncertainty shown, reasoning distinction not demonstrated |
 
 **Plan-level decision:** Editorial approval blocked by cue-6. Preserve the plan
 as accepted technical evidence; use a separately labeled authored fixture to
