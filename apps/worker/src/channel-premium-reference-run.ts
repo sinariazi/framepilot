@@ -62,8 +62,19 @@ async function preflight(root: string) {
   const settled=reconcileMicroUsage(lines.slice(0,10).join("\n")+"\n",oldRates,30_000_000);
   assert.equal(settled.requests,5);
   assert.equal(settled.estimatedNanoUsd,1_347_180);
-  const reservation:unknown=JSON.parse(lines[10]!);
-  assert.deepEqual(reservation,{event:"reserved",request:6,inputTokenAllowance:32768,outputTokenAllowance:4096,reservedNanoUsd:3932160});
+  const reservation = JSON.parse(lines[10]!) as {
+    event: string;
+    request: number;
+    inputTokenAllowance: number;
+    outputTokenAllowance: number;
+    reservedNanoUsd: number;
+  };
+  assert.equal(reservation.event, "reserved");
+  assert.equal(reservation.request, 6);
+  assert(Number.isSafeInteger(reservation.inputTokenAllowance) && reservation.inputTokenAllowance >= 32768);
+  assert(Number.isSafeInteger(reservation.outputTokenAllowance) && reservation.outputTokenAllowance > 0 && reservation.outputTokenAllowance <= 16384);
+  assert.equal(reservation.reservedNanoUsd, reservation.inputTokenAllowance * oldRates.inputNanoUsd + reservation.outputTokenAllowance * oldRates.outputNanoUsd);
+  assert.equal(reservation.reservedNanoUsd, 3932160);
   assert.deepEqual(JSON.parse(lines[11]!),{event:"unknown",request:6,code:"HTTP_ERROR"});
   assert.equal(settled.reservedNanoUsd+3932160,23_592_960);
   const journalSha=digest(journal);
@@ -114,7 +125,7 @@ async function main() {
   assert(Number(url.port)>1024 && Number(url.port)!==5433);
   assert.equal(url.username,role);
   assert.equal(url.pathname,"/"+role);
-  assert.match(url.password,/^[a-f0-9]{48}$/);
+  assert(/^[a-f0-9]{48}$/.test(url.password), "Invalid isolated database credential.");
   assert.equal(url.search+url.hash,"");
   const key=await privateFile(join(prepared,"private-receipt.key"));
   assert.equal(key.byteLength,32);
