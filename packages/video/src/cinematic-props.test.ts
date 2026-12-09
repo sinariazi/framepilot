@@ -17,7 +17,11 @@ describe("registered editorial prop artwork", () => {
       };
       const render = () =>
         renderToStaticMarkup(
-          createElement("svg", null, createElement(ChannelSemanticObject, props)),
+          createElement(
+            "svg",
+            null,
+            createElement(ChannelSemanticObject, props),
+          ),
         );
       const markup = render();
       expect(markup).toContain(`data-editorial-asset="${kind}"`);
