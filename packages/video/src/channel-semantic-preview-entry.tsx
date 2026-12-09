@@ -30,13 +30,15 @@ function Root() {
     <Composition
       id="FramePilotChannelSemanticPreview"
       component={Preview}
-      defaultProps={{
-        profile: null,
-        reference: null,
-        source: null,
-        plan: null,
-        format: null,
-      } as Props}
+      defaultProps={
+        {
+          profile: null,
+          reference: null,
+          source: null,
+          plan: null,
+          format: null,
+        } as Props
+      }
       width={1920}
       height={1080}
       fps={30}
