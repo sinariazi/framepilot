@@ -141,6 +141,10 @@ describe("quality-first complete-scene director", () => {
     expect(recorded).toEqual(result.candidates);
     expect(local.calls).toHaveBeenCalledTimes(2);
     expect(hosted.calls).toHaveBeenCalledTimes(2);
+    for (const [call] of hosted.calls.mock.calls) {
+      expect(call.think).toBe(false);
+      expect(call.maxTokens).toBe(4096);
+    }
     const prompt = JSON.parse(
       local.calls.mock.calls[0]![0].messages[1]!.content,
     );
@@ -261,4 +265,39 @@ describe("quality-first complete-scene director", () => {
     expect(result.status).toBe("blocked");
     expect(hosted.calls).not.toHaveBeenCalled();
   });
+});
+
+it("records length exhaustion separately from compile and review failures", async () => {
+  const local = fake("qwen3:4b", [
+    new AiError("GENERATION_FAILED", "Length.", undefined, "length"),
+  ]);
+  const reversed = { ...good, groups: [...good.groups].reverse() };
+  const hosted = fake(GATEWAY_MODEL, [
+    reversed,
+    good,
+    new AiError("INVALID_JSON", "Invalid review."),
+  ]);
+  const result = await planQualityChannelScene(
+    { local: local.provider, hosted: hosted.provider },
+    source,
+    profile,
+    reference,
+    "quality-first",
+  );
+  expect(result.version).toBe("channel-quality-director-1.1.0");
+  expect(result.status).toBe("blocked");
+  expect(result.candidates.map((entry) => entry.failure)).toEqual([
+    {
+      stage: "proposal",
+      code: "GENERATION_FAILED",
+      completionReason: "length",
+    },
+    { stage: "compile", code: "SCHEMA_INVALID", completionReason: null },
+    { stage: "review", code: "INVALID_JSON", completionReason: null },
+  ]);
+  expect(result.candidates[2]?.plan).toBeDefined();
+  const repair = JSON.parse(
+    hosted.calls.mock.calls[1]![0].messages[1]!.content,
+  );
+  expect(repair.previousCandidate.failure.stage).toBe("compile");
 });

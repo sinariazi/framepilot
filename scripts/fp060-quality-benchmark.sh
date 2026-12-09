@@ -4,14 +4,14 @@ set -euo pipefail
 umask 077
 cd "$(git rev-parse --show-toplevel)"
 test "$#" -eq 1
-test "$1" = "--authorize-0.05-usd"
+test "$1" = "--authorize-v2-0.02-usd"
 head="$(git rev-parse HEAD)"
-base="36a488a8381479b58802ef8194ffffd442d64fd4"
+base="763accb97a8e5c580ae859169a20eb2cf013de64"
 test "$(git branch --show-current)" = "main"
 test -z "$(git status --porcelain)"
 test "$head" = "$(git rev-parse origin/main)"
 git diff --check "$base" "$head"
-git diff --exit-code "$base" "$head" -- packages apps/studio \
+git diff --exit-code "$base" "$head" -- packages/storage/migrations apps/studio \
   apps/worker/src/index.ts apps/worker/src/production.ts \
   apps/worker/src/brand-publication.ts
 unset DATABASE_URL FRAMEPILOT_ENABLE_CHANNEL_AUTHORING \
@@ -26,18 +26,26 @@ verify_prior() {
     "1ae94bd65225fe3dded35c5ffc016d35c2f381bbb3870ad1b4c68cdf087d1c6b"
   test "$(shasum -a 256 "$review" | awk '{print $1}')" = \
     "b5628bdda6d90bab3b65ec760bd98d8bebdf8839c58c66bf54245d8d85852a33"
-  echo "Accepted evidence: VERIFIED"
+  test "$(shasum -a 256 "$PWD/tmp/fp060-channel-quality-checks-1JCrzSwf/comparison.json" | awk '{print $1}')" = \
+    "54c28fa5369d9ad94bcdb2f8d3f97ad1af937f0e917e3928aea3dfa6cff64b29"
+  echo "Accepted evidence and rejected v1 comparison: VERIFIED"
 }
 verify_prior
-target="$PWD/tmp/fp060-channel-quality-benchmark-v1"
+target="$PWD/tmp/fp060-channel-quality-benchmark-v2"
 test ! -e "$target"
 evidence="$(mktemp -d "$PWD/tmp/fp060-channel-quality-checks-XXXXXXXX")"
 echo "Qualification evidence: $evidence"
 echo "=== Source checks before any inference ==="
-file=apps/worker/src/channel-quality-benchmark.ts
-if ! pnpm exec prettier --check "$file" todo.md 2>&1 | tee "$evidence/formatting.log"; then
-  pnpm exec prettier "$file" > "$evidence/formatted.tmp"
-  diff -u "$file" "$evidence/formatted.tmp" | tee "$evidence/formatting-diff.log" || true
+format_failed=0
+for file in apps/worker/src/channel-quality-benchmark.ts packages/ai/src/channel-quality-director.ts packages/ai/src/channel-quality-director.test.ts todo.md; do
+  if ! pnpm exec prettier --check "$file" 2>&1 | tee -a "$evidence/formatting.log"; then
+    format_failed=1
+    pnpm exec prettier "$file" > "$evidence/formatted.tmp"
+    diff -u "$file" "$evidence/formatted.tmp" | tee -a "$evidence/formatting-diff.log" || true
+  fi
+done
+rm -f "$evidence/formatted.tmp"
+if [ "$format_failed" -ne 0 ]; then
   echo "Inference: NOT STARTED"
   exit 1
 fi
@@ -94,8 +102,8 @@ echo "Private run directory: $target"
 echo "=== Real local complete-scene director ==="
 pnpm --filter @framepilot/worker exec tsx \
   src/channel-quality-benchmark.ts --local 2>&1 | tee "$evidence/local.log"
-echo "=== Real hosted complete-scene director; authorized reservation USD 0.05 ==="
-export FP060_ALLOW_PAID_COMPARISON=yes
+echo "=== Real hosted complete-scene director v2; authorized reservation USD 0.02 ==="
+export FP060_ALLOW_PAID_COMPARISON=v2-0.02-usd
 pnpm --filter @framepilot/worker exec tsx \
   src/channel-quality-benchmark.ts --hosted 2>&1 | tee "$evidence/hosted.log"
 unset FP060_ALLOW_PAID_COMPARISON
@@ -113,7 +121,7 @@ test -z "$(git status --porcelain)"
 git fetch origin main </dev/null
 test "$head" = "$(git rev-parse HEAD)"
 test "$head" = "$(git rev-parse origin/main)"
-printf '\nFP-060 9Q2 REAL DIRECTOR COMPARISON RECORDED\n'
+printf '\nFP-060 9Q2b REAL DIRECTOR COMPARISON RECORDED\n'
 printf 'Commit: %s\nEvidence: %s\n' "$head" "$evidence"
 printf 'Local and hosted candidates: AUTHENTICATED\n'
 printf 'Hosted usage: RECONCILED\n'
