@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
+  AiError,
   loadGatewayApiKey,
   reconcileMicroUsage,
   PREMIUM_GATEWAY_MODEL,
@@ -355,12 +356,28 @@ async function main() {
 }
 main().catch((error: unknown) => {
   // No raw transport or database errors, credentials, or key bytes.
-  console.error(
-    "Reference execution stopped:",
-    error instanceof Error ? error.name : "unknown",
-    error instanceof assert.AssertionError
-      ? error.message
-      : "Inspect the private run evidence before any further attempt.",
-  );
+  if (error instanceof AiError) {
+    console.error(
+      "Reference execution stopped:",
+      JSON.stringify({
+        name: "AiError",
+        code: error.code,
+        ...(Number.isInteger(error.status) &&
+        error.status! >= 100 &&
+        error.status! <= 599
+          ? { httpStatus: error.status }
+          : {}),
+        ...(error.completionReason === "length"
+          ? { completionReason: "length" }
+          : {}),
+      }),
+    );
+  } else {
+    console.error(
+      "Reference execution stopped:",
+      error instanceof Error ? error.name : "unknown",
+      "Inspect the private run evidence before any further attempt.",
+    );
+  }
   process.exitCode = 1;
 });
