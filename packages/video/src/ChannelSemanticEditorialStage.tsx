@@ -169,8 +169,20 @@ export function ChannelSemanticEditorialStage({
   const placements = objects.map((_, i) =>
     event ? fitEditorialPlacement(placement(i), region) : placement(i),
   );
-  const cueProgress = phase ? Math.max(0,Math.min(1,(frame-phase.startFrame)/Math.max(1,phase.activeEndFrame-phase.startFrame-1))) : 0;
-  const trace = layout?.trace && active && relationship?.connectors.length ? editorialTracePoint(relationship.connectors,cueProgress) : null;
+  const cueProgress = phase
+    ? Math.max(
+        0,
+        Math.min(
+          1,
+          (frame - phase.startFrame) /
+            Math.max(1, phase.activeEndFrame - phase.startFrame - 1),
+        ),
+      )
+    : 0;
+  const trace =
+    layout?.trace && active && relationship?.connectors.length
+      ? editorialTracePoint(relationship.connectors, cueProgress)
+      : null;
   const from = event ? placements[event.from]!.x : 0;
   const to = event ? placements[event.to]!.x : 0;
   const lost = event?.kind === "lost" && current.progress >= 0.5;
@@ -275,7 +287,15 @@ export function ChannelSemanticEditorialStage({
             />
           );
         })}
-        {trace && <circle data-editorial-trace={trace.index} cx={trace.x} cy={trace.y} r={trace.radius} fill={foreground} />}
+        {trace && (
+          <circle
+            data-editorial-trace={trace.index}
+            cx={trace.x}
+            cy={trace.y}
+            r={trace.radius}
+            fill={foreground}
+          />
+        )}
         {objects.map((object, i) => {
           const p = placements[i]!;
           const clock = motion.clocks[i];
@@ -294,7 +314,12 @@ export function ChannelSemanticEditorialStage({
               layout?.layout === "character-story") &&
               i === layout.order[0]);
           const state = object.state.replaceAll("-", " ");
-          const personAppearance = object.kind === "person" ? (layout?.layout === "character-story" && i === layout.order[0] ? layout.appearance : layout?.personAppearance) : undefined;
+          const personAppearance =
+            object.kind === "person"
+              ? layout?.layout === "character-story" && i === layout.order[0]
+                ? layout.appearance
+                : layout?.personAppearance
+              : undefined;
           return (
             <g
               key={object.id}
@@ -355,12 +380,19 @@ export function ChannelSemanticEditorialStage({
                     <circle r={7} fill={foreground} />
                   </g>
                 ) : layout?.deskAction && personAppearance ? (
-                  <EditorialDeskCharacter {...palette} appearance={personAppearance} action={layout.deskAction} progress={cueProgress} />
+                  <EditorialDeskCharacter
+                    {...palette}
+                    appearance={personAppearance}
+                    action={layout.deskAction}
+                    progress={cueProgress}
+                  />
                 ) : (
                   <ExpressiveIllustratedAssetV1
                     {...palette}
                     kind={object.kind}
-                    {...(personAppearance ? { appearance: personAppearance } : {})}
+                    {...(personAppearance
+                      ? { appearance: personAppearance }
+                      : {})}
                   />
                 )}
               </g>

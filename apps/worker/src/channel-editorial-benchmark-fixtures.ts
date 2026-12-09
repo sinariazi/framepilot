@@ -246,7 +246,8 @@ export const editorialBenchmarkVideos: Video[] = [
           return {
             ...segment,
             ...story(expression, pose, 4),
-            deskAction: i === 2 || i === 3 ? "phone" : i === 5 ? "work" : "pause",
+            deskAction:
+              i === 2 || i === 3 ? "phone" : i === 5 ? "work" : "pause",
             annotation: annotations[i]!,
             ...(i === 4
               ? { updates: [{ object: 3, state: "waiting" }] }
@@ -281,7 +282,11 @@ export const editorialBenchmarkVideos: Video[] = [
             text: "That discomfort can make a distraction tempting, and turning to it may bring brief relief.",
             annotation: "Discomfort can lead to avoidance",
             trace: true,
-            personAppearance: { kind: "person", expression: "confused", pose: "thinking" },
+            personAppearance: {
+              kind: "person",
+              expression: "confused",
+              pose: "thinking",
+            },
             layout: "cause-effect",
             order: [0, 1, 2],
           },
@@ -290,7 +295,11 @@ export const editorialBenchmarkVideos: Video[] = [
             text: "When the person returns to the unfinished task, discomfort may come back, and the same pattern can repeat.",
             annotation: "A possible reinforcing cycle",
             trace: true,
-            personAppearance: { kind: "person", expression: "sad", pose: "concerned" },
+            personAppearance: {
+              kind: "person",
+              expression: "sad",
+              pose: "concerned",
+            },
             layout: "feedback-loop",
             order: [0, 1, 2],
           },
@@ -400,10 +409,12 @@ export function compileBenchmarkScene(
       layout: cue.layout,
       order: cue.order,
       ...(cue.appearance ? { appearance: cue.appearance } : {}),
-      ...(cue.stablePair ? {stablePair:cue.stablePair}:{}),
-      ...(cue.trace ? {trace:cue.trace}:{}),
-      ...(cue.deskAction ? {deskAction:cue.deskAction}:{}),
-      ...(cue.personAppearance ? {personAppearance:cue.personAppearance}:{}),
+      ...(cue.stablePair ? { stablePair: cue.stablePair } : {}),
+      ...(cue.trace ? { trace: cue.trace } : {}),
+      ...(cue.deskAction ? { deskAction: cue.deskAction } : {}),
+      ...(cue.personAppearance
+        ? { personAppearance: cue.personAppearance }
+        : {}),
     })),
   };
   const compiled = compileChannelSemanticPlanV1(

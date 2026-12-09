@@ -70,17 +70,26 @@ export function compileChannelEditorialLayoutV1(
     );
   for (const [i, cue] of track.cues.entries()) {
     const character = cue.layout === "character-story";
-    const relationship = cue.layout === "cause-effect" || cue.layout === "feedback-loop";
-    if (cue.stablePair && (cue.layout !== "cause-effect" || plan.objects.length !== 2))
+    const relationship =
+      cue.layout === "cause-effect" || cue.layout === "feedback-loop";
+    if (
+      cue.stablePair &&
+      (cue.layout !== "cause-effect" || plan.objects.length !== 2)
+    )
       throw new Error("Stable pair requires a two-object causal arrangement.");
     if (cue.trace && !relationship)
       throw new Error("Trace requires an explicitly directed relationship.");
     if (cue.deskAction && !character)
       throw new Error("Desk action requires a character-story layout.");
-    if (cue.personAppearance !== undefined &&
-      (!relationship || cue.personAppearance.kind !== "person" ||
-        plan.objects.filter(object => object.kind === "person").length !== 1))
-      throw new Error("Relationship character appearance requires exactly one person.");
+    if (
+      cue.personAppearance !== undefined &&
+      (!relationship ||
+        cue.personAppearance.kind !== "person" ||
+        plan.objects.filter((object) => object.kind === "person").length !== 1)
+    )
+      throw new Error(
+        "Relationship character appearance requires exactly one person.",
+      );
     if (
       character
         ? cue.appearance?.kind !== "person"
@@ -130,7 +139,9 @@ export function compileChannelEditorialLayoutV1(
       ...(cue.stablePair ? { stablePair: cue.stablePair } : {}),
       ...(cue.trace ? { trace: cue.trace } : {}),
       ...(cue.deskAction ? { deskAction: cue.deskAction } : {}),
-      ...(cue.personAppearance?.kind === "person" ? { personAppearance: structuredClone(cue.personAppearance) } : {}),
+      ...(cue.personAppearance?.kind === "person"
+        ? { personAppearance: structuredClone(cue.personAppearance) }
+        : {}),
       ...(cue.appearance?.kind === "person"
         ? { appearance: structuredClone(cue.appearance) }
         : {}),

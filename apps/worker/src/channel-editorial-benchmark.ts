@@ -87,9 +87,37 @@ const formats: { name: string; format: VideoFormat }[] = [
   { name: "portrait", format: { width: 1080, height: 1920, fps: 30 } },
 ];
 
+type PreparedScene = {
+  prefix: string;
+  sceneId: string;
+  visuals: ReturnType<typeof compileBenchmarkScene>;
+  startFrame: number;
+  frames: number;
+  originalSamples: number;
+  paddingSamples: number;
+  sourceSha256: string;
+  speechMode: "reused" | "local-kokoro";
+  preparationElapsedMs: number;
+};
+
+type PreviousSceneReport = {
+  sceneId: string;
+  propsSha256: string;
+  videoSha256: string;
+};
+
+type SceneReport = PreviousSceneReport & {
+  startFrame: number;
+  frames: number;
+  renderElapsedMs: number;
+  reused: boolean;
+};
+
 async function main() {
   const revision = process.argv[2] === "--private-editorial-revision";
-  assert.deepEqual(process.argv.slice(2), [revision ? "--private-editorial-revision" : "--private-editorial-benchmark"]);
+  assert.deepEqual(process.argv.slice(2), [
+    revision ? "--private-editorial-revision" : "--private-editorial-benchmark",
+  ]);
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
   const out = await realpath(
@@ -127,12 +155,48 @@ async function main() {
       "08782c8e8a10a6e107989b22684d738fb32316d269c719ff27306f66065b928f",
     ],
   ]);
-  const previous = join(tmp,"fp060-editorial-benchmark-KWlQMp55");
-  const priorReportPath=join(previous,"qualification-report.json");
+  const previous = join(tmp, "fp060-editorial-benchmark-KWlQMp55");
+  const priorReportPath = join(previous, "qualification-report.json");
   const prior = revision ? await readFile(priorReportPath) : null;
-  if(prior) { assert.equal(sha(prior),"813a25cfedfa9d1bb14bd9ca483d5609aa28492c890055168c53c6687d3f7d99"); pinned.set(priorReportPath,sha(prior)); }
-  const priorReport = prior ? JSON.parse(prior.toString("utf8")) as { results: {channel:string;frames:number;pcmSha256:string;captionsSha256:string;scenes:{sceneId:string;frames:number;sourceSha256:string;visuals:{source:VisualPlanningSourceV1}}[];reports:{name:string;videoSha256:string;decodedAudioHash:string;sceneReports:{sceneId:string;propsSha256:string;videoSha256:string}[]}[]}[] } : null;
-  for(const video of priorReport?.results??[]) for(const report of video.reports) pinned.set(join(previous,video.channel,report.name+".mp4"),report.videoSha256);
+  if (prior) {
+    assert.equal(
+      sha(prior),
+      "813a25cfedfa9d1bb14bd9ca483d5609aa28492c890055168c53c6687d3f7d99",
+    );
+    pinned.set(priorReportPath, sha(prior));
+  }
+  const priorReport = prior
+    ? (JSON.parse(prior.toString("utf8")) as {
+        results: {
+          channel: string;
+          frames: number;
+          pcmSha256: string;
+          captionsSha256: string;
+          scenes: {
+            sceneId: string;
+            frames: number;
+            sourceSha256: string;
+            visuals: { source: VisualPlanningSourceV1 };
+          }[];
+          reports: {
+            name: string;
+            videoSha256: string;
+            decodedAudioHash: string;
+            sceneReports: {
+              sceneId: string;
+              propsSha256: string;
+              videoSha256: string;
+            }[];
+          }[];
+        }[];
+      })
+    : null;
+  for (const video of priorReport?.results ?? [])
+    for (const report of video.reports)
+      pinned.set(
+        join(previous, video.channel, report.name + ".mp4"),
+        report.videoSha256,
+      );
   const checkPinned = async () => {
     for (const [path, digest] of pinned)
       assert.equal(sha(await readFile(path)), digest, path);
@@ -140,15 +204,27 @@ async function main() {
   await checkPinned();
   const modelPath = resolve(root, "models/kokoro/kokoro-v1.0.onnx");
   const voicesPath = resolve(root, "models/kokoro/voices-v1.0.bin");
-  const provider = revision ? null : await (async () => {
-    assert.equal(sha(await readFile(modelPath)),"beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a");
-    assert.equal(sha(await readFile(voicesPath)),"bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d");
-    return new KokoroSpeechProvider({
-      pythonPath:resolve(root,"models/kokoro/.venv/bin/python"),
-      scriptPath:resolve(root,"packages/media/python/kokoro_synthesize.py"),
-      modelPath,voicesPath,
-    });
-  })();
+  const provider = revision
+    ? null
+    : await (async () => {
+        assert.equal(
+          sha(await readFile(modelPath)),
+          "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
+        );
+        assert.equal(
+          sha(await readFile(voicesPath)),
+          "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
+        );
+        return new KokoroSpeechProvider({
+          pythonPath: resolve(root, "models/kokoro/.venv/bin/python"),
+          scriptPath: resolve(
+            root,
+            "packages/media/python/kokoro_synthesize.py",
+          ),
+          modelPath,
+          voicesPath,
+        });
+      })();
   const processor = new FFmpegMediaProcessor({
     ffmpegPath: "ffmpeg",
     ffprobePath: "ffprobe",
@@ -157,36 +233,41 @@ async function main() {
   const results = [];
   for (const video of editorialBenchmarkVideos) {
     const target = join(out, video.id);
-    const oldVideo=priorReport?.results.find(item=>item.channel===video.id);
-    if(revision)assert(oldVideo);
-    const oldTarget=join(previous,video.id);
+    const oldVideo = priorReport?.results.find(
+      (item) => item.channel === video.id,
+    );
+    if (revision) assert(oldVideo);
+    const oldTarget = join(previous, video.id);
     await mkdir(target, { mode: 0o700 });
-    const prepared = [];
+    const prepared: PreparedScene[] = [];
     const pcmChunks: Buffer[] = [];
     const masterCaptions: Caption[] = [];
     let frames = 0;
     for (const [index, scene] of video.scenes.entries()) {
       const prefix = "scene-" + String(index + 1);
       const speechStart = performance.now();
-      const oldScene=oldVideo?.scenes[index];
-      if(revision)assert.equal(oldScene?.sceneId,scene.id);
+      const oldScene = oldVideo?.scenes[index];
+      if (revision) assert.equal(oldScene?.sceneId, scene.id);
       const captions: Caption[] = [];
       const chunks: Uint8Array[] = [];
       let samples = 0;
       const sampleWindows: { start: number; end: number }[] = [];
       for (const cue of scene.cues) {
         const { id, text } = cue;
-        const oldPath = revision ? join(oldTarget,prefix+"-"+id+".wav") : join(oldPsychology, id + ".wav");
-        const bytes = revision || scene.reusePsychology
-          ? await readFile(oldPath)
-          : (
-              await provider!.synthesize({
-                text,
-                language: "en",
-                voiceId: "af_sarah",
-                speed: 1,
-              })
-            ).bytes;
+        const oldPath = revision
+          ? join(oldTarget, prefix + "-" + id + ".wav")
+          : join(oldPsychology, id + ".wav");
+        const bytes =
+          revision || scene.reusePsychology
+            ? await readFile(oldPath)
+            : (
+                await provider!.synthesize({
+                  text,
+                  language: "en",
+                  voiceId: "af_sarah",
+                  speed: 1,
+                })
+              ).bytes;
         if (revision || scene.reusePsychology) pinned.set(oldPath, sha(bytes));
         else localSpeechSegments++;
         const pcm = inspectPcmWav(bytes);
@@ -204,14 +285,14 @@ async function main() {
       assert.equal(inspectPcmWav(joined).frames, samples);
       let audio = joined;
       if (revision && oldScene) {
-        const oldWav=join(oldTarget,prefix+"-narration.wav");
-        audio=await readFile(oldWav);
-        assert.equal(sha(audio),oldScene.sourceSha256);
-        pinned.set(oldWav,oldScene.sourceSha256);
-        const reconstructed=join(target,prefix+"-reconstructed.wav");
-        await write(reconstructed,joined);
-        assert.equal(audioHash(reconstructed),audioHash(oldWav));
-        assert.deepEqual(captions,oldScene.visuals.source.captions);
+        const oldWav = join(oldTarget, prefix + "-narration.wav");
+        audio = await readFile(oldWav);
+        assert.equal(sha(audio), oldScene.sourceSha256);
+        pinned.set(oldWav, oldScene.sourceSha256);
+        const reconstructed = join(target, prefix + "-reconstructed.wav");
+        await write(reconstructed, joined);
+        assert.equal(audioHash(reconstructed), audioHash(oldWav));
+        assert.deepEqual(captions, oldScene.visuals.source.captions);
       } else if (scene.reusePsychology) {
         assert.equal(samples, 458288);
         assert.deepEqual(
@@ -248,7 +329,7 @@ async function main() {
         durationInFrames,
         captions,
       });
-      if(oldScene)assert.deepEqual(source,oldScene.visuals.source);
+      if (oldScene) assert.deepEqual(source, oldScene.visuals.source);
       const visuals = compileBenchmarkScene(video, scene, source);
       const padded = scenePcm(audio, durationInFrames, 30);
       assert.equal(padded.length, durationInFrames * 1600);
@@ -272,7 +353,8 @@ async function main() {
         originalSamples: pcm.frames,
         paddingSamples: durationInFrames * 800 - pcm.frames,
         sourceSha256: sha(audio),
-        speechMode: revision || scene.reusePsychology ? "reused" : "local-kokoro",
+        speechMode:
+          revision || scene.reusePsychology ? "reused" : "local-kokoro",
         preparationElapsedMs: Math.round(performance.now() - speechStart),
       });
       frames += durationInFrames;
@@ -286,36 +368,49 @@ async function main() {
     const raw = join(target, "narration.pcm");
     await write(raw, narration);
     const encoded = join(target, "narration.m4a");
-    if(oldVideo) {
-      assert.equal(frames,oldVideo.frames);
-      assert.equal(sha(narration),oldVideo.pcmSha256);
-      const oldRaw=join(oldTarget,"narration.pcm"); pinned.set(oldRaw,oldVideo.pcmSha256);
-      const oldEncoded=join(oldTarget,"narration.m4a"); const bytes=await readFile(oldEncoded); pinned.set(oldEncoded,sha(bytes));
-      assert.equal(audioHash(oldEncoded),oldVideo.reports[0]!.decodedAudioHash);
-      await write(encoded,bytes);
-    } else run("ffmpeg", [
-      "-nostdin",
-      "-v",
-      "error",
-      "-xerror",
-      "-n",
-      "-f",
-      "s16le",
-      "-ar",
-      "24000",
-      "-ac",
-      "1",
-      "-i",
-      raw,
-      "-c:a",
-      "aac",
-      "-b:a",
-      "96k",
-      encoded,
-    ]);
+    if (oldVideo) {
+      assert.equal(frames, oldVideo.frames);
+      assert.equal(sha(narration), oldVideo.pcmSha256);
+      const oldRaw = join(oldTarget, "narration.pcm");
+      pinned.set(oldRaw, oldVideo.pcmSha256);
+      const oldEncoded = join(oldTarget, "narration.m4a");
+      const bytes = await readFile(oldEncoded);
+      pinned.set(oldEncoded, sha(bytes));
+      assert.equal(
+        audioHash(oldEncoded),
+        oldVideo.reports[0]!.decodedAudioHash,
+      );
+      await write(encoded, bytes);
+    } else
+      run("ffmpeg", [
+        "-nostdin",
+        "-v",
+        "error",
+        "-xerror",
+        "-n",
+        "-f",
+        "s16le",
+        "-ar",
+        "24000",
+        "-ac",
+        "1",
+        "-i",
+        raw,
+        "-c:a",
+        "aac",
+        "-b:a",
+        "96k",
+        encoded,
+      ]);
     const decoded = audioHash(encoded);
     await save(join(target, "captions.json"), masterCaptions);
-    if(oldVideo){ assert.equal(sha(await readFile(join(target,"captions.json"))),oldVideo.captionsSha256); pinned.set(join(oldTarget,"captions.json"),oldVideo.captionsSha256); }
+    if (oldVideo) {
+      assert.equal(
+        sha(await readFile(join(target, "captions.json"))),
+        oldVideo.captionsSha256,
+      );
+      pinned.set(join(oldTarget, "captions.json"), oldVideo.captionsSha256);
+    }
     await write(
       join(target, "captions.srt"),
       serializeSrt(masterCaptions, durationMs),
@@ -328,7 +423,7 @@ async function main() {
     for (const { name, format } of formats) {
       const start = performance.now();
       const lines = ["ffconcat version 1.0"];
-      const sceneReports = [];
+      const sceneReports: SceneReport[] = [];
       let signature: string | undefined;
       for (const item of prepared) {
         const props = join(target, item.prefix + "-" + name + "-props.json");
@@ -345,56 +440,63 @@ async function main() {
           "frames",
         );
         const renderStart = performance.now();
-        const oldSceneRender=oldVideo?.reports.find(report=>report.name===name)?.sceneReports.find(scene=>scene.sceneId===item.sceneId);
-        const reused=oldSceneRender!==undefined && sha(await readFile(props))===oldSceneRender.propsSha256;
-        if(reused){
-          const oldNormalized=join(oldTarget,normalized); const bytes=await readFile(oldNormalized);
-          assert.equal(sha(bytes),oldSceneRender.videoSha256); pinned.set(oldNormalized,oldSceneRender.videoSha256);
-          await write(join(target,normalized),bytes);
-        }else{
-        await runSupervised(
-          "pnpm",
-          [
-            "--filter",
-            "@framepilot/video",
-            "exec",
-            "remotion",
-            "render",
-            "src/channel-semantic-preview-entry.tsx",
-            "FramePilotChannelSemanticPreview",
+        const oldSceneRender: PreviousSceneReport | undefined =
+          oldVideo?.reports
+            .find((report) => report.name === name)
+            ?.sceneReports.find((scene) => scene.sceneId === item.sceneId);
+        const reused =
+          oldSceneRender !== undefined &&
+          sha(await readFile(props)) === oldSceneRender.propsSha256;
+        if (reused) {
+          const oldNormalized = join(oldTarget, normalized);
+          const bytes = await readFile(oldNormalized);
+          assert.equal(sha(bytes), oldSceneRender.videoSha256);
+          pinned.set(oldNormalized, oldSceneRender.videoSha256);
+          await write(join(target, normalized), bytes);
+        } else {
+          await runSupervised(
+            "pnpm",
+            [
+              "--filter",
+              "@framepilot/video",
+              "exec",
+              "remotion",
+              "render",
+              "src/channel-semantic-preview-entry.tsx",
+              "FramePilotChannelSemanticPreview",
+              silent,
+              "--props=" + props,
+              "--codec=h264",
+              "--pixel-format=yuv420p",
+              "--concurrency=1",
+              "--disallow-parallel-encoding",
+              "--muted",
+            ],
+            {
+              cwd: root,
+              signal: AbortSignal.timeout(deadlines.supervisorMs),
+              timeoutMs: deadlines.renderMs,
+            },
+          );
+          run("ffmpeg", [
+            "-nostdin",
+            "-v",
+            "error",
+            "-xerror",
+            "-n",
+            "-i",
             silent,
-            "--props=" + props,
-            "--codec=h264",
-            "--pixel-format=yuv420p",
-            "--concurrency=1",
-            "--disallow-parallel-encoding",
-            "--muted",
-          ],
-          {
-            cwd: root,
-            signal: AbortSignal.timeout(deadlines.supervisorMs),
-            timeoutMs: deadlines.renderMs,
-          },
-        );
-        run("ffmpeg", [
-          "-nostdin",
-          "-v",
-          "error",
-          "-xerror",
-          "-n",
-          "-i",
-          silent,
-          "-map",
-          "0:v:0",
-          "-c:v",
-          "copy",
-          "-an",
-          "-map_metadata",
-          "-1",
-          "-video_track_timescale",
-          "24000",
-          join(target, normalized),
-        ]);
+            "-map",
+            "0:v:0",
+            "-c:v",
+            "copy",
+            "-an",
+            "-map_metadata",
+            "-1",
+            "-video_track_timescale",
+            "24000",
+            join(target, normalized),
+          ]);
         }
         const p = probe(join(target, normalized));
         assert.equal(p.streams.length, 1);
@@ -517,10 +619,12 @@ async function main() {
     });
   }
   await checkPinned();
-  if(revision)assert.equal(localSpeechSegments,0);
+  if (revision) assert.equal(localSpeechSegments, 0);
   const report = {
-    scope: revision ? "private hand-authored multi-scene editorial revision" : "private hand-authored multi-scene editorial benchmark",
-    ...(revision?{baselineReportSha256:sha(prior!)}:{}),
+    scope: revision
+      ? "private hand-authored multi-scene editorial revision"
+      : "private hand-authored multi-scene editorial benchmark",
+    ...(revision ? { baselineReportSha256: sha(prior!) } : {}),
     status: "media-verified",
     newInference: false,
     newHostedRequests: 0,

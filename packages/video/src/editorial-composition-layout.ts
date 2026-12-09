@@ -272,7 +272,10 @@ export function layoutEditorialRelationship({
   const placements: EditorialPlacement[] = [];
   const cells: EditorialRegion[] = [];
 
-  const spatialOrder = selection.stablePair && layout === "cause-effect" && count === 2 ? [0, 1] : order;
+  const spatialOrder =
+    selection.stablePair && layout === "cause-effect" && count === 2
+      ? [0, 1]
+      : order;
   spatialOrder.forEach((index, n) => {
     // Snake ordering keeps each consecutive edge between adjacent cells.
     // The 3-node cycle is triangular, rather than inventing a fourth actor.
@@ -307,7 +310,9 @@ export function layoutEditorialRelationship({
         x: cell.x + cell.width / 2,
         y: cell.y + (cell.height - EDITORIAL_LABEL_TAIL) / 2,
         scale: layout === "comparison" ? 1.15 : 0.9,
-        labelWidth: selection.trace ? Math.min(cell.width - 16, 230) : cell.width - 16,
+        labelWidth: selection.trace
+          ? Math.min(cell.width - 16, 230)
+          : cell.width - 16,
       },
       cell,
     );
@@ -354,13 +359,25 @@ export function layoutEditorialRelationship({
 }
 
 /** One pass over explicitly authored edges, never an inferred delivery or repeat. */
-export function editorialTracePoint(connectors: readonly EditorialConnector[], progress: number) {
-  if (!Number.isFinite(progress) || progress < 0 || progress > 1 || connectors.length === 0)
+export function editorialTracePoint(
+  connectors: readonly EditorialConnector[],
+  progress: number,
+) {
+  if (
+    !Number.isFinite(progress) ||
+    progress < 0 ||
+    progress > 1 ||
+    connectors.length === 0
+  )
     throw new Error("Invalid editorial trace.");
-  const travel=progress*connectors.length;
-  const index=Math.min(connectors.length-1,Math.floor(travel));
-  const edge=connectors[index]!;
-  const t=travel-index;
-  return { index, x:edge.x1+(edge.x2-edge.x1)*t, y:edge.y1+(edge.y2-edge.y1)*t,
-    radius:Math.min(4,Math.hypot(edge.x2-edge.x1,edge.y2-edge.y1)/6) };
+  const travel = progress * connectors.length;
+  const index = Math.min(connectors.length - 1, Math.floor(travel));
+  const edge = connectors[index]!;
+  const t = travel - index;
+  return {
+    index,
+    x: edge.x1 + (edge.x2 - edge.x1) * t,
+    y: edge.y1 + (edge.y2 - edge.y1) * t,
+    radius: Math.min(4, Math.hypot(edge.x2 - edge.x1, edge.y2 - edge.y1) / 6),
+  };
 }
