@@ -7,6 +7,9 @@ import {
 import type { compileChannelSemanticPlanV1 } from "./channel-semantic-plan.ts";
 import type { compileChannelSemanticChoreographyV1 } from "./channel-semantic-choreography.ts";
 
+export const EditorialDeskActionSchema = z.enum(["pause", "phone", "work"]);
+export type EditorialDeskAction = z.infer<typeof EditorialDeskActionSchema>;
+
 const selection = z.enum([
   "default",
   "comparison",
@@ -26,6 +29,10 @@ export const ChannelEditorialLayoutV1Schema = z.strictObject({
         layout: selection,
         order: z.array(z.number().int().min(0).max(3)).max(4),
         appearance: IllustratedAssetAppearanceV1Schema.optional(),
+        stablePair: z.literal(true).optional(),
+        trace: z.literal(true).optional(),
+        deskAction: EditorialDeskActionSchema.optional(),
+        personAppearance: IllustratedAssetAppearanceV1Schema.optional(),
       }),
     )
     .min(2)
@@ -39,6 +46,10 @@ export type EditorialLayoutSelection = {
   layout: Exclude<z.infer<typeof selection>, "default">;
   order: number[];
   appearance?: Extract<IllustratedAssetAppearanceV1, { kind: "person" }>;
+  stablePair?: true;
+  trace?: true;
+  deskAction?: EditorialDeskAction;
+  personAppearance?: Extract<IllustratedAssetAppearanceV1, { kind: "person" }>;
 };
 
 // A separate opt-in authoring track. Order explicitly expresses relationships;
@@ -59,6 +70,17 @@ export function compileChannelEditorialLayoutV1(
     );
   for (const [i, cue] of track.cues.entries()) {
     const character = cue.layout === "character-story";
+    const relationship = cue.layout === "cause-effect" || cue.layout === "feedback-loop";
+    if (cue.stablePair && (cue.layout !== "cause-effect" || plan.objects.length !== 2))
+      throw new Error("Stable pair requires a two-object causal arrangement.");
+    if (cue.trace && !relationship)
+      throw new Error("Trace requires an explicitly directed relationship.");
+    if (cue.deskAction && !character)
+      throw new Error("Desk action requires a character-story layout.");
+    if (cue.personAppearance !== undefined &&
+      (!relationship || cue.personAppearance.kind !== "person" ||
+        plan.objects.filter(object => object.kind === "person").length !== 1))
+      throw new Error("Relationship character appearance requires exactly one person.");
     if (
       character
         ? cue.appearance?.kind !== "person"
@@ -105,6 +127,10 @@ export function compileChannelEditorialLayoutV1(
     return {
       layout: cue.layout,
       order: [...cue.order],
+      ...(cue.stablePair ? { stablePair: cue.stablePair } : {}),
+      ...(cue.trace ? { trace: cue.trace } : {}),
+      ...(cue.deskAction ? { deskAction: cue.deskAction } : {}),
+      ...(cue.personAppearance?.kind === "person" ? { personAppearance: structuredClone(cue.personAppearance) } : {}),
       ...(cue.appearance?.kind === "person"
         ? { appearance: structuredClone(cue.appearance) }
         : {}),

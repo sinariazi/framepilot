@@ -5,12 +5,14 @@ import type {
   EditorialLayoutSelection,
 } from "@framepilot/schemas";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
+import { EditorialDeskCharacter } from "./EditorialDeskCharacter.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
 import { subtitleLayout, themeTokens } from "./layout.ts";
 import {
   editorialObjectBounds,
+  editorialTracePoint,
   fitEditorialPlacement,
   layoutEditorialObjects,
   layoutEditorialRelationship,
@@ -167,6 +169,8 @@ export function ChannelSemanticEditorialStage({
   const placements = objects.map((_, i) =>
     event ? fitEditorialPlacement(placement(i), region) : placement(i),
   );
+  const cueProgress = phase ? Math.max(0,Math.min(1,(frame-phase.startFrame)/Math.max(1,phase.activeEndFrame-phase.startFrame-1))) : 0;
+  const trace = layout?.trace && active && relationship?.connectors.length ? editorialTracePoint(relationship.connectors,cueProgress) : null;
   const from = event ? placements[event.from]!.x : 0;
   const to = event ? placements[event.to]!.x : 0;
   const lost = event?.kind === "lost" && current.progress >= 0.5;
@@ -271,6 +275,7 @@ export function ChannelSemanticEditorialStage({
             />
           );
         })}
+        {trace && <circle data-editorial-trace={trace.index} cx={trace.x} cy={trace.y} r={trace.radius} fill={foreground} />}
         {objects.map((object, i) => {
           const p = placements[i]!;
           const clock = motion.clocks[i];
@@ -289,6 +294,7 @@ export function ChannelSemanticEditorialStage({
               layout?.layout === "character-story") &&
               i === layout.order[0]);
           const state = object.state.replaceAll("-", " ");
+          const personAppearance = object.kind === "person" ? (layout?.layout === "character-story" && i === layout.order[0] ? layout.appearance : layout?.personAppearance) : undefined;
           return (
             <g
               key={object.id}
@@ -296,6 +302,7 @@ export function ChannelSemanticEditorialStage({
               data-semantic-state={object.state}
               data-editorial-scale={p.scale}
               data-editorial-anchor-x={p.x}
+              data-editorial-anchor-y={layout?.stablePair ? p.y : undefined}
               data-editorial-object-top={editorialObjectBounds(p).y}
               data-editorial-label-bottom={p.y + 120 * p.scale + 45}
             >
@@ -347,15 +354,13 @@ export function ChannelSemanticEditorialStage({
                     />
                     <circle r={7} fill={foreground} />
                   </g>
+                ) : layout?.deskAction && personAppearance ? (
+                  <EditorialDeskCharacter {...palette} appearance={personAppearance} action={layout.deskAction} progress={cueProgress} />
                 ) : (
                   <ExpressiveIllustratedAssetV1
                     {...palette}
                     kind={object.kind}
-                    {...(layout?.layout === "character-story" &&
-                    i === layout.order[0] &&
-                    layout.appearance
-                      ? { appearance: layout.appearance }
-                      : {})}
+                    {...(personAppearance ? { appearance: personAppearance } : {})}
                   />
                 )}
               </g>

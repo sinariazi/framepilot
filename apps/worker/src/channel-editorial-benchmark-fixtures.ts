@@ -83,6 +83,8 @@ export const editorialBenchmarkVideos: Video[] = [
             id: "request",
             text: "It can send a structured request to a tool that fetches the status from the service.",
             annotation: "Request to the tool",
+            stablePair: true,
+            trace: true,
             layout: "cause-effect",
             order: [0, 1],
             updates: [
@@ -94,6 +96,8 @@ export const editorialBenchmarkVideos: Video[] = [
             id: "response",
             text: "The tool returns data, not a guarantee that the agent's eventual conclusion will be correct.",
             annotation: "Result returns to the controller",
+            stablePair: true,
+            trace: true,
             layout: "cause-effect",
             order: [1, 0],
             updates: [
@@ -175,6 +179,7 @@ export const editorialBenchmarkVideos: Video[] = [
             id: "loop",
             text: "It calls the service, reads the response, checks remaining time, and then chooses whether to ask again.",
             annotation: "Call, check, decide",
+            trace: true,
             layout: "feedback-loop",
             order: [0, 1, 2],
             updates: [
@@ -186,6 +191,7 @@ export const editorialBenchmarkVideos: Video[] = [
             id: "conditional",
             text: "The loop repeats only while another call is allowed. A timeout is not permission to spend more.",
             annotation: "Repeat only within the limit",
+            trace: true,
             layout: "feedback-loop",
             order: [0, 1, 2],
           },
@@ -240,6 +246,7 @@ export const editorialBenchmarkVideos: Video[] = [
           return {
             ...segment,
             ...story(expression, pose, 4),
+            deskAction: i === 2 || i === 3 ? "phone" : i === 5 ? "work" : "pause",
             annotation: annotations[i]!,
             ...(i === 4
               ? { updates: [{ object: 3, state: "waiting" }] }
@@ -273,6 +280,8 @@ export const editorialBenchmarkVideos: Video[] = [
             id: "temptation",
             text: "That discomfort can make a distraction tempting, and turning to it may bring brief relief.",
             annotation: "Discomfort can lead to avoidance",
+            trace: true,
+            personAppearance: { kind: "person", expression: "confused", pose: "thinking" },
             layout: "cause-effect",
             order: [0, 1, 2],
           },
@@ -280,6 +289,8 @@ export const editorialBenchmarkVideos: Video[] = [
             id: "cycle",
             text: "When the person returns to the unfinished task, discomfort may come back, and the same pattern can repeat.",
             annotation: "A possible reinforcing cycle",
+            trace: true,
+            personAppearance: { kind: "person", expression: "sad", pose: "concerned" },
             layout: "feedback-loop",
             order: [0, 1, 2],
           },
@@ -304,6 +315,7 @@ export const editorialBenchmarkVideos: Video[] = [
             id: "small",
             text: "Choose one concrete action: open the file, write one rough line, or read the first paragraph.",
             annotation: "Make the first step specific",
+            deskAction: "work",
             ...story("determined", "pointing", 3),
           },
           {
@@ -388,6 +400,10 @@ export function compileBenchmarkScene(
       layout: cue.layout,
       order: cue.order,
       ...(cue.appearance ? { appearance: cue.appearance } : {}),
+      ...(cue.stablePair ? {stablePair:cue.stablePair}:{}),
+      ...(cue.trace ? {trace:cue.trace}:{}),
+      ...(cue.deskAction ? {deskAction:cue.deskAction}:{}),
+      ...(cue.personAppearance ? {personAppearance:cue.personAppearance}:{}),
     })),
   };
   const compiled = compileChannelSemanticPlanV1(
