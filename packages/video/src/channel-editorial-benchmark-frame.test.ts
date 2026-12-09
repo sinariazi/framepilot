@@ -59,7 +59,11 @@ describe("authored multi-scene benchmark renderer", () => {
               expect(markup).toContain(
                 `data-expression="${cue.appearance.expression}"`,
               );
-              expect(markup).toContain(`data-pose="${cue.appearance.pose}"`);
+              if(cue.deskAction){
+                expect(markup).toContain(`data-editorial-desk-action="${cue.deskAction}"`);
+                expect(markup).toContain(`data-editorial-authored-pose="${cue.appearance.pose}"`);
+                expect(markup).toContain('data-pose="neutral"');
+              }else expect(markup).toContain(`data-pose="${cue.appearance.pose}"`);
             }
             const top = Number(
               markup.match(/data-editorial-title-bottom="([^"]+)"/)?.[1],

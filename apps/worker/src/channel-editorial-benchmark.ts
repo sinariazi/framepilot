@@ -140,20 +140,15 @@ async function main() {
   await checkPinned();
   const modelPath = resolve(root, "models/kokoro/kokoro-v1.0.onnx");
   const voicesPath = resolve(root, "models/kokoro/voices-v1.0.bin");
-  assert.equal(
-    sha(await readFile(modelPath)),
-    "beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a",
-  );
-  assert.equal(
-    sha(await readFile(voicesPath)),
-    "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d",
-  );
-  const provider = new KokoroSpeechProvider({
-    pythonPath: resolve(root, "models/kokoro/.venv/bin/python"),
-    scriptPath: resolve(root, "packages/media/python/kokoro_synthesize.py"),
-    modelPath,
-    voicesPath,
-  });
+  const provider = revision ? null : await (async () => {
+    assert.equal(sha(await readFile(modelPath)),"beb0d1848dee9a49da392cc3df26958d46cfa35d321edf434f52949153f0df3a");
+    assert.equal(sha(await readFile(voicesPath)),"bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d");
+    return new KokoroSpeechProvider({
+      pythonPath:resolve(root,"models/kokoro/.venv/bin/python"),
+      scriptPath:resolve(root,"packages/media/python/kokoro_synthesize.py"),
+      modelPath,voicesPath,
+    });
+  })();
   const processor = new FFmpegMediaProcessor({
     ffmpegPath: "ffmpeg",
     ffprobePath: "ffprobe",
@@ -185,7 +180,7 @@ async function main() {
         const bytes = revision || scene.reusePsychology
           ? await readFile(oldPath)
           : (
-              await provider.synthesize({
+              await provider!.synthesize({
                 text,
                 language: "en",
                 voiceId: "af_sarah",
@@ -522,6 +517,7 @@ async function main() {
     });
   }
   await checkPinned();
+  if(revision)assert.equal(localSpeechSegments,0);
   const report = {
     scope: revision ? "private hand-authored multi-scene editorial revision" : "private hand-authored multi-scene editorial benchmark",
     ...(revision?{baselineReportSha256:sha(prior!)}:{}),

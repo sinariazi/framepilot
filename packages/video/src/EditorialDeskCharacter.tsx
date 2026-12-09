@@ -15,7 +15,7 @@ export function EditorialDeskCharacter({ background, foreground, accent, appeara
   const handX=phone?42+44*reach:work?42-73*reach:42;
   const tap=work?Math.sin(progress*Math.PI*12)*2*reach:0;
   const handY=phone?29+29*reach:work?29+31*reach+tap:29;
-  return <g data-editorial-desk-action={action} data-editorial-hand-x={handX} data-editorial-hand-y={handY}
+  return <g data-editorial-desk-action={action} data-editorial-authored-pose={appearance.pose} data-editorial-hand-x={handX} data-editorial-hand-y={handY}
       stroke={foreground} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
     <rect x={-121} y={-111} width={242} height={224} rx={18} fill={accent} fillOpacity={0.08} stroke={accent} strokeOpacity={0.35}/>
     <rect x={-111} y={-97} width={54} height={48} rx={4} fill={background} stroke={accent}/>
