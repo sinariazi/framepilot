@@ -25,9 +25,8 @@ export function cinematicMechanismLayout(composition: Compiled, portrait: boolea
   const positions: Position[] = composition.plan.objects.map((_, i) => {
     if (portrait) {
       const row = Math.floor(i / 2);
-      const columns = Math.min(2, count - row * 2);
       return {
-        x: columns === 1 ? 360 : 190 + (i % 2) * 340,
+        x: 190 + (i % 2) * 340,
         y: count === 2 ? 445 : 260 + row * 420,
         scale: 0.84,
       };
@@ -54,11 +53,8 @@ export function cinematicMechanismRoute(positions: Position[], from: number, to:
     const signA = a.x <= 360 ? 1 : -1;
     const signB = b.x <= 360 ? 1 : -1;
     const ax = a.x + signA * 145 * a.scale;
-    const bx = b.x === 360 ? b.x + 145 * b.scale : b.x + signB * 145 * b.scale;
-    const lane = b.x === 360 ? 670 : 360;
-    return [[ax, a.y], [lane, a.y], [lane, b.y], [bx, b.y]].filter(
-      (p, i, all) => i === 0 || p[0] !== all[i - 1]![0] || p[1] !== all[i - 1]![1],
-    ) as Point[];
+    const bx = b.x + signB * 145 * b.scale;
+    return [[ax, a.y], [360, a.y], [360, b.y], [bx, b.y]];
   }
   if (to === from + 1)
     return [[a.x + 145 * a.scale, a.y], [b.x - 145 * b.scale, b.y]];
@@ -107,6 +103,28 @@ export function cinematicMechanismFrame(composition: Compiled, frame: number, po
     zoom: mix(previous.camera.zoom, shot.camera.zoom, blend),
   };
   return { state, positions, width, height, shot, camera };
+}
+
+// A separately staged service uses a rack silhouette, not the tool bay.
+function ServiceRack({ accent, busy, elapsed, done }: {
+  accent: string; busy: boolean; elapsed: number; done: boolean;
+}) {
+  return <g data-system-unit="external-server">
+    <ellipse cx="0" cy="72" rx="112" ry="33" fill="#020710" opacity=".8" />
+    <path d="M-83 -100L-22 -131 91 -100 28 -69Z" fill="#42616D" stroke="#688693" strokeWidth="2" />
+    <path d="M-83 -100V67L28 96V-69Z" fill="#233F50" stroke="#517083" strokeWidth="2" />
+    <path d="M28 -69L91 -100V66L28 96Z" fill="#102535" stroke="#517083" strokeWidth="2" />
+    {Array.from({ length: 4 }, (_, i) => {
+      const y = -78 + i * 36;
+      const lit = done || (busy && Math.floor(elapsed * 4) % 4 === i);
+      return <g key={i}>
+        <path d={`M-71 ${y}L15 ${y + 22}V${y + 47}L-71 ${y + 25}Z`} fill="#0C1928" stroke="#60818C" strokeWidth="2" />
+        <circle cx="-57" cy={y + 14} r="4" fill={lit ? accent : "#547080"} />
+        <path d={`M-42 ${y + 18}l43 11`} stroke={accent} strokeWidth="3" opacity={lit ? 1 : .25} />
+      </g>;
+    })}
+    <path d="M43 -59L78 -77M43 -44L78 -62M43 -29L78 -47" stroke="#7696A3" strokeWidth="2" opacity=".6" />
+  </g>;
 }
 
 export function CinematicMechanismWorld({ composition, format, frame, burnedIn }: {
@@ -171,6 +189,7 @@ export function CinematicMechanismWorld({ composition, format, frame, burnedIn }
               {object.kind === "ai-agent" ? <Core accent={color} awake={processing} elapsed={elapsed} portrait={portrait} /> :
                 object.kind === "memory" || object.kind === "database" ? <ContextBay type={object.kind} /> :
                 object.kind === "gateway" || object.kind === "queue" || object.kind === "sensor" ? <CinematicProp kind={object.kind} background={theme.background} foreground={theme.foreground} accent={color} /> :
+                object.kind === "server" ? <ServiceRack accent={color} busy={processing} elapsed={elapsed} done={done} /> :
                 communication.has(object.kind) ? <ToolBay accent={color} busy={processing} elapsed={elapsed} done={done} /> :
                 <ChannelSemanticObject kind={object.kind} background={theme.background} foreground={theme.foreground} accent={color} />}
             </g>
