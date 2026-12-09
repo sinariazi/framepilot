@@ -234,6 +234,55 @@ describe("editorial composition cuts", () => {
     );
   }
 
+  for (const format of [
+    { width: 1920, height: 1080, fps: 30 },
+    { width: 1080, height: 1920, fps: 30 },
+  ]) {
+    it("renders non-transfer overview and focus layouts at " + format.width, () => {
+      const plan = {
+        ...semanticPlan,
+        cues: semanticPlan.cues.map((cue) => ({
+          ...cue,
+          event: { kind: "none" as const },
+        })),
+      };
+      const choreography = {
+        ...semanticChoreography,
+        cues: semanticChoreography.cues.map((cue) =>
+          cue.shot === "event" ? { ...cue, shot: "wide" as const } : cue,
+        ),
+      };
+      const render = (frame: number) =>
+        renderToStaticMarkup(
+          createElement(ChannelSemanticVisualFrame, {
+            profile: semanticProfile,
+            reference: semanticReference,
+            source: semanticSource,
+            plan,
+            format,
+            frame,
+            captionMode: "burned-in",
+            choreography,
+            presentation: "editorial-v1",
+          }),
+        );
+      const overview = render(0);
+      const focus = render(captionBoundaryFrame(6440, 30) + 10);
+      expect(overview).toContain('data-editorial-shot="wide"');
+      expect(focus).toContain('data-editorial-shot="focus"');
+      expect(focus).not.toContain("data-semantic-event=");
+      expect(focus).toContain("data-semantic-clock-progress=");
+      const scales = Array.from(
+        focus.matchAll(/data-editorial-scale="([^"]+)"/g),
+        (match) => Number(match[1]),
+      );
+      expect(scales).toHaveLength(3);
+      expect(scales[2]!).toBeGreaterThan(scales[0]!);
+      expect(scales[2]!).toBeGreaterThan(scales[1]!);
+      expect(render(0)).toEqual(overview);
+    });
+  }
+
   it("requires a validated motion track and preserves legacy selection", () => {
     const props = {
       profile: semanticProfile,
