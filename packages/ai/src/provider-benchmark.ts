@@ -28,8 +28,7 @@ import {
 const FIXTURE = "fp059-generation-p7fzre9t";
 const FIXTURE_HASH =
   "5c90eed2e7384b0ca3df5a425a48c5ed280d2af08b0d99b0988bd0794006667a";
-const digest = (data: Buffer) =>
-  createHash("sha256").update(data).digest("hex");
+const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
 
 function checkpoint(root: string): unknown {
   const dir = realpathSync(join(root, "tmp", FIXTURE));
