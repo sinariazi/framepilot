@@ -8,6 +8,7 @@ test -z "$(git status --porcelain)"
 
 echo "=== Qualify cinematic mechanism renderer ==="
 files=(
+  docs/fp060-visual-coverage-review.md
   packages/video/src/CinematicMechanismWorld.tsx
   packages/video/src/cinematic-mechanism-world.test.ts
   packages/video/src/SystemWorkspace.tsx
