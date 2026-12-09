@@ -12,7 +12,10 @@ describe("shared editorial layout geometry", () => {
       : { x: 32, y: 100, width: 1136, height: 350 };
     for (const count of [2, 3, 4]) {
       it(`contains nonoverlapping overview and focus envelopes (${portrait}, ${count})`, () => {
-        for (const focus of [null, ...Array.from({ length: count }, (_, i) => i)]) {
+        for (const focus of [
+          null,
+          ...Array.from({ length: count }, (_, i) => i),
+        ]) {
           const input = { region, portrait, count, focus };
           const placements = layoutEditorialObjects(input);
           expect(placements).toHaveLength(count);
@@ -21,8 +24,12 @@ describe("shared editorial layout geometry", () => {
           for (const box of bounds) {
             expect(box.x).toBeGreaterThanOrEqual(region.x);
             expect(box.y).toBeGreaterThanOrEqual(region.y);
-            expect(box.x + box.width).toBeLessThanOrEqual(region.x + region.width);
-            expect(box.y + box.height).toBeLessThanOrEqual(region.y + region.height);
+            expect(box.x + box.width).toBeLessThanOrEqual(
+              region.x + region.width,
+            );
+            expect(box.y + box.height).toBeLessThanOrEqual(
+              region.y + region.height,
+            );
           }
           for (const [i, a] of bounds.entries()) {
             for (const b of bounds.slice(i + 1)) {

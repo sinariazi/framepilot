@@ -20,8 +20,6 @@ type Motion = ReturnType<
   ReturnType<typeof compileChannelSemanticChoreographyV1>["at"]
 >;
 
-
-
 // Separate opt-in presentation. Hard cuts are intentional: a detail shot
 // reallocates space instead of magnifying the previous card composition.
 export function ChannelSemanticEditorialStage({

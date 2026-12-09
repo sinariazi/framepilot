@@ -135,11 +135,7 @@ export function layoutEditorialObjects({
         };
     const cellWidth = rest.width / others.length;
     others.forEach((i, n) =>
-      put(
-        i,
-        { ...rest, x: rest.x + n * cellWidth, width: cellWidth },
-        0.72,
-      ),
+      put(i, { ...rest, x: rest.x + n * cellWidth, width: cellWidth }, 0.72),
     );
   } else {
     const columns = portrait ? 2 : count;
