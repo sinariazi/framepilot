@@ -1,5 +1,7 @@
 # FP-059 — Long-form documentary generation
 
+The hosted Qwen4 execution and resume commands in these historical records are retired. Retained jobs, checkpoints, journals, manifests and offline recovery are not changed; see the [current provider policy](ai-providers.md#current-execution-policy-fp-060).
+
 ## First integrated implementation
 
 The existing short-video generator remains limited to 120 seconds.

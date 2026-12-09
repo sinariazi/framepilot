@@ -4,7 +4,7 @@ The maintainer explicitly authorized removal of requirements made unnecessary by
 
 ## FP-061 — implemented
 
-The current architecture uses one explicitly selected, configured model per generation job: local Ollama by default, or the allowlisted hosted Qwen4 35B A3B with explicit consent and a bounded reservation. It does not need a model marketplace, automatic router, per-operation hosted selection or multiple persistent model defaults to make documentaries. Broader model management, additional capability qualification and cost UI remain optional FP-062. Existing local scene proposals, narration corrections and choreography retain their configured local path.
+At closure, generation used one explicitly configured model per job: local Ollama by default, or hosted Qwen4 35B A3B with consent and a bounded reservation. That hosted setting is now historical and is not accepted for new work. See the [current provider policy](ai-providers.md#current-execution-policy-fp-060). Broader model management, additional capability qualification and cost UI remain optional FP-062. Local scene proposals, narration corrections and choreography retain their configured local path.
 
 Accepted evidence:
 

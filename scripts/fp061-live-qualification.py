@@ -99,6 +99,7 @@ try {
 
 
 def main():
+    raise SystemExit("Historical Qwen4 live execution is retired; existing evidence remains available.")
     require(sys.argv[1:] == ["--one-authorized-job"], "Explicit one-job authorization required")
     require(datetime.now(timezone.utc).date().isoformat() == ROLE_DATE,
             "Pricing/authorization date expired; reverify before any paid call")

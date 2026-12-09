@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { GATEWAY_MODEL } from "./gateway.ts";
+import { RETIRED_QWEN4_MODEL } from "./gateway.ts";
 import { AiError } from "./types.ts";
 import {
   continueInterruptedModularDocumentary,
@@ -45,7 +45,7 @@ const plan = validateModularDocumentaryPlan({
   },
   identity: {
     provider: "vercel-ai-gateway",
-    model: GATEWAY_MODEL,
+    model: RETIRED_QWEN4_MODEL,
     upstream: "alibaba",
     modelRevision: "unpinned-upstream",
   },
@@ -62,14 +62,14 @@ const plan = validateModularDocumentaryPlan({
     })),
   },
   outlineGeneration: {
-    model: GATEWAY_MODEL,
+    model: RETIRED_QWEN4_MODEL,
     attempts: 1,
     metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
   },
 });
 const reply = (value: unknown) =>
   Response.json({
-    model: GATEWAY_MODEL,
+    model: RETIRED_QWEN4_MODEL,
     choices: [
       {
         finish_reason: "stop",

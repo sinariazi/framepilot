@@ -51,8 +51,6 @@ import { brandCompositionInputs } from "@framepilot/video/brand-composition-cont
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
-import { hostedGeneration } from "./hosted-generation.ts";
-import { hostedModularGeneration } from "./hosted-modular-generation.ts";
 import { workflowRenderMode } from "./modular-render-route.ts";
 import {
   preflightMicroDocumentary,
@@ -296,6 +294,15 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new PermanentJobError(
             "Recovery publication requires the dedicated offline operator.",
           );
+        if (
+          job.input.kind === "generate-storyboard" &&
+          (job.input.generationSelection?.provider === "vercel-ai-gateway" ||
+            job.input.generationSelection?.documentaryEngine ===
+              MODULAR_DOCUMENTARY_ENGINE)
+        )
+          throw new PermanentJobError(
+            "Historical hosted queue settings are read-only; no inference was started.",
+          );
 
         const { state, run } = await service.context(job);
         if (
@@ -307,21 +314,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new WorkflowError("Draft differs from generation input.");
         const config = loadRuntimeConfig();
         await progress(5);
-        if (
-          job.input.generationSelection?.documentaryEngine ===
-          MODULAR_DOCUMENTARY_ENGINE
-        )
-          return await hostedModularGeneration(
-            service,
-            job,
-            signal,
-            progress,
-            config,
-          );
         if (job.input.generationSelection?.documentaryEngine)
           preflightMicroDocumentary(job);
-        if (job.input.generationSelection?.provider === "vercel-ai-gateway")
-          return await hostedGeneration(service, job, signal, progress, config);
         await preflightGenerationPacing(
           findWorkspaceRoot(),
           job.input.brief,

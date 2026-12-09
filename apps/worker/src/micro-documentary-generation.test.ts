@@ -3,7 +3,7 @@ import {
   documentarySectionDurations,
   segmentCount,
   GatewayProvider,
-  GATEWAY_MODEL,
+  RETIRED_QWEN4_MODEL,
   type AiProvider,
   type GenerationRequest,
   type MicroDocumentaryCheckpoint,
@@ -39,7 +39,7 @@ const identity = {
 } as const;
 const hostedIdentity = {
   provider: "vercel-ai-gateway",
-  model: GATEWAY_MODEL,
+  model: RETIRED_QWEN4_MODEL,
   upstream: "alibaba",
   modelRevision: "unpinned-upstream",
 } as const;
@@ -66,7 +66,7 @@ function job(hosted = false): QueueJob {
       generationSelection: hosted
         ? {
             provider: "vercel-ai-gateway",
-            model: GATEWAY_MODEL,
+            model: RETIRED_QWEN4_MODEL,
             upstream: "alibaba",
             authorized: true,
             budgetNanoUsd: 100_000_000,
@@ -276,7 +276,7 @@ describe("micro documentary worker adapter", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          model: GATEWAY_MODEL,
+          model: RETIRED_QWEN4_MODEL,
           choices: [
             {
               finish_reason: "stop",
@@ -290,7 +290,7 @@ describe("micro documentary worker adapter", () => {
     const provider = new GatewayProvider({
       authorized: true,
       apiKey: "test-key-not-real",
-      model: GATEWAY_MODEL,
+      model: RETIRED_QWEN4_MODEL,
       rates: {
         inputNanoUsd: 60,
         outputNanoUsd: 480,

@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   AiError,
   GatewayProvider,
-  GATEWAY_MODEL,
+  RETIRED_QWEN4_MODEL,
   loadGatewayApiKey,
   type AiProvider,
   type GenerationRequest,
@@ -61,7 +61,7 @@ export function openHostedVisualPreview(
     const gateway = new GatewayProvider({
       authorized: true,
       apiKey,
-      model: GATEWAY_MODEL,
+      model: RETIRED_QWEN4_MODEL,
       rates,
       budgetNanoUsd,
       timeoutMs: 180000,

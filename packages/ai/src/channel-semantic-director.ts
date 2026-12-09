@@ -23,12 +23,10 @@ import {
   type ChannelEditorialLayoutV1,
 } from "@framepilot/schemas";
 import {
-  ChannelQualityModeSchema,
+  resolveChannelDirector,
   type planQualityChannelScene,
 } from "./channel-quality-director.ts";
 import {
-  GATEWAY_MODEL,
-  PREMIUM_GATEWAY_MODEL,
   directorGenerationLimits,
   type AdvancedGatewayModel,
 } from "./gateway.ts";
@@ -36,11 +34,11 @@ import { schemaIssueSummary } from "./ollama.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
-  "channel-semantic-director-1.0.0";
+  "channel-semantic-director-1.1.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.5.0";
+  "channel-editorial-director-1.6.0";
 const localModel = "qwen3:4b";
-type Model = typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
+type Model = typeof localModel | AdvancedGatewayModel;
 
 // Report only compiler-owned messages, never arbitrary provider text or
 // source content. These messages can also steer a bounded repair.
@@ -103,7 +101,7 @@ export async function planSemanticChannelScene(
   },
   requireVisualBeats = false,
 ) {
-  const mode = ChannelQualityModeSchema.parse(modeInput);
+  const { mode, provider, model } = resolveChannelDirector(deps, modeInput);
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
   const { source } = validateVisualPlanningSourceV1(sourceInput);
   if (
@@ -113,16 +111,6 @@ export async function planSemanticChannelScene(
     throw new AiError(
       "INVALID_REQUEST",
       "Visual beat direction requires a profile-approved editorial pack.",
-    );
-  if (
-    ((mode === "local-only" || mode === "quality-first") && !deps.local) ||
-    ((mode === "quality-first" || mode === "hosted-first") && !deps.hosted) ||
-    (mode === "premium-first" && !deps.premium) ||
-    (mode === "local-only" && deps.premium)
-  )
-    throw new AiError(
-      "INVALID_REQUEST",
-      "Required director capability missing.",
     );
 
   const ids = source.captions.map((cue) => cue.id);
@@ -693,41 +681,9 @@ export async function planSemanticChannelScene(
     return candidate.status === "accepted";
   }
 
-  let accepted = false;
-  if (mode === "local-only" || mode === "quality-first")
-    accepted = await attempt(deps.local!, localModel, false);
-  if (!accepted && (mode === "quality-first" || mode === "hosted-first")) {
-    accepted = await attempt(
-      deps.hosted!,
-      GATEWAY_MODEL,
-      candidates.length > 0,
-    );
-    let structuralRepair = false;
-    let semanticRepair = false;
-    while (!accepted) {
-      if (candidates.at(-1)!.failure) {
-        if (structuralRepair) break;
-        structuralRepair = true;
-      } else {
-        if (semanticRepair) break;
-        semanticRepair = true;
-      }
-      accepted = await attempt(deps.hosted!, GATEWAY_MODEL, true);
-    }
-  }
-  if (!accepted && mode !== "local-only" && deps.premium) {
-    accepted = await attempt(
-      deps.premium,
-      deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
-      candidates.length > 0,
-    );
-    if (!accepted)
-      accepted = await attempt(
-        deps.premium,
-        deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
-        true,
-      );
-  }
+  let accepted = await attempt(provider, model, false);
+  if (!accepted && mode === "premium-first")
+    accepted = await attempt(provider, model, true);
   return {
     version: editorial
       ? CHANNEL_EDITORIAL_DIRECTOR_VERSION

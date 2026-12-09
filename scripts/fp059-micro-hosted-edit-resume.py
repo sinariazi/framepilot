@@ -22,6 +22,7 @@ ALLOWED = {"packages/ai/src/documentary-micro-hosted-edit-resume.ts"}
 
 
 def main():
+    raise SystemExit("Historical Qwen4 live execution is retired; existing evidence remains available.")
     require(len(sys.argv) == 4 and sys.argv[1] == FLAG
             and sys.argv[2] == "--qualified-source"
             and re.fullmatch(r"[a-f0-9]{40}", sys.argv[3]),

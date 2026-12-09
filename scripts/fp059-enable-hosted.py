@@ -27,6 +27,7 @@ PACING = "FRAMEPILOT_ENABLE_CALIBRATED_PACING"
 
 
 def main():
+    raise SystemExit("Historical Qwen4 live execution is retired; existing evidence remains available.")
     require(sys.argv[1:] == ["--enable-hosted-capability"], "Explicit local capability opt-in required")
     head, state, before, result = real.preflight()
     db = real.boundary(state, before, result)

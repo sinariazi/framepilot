@@ -2,6 +2,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
   realpath,
   rm,
   writeFile,
@@ -997,7 +998,7 @@ it("assembles two independently authenticated scenes in storyboard order", async
 it("assembles selected editorial candidates with one locked profile and frame clock", async () => {
   const f = setup();
   f.profile.revision++;
-  f.profile.channel.preferredVisualModel = "openai/gpt-6.2-sol";
+  f.profile.channel.preferredVisualModel = "openai/gpt-5.2";
   f.profile.channel.visual.editorialPack = {
     version: 1,
     allowedAssets: ["ai-agent", "tool", "memory"],
@@ -1176,125 +1177,41 @@ it("assembles selected editorial candidates with one locked profile and frame cl
   }
 }, 180000);
 
-describe("authenticated budgeted quality director", () => {
-  const selection = () => ({
-    provider: "vercel-ai-gateway",
-    model: "alibaba/qwen4-35b-a3b",
-    upstream: "alibaba",
-    authorized: true,
-    budgetNanoUsd: 20_000_000,
-    rates: {
-      inputNanoUsd: 60,
-      outputNanoUsd: 480,
-      verifiedDate: new Date().toISOString().slice(0, 10),
+describe("retired hosted director modes", () => {
+  it.each(["hosted-first", "quality-first", "premium-first"])(
+    "rejects a retired authorization in %s without consuming a run",
+    async (mode) => {
+      const fixture = await directorSetup();
+      const dir = join(directory, "retired-run");
+      await mkdir(dir, { mode: 0o700 });
+      const fetchImpl = vi.fn<typeof fetch>();
+      const error = runChannelQualityDirector({
+        narration: fixture.narration,
+        scope: fixture.scope,
+        narrationReceiptSha256: fixture.request.narrationReceiptSha256,
+        mode,
+        directory: dir,
+        key: Buffer.alloc(32, 11),
+        apiKey: "test-key-not-real",
+        fetchImpl,
+        premiumSelection: {
+          provider: "vercel-ai-gateway",
+          model: "openai/gpt-6.2-sol",
+          upstream: "openai",
+          authorized: true,
+          budgetNanoUsd: 300_000_000,
+          rates: {
+            inputNanoUsd: 2000,
+            outputNanoUsd: 10000,
+            verifiedDate: "2026-12-09",
+          },
+        },
+      });
+      await expect(error).rejects.toThrow();
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(await readdir(dir)).toEqual([]);
     },
-  });
-
-  it("seals hosted candidate and settled usage before permitting review", async () => {
-    const f = await directorSetup();
-    const dir = join(directory, "quality-run");
-    await mkdir(dir, { mode: 0o700 });
-    const key = Buffer.alloc(32, 11);
-    const ids = f.issued.receipt.source.captions.map((cue) => cue.id);
-    const responses = [
-      {
-        title: "Packet loss and retry",
-        groups: ids.map((captionId, i) => ({
-          captionId,
-          choices: [i === 0 ? "browser:lose:server" : "browser:send:server"],
-        })),
-      },
-      {
-        progression: "coherent",
-        captions: ids.map((captionId) => ({
-          captionId,
-          verdict: "covered",
-          reason: "Synthetic review.",
-        })),
-      },
-    ];
-    let count = 0;
-    const fetchImpl = vi.fn<typeof fetch>(async () => {
-      const journal = await readFile(join(dir, "quality-usage.jsonl"), "utf8");
-      const last = JSON.parse(journal.trimEnd().split("\n").at(-1)!);
-      expect(last).toMatchObject({ event: "reserved", request: count + 1 });
-      return new Response(
-        JSON.stringify({
-          model: "alibaba/qwen4-35b-a3b",
-          choices: [
-            {
-              finish_reason: "stop",
-              message: {
-                role: "assistant",
-                content: JSON.stringify(responses[count++]),
-              },
-            },
-          ],
-          usage: { prompt_tokens: 100, completion_tokens: 20 },
-        }),
-      );
-    });
-    const input = {
-      narration: f.narration,
-      scope: f.scope,
-      narrationReceiptSha256: f.request.narrationReceiptSha256,
-      mode: "hosted-first",
-      selection: selection(),
-      apiKey: "test-key-not-real",
-      directory: dir,
-      key,
-      fetchImpl,
-    };
-    const result = await runChannelQualityDirector(input);
-    expect(result.result.status).toBe("review-required");
-    expect(result.summary).toMatchObject({
-      requests: 2,
-      estimatedReportedUsageNanoUsd: 31200,
-      unknownRequests: 0,
-    });
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-    const journal = await openChannelQualityJournal(dir, key);
-    expect(await journal.read(result.sha256)).toEqual(result.evidence);
-    expect(JSON.stringify(result.evidence)).not.toContain(input.apiKey);
-    await expect(runChannelQualityDirector(input)).rejects.toMatchObject({
-      code: "EEXIST",
-    });
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(f.freeze).not.toHaveBeenCalled();
-  });
-
-  it("retains a failed hosted reservation and prevents reissue", async () => {
-    const f = await directorSetup();
-    const dir = join(directory, "quality-failure");
-    await mkdir(dir, { mode: 0o700 });
-    const fetchImpl = vi.fn<typeof fetch>(async () => {
-      throw new Error("Synthetic connection loss.");
-    });
-    const input = {
-      narration: f.narration,
-      scope: f.scope,
-      narrationReceiptSha256: f.request.narrationReceiptSha256,
-      mode: "hosted-first",
-      selection: selection(),
-      apiKey: "test-key-not-real",
-      directory: dir,
-      key: Buffer.alloc(32, 11),
-      fetchImpl,
-    };
-    await expect(runChannelQualityDirector(input)).rejects.toMatchObject({
-      code: "UNAVAILABLE",
-    });
-    const usage = (await readFile(join(dir, "quality-usage.jsonl"), "utf8"))
-      .trimEnd()
-      .split("\n")
-      .map((line) => JSON.parse(line));
-    expect(usage.map((event) => event.event)).toEqual(["reserved", "unknown"]);
-    await expect(runChannelQualityDirector(input)).rejects.toMatchObject({
-      code: "EEXIST",
-    });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(f.freeze).not.toHaveBeenCalled();
-  });
+  );
 });
 
 describe("authenticated premium director", () => {
@@ -1327,12 +1244,14 @@ describe("authenticated premium director", () => {
       const last = JSON.parse(journal.trimEnd().split("\n").at(-1)!);
       expect(last).toMatchObject({ event: "reserved", request: count + 1 });
       expect(JSON.parse(String(init?.body))).toMatchObject({
-        model: "openai/gpt-6.2-sol",
-        providerOptions: { gateway: { only: ["openai"] } },
+        model: "openai/gpt-5.2",
       });
+      expect(JSON.parse(String(init?.body))).not.toHaveProperty(
+        "providerOptions",
+      );
       return new Response(
         JSON.stringify({
-          model: "openai/gpt-6.2-sol",
+          model: "openai/gpt-5.2",
           choices: [
             {
               finish_reason: "stop",
@@ -1353,17 +1272,17 @@ describe("authenticated premium director", () => {
       mode: "premium-first",
       premiumSelection: {
         provider: "vercel-ai-gateway",
-        model: "openai/gpt-6.2-sol",
-        upstream: "openai",
+        model: "openai/gpt-5.2",
+        upstream: "gateway-default",
         authorized: true,
-        budgetNanoUsd: 300_000_000,
+        budgetNanoUsd: 400_000_000,
         rates: {
-          inputNanoUsd: 2000,
-          outputNanoUsd: 10000,
+          inputNanoUsd: 1750,
+          outputNanoUsd: 14000,
           verifiedDate: new Date().toISOString().slice(0, 10),
         },
       },
-      combinedBudgetNanoUsd: 300_000_000,
+      combinedBudgetNanoUsd: 400_000_000,
       apiKey: "test-key-not-real",
       directory: dir,
       key,
@@ -1377,10 +1296,10 @@ describe("authenticated premium director", () => {
     expect(result.result.status).toBe("review-required");
     expect(result.summary).toBeNull();
     expect(result.premiumSummary).toMatchObject({
-      model: "openai/gpt-6.2-sol",
+      model: "openai/gpt-5.2",
       requests: 2,
-      reservedNanoUsd: 294912000,
-      estimatedReportedUsageNanoUsd: 800000,
+      reservedNanoUsd: 344064000,
+      estimatedReportedUsageNanoUsd: 910000,
       unknownRequests: 0,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);

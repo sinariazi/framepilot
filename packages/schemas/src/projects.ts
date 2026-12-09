@@ -117,6 +117,21 @@ export const GenerationSelectionSchema = z
       });
   });
 export type GenerationSelection = z.infer<typeof GenerationSelectionSchema>;
+export const RETIRED_HOSTED_QUEUE_MESSAGE =
+  "Historical hosted queue settings are read-only. Use an explicitly authorized active model in the private editorial director.";
+
+export function canQueueGeneration(selection: GenerationSelection) {
+  return (
+    selection.provider === "ollama" &&
+    selection.documentaryEngine !== MODULAR_DOCUMENTARY_ENGINE
+  );
+}
+
+export const NewQueuedGenerationSelectionSchema =
+  GenerationSelectionSchema.refine(
+    canQueueGeneration,
+    RETIRED_HOSTED_QUEUE_MESSAGE,
+  );
 
 const job = {
   schemaVersion: VersionSchema,

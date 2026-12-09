@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   GatewayProvider,
-  GATEWAY_MODEL,
+  RETIRED_QWEN4_MODEL,
   type GatewayRates,
 } from "./gateway.ts";
 import { reconcileTimeoutUsage } from "./documentary-micro-usage.ts";
@@ -114,7 +114,7 @@ export async function continueInterruptedModularDocumentary(
   const plan = validateModularDocumentaryPlan(source.plan);
   check(
     plan.identity.provider === "vercel-ai-gateway" &&
-      plan.identity.model === GATEWAY_MODEL,
+      plan.identity.model === RETIRED_QWEN4_MODEL,
     "Original hosted model required.",
   );
   const count = plan.outline.sections.length;
@@ -316,7 +316,7 @@ export async function continueInterruptedModularDocumentary(
       const provider = new GatewayProvider({
         authorized: true,
         apiKey: options.apiKey,
-        model: GATEWAY_MODEL,
+        model: RETIRED_QWEN4_MODEL,
         rates: source.rates,
         budgetNanoUsd: remaining,
         timeoutMs: 240000,

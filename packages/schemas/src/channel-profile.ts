@@ -2,6 +2,11 @@ import { z } from "zod";
 import { BrandPresetSchema } from "./brand-preset.ts";
 import { ChannelEditorialAssetPackV1Schema } from "./channel-editorial-assets.ts";
 import { IllustratedAssetKindV1Schema } from "./illustrated-composition.ts";
+import {
+  ActiveVisualModelSchema,
+  RETIRED_QWEN4_MODEL,
+  RETIRED_SOL_MODEL,
+} from "./hosted-models.ts";
 import { NarrationSettingsSchema } from "./media.ts";
 import {
   FormatSchema,
@@ -46,10 +51,9 @@ export const ChannelProfileV1Schema = BrandPresetSchema.extend({
       ),
     thumbnailStyle: z.enum(["technical-diagram", "character-editorial"]),
     // Preference only; never carries credentials, billing consent or rates.
-    preferredVisualModel: z.enum([
-      "qwen3:4b",
-      "alibaba/qwen4-35b-a3b",
-      "openai/gpt-6.2-sol",
+    preferredVisualModel: z.union([
+      ActiveVisualModelSchema,
+      z.enum([RETIRED_QWEN4_MODEL, RETIRED_SOL_MODEL]),
     ]),
   }),
 }).superRefine((profile, ctx) => {
@@ -67,6 +71,15 @@ export const ChannelProfileV1Schema = BrandPresetSchema.extend({
 });
 
 export type ChannelProfileV1 = z.infer<typeof ChannelProfileV1Schema>;
+export const ActiveChannelProfileSchema = ChannelProfileV1Schema.refine(
+  (profile) =>
+    ActiveVisualModelSchema.safeParse(profile.channel.preferredVisualModel)
+      .success,
+  {
+    path: ["channel", "preferredVisualModel"],
+    message: "Choose an active visual model for the new profile revision.",
+  },
+);
 
 export const ChannelProfileRefV1Schema = z.strictObject({
   presetId: IdSchema,
@@ -174,10 +187,10 @@ export const ChannelProfileHistoryResponseSchema = z.strictObject({
   nextBefore: BrandPresetSchema.shape.revision.nullable(),
 });
 export const CreateChannelProfileRequestSchema = z.strictObject({
-  profile: ChannelProfileV1Schema,
+  profile: ActiveChannelProfileSchema,
 });
 export const AppendChannelProfileRequestSchema = z.strictObject({
-  profile: ChannelProfileV1Schema,
+  profile: ActiveChannelProfileSchema,
   expectedVersion: BrandPresetSchema.shape.revision,
 });
 export const CreateChannelDraftRequestSchema = z.strictObject({

@@ -17,7 +17,7 @@ import {
   DOCUMENTARY_PACING_MARKER,
   productionNarrationBudget,
 } from "./pacing.ts";
-import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
+import { GatewayProvider, RETIRED_QWEN4_MODEL } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 const brief = CreativeBriefSchema.parse({
@@ -447,7 +447,7 @@ describe("bounded documentary generation", () => {
       const gateway = new GatewayProvider({
         authorized: true,
         apiKey: "test-key-not-real",
-        model: GATEWAY_MODEL,
+        model: RETIRED_QWEN4_MODEL,
         rates: {
           inputNanoUsd: 60,
           outputNanoUsd: 480,
@@ -480,7 +480,7 @@ describe("bounded documentary generation", () => {
           }
           return new Response(
             JSON.stringify({
-              model: GATEWAY_MODEL,
+              model: RETIRED_QWEN4_MODEL,
               choices: [
                 {
                   finish_reason: "stop",
@@ -496,7 +496,7 @@ describe("bounded documentary generation", () => {
         },
       });
       const run = generateDocumentaryDraft(gateway, brief, {
-        model: GATEWAY_MODEL,
+        model: RETIRED_QWEN4_MODEL,
         hosted: true,
         pacingProfileId: DOCUMENTARY_PACING_PROFILE.id,
         signal: controller.signal,
@@ -564,7 +564,7 @@ describe("bounded documentary generation", () => {
       const gateway = new GatewayProvider({
         authorized: true,
         apiKey: "test-key-not-real",
-        model: GATEWAY_MODEL,
+        model: RETIRED_QWEN4_MODEL,
         rates: {
           inputNanoUsd: 100,
           outputNanoUsd: 360,
@@ -603,7 +603,7 @@ describe("bounded documentary generation", () => {
           }
           return new Response(
             JSON.stringify({
-              model: GATEWAY_MODEL,
+              model: RETIRED_QWEN4_MODEL,
               choices: [
                 {
                   finish_reason: "stop",
@@ -620,7 +620,7 @@ describe("bounded documentary generation", () => {
       });
       let checkpoint: DocumentaryCheckpoint | undefined;
       const draft = await generateDocumentaryDraft(gateway, brief, {
-        model: GATEWAY_MODEL,
+        model: RETIRED_QWEN4_MODEL,
         hosted: true,
         ...(calibrated
           ? { pacingProfileId: DOCUMENTARY_PACING_PROFILE.id }
@@ -673,7 +673,7 @@ describe("bounded documentary generation", () => {
       ).toBe(true);
       await expect(
         generateDocumentaryDraft(gateway, brief, {
-          model: GATEWAY_MODEL,
+          model: RETIRED_QWEN4_MODEL,
           hosted: true,
           resume: checkpoint,
         }),

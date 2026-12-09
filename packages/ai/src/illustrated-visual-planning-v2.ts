@@ -56,7 +56,12 @@ export async function proposeChannelVisualPlanV1(
 ) {
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
   const selection = GenerationSelectionSchema.parse(selectionInput);
-  const model = selection.provider === "ollama" ? "qwen3:4b" : selection.model;
+  if (selection.provider !== "ollama")
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Historical hosted visual selections cannot execute.",
+    );
+  const model = "qwen3:4b";
   const result = await propose(provider, input, { ...options, model }, profile);
   const compiled = compileChannelVisualPlanV1(
     profile,

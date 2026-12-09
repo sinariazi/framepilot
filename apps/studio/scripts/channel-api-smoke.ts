@@ -67,6 +67,9 @@ async function main() {
     process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING = "1";
     const tech = ChannelProfileV1Schema.parse(techInput);
     const human = ChannelProfileV1Schema.parse(humanInput);
+    await call("channel-profiles", 400, { profile: tech });
+    tech.channel.preferredVisualModel = "openai/gpt-5.2";
+    human.channel.preferredVisualModel = "openai/gpt-5-mini";
     const first = StoredChannelProfileSchema.parse(
       await call("channel-profiles", 201, { profile: tech }),
     );

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ChannelProfileV1Schema } from "@framepilot/schemas";
 import profileInput from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import { planQualityChannelScene } from "./channel-quality-director.ts";
-import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
+import { GPT52_DIRECTOR_MODEL } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 const profile = ChannelProfileV1Schema.parse(profileInput);
@@ -114,75 +114,59 @@ function fake(model: string, responses: unknown[]) {
   return { provider, calls };
 }
 
-describe("quality-first complete-scene director", () => {
-  it("escalates the real rejected local action sequence despite favorable review", async () => {
-    const local = fake("qwen3:4b", [bad, positive]);
-    const hosted = fake(GATEWAY_MODEL, [good, positive]);
-    const recorded: unknown[] = [];
-    const result = await planQualityChannelScene(
-      { local: local.provider, hosted: hosted.provider },
+describe("explicit complete-scene director", () => {
+  const localRun = (local: AiProvider) =>
+    planQualityChannelScene(
+      { local },
       source,
       profile,
       reference,
-      "quality-first",
-      undefined,
-      async (candidate) => {
-        recorded.push(candidate);
-      },
+      "local-only",
     );
-    expect(result.status).toBe("review-required");
-    expect(result.selected).toBe(1);
+  const hostedRun = (premium: AiProvider) =>
+    planQualityChannelScene(
+      { premium, premiumModel: GPT52_DIRECTOR_MODEL },
+      source,
+      profile,
+      reference,
+      "premium-first",
+    );
+
+  it("blocks the retained generic local sequence even when the review is favorable", async () => {
+    const local = fake("qwen3:4b", [bad, positive]);
+    const result = await localRun(local.provider);
+    expect(result.status).toBe("blocked");
     expect(result.candidates[0]).toMatchObject({
-      status: "rejected",
       reasons: ["PROLONGED_GENERIC_SHOW"],
       coverage: { genericMs: 11640, longestGenericRunMs: 11640 },
     });
-    expect(result.candidates[1]?.model).toBe(GATEWAY_MODEL);
-    expect(recorded).toEqual(result.candidates);
     expect(local.calls).toHaveBeenCalledTimes(2);
-    expect(hosted.calls).toHaveBeenCalledTimes(2);
-    for (const [call] of hosted.calls.mock.calls) {
-      expect(call.think).toBe(false);
-      expect(call.maxTokens).toBe(4096);
-    }
     const prompt = JSON.parse(
       local.calls.mock.calls[0]![0].messages[1]!.content,
     );
-    expect(prompt.captions).toHaveLength(9);
     expect(prompt.captions[8].text).toBe(text[8]);
     expect(JSON.stringify(prompt)).not.toContain(source.audioSha256);
     expect(JSON.stringify(prompt.actions)).not.toMatch(/person:|brain:/);
   });
 
-  it("keeps a satisfactory local candidate without hosted requests", async () => {
+  it("keeps a satisfactory credential-free local candidate", async () => {
     const local = fake("qwen3:4b", [good, positive]);
-    const hosted = fake(GATEWAY_MODEL, []);
-    const result = await planQualityChannelScene(
-      { local: local.provider, hosted: hosted.provider },
-      source,
-      profile,
-      reference,
-      "quality-first",
-    );
-    expect(result.selected).toBe(0);
+    const result = await localRun(local.provider);
     expect(result.status).toBe("review-required");
-    expect(hosted.calls).not.toHaveBeenCalled();
+    expect(result.selected).toBe(0);
   });
 
-  it("uses hosted directly and repairs once when review rejects the plan", async () => {
-    const hosted = fake(GATEWAY_MODEL, [good, negative, good, positive]);
-    const result = await planQualityChannelScene(
-      { hosted: hosted.provider },
-      source,
-      profile,
-      reference,
-      "hosted-first",
-    );
+  it("repairs a review rejection with the same explicitly selected model", async () => {
+    const hosted = fake(GPT52_DIRECTOR_MODEL, [good, negative, good, positive]);
+    const result = await hostedRun(hosted.provider);
     expect(result.selected).toBe(1);
     expect(result.candidates[0]?.reasons).toContain("COVERAGE:cue-5");
     expect(hosted.calls).toHaveBeenCalledTimes(4);
     expect(
-      hosted.calls.mock.calls.every(([call]) => call.maxAttempts === 1),
+      hosted.calls.mock.calls.every(
+        ([call]) =>
+          call.maxAttempts === 1 && call.model === GPT52_DIRECTOR_MODEL,
+      ),
     ).toBe(true);
     const repair = JSON.parse(
       hosted.calls.mock.calls[2]![0].messages[1]!.content,
@@ -190,32 +174,12 @@ describe("quality-first complete-scene director", () => {
     expect(repair.previousCandidate.reasons).toContain("COVERAGE:cue-5");
   });
 
-  it("blocks rather than accepting two rejected hosted candidates", async () => {
-    const hosted = fake(GATEWAY_MODEL, [bad, negative, bad, negative]);
-    const result = await planQualityChannelScene(
-      { hosted: hosted.provider },
-      source,
-      profile,
-      reference,
-      "hosted-first",
-    );
-    expect(result.status).toBe("blocked");
-    expect(result.selected).toBeNull();
-    expect(hosted.calls).toHaveBeenCalledTimes(4);
-  });
-
   it("rejects reordered or disallowed actions before review", async () => {
     const reversed = { ...good, groups: [...good.groups].reverse() };
     const disallowed = structuredClone(good);
     disallowed.groups[0]!.choices = ["person:think"];
-    const hosted = fake(GATEWAY_MODEL, [reversed, disallowed]);
-    const result = await planQualityChannelScene(
-      { hosted: hosted.provider },
-      source,
-      profile,
-      reference,
-      "hosted-first",
-    );
+    const hosted = fake(GPT52_DIRECTOR_MODEL, [reversed, disallowed]);
+    const result = await hostedRun(hosted.provider);
     expect(result.status).toBe("blocked");
     expect(result.candidates.map((entry) => entry.reasons)).toEqual([
       ["STRUCTURAL_REJECTION"],
@@ -224,190 +188,28 @@ describe("quality-first complete-scene director", () => {
     expect(hosted.calls).toHaveBeenCalledTimes(2);
   });
 
-  it("never repairs or switches provider after unknown hosted execution", async () => {
-    const hosted = fake(GATEWAY_MODEL, [new AiError("TIMEOUT", "Unknown.")]);
-    await expect(
-      planQualityChannelScene(
-        { hosted: hosted.provider },
-        source,
-        profile,
-        reference,
-        "hosted-first",
-      ),
-    ).rejects.toMatchObject({ code: "TIMEOUT" });
+  it("does not recover ambiguous usage or switch models", async () => {
+    const hosted = fake(GPT52_DIRECTOR_MODEL, [
+      new AiError("TIMEOUT", "Unknown."),
+    ]);
+    await expect(hostedRun(hosted.provider)).rejects.toMatchObject({
+      code: "TIMEOUT",
+    });
     expect(hosted.calls).toHaveBeenCalledTimes(1);
   });
 
-  it("requires configured hosted capability before quality-first execution", async () => {
-    const local = fake("qwen3:4b", []);
-    await expect(
-      planQualityChannelScene(
-        { local: local.provider },
-        source,
-        profile,
-        reference,
-        "quality-first",
-      ),
-    ).rejects.toThrow(/authorized hosted/i);
-    expect(local.calls).not.toHaveBeenCalled();
-  });
-
-  it("blocks inadequate local-only output without paid fallback", async () => {
-    const local = fake("qwen3:4b", [bad, positive]);
-    const hosted = fake(GATEWAY_MODEL, []);
-    const result = await planQualityChannelScene(
-      { local: local.provider, hosted: hosted.provider },
-      source,
-      profile,
-      reference,
-      "local-only",
-    );
-    expect(result.status).toBe("blocked");
+  it("rejects obsolete fallback modes and never supplies a missing model", async () => {
+    const hosted = fake(GPT52_DIRECTOR_MODEL, []);
+    for (const mode of ["quality-first", "hosted-first", "premium-first"])
+      await expect(
+        planQualityChannelScene(
+          { premium: hosted.provider },
+          source,
+          profile,
+          reference,
+          mode,
+        ),
+      ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(hosted.calls).not.toHaveBeenCalled();
-  });
-});
-
-it("records length exhaustion separately from compile and review failures", async () => {
-  const local = fake("qwen3:4b", [
-    new AiError("GENERATION_FAILED", "Length.", undefined, "length"),
-  ]);
-  const reversed = { ...good, groups: [...good.groups].reverse() };
-  const hosted = fake(GATEWAY_MODEL, [
-    reversed,
-    good,
-    new AiError("INVALID_JSON", "Invalid review."),
-  ]);
-  const result = await planQualityChannelScene(
-    { local: local.provider, hosted: hosted.provider },
-    source,
-    profile,
-    reference,
-    "quality-first",
-  );
-  expect(result.version).toBe("channel-quality-director-1.2.0");
-  expect(result.status).toBe("blocked");
-  expect(result.candidates.map((entry) => entry.failure)).toEqual([
-    {
-      stage: "proposal",
-      code: "GENERATION_FAILED",
-      completionReason: "length",
-    },
-    { stage: "compile", code: "SCHEMA_INVALID", completionReason: null },
-    { stage: "review", code: "INVALID_JSON", completionReason: null },
-  ]);
-  expect(result.candidates[2]?.plan).toBeDefined();
-  const repair = JSON.parse(
-    hosted.calls.mock.calls[1]![0].messages[1]!.content,
-  );
-  expect(repair.previousCandidate.failure.stage).toBe("compile");
-});
-
-it("reserves separate hosted structural and semantic repairs", async () => {
-  const hosted = fake(GATEWAY_MODEL, [
-    new AiError("SCHEMA_INVALID", "Invalid.", undefined, undefined, [
-      "groups.0.choices (invalid_value)",
-    ]),
-    good,
-    negative,
-    good,
-    positive,
-  ]);
-  const result = await planQualityChannelScene(
-    { hosted: hosted.provider },
-    source,
-    profile,
-    reference,
-    "hosted-first",
-  );
-  expect(result.status).toBe("review-required");
-  expect(result.selected).toBe(2);
-  expect(hosted.calls).toHaveBeenCalledTimes(5);
-  expect(result.candidates[0]?.failure?.issues).toEqual([
-    "groups.0.choices (invalid_value)",
-  ]);
-  expect(result.candidates[1]?.reasons).toContain("COVERAGE:cue-5");
-  const repair = JSON.parse(
-    hosted.calls.mock.calls[3]![0].messages[1]!.content,
-  );
-  expect(repair.previousCandidate.review.progression).toBe("incomplete");
-  expect(repair.previousCandidate.proposal).toEqual(good);
-});
-
-describe("premium director routing", () => {
-  it("escalates only after bounded Qwen rejection and passes the prior review", async () => {
-    const local = fake("qwen3:4b", [bad, negative]);
-    const hosted = fake(GATEWAY_MODEL, [good, negative, good, negative]);
-    const premium = fake(PREMIUM_GATEWAY_MODEL, [good, positive]);
-    const result = await planQualityChannelScene(
-      {
-        local: local.provider,
-        hosted: hosted.provider,
-        premium: premium.provider,
-      },
-      source,
-      profile,
-      reference,
-      "quality-first",
-    );
-    expect(result.version).toBe("channel-quality-director-1.3.0");
-    expect(result.selected).toBe(3);
-    expect(result.candidates.map((candidate) => candidate.model)).toEqual([
-      "qwen3:4b",
-      GATEWAY_MODEL,
-      GATEWAY_MODEL,
-      PREMIUM_GATEWAY_MODEL,
-    ]);
-    const first = premium.calls.mock.calls[0]![0];
-    expect(first.think).toBe(true);
-    expect(first.maxTokens).toBe(8192);
-    expect(
-      JSON.parse(first.messages[1]!.content).previousCandidate.review,
-    ).toEqual(negative);
-    expect(premium.calls).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not spend premium tokens when a lower tier passes", async () => {
-    const hosted = fake(GATEWAY_MODEL, [good, positive]);
-    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
-    const result = await planQualityChannelScene(
-      { hosted: hosted.provider, premium: premium.provider },
-      source,
-      profile,
-      reference,
-      "hosted-first",
-    );
-    expect(result.selected).toBe(0);
-    expect(premium.calls).not.toHaveBeenCalled();
-  });
-
-  it("does not escalate after a hosted HTTP failure", async () => {
-    const hosted = fake(GATEWAY_MODEL, [
-      new AiError("HTTP_ERROR", "Unknown.", 503),
-    ]);
-    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
-    await expect(
-      planQualityChannelScene(
-        { hosted: hosted.provider, premium: premium.provider },
-        source,
-        profile,
-        reference,
-        "hosted-first",
-      ),
-    ).rejects.toMatchObject({ code: "HTTP_ERROR" });
-    expect(premium.calls).not.toHaveBeenCalled();
-  });
-
-  it("permits explicitly selected premium-first without lower-tier calls", async () => {
-    const premium = fake(PREMIUM_GATEWAY_MODEL, [good, positive]);
-    const result = await planQualityChannelScene(
-      { premium: premium.provider },
-      source,
-      profile,
-      reference,
-      "premium-first",
-    );
-    expect(result.selected).toBe(0);
-    expect(result.status).toBe("review-required");
-    expect(premium.calls).toHaveBeenCalledTimes(2);
   });
 });

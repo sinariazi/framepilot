@@ -213,6 +213,7 @@ def usage(job_id, revision, edit_version, checkpoint):
 def main():
     require(sys.argv[1:] in ([SUBMIT], [MONITOR]), "Explicit one-job spend/data-processing authorization or monitor required")
     submit = sys.argv[1] == SUBMIT
+    require(not submit, "Historical Qwen4 submission is retired; use --monitor-existing for readback.")
     head, db, baseline = preflight()
     if submit:
         require(not OUT.exists() and not OUT.is_symlink(), "Submission already attempted; monitor only")
