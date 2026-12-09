@@ -7,6 +7,7 @@ import {
   LIMITS,
 } from "@framepilot/schemas";
 import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
+import { MechanismWorld, mechanismTopology } from "./MechanismWorld.tsx";
 
 type Props = {
   profile: unknown;
@@ -72,6 +73,22 @@ function compilePreview(props: Props) {
   if (format.fps !== compiled.source.fps)
     throw new Error("Semantic preview frame rate mismatch.");
   return { compiled, format };
+}
+
+function compileMechanismPreview(props: Props) {
+  const resolved = compilePreview(props);
+  mechanismTopology(resolved.compiled);
+  if (props.captionMode !== undefined && props.captionMode !== "burned-in" && props.captionMode !== "sidecar")
+    throw new Error("Invalid channel caption mode.");
+  if (props.captionMode !== "sidecar" && resolved.compiled.source.captions.some(({ text }) => text.length > 120))
+    throw new Error("Burned-in caption exceeds 120 characters.");
+  return resolved;
+}
+
+function MechanismPreview(props: Props) {
+  const frame = useCurrentFrame();
+  const { compiled, format } = compileMechanismPreview(props);
+  return <MechanismWorld composition={compiled} format={format} frame={frame} burnedIn={props.captionMode !== "sidecar"} />;
 }
 
 type VideoProps = {
@@ -160,6 +177,30 @@ function Root() {
             throw new Error(
               "State-directed preview requires system-workspace-v2.",
             );
+          return {
+            ...format,
+            durationInFrames: compiled.source.durationInFrames,
+          };
+        }}
+      />
+      <Composition
+        id="FramePilotChannelMechanismPreview"
+        component={MechanismPreview}
+        defaultProps={
+          {
+            profile: null,
+            reference: null,
+            source: null,
+            plan: null,
+            format: null,
+          } as Props
+        }
+        width={1920}
+        height={1080}
+        fps={30}
+        durationInFrames={60}
+        calculateMetadata={({ props }) => {
+          const { compiled, format } = compileMechanismPreview(props);
           return {
             ...format,
             durationInFrames: compiled.source.durationInFrames,
