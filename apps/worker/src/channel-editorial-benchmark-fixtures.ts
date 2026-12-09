@@ -107,8 +107,8 @@ export const editorialBenchmarkVideos: Video[] = [
         id:"manageable-step",title:"Try one manageable action",
         objects:[{kind:"person",label:"Person"},{kind:"browser",label:"Task"},{kind:"clock",label:"Time window"}],
         cues:[
-          {id:"small",text:"Rather than demanding that you finish everything, choose one concrete action: open the file, write one rough line, or read the first paragraph.",annotation:"Make the first step specific",...story("determined","pointing",3)},
-          {id:"time",text:"Give yourself a short, realistic time window. You do not have to promise that you will finish the whole task in that window.",annotation:"A realistic time window",...defaultLayout,order:[],shot:focus(2),updates:[{object:2,state:"waiting"}]},
+          {id:"small",text:"Choose one concrete action: open the file, write one rough line, or read the first paragraph.",annotation:"Make the first step specific",...story("determined","pointing",3)},
+          {id:"time",text:"Give yourself a realistic time window. You do not have to finish the whole task in that time.",annotation:"A realistic time window",...defaultLayout,order:[],shot:focus(2),updates:[{object:2,state:"waiting"}]},
           {id:"decision",text:"When the window ends, decide whether to continue, stop, or ask for help with what makes the task difficult.",annotation:"Reassess rather than force it",...story("neutral","thinking",3),updates:[{object:2,state:"timed-out"}]},
           {id:"conclusion",text:"A small start may reduce friction, but it does not solve every barrier. Choose a method that fits your situation.",annotation:"Find a method that fits",...story("neutral","explaining",3),updates:[{object:2,state:"neutral"}]},
         ],
@@ -122,6 +122,8 @@ export function compileBenchmarkScene(video: Video, scene: Scene, source: Visual
   const reference={presetId:profile.theme.id,presetVersion:profile.revision};
   if (source.captions.length!==scene.cues.length || scene.cues.some((cue,i)=>source.captions[i]?.id!==cue.id || source.captions[i]?.text!==cue.text))
     throw new Error("Benchmark source does not match authored caption sequence.");
+  if (source.captions.some(cue => cue.text.length > 120))
+    throw new Error("Benchmark caption exceeds burned-in readability bound.");
   const plan:ChannelSemanticPlanV1={
     version:1,kind:"channel-semantic-composition",title:scene.title,objects:scene.objects,
     cues:scene.cues.map(cue=>({captionId:cue.id,updates:cue.updates??[],event:{kind:"none"},annotation:cue.annotation})),

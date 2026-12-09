@@ -13,6 +13,7 @@ describe("authored multi-scene editorial benchmark",()=>{
       expect(video.scenes).toHaveLength(3);
       for(const scene of video.scenes) {
         const source=sourceFor(scene);
+        expect(source.captions.every(cue=>cue.text.length<=120)).toBe(true);
         const props=compileBenchmarkScene(video,scene,source);
         expect(props.profile.theme.id).toBe(video.id);
         const compiled=compileChannelSemanticPlanV1(props.profile,props.reference,props.source,props.plan);

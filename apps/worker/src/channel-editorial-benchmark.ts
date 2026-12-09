@@ -71,6 +71,7 @@ async function main() {
       const captions:Caption[]=[];
       const chunks:Uint8Array[]=[];
       let samples=0;
+      const sampleWindows: { start: number; end: number }[]=[];
       for(const cue of scene.cues) {
         const {id,text}=cue;
         const oldPath=join(oldPsychology,id+".wav");
@@ -82,8 +83,10 @@ async function main() {
         const pcm=inspectPcmWav(bytes);
         assert.equal(pcm.sampleRate,24000);
         assert(pcm.peak>0);
+        const start=samples;
         const startMs=Math.ceil(samples/24);
         samples+=pcm.frames;
+        sampleWindows.push({start,end:samples});
         captions.push({id,text,startMs,endMs:Math.ceil(samples/24)});
         chunks.push(bytes);
         await write(join(target,prefix+"-"+id+".wav"),bytes);
@@ -103,7 +106,7 @@ async function main() {
       const wav=join(target,prefix+"-narration.wav");
       await write(wav,audio);
       const pcm=inspectPcmWav(audio);
-      const durationInFrames=Math.ceil(pcm.frames/800);
+      const durationInFrames=Math.ceil(pcm.durationMs*30/1000);
       assert(durationInFrames>0&&durationInFrames<=45*30);
       const source=VisualPlanningSourceV1Schema.parse({
         version:1,revisionId:"private-editorial-benchmark",sceneId:scene.id,audioAssetId:scene.id+"-audio",
@@ -115,8 +118,11 @@ async function main() {
       pcmChunks.push(padded);
       // Millisecond captions are authored segment boundaries; master
       // offsets follow the same measured frame timeline, not estimates.
-      const offsetMs=Math.ceil(frames*1000/30);
-      masterCaptions.push(...captions.map(cue=>({...cue,id:prefix+"-"+cue.id,startMs:cue.startMs+offsetMs,endMs:cue.endMs+offsetMs})));
+      masterCaptions.push(...captions.map((cue,i)=>({
+        ...cue,id:prefix+"-"+cue.id,
+        startMs:Math.ceil((frames*800+sampleWindows[i]!.start)/24),
+        endMs:Math.ceil((frames*800+sampleWindows[i]!.end)/24),
+      })));
       prepared.push({prefix,sceneId:scene.id,visuals,startFrame:frames,frames:durationInFrames,
         originalSamples:pcm.frames,paddingSamples:durationInFrames*800-pcm.frames,
         sourceSha256:sha(audio),speechMode:scene.reusePsychology?"reused":"local-kokoro",
