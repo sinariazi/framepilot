@@ -7,6 +7,7 @@ import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
 import { CinematicStudy } from "./CinematicStudy.tsx";
 import { SystemWorkspace } from "./SystemWorkspace.tsx";
+import type { StateDirectedWorkspaceShot } from "./state-directed-workspace.ts";
 
 type Composition = ReturnType<typeof compileChannelSemanticPlanV1>;
 export type CinematicObject = ReturnType<Composition["at"]>["objects"][number];
@@ -21,12 +22,14 @@ export function CinematicEditorialStage({
   format,
   frame,
   burnedIn,
+  direction,
 }: {
   world: CinematicFrame;
   composition: Composition;
   format: VideoFormat;
   frame: number;
   burnedIn: boolean;
+  direction?: StateDirectedWorkspaceShot;
 }) {
   const portrait = format.height > format.width;
   const { theme, captions } = composition.profile;
@@ -52,7 +55,8 @@ export function CinematicEditorialStage({
   return (
     <div
       data-cinematic-world={world.world}
-      data-cinematic-camera={world.shot.camera}
+      data-cinematic-camera={direction?.to ?? world.shot.camera}
+      data-cinematic-polish={direction ? "state-directed-v1" : undefined}
       style={{
         position: "relative",
         width: format.width,
@@ -69,6 +73,7 @@ export function CinematicEditorialStage({
           accent={theme.accent}
           title={composition.plan.title}
           state={now}
+          direction={direction}
         />
       ) : (
         <CinematicStudy

@@ -12,6 +12,7 @@ import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
 import type { CaptionMode } from "./contracts.ts";
 import { sceneScale, themeTokens } from "./layout.ts";
+import { stateDirectedWorkspaceShot } from "./state-directed-workspace.ts";
 
 // Preview only. Explicit persistent states and directional event semantics
 // remain separate from the qualified legacy V2 artifact and export routes.
@@ -26,6 +27,7 @@ export function ChannelSemanticVisualFrame({
   choreography,
   presentation,
   layoutTrack,
+  stateDirectedPreview,
 }: {
   profile: unknown;
   reference: unknown;
@@ -37,6 +39,7 @@ export function ChannelSemanticVisualFrame({
   choreography?: unknown;
   presentation?: unknown;
   layoutTrack?: unknown;
+  stateDirectedPreview?: boolean;
 }) {
   const compiled = compileChannelSemanticPlanV1(
     profile,
@@ -69,6 +72,8 @@ export function ChannelSemanticVisualFrame({
     layoutTrack !== undefined && compiledMotion
       ? compileChannelEditorialLayoutV1(compiled, compiledMotion, layoutTrack)
       : null;
+  if (stateDirectedPreview && compiledLayout?.cinematic?.track.world !== "system-workspace-v2")
+    throw new Error("State-directed preview requires system-workspace-v2.");
   if (presentation !== undefined) {
     if (presentation !== "editorial-v1" || !motion)
       throw new Error("Editorial presentation requires valid choreography.");
@@ -80,6 +85,7 @@ export function ChannelSemanticVisualFrame({
           format={format}
           frame={frame}
           burnedIn={burnedIn}
+          direction={stateDirectedPreview ? stateDirectedWorkspaceShot(compiled,compiledLayout.cinematic,frame) : undefined}
         />
       );
     return (

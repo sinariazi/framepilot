@@ -248,3 +248,39 @@ describe("configurable cinematic worlds", () => {
     expect(() => compile(props)).toThrow("cast or prop");
   });
 });
+
+describe("opt-in state-directed system preview",()=>{
+  it.each([false,true])("reframes a sparse plan without modifying the model or transfer clock (portrait: %s)",portrait=>{
+    const props=configuredFixture(0);
+    const track=props.layoutTrack.cinematic!;
+    if(track.world!=="system-workspace-v2")throw Error("Unexpected test world.");
+    track.shots=[{fromCaptionId:props.source.captions[0]!.id,camera:"workspace",intake:false}];
+    const example=props.plan.cues.find(cue=>cue.captionId==="example")!;
+    expect(example).toBeDefined();
+    const before=JSON.stringify(props);
+    const format=portrait?{width:1080,height:1920,fps:30}:{width:1920,height:1080,fps:30};
+    const frameFor=(id:string)=>Math.ceil(props.source.captions.find(cue=>cue.id===id)!.startMs*30/1000)+25;
+    const render=(frame:number,polished:boolean)=>renderToStaticMarkup(createElement(ChannelSemanticVisualFrame,{...props,format,frame,captionMode:"burned-in",stateDirectedPreview:polished}));
+    const first=render(15,true);
+    const focus=render(frameFor("example"),true);
+    expect(first).toContain('data-cinematic-camera="workspace"');
+    expect(focus).toContain('data-cinematic-camera="controller"');
+    expect(focus).toContain('data-workspace-activity="processing"');
+    expect(focus).toContain('data-workspace-state="processing"');
+    const request=render(frameFor("request"),true);
+    expect(request).toContain('data-cinematic-camera="exchange"');
+    expect(request).toContain('data-system-transfer="0:1"');
+    const response=render(frameFor("response"),true);
+    expect(response).toContain('data-system-transfer="1:0"');
+    expect(response).toContain('data-cinematic-camera="exchange"');
+    expect(render(frameFor("example"),true)).toBe(focus);
+    expect(render(frameFor("example"),false)).toContain('data-cinematic-camera="workspace"');
+    expect(render(frameFor("example"),false)).not.toContain("data-cinematic-polish");
+    expect([first,focus,request,response].join("")).not.toMatch(/NaN|Infinity/);
+    expect(JSON.stringify(props)).toBe(before);
+  });
+  it("does not apply the new camera treatment to an unqualified world",()=>{
+    const props=fixture(1);
+    expect(()=>renderToStaticMarkup(createElement(ChannelSemanticVisualFrame,{...props,format:{width:1920,height:1080,fps:30},frame:90,captionMode:"burned-in",stateDirectedPreview:true}))).toThrow("requires system-workspace-v2");
+  });
+});

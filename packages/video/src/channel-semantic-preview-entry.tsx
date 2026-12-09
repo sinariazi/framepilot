@@ -31,6 +31,13 @@ function Preview(props: Props) {
   );
 }
 
+// Separate opt-in composition. Existing preview and master IDs retain
+// their original rendering behavior and authenticated property identity.
+function StateDirectedPreview(props: Props) {
+  const frame=useCurrentFrame();
+  return <ChannelSemanticVisualFrame {...props} frame={frame} captionMode={props.captionMode??"burned-in"} stateDirectedPreview/>;
+}
+
 function compilePreview(props: Props) {
   const compiled = compileChannelSemanticPlanV1(
     props.profile,
@@ -113,6 +120,23 @@ function Root() {
             ...format,
             durationInFrames: compiled.source.durationInFrames,
           };
+        }}
+      />
+      <Composition
+        id="FramePilotChannelStateDirectedPreview"
+        component={StateDirectedPreview}
+        defaultProps={{profile:null,reference:null,source:null,plan:null,format:null} as Props}
+        width={1920}
+        height={1080}
+        fps={30}
+        durationInFrames={60}
+        calculateMetadata={({props})=>{
+          const {compiled,format}=compilePreview(props);
+          const motion=compileChannelSemanticChoreographyV1(compiled,props.choreography);
+          const layout=compileChannelEditorialLayoutV1(compiled,motion,props.layoutTrack);
+          if (layout.cinematic?.track.world!=="system-workspace-v2")
+            throw new Error("State-directed preview requires system-workspace-v2.");
+          return {...format,durationInFrames:compiled.source.durationInFrames};
         }}
       />
       <Composition
