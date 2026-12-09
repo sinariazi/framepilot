@@ -9,6 +9,7 @@ const digest = /^[a-f0-9]{64}$/;
 const narrationDomain = "framepilot/channel-narration-receipt/v1\0";
 const directorDomain = "framepilot/channel-director-receipt/v1\0";
 const approvalDomain = "framepilot/channel-video-approval/v1\0";
+const qualityDomain = "framepilot/channel-quality-director/v1\0";
 
 async function privateDirectory(directory: string) {
   if (!isAbsolute(directory) || (await realpath(directory)) !== directory)
@@ -38,6 +39,13 @@ export function openChannelApprovalJournal(
   keyInput: Uint8Array,
 ) {
   return openJournal(directory, keyInput, approvalDomain);
+}
+
+export function openChannelQualityJournal(
+  directory: string,
+  keyInput: Uint8Array,
+) {
+  return openJournal(directory, keyInput, qualityDomain);
 }
 
 async function openJournal(

@@ -27,7 +27,11 @@ import { createChannelNarrationProducer } from "./channel-narration-producer.ts"
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { createChannelDirectorWorkflow } from "./channel-director-workflow.ts";
 import { createChannelVideoAssembly } from "./channel-video-assembly.ts";
-import { openNarrationJournal } from "./channel-narration-journal.ts";
+import { runChannelQualityDirector } from "./channel-quality-director.ts";
+import {
+  openChannelQualityJournal,
+  openNarrationJournal,
+} from "./channel-narration-journal.ts";
 
 let directory: string;
 let store: LocalAssetStore;
@@ -978,4 +982,125 @@ it("assembles two independently authenticated scenes in storyboard order", async
   expect(calls).toBe(4);
   expect(f.synthesize).toHaveBeenCalledTimes(2);
   expect(f.align).toHaveBeenCalledTimes(2);
+});
+
+describe("authenticated budgeted quality director", () => {
+  const selection = () => ({
+    provider: "vercel-ai-gateway",
+    model: "alibaba/qwen4-35b-a3b",
+    upstream: "alibaba",
+    authorized: true,
+    budgetNanoUsd: 20_000_000,
+    rates: {
+      inputNanoUsd: 60,
+      outputNanoUsd: 480,
+      verifiedDate: new Date().toISOString().slice(0, 10),
+    },
+  });
+
+  it("seals hosted candidate and settled usage before permitting review", async () => {
+    const f = await directorSetup();
+    const dir = join(directory, "quality-run");
+    await mkdir(dir, { mode: 0o700 });
+    const key = Buffer.alloc(32, 11);
+    const ids = f.issued.receipt.source.captions.map((cue) => cue.id);
+    const responses = [
+      {
+        title: "Packet loss and retry",
+        groups: ids.map((captionId, i) => ({
+          captionId,
+          choices: [i === 0 ? "browser:lose:server" : "browser:send:server"],
+        })),
+      },
+      {
+        progression: "coherent",
+        captions: ids.map((captionId) => ({
+          captionId,
+          verdict: "covered",
+          reason: "Synthetic review.",
+        })),
+      },
+    ];
+    let count = 0;
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
+      const journal = await readFile(join(dir, "quality-usage.jsonl"), "utf8");
+      const last = JSON.parse(journal.trimEnd().split("\n").at(-1)!);
+      expect(last).toMatchObject({ event: "reserved", request: count + 1 });
+      return new Response(
+        JSON.stringify({
+          model: "alibaba/qwen4-35b-a3b",
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                role: "assistant",
+                content: JSON.stringify(responses[count++]),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 20 },
+        }),
+      );
+    });
+    const input = {
+      narration: f.narration,
+      scope: f.scope,
+      narrationReceiptSha256: f.request.narrationReceiptSha256,
+      mode: "hosted-first",
+      selection: selection(),
+      apiKey: "test-key-not-real",
+      directory: dir,
+      key,
+      fetchImpl,
+    };
+    const result = await runChannelQualityDirector(input);
+    expect(result.result.status).toBe("review-required");
+    expect(result.summary).toMatchObject({
+      requests: 2,
+      estimatedReportedUsageNanoUsd: 31200,
+      unknownRequests: 0,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const journal = await openChannelQualityJournal(dir, key);
+    expect(await journal.read(result.sha256)).toEqual(result.evidence);
+    expect(JSON.stringify(result.evidence)).not.toContain(input.apiKey);
+    await expect(runChannelQualityDirector(input)).rejects.toMatchObject({
+      code: "EEXIST",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(f.freeze).not.toHaveBeenCalled();
+  });
+
+  it("retains a failed hosted reservation and prevents reissue", async () => {
+    const f = await directorSetup();
+    const dir = join(directory, "quality-failure");
+    await mkdir(dir, { mode: 0o700 });
+    const fetchImpl = vi.fn<typeof fetch>(async () => {
+      throw new Error("Synthetic connection loss.");
+    });
+    const input = {
+      narration: f.narration,
+      scope: f.scope,
+      narrationReceiptSha256: f.request.narrationReceiptSha256,
+      mode: "hosted-first",
+      selection: selection(),
+      apiKey: "test-key-not-real",
+      directory: dir,
+      key: Buffer.alloc(32, 11),
+      fetchImpl,
+    };
+    await expect(runChannelQualityDirector(input)).rejects.toMatchObject({
+      code: "UNAVAILABLE",
+    });
+    const usage = (await readFile(join(dir, "quality-usage.jsonl"), "utf8"))
+      .trimEnd()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(usage.map((event) => event.event)).toEqual(["reserved", "unknown"]);
+    await expect(runChannelQualityDirector(input)).rejects.toMatchObject({
+      code: "EEXIST",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(f.freeze).not.toHaveBeenCalled();
+  });
 });
