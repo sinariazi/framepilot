@@ -45,7 +45,6 @@ export function ChannelSemanticEditorialStage({
   const count = current.objects.length;
   const focus = motion.focus;
   const shot = motion.shot;
-  const eventShot = shot === "event" && event !== null;
   const detailShot = shot === "focus" && focus !== null;
   const recap = shot === "recap";
   const objects = current.objects;
@@ -54,6 +53,52 @@ export function ChannelSemanticEditorialStage({
     : undefined;
 
   function placement(i: number): Placement {
+    // Keep transfer participants on stable, distinct anchors across cuts.
+    // Allocate the middle (landscape) or a separate row (portrait) to
+    // observers and detail subjects rather than moving the transfer rail.
+    if (event) {
+      const first = Math.min(event.from, event.to);
+      const second = Math.max(event.from, event.to);
+      const participant = i === first || i === second;
+      const focusParticipant = focus === first || focus === second;
+      const observerFocus = detailShot && !focusParticipant;
+      const primary = detailShot && i === focus;
+      if (participant)
+        return {
+          x: width * (i === first ? 0.2 : 0.8),
+          y: height * (portrait ? (observerFocus ? 0.49 : 0.24) : 0.28),
+          scale: primary
+            ? portrait
+              ? 0.94
+              : 0.88
+            : observerFocus
+              ? 0.48
+              : portrait
+                ? 0.72
+                : 0.68,
+          labelWidth: width * (portrait ? 0.35 : 0.27),
+        };
+      const others = objects
+        .map((_, n) => n)
+        .filter((n) => n !== first && n !== second);
+      const n = others.indexOf(i);
+      return {
+        x:
+          width *
+          (others.length === 1
+            ? 0.5
+            : portrait
+              ? n === 0
+                ? 0.35
+                : 0.65
+              : n === 0
+                ? 0.42
+                : 0.58),
+        y: height * (portrait ? (observerFocus ? 0.22 : 0.51) : 0.28),
+        scale: primary ? (portrait ? 0.94 : 0.88) : 0.4,
+        labelWidth: width * (portrait ? 0.28 : 0.15),
+      };
+    }
     if (detailShot) {
       if (i === focus)
         return {
@@ -78,36 +123,12 @@ export function ChannelSemanticEditorialStage({
         labelWidth: (width * 0.35) / others.length,
       };
     }
-    if (eventShot) {
-      const first = Math.min(event.from, event.to);
-      const second = Math.max(event.from, event.to);
-      if (i === first || i === second)
-        return {
-          x: width * (i === first ? 0.22 : 0.78),
-          y: height * (portrait ? 0.29 : 0.34),
-          scale: portrait ? 0.78 : 0.76,
-          labelWidth: width * 0.35,
-        };
-      const others = objects
-        .map((_, n) => n)
-        .filter((n) => n !== first && n !== second);
-      return {
-        x:
-          width *
-          (portrait
-            ? (others.indexOf(i) + 0.5) / others.length
-            : 0.36 + ((others.indexOf(i) + 0.5) * 0.28) / others.length),
-        y: height * (portrait ? 0.54 : 0.36),
-        scale: portrait ? 0.43 : 0.34,
-        labelWidth: (width * (portrait ? 0.85 : 0.25)) / others.length,
-      };
-    }
     const columns = portrait ? 2 : count;
     const row = Math.floor(i / columns);
     const inRow = Math.min(columns, count - row * columns);
     return {
       x: width * (((i % columns) + 0.5 + (columns - inRow) / 2) / columns),
-      y: height * (portrait ? 0.25 + row * 0.25 : recap ? 0.42 : 0.35),
+      y: height * (portrait ? 0.25 + row * 0.25 : recap ? 0.3 : 0.35),
       scale: portrait ? 0.7 : Math.min(0.75, 2.5 / count),
       labelWidth: (width * 0.85) / columns,
     };
@@ -139,11 +160,10 @@ export function ChannelSemanticEditorialStage({
   }
 
   const reverse = event !== null && event.from > event.to;
-  const left = width * 0.12;
-  const right = width * 0.88;
-  const from = reverse ? right : left;
-  const to = reverse ? left : right;
-  const laneY = height * 0.72;
+  const placements = objects.map((_, i) => placement(i));
+  const from = event ? placements[event.from]!.x : 0;
+  const to = event ? placements[event.to]!.x : 0;
+  const laneY = height * 0.75;
   const lost = event?.kind === "lost" && current.progress >= 0.5;
   const packet =
     from +
@@ -180,7 +200,7 @@ export function ChannelSemanticEditorialStage({
         <rect width={width} height={height} fill={background} />
         {label(title, width / 2, height * 0.09, width * 0.86, 36, 2)}
         {objects.map((object, i) => {
-          const p = placement(i);
+          const p = placements[i]!;
           const clock = motion.clocks[i];
           // Presentation-only pulse: it never changes the authored state or
           // synthesizes a transfer. Waiting-clock animation runs in parallel.
@@ -199,6 +219,8 @@ export function ChannelSemanticEditorialStage({
               data-editorial-object={object.id}
               data-semantic-state={object.state}
               data-editorial-scale={p.scale}
+              data-editorial-anchor-x={p.x}
+              data-editorial-label-bottom={p.y + 120 * p.scale + 45}
             >
               {(primary || pulsing) && (
                 <circle
@@ -278,6 +300,9 @@ export function ChannelSemanticEditorialStage({
         {event && (
           <g
             data-semantic-event={event.kind}
+            data-editorial-lane-from={from}
+            data-editorial-lane-to={to}
+            data-editorial-lane-label-y={laneY - 22}
             data-semantic-direction={
               reverse ? "right-to-left" : "left-to-right"
             }
@@ -291,6 +316,24 @@ export function ChannelSemanticEditorialStage({
               width * 0.8,
               27,
             )}
+            {(!portrait ||
+              count < 4 ||
+              (detailShot && focus !== event.from && focus !== event.to)) &&
+              [event.from, event.to].map((i) => {
+                const p = placements[i]!;
+                return (
+                  <path
+                    key={i}
+                    data-editorial-endpoint={i}
+                    d={`M${p.x} ${p.y + 120 * p.scale + 57} V${laneY}`}
+                    fill="none"
+                    stroke={accent}
+                    strokeOpacity={0.45}
+                    strokeWidth={2}
+                    strokeDasharray="4 5"
+                  />
+                );
+              })}
             <path
               d={`M${from} ${laneY} H${to} m${arrowBack} -10 l${-arrowBack} 10 ${arrowBack} 10`}
               fill="none"
@@ -313,7 +356,7 @@ export function ChannelSemanticEditorialStage({
             {lost && (
               <g
                 data-semantic-loss="true"
-                transform={`translate(${width / 2} ${laneY})`}
+                transform={`translate(${(from + to) / 2} ${laneY})`}
                 stroke={foreground}
                 strokeWidth={4}
               >

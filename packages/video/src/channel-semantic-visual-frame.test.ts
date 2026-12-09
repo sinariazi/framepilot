@@ -183,9 +183,39 @@ describe("editorial composition cuts", () => {
         expect(delivered).toContain(
           'data-semantic-annotation="Automatic recovery, no manual restart"',
         );
-        expect(render(captionBoundaryFrame(20560, 30))).toContain(
-          'data-editorial-shot="recap"',
-        );
+        const recap = render(captionBoundaryFrame(20560, 30));
+        expect(recap).toContain('data-editorial-shot="recap"');
+        const left = format.width > format.height ? 240 : 135;
+        const right = format.width > format.height ? 960 : 540;
+        for (const [ms, from, to] of [
+          [0, left, right],
+          [3160, left, right],
+          [6440, right, left],
+          [9160, right, left],
+          [11920, left, right],
+          [13880, right, left],
+          [17760, right, left],
+          [20560, right, left],
+          [22720, right, left],
+        ] as const) {
+          const markup = render(captionBoundaryFrame(ms, 30));
+          const anchors = Array.from(
+            markup.matchAll(/data-editorial-anchor-x="([^"]+)"/g),
+            (match) => Number(match[1]),
+          );
+          expect(anchors.slice(0, 2)).toEqual([left, right]);
+          expect(markup).toContain(`data-editorial-lane-from="${from}"`);
+          expect(markup).toContain(`data-editorial-lane-to="${to}"`);
+          const lane = Number(
+            markup.match(/data-editorial-lane-label-y="([^"]+)"/)?.[1],
+          );
+          const bottoms = Array.from(
+            markup.matchAll(/data-editorial-label-bottom="([^"]+)"/g),
+            (match) => Number(match[1]),
+          );
+          expect(bottoms).toHaveLength(3);
+          expect(lane - Math.max(...bottoms)).toBeGreaterThan(20);
+        }
         expect(render(captionBoundaryFrame(17760, 30))).toContain(
           'data-editorial-shot="wide"',
         );
