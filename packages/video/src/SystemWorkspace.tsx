@@ -287,23 +287,36 @@ export function SystemWorkspace({
     },
   };
   const directedCameras = {
-    workspace: { x: portrait ? midX : (system[0]+tool[0])/2, y: portrait ? 560 : 335, zoom: portrait ? 1.02 : 1.15 },
-    controller: { x: system[0], y: system[1]-3, zoom: portrait ? 1.58 : 1.65 },
-    tool: { x: tool[0], y: tool[1]-25, zoom: portrait ? 1.52 : 1.52 },
-    exchange: { x: portrait ? midX : (system[0]+tool[0])/2, y: portrait ? 560 : 335, zoom: portrait ? 1.04 : 1.18 },
+    workspace: {
+      x: portrait ? midX : (system[0] + tool[0]) / 2,
+      y: portrait ? 560 : 335,
+      zoom: portrait ? 1.02 : 1.15,
+    },
+    controller: {
+      x: system[0],
+      y: system[1] - 3,
+      zoom: portrait ? 1.58 : 1.65,
+    },
+    tool: { x: tool[0], y: tool[1] - 25, zoom: portrait ? 1.52 : 1.52 },
+    exchange: {
+      x: portrait ? midX : (system[0] + tool[0]) / 2,
+      y: portrait ? 560 : 335,
+      zoom: portrait ? 1.04 : 1.18,
+    },
   };
-  const fromCamera = direction?.from ?? shot.previous?.camera ?? shot.shot.camera;
+  const fromCamera =
+    direction?.from ?? shot.previous?.camera ?? shot.shot.camera;
   const toCamera = direction?.to ?? shot.shot.camera;
   const cameraSet = direction ? directedCameras : cameras;
   const from = cameraSet[fromCamera];
   const to = cameraSet[toCamera];
-  const t = direction?.mix ?? (
-    shot.world === "system-workspace-v2" &&
+  const t =
+    direction?.mix ??
+    (shot.world === "system-workspace-v2" &&
     state.event &&
     (shot.previous?.camera === "controller" || shot.previous?.camera === "tool")
       ? 1
-      : ease(shot.progress(0.75))
-  );
+      : ease(shot.progress(0.75)));
   const camera = {
     x: mix(from.x, to.x, t),
     y: mix(from.y, to.y, t),
@@ -356,7 +369,10 @@ export function SystemWorkspace({
     intakePort,
   ];
   const request = workspaceRoute(intakeRoute, intake);
-  const showTitle = !shot.previous && !shot.shot.intake && !event &&
+  const showTitle =
+    !shot.previous &&
+    !shot.shot.intake &&
+    !event &&
     (!direction || shot.elapsed < 2.25);
   const displayTitle = fitWholeWords(
     title,
@@ -365,8 +381,8 @@ export function SystemWorkspace({
     2,
   );
   const callout = direction
-    ? state.annotation ?? event?.label.replaceAll("_", " ")
-    : event?.label ?? state.annotation;
+    ? (state.annotation ?? event?.label.replaceAll("_", " "))
+    : (event?.label ?? state.annotation);
   const displayCallout = callout
     ? fitWholeWords(callout, width * 0.81, portrait ? 31 : 27, 2)
     : null;
@@ -375,17 +391,16 @@ export function SystemWorkspace({
       (camera === "controller" || camera === "tool") && camera !== unit
         ? 0.22
         : 1;
-    return mix(
-      show(fromCamera),
-      show(toCamera),
-      t,
-    );
+    return mix(show(fromCamera), show(toCamera), t);
   };
   const label = (name: string, y: number) => {
     const maxWidth = portrait ? 248 : 230;
     const size = Math.max(
       17,
-      Math.min(portrait ? (direction ? 32 : 29) : (direction ? 28 : 23), maxWidth / (name.length * 0.62)),
+      Math.min(
+        portrait ? (direction ? 32 : 29) : direction ? 28 : 23,
+        maxWidth / (name.length * 0.62),
+      ),
     );
     const compact = size * name.length * 0.62 > maxWidth;
     return (
@@ -405,40 +420,78 @@ export function SystemWorkspace({
   };
   const marks = "0,0 11,5 0,10 3,5";
   const stateColor = (value: State["objects"][number]["state"]) => {
-    if (value === "uncertain" || value === "timed-out" || value === "waiting") return "#f2bc83";
+    if (value === "uncertain" || value === "timed-out" || value === "waiting")
+      return "#f2bc83";
     if (value === "failed") return "#f08c88";
     if (value === "completed") return "#91d6ad";
     return accent;
   };
-  function activity(object: State["objects"][number], radius: number, y: number) {
+  function activity(
+    object: State["objects"][number],
+    radius: number,
+    y: number,
+  ) {
     if (!direction) return null;
-    const processing=object.state==="processing";
-    const uncertain=object.state==="uncertain"||object.state==="failed"||object.state==="timed-out";
-    const color=stateColor(object.state);
-    const pulse=processing?0.5+0.5*Math.sin(shot.elapsed*5):0;
+    const processing = object.state === "processing";
+    const uncertain =
+      object.state === "uncertain" ||
+      object.state === "failed" ||
+      object.state === "timed-out";
+    const color = stateColor(object.state);
+    const pulse = processing ? 0.5 + 0.5 * Math.sin(shot.elapsed * 5) : 0;
     return (
       <g data-workspace-activity={object.state} fill="none" stroke={color}>
-        <ellipse cx="0" cy={y} rx={radius} ry={radius*0.31}
-          strokeWidth={processing?3:uncertain?3:1.5}
-          strokeDasharray={uncertain?"6 5":undefined}
-          opacity={processing?0.4+0.45*pulse:uncertain?0.82:0.22}/>
-        {processing && <ellipse cx="0" cy={y} rx={radius+8+12*pulse} ry={(radius+8+12*pulse)*0.31}
-          opacity={0.45*(1-pulse)} strokeWidth="2"/>}
+        <ellipse
+          cx="0"
+          cy={y}
+          rx={radius}
+          ry={radius * 0.31}
+          strokeWidth={processing ? 3 : uncertain ? 3 : 1.5}
+          strokeDasharray={uncertain ? "6 5" : undefined}
+          opacity={processing ? 0.4 + 0.45 * pulse : uncertain ? 0.82 : 0.22}
+        />
+        {processing && (
+          <ellipse
+            cx="0"
+            cy={y}
+            rx={radius + 8 + 12 * pulse}
+            ry={(radius + 8 + 12 * pulse) * 0.31}
+            opacity={0.45 * (1 - pulse)}
+            strokeWidth="2"
+          />
+        )}
       </g>
     );
   }
   function status(object: State["objects"][number], y: number) {
-    if (!direction || object.state==="neutral") return null;
-    const color=stateColor(object.state);
-    const text=object.state.replaceAll("-"," ").toUpperCase();
-    const w=Math.max(76,text.length*9+28);
+    if (!direction || object.state === "neutral") return null;
+    const color = stateColor(object.state);
+    const text = object.state.replaceAll("-", " ").toUpperCase();
+    const w = Math.max(76, text.length * 9 + 28);
     return (
       <g data-workspace-state={object.state} transform={`translate(0 ${y})`}>
-        <rect x={-w/2} y="-11" width={w} height="23" rx="11"
-          fill="#101e30" stroke={color} strokeOpacity=".8"/>
-        <circle cx={-w/2+11} cy="0" r="3" fill={color}/>
-        <text x="5" y="5" fontFamily="system-ui" textAnchor="middle" fill={color}
-          fontWeight="650" fontSize="13">{text}</text>
+        <rect
+          x={-w / 2}
+          y="-11"
+          width={w}
+          height="23"
+          rx="11"
+          fill="#101e30"
+          stroke={color}
+          strokeOpacity=".8"
+        />
+        <circle cx={-w / 2 + 11} cy="0" r="3" fill={color} />
+        <text
+          x="5"
+          y="5"
+          fontFamily="system-ui"
+          textAnchor="middle"
+          fill={color}
+          fontWeight="650"
+          fontSize="13"
+        >
+          {text}
+        </text>
       </g>
     );
   }
@@ -569,7 +622,9 @@ export function SystemWorkspace({
           <g
             key={object.kind}
             transform={`translate(${portrait ? 517 - i * 320 : 588 + i * 148} ${portrait ? 390 : 226})`}
-            opacity={direction ? (toCamera==="workspace" ? 0.85 : 0.22) : undefined}
+            opacity={
+              direction ? (toCamera === "workspace" ? 0.85 : 0.22) : undefined
+            }
           >
             <ContextBay
               type={object.kind === "database" ? "database" : "memory"}
@@ -589,7 +644,7 @@ export function SystemWorkspace({
           transform={`translate(${system[0]} ${system[1]})`}
           opacity={opacity("controller")}
         >
-          {activity(controller,185,54)}
+          {activity(controller, 185, 54)}
           {controller.kind === "gateway" ? (
             <g data-system-unit="gateway">
               <g transform="scale(1.18)">
@@ -625,7 +680,7 @@ export function SystemWorkspace({
           {opacity("controller") > 0.78 && (
             <>
               {label(controller.label, portrait ? -111 : direction ? 111 : 127)}
-              {status(controller,portrait?-86:136)}
+              {status(controller, portrait ? -86 : 136)}
             </>
           )}
         </g>
@@ -633,7 +688,7 @@ export function SystemWorkspace({
           transform={`translate(${tool[0]} ${tool[1]})`}
           opacity={opacity("tool")}
         >
-          {activity(service,130,44)}
+          {activity(service, 130, 44)}
           {service.kind === "queue" || service.kind === "sensor" ? (
             <g data-system-unit={service.kind}>
               <CinematicProp
@@ -661,8 +716,8 @@ export function SystemWorkspace({
           )}
           {opacity("tool") > 0.78 && (
             <>
-              {label(service.label,direction?97:111)}
-              {status(service,122)}
+              {label(service.label, direction ? 97 : 111)}
+              {status(service, 122)}
             </>
           )}
         </g>
@@ -675,7 +730,7 @@ export function SystemWorkspace({
             />
             {event.kind !== "expected" && !lost && (
               <g
-                transform={`translate(${point.x} ${point.y}) rotate(${point.angle})${direction?" scale(1.65)":""}`}
+                transform={`translate(${point.x} ${point.y}) rotate(${point.angle})${direction ? " scale(1.65)" : ""}`}
               >
                 <rect
                   x="-22"
@@ -719,7 +774,11 @@ export function SystemWorkspace({
       </g>
       <g fontFamily="system-ui">
         {showTitle && (
-          <g opacity={direction?1:Math.max(0, 1 - ease((shot.elapsed - 4.7) / 1.3))}>
+          <g
+            opacity={
+              direction ? 1 : Math.max(0, 1 - ease((shot.elapsed - 4.7) / 1.3))
+            }
+          >
             <path
               d={`M${width * 0.076} ${height * 0.09}h39`}
               stroke={accent}

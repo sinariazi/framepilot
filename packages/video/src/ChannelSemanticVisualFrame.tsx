@@ -72,7 +72,10 @@ export function ChannelSemanticVisualFrame({
     layoutTrack !== undefined && compiledMotion
       ? compileChannelEditorialLayoutV1(compiled, compiledMotion, layoutTrack)
       : null;
-  if (stateDirectedPreview && compiledLayout?.cinematic?.track.world !== "system-workspace-v2")
+  if (
+    stateDirectedPreview &&
+    compiledLayout?.cinematic?.track.world !== "system-workspace-v2"
+  )
     throw new Error("State-directed preview requires system-workspace-v2.");
   if (presentation !== undefined) {
     if (presentation !== "editorial-v1" || !motion)
@@ -85,7 +88,15 @@ export function ChannelSemanticVisualFrame({
           format={format}
           frame={frame}
           burnedIn={burnedIn}
-          direction={stateDirectedPreview ? stateDirectedWorkspaceShot(compiled,compiledLayout.cinematic,frame) : undefined}
+          direction={
+            stateDirectedPreview
+              ? stateDirectedWorkspaceShot(
+                  compiled,
+                  compiledLayout.cinematic,
+                  frame,
+                )
+              : undefined
+          }
         />
       );
     return (
