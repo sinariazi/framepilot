@@ -14,13 +14,14 @@ const move = (a: Point, b: Point, t: number): Point => ({
   y: mix(a.y, b.y, t),
 });
 
-export function studyPose({ shot, previous, elapsed, progress }: Frame) {
+export function studyPose(frame: Frame) {
+  const { shot, previous, elapsed, progress } = frame;
   const action = shot.action==="notice-prop"?"notice-phone":shot.action==="use-prop"?"use-phone":shot.action;
   const t = progress(1.3);
   const lift = ease((t - 0.39) / 0.58);
   const touch = ease(t / 0.39);
   const setDown = ease(t / 0.62);
-  const tap = Math.sin(elapsed * 16) * ease(t);
+  const tap = Math.sin(elapsed * 16) * ease(t) * (frame.world === "illustrated-study-v2" && frame.task === "book" ? 0 : 1);
   const right =
     action === "pick-up"
       ? move(move(rest, phoneRest, touch), held, lift)
@@ -116,14 +117,14 @@ export function CinematicStudy({
       <path
         d={path}
         fill="none"
-        stroke="#133b3b"
+        stroke={alternateCast ? "#49343f" : "#133b3b"}
         strokeWidth="28"
         strokeLinecap="round"
       />
       <path
         d={path}
         fill="none"
-        stroke="#31685e"
+        stroke={alternateCast ? "#795965" : "#31685e"}
         strokeWidth="21"
         strokeLinecap="round"
       />
@@ -132,7 +133,7 @@ export function CinematicStudy({
         cy={hand.y}
         rx="13"
         ry="9"
-        fill="#dc966d"
+        fill={alternateCast ? "#a86d50" : "#dc966d"}
         stroke="#8c4d43"
         strokeWidth="2"
       />
@@ -329,7 +330,7 @@ export function CinematicStudy({
       >
         <path
           d="M652 350h47l4 44-48 2z"
-          fill="#ca7e5d"
+          fill={alternateCast ? "#92573f" : "#ca7e5d"}
           stroke="#824941"
           strokeWidth="3"
         />
@@ -341,7 +342,7 @@ export function CinematicStudy({
         />
         <path
           d="M639 395q-34 36-10 78h28q-13-40-4-83"
-          fill="#39796a"
+          fill={alternateCast ? "#a27c8c" : "#39796a"}
           opacity=".62"
         />
         <path
@@ -365,7 +366,7 @@ export function CinematicStudy({
           />
           <path
             d="M-40-23q-15-8-16 6t17 19"
-            fill="#d58b69"
+            fill={alternateCast ? "#965c43" : "#d58b69"}
             stroke="#94544d"
             strokeWidth="3"
           />
@@ -456,7 +457,7 @@ export function CinematicStudy({
         opacity=".55"
         strokeWidth="2"
       />
-      {task==="laptop"?<>
+      {task==="laptop"?<g data-study-task="laptop">
       <path
         d="M469 446l30 29h145l-22-31z"
         fill="#685253"
@@ -493,7 +494,7 @@ export function CinematicStudy({
           opacity={0.55 + tap * 0.22}
         />
       )}
-      </>:<g data-study-task={task}>
+      </g>:<g data-study-task={task}>
         <path d="M470 430L554 416 644 441 629 475 551 460 483 472Z" fill="#77504a" stroke="#69453d" strokeWidth="3"/>
         <path d="M476 425L554 412 639 437 625 468 552 453 487 466Z" fill="#f3ddb6" stroke="#a9785b" strokeWidth="2"/>
         {task!=="document"&&<path d="M554 412L552 453" stroke="#a9785b" strokeWidth="3"/>}

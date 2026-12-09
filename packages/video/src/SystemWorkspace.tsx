@@ -282,7 +282,10 @@ export function SystemWorkspace({
   };
   const from = cameras[shot.previous?.camera ?? shot.shot.camera];
   const to = cameras[shot.shot.camera];
-  const t = ease(shot.progress(0.75));
+  const t = shot.world === "system-workspace-v2" && state.event &&
+    (shot.previous?.camera === "controller" || shot.previous?.camera === "tool")
+    ? 1
+    : ease(shot.progress(0.75));
   const camera = {
     x: mix(from.x, to.x, t),
     y: mix(from.y, to.y, t),

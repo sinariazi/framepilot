@@ -262,7 +262,7 @@ export async function planSemanticChannelScene(
       },
       limits: editorial
         ? canTransfer
-          ? "One event per caption. Communication endpoints are browser, server, ai-agent or tool if in the profile roster. State labels and annotations are text."
+          ? "One event per caption. Communication endpoints are browser, server, ai-agent, tool, gateway, queue or sensor if in the profile roster. State labels and annotations are text."
           : "This asset roster cannot depict a directed transfer. Event must be none. Use states, expressions, desk actions or other relevant compositions."
         : "One event per caption. Communication endpoints must be browser and server. State labels and annotations are text. No camera movement, animated clock, or additional actions.",
       ...(editorial

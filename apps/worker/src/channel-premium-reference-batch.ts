@@ -102,6 +102,8 @@ export async function runPremiumChannelReferenceBatch(input: Pick<Review, "board
   signal?.throwIfAborted();
   validateReferenceBudgets(references, aggregateBudgetNanoUsd);
   const premium = PremiumDirectorSelectionSchema.parse(input.premiumSelection);
+  if (references.some((ref) => ref.scenes.some((scene) => scene.budgetNanoUsd > premium.budgetNanoUsd)))
+    throw new Error("Scene allocation exceeds authorized premium ceiling.");
   if (priorUsage?.disposition !== "reconciled" || priorUsage.operatorApproved !== true)
     throw new Error("Prior hosted usage reconciliation required.");
   checkedCacheKey(priorUsage.priorJournalSha256);
