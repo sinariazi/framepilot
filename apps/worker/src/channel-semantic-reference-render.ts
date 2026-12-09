@@ -14,6 +14,7 @@ import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
   ChannelDirectorReceiptV1Schema,
   ChannelNarrationReceiptV1Schema,
+  compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
   narratedRenderDeadlines,
   type VideoFormat,
@@ -25,6 +26,7 @@ import {
   semanticReference,
   semanticSource,
 } from "../../../packages/schemas/src/channel-semantic-plan.fixture.ts";
+import { semanticChoreography } from "../../../packages/schemas/src/channel-semantic-choreography.fixture.ts";
 import { verifyNarratedProbe } from "../../cli/src/narrated-render.ts";
 import {
   openDirectorJournal,
@@ -86,12 +88,20 @@ async function privateKey(path: string) {
 }
 
 async function main() {
-  assert.deepEqual(process.argv.slice(2), ["--private-semantic-reference"]);
+  const motion = process.argv[2] === "--private-semantic-choreography";
+  assert.deepEqual(process.argv.slice(2), [
+    motion ? "--private-semantic-choreography" : "--private-semantic-reference",
+  ]);
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
   const out = await realpath(process.env.FP060_SEMANTIC_TARGET ?? "");
   assert.equal(dirname(out), tmp);
-  assert.match(basename(out), /^fp060-semantic-reference-[A-Za-z0-9_-]+$/);
+  assert.match(
+    basename(out),
+    motion
+      ? /^fp060-semantic-motion-[A-Za-z0-9_-]+$/
+      : /^fp060-semantic-reference-[A-Za-z0-9_-]+$/,
+  );
   assert.equal((await lstat(out)).mode & 0o077, 0);
   assert.deepEqual(await readdir(out), []);
   const prior = await realpath(
@@ -152,6 +162,9 @@ async function main() {
     source,
     semanticPlan,
   );
+  const choreography = motion
+    ? compileChannelSemanticChoreographyV1(compiled, semanticChoreography).track
+    : undefined;
   const wav = join(out, "original.wav");
   const encoded = join(out, "narration.m4a");
   await writeFile(wav, audio.bytes, { flag: "wx", mode: 0o600 });
@@ -189,6 +202,7 @@ async function main() {
       reference,
       source,
       plan: compiled.plan,
+      ...(choreography ? { choreography } : {}),
       format,
     });
     const silent = join(out, name + "-silent.mp4");
@@ -284,12 +298,17 @@ async function main() {
   assert.deepEqual(await narrationJournal.read(narrationSha), receipt);
   assert.deepEqual(await directorJournal.read(directorSha), director);
   await save(join(out, "qualification-report.json"), {
-    scope: "private hand-authored semantic reference",
+    scope: motion
+      ? "private hand-authored semantic choreography reference"
+      : "private hand-authored semantic reference",
     narrationSha,
     directorSha,
     sceneSha,
     wavSha,
     planSha256: artifactHash(compiled.plan),
+    ...(choreography
+      ? { choreographySha256: artifactHash(choreography) }
+      : {}),
     originalSamples: audio.measured.frames,
     paddingSamples: 48,
     durationInFrames: source.durationInFrames,

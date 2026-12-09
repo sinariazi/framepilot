@@ -1,5 +1,6 @@
 import { Composition, registerRoot, useCurrentFrame } from "remotion";
 import {
+  compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
   FormatSchema,
 } from "@framepilot/schemas";
@@ -11,6 +12,7 @@ type Props = {
   source: unknown;
   plan: unknown;
   format: unknown;
+  choreography?: unknown;
 };
 
 function Preview(props: Props) {
@@ -50,6 +52,8 @@ function Root() {
           props.source,
           props.plan,
         );
+        if (props.choreography !== undefined)
+          compileChannelSemanticChoreographyV1(compiled, props.choreography);
         const format = FormatSchema.parse(props.format);
         if (format.fps !== compiled.source.fps)
           throw new Error("Semantic preview frame rate mismatch.");
