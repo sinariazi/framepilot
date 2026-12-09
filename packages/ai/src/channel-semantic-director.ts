@@ -24,7 +24,12 @@ import {
   ChannelQualityModeSchema,
   type planQualityChannelScene,
 } from "./channel-quality-director.ts";
-import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL, DEEPSEEK_DIRECTOR_MODEL, type AdvancedGatewayModel } from "./gateway.ts";
+import {
+  GATEWAY_MODEL,
+  PREMIUM_GATEWAY_MODEL,
+  DEEPSEEK_DIRECTOR_MODEL,
+  type AdvancedGatewayModel,
+} from "./gateway.ts";
 import { schemaIssueSummary } from "./ollama.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
@@ -33,8 +38,7 @@ export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
   "channel-editorial-director-1.4.0";
 const localModel = "qwen3:4b";
-type Model =
-  typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
+type Model = typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
 
 // Report only compiler-owned messages, never arbitrary provider text or
 // source content. These messages can also steer a bounded repair.
@@ -335,10 +339,17 @@ export async function planSemanticChannelScene(
       signal,
       maxAttempts: 1 as const,
       timeoutMs: model === DEEPSEEK_DIRECTOR_MODEL ? 420000 : 120000,
-      maxTokens: model === DEEPSEEK_DIRECTOR_MODEL ? 8000 : model === PREMIUM_GATEWAY_MODEL ? 8192 : 4096,
-      contextTokens: model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
+      maxTokens:
+        model === DEEPSEEK_DIRECTOR_MODEL
+          ? 8000
+          : model === PREMIUM_GATEWAY_MODEL
+            ? 8192
+            : 4096,
+      contextTokens:
+        model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
       temperature: 0,
-      think: model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
+      think:
+        model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
       keepAlive: "2m" as const,
     };
     try {
@@ -662,7 +673,11 @@ export async function planSemanticChannelScene(
       candidates.length > 0,
     );
     if (!accepted)
-      accepted = await attempt(deps.premium, deps.premiumModel ?? PREMIUM_GATEWAY_MODEL, true);
+      accepted = await attempt(
+        deps.premium,
+        deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+        true,
+      );
   }
   return {
     version: editorial

@@ -475,19 +475,67 @@ describe("explicit DeepSeek director qualification", () => {
     const fetchImpl = vi.fn<typeof fetch>();
     const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
     const provider = new GatewayProvider({
-      authorized: true, premiumAuthorized: true, apiKey: "test-key-not-real",
+      authorized: true,
+      premiumAuthorized: true,
+      apiKey: "test-key-not-real",
       model: DEEPSEEK_DIRECTOR_MODEL,
-      rates: {inputNanoUsd:260,outputNanoUsd:380,verifiedDate:new Date().toISOString().slice(0,10)},
-      budgetNanoUsd:100_000_000, fetchImpl,recordUsage,
+      rates: {
+        inputNanoUsd: 260,
+        outputNanoUsd: 380,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 100_000_000,
+      fetchImpl,
+      recordUsage,
     });
-    fetchImpl.mockResolvedValueOnce(reply({model:DEEPSEEK_DIRECTOR_MODEL,choices:[{finish_reason:"stop",message:{role:"assistant",content:'{"text":"ok"}',reasoning_content:"private reasoning"}}]}));
-    await expect(provider.generate({...request,model:DEEPSEEK_DIRECTOR_MODEL,maxTokens:8000,think:true})).resolves.toMatchObject({model:DEEPSEEK_DIRECTOR_MODEL,data:{text:"ok"},metrics:{reasoningRemoved:true}});
+    fetchImpl.mockResolvedValueOnce(
+      reply({
+        model: DEEPSEEK_DIRECTOR_MODEL,
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              role: "assistant",
+              content: '{"text":"ok"}',
+              reasoning_content: "private reasoning",
+            },
+          },
+        ],
+      }),
+    );
+    await expect(
+      provider.generate({
+        ...request,
+        model: DEEPSEEK_DIRECTOR_MODEL,
+        maxTokens: 8000,
+        think: true,
+      }),
+    ).resolves.toMatchObject({
+      model: DEEPSEEK_DIRECTOR_MODEL,
+      data: { text: "ok" },
+      metrics: { reasoningRemoved: true },
+    });
     const body = JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body));
-    expect(body).toMatchObject({model:DEEPSEEK_DIRECTOR_MODEL,max_tokens:8000,providerOptions:{gateway:{only:["deepinfra"]}},response_format:{type:"json_object"}});
+    expect(body).toMatchObject({
+      model: DEEPSEEK_DIRECTOR_MODEL,
+      max_tokens: 8000,
+      providerOptions: { gateway: { only: ["deepinfra"] } },
+      response_format: { type: "json_object" },
+    });
     expect(body).not.toHaveProperty("reasoning");
-    expect(body.messages[0].content).toContain(JSON.stringify(request.jsonSchema));
-    expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(fetchImpl.mock.invocationCallOrder[0]!);
-    await expect(provider.generate({...request,model:DEEPSEEK_DIRECTOR_MODEL,maxTokens:8192})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+    expect(body.messages[0].content).toContain(
+      JSON.stringify(request.jsonSchema),
+    );
+    expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(
+      fetchImpl.mock.invocationCallOrder[0]!,
+    );
+    await expect(
+      provider.generate({
+        ...request,
+        model: DEEPSEEK_DIRECTOR_MODEL,
+        maxTokens: 8192,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

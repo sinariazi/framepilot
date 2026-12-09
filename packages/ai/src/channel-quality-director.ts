@@ -6,7 +6,12 @@ import {
   validateVisualPlanningSourceV1,
   type VisualPlanV2,
 } from "@framepilot/schemas";
-import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL, DEEPSEEK_DIRECTOR_MODEL, type AdvancedGatewayModel } from "./gateway.ts";
+import {
+  GATEWAY_MODEL,
+  PREMIUM_GATEWAY_MODEL,
+  DEEPSEEK_DIRECTOR_MODEL,
+  type AdvancedGatewayModel,
+} from "./gateway.ts";
 import {
   visualDirectorCatalog,
   visualDirectorLabels,
@@ -25,8 +30,7 @@ export const ChannelQualityModeSchema = z.enum([
 export type ChannelQualityMode = z.infer<typeof ChannelQualityModeSchema>;
 
 const localModel = "qwen3:4b";
-type Model =
-  typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
+type Model = typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
 
 // This is a conservative warning about prolonged generic action selection,
 // not a universal measure of visual quality. The real rejected local sample
@@ -75,7 +79,12 @@ function structuralFailure(error: unknown) {
 // A candidate is authoring evidence only. It cannot be rendered, approved or
 // published through the legacy per-caption director receipt.
 export async function planQualityChannelScene(
-  deps: { local?: AiProvider; hosted?: AiProvider; premium?: AiProvider; premiumModel?: AdvancedGatewayModel },
+  deps: {
+    local?: AiProvider;
+    hosted?: AiProvider;
+    premium?: AiProvider;
+    premiumModel?: AdvancedGatewayModel;
+  },
   sourceInput: unknown,
   profileInput: unknown,
   referenceInput: unknown,
@@ -242,10 +251,17 @@ export async function planQualityChannelScene(
         signal,
         maxAttempts: 1,
         timeoutMs: model === DEEPSEEK_DIRECTOR_MODEL ? 420000 : 120000,
-        maxTokens: model === DEEPSEEK_DIRECTOR_MODEL ? 8000 : model === PREMIUM_GATEWAY_MODEL ? 8192 : 4096,
-        contextTokens: model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
+        maxTokens:
+          model === DEEPSEEK_DIRECTOR_MODEL
+            ? 8000
+            : model === PREMIUM_GATEWAY_MODEL
+              ? 8192
+              : 4096,
+        contextTokens:
+          model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
         temperature: 0,
-        think: model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
+        think:
+          model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
         keepAlive: "2m",
         validator: planSchema,
         jsonSchema: z.toJSONSchema(planSchema),
@@ -302,10 +318,17 @@ export async function planQualityChannelScene(
         signal,
         maxAttempts: 1,
         timeoutMs: model === DEEPSEEK_DIRECTOR_MODEL ? 420000 : 120000,
-        maxTokens: model === DEEPSEEK_DIRECTOR_MODEL ? 8000 : model === PREMIUM_GATEWAY_MODEL ? 8192 : 4096,
-        contextTokens: model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
+        maxTokens:
+          model === DEEPSEEK_DIRECTOR_MODEL
+            ? 8000
+            : model === PREMIUM_GATEWAY_MODEL
+              ? 8192
+              : 4096,
+        contextTokens:
+          model === GATEWAY_MODEL || model === localModel ? 8192 : 16384,
         temperature: 0,
-        think: model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
+        think:
+          model === PREMIUM_GATEWAY_MODEL || model === DEEPSEEK_DIRECTOR_MODEL,
         keepAlive: "2m",
         validator: reviewSchema,
         jsonSchema: z.toJSONSchema(reviewSchema),
@@ -426,7 +449,11 @@ export async function planQualityChannelScene(
       candidates.length > 0,
     );
     if (!accepted)
-      accepted = await attempt(deps.premium, deps.premiumModel ?? PREMIUM_GATEWAY_MODEL, true);
+      accepted = await attempt(
+        deps.premium,
+        deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+        true,
+      );
   }
   return {
     version: deps.premium

@@ -15,7 +15,8 @@ import {
 export const GATEWAY_MODEL = "alibaba/qwen4-35b-a3b";
 export const PREMIUM_GATEWAY_MODEL = "openai/gpt-6.2-sol";
 export const DEEPSEEK_DIRECTOR_MODEL = "deepseek/deepseek-v3.2-thinking";
-export type AdvancedGatewayModel = typeof PREMIUM_GATEWAY_MODEL | typeof DEEPSEEK_DIRECTOR_MODEL;
+export type AdvancedGatewayModel =
+  typeof PREMIUM_GATEWAY_MODEL | typeof DEEPSEEK_DIRECTOR_MODEL;
 export type GatewayModel = typeof GATEWAY_MODEL | AdvancedGatewayModel;
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
 const UPSTREAM = "alibaba";
@@ -331,20 +332,38 @@ export class GatewayProvider<
     const deepseek = this.#model === DEEPSEEK_DIRECTOR_MODEL;
     const body = JSON.stringify({
       model: this.#model,
-      messages: deepseek ? [{role:"system",content:"Return only a JSON object matching this schema: "+JSON.stringify(request.jsonSchema)},...request.messages] : request.messages,
+      messages: deepseek
+        ? [
+            {
+              role: "system",
+              content:
+                "Return only a JSON object matching this schema: " +
+                JSON.stringify(request.jsonSchema),
+            },
+            ...request.messages,
+          ]
+        : request.messages,
       stream: false,
       n: 1,
       max_tokens: maxTokens,
-      ...(this.#model === PREMIUM_GATEWAY_MODEL || deepseek ? {} : { temperature }),
-      ...(deepseek ? {} : {reasoning: { effort: request.think === true ? "medium" : "none" }}),
-      response_format: deepseek ? { type: "json_object" } : {
-        type: "json_schema",
-        json_schema: {
-          name: "framepilot_output",
-          strict: true,
-          schema: request.jsonSchema,
-        },
-      },
+      ...(this.#model === PREMIUM_GATEWAY_MODEL || deepseek
+        ? {}
+        : { temperature }),
+      ...(deepseek
+        ? {}
+        : {
+            reasoning: { effort: request.think === true ? "medium" : "none" },
+          }),
+      response_format: deepseek
+        ? { type: "json_object" }
+        : {
+            type: "json_schema",
+            json_schema: {
+              name: "framepilot_output",
+              strict: true,
+              schema: request.jsonSchema,
+            },
+          },
       providerOptions: { gateway: { only: [this.#upstream] } },
     });
     const bytes = Buffer.byteLength(body, "utf8");
@@ -480,7 +499,9 @@ export class GatewayProvider<
           promptTokens: usage.prompt_tokens,
           outputTokens: usage.completion_tokens,
           attempts: 1,
-          reasoningRemoved: Boolean(choice.message.reasoning || choice.message.reasoning_content),
+          reasoningRemoved: Boolean(
+            choice.message.reasoning || choice.message.reasoning_content,
+          ),
         },
       };
     } catch (error) {

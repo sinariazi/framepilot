@@ -321,7 +321,12 @@ async function runDirector<T>(
     const sceneIndex =
       narrative?.scenes.findIndex((scene) => scene.id === scope.sceneId) ?? -1;
     const result = await planner(
-      { local, hosted, premium, ...(premiumSelection ? {premiumModel:premiumSelection.model} : {}) },
+      {
+        local,
+        hosted,
+        premium,
+        ...(premiumSelection ? { premiumModel: premiumSelection.model } : {}),
+      },
       receipt.source,
       bound.snapshot.profile,
       receipt.reference,
