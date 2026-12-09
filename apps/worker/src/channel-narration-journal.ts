@@ -6,7 +6,8 @@ import { artifactHash, canonicalJson } from "@framepilot/storage";
 
 const MAX_BYTES = 128 * 1024;
 const digest = /^[a-f0-9]{64}$/;
-const domain = "framepilot/channel-narration-receipt/v1\0";
+const narrationDomain = "framepilot/channel-narration-receipt/v1\0";
+const directorDomain = "framepilot/channel-director-receipt/v1\0";
 
 async function privateDirectory(directory: string) {
   if (!isAbsolute(directory) || (await realpath(directory)) !== directory)
@@ -23,9 +24,21 @@ async function privateDirectory(directory: string) {
 // Internal trusted Worker storage, not a public signing service. HMAC protects
 // receipt content under an operator-held 32-byte key. It does not protect
 // against a compromised Worker, its OS account, or theft of that key.
-export async function openNarrationJournal(
+export function openNarrationJournal(
   directory: string,
   keyInput: Uint8Array,
+) {
+  return openJournal(directory, keyInput, narrationDomain);
+}
+
+export function openDirectorJournal(directory: string, keyInput: Uint8Array) {
+  return openJournal(directory, keyInput, directorDomain);
+}
+
+async function openJournal(
+  directory: string,
+  keyInput: Uint8Array,
+  domain: string,
 ) {
   if (keyInput.byteLength !== 32)
     throw new Error("A 32-byte narration receipt key is required.");

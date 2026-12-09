@@ -10,7 +10,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KOKORO_ID, LocalAssetStore, WHISPER_ID } from "@framepilot/media";
+import type { AiProvider, GenerationRequest } from "@framepilot/ai";
 import {
+  compileChannelSceneArtifactV1,
   resolveChannelVideoV1,
   type ProjectRevision,
 } from "@framepilot/schemas";
@@ -22,6 +24,8 @@ import {
 import { channelSceneFixture } from "../../../packages/storage/src/channel-scene-artifacts.fixture.ts";
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
+import { createChannelDirectorWorkflow } from "./channel-director-workflow.ts";
+import { openNarrationJournal } from "./channel-narration-journal.ts";
 
 let directory: string;
 let store: LocalAssetStore;
@@ -409,5 +413,217 @@ describe("durable workflow narration binding", () => {
     );
     f.artifact.origin = "qualification-fixture";
     await expect(verify()).rejects.toThrow(/producer-issued narration/);
+  });
+});
+
+async function directorSetup() {
+  const f = await prepared();
+  const dir = join(directory, "director-receipts");
+  const narrationDir = join(directory, "narration-receipts");
+  await mkdir(dir, { mode: 0o700 });
+  await mkdir(narrationDir, { mode: 0o700 });
+  const key = Buffer.alloc(32, 7);
+  const sha = await f.producer.persist(f.issued.handle, narrationDir, key);
+  const receipt = f.issued.receipt;
+  const snapshot = {
+    revision: f.revision,
+    profile: f.profile,
+    profileSha256: receipt.profileSha256,
+    revisionSha256: receipt.revisionSha256,
+    editVersion: 1,
+  };
+  const scope = {
+    projectId: receipt.projectId,
+    revisionId: receipt.source.revisionId,
+    sceneId: receipt.source.sceneId,
+  };
+  const narration = createChannelNarrationWorkflow(
+    {
+      bind: async () => ({ snapshot, receipt, sha256: sha }),
+      get: async (_scope, expected, authenticate) => {
+        expect(await authenticate(snapshot, expected)).toEqual(receipt);
+        return { snapshot, receipt, sha256: sha };
+      },
+    },
+    f.producer,
+    narrationDir,
+    key,
+  );
+  const modelDigest = "d".repeat(64);
+  const listModels = vi.fn(async () => [
+    { name: "qwen3:4b", digest: modelDigest },
+  ]);
+  let calls = 0;
+  const provider: AiProvider = {
+    listModels,
+    async unload() {
+      return;
+    },
+    async generate<T>(request: GenerationRequest<T>) {
+      calls++;
+      expect(request.model).toBe("qwen3:4b");
+      expect(request.maxAttempts).toBe(1);
+      return {
+        data: request.validator.parse({
+          choices: ["browser:lose:server"],
+        }),
+        model: "qwen3:4b",
+        metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+      };
+    },
+  };
+  const freeze = vi.fn(async (input: unknown) => {
+    const { artifact } = compileChannelSceneArtifactV1({
+      ...(input as object),
+      profileSnapshot: f.profile,
+      audioAsset: receipt.audioAsset,
+      format: receipt.format,
+      captionSha256: artifactHash(receipt.source.captions),
+    });
+    return {
+      artifact,
+      sha256: artifactHash(artifact),
+      createdAt: "2026-12-08T10:00:00Z",
+    };
+  });
+  const scenes = {
+    freeze,
+    get: async () => {
+      const result = freeze.mock.results.at(-1);
+      return result?.type === "return" ? await result.value : undefined;
+    },
+  };
+  const workflow = createChannelDirectorWorkflow(
+    narration,
+    scenes,
+    provider,
+    dir,
+    key,
+  );
+  const request = { id: f.artifact.id, narrationReceiptSha256: sha };
+  const issue = () =>
+    workflow.issue(
+      scope,
+      request,
+      { provider: "ollama" },
+      modelDigest,
+      f.signal,
+    );
+  return {
+    ...f,
+    dir,
+    key,
+    scope,
+    request,
+    narration,
+    provider,
+    listModels,
+    modelDigest,
+    scenes,
+    freeze,
+    workflow,
+    issue,
+    calls: () => calls,
+  };
+}
+
+describe("authenticated local channel director workflow", () => {
+  it("seals actual adapter results before scene publication and verifies after reopen", async () => {
+    const f = await directorSetup();
+    const ref = await f.issue();
+    expect(f.calls()).toBe(2);
+    expect(f.freeze).not.toHaveBeenCalled();
+    const saved = await f.workflow.publish(f.scope, ref);
+    expect(saved.artifact.origin).toBe("director-output");
+    expect(saved.evidence.modelDigest).toBe(f.modelDigest);
+    expect(saved.receiptSha256).toBe(ref.narrationReceiptSha256);
+    expect(saved.audio.bytes).toEqual(pcm());
+    const reopened = createChannelDirectorWorkflow(
+      f.narration,
+      f.scenes,
+      f.provider,
+      f.dir,
+      f.key,
+    );
+    expect((await reopened.verify(f.scope, ref)).directorSha256).toBe(
+      ref.directorSha256,
+    );
+    expect(f.calls()).toBe(2);
+    expect(f.listModels).toHaveBeenCalledTimes(2);
+    expect(f.freeze).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects paid selection and incorrect model digest before generation", async () => {
+    const f = await directorSetup();
+    await expect(
+      f.workflow.issue(
+        f.scope,
+        f.request,
+        {
+          provider: "vercel-ai-gateway",
+          model: "alibaba/qwen4-35b-a3b",
+          upstream: "alibaba",
+          authorized: true,
+          budgetNanoUsd: 50000000,
+          rates: {
+            inputNanoUsd: 60,
+            outputNanoUsd: 480,
+            verifiedDate: "2026-12-06",
+          },
+        },
+        f.modelDigest,
+        f.signal,
+      ),
+    ).rejects.toThrow(/explicit local/);
+    await expect(
+      f.workflow.issue(
+        f.scope,
+        f.request,
+        { provider: "ollama" },
+        "0".repeat(64),
+        f.signal,
+      ),
+    ).rejects.toThrow(/model digest mismatch/);
+    expect(f.calls()).toBe(0);
+    expect(f.freeze).not.toHaveBeenCalled();
+  });
+
+  it("rejects model drift before publishing a director receipt", async () => {
+    const f = await directorSetup();
+    f.listModels.mockResolvedValueOnce([
+      { name: "qwen3:4b", digest: f.modelDigest },
+    ]);
+    f.listModels.mockResolvedValueOnce([
+      { name: "qwen3:4b", digest: "e".repeat(64) },
+    ]);
+    await expect(f.issue()).rejects.toThrow(/model changed/);
+    expect(f.calls()).toBe(2);
+    expect(f.freeze).not.toHaveBeenCalled();
+  });
+
+  it("rejects wrong scope, digest, signing domain and tampered journal", async () => {
+    const f = await directorSetup();
+    const ref = await f.issue();
+    await expect(
+      f.workflow.publish({ ...f.scope, sceneId: "other-scene" }, ref),
+    ).rejects.toThrow(/exact authenticated narration/i);
+    await expect(
+      f.workflow.publish(f.scope, { ...ref, sceneSha256: "0".repeat(64) }),
+    ).rejects.toThrow(/exact channel scene/);
+    const narrationJournal = await openNarrationJournal(f.dir, f.key);
+    await expect(narrationJournal.read(ref.directorSha256)).rejects.toThrow(
+      /authentication failed/,
+    );
+    const path = join(f.dir, ref.directorSha256 + ".json");
+    const envelope = JSON.parse(await readFile(path, "utf8")) as {
+      mac: string;
+    };
+    envelope.mac = "0".repeat(64);
+    await writeFile(path, JSON.stringify(envelope));
+    await expect(f.workflow.publish(f.scope, ref)).rejects.toThrow(
+      /authentication failed/,
+    );
+    expect(f.freeze).not.toHaveBeenCalled();
+    expect(f.calls()).toBe(2);
   });
 });
