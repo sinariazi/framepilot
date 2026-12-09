@@ -77,10 +77,8 @@ export function ChannelSemanticVisualFrame({
       const p = position(focus);
       return { x: p.x, y: p.y + cardHeight / 2, zoom: 1.04 };
     }
-    if (shot === "event")
-      return { x: width / 2, y: laneY, zoom: 1.035 };
-    if (shot === "recap")
-      return { x: width / 2, y: height / 2, zoom: 1.02 };
+    if (shot === "event") return { x: width / 2, y: laneY, zoom: 1.035 };
+    if (shot === "recap") return { x: width / 2, y: height / 2, zoom: 1.02 };
     return { x: width / 2, y: height / 2, zoom: 1 };
   }
   const before = shotTarget(
@@ -167,10 +165,7 @@ export function ChannelSemanticVisualFrame({
             />
             {label(object.label, x, y + 42, cardWidth - 20, 26)}
             <g transform={`translate(${x} ${y + 140}) scale(${scale})`}>
-              <ExpressiveIllustratedAssetV1
-                {...palette}
-                kind={object.kind}
-              />
+              <ExpressiveIllustratedAssetV1 {...palette} kind={object.kind} />
             </g>
             {clock !== undefined && clock !== null && (
               <g data-semantic-clock-progress={clock}>
@@ -225,9 +220,7 @@ export function ChannelSemanticVisualFrame({
       {event && (
         <g
           data-semantic-event={event.kind}
-          data-semantic-direction={
-            reverse ? "right-to-left" : "left-to-right"
-          }
+          data-semantic-direction={reverse ? "right-to-left" : "left-to-right"}
         >
           {label(
             current.objects[reverse ? event.to : event.from]!.label +

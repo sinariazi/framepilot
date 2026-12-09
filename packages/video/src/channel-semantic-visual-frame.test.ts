@@ -94,40 +94,46 @@ describe("opt-in semantic choreography", () => {
     { width: 1920, height: 1080, fps: 30 },
     { width: 1080, height: 1920, fps: 30 },
   ]) {
-    it("animates focus and waiting without inventing packet delivery at " + format.width, () => {
-      const render = (frame: number, animated = true) =>
-        renderToStaticMarkup(
-          createElement(ChannelSemanticVisualFrame, {
-            profile: semanticProfile,
-            reference: semanticReference,
-            source: semanticSource,
-            plan: semanticPlan,
-            format,
-            frame,
-            captionMode: "sidecar",
-            ...(animated ? { choreography: semanticChoreography } : {}),
-          }),
+    it(
+      "animates focus and waiting without inventing packet delivery at " +
+        format.width,
+      () => {
+        const render = (frame: number, animated = true) =>
+          renderToStaticMarkup(
+            createElement(ChannelSemanticVisualFrame, {
+              profile: semanticProfile,
+              reference: semanticReference,
+              source: semanticSource,
+              plan: semanticPlan,
+              format,
+              frame,
+              captionMode: "sidecar",
+              ...(animated ? { choreography: semanticChoreography } : {}),
+            }),
+          );
+        const start = captionBoundaryFrame(6440, 30);
+        const waiting = render(start);
+        const later = render(start + 20);
+        expect(waiting).toContain('data-semantic-shot="focus"');
+        expect(waiting).toContain('data-semantic-clock-progress="0"');
+        expect(later).not.toContain('data-semantic-clock-progress="0"');
+        expect(later).not.toEqual(waiting);
+        expect(render(captionBoundaryFrame(20560, 30))).toContain(
+          'data-semantic-recap="true"',
         );
-      const start = captionBoundaryFrame(6440, 30);
-      const waiting = render(start);
-      const later = render(start + 20);
-      expect(waiting).toContain('data-semantic-shot="focus"');
-      expect(waiting).toContain('data-semantic-clock-progress="0"');
-      expect(later).not.toContain('data-semantic-clock-progress="0"');
-      expect(later).not.toEqual(waiting);
-      expect(render(captionBoundaryFrame(20560, 30))).toContain(
-        'data-semantic-recap="true"',
-      );
-      expect(later).toContain('data-semantic-event="expected"');
-      expect(later).not.toContain('data-semantic-packet="true"');
-      expect(render(captionBoundaryFrame(9160, 30))).toContain(
-        'data-semantic-clock-progress="1"',
-      );
-      expect(render(767)).toContain('data-semantic-state="ready"');
-      expect(render(767)).toContain("Acknowledgment · delivered");
-      expect(render(start + 20)).toEqual(later);
-      expect(render(start, false)).not.toContain("data-semantic-shot");
-      expect(render(start, false)).not.toContain("data-semantic-clock-progress");
-    });
+        expect(later).toContain('data-semantic-event="expected"');
+        expect(later).not.toContain('data-semantic-packet="true"');
+        expect(render(captionBoundaryFrame(9160, 30))).toContain(
+          'data-semantic-clock-progress="1"',
+        );
+        expect(render(767)).toContain('data-semantic-state="ready"');
+        expect(render(767)).toContain("Acknowledgment · delivered");
+        expect(render(start + 20)).toEqual(later);
+        expect(render(start, false)).not.toContain("data-semantic-shot");
+        expect(render(start, false)).not.toContain(
+          "data-semantic-clock-progress",
+        );
+      },
+    );
   }
 });

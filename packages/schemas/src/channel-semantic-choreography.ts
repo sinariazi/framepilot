@@ -86,7 +86,10 @@ export function compileChannelSemanticChoreographyV1(
       const endFrame = phases[end]?.startFrame ?? source.durationInFrames;
       return object.state === "timed-out"
         ? 1
-        : Math.min(1, (frame - startFrame) / Math.max(1, endFrame - startFrame));
+        : Math.min(
+            1,
+            (frame - startFrame) / Math.max(1, endFrame - startFrame),
+          );
     });
     return {
       shot: current.shot,

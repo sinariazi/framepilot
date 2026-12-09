@@ -306,9 +306,7 @@ async function main() {
     sceneSha,
     wavSha,
     planSha256: artifactHash(compiled.plan),
-    ...(choreography
-      ? { choreographySha256: artifactHash(choreography) }
-      : {}),
+    ...(choreography ? { choreographySha256: artifactHash(choreography) } : {}),
     originalSamples: audio.measured.frames,
     paddingSamples: 48,
     durationInFrames: source.durationInFrames,
