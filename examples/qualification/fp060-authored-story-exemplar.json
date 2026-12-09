@@ -1,0 +1,229 @@
+{
+  "version": 1,
+  "provenance": "separately-authored-reference-not-model-output",
+  "retainedPropsSha256": "5354e1d73fcec76baa6e9b528337d4486e4eb8b6a8a87d9bcb2b4fd91e8b9879",
+  "beats": [
+    {
+      "captionId": "cue-1",
+      "startMs": 0,
+      "endMs": 3800,
+      "text": "An AI agent can be designed to choose actions toward a goal,",
+      "kind": "choice",
+      "title": "Choose an action"
+    },
+    {
+      "captionId": "cue-2",
+      "startMs": 3800,
+      "endMs": 6840,
+      "text": "while a tool performs a particular operation.",
+      "kind": "operation",
+      "title": "One operation"
+    },
+    {
+      "captionId": "cue-3",
+      "startMs": 6840,
+      "endMs": 10680,
+      "text": "Imagine an agent asked to check whether a service is available.",
+      "kind": "goal",
+      "title": "Check availability"
+    },
+    {
+      "captionId": "cue-4",
+      "startMs": 10680,
+      "endMs": 13520,
+      "text": "The controller decides what information it needs.",
+      "kind": "decision",
+      "title": "Select a status check"
+    },
+    {
+      "captionId": "cue-5",
+      "startMs": 13520,
+      "endMs": 16350,
+      "text": "It can send a structured request to a tool that fetches the",
+      "kind": "request",
+      "title": "Structured request"
+    },
+    {
+      "captionId": "cue-6",
+      "startMs": 16350,
+      "endMs": 18220,
+      "text": "status from the service.",
+      "kind": "fetch",
+      "title": "Query and return"
+    },
+    {
+      "captionId": "cue-7",
+      "startMs": 18220,
+      "endMs": 21540,
+      "text": "The tool returns data, not a guarantee that the agent's",
+      "kind": "return",
+      "title": "Return observed data"
+    },
+    {
+      "captionId": "cue-8",
+      "startMs": 21540,
+      "endMs": 23360,
+      "text": "eventual conclusion will be correct.",
+      "kind": "conclusion",
+      "title": "Evidence is not certainty"
+    }
+  ],
+  "plan": {
+    "version": 1,
+    "kind": "channel-semantic-composition",
+    "title": "Agent and tool: an availability check",
+    "objects": [
+      {
+        "kind": "ai-agent",
+        "label": "Controller"
+      },
+      {
+        "kind": "tool",
+        "label": "Status tool"
+      },
+      {
+        "kind": "server",
+        "label": "External service"
+      }
+    ],
+    "cues": [
+      {
+        "captionId": "cue-1",
+        "updates": [
+          {
+            "object": 0,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "cue-2",
+        "updates": [
+          {
+            "object": 0,
+            "state": "ready"
+          },
+          {
+            "object": 1,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "cue-3",
+        "updates": [
+          {
+            "object": 0,
+            "state": "waiting"
+          },
+          {
+            "object": 1,
+            "state": "ready"
+          },
+          {
+            "object": 2,
+            "state": "ready"
+          }
+        ],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "cue-4",
+        "updates": [
+          {
+            "object": 0,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "cue-5",
+        "updates": [
+          {
+            "object": 0,
+            "state": "waiting"
+          },
+          {
+            "object": 1,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "delivered",
+          "from": 0,
+          "to": 1,
+          "label": "Status request"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "cue-6",
+        "updates": [
+          {
+            "object": 2,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "delivered",
+          "from": 1,
+          "to": 2,
+          "label": "Service query"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "cue-7",
+        "updates": [
+          {
+            "object": 2,
+            "state": "completed"
+          },
+          {
+            "object": 1,
+            "state": "completed"
+          },
+          {
+            "object": 0,
+            "state": "processing"
+          }
+        ],
+        "event": {
+          "kind": "delivered",
+          "from": 1,
+          "to": 0,
+          "label": "Observed status"
+        },
+        "annotation": null
+      },
+      {
+        "captionId": "cue-8",
+        "updates": [
+          {
+            "object": 0,
+            "state": "uncertain"
+          }
+        ],
+        "event": {
+          "kind": "none"
+        },
+        "annotation": null
+      }
+    ]
+  }
+}
