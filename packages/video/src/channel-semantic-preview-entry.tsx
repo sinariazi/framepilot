@@ -55,12 +55,18 @@ function Root() {
           props.source,
           props.plan,
         );
-        const motion = props.choreography === undefined
-          ? null
-          : compileChannelSemanticChoreographyV1(compiled, props.choreography);
+        const motion =
+          props.choreography === undefined
+            ? null
+            : compileChannelSemanticChoreographyV1(
+                compiled,
+                props.choreography,
+              );
         if (props.layoutTrack !== undefined) {
           if (props.presentation !== "editorial-v1" || !motion)
-            throw new Error("Editorial layout track requires editorial presentation and choreography.");
+            throw new Error(
+              "Editorial layout track requires editorial presentation and choreography.",
+            );
           compileChannelEditorialLayoutV1(compiled, motion, props.layoutTrack);
         }
         if (

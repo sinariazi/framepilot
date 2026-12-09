@@ -185,12 +185,14 @@ export function layoutEditorialRelationship({
   const count = order.length;
   if (
     !["comparison", "cause-effect", "feedback-loop"].includes(layout) ||
-    count < 2 || count > 4 ||
+    count < 2 ||
+    count > 4 ||
     new Set(order).size !== count ||
-    order.some(i => !Number.isInteger(i) || i < 0 || i >= count) ||
+    order.some((i) => !Number.isInteger(i) || i < 0 || i >= count) ||
     (layout === "comparison" && count !== 2) ||
     (layout === "feedback-loop" && count < 3)
-  ) throw new Error("Invalid editorial relationship roster.");
+  )
+    throw new Error("Invalid editorial relationship roster.");
 
   const loop = layout === "feedback-loop";
   const stacked = portrait && count === 2;
@@ -207,11 +209,23 @@ export function layoutEditorialRelationship({
     // Snake ordering keeps each consecutive edge between adjacent cells.
     // The 3-node cycle is triangular, rather than inventing a fourth actor.
     const col = grid
-      ? loop && count === 3 && n === 0 ? 0.5 : n < 2 ? n : 3 - n
-      : stacked ? 0 : n;
+      ? loop && count === 3 && n === 0
+        ? 0.5
+        : n < 2
+          ? n
+          : 3 - n
+      : stacked
+        ? 0
+        : n;
     const row = grid
-      ? loop && count === 3 ? (n === 0 ? 0 : 1) : Math.floor(n / 2)
-      : stacked ? n : 0;
+      ? loop && count === 3
+        ? n === 0
+          ? 0
+          : 1
+        : Math.floor(n / 2)
+      : stacked
+        ? n
+        : 0;
     const adjustedCol = loop && count === 3 && n > 0 ? 2 - n : col;
     const cell = {
       x: region.x + adjustedCol * (cellWidth + gap),
@@ -220,12 +234,15 @@ export function layoutEditorialRelationship({
       height: cellHeight,
     };
     cells[index] = cell;
-    placements[index] = fitEditorialPlacement({
-      x: cell.x + cell.width / 2,
-      y: cell.y + (cell.height - EDITORIAL_LABEL_TAIL) / 2,
-      scale: layout === "comparison" ? 1.15 : 0.9,
-      labelWidth: cell.width - 16,
-    }, cell);
+    placements[index] = fitEditorialPlacement(
+      {
+        x: cell.x + cell.width / 2,
+        y: cell.y + (cell.height - EDITORIAL_LABEL_TAIL) / 2,
+        scale: layout === "comparison" ? 1.15 : 0.9,
+        labelWidth: cell.width - 16,
+      },
+      cell,
+    );
   });
 
   // Clip connector endpoints to conservative visual envelopes. The extra
@@ -233,22 +250,37 @@ export function layoutEditorialRelationship({
   function connector(from: number, to: number): EditorialConnector {
     const a = editorialObjectBounds(placements[from]!);
     const b = editorialObjectBounds(placements[to]!);
-    const ax = a.x + a.width / 2, ay = a.y + a.height / 2;
-    const bx = b.x + b.width / 2, by = b.y + b.height / 2;
-    const dx = bx - ax, dy = by - ay;
+    const ax = a.x + a.width / 2,
+      ay = a.y + a.height / 2;
+    const bx = b.x + b.width / 2,
+      by = b.y + b.height / 2;
+    const dx = bx - ax,
+      dy = by - ay;
     const length = Math.hypot(dx, dy);
-    const ux = dx / length, uy = dy / length;
-    const exit = (box: EditorialRegion) => Math.min(
-      Math.abs(ux) > 1e-9 ? box.width / (2 * Math.abs(ux)) : Infinity,
-      Math.abs(uy) > 1e-9 ? box.height / (2 * Math.abs(uy)) : Infinity,
-    ) + 5;
-    const start = exit(a), end = exit(b);
-    if (!(length > start + end)) throw new Error("Editorial connector has no clearance.");
-    return { from, to, x1: ax + ux * start, y1: ay + uy * start,
-      x2: bx - ux * end, y2: by - uy * end };
+    const ux = dx / length,
+      uy = dy / length;
+    const exit = (box: EditorialRegion) =>
+      Math.min(
+        Math.abs(ux) > 1e-9 ? box.width / (2 * Math.abs(ux)) : Infinity,
+        Math.abs(uy) > 1e-9 ? box.height / (2 * Math.abs(uy)) : Infinity,
+      ) + 5;
+    const start = exit(a),
+      end = exit(b);
+    if (!(length > start + end))
+      throw new Error("Editorial connector has no clearance.");
+    return {
+      from,
+      to,
+      x1: ax + ux * start,
+      y1: ay + uy * start,
+      x2: bx - ux * end,
+      y2: by - uy * end,
+    };
   }
-  const connectors = layout === "comparison" ? [] :
-    order.slice(1).map((to, i) => connector(order[i]!, to));
+  const connectors =
+    layout === "comparison"
+      ? []
+      : order.slice(1).map((to, i) => connector(order[i]!, to));
   if (loop) connectors.push(connector(order[count - 1]!, order[0]!));
   return { placements, cells, connectors };
 }

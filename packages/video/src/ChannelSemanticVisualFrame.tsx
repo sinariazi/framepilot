@@ -57,11 +57,21 @@ export function ChannelSemanticVisualFrame({
       ? null
       : compileChannelSemanticChoreographyV1(compiled, choreography);
   const motion = compiledMotion?.at(frame) ?? null;
-  if (layoutTrack !== undefined && (presentation !== "editorial-v1" || !compiledMotion))
-    throw new Error("Editorial layout track requires editorial presentation and choreography.");
-  const layout = layoutTrack !== undefined && compiledMotion
-    ? compileChannelEditorialLayoutV1(compiled, compiledMotion, layoutTrack).at(frame)
-    : null;
+  if (
+    layoutTrack !== undefined &&
+    (presentation !== "editorial-v1" || !compiledMotion)
+  )
+    throw new Error(
+      "Editorial layout track requires editorial presentation and choreography.",
+    );
+  const layout =
+    layoutTrack !== undefined && compiledMotion
+      ? compileChannelEditorialLayoutV1(
+          compiled,
+          compiledMotion,
+          layoutTrack,
+        ).at(frame)
+      : null;
   if (presentation !== undefined) {
     if (presentation !== "editorial-v1" || !motion)
       throw new Error("Editorial presentation requires valid choreography.");
