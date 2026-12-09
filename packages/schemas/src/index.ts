@@ -30,3 +30,4 @@ export * from "./channel-scene-artifact.ts";
 export * from "./channel-narration-receipt.ts";
 export * from "./channel-director-receipt.ts";
 export * from "./channel-video-assembly.ts";
+export * from "./channel-semantic-plan.ts";
