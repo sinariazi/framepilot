@@ -1,5 +1,24 @@
 import { z } from "zod";
 
+export const originalEditorialArtwork = {
+  version: 1,
+  source: "Original FramePilot vector artwork",
+  license: "MIT",
+} as const;
+
+export const cinematicBackdrops = {
+  "sunset-study-v1": { family: "study", meaning: "Domestic room in warm sunset light" },
+  "reading-room-v1": { family: "study", meaning: "Quiet public reading room surrounded by books" },
+  "rainy-cafe-v1": { family: "study", meaning: "Daylit cafe with a rain-streaked street window" },
+  "blueprint-v1": { family: "system", meaning: "Dark layered engineering visualization" },
+  "equipment-hall-v1": { family: "system", meaning: "Rack-lined equipment hall with perspective and floor guides" },
+} as const;
+
+export const CinematicBackdropSchema = z.enum(
+  Object.keys(cinematicBackdrops) as (keyof typeof cinematicBackdrops)[],
+);
+export const CinematicCastSchema = z.enum(["person-v1-study", "person-v2-study"]);
+
 // Named art directions refer to immutable renderer variants, not to files
 // or external art. Coordinates are expressed in each renderer's own space.
 export const channelEditorialWorlds = {
@@ -48,6 +67,23 @@ export const channelEditorialAssets = {
   document: { category: "everyday", meaning: "document or written task" },
   laptop: { category: "everyday", meaning: "work or study device" },
   phone: { category: "everyday", meaning: "handheld phone or distraction" },
+  notebook: { category: "everyday", meaning: "open notebook or handwritten task" },
+  book: { category: "everyday", meaning: "handheld reading material" },
+  mug: { category: "everyday", meaning: "mug for an observed pause or break" },
+  attention: { category: "psychology", meaning: "subjective attention directed toward a task or nearby object, not a medical model" },
+  gateway: { category: "technology", meaning: "entry point that forwards or filters requests" },
+  queue: { category: "technology", meaning: "ordered holding area for pending work" },
+  sensor: { category: "technology", meaning: "source of readings or observations" },
+} as const;
+
+export const cinematicSystemRoles = {
+  "ai-agent": "processor",
+  gateway: "processor",
+  tool: "endpoint",
+  queue: "endpoint",
+  sensor: "endpoint",
+  memory: "context",
+  database: "context",
 } as const;
 
 export type ChannelEditorialAssetKind = keyof typeof channelEditorialAssets;
@@ -64,16 +100,21 @@ export function isChannelEditorialAssetKind(
 export const ChannelEditorialAssetPackV1Schema = z
   .strictObject({
     version: z.literal(1),
-    allowedAssets: z.array(ChannelEditorialAssetKindSchema).min(1).max(7),
+    allowedAssets: z.array(ChannelEditorialAssetKindSchema).min(1).max(ChannelEditorialAssetKindSchema.options.length),
     allowedWorlds: z
       .array(ChannelEditorialWorldSchema)
       .min(1)
       .max(2)
       .optional(),
+    scenery: z.strictObject({
+      backdrops: z.array(CinematicBackdropSchema).min(1).max(CinematicBackdropSchema.options.length),
+      cast: CinematicCastSchema.optional(),
+    }).optional(),
   })
   .refine(
     (pack) =>
       new Set(pack.allowedAssets).size === pack.allowedAssets.length &&
-      new Set(pack.allowedWorlds).size === (pack.allowedWorlds?.length ?? 0),
+      new Set(pack.allowedWorlds).size === (pack.allowedWorlds?.length ?? 0) &&
+      new Set(pack.scenery?.backdrops).size === (pack.scenery?.backdrops.length ?? 0),
     "Editorial assets and worlds must be unique.",
   );
