@@ -88,17 +88,24 @@ async function privateKey(path: string) {
 }
 
 async function main() {
-  const motion = process.argv[2] === "--private-semantic-choreography";
-  assert.deepEqual(process.argv.slice(2), [
-    motion ? "--private-semantic-choreography" : "--private-semantic-reference",
-  ]);
+  const mode = process.argv[2];
+  assert.deepEqual(process.argv.slice(2), [mode]);
+  assert(
+    mode === "--private-semantic-reference" ||
+      mode === "--private-semantic-choreography" ||
+      mode === "--private-semantic-editorial",
+  );
+  const editorial = mode === "--private-semantic-editorial";
+  const motion = editorial || mode === "--private-semantic-choreography";
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
   const out = await realpath(process.env.FP060_SEMANTIC_TARGET ?? "");
   assert.equal(dirname(out), tmp);
   assert.match(
     basename(out),
-    motion
+    editorial
+      ? /^fp060-semantic-editorial-[A-Za-z0-9_-]+$/
+      : motion
       ? /^fp060-semantic-motion-[A-Za-z0-9_-]+$/
       : /^fp060-semantic-reference-[A-Za-z0-9_-]+$/,
   );
@@ -203,6 +210,7 @@ async function main() {
       source,
       plan: compiled.plan,
       ...(choreography ? { choreography } : {}),
+      ...(editorial ? { presentation: "editorial-v1" } : {}),
       format,
     });
     const silent = join(out, name + "-silent.mp4");
@@ -298,7 +306,9 @@ async function main() {
   assert.deepEqual(await narrationJournal.read(narrationSha), receipt);
   assert.deepEqual(await directorJournal.read(directorSha), director);
   await save(join(out, "qualification-report.json"), {
-    scope: motion
+    scope: editorial
+      ? "private hand-authored semantic editorial reference"
+      : motion
       ? "private hand-authored semantic choreography reference"
       : "private hand-authored semantic reference",
     narrationSha,
@@ -306,6 +316,7 @@ async function main() {
     sceneSha,
     wavSha,
     planSha256: artifactHash(compiled.plan),
+    ...(editorial ? { presentation: "editorial-v1" } : {}),
     ...(choreography ? { choreographySha256: artifactHash(choreography) } : {}),
     originalSamples: audio.measured.frames,
     paddingSamples: 48,

@@ -13,6 +13,7 @@ type Props = {
   plan: unknown;
   format: unknown;
   choreography?: unknown;
+  presentation?: unknown;
 };
 
 function Preview(props: Props) {
@@ -54,6 +55,12 @@ function Root() {
         );
         if (props.choreography !== undefined)
           compileChannelSemanticChoreographyV1(compiled, props.choreography);
+        if (
+          props.presentation !== undefined &&
+          (props.presentation !== "editorial-v1" ||
+            props.choreography === undefined)
+        )
+          throw new Error("Editorial presentation requires valid choreography.");
         const format = FormatSchema.parse(props.format);
         if (format.fps !== compiled.source.fps)
           throw new Error("Semantic preview frame rate mismatch.");

@@ -3,6 +3,7 @@ import {
   compileChannelSemanticPlanV1,
   FormatSchema,
 } from "@framepilot/schemas";
+import { ChannelSemanticEditorialStage } from "./ChannelSemanticEditorialStage.tsx";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
@@ -21,6 +22,7 @@ export function ChannelSemanticVisualFrame({
   frame,
   captionMode,
   choreography,
+  presentation,
 }: {
   profile: unknown;
   reference: unknown;
@@ -30,6 +32,7 @@ export function ChannelSemanticVisualFrame({
   frame: number;
   captionMode: CaptionMode;
   choreography?: unknown;
+  presentation?: unknown;
 }) {
   const compiled = compileChannelSemanticPlanV1(
     profile,
@@ -50,6 +53,19 @@ export function ChannelSemanticVisualFrame({
     choreography === undefined
       ? null
       : compileChannelSemanticChoreographyV1(compiled, choreography).at(frame);
+  if (presentation !== undefined) {
+    if (presentation !== "editorial-v1" || !motion)
+      throw new Error("Editorial presentation requires valid choreography.");
+    return (
+      <ChannelSemanticEditorialStage
+        composition={compiled}
+        motion={motion}
+        format={format}
+        frame={frame}
+        burnedIn={burnedIn}
+      />
+    );
+  }
   const theme = compiled.profile.theme;
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const palette = { background, foreground, accent };

@@ -137,3 +137,77 @@ describe("opt-in semantic choreography", () => {
     );
   }
 });
+
+describe("editorial composition cuts", () => {
+  for (const format of [
+    { width: 1920, height: 1080, fps: 30 },
+    { width: 1080, height: 1920, fps: 30 },
+  ]) {
+    it("reframes the same semantic plan with independent state motion at " + format.width, () => {
+      const render = (frame: number, presentation: unknown = "editorial-v1") =>
+        renderToStaticMarkup(
+          createElement(ChannelSemanticVisualFrame, {
+            profile: semanticProfile,
+            reference: semanticReference,
+            source: semanticSource,
+            plan: semanticPlan,
+            format,
+            frame,
+            captionMode: "burned-in",
+            choreography: semanticChoreography,
+            presentation,
+          }),
+        );
+      const loss = render(90);
+      expect(loss).toContain('data-editorial-shot="event"');
+      expect(loss).toContain('data-semantic-loss="true"');
+      const waiting = render(captionBoundaryFrame(6440, 30) + 10);
+      expect(waiting).toContain('data-editorial-shot="focus"');
+      expect(waiting).toContain("data-editorial-pulse=");
+      expect(waiting).toContain(
+        `data-editorial-scale="${format.width > format.height ? 0.88 : 0.94}"`,
+      );
+      expect(waiting).toContain("data-semantic-clock-progress=");
+      expect(waiting).toContain('data-semantic-event="expected"');
+      expect(waiting).not.toContain('data-semantic-packet="true"');
+      const delivered = render(767);
+      expect(delivered).toContain("Acknowledgment · delivered");
+      expect(delivered).toContain('data-semantic-direction="right-to-left"');
+      expect(delivered).toContain('data-semantic-state="ready"');
+      expect(delivered).toContain(
+        'data-semantic-annotation="Automatic recovery, no manual restart"',
+      );
+      expect(render(captionBoundaryFrame(20560, 30))).toContain(
+        'data-editorial-shot="recap"',
+      );
+      expect(render(captionBoundaryFrame(17760, 30))).toContain(
+        'data-editorial-shot="wide"',
+      );
+      expect(render(767)).toEqual(delivered);
+      expect(() => render(767, "unknown")).toThrow(/editorial presentation/i);
+    });
+  }
+
+  it("requires a validated motion track and preserves legacy selection", () => {
+    const props = {
+      profile: semanticProfile,
+      reference: semanticReference,
+      source: semanticSource,
+      plan: semanticPlan,
+      format: { width: 1920, height: 1080, fps: 30 },
+      frame: 0,
+      captionMode: "sidecar" as const,
+    };
+    expect(() =>
+      renderToStaticMarkup(
+        createElement(ChannelSemanticVisualFrame, {
+          ...props,
+          presentation: "editorial-v1",
+        }),
+      ),
+    ).toThrow(/requires valid choreography/);
+    expect(
+      renderToStaticMarkup(createElement(ChannelSemanticVisualFrame, props)),
+    ).not.toContain("data-semantic-editorial");
+  });
+});
