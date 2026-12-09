@@ -1,0 +1,175 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  semanticPlan,
+  semanticProfile,
+  semanticReference,
+  semanticSource,
+} from "../../schemas/src/channel-semantic-plan.fixture.ts";
+import { planSemanticChannelScene } from "./channel-semantic-director.ts";
+import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
+import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
+
+const { title, objects, cues } = semanticPlan;
+const proposal = { title, objects, cues };
+const positive = {
+  progression: "coherent",
+  captions: semanticSource.captions.map(({ id }) => ({
+    captionId: id,
+    verdict: "covered",
+    reason: "Synthetic review.",
+  })),
+};
+const negative = {
+  ...positive,
+  progression: "incomplete",
+  captions: positive.captions.map((entry, i) =>
+    i === 2 ? { ...entry, verdict: "missing" } : entry,
+  ),
+};
+
+function fake(model: string, responses: unknown[]) {
+  const calls = vi.fn<(request: GenerationRequest<unknown>) => void>();
+  const provider: AiProvider = {
+    async listModels() {
+      return [];
+    },
+    async unload() {
+      return;
+    },
+    async generate<T>(request: GenerationRequest<T>) {
+      calls(request as GenerationRequest<unknown>);
+      const value = responses[calls.mock.calls.length - 1];
+      if (value instanceof Error) throw value;
+      const parsed = request.validator.safeParse(value);
+      if (!parsed.success)
+        throw new AiError("SCHEMA_INVALID", "Invalid fixture response.");
+      return {
+        data: parsed.data,
+        model,
+        metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+      };
+    },
+  };
+  return { provider, calls };
+}
+
+const plan = (
+  deps: Parameters<typeof planSemanticChannelScene>[0],
+  mode: string,
+  onCandidate?: Parameters<typeof planSemanticChannelScene>[6],
+) =>
+  planSemanticChannelScene(
+    deps,
+    semanticSource,
+    semanticProfile,
+    semanticReference,
+    mode,
+    undefined,
+    onCandidate,
+  );
+
+describe("semantic director integration", () => {
+  it("compiles explicit uncertainty and expected events before reviewing", async () => {
+    const local = fake("qwen3:4b", [proposal, positive]);
+    const hosted = fake(GATEWAY_MODEL, []);
+    const result = await plan(
+      { local: local.provider, hosted: hosted.provider },
+      "quality-first",
+    );
+    expect(result.status).toBe("review-required");
+    expect(result.candidates[0]?.plan).toEqual(semanticPlan);
+    expect(hosted.calls).not.toHaveBeenCalled();
+    const context = JSON.parse(
+      local.calls.mock.calls[0]![0].messages[1]!.content,
+    );
+    expect(context.renderer.events.expected).toContain("no moving");
+    expect(JSON.stringify(context)).not.toContain(semanticSource.audioSha256);
+    const review = JSON.parse(
+      local.calls.mock.calls[1]![0].messages[1]!.content,
+    );
+    expect(review.phases[1].states[0]).toBe("uncertain");
+    expect(review.phases[2].event.kind).toBe("expected");
+    expect(review.phases[3].replayed).toBe(false);
+  });
+
+  it("escalates structurally invalid local plans to the authorized hosted tier", async () => {
+    const invalid = { ...proposal, cues: [...cues].reverse() };
+    const local = fake("qwen3:4b", [invalid]);
+    const hosted = fake(GATEWAY_MODEL, [proposal, positive]);
+    const result = await plan(
+      { local: local.provider, hosted: hosted.provider },
+      "quality-first",
+    );
+    expect(result.candidates[0]?.failure?.stage).toBe("compile");
+    expect(result.selected).toBe(1);
+    expect(hosted.calls).toHaveBeenCalledTimes(2);
+  });
+
+  it("escalates rejected hosted plans to premium with review feedback", async () => {
+    const hosted = fake(GATEWAY_MODEL, [proposal, negative, proposal, negative]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [proposal, positive]);
+    const result = await plan(
+      { hosted: hosted.provider, premium: premium.provider },
+      "hosted-first",
+    );
+    expect(result.selected).toBe(2);
+    expect(result.candidates[1]?.reasons).toContain("COVERAGE:cue-3");
+    const prompt = JSON.parse(
+      premium.calls.mock.calls[0]![0].messages[1]!.content,
+    );
+    expect(prompt.previousCandidate.review).toEqual(negative);
+    expect(premium.calls).toHaveBeenCalledTimes(2);
+  });
+
+  it("blocks annotation-only plans even after favorable review", async () => {
+    const staticPlan = {
+      ...proposal,
+      cues: cues.map((cue) => ({
+        ...cue,
+        updates: [],
+        event: { kind: "none" },
+      })),
+    };
+    const local = fake("qwen3:4b", [staticPlan, positive]);
+    const result = await plan({ local: local.provider }, "local-only");
+    expect(result.status).toBe("blocked");
+    expect(result.candidates[0]?.reasons).toEqual(["NO_SEMANTIC_CHANGE"]);
+  });
+
+  it("does not escalate after unknown transport or failed durable recording", async () => {
+    const hosted = fake(GATEWAY_MODEL, [
+      new AiError("HTTP_ERROR", "Unknown.", 503),
+    ]);
+    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
+    await expect(
+      plan(
+        { hosted: hosted.provider, premium: premium.provider },
+        "hosted-first",
+      ),
+    ).rejects.toMatchObject({ code: "HTTP_ERROR" });
+    const rejected = fake(GATEWAY_MODEL, [proposal, negative]);
+    await expect(
+      plan(
+        { hosted: rejected.provider, premium: premium.provider },
+        "hosted-first",
+        async () => {
+          throw new AiError("SCHEMA_INVALID", "Journal failure.");
+        },
+      ),
+    ).rejects.toThrow("Journal failure.");
+    expect(rejected.calls).toHaveBeenCalledTimes(2);
+    expect(premium.calls).not.toHaveBeenCalled();
+  });
+
+  it("allows explicit premium-first and rejects disallowed assets", async () => {
+    const invalid = {
+      ...proposal,
+      objects: [{ kind: "person", label: "Person" }, ...objects.slice(1)],
+    };
+    const premium = fake(PREMIUM_GATEWAY_MODEL, [invalid, proposal, positive]);
+    const result = await plan({ premium: premium.provider }, "premium-first");
+    expect(result.candidates[0]?.failure?.stage).toBe("compile");
+    expect(result.selected).toBe(1);
+    expect(premium.calls).toHaveBeenCalledTimes(3);
+  });
+});

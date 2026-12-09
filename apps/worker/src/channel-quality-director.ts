@@ -9,6 +9,7 @@ import {
   PREMIUM_GATEWAY_MODEL,
   PremiumDirectorSelectionSchema,
   planQualityChannelScene,
+  planSemanticChannelScene,
   reconcileMicroUsage,
   type AiProvider,
   type GatewayUsageEvent,
@@ -19,7 +20,10 @@ import {
   checkedCacheKey,
   validateChannelNarrationBinding,
 } from "@framepilot/storage";
-import { openChannelQualityJournal } from "./channel-narration-journal.ts";
+import {
+  openChannelQualityJournal,
+  openChannelSemanticJournal,
+} from "./channel-narration-journal.ts";
 import type { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 
 type Narration = Pick<ReturnType<typeof createChannelNarrationWorkflow>, "get">;
@@ -30,7 +34,7 @@ const hash = (input: unknown) => artifactHash(json(input));
 // Private Worker authoring entry point. The operator owns the run directory,
 // signing key and authorization. Never expose it as a client signing service.
 // A directory permits one execution, including a failed/unknown paid attempt.
-export async function runChannelQualityDirector(input: {
+type DirectorInput = {
   narration: Narration;
   scope: Scope;
   narrationReceiptSha256: string;
@@ -46,7 +50,21 @@ export async function runChannelQualityDirector(input: {
   // Trusted test/transport dependencies, not public request fields.
   localProvider?: AiProvider;
   fetchImpl?: typeof fetch;
-}) {
+};
+
+export function runChannelQualityDirector(input: DirectorInput) {
+  return runDirector(input, planQualityChannelScene, false);
+}
+
+export function runChannelSemanticDirector(input: DirectorInput) {
+  return runDirector(input, planSemanticChannelScene, true);
+}
+
+async function runDirector<T>(
+  input: DirectorInput,
+  planner: (...args: Parameters<typeof planQualityChannelScene>) => Promise<T>,
+  semantic: boolean,
+) {
   const scope = {
     projectId: IdSchema.parse(input.scope.projectId),
     revisionId: IdSchema.parse(input.scope.revisionId),
@@ -95,7 +113,9 @@ export async function runChannelQualityDirector(input: {
     AbortSignal.timeout(900000),
   ]);
   signal.throwIfAborted();
-  const journal = await openChannelQualityJournal(input.directory, input.key);
+  const journal = semantic
+    ? await openChannelSemanticJournal(input.directory, input.key)
+    : await openChannelQualityJournal(input.directory, input.key);
   const bound = await input.narration.get(
     scope,
     narrationReceiptSha256,
@@ -137,6 +157,7 @@ export async function runChannelQualityDirector(input: {
 
   const identity = {
     version: 1,
+    ...(semantic ? { contract: "semantic-v1" } : {}),
     ...scope,
     narrationReceiptSha256,
     revisionSha256: receipt.revisionSha256,
@@ -255,7 +276,7 @@ export async function runChannelQualityDirector(input: {
     }
     await checkLocal();
     const candidateSha256s: string[] = [];
-    const result = await planQualityChannelScene(
+    const result = await planner(
       { local, hosted, premium },
       receipt.source,
       bound.snapshot.profile,
@@ -268,7 +289,9 @@ export async function runChannelQualityDirector(input: {
         checkStandardSettlement();
         const sha256 = await journal.seal(
           json({
-            kind: "channel-quality-candidate",
+            kind: semantic
+              ? "channel-semantic-candidate"
+              : "channel-quality-candidate",
             identity,
             index,
             candidate,
@@ -310,7 +333,7 @@ export async function runChannelQualityDirector(input: {
       throw new Error("Authenticated narration changed during direction.");
     signal.throwIfAborted();
     const evidence = json({
-      kind: "channel-quality-run",
+      kind: semantic ? "channel-semantic-run" : "channel-quality-run",
       identity,
       candidateSha256s,
       result,

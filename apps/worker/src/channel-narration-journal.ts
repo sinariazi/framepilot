@@ -10,6 +10,7 @@ const narrationDomain = "framepilot/channel-narration-receipt/v1\0";
 const directorDomain = "framepilot/channel-director-receipt/v1\0";
 const approvalDomain = "framepilot/channel-video-approval/v1\0";
 const qualityDomain = "framepilot/channel-quality-director/v1\0";
+const semanticDomain = "framepilot/channel-semantic-director/v1\0";
 
 async function privateDirectory(directory: string) {
   if (!isAbsolute(directory) || (await realpath(directory)) !== directory)
@@ -46,6 +47,13 @@ export function openChannelQualityJournal(
   keyInput: Uint8Array,
 ) {
   return openJournal(directory, keyInput, qualityDomain);
+}
+
+export function openChannelSemanticJournal(
+  directory: string,
+  keyInput: Uint8Array,
+) {
+  return openJournal(directory, keyInput, semanticDomain);
 }
 
 async function openJournal(

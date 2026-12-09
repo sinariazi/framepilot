@@ -27,9 +27,13 @@ import { createChannelNarrationProducer } from "./channel-narration-producer.ts"
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { createChannelDirectorWorkflow } from "./channel-director-workflow.ts";
 import { createChannelVideoAssembly } from "./channel-video-assembly.ts";
-import { runChannelQualityDirector } from "./channel-quality-director.ts";
+import {
+  runChannelQualityDirector,
+  runChannelSemanticDirector,
+} from "./channel-quality-director.ts";
 import {
   openChannelQualityJournal,
+  openChannelSemanticJournal,
   openNarrationJournal,
 } from "./channel-narration-journal.ts";
 
@@ -1201,6 +1205,89 @@ describe("authenticated premium director", () => {
       code: "EEXIST",
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(f.freeze).not.toHaveBeenCalled();
+  });
+});
+
+describe("authenticated semantic director", () => {
+  it("binds a semantic candidate to exact narration without legacy publication", async () => {
+    const f = await directorSetup();
+    const dir = join(directory, "semantic-run");
+    await mkdir(dir, { mode: 0o700 });
+    const key = Buffer.alloc(32, 13);
+    const ids = f.issued.receipt.source.captions.map((cue) => cue.id);
+    const responses = [
+      {
+        title: "Packet loss and retry",
+        objects: [
+          { kind: "browser", label: "Sender" },
+          { kind: "server", label: "Receiver" },
+        ],
+        cues: ids.map((captionId, i) => ({
+          captionId,
+          updates: [],
+          event: {
+            kind: i === 0 ? "lost" : "delivered",
+            from: 0,
+            to: 1,
+            label: "Packet",
+          },
+          annotation: null,
+        })),
+      },
+      {
+        progression: "coherent",
+        captions: ids.map((captionId) => ({
+          captionId,
+          verdict: "covered",
+          reason: "Synthetic review.",
+        })),
+      },
+    ];
+    let count = 0;
+    const localProvider: AiProvider = {
+      listModels: f.listModels,
+      async unload() {
+        return;
+      },
+      async generate<T>(request: GenerationRequest<T>) {
+        return {
+          model: "qwen3:4b",
+          data: request.validator.parse(responses[count++]),
+          metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
+        };
+      },
+    };
+    const input = {
+      narration: f.narration,
+      scope: f.scope,
+      narrationReceiptSha256: f.request.narrationReceiptSha256,
+      mode: "local-only",
+      localModelDigest: f.modelDigest,
+      localProvider,
+      directory: dir,
+      key,
+    };
+    const result = await runChannelSemanticDirector(input);
+    expect(result.result.status).toBe("review-required");
+    expect(result.evidence.kind).toBe("channel-semantic-run");
+    expect(result.evidence.identity.contract).toBe("semantic-v1");
+    expect(result.evidence.identity.narrationReceiptSha256).toBe(
+      f.request.narrationReceiptSha256,
+    );
+    const journal = await openChannelSemanticJournal(dir, key);
+    expect(await journal.read(result.sha256)).toEqual(result.evidence);
+    const candidate = await journal.read(result.evidence.candidateSha256s[0]);
+    expect(candidate).toMatchObject({
+      kind: "channel-semantic-candidate",
+      candidate: { plan: { kind: "channel-semantic-composition" } },
+    });
+    const legacy = await openChannelQualityJournal(dir, key);
+    await expect(legacy.read(result.sha256)).rejects.toThrow(/authentication/);
+    await expect(runChannelSemanticDirector(input)).rejects.toMatchObject({
+      code: "EEXIST",
+    });
+    expect(count).toBe(2);
     expect(f.freeze).not.toHaveBeenCalled();
   });
 });
