@@ -1,5 +1,6 @@
 import {
   compileChannelSemanticChoreographyV1,
+  compileChannelEditorialLayoutV1,
   compileChannelSemanticPlanV1,
   FormatSchema,
 } from "@framepilot/schemas";
@@ -23,6 +24,7 @@ export function ChannelSemanticVisualFrame({
   captionMode,
   choreography,
   presentation,
+  layoutTrack,
 }: {
   profile: unknown;
   reference: unknown;
@@ -33,6 +35,7 @@ export function ChannelSemanticVisualFrame({
   captionMode: CaptionMode;
   choreography?: unknown;
   presentation?: unknown;
+  layoutTrack?: unknown;
 }) {
   const compiled = compileChannelSemanticPlanV1(
     profile,
@@ -49,10 +52,16 @@ export function ChannelSemanticVisualFrame({
   if (burnedIn && compiled.source.captions.some((cue) => cue.text.length > 120))
     throw new Error("Burned-in caption exceeds 120 characters.");
   const current = compiled.at(frame);
-  const motion =
+  const compiledMotion =
     choreography === undefined
       ? null
-      : compileChannelSemanticChoreographyV1(compiled, choreography).at(frame);
+      : compileChannelSemanticChoreographyV1(compiled, choreography);
+  const motion = compiledMotion?.at(frame) ?? null;
+  if (layoutTrack !== undefined && (presentation !== "editorial-v1" || !compiledMotion))
+    throw new Error("Editorial layout track requires editorial presentation and choreography.");
+  const layout = layoutTrack !== undefined && compiledMotion
+    ? compileChannelEditorialLayoutV1(compiled, compiledMotion, layoutTrack).at(frame)
+    : null;
   if (presentation !== undefined) {
     if (presentation !== "editorial-v1" || !motion)
       throw new Error("Editorial presentation requires valid choreography.");
@@ -63,6 +72,7 @@ export function ChannelSemanticVisualFrame({
         format={format}
         frame={frame}
         burnedIn={burnedIn}
+        layout={layout}
       />
     );
   }

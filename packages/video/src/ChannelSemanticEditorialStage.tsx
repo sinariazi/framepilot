@@ -2,6 +2,7 @@ import type {
   compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
   VideoFormat,
+  EditorialLayoutSelection,
 } from "@framepilot/schemas";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
@@ -12,6 +13,7 @@ import {
   editorialObjectBounds,
   fitEditorialPlacement,
   layoutEditorialObjects,
+  layoutEditorialRelationship,
   type EditorialPlacement,
 } from "./editorial-composition-layout.ts";
 
@@ -28,12 +30,14 @@ export function ChannelSemanticEditorialStage({
   format,
   frame,
   burnedIn,
+  layout = null,
 }: {
   composition: Composition;
   motion: Motion;
   format: VideoFormat;
   frame: number;
   burnedIn: boolean;
+  layout?: EditorialLayoutSelection | null;
 }) {
   const current = composition.at(frame);
   const theme = composition.profile.theme;
@@ -148,9 +152,10 @@ export function ChannelSemanticEditorialStage({
     width,
     height: contentBottom - contentTop,
   };
+  const relationship = layout ? layoutEditorialRelationship({ region, portrait, selection: layout }) : null;
   const freePlacements = event
     ? []
-    : layoutEditorialObjects({
+    : relationship?.placements ?? layoutEditorialObjects({
         region,
         count,
         portrait,
@@ -171,6 +176,7 @@ export function ChannelSemanticEditorialStage({
     <div
       data-semantic-editorial="1"
       data-editorial-shot={shot}
+      data-editorial-layout={layout?.layout}
       data-editorial-title-bottom={titleBottom}
       style={{
         position: "relative",
@@ -195,6 +201,26 @@ export function ChannelSemanticEditorialStage({
       >
         <rect width={width} height={height} fill={background} />
         {label(title, width / 2, height * 0.09, width * 0.86, 36, 2)}
+        {layout?.layout === "comparison" && relationship?.cells.map((cell, i) => (
+          <rect key={i} data-editorial-comparison-panel={i}
+            x={cell.x} y={cell.y} width={cell.width} height={cell.height}
+            rx={16} fill={accent} fillOpacity={0.04}
+            stroke={accent} strokeOpacity={0.4} strokeWidth={2} />
+        ))}
+        {relationship?.connectors.map(({ from, to, x1, y1, x2, y2 }) => {
+          const length = Math.hypot(x2 - x1, y2 - y1);
+          const ux = (x2 - x1) / length;
+          const uy = (y2 - y1) / length;
+          const head = Math.min(12, length / 3);
+          const hx = x2 - ux * head, hy = y2 - uy * head;
+          return (
+            <path key={from + "-" + to}
+              data-editorial-relationship={from + ":" + to}
+              d={`M${x1} ${y1} L${x2} ${y2} M${hx - uy * head / 2} ${hy + ux * head / 2} L${x2} ${y2} L${hx + uy * head / 2} ${hy - ux * head / 2}`}
+              stroke={accent} strokeWidth={3} strokeLinecap="round"
+              strokeLinejoin="round" fill="none" />
+          );
+        })}
         {objects.map((object, i) => {
           const p = placements[i]!;
           const clock = motion.clocks[i];

@@ -32,3 +32,4 @@ export * from "./channel-director-receipt.ts";
 export * from "./channel-video-assembly.ts";
 export * from "./channel-semantic-plan.ts";
 export * from "./channel-semantic-choreography.ts";
+export * from "./channel-editorial-layout.ts";

@@ -1,6 +1,7 @@
 import { Composition, registerRoot, useCurrentFrame } from "remotion";
 import {
   compileChannelSemanticChoreographyV1,
+  compileChannelEditorialLayoutV1,
   compileChannelSemanticPlanV1,
   FormatSchema,
 } from "@framepilot/schemas";
@@ -14,6 +15,7 @@ type Props = {
   format: unknown;
   choreography?: unknown;
   presentation?: unknown;
+  layoutTrack?: unknown;
 };
 
 function Preview(props: Props) {
@@ -53,8 +55,14 @@ function Root() {
           props.source,
           props.plan,
         );
-        if (props.choreography !== undefined)
-          compileChannelSemanticChoreographyV1(compiled, props.choreography);
+        const motion = props.choreography === undefined
+          ? null
+          : compileChannelSemanticChoreographyV1(compiled, props.choreography);
+        if (props.layoutTrack !== undefined) {
+          if (props.presentation !== "editorial-v1" || !motion)
+            throw new Error("Editorial layout track requires editorial presentation and choreography.");
+          compileChannelEditorialLayoutV1(compiled, motion, props.layoutTrack);
+        }
         if (
           props.presentation !== undefined &&
           (props.presentation !== "editorial-v1" ||
