@@ -26,9 +26,7 @@ export type ChannelQualityMode = z.infer<typeof ChannelQualityModeSchema>;
 
 const localModel = "qwen3:4b";
 type Model =
-  | typeof localModel
-  | typeof GATEWAY_MODEL
-  | typeof PREMIUM_GATEWAY_MODEL;
+  typeof localModel | typeof GATEWAY_MODEL | typeof PREMIUM_GATEWAY_MODEL;
 
 // This is a conservative warning about prolonged generic action selection,
 // not a universal measure of visual quality. The real rejected local sample
