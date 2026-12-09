@@ -168,7 +168,11 @@ async function main() {
       projectId: scope.projectId,
       revisionId: scope.revisionId,
     };
-    const prepared = await assembly.prepare(videoScope, references, "burned-in");
+    const prepared = await assembly.prepare(
+      videoScope,
+      references,
+      "burned-in",
+    );
     const { manifest, sha256 } = prepared;
     assert.equal(manifest.durationInFrames, 768);
     assert.equal(manifest.totalAudioSamples, 614400);

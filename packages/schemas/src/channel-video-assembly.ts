@@ -65,8 +65,7 @@ export const ChannelVideoManifestV1Schema = z
         artifacts.has(scene.id) ||
         scene.startFrame !== offset ||
         scene.audioStartSample !== offset * samplesPerFrame ||
-        scene.durationInFrames >
-          LIMITS.maxSceneSeconds * manifest.format.fps ||
+        scene.durationInFrames > LIMITS.maxSceneSeconds * manifest.format.fps ||
         scene.audioSamples + scene.silenceSamples !==
           scene.durationInFrames * samplesPerFrame ||
         scene.silenceSamples >= samplesPerFrame + 24
