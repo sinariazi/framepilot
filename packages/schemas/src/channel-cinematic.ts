@@ -88,6 +88,7 @@ export type CinematicTrack = z.infer<typeof CinematicTrackSchema>;
 export function compileCinematicTrack(
   composition: ReturnType<typeof compileChannelSemanticPlanV1>,
   input: CinematicTrack,
+  cutawayObjects: ReadonlySet<number> = new Set(),
 ) {
   const track = structuredClone(input);
   const { profile, source, phases, plan } = composition;
@@ -150,7 +151,9 @@ export function compileCinematicTrack(
         !kinds.includes(track.task) ||
         (track.prop !== null && !kinds.includes(track.prop)) ||
         kinds.some(
-          (kind) => !["person", track.task, track.prop, "clock"].includes(kind),
+          (kind, i) =>
+            !["person", track.task, track.prop, "clock"].includes(kind) &&
+            !cutawayObjects.has(i),
         )
       )
         throw new Error(

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { reusableBeatFixture } from "../../schemas/src/channel-visual-beats.fixture.ts";
 import {
   semanticPlan,
   semanticProfile,
@@ -77,6 +78,63 @@ const plan = (
   );
 
 describe("semantic director integration", () => {
+  it("uses the reusable visual grammar in both proposal and review without substituting authored motion", async () => {
+    const fixture = reusableBeatFixture(1);
+    const proposal = {
+      title: fixture.plan.title,
+      objects: fixture.plan.objects,
+      cues: fixture.plan.cues.map((cue) => ({
+        ...cue,
+        framing: { kind: "wide" },
+      })),
+      cinematic: fixture.layoutTrack.cinematic,
+      visualBeats: fixture.layoutTrack.visualBeats,
+    };
+    const assessed = {
+      progression: "coherent",
+      captions: fixture.source.captions.map(({ id }) => ({
+        captionId: id,
+        verdict: "covered",
+        reason: "Synthetic fixture audit",
+      })),
+    };
+    const provider = fake("qwen3:4b", [proposal, assessed]);
+    const result = await planSemanticChannelScene(
+      { local: provider.provider },
+      fixture.source,
+      fixture.profile,
+      fixture.reference,
+      "local-only",
+      undefined,
+      undefined,
+      true,
+      undefined,
+      true,
+    );
+    expect(result.status).toBe("review-required");
+    expect(result.candidates[0]?.presentation?.layoutTrack.visualBeats).toEqual(
+      proposal.visualBeats,
+    );
+    const reviewed = JSON.parse(
+      provider.calls.mock.calls[1]![0].messages[1]!.content,
+    );
+    expect(reviewed.visualBeats).toEqual(proposal.visualBeats);
+    const noBeats = fake("qwen3:4b", [{ ...proposal, visualBeats: undefined }]);
+    const blocked = await planSemanticChannelScene(
+      { local: noBeats.provider },
+      fixture.source,
+      fixture.profile,
+      fixture.reference,
+      "local-only",
+      undefined,
+      undefined,
+      true,
+      undefined,
+      true,
+    );
+    expect(blocked.status).toBe("blocked");
+  });
+
   for (const model of [
     GPT52_DIRECTOR_MODEL,
     GPT5_MINI_DIRECTOR_MODEL,

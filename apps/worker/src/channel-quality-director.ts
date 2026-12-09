@@ -50,6 +50,7 @@ type DirectorInput = {
   premiumSelection?: unknown;
   combinedBudgetNanoUsd?: number;
   apiKey?: string;
+  requireVisualBeats?: boolean;
   localModelDigest?: string;
   directory: string;
   key: Uint8Array;
@@ -89,6 +90,7 @@ export function runChannelEditorialDirector(input: DirectorInput) {
       args[6],
       true,
       args[7],
+      input.requireVisualBeats,
     );
   return runDirector(input, planEditorial, true, true);
 }
@@ -463,6 +465,7 @@ export async function recoverChannelEditorialScene(
     identity.narrationReceiptSha256 !== narrationSha256 ||
     !result ||
     (result.version !== CHANNEL_EDITORIAL_DIRECTOR_VERSION &&
+      result.version !== "channel-editorial-director-1.4.0" &&
       result.version !== "channel-editorial-director-1.3.0" &&
       result.version !== "channel-editorial-director-1.2.0" &&
       result.version !== "channel-editorial-director-1.1.0" &&

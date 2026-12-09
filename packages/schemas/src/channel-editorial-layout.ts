@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { IdSchema } from "./primitives.ts";
 import {
+  ChannelVisualBeatTrackSchema,
+  compileChannelVisualBeats,
+} from "./channel-visual-beats.ts";
+import {
   CinematicTrackSchema,
   compileCinematicTrack,
 } from "./channel-cinematic.ts";
@@ -27,6 +31,7 @@ export const ChannelEditorialLayoutV1Schema = z.strictObject({
   version: z.literal(1),
   kind: z.literal("channel-editorial-layout"),
   cinematic: CinematicTrackSchema.optional(),
+  visualBeats: ChannelVisualBeatTrackSchema.optional(),
   cues: z
     .array(
       z.strictObject({
@@ -68,9 +73,29 @@ export function compileChannelEditorialLayoutV1(
 ) {
   const track = ChannelEditorialLayoutV1Schema.parse(input);
   const { phases, plan, source } = composition;
-  const cinematic = track.cinematic
-    ? compileCinematicTrack(composition, track.cinematic)
+  const visualBeats = track.visualBeats
+    ? compileChannelVisualBeats(composition, track.visualBeats)
     : undefined;
+  const cutawayObjects = new Set(
+    visualBeats?.track.beats.flatMap((beat) =>
+      beat.kind === "choice"
+        ? beat.options
+        : beat.kind === "evidence" || beat.kind === "operation"
+          ? [beat.object]
+          : [],
+    ),
+  );
+  const cinematic = track.cinematic
+    ? compileCinematicTrack(composition, track.cinematic, cutawayObjects)
+    : undefined;
+  if (visualBeats && !composition.profile.channel.visual.editorialPack)
+    throw new Error("Visual beats require a profile-approved editorial pack.");
+  if (
+    visualBeats &&
+    !cinematic &&
+    visualBeats.track.beats.some(({ kind }) => kind === "establish")
+  )
+    throw new Error("A visual establishing beat needs a cinematic world.");
   if (
     track.cues.length !== phases.length ||
     track.cues.some((cue, i) => cue.captionId !== source.captions[i]!.id)
@@ -120,7 +145,7 @@ export function compileChannelEditorialLayoutV1(
         throw new Error("Default editorial layout has no order.");
       continue;
     }
-    if (cinematic)
+    if (cinematic || visualBeats)
       throw new Error("Cinematic shots cannot mix with card layouts.");
     const count = plan.objects.length;
     if (phases[i]!.event || choreography.track.cues[i]?.shot !== "wide")
@@ -168,11 +193,11 @@ export function compileChannelEditorialLayoutV1(
     };
   }
   if (
-    cinematic &&
+    (cinematic || visualBeats) &&
     choreography.track.cues.some(
       ({ shot }) => shot !== "wide" && shot !== "event",
     )
   )
     throw new Error("Cinematic shots own the camera.");
-  return { track: structuredClone(track), at, cinematic };
+  return { track: structuredClone(track), at, cinematic, visualBeats };
 }

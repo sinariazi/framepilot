@@ -19,6 +19,8 @@ import { ease, mix } from "./cinematic-motion.ts";
 import { subtitleLayout } from "./layout.ts";
 
 type Compiled = ReturnType<typeof compileChannelSemanticPlanV1>;
+type SemanticState = ReturnType<Compiled["at"]>;
+type Transfer = Pick<SemanticState, "event" | "progress">;
 type Point = readonly [number, number];
 type Position = { x: number; y: number; scale: number };
 type Camera = { x: number; y: number; zoom: number };
@@ -103,8 +105,9 @@ export function cinematicMechanismFrame(
   composition: Compiled,
   frame: number,
   portrait: boolean,
+  directed?: Transfer,
 ) {
-  const state = composition.at(frame);
+  const state = { ...composition.at(frame), ...directed };
   const { width, height, positions } = cinematicMechanismLayout(
     composition,
     portrait,
@@ -130,15 +133,16 @@ export function cinematicMechanismFrame(
         : processing.length === 1
           ? processing[0]
           : undefined;
-    const indices = p.event
-      ? [p.event.from, p.event.to].sort((a, b) => a - b)
+    const event = index === active ? state.event : p.event;
+    const indices = event
+      ? [event.from, event.to].sort((a, b) => a - b)
       : index > 0 && focus !== undefined
         ? [focus]
         : [];
     if (!indices.length) return { mode: "overview", indices, camera: full };
     const selected = indices.map((i) => positions[i]!);
-    const route = p.event
-      ? cinematicMechanismRoute(positions, p.event.from, p.event.to, portrait)
+    const route = event
+      ? cinematicMechanismRoute(positions, event.from, event.to, portrait)
       : [];
     const left =
       Math.min(
@@ -171,7 +175,7 @@ export function cinematicMechanismFrame(
     const clamp = (v: number, limit: number) =>
       Math.max(limit / (2 * zoom), Math.min(limit - limit / (2 * zoom), v));
     return {
-      mode: p.event ? "transfer" : "focus",
+      mode: event ? "transfer" : "focus",
       indices,
       camera: {
         x: clamp((left + right) / 2, width),
@@ -273,16 +277,18 @@ export function CinematicMechanismWorld({
   format,
   frame,
   burnedIn,
+  directed,
 }: {
   composition: Compiled;
   format: VideoFormat;
   frame: number;
   burnedIn: boolean;
+  directed?: Transfer;
 }) {
   const id = useId();
   const portrait = format.height > format.width;
   const { state, positions, width, height, shot, camera } =
-    cinematicMechanismFrame(composition, frame, portrait);
+    cinematicMechanismFrame(composition, frame, portrait, directed);
   const theme = composition.profile.theme;
   const accent = theme.accent;
   const caption = burnedIn

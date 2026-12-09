@@ -38,6 +38,7 @@ type ReviewInput = Pick<Recovery, "narration" | "key" | "signal"> & {
   scope: Scope;
   scenes: readonly SceneReference[];
   captionMode: "burned-in" | "sidecar";
+  orientation?: "landscape" | "portrait";
 };
 const sha = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -195,7 +196,27 @@ async function renderEditorialReview(
   )
     throw new Error("An empty private editorial video directory is required.");
   const prepared = await prepareEditorialReview(input, preview);
-  const { format, items, captions, durationInFrames } = prepared;
+  const { items, captions, durationInFrames } = prepared;
+  if (
+    input.orientation &&
+    input.orientation !== "landscape" &&
+    input.orientation !== "portrait"
+  )
+    throw new Error("Invalid editorial render orientation.");
+  const format =
+    input.orientation === "portrait"
+      ? {
+          width: 1080 as const,
+          height: 1920 as const,
+          fps: prepared.format.fps,
+        }
+      : input.orientation === "landscape"
+        ? {
+            width: 1920 as const,
+            height: 1080 as const,
+            fps: prepared.format.fps,
+          }
+        : prepared.format;
   const deadlines = narratedRenderDeadlines(durationInFrames);
   const signal = AbortSignal.any([
     ...(input.signal ? [input.signal] : []),
@@ -238,12 +259,12 @@ async function renderEditorialReview(
   if (samples !== durationInFrames * (24000 / format.fps))
     throw new Error("Editorial narration and frame totals differ.");
 
-  const props = {
+  const propsForRender = {
     format,
     captionMode: prepared.captionMode,
-    scenes: items.map(({ props }) => props),
+    scenes: items.map(({ props }) => ({ ...props, format })),
   };
-  const propsJson = JSON.stringify(props);
+  const propsJson = JSON.stringify(propsForRender);
   await save("render-props.json", propsJson);
   const durationMs = Math.ceil((durationInFrames * 1000) / format.fps);
   const srt = serializeSrt(captions, durationMs);
@@ -324,7 +345,10 @@ async function renderEditorialReview(
     ],
     { encoding: "utf8", timeout: 15000, maxBuffer: 1024 * 1024 },
   );
-  const verified = verifyNarratedProbe(JSON.parse(probe), prepared);
+  const verified = verifyNarratedProbe(JSON.parse(probe), {
+    format,
+    durationInFrames,
+  });
   if (verified.audioSampleRate !== 24000 || verified.audioChannels !== 1)
     throw new Error("Unexpected editorial audio stream.");
   await run(
@@ -361,9 +385,12 @@ async function renderEditorialReview(
     revisionSha256: prepared.revisionSha256,
     profileSha256: prepared.profileSha256,
     captionMode: prepared.captionMode,
-    scenes: items.map(({ props, audio, ...scene }) => ({
+    scenes: items.map(({ props, audio, ...scene }, i) => ({
       ...scene,
       scenePropsSha256: hash(props),
+      ...(input.orientation
+        ? { renderScenePropsSha256: hash(propsForRender.scenes[i]) }
+        : {}),
       audioSha256: audio.sha256,
       captionsSha256: hash(props.source.captions),
     })),

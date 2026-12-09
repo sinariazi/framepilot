@@ -7,6 +7,8 @@ import {
   cinematicBackdrops,
   cinematicSystemRoles,
   CinematicTrackSchema,
+  ChannelVisualBeatTrackSchema,
+  channelVisualBeatCatalog,
   compileChannelEditorialLayoutV1,
   compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
@@ -36,7 +38,7 @@ import { AiError, type AiProvider } from "./types.ts";
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.4.0";
+  "channel-editorial-director-1.5.0";
 const localModel = "qwen3:4b";
 type Model = typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
 
@@ -70,6 +72,18 @@ const compilerIssues = new Set([
   "Cinematic event endpoints do not match system roles.",
   "Cinematic cast or prop binding does not match the scene.",
   "Cinematic action requires the selected prop.",
+  "Visual beat must reference a measured caption.",
+  "Visual beats must start at the first caption and be strictly ordered.",
+  "Visual choice requires two distinct staged options and a valid selection.",
+  "Visual goal requires a staged agent or person.",
+  "Visual operation or evidence requires a staged non-character asset.",
+  "Explicit visual transfers require real endpoints without competing events.",
+  "Visual transfer has insufficient display time.",
+  "Visual communication requires a staged event.",
+  "A visual beat cannot obscure a semantic transfer.",
+  "Visual beat has insufficient display time.",
+  "Visual beats require a profile-approved editorial pack.",
+  "A visual establishing beat needs a cinematic world.",
 ]);
 
 // New candidate contract; never reinterpret an accepted historical V2 plan.
@@ -87,10 +101,19 @@ export async function planSemanticChannelScene(
     sceneIndex: number;
     scenes: readonly { id: string; narration: string }[];
   },
+  requireVisualBeats = false,
 ) {
   const mode = ChannelQualityModeSchema.parse(modeInput);
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
   const { source } = validateVisualPlanningSourceV1(sourceInput);
+  if (
+    requireVisualBeats &&
+    (!editorial || !profile.channel.visual.editorialPack)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Visual beat direction requires a profile-approved editorial pack.",
+    );
   if (
     ((mode === "local-only" || mode === "quality-first") && !deps.local) ||
     ((mode === "quality-first" || mode === "hosted-first") && !deps.hosted) ||
@@ -187,6 +210,9 @@ export async function planSemanticChannelScene(
         }),
       )
       .length(ids.length),
+    ...(requireVisualBeats
+      ? { visualBeats: ChannelVisualBeatTrackSchema }
+      : {}),
   });
   const editorialWire = framingVariants.length
     ? editorialBase.extend({
@@ -353,6 +379,17 @@ export async function planSemanticChannelScene(
             content: [
               "Direct the full narration using the supplied semantic composition contract.",
               "Return JSON with title, objects and cues, with every required field.",
+              ...(requireVisualBeats
+                ? [
+                    "Direct a concise visualBeats {version:1,beats:[...]} sequence with meaningful visual progression, not repeated holds or cards.",
+                    "A beat starts at a measured caption start or midpoint and persists until the next beat. Start on the first caption; use subcues only when there is time to read and follow the action. Supply at least two meaningful beats or a continuous staged character sequence.",
+                    "Use only these staging meanings: " +
+                      JSON.stringify(channelVisualBeatCatalog) +
+                      ". Set all per-caption framing to wide while the beat track controls presentation.",
+                    "Use establish only with a cinematic world. To stage a multi-step communication within a caption, explicitly supply transfers in order and leave the underlying semantic event none. Otherwise use transfers:null to show the actual existing semantic events. Only a communication beat or its matching cinematic world may display a live transfer.",
+                    "Choice uses two real options, goal stages a real assignment, and evidence separates observed data from its limit. Keep labels short enough for their dwell and never add causal facts or actors not supported by the narration.",
+                  ]
+                : []),
               "Choose two to four distinct allowed asset kinds. Use zero-based roster indexes.",
               "For every caption in exact order return captionId, updates, event, annotation.",
               ...(editorial
@@ -425,6 +462,8 @@ export async function planSemanticChannelScene(
           const rendered = editorialWire.parse(proposal);
           const directed = rendered.cues;
           const cinematic = "cinematic" in rendered ? rendered.cinematic : null;
+          const visualBeats =
+            "visualBeats" in rendered ? rendered.visualBeats : undefined;
           const choreography = compileChannelSemanticChoreographyV1(compiled, {
             version: 1,
             kind: "channel-semantic-choreography",
@@ -446,6 +485,7 @@ export async function planSemanticChannelScene(
               version: 1,
               kind: "channel-editorial-layout",
               ...(cinematic ? { cinematic } : {}),
+              ...(visualBeats ? { visualBeats } : {}),
               cues: directed.map(({ captionId, framing }) => {
                 if (!("order" in framing))
                   return { captionId, layout: "default", order: [] };
@@ -538,6 +578,14 @@ export async function planSemanticChannelScene(
         ),
       ).size;
       const cinematic = presentation?.layoutTrack.cinematic;
+      const visualBeats = presentation?.layoutTrack.visualBeats;
+      const meaningfulBeats = new Set(
+        visualBeats?.beats
+          .filter((beat) => beat.kind !== "establish")
+          .map((beat) =>
+            JSON.stringify({ ...beat, captionId: null, boundary: null }),
+          ),
+      ).size;
       const stagedActions =
         cinematic?.world === "illustrated-study-v1" ||
         cinematic?.world === "illustrated-study-v2"
@@ -563,6 +611,11 @@ export async function planSemanticChannelScene(
                     "Reject wrong causality, unrelated or contradictory gestures, unstated props and camera choices that hide narrated actions. For cinematic tracks inspect the actual world, backdrop, cast, task, prop and actions. Camera movement alone is not semantic progress.",
                   ]
                 : []),
+              ...(visualBeats
+                ? [
+                    "Inspect the actual timed visual beats in addition to the base semantic phases. An explicit transfer sequence supersedes event:none only during its own beat. Reject missing actions, invented mechanisms, or choices that do not communicate the narration.",
+                  ]
+                : []),
               "Allow coherent held state for an abstract recap; do not require invented motion.",
               "Mark missing or misleading events and incomplete progression explicitly.",
               "Return JSON with progression and captions in exact supplied order.",
@@ -577,6 +630,7 @@ export async function planSemanticChannelScene(
               plan,
               phases,
               ...(cinematic ? { cinematic } : {}),
+              ...(visualBeats ? { visualBeats } : {}),
             }),
           },
         ],
@@ -592,7 +646,12 @@ export async function planSemanticChannelScene(
         throw new AiError("SCHEMA_INVALID", "Invalid semantic review order.");
       review = checked.data;
       const reasons = [
-        ...(distinct < 2 && stagedActions < 2 ? ["NO_SEMANTIC_CHANGE"] : []),
+        ...(distinct < 2 && stagedActions < 2 && meaningfulBeats < 2
+          ? ["NO_SEMANTIC_CHANGE"]
+          : []),
+        ...(requireVisualBeats && meaningfulBeats < 2 && stagedActions < 2
+          ? ["INSUFFICIENT_VISUAL_SEQUENCE"]
+          : []),
         ...(review.progression !== "coherent" ? ["CAUSAL_PROGRESSION"] : []),
         ...review.captions
           .filter((entry) => ["missing", "misleading"].includes(entry.verdict))

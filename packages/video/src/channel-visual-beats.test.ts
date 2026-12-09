@@ -1,0 +1,122 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import {
+  compileChannelEditorialLayoutV1,
+  compileChannelSemanticChoreographyV1,
+  compileChannelSemanticPlanV1,
+  type VideoFormat,
+} from "@framepilot/schemas";
+import { reusableBeatFixture } from "../../schemas/src/channel-visual-beats.fixture.ts";
+import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
+
+type Props = ReturnType<typeof reusableBeatFixture>;
+function compile(props: Props) {
+  const composition = compileChannelSemanticPlanV1(
+    props.profile,
+    props.reference,
+    props.source,
+    props.plan,
+  );
+  return compileChannelEditorialLayoutV1(
+    composition,
+    compileChannelSemanticChoreographyV1(composition, props.choreography),
+    props.layoutTrack,
+  ).visualBeats!;
+}
+describe("reusable measured visual beats", () => {
+  it("uses half-open subcue intervals and preserves direction across seeks", () => {
+    const compiled = compile(reusableBeatFixture(0));
+    expect(compiled.windows.map(({ start }) => start)).toEqual([
+      0, 120, 240, 360, 480,
+    ]);
+    const outbound = compiled.at(419);
+    expect(outbound.directed).toMatchObject({
+      event: { from: 0, to: 1 },
+      progress: 1,
+    });
+    expect(compiled.at(420).directed).toMatchObject({
+      event: { from: 1, to: 0 },
+      progress: 0,
+    });
+    expect(compiled.at(480).directed).toBeNull();
+    expect(compiled.at(419)).toEqual(outbound);
+    const study = compile(reusableBeatFixture(1));
+    expect(study.windows.map(({ start }) => start)).toEqual([
+      0, 180, 240, 300, 360,
+    ]);
+    expect(study.at(179).beat.kind).toBe("establish");
+    expect(study.at(180).beat.kind).toBe("choice");
+  });
+
+  it("rejects unstaged actors, covering live transfers and unreadably short text", () => {
+    const props = reusableBeatFixture(0);
+    const beats = props.layoutTrack.visualBeats!.beats;
+    props.layoutTrack.visualBeats!.beats = [
+      {
+        kind: "choice",
+        captionId: "beat-1",
+        boundary: "start",
+        options: [0, 0],
+        selected: 0,
+      },
+      ...beats.slice(1),
+    ];
+    expect(() => compile(props)).toThrow("two distinct staged options");
+    props.layoutTrack.visualBeats!.beats = beats;
+    props.plan.cues[1]!.event = {
+      kind: "delivered",
+      from: 0,
+      to: 1,
+      label: "Read sensor",
+    };
+    expect(() => compile(props)).toThrow("cannot obscure a semantic transfer");
+    props.plan.cues[1]!.event = { kind: "none" };
+    props.source.captions[4]!.startMs = 19600;
+    props.source.captions[3]!.endMs = 19600;
+    expect(() => compile(props)).toThrow("insufficient display time");
+  });
+
+  it.each<VideoFormat>([
+    { width: 1920, height: 1080, fps: 30 },
+    { width: 1080, height: 1920, fps: 30 },
+  ])(
+    "renders rotated diverse scenes through the normal review component ($width x $height)",
+    (format) => {
+      const system = reusableBeatFixture(0);
+      const study = reusableBeatFixture(1);
+      const render = (props: Props, frame: number) =>
+        renderToStaticMarkup(
+          createElement(ChannelSemanticVisualFrame, {
+            ...props,
+            format,
+            frame,
+            captionMode: "burned-in",
+          }),
+        );
+      expect(render(system, 70)).toContain('data-beat-goal-slip="true"');
+      expect(render(system, 162)).toContain('data-visual-beat="operation"');
+      expect(render(system, 298)).toContain(
+        'data-beat-option="2" data-beat-selected="true"',
+      );
+      expect(render(system, 400)).toContain(
+        'data-cinematic-mechanism-transfer="0:1"',
+      );
+      expect(render(system, 444)).toContain(
+        'data-cinematic-mechanism-transfer="1:0"',
+      );
+      expect(render(study, 144)).toContain("reading-room-v1");
+      expect(render(study, 205)).toContain('data-visual-beat="choice"');
+      expect(render(study, 270)).toContain(
+        'data-character-rig="person-v1-study"',
+      );
+      const evidence = render(study, 415);
+      expect(evidence).toContain(
+        'data-visual-beat-label="Tomorrow still unknown"',
+      );
+      expect(evidence).not.toMatch(
+        /NaN|Infinity|fp060-authored-story-exemplar/,
+      );
+    },
+  );
+});

@@ -6,6 +6,7 @@ import {
 } from "@framepilot/schemas";
 import { ChannelSemanticEditorialStage } from "./ChannelSemanticEditorialStage.tsx";
 import { CinematicEditorialStage } from "./CinematicEditorialStage.tsx";
+import { ChannelVisualBeatStage } from "./ChannelVisualBeatStage.tsx";
 import { ChannelSemanticObject } from "./ChannelSemanticObject.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
@@ -80,6 +81,17 @@ export function ChannelSemanticVisualFrame({
   if (presentation !== undefined) {
     if (presentation !== "editorial-v1" || !motion)
       throw new Error("Editorial presentation requires valid choreography.");
+    const beat = compiledLayout?.visualBeats?.at(frame);
+    if (beat && beat.beat.kind !== "establish")
+      return (
+        <ChannelVisualBeatStage
+          action={beat}
+          composition={compiled}
+          format={format}
+          frame={frame}
+          burnedIn={burnedIn}
+        />
+      );
     if (compiledLayout?.cinematic)
       return (
         <CinematicEditorialStage

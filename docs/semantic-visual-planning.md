@@ -58,3 +58,9 @@ The private authored comparison uses the exact verified narration and pre-existi
 export FP060_ART_COMPARISON_TARGET="$(mktemp -d "$PWD/tmp/fp060-art-comparison-XXXXXXXX")"
 pnpm --filter @framepilot/worker exec tsx src/channel-art-comparison.ts --private-art-comparison
 ```
+
+### Reusable visual sequences and reference qualification
+
+The reference director uses a versioned visual-beat track on the existing editorial layout. It can hold an established world, stage a choice or assignment, zoom in on an operation, show connected transfers, or distinguish evidence from a conclusion. Beats refer to registered objects and measured caption starts or midpoints. The compiler rejects missing actors, hiding a live transfer and text without time to read. A subcue can explicitly direct a short transfer sequence; it cannot silently rewrite a semantic event. The standard review renderer consumes the same accepted track in both orientations.
+
+Run `pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts --inspect-reusable-reference` to check the retained reference preparation and reconciliation hashes without credentials or inference. A fresh authorized batch uses `--run-reusable-reference <private-authorization-json>` with the isolated restored reference database. The grant binds `purpose: "fp060-reusable-reference-v1"`, `operatorApproved: true`, the reported `directorVersion`, `preparationSha256`, `reconciliationSha256`, an explicit `selection` (model, routing, dated rates and per-scene ceiling), `videoBudgetNanoUsd` and `aggregateBudgetNanoUsd`. It reuses the measured narration, tries only the selected model, and renders both orientations from the same authenticated selections. A prior grant, historical access probe or successfully generated fixture does not authorize a new attempt.

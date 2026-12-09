@@ -25,6 +25,7 @@ type Reference = {
   }[];
   budgetNanoUsd: number;
   target: string;
+  portraitTarget?: string;
 };
 
 // A trusted local operator must provide the actual reconciliation evidence.
@@ -114,6 +115,7 @@ export async function runPremiumChannelReferenceBatch(
     references: readonly Reference[];
     aggregateBudgetNanoUsd: number;
     premiumSelection: unknown;
+    authorizationSha256?: string;
     priorUsage: UsageDisposition;
     directory: string;
     apiKey: string;
@@ -139,6 +141,7 @@ export async function runPremiumChannelReferenceBatch(
     throw new Error("Prior hosted usage reconciliation required.");
   checkedCacheKey(priorUsage.priorJournalSha256);
   checkedCacheKey(priorUsage.providerEvidenceSha256);
+  if (input.authorizationSha256) checkedCacheKey(input.authorizationSha256);
   if (input.key.byteLength !== 32 || !input.apiKey || /\s/.test(input.apiKey))
     throw new Error(
       "Private key and authorized provider credentials required.",
@@ -147,11 +150,15 @@ export async function runPremiumChannelReferenceBatch(
     throw new Error("Explicit caption mode required.");
   const tmp = await realpath(resolve(findWorkspaceRoot(), "tmp"));
   await privateTarget(directory, tmp, "fp060-premium-batch-");
-  if (new Set(references.map((ref) => ref.target)).size !== 2)
+  const targets = references.flatMap(({ target, portraitTarget }) =>
+    portraitTarget ? [target, portraitTarget] : [target],
+  );
+  if (new Set(targets).size !== targets.length)
     throw new Error("Distinct reference render directories required.");
+  for (const target of targets)
+    await privateTarget(target, tmp, "fp060-editorial-video-");
   const boards = [];
   for (const reference of references) {
-    await privateTarget(reference.target, tmp, "fp060-editorial-video-");
     const board = await input.boards.getStoryboard(reference.scope);
     if (
       !board ||
@@ -214,6 +221,9 @@ export async function runPremiumChannelReferenceBatch(
     aggregateBudgetNanoUsd,
     premium,
     priorUsage,
+    ...(input.authorizationSha256
+      ? { authorizationSha256: input.authorizationSha256 }
+      : {}),
     references,
     snapshots: boards.map(hash),
   });
@@ -239,6 +249,7 @@ export async function runPremiumChannelReferenceBatch(
         scope: { ...reference.scope, sceneId: scene.sceneId },
         narrationReceiptSha256: scene.narrationReceiptSha256,
         mode: "premium-first",
+        requireVisualBeats: true,
         premiumSelection: { ...premium, budgetNanoUsd: scene.budgetNanoUsd },
         combinedBudgetNanoUsd: scene.budgetNanoUsd,
         apiKey: input.apiKey,
@@ -277,13 +288,22 @@ export async function runPremiumChannelReferenceBatch(
   }
   const reports = [];
   for (const [i, review] of reviews.entries()) {
+    const { target, portraitTarget } = references[i]!;
     reports.push(
       await renderChannelEditorialVideo(
-        review,
+        portraitTarget ? { ...review, orientation: "landscape" } : review,
         input.store,
-        references[i]!.target,
+        target,
       ),
     );
+    if (portraitTarget)
+      reports.push(
+        await renderChannelEditorialVideo(
+          { ...review, orientation: "portrait" },
+          input.store,
+          portraitTarget,
+        ),
+      );
   }
   await record(directory, "batch-review.json", {
     status: "owner-review-required",

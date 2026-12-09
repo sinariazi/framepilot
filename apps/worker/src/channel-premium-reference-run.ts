@@ -12,6 +12,7 @@ import {
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
   advancedDirectorModels,
+  CHANNEL_EDITORIAL_DIRECTOR_VERSION,
 } from "@framepilot/ai";
 import { LocalAssetStore, KOKORO_ID, WHISPER_ID } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
@@ -22,6 +23,7 @@ import {
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { runPremiumChannelReferenceBatch } from "./channel-premium-reference-batch.ts";
+import { readReferenceAuthorization } from "./channel-reference-authorization.ts";
 import { renderChannelEditorialScenePreview } from "./channel-editorial-video.ts";
 import {
   runChannelEditorialDirector,
@@ -187,7 +189,13 @@ async function preflight(root: string) {
 
 async function main() {
   const mode = process.argv[2];
-  assert.deepEqual(process.argv.slice(2), [mode]);
+  const grantPath =
+    mode === "--run-reusable-reference" ? process.argv[3] : undefined;
+  const inspectReusable = mode === "--inspect-reusable-reference";
+  assert.deepEqual(
+    process.argv.slice(2),
+    grantPath ? [mode, grantPath] : [mode],
+  );
   const openAiPilot =
     mode && Object.hasOwn(openAiPilots, mode)
       ? openAiPilots[mode as keyof typeof openAiPilots]
@@ -199,6 +207,8 @@ async function main() {
       mode === "--inspect-deepseek" ||
       mode === "--authorize-deepseek-pilot" ||
       inspectOpenAi ||
+      inspectReusable ||
+      Boolean(grantPath) ||
       openAiPilot !== undefined,
   );
   const root = findWorkspaceRoot();
@@ -206,7 +216,11 @@ async function main() {
   const deepseek =
     mode === "--inspect-deepseek" || mode === "--authorize-deepseek-pilot";
   const needsSolReconciliation =
-    deepseek || inspectOpenAi || Boolean(openAiPilot);
+    deepseek ||
+    inspectOpenAi ||
+    Boolean(openAiPilot) ||
+    inspectReusable ||
+    Boolean(grantPath);
   let deepseekJournalSha: string | undefined;
   let deepseekEvidenceSha: string | undefined;
   let solJournalSha: string | undefined;
@@ -274,7 +288,7 @@ async function main() {
         settlement.reportedCostUsd <= 0.147456,
     );
   }
-  if (inspectOpenAi || openAiPilot) {
+  if (inspectOpenAi || openAiPilot || inspectReusable || grantPath) {
     const previous = await privateFile(
       join(tmp, "fp060-deepseek-pilot-ZCxqgNNU", "premium-usage.jsonl"),
     );
@@ -413,6 +427,76 @@ async function main() {
   // Record the displayed cost, not a claim of an independently audited
   // invoice. Preserve the historical reservation and never retry request 6.
   assert.equal(receipt.reportedCostUsd, 0);
+  // Inspect the exact, operator-attested historical settlements without
+  // rewriting reservations, contacting a provider, or allocating new spend.
+  let fresh: ReturnType<typeof readReferenceAuthorization> | undefined;
+  let freshSha: string | undefined;
+  let reconciliationSha = digest(evidence);
+  if (inspectReusable || grantPath) {
+    assert(
+      solEvidenceSha &&
+        deepseekEvidenceSha &&
+        solJournalSha &&
+        deepseekJournalSha,
+    );
+    const mini = await privateFile(
+      join(tmp, "fp060-gpt-5-mini-pilot-ZCxqgNNU", "premium-usage.jsonl"),
+    );
+    const miniConfig = advancedDirectorModels[GPT5_MINI_DIRECTOR_MODEL];
+    const checkedMini = reconcileMicroUsage(
+      mini.toString("utf8"),
+      {
+        inputNanoUsd: miniConfig.inputNanoUsd,
+        outputNanoUsd: miniConfig.outputNanoUsd,
+        verifiedDate: "2026-12-09",
+      },
+      150_000_000,
+    );
+    assert.equal(checkedMini.requests, 4);
+    assert.equal(checkedMini.reservedNanoUsd, 98_304_000);
+    reconciliationSha = digest(
+      Buffer.from(
+        JSON.stringify({
+          original: { journal: journalSha, evidence: digest(evidence) },
+          sol: { journal: solJournalSha, evidence: solEvidenceSha },
+          deepseek: {
+            journal: deepseekJournalSha,
+            evidence: deepseekEvidenceSha,
+          },
+          miniSettledJournal: digest(mini),
+        }),
+      ),
+    );
+    if (inspectReusable) {
+      console.log(
+        JSON.stringify(
+          {
+            status:
+              "reference-preparation-verified; fresh authorization required",
+            preparationSha256: preparedReportSha,
+            reconciliationSha256: reconciliationSha,
+            directorVersion: CHANNEL_EDITORIAL_DIRECTOR_VERSION,
+            references: report.results.map(({ channel, seconds, scenes }) => ({
+              channel,
+              seconds,
+              scenes: scenes.length,
+            })),
+            newHostedRequests: 0,
+          },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
+    const grant = await privateFile(resolve(root, grantPath!));
+    freshSha = digest(grant);
+    fresh = readReferenceAuthorization(JSON.parse(grant.toString("utf8")), {
+      preparationSha256: preparedReportSha,
+      reconciliationSha256: reconciliationSha,
+      sceneCounts: report.results.map(({ scenes }) => scenes.length),
+    });
+  }
   const role = process.env.FP060_TEST_ROLE ?? "";
   const url = new URL(process.env.FP060_TEST_DATABASE_URL ?? "");
   assert.match(role, /^fp060_[a-f0-9]{16}$/);
@@ -633,7 +717,12 @@ async function main() {
     }
     // Fixed directory for this exact preparation: no fresh run/budget after
     // an ambiguous request. Retain the directory even if execution fails.
-    const directory = join(tmp, "fp060-premium-batch-ZCxqgNNU");
+    // The address is bound to the exact preparation, not to mutable
+    // whitespace, model choice, or caps in an authorization document.
+    const batchSlug = fresh
+      ? "reuse-" + preparedReportSha.slice(0, 24)
+      : "ZCxqgNNU";
+    const directory = join(tmp, "fp060-premium-batch-" + batchSlug);
     await mkdir(directory, { mode: 0o700 });
     const directorKey = randomBytes(32);
     // The existing batch requires an empty directory; keep the key beside it.
@@ -644,14 +733,32 @@ async function main() {
       scenes: result.scenes.map(({ sceneId, narrationReceiptSha256 }) => ({
         sceneId,
         narrationReceiptSha256,
-        budgetNanoUsd: sceneBudget,
+        budgetNanoUsd: fresh?.selection.budgetNanoUsd ?? sceneBudget,
       })),
-      budgetNanoUsd: 3 * sceneBudget,
-      target: join(tmp, "fp060-editorial-video-ZCxqgNNU-" + result.channel),
+      budgetNanoUsd: fresh?.videoBudgetNanoUsd ?? 3 * sceneBudget,
+      target: join(
+        tmp,
+        "fp060-editorial-video-" + batchSlug + "-" + result.channel,
+      ),
+      ...(fresh
+        ? {
+            portraitTarget: join(
+              tmp,
+              "fp060-editorial-video-" +
+                batchSlug +
+                "-" +
+                result.channel +
+                "-portrait",
+            ),
+          }
+        : {}),
     }));
     try {
-      for (const reference of references)
+      for (const reference of references) {
         await mkdir(reference.target, { mode: 0o700 });
+        if (reference.portraitTarget)
+          await mkdir(reference.portraitTarget, { mode: 0o700 });
+      }
       console.log("Private premium batch:", directory);
       const reports = await runPremiumChannelReferenceBatch({
         boards,
@@ -659,8 +766,10 @@ async function main() {
         key: directorKey,
         captionMode: "burned-in",
         references,
-        aggregateBudgetNanoUsd: 6 * sceneBudget,
-        premiumSelection: {
+        aggregateBudgetNanoUsd:
+          fresh?.aggregateBudgetNanoUsd ?? 6 * sceneBudget,
+        ...(freshSha ? { authorizationSha256: freshSha } : {}),
+        premiumSelection: fresh?.selection ?? {
           model: PREMIUM_GATEWAY_MODEL,
           provider: "vercel-ai-gateway",
           upstream: "openai",
@@ -671,7 +780,7 @@ async function main() {
         priorUsage: {
           disposition: "reconciled",
           priorJournalSha256: journalSha,
-          providerEvidenceSha256: digest(evidence),
+          providerEvidenceSha256: reconciliationSha,
           operatorApproved: true,
         },
         directory,
@@ -683,7 +792,11 @@ async function main() {
           {
             status: "owner-review-required",
             directory,
-            outputs: references.map(({ target }) => join(target, "video.mp4")),
+            outputs: references.flatMap(({ target, portraitTarget }) =>
+              portraitTarget
+                ? [join(target, "video.mp4"), join(portraitTarget, "video.mp4")]
+                : [join(target, "video.mp4")],
+            ),
             reports,
           },
           null,
