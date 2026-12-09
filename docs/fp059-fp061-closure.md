@@ -2,9 +2,11 @@
 
 The maintainer explicitly authorized removal of requirements made unnecessary by the revised production approach. Both tasks are closed as scoped engineering implementations in [todo.md](../todo.md); FP-060 is resumed. Historical acceptance criteria and all failed/successful evidence remain intact. This is not a waiver of security, budget, publication review or production deployment requirements.
 
+The [original closure record](https://github.com/sinariazi/framepilot/blob/4e2cc6a347f805e2ddabad93d94c57353215377b/docs/fp059-fp061-closure.md) remains immutable. No previous paid authorization or production approval is renewed by this document.
+
 ## FP-061 — implemented
 
-The current architecture uses one explicitly selected, configured model per generation job: local Ollama by default, or the allowlisted hosted Qwen4 35B A3B with explicit consent and a bounded reservation. It does not need a model marketplace, automatic router, per-operation hosted selection or multiple persistent model defaults to make documentaries. Broader model management, additional capability qualification and cost UI remain optional FP-062. Existing local scene proposals, narration corrections and choreography retain their configured local path.
+The accepted architecture uses one explicitly selected, configured model per generation job: local Ollama by default, or an explicitly consented hosted selection with a bounded reservation. The earlier real provider qualification is historical, not authorization for new work. The approved roster and incremental feature-parity migration requirements are in [the current model policy](../todo.md#ai-direction-and-spending-policy). Broader model management and cost UI remain optional FP-062. Existing local scene proposals, narration corrections and choreography retain their configured local path. Preserve the generation and recovery engines and their behavioral tests.
 
 Accepted evidence:
 
