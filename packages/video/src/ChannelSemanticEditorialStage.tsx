@@ -8,13 +8,19 @@ import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
 import { subtitleLayout, themeTokens } from "./layout.ts";
+import {
+  editorialObjectBounds,
+  fitEditorialPlacement,
+  layoutEditorialObjects,
+  type EditorialPlacement,
+} from "./editorial-composition-layout.ts";
 
 type Composition = ReturnType<typeof compileChannelSemanticPlanV1>;
 type Motion = ReturnType<
   ReturnType<typeof compileChannelSemanticChoreographyV1>["at"]
 >;
 
-type Placement = { x: number; y: number; scale: number; labelWidth: number };
+
 
 // Separate opt-in presentation. Hard cuts are intentional: a detail shot
 // reallocates space instead of magnifying the previous card composition.
@@ -52,7 +58,7 @@ export function ChannelSemanticEditorialStage({
     ? activeCaption(composition.source.captions, frame, format.fps)
     : undefined;
 
-  function placement(i: number): Placement {
+  function placement(i: number): EditorialPlacement {
     // Keep transfer participants on stable, distinct anchors across cuts.
     // Allocate the middle (landscape) or a separate row (portrait) to
     // observers and detail subjects rather than moving the transfer rail.
@@ -99,39 +105,7 @@ export function ChannelSemanticEditorialStage({
         labelWidth: width * (portrait ? 0.28 : 0.15),
       };
     }
-    if (detailShot) {
-      if (i === focus)
-        return {
-          x: width * (portrait ? 0.5 : 0.32),
-          y: height * (portrait ? 0.28 : 0.37),
-          scale: portrait ? 0.94 : 0.88,
-          labelWidth: width * 0.5,
-        };
-      const others = objects.map((_, n) => n).filter((n) => n !== focus);
-      const n = others.indexOf(i);
-      if (portrait)
-        return {
-          x: width * ((n + 0.5) / others.length),
-          y: height * 0.54,
-          scale: Math.min(0.42, 1.4 / others.length),
-          labelWidth: (width * 0.85) / others.length,
-        };
-      return {
-        x: width * (0.59 + ((n + 0.5) * 0.38) / others.length),
-        y: height * 0.38,
-        scale: Math.min(0.55, 1.25 / others.length),
-        labelWidth: (width * 0.35) / others.length,
-      };
-    }
-    const columns = portrait ? 2 : count;
-    const row = Math.floor(i / columns);
-    const inRow = Math.min(columns, count - row * columns);
-    return {
-      x: width * (((i % columns) + 0.5 + (columns - inRow) / 2) / columns),
-      y: height * (portrait ? 0.25 + row * 0.25 : recap ? 0.3 : 0.35),
-      scale: portrait ? 0.7 : Math.min(0.75, 2.5 / count),
-      labelWidth: (width * 0.85) / columns,
-    };
+    return freePlacements[i]!;
   }
 
   function label(
@@ -160,22 +134,46 @@ export function ChannelSemanticEditorialStage({
   }
 
   const reverse = event !== null && event.from > event.to;
-  const placements = objects.map((_, i) => placement(i));
+  const laneY = height * 0.75;
+  const title =
+    recap && current.annotation ? current.annotation : composition.plan.title;
+  const fittedTitle = fitWholeWords(title, width * 0.86, 36, 2);
+  const titleBottom =
+    height * 0.09 +
+    (fittedTitle.lines.length - 1) * (fittedTitle.size + 5) +
+    fittedTitle.size * 0.3;
+  const contentTop = titleBottom + 8;
+  const contentBottom = event ? laneY - 44 : height * 0.82;
+  const region = {
+    x: 0,
+    y: contentTop,
+    width,
+    height: contentBottom - contentTop,
+  };
+  const freePlacements = event
+    ? []
+    : layoutEditorialObjects({
+        region,
+        count,
+        portrait,
+        focus: detailShot ? focus : null,
+      });
+  const placements = objects.map((_, i) =>
+    event ? fitEditorialPlacement(placement(i), region) : placement(i),
+  );
   const from = event ? placements[event.from]!.x : 0;
   const to = event ? placements[event.to]!.x : 0;
-  const laneY = height * 0.75;
   const lost = event?.kind === "lost" && current.progress >= 0.5;
   const packet =
     from +
     (to - from) * Math.min(event?.kind === "lost" ? 0.5 : 1, current.progress);
   const arrowBack = reverse ? 14 : -14;
-  const title =
-    recap && current.annotation ? current.annotation : composition.plan.title;
 
   return (
     <div
       data-semantic-editorial="1"
       data-editorial-shot={shot}
+      data-editorial-title-bottom={titleBottom}
       style={{
         position: "relative",
         width: format.width,
@@ -220,6 +218,7 @@ export function ChannelSemanticEditorialStage({
               data-semantic-state={object.state}
               data-editorial-scale={p.scale}
               data-editorial-anchor-x={p.x}
+              data-editorial-object-top={editorialObjectBounds(p).y}
               data-editorial-label-bottom={p.y + 120 * p.scale + 45}
             >
               {(primary || pulsing) && (

@@ -213,6 +213,15 @@ describe("editorial composition cuts", () => {
             markup.matchAll(/data-editorial-label-bottom="([^"]+)"/g),
             (match) => Number(match[1]),
           );
+          const titleBottom = Number(
+            markup.match(/data-editorial-title-bottom="([^"]+)"/)?.[1],
+          );
+          const tops = Array.from(
+            markup.matchAll(/data-editorial-object-top="([^"]+)"/g),
+            (match) => Number(match[1]),
+          );
+          expect(tops).toHaveLength(3);
+          expect(Math.min(...tops) - titleBottom).toBeGreaterThan(8);
           expect(bottoms).toHaveLength(3);
           expect(lane - Math.max(...bottoms)).toBeGreaterThan(20);
         }
