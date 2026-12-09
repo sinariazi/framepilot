@@ -14,7 +14,8 @@ import {
 } from "./illustrated-visual-planning.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
-export const CHANNEL_QUALITY_DIRECTOR_VERSION = "channel-quality-director-1.0.0";
+export const CHANNEL_QUALITY_DIRECTOR_VERSION =
+  "channel-quality-director-1.0.0";
 export const ChannelQualityModeSchema = z.enum([
   "local-only",
   "quality-first",
@@ -56,9 +57,8 @@ export function inspectChannelVisualCoverage(
     prolongedGenericCoverage:
       longestGenericRunMs >= 8000 &&
       longestGenericRunMs / source.audioDurationMs >= 0.35,
-    distinctActions: new Set(
-      planInput.beats.flat().map((beat) => beat.action),
-    ).size,
+    distinctActions: new Set(planInput.beats.flat().map((beat) => beat.action))
+      .size,
   };
 }
 
@@ -111,7 +111,12 @@ export async function planQualityChannelScene(
     throw new AiError("INVALID_REQUEST", "Invalid caption frame span.");
   const actionIds = [...catalog.keys()];
   const planSchema = z.strictObject({
-    title: z.string().min(1).max(60).regex(/^[^\r\n]+$/).regex(/\S/),
+    title: z
+      .string()
+      .min(1)
+      .max(60)
+      .regex(/^[^\r\n]+$/)
+      .regex(/\S/),
     groups: z
       .array(
         z.strictObject({
@@ -167,9 +172,11 @@ export async function planQualityChannelScene(
     );
     const kinds = [
       ...new Set(
-        selected.flat().flatMap(({ actor, target }) =>
-          target === null ? [actor] : [actor, target],
-        ),
+        selected
+          .flat()
+          .flatMap(({ actor, target }) =>
+            target === null ? [actor] : [actor, target],
+          ),
       ),
     ];
     try {
@@ -349,8 +356,7 @@ export async function planQualityChannelScene(
     accepted = await attempt(deps.local!, localModel, false);
   if (!accepted && mode !== "local-only") {
     accepted = await attempt(deps.hosted!, GATEWAY_MODEL, false);
-    if (!accepted)
-      accepted = await attempt(deps.hosted!, GATEWAY_MODEL, true);
+    if (!accepted) accepted = await attempt(deps.hosted!, GATEWAY_MODEL, true);
   }
   return {
     version: CHANNEL_QUALITY_DIRECTOR_VERSION,

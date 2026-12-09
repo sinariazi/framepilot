@@ -70,7 +70,11 @@ export async function runChannelQualityDirector(input: {
   ]);
   signal.throwIfAborted();
   const journal = await openChannelQualityJournal(input.directory, input.key);
-  const bound = await input.narration.get(scope, narrationReceiptSha256, signal);
+  const bound = await input.narration.get(
+    scope,
+    narrationReceiptSha256,
+    signal,
+  );
   if (!bound || bound.sha256 !== narrationReceiptSha256)
     throw new Error("Exact authenticated narration binding required.");
   const receipt = validateChannelNarrationBinding(
