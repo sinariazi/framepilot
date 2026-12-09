@@ -18,6 +18,8 @@ export const CinematicBackdropSchema = z.enum(
   Object.keys(cinematicBackdrops) as (keyof typeof cinematicBackdrops)[],
 );
 export const CinematicCastSchema = z.enum(["person-v1-study", "person-v2-study"]);
+export type CinematicBackdrop = z.infer<typeof CinematicBackdropSchema>;
+export type CinematicCast = z.infer<typeof CinematicCastSchema>;
 
 // Named art directions refer to immutable renderer variants, not to files
 // or external art. Coordinates are expressed in each renderer's own space.
@@ -85,6 +87,12 @@ export const cinematicSystemRoles = {
   memory: "context",
   database: "context",
 } as const;
+
+export function cinematicSystemRole(kind: string) {
+  return Object.hasOwn(cinematicSystemRoles, kind)
+    ? cinematicSystemRoles[kind as keyof typeof cinematicSystemRoles]
+    : undefined;
+}
 
 export type ChannelEditorialAssetKind = keyof typeof channelEditorialAssets;
 export const ChannelEditorialAssetKindSchema = z.enum(

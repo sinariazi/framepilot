@@ -4,6 +4,7 @@ import {
   type ChannelSemanticPlanV1,
   type IllustratedAssetAppearanceV1,
 } from "@framepilot/schemas";
+import { CinematicProp, isCinematicProp } from "./CinematicProp.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 
@@ -20,6 +21,7 @@ type Props = {
 export function ChannelSemanticObject({ kind, ...palette }: Props) {
   if (!isChannelEditorialAssetKind(kind))
     return <ExpressiveIllustratedAssetV1 kind={kind} {...palette} />;
+  if (isCinematicProp(kind)) return <CinematicProp kind={kind} {...palette} />;
   const { background, foreground, accent } = palette;
   return (
     <g
