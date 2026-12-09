@@ -9,6 +9,7 @@ import {
 import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
 import { MechanismWorld, mechanismTopology } from "./MechanismWorld.tsx";
 import { CinematicMechanismWorld } from "./CinematicMechanismWorld.tsx";
+import { StoryExemplar, validateStoryExemplar } from "./StoryExemplar.tsx";
 
 type Props = {
   profile: unknown;
@@ -111,6 +112,25 @@ function CinematicMechanismPreview(props: Props) {
   const { compiled, format } = compileMechanismPreview(props);
   return (
     <CinematicMechanismWorld
+      composition={compiled}
+      format={format}
+      frame={frame}
+      burnedIn={props.captionMode !== "sidecar"}
+    />
+  );
+}
+
+function compileStoryExemplar(props: Props) {
+  const resolved = compileMechanismPreview(props);
+  validateStoryExemplar(resolved.compiled);
+  return resolved;
+}
+
+function StoryExemplarPreview(props: Props) {
+  const frame = useCurrentFrame();
+  const { compiled, format } = compileStoryExemplar(props);
+  return (
+    <StoryExemplar
       composition={compiled}
       format={format}
       frame={frame}
@@ -253,6 +273,30 @@ function Root() {
         durationInFrames={60}
         calculateMetadata={({ props }) => {
           const { compiled, format } = compileMechanismPreview(props);
+          return {
+            ...format,
+            durationInFrames: compiled.source.durationInFrames,
+          };
+        }}
+      />
+      <Composition
+        id="FramePilotChannelStoryExemplarPreview"
+        component={StoryExemplarPreview}
+        defaultProps={
+          {
+            profile: null,
+            reference: null,
+            source: null,
+            plan: null,
+            format: null,
+          } as Props
+        }
+        width={1920}
+        height={1080}
+        fps={30}
+        durationInFrames={60}
+        calculateMetadata={({ props }) => {
+          const { compiled, format } = compileStoryExemplar(props);
           return {
             ...format,
             durationInFrames: compiled.source.durationInFrames,
