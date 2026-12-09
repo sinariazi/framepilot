@@ -184,7 +184,7 @@ export function layoutEditorialRelationship({
   const { layout, order } = selection;
   const count = order.length;
   if (
-    !["comparison", "cause-effect", "feedback-loop"].includes(layout) ||
+    !["comparison", "cause-effect", "feedback-loop", "internal-mechanism", "character-story"].includes(layout) ||
     count < 2 ||
     count > 4 ||
     new Set(order).size !== count ||
@@ -193,6 +193,41 @@ export function layoutEditorialRelationship({
     (layout === "feedback-loop" && count < 3)
   )
     throw new Error("Invalid editorial relationship roster.");
+
+  if (layout === "internal-mechanism" || layout === "character-story") {
+    const gap = 28;
+    const inset = 12;
+    const lead = portrait
+      ? { ...region, height: (region.height - gap) * 0.52 }
+      : { ...region, width: (region.width - gap) * 0.42 };
+    const rest = portrait
+      ? { ...region, y: lead.y + lead.height + gap, height: region.height - lead.height - gap }
+      : { ...region, x: lead.x + lead.width + gap, width: region.width - lead.width - gap };
+    const placements: EditorialPlacement[] = [];
+    const cells: EditorialRegion[] = [];
+    const put = (index: number, cell: EditorialRegion, scale: number) => {
+      cells[index] = cell;
+      placements[index] = fitEditorialPlacement({
+        x: cell.x + cell.width / 2,
+        y: cell.y + (cell.height - EDITORIAL_LABEL_TAIL) / 2,
+        scale,
+        labelWidth: cell.width - 16,
+      }, cell);
+    };
+    const shrink = (box: EditorialRegion) => ({
+      x: box.x + inset, y: box.y + inset,
+      width: box.width - 2 * inset, height: box.height - 2 * inset,
+    });
+    put(order[0]!, shrink(lead), 1.4);
+    const context = shrink(rest);
+    const cellWidth = context.width / (count - 1);
+    order.slice(1).forEach((index, n) => put(index, {
+      ...context, x: context.x + n * cellWidth, width: cellWidth,
+    }, 0.82));
+    // Grouping is explicitly authored, not a physical cutaway or inferred causal event.
+    return { placements, cells, connectors: [] as EditorialConnector[],
+      group: rest, lead };
+  }
 
   const loop = layout === "feedback-loop";
   const stacked = portrait && count === 2;
@@ -282,5 +317,5 @@ export function layoutEditorialRelationship({
       ? []
       : order.slice(1).map((to, i) => connector(order[i]!, to));
   if (loop) connectors.push(connector(order[count - 1]!, order[0]!));
-  return { placements, cells, connectors };
+  return { placements, cells, connectors, group: null, lead: null };
 }

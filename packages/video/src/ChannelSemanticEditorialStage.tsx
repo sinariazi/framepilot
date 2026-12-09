@@ -221,6 +221,29 @@ export function ChannelSemanticEditorialStage({
               strokeWidth={2}
             />
           ))}
+        {relationship?.group && (
+          <g data-editorial-context={layout?.layout}>
+            <rect
+              x={relationship.group.x + 2}
+              y={relationship.group.y + 2}
+              width={relationship.group.width - 4}
+              height={relationship.group.height - 4}
+              rx={20}
+              fill={accent}
+              fillOpacity={layout?.layout === "internal-mechanism" ? 0.08 : 0.035}
+              stroke={accent}
+              strokeOpacity={0.45}
+              strokeWidth={2}
+              strokeDasharray={layout?.layout === "internal-mechanism" ? "8 5" : undefined}
+            />
+            {layout?.layout === "character-story" && relationship.lead && (
+              <path
+                d={`M${relationship.lead.x + 16} ${relationship.lead.y + relationship.lead.height - 4} H${relationship.lead.x + relationship.lead.width - 16}`}
+                fill="none" stroke={accent} strokeOpacity={0.45} strokeWidth={3}
+              />
+            )}
+          </g>
+        )}
         {relationship?.connectors.map(({ from, to, x1, y1, x2, y2 }) => {
           const length = Math.hypot(x2 - x1, y2 - y1);
           const ux = (x2 - x1) / length;
@@ -253,7 +276,7 @@ export function ChannelSemanticEditorialStage({
           const pulse = pulsing
             ? 0.5 + 0.5 * Math.sin((frame / format.fps) * Math.PI * 2)
             : 0;
-          const primary = detailShot && i === focus;
+          const primary = (detailShot && i === focus) || ((layout?.layout === "internal-mechanism" || layout?.layout === "character-story") && i === layout.order[0]);
           const state = object.state.replaceAll("-", " ");
           return (
             <g
@@ -317,6 +340,7 @@ export function ChannelSemanticEditorialStage({
                   <ExpressiveIllustratedAssetV1
                     {...palette}
                     kind={object.kind}
+                    {...(layout?.layout === "character-story" && i === layout.order[0] && layout.appearance ? { appearance: layout.appearance } : {})}
                   />
                 )}
               </g>
