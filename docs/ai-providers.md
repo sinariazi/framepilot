@@ -4,12 +4,12 @@ The authoritative model roster, operation policy and migration gates are in
 [the implementation tracker](../todo.md#ai-direction-and-spending-policy).
 Only the following models are intended for new work.
 
-| Model | Intended operation |
-| --- | --- |
-| `qwen3:4b` | Local, simple and offline generation |
-| `openai/gpt-oss-120b` | Economical structured generation where qualified |
-| `openai/gpt-5-mini` | Routine hosted creative generation where qualified |
-| `openai/gpt-5.2` | Demanding narrative, visual direction and documentary planning |
+| Model                 | Intended operation                                             |
+| --------------------- | -------------------------------------------------------------- |
+| `qwen3:4b`            | Local, simple and offline generation                           |
+| `openai/gpt-oss-120b` | Economical structured generation where qualified               |
+| `openai/gpt-5-mini`   | Routine hosted creative generation where qualified             |
+| `openai/gpt-5.2`      | Demanding narrative, visual direction and documentary planning |
 
 ## Current implementation boundary
 
