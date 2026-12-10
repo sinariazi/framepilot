@@ -6,6 +6,7 @@ No LLM/TTS calls, generated technology artwork or publication.
 """
 import argparse
 import importlib.metadata
+import math
 import os
 from pathlib import Path
 import shutil
@@ -19,7 +20,7 @@ from cold_open_preview import read_revision, speech_plan
 from full_documentary_preview import PLAN_SHA, verify_opening, verify_master
 from index_official_assets import validate_import
 from local_ai_architecture import write_json
-from render_adapter import ROOT, RenderSpec, require, run, sha, verify_video, decoded_audio_sha
+from render_adapter import ROOT, RenderSpec, require, run, sha, verify_video, decoded_audio_sha, probe
 from source_backed_documentary import ASSET_SHA, MANIFEST_SHA, pinned_file, verify_cues, audio_stream_hash
 
 FRAMES=951
@@ -27,6 +28,71 @@ BASELINE_NAME="fp060-source-backed-documentary-w11961s4"
 BASELINE_VIDEO_SHA="607627dbe609d0cf64da72d3610ed4cf3affc2d215dfbce4222af01dac6ef6ee"
 MANIM_VERSION="0.22.1"
 CAIROSVG_VERSION="2.9.1"
+
+
+def expected_segment_frames(cues):
+    """Independent expected phase roster for the three authored shots."""
+    require(len(cues) == 6, "Unexpected reference cue roster")
+    result = []
+    cursor = 0
+    def split(frames, count):
+        require(frames >= count * 6, "Insufficient choreography frames")
+        return [frames // count + int(i < frames % count) for i in range(count)]
+    for i, (before, after) in enumerate(((5, 3), (3, 3), (4, 6))):
+        first, second = cues[i*2:i*2+2]
+        start, mid, end = first["startFrame"], first["endFrame"], second["endFrame"]
+        action = math.ceil(second["speechStartSample"] / 800)
+        require(start == cursor and mid == second["startFrame"] and mid <= action < end,
+                "Invalid reference cue boundaries")
+        result.extend(split(mid - start, before))
+        if action > mid:
+            result.append(action - mid)
+        result.extend(split(end - action, after))
+        cursor = end
+    require(cursor == FRAMES and sum(result) == FRAMES, "Incorrect reference frame budget")
+    return result
+
+
+def verify_segment_counts(raw, cues, target):
+    """Reject missing or excess frames before timestamp normalization."""
+    expected = expected_segment_frames(cues)
+    partials = sorted(raw.parent.rglob("uncached_*.mp4"))
+    require(len(partials) == len(expected), "Unexpected Manim partial roster")
+    records = []
+    for i, (part, count) in enumerate(zip(partials, expected)):
+        require(part.name == f"uncached_{i:05d}.mp4", "Unexpected Manim partial order")
+        streams = probe(part)["streams"]
+        video = [s for s in streams if s["codec_type"] == "video"]
+        require(len(video) == 1, "Unexpected partial video streams")
+        v = video[0]
+        records.append({"segment": part.name, "expectedFrames": count,
+                        "actualFrames": int(v["nb_read_frames"]), "sha256": sha(part)})
+        require((v["width"], v["height"], v["codec_name"]) == (1920, 1080, "h264"),
+                "Unexpected partial media format")
+    data = probe(raw)
+    require(len(data["streams"]) == 1 and data["streams"][0]["codec_type"] == "video",
+            "Unexpected raw Manim stream roster")
+    v = data["streams"][0]
+    actual = int(v["nb_read_frames"])
+    write_json(target / "segment-qualification.json", {
+        "segments": records, "expectedFrames": FRAMES, "actualFrames": actual,
+        "rawProbe": data, "rawVideoSha256": sha(raw),
+    })
+    require(all(r["actualFrames"] == r["expectedFrames"] for r in records)
+            and actual == FRAMES, "Manim frame budget mismatch; inspect segment-qualification.json")
+    require((v["width"], v["height"], v["codec_name"]) == (1920, 1080, "h264"),
+            "Unexpected raw Manim media format")
+
+
+def normalize_timestamps(raw, target, spec):
+    # The raw frame count and every phase have already been checked. Assign
+    # one timestamp per existing decoded frame, with no interpolation or padding.
+    run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", raw,
+         "-map", "0:v:0", "-an", "-vf", "settb=1/30,setpts=N",
+         "-fps_mode", "passthrough", "-enc_time_base", "1:30",
+         "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+         "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", target])
+    verify_video(target, spec, False)
 
 
 def motion_stats(raw,width=320,height=180,threshold=.25):
@@ -120,9 +186,11 @@ def main():
     elapsed=round(time.monotonic()-start,3)
     files=list((target/"media").rglob("motion-reference.mp4"))
     require(len(files)==1,"Unexpected Manim output roster")
-    silent=files[0]
+    raw=files[0]
     spec=RenderSpec(1920,1080,FRAMES)
-    verify_video(silent,spec,False)
+    verify_segment_counts(raw,narration["beats"],target)
+    silent=target/"manim-opening-silent.mp4"
+    normalize_timestamps(raw,silent,spec)
     # Both comparison clips use one identical audio excerpt. This excerpt is
     # encoded once, rather than claiming the full-master AAC packets are exact.
     audio=target/"comparison-audio.m4a"
@@ -146,6 +214,8 @@ def main():
         "frames":FRAMES,"durationSeconds":FRAMES/30,
         "baselineVideoSha256":BASELINE_VIDEO_SHA,"revisionPlanSha256":PLAN_SHA,
         "referenceSourceSha256":sha(scene),"motionPlanSha256":sha(target/"motion-plan.json"),
+        "segmentQualificationSha256":sha(target/"segment-qualification.json"),
+        "rawManimVideoSha256":sha(raw),"normalizedManimVideoSha256":sha(silent),
         "assetReceiptsSha256":sha(target/"asset-receipts.json"),
         "rasterReceiptsSha256":sha(target/"raster-receipts.json"),
         "hyperframesVideoSha256":sha(before),"manimVideoSha256":sha(after),
