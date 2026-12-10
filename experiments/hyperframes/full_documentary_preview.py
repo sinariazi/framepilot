@@ -12,16 +12,17 @@ import tempfile
 import wave
 
 from architecture_patterns import KUBERNETES_ID, pattern_by_id
-from aws_narrated_preview import RATE, synthesize, timestamp
+from aws_narrated_preview import MODEL_SHA, VOICES_SHA, RATE, assemble as assemble_speech, synthesize, timestamp
 from aws_plan_preview import validate_plan
 from cold_open_preview import MIN_FREE, read_revision, sound_effects, timings
 from local_ai_architecture import write_json
-from render_adapter import ROOT, RenderSpec, probe, read_json, render_reviewed_silent, require, run, sha, verify_video
+from render_adapter import ROOT, RenderSpec, decoded_audio_sha, probe, read_json, render_reviewed_silent, require, run, sha, verify_video
 from reviewed_plan import checked_json
 
 OPENING_SUMMARY = "535e8ce5e35cff2c066fd0c49eaeceb6594449fa09aa85189d98a6f67875c595"
 OPENING_VIDEO = "12b4f3a34c738151159873a08dcbd8a94c92a909966ae790ec32157234f39ed0"
 PLAN_SHA = "3157c714cccd94f1146a4b57af42621c2c4fd148c78149ec1c764d8733ec995b"
+RESUME_NAME = "fp060-full-documentary-t_xj62iy"
 CHAPTERS = ("problem", "mechanism", "failureRecovery", "takeaway")
 # Explicitly authored composition roster for this exact reviewed private script.
 # Names are display labels, not model-derived executable instructions.
@@ -97,8 +98,8 @@ def illustration(kind):
         rows = []
         for i, ip in enumerate(("10.0.0.12","10.0.0.27","10.0.0.31")):
             y = 130+i*145
-            rows.append(f'<g class="{"old" if i==0 else ""}"><rect class="node" x="230" y="{y}" width="1060" height="112" rx="15"/><text class="label" x="455" y="{y+67}">{ip}</text><text class="detail" x="800" y="{y+67}">app=stock</text><text class="status" x="1100" y="{y+67}">ready: true</text></g>')
-        return '<text class="detail" x="760" y="65">SIMPLIFIED ENDPOINT DATA</text>'+''.join(rows)+'<g class="after"><rect x="230" y="130" width="1060" height="112" rx="15" fill="#422434" stroke="#ff777d" stroke-width="3"/><text class="label" x="455" y="197">10.0.0.12</text><text class="status bad" x="1100" y="197">ready: false</text></g>'
+            rows.append(f'<g><rect class="node {"endpoint-row" if i==0 else ""}" x="230" y="{y}" width="1060" height="112" rx="15"/><text class="label" x="455" y="{y+67}">{ip}</text><text class="detail" x="800" y="{y+67}">app=stock</text><text class="status {"endpoint-status" if i==0 else ""}" x="1100" y="{y+67}">ready: true</text></g>')
+        return '<text class="detail" x="760" y="65">SIMPLIFIED ENDPOINT DATA</text>'+''.join(rows)
     if kind == 2:
         return '<g class="orbit"><circle cx="760" cy="320" r="245" fill="none" stroke="#45667a" stroke-dasharray="14 12" stroke-width="4"/>'+node(610,28,"Pod A","10.0.0.12")+node(610,470,"Pod B","10.0.0.27")+'</g><circle cx="760" cy="320" r="120" fill="#143d50" stroke="#65dccc" stroke-width="5"/><text class="label" x="760" y="310">Service</text><text class="detail" x="760" y="360">Stable identity</text>'
     if kind == 5:
@@ -139,7 +140,7 @@ shots.forEach((s,i)=>{
  const reveal=k===6?s.cue+Math.min(2,(s.end-s.cue)/2):s.cue;
  tl.to(q(".after"),{opacity:1,duration:.35},reveal);
  const actionDuration=Math.min(1.1,(s.end-s.cue)/2);
- if([0,1,3,4,6].includes(k)){
+ if([0,1,3,6].includes(k)){
    tl.to(q(".old"),{opacity:.22,duration:actionDuration},s.cue);
    if([0,1,3,6].includes(k))tl.to(q(".oldroute"),{stroke:"#ff777d",opacity:.35,duration:.3},s.cue);
  }
@@ -147,6 +148,10 @@ shots.forEach((s,i)=>{
  if(k===2)tl.to(q(".orbit"),{rotation:35,transformOrigin:"50% 50%",duration:Math.min(2,s.end-s.cue)},s.cue);
  if(k===3)tl.to(q(".travel-service"),{x:195,duration:actionDuration},s.cue).to(q(".travel-service"),{x:710,y:165,duration:actionDuration},s.cue+actionDuration);
  if(k===11)tl.fromTo(q(".room"),{scale:1.04},{scale:1,transformOrigin:"50% 50%",duration:s.end-s.start,ease:"none",immediateRender:false},s.start);
+ if(k===4){
+   tl.set(q(".endpoint-status"),{textContent:"ready: false",fill:"#ff9290"},s.cue);
+   tl.to(q(".endpoint-row"),{fill:"#422434",stroke:"#ff777d",duration:actionDuration},s.cue);
+ }
  if(k===5)tl.to(q(".map-packet"),{x:660,duration:actionDuration},s.cue).to(q(".map-packet"),{y:-200,duration:actionDuration},s.cue+actionDuration);
  if(k===6)tl.to(q(".progress"),{scaleX:1,duration:reveal-s.cue},s.cue);
  if(k===7||k===8){
@@ -184,22 +189,102 @@ def verify_opening(directory, plan):
     return video,report
 
 
-def render_chapter(plan,chapter,target,tools):
+def retained_file(path, digest=None):
+    require(path.is_file() and not path.is_symlink(), "Missing or linked retained file: " + str(path))
+    if digest is not None:
+        require(sha(path) == digest, "Retained fingerprint mismatch: " + str(path))
+    return path
+
+
+def reuse_speech(source, target, speech):
+    """Reconstruct exact timing/PCM from retained chunks; never call TTS."""
+    require(source.is_dir() and not source.is_symlink(), "Invalid retained chapter directory")
+    authored = retained_file(source/"speech-plan.json")
+    require(read_json(authored)==speech and sha(authored)==sha(target/"speech-plan.json"), "Retained speech plan changed")
+    old=source/"narration"
+    require(old.is_dir() and not old.is_symlink(), "Invalid retained narration directory")
+    report=read_json(retained_file(old/"speech-report.json"))
+    require(report["authoredPlanSha256"]==sha(authored) and report["modelSha256"]==MODEL_SHA
+            and report["voicesSha256"]==VOICES_SHA and report["adapterSha256"]==sha(ROOT/"packages/media/python/kokoro_synthesize.py")
+            and report["provider"]=="local-kokoro-onnx-v1.0" and report["wrapperVersion"]=="0.6.1"
+            and report["voice"]=="af_sarah" and report["speed"]==1.0, "Retained speech identity changed")
+    dest=target/"narration"
+    dest.mkdir(mode=0o700)
+    require(len(report["beats"])==len(speech["beats"])==6,"Retained speech roster mismatch")
+    wavs=[]
+    for i,beat in enumerate(speech["beats"]):
+        request=f"beat-{i:02}.json"
+        name=f"beat-{i:02}.wav"
+        original=retained_file(old/request)
+        require(read_json(original)=={"text":beat["caption"],"voiceId":"af_sarah","speed":1.0,"language":"en-us"},
+                "Retained speech request changed")
+        shutil.copyfile(original,dest/request)
+        shutil.copyfile(retained_file(old/name,report["beats"][i]["wavSha256"]),dest/name)
+        wavs.append(dest/name)
+    measured,_,cues=assemble_speech(speech,wavs,dest)
+    require(read_json(retained_file(source/"measured-speech-plan.json"))==measured
+            and cues==report["beats"] and report["frames"]==sum(b["frames"] for b in measured["beats"])
+            and report["durationSeconds"]==report["frames"]/30,"Retained measured speech changed")
+    for name,key in (("narration.wav","wavSha256"),("captions.srt","captionsSha256"),("timing.json","timingSha256")):
+        retained_file(old/name,report[key])
+        require(sha(dest/name)==report[key],"Reconstructed speech differs: "+name)
+    audio=dest/"narration.m4a"
+    shutil.copyfile(retained_file(old/audio.name,report["audioSha256"]),audio)
+    require(decoded_audio_sha(audio)==report["decodedAudioSha256"],"Retained audio decode changed")
+    shutil.copyfile(old/"speech-report.json",dest/"speech-report.json")
+    print("Retained narration verified:",source.name,flush=True)
+    return measured,{**report,"directory":dest,"audio":audio}
+
+
+def reuse_problem(plan,source,target):
+    target.mkdir(mode=0o700)
+    speech,mapping=chapter_speech(plan,"problem")
+    write_json(target/"speech-plan.json",speech)
+    measured,narration=reuse_speech(source,target,speech)
+    write_json(target/"measured-speech-plan.json",measured)
+    shots=timings(narration,mapping)
+    require(read_json(retained_file(source/"shot-timing.json"))==shots,"Retained shot timing changed")
+    shutil.copyfile(source/"shot-timing.json",target/"shot-timing.json")
+    report=read_json(retained_file(source/"chapter-report.json"))
+    require(report["chapter"]=="problem" and report["browserCheckExitCode"]==0 and report["publicationAllowed"] is False
+            and report["frames"]==narration["frames"]==942 and report["durationSeconds"]==31.4
+            and report["narration"]=={k:v for k,v in narration.items() if k not in ("directory","audio")},
+            "Retained problem report mismatch")
+    for name,key in (("chapter.mp4","videoSha256"),("index.html","compositionSha256"),
+                     ("effects.wav","effectsSha256"),("browser-check.log","browserCheckLogSha256")):
+        shutil.copyfile(retained_file(source/name,report[key]),target/name)
+    shutil.copyfile(retained_file(source/"gsap.min.js"),target/"gsap.min.js")
+    verify_video(target/"chapter.mp4",RenderSpec(1920,1080,942),True)
+    run(["ffmpeg","-nostdin","-v","error","-xerror","-i",target/"chapter.mp4","-f","null","-"])
+    shutil.copyfile(source/"chapter-report.json",target/"chapter-report.json")
+    print("Retained problem chapter verified:",target,flush=True)
+    return target/"chapter.mp4",report
+
+
+def render_chapter(plan,chapter,target,tools,retained=None):
     modules,_=preflight(tools)
     target.mkdir(mode=0o700)
     stage=Path(tempfile.mkdtemp(prefix="documentary-chapter-",dir=tools))
     speech,mapping=chapter_speech(plan,chapter)
     write_json(target/"speech-plan.json",speech)
-    measured,narration=synthesize(speech,tools,target/"speech-plan.json")
+    if retained is None:
+        measured,narration=synthesize(speech,tools,target/"speech-plan.json")
+        shutil.copytree(narration["directory"],target/"narration")
+    else:
+        measured,narration=reuse_speech(retained,target,speech)
     spec=RenderSpec(1920,1080,narration["frames"])
     shots=timings(narration,mapping)
     write_json(target/"measured-speech-plan.json",measured)
     write_json(target/"shot-timing.json",shots)
-    shutil.copytree(narration["directory"],target/"narration")
     (stage/"index.html").write_text(composition(spec,chapter,shots,narration["beats"]),encoding="utf-8")
     shutil.copyfile(modules/"gsap"/"dist"/"gsap.min.js",stage/"gsap.min.js")
-    rendered=render_reviewed_silent(stage,modules/".bin"/"hyperframes",spec)
-    require(rendered["browserCheckExitCode"]==0,"Chapter browser validation failed")
+    try:
+        rendered=render_reviewed_silent(stage,modules/".bin"/"hyperframes",spec,require_browser_pass=True)
+    finally:
+        for name in ("index.html","gsap.min.js","browser-check.log"):
+            if (stage/name).is_file():
+                shutil.copyfile(stage/name,target/name)
+        print("Chapter audit evidence:",target,flush=True)
     effects=target/"effects.wav"
     sound_effects(effects,shots,spec.frames)
     final=target/"chapter.mp4"
@@ -209,8 +294,6 @@ def render_chapter(plan,chapter,target,tools):
          "-map","0:v:0","-map","[a]","-c:v","copy","-c:a","aac","-b:a","96k","-ar","24000","-ac","1","-movflags","+faststart",final])
     verify_video(final,spec,True)
     run(["ffmpeg","-nostdin","-v","error","-xerror","-i",final,"-f","null","-"])
-    for name in ("index.html","gsap.min.js","browser-check.log"):
-        shutil.copyfile(stage/name,target/name)
     report={"chapter":chapter,"frames":spec.frames,"durationSeconds":spec.seconds,"videoSha256":sha(final),
             "compositionSha256":sha(target/"index.html"),"effectsSha256":sha(effects),
             "browserCheckLogSha256":sha(target/"browser-check.log"),"browserCheckExitCode":0,
@@ -276,6 +359,7 @@ def main():
     parser.add_argument("--tools",required=True,type=Path)
     parser.add_argument("--revision-dir",required=True,type=Path)
     parser.add_argument("--opening-dir",required=True,type=Path)
+    parser.add_argument("--resume-dir",type=Path,help="Retain exact completed problem and mechanism narration from the first interrupted pilot")
     parser.add_argument("--private-review-preview",action="store_true",required=True)
     args=parser.parse_args()
     os.umask(0o077)
@@ -286,11 +370,19 @@ def main():
     for chapter in CHAPTERS:
         chapter_speech(plan,chapter)
     opening,report=verify_opening(args.opening_dir.resolve(strict=True),plan)
+    resume=args.resume_dir.resolve(strict=True) if args.resume_dir else None
+    if resume is not None:
+        require(resume.parent==(ROOT/"tmp").resolve(strict=True) and resume.name==RESUME_NAME,
+                "Unexpected retained full documentary attempt")
     target=Path(tempfile.mkdtemp(prefix="fp060-full-documentary-",dir=(ROOT/"tmp").resolve(strict=True)))
     print(f"Full documentary evidence: {target}",flush=True)
     clips=[opening]; reports=[report]
     for chapter in CHAPTERS:
-        clip,report=render_chapter(plan,chapter,target/chapter,tools)
+        if resume is not None and chapter=="problem":
+            clip,report=reuse_problem(plan,resume/chapter,target/chapter)
+        else:
+            clip,report=render_chapter(plan,chapter,target/chapter,tools,
+                                       retained=resume/chapter if resume is not None and chapter=="mechanism" else None)
         clips.append(clip); reports.append(report)
     preflight(tools)
     final,media,frames,measured=assemble(target,clips,reports)
@@ -300,8 +392,9 @@ def main():
               "chapterReports":[{"chapter":c,"sha256":sha(target/c/"chapter-report.json")} for c in CHAPTERS],
               "videoSha256":sha(final),"captionsSha256":sha(target/"captions.srt"),"loudnessSha256":sha(target/"loudness.json"),
               "frames":frames,"durationSeconds":frames/30,"shotCount":15,"media":media,"loudness":measured,
-              "toolVersions":versions,"newLocalLLMRequests":0,"hostedModelRequests":0,"newSpeechChunks":24,
-              "newChapterRenders":4,"musicTrack":False,"editorialApproval":False,"rightsApproval":False,"publicationAllowed":False})
+              "toolVersions":versions,"newLocalLLMRequests":0,"hostedModelRequests":0,"newSpeechChunks":12 if resume else 24,
+              "resumeSource":resume.name if resume else None,"retainedSpeechChapters":["problem","mechanism"] if resume else [],
+              "retainedChapterVideos":["problem"] if resume else [],"newChapterRenders":3 if resume else 4,"musicTrack":False,"editorialApproval":False,"rightsApproval":False,"publicationAllowed":False})
     print(f"FP-060 FULL DOCUMENTARY: {target}",flush=True)
 
 
