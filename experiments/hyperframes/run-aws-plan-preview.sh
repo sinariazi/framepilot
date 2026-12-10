@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
-  echo "Usage: bash experiments/hyperframes/run-aws-plan-preview.sh EXTERNAL_TOOLS_DIR IMPORT_DIR [--narrated]" >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 4 ]; then
+  echo "Usage: bash experiments/hyperframes/run-aws-plan-preview.sh EXTERNAL_TOOLS_DIR IMPORT_DIR [--narrated | --replay-short PROPOSAL_DIR]" >&2
   exit 2
 fi
 
@@ -19,12 +19,14 @@ if [ -x "$tools/node_modules/node/bin/node" ]; then
 fi
 
 script="aws_plan_preview.py"
+extra=()
 case "${3:-}" in
-  "") ;;
-  --narrated) script="aws_narrated_preview.py" ;;
+  "") test "$#" -eq 2 ;;
+  --narrated) test "$#" -eq 3; script="aws_narrated_preview.py" ;;
+  --replay-short) test "$#" -eq 4; script="replay_short_proposal.py"; extra=(--proposal-dir "$(cd "$4" && pwd -P)") ;;
   *) echo "Unsupported preview mode" >&2; exit 2 ;;
 esac
-runner=(python3 "$root/experiments/hyperframes/$script" --tools "$tools" --import-dir "$source" --private-review-preview)
+runner=(python3 "$root/experiments/hyperframes/$script" --tools "$tools" --import-dir "$source" --private-review-preview "${extra[@]}")
 if [ "$(uname -s)" = "Darwin" ]; then
   runner=(caffeinate -i "${runner[@]}")
 fi
