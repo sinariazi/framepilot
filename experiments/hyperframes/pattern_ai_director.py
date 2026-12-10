@@ -19,7 +19,7 @@ from local_ai_architecture import MODEL, model_digest, object_schema, request_lo
 from render_adapter import ROOT, require, run, sha
 
 
-CREATIVE_CANDIDATE = "qwen3.5:9b"
+CREATIVE_CANDIDATE = "gemma4:12b"
 
 
 def candidate_digest(tags, expected):
@@ -187,7 +187,7 @@ def main():
     parser.add_argument("--authorize-one-local-proposal", action="store_true", required=True)
     parser.add_argument("--facts-only", action="store_true", help="Supply facts without the complete reference script")
     parser.add_argument("--model", choices=(MODEL, CREATIVE_CANDIDATE), default=MODEL)
-    parser.add_argument("--expected-model-sha256", help="Exact locally installed candidate digest; required for 9B")
+    parser.add_argument("--expected-model-sha256", help="Exact locally installed candidate digest; required for Gemma 4 12B")
     args = parser.parse_args()
     os.umask(0o077)
     propose(args.pattern, args.import_dir.resolve(strict=True), facts_only=args.facts_only,
