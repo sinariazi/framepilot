@@ -128,6 +128,84 @@ def request_body(concepts):
             "options": {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 3072}}
 
 
+# Pattern-owned topology, not a model-generated graph. This is the same
+# bounded S3 contract used by the original topology-generation experiment.
+FIXED_NODES = (
+    ("client", "generic:client"), ("gateway", "aws:api-gateway"),
+    ("function", "aws:lambda"), ("store", "aws:s3"),
+)
+FIXED_EDGES = (
+    ("request", "client", "gateway", "HTTPS request"),
+    ("invoke", "gateway", "function", "Invoke"),
+    ("read", "function", "store", "Read object"),
+    ("object", "store", "function", "Object result"),
+    ("result", "function", "gateway", "Function result"),
+    ("response", "gateway", "client", "HTTP response"),
+)
+FIXED_SLOTS = (
+    ("hook", "request", ("overview",), "Introduce a small private text file and the problem."),
+    ("request", "request", ("route-flow",), "Client sends HTTPS to a configured API Gateway endpoint."),
+    ("invoke", "invoke", ("service-focus",), "Gateway invokes Lambda with the configured integration event."),
+    ("read", "read", ("route-flow",), "Lambda requests the S3 object using configured permissions."),
+    ("object", "object", ("route-flow", "service-focus"), "S3 returns content if successful; errors are possible."),
+    ("result", "result", ("route-flow", "service-focus"), "Lambda prepares a small response in the expected integration format."),
+    ("response", "response", ("route-flow", "service-focus"), "Gateway returns HTTP response to the client."),
+    ("recap", "response", ("summary",), "Summarize API, compute and private object storage."),
+)
+
+
+def fixed_pattern():
+    return {
+        "id": "aws-s3-small-text-v1",
+        "nodes": [{"id": a, "concept": b} for a, b in FIXED_NODES],
+        "edges": [{"id": a, "from": b, "to": c, "relation": d} for a, b, c, d in FIXED_EDGES],
+        "slots": [{"slot": a, "edge": b, "allowedModes": list(c), "fact": d}
+                  for a, b, c, d in FIXED_SLOTS],
+    }
+
+
+def fixed_request_body(concepts):
+    require(REQUIRED <= concepts, "Missing fixed-pattern asset")
+    contract = object_schema({
+        "title": {"type": "string", "minLength": 1, "maxLength": 90},
+        "shots": object_schema({
+            slot: object_schema({
+                "caption": {"type": "string", "minLength": 1, "maxLength": 180},
+                "visualMode": {"type": "string", "enum": list(modes)},
+            }) for slot, _, modes, _ in FIXED_SLOTS
+        }),
+    })
+    prompt = (
+        "Write an English educational video script about retrieving a small text file from private Amazon S3. "
+        "The architecture and shot order are already defined. Do not generate nodes, edges or IDs. "
+        "For each named shot write a distinct natural spoken caption of 17 to 21 words, "
+        "plain ASCII, maximum 180 characters, and choose one of its allowed visual modes. "
+        "Use only the supplied facts, no guarantees, no public S3 access, no arbitrary file sizes. "
+        "Keep captions technically accurate and avoid code, URLs, and markdown. "
+        "Return only a JSON object matching the schema. Pattern facts and shot order:\n"
+        + json.dumps(fixed_pattern(), separators=(",", ":"))
+        + "\nSchema:\n" + json.dumps(contract, separators=(",", ":"))
+    )
+    return {"model": MODEL, "prompt": prompt, "format": contract, "stream": False,
+            "think": False, "keep_alive": 0,
+            "options": {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 2048}}
+
+
+def compile_fixed_proposal(raw, concepts):
+    require(type(raw) is dict and set(raw) == {"title", "shots"}, "Unexpected fixed proposal fields")
+    shots = raw["shots"]
+    require(type(shots) is dict and set(shots) == {s[0] for s in FIXED_SLOTS}, "Unexpected or missing shot slots")
+    pattern = fixed_pattern()
+    beats = []
+    for slot, edge, modes, _ in FIXED_SLOTS:
+        shot = shots[slot]
+        require(type(shot) is dict and set(shot) == {"caption", "visualMode"}, "Unexpected shot fields")
+        require(type(shot["visualMode"]) is str and shot["visualMode"] in modes, "Unsupported mode for slot: " + slot)
+        beats.append({"edge": edge, "caption": shot["caption"], "visualMode": shot["visualMode"]})
+    return compile_proposal({"title": raw["title"], "nodes": pattern["nodes"],
+                             "edges": pattern["edges"], "beats": beats}, concepts)
+
+
 def compile_proposal(raw, concepts):
     require(type(raw) is dict and set(raw) == {"title", "nodes", "edges", "beats"}, "Unexpected proposal fields")
     require(type(raw["title"]) is str and 0 < len(raw["title"]) <= 90, "Invalid proposal title")
@@ -178,14 +256,16 @@ def write_json(path, data):
         file.write("\n")
 
 
-def propose(source):
+def propose(source, fixed_topology=False):
     manifest = validate_import(source)
     concepts = available_concepts(manifest)
     version = request_local("/api/version").get("version")
     require(type(version) is str and re.fullmatch(r"[0-9A-Za-z.+-]{1,80}", version), "Invalid local runtime version")
     digest = model_digest(request_local("/api/tags"))
     target = Path(tempfile.mkdtemp(prefix="fp060-local-ai-plan-", dir=(ROOT / "tmp").resolve(strict=True)))
-    body = request_body(concepts)
+    body = fixed_request_body(concepts) if fixed_topology else request_body(concepts)
+    if fixed_topology:
+        write_json(target / "architecture-pattern.json", fixed_pattern())
     write_json(target / "request.json", body)
     print(f"Local proposal evidence: {target}", flush=True)
     started = time.monotonic()
@@ -193,8 +273,12 @@ def propose(source):
               "modelDigest": digest, "runtimeVersion": version, "sourceManifestSha256": sha(source / "manifest.json"),
               "sourceCommit": run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture=True).decode().strip(),
               "requestSha256": sha(target / "request.json"), "localGenerationAttempts": 1,
+              "planningMode": "fixed-topology" if fixed_topology else "model-topology",
+              "topologySource": "compiler-owned S3 pattern" if fixed_topology else "local model",
               "hostedModelRequests": 0, "speechRequests": 0, "renderRequests": 0,
               "editorialApproval": False, "rightsApproval": False, "selectionStatus": "HOLD"}
+    if fixed_topology:
+        report["architecturePatternSha256"] = sha(target / "architecture-pattern.json")
     try:
         result = request_local("/api/generate", body, timeout=300)
         write_json(target / "response.json", result)
@@ -204,7 +288,8 @@ def propose(source):
         require(model_digest(request_local("/api/tags")) == digest, "Installed model changed during inference")
         payload = result.get("response")
         require(type(payload) is str and len(payload.encode("utf-8")) <= 65536, "Invalid proposal payload")
-        plan, shots = compile_proposal(strict_json(payload), concepts)
+        compiler = compile_fixed_proposal if fixed_topology else compile_proposal
+        plan, shots = compiler(strict_json(payload), concepts)
         write_json(target / "plan.json", plan)
         write_json(target / "editorial-plan.json", shots)
         report.update(status="VALIDATED_PROPOSAL_HOLD", planSha256=sha(target / "plan.json"),
@@ -227,9 +312,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--import-dir", required=True, type=Path)
     parser.add_argument("--authorize-one-local-proposal", action="store_true", required=True)
+    parser.add_argument("--fixed-topology", action="store_true", help="Use the compiler-owned S3 graph and generate only editorial content")
     args = parser.parse_args()
     os.umask(0o077)
-    propose(args.import_dir.resolve(strict=True))
+    propose(args.import_dir.resolve(strict=True), args.fixed_topology)
 
 
 if __name__ == "__main__":
