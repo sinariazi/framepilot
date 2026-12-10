@@ -116,6 +116,13 @@ const migrations = [
       import.meta.url,
     ),
   },
+  {
+    version: 23,
+    file: new URL(
+      "../migrations/023_modular_recovery_budget_range.sql",
+      import.meta.url,
+    ),
+  },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {
   const files = await Promise.all(

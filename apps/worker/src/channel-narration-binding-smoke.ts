@@ -144,7 +144,7 @@ async function main() {
       "SELECT * FROM framepilot_migrations ORDER BY version",
     );
     const legacy = await repositories(pool).revisions.get(revision.id);
-    assert.deepEqual(await migrate(pool), [22]);
+    assert.deepEqual(await migrate(pool), [22, 23]);
     assert.deepEqual(await migrate(pool), []);
     const after = await pool.query(
       "SELECT * FROM framepilot_migrations ORDER BY version",
@@ -289,7 +289,7 @@ async function main() {
     console.log(
       JSON.stringify({
         status: "verified",
-        upgrade: [22],
+        upgrade: [22, 23],
         previousLedgerPreserved: true,
         legacyDraftPreserved: true,
         exactStoryboard: true,

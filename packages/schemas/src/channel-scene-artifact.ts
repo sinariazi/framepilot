@@ -1,5 +1,10 @@
 import { z } from "zod";
 import {
+  APPROVED_HOSTED_MODELS,
+  APPROVED_LOCAL_MODEL,
+  LEGACY_HOSTED_GENERATION_IDENTITY,
+} from "./ai-models.ts";
+import {
   ChannelProfileRefV1Schema,
   ChannelProfileV1Schema,
   compileChannelVisualPlanV1,
@@ -10,7 +15,11 @@ import { VisualPlanningSourceV1Schema } from "./visual-plan-v1.ts";
 import { VisualPlanV2Schema } from "./visual-plan-v2.ts";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/);
-const model = z.enum(["qwen3:4b", "alibaba/qwen4-35b-a3b"]);
+const model = z.enum([
+  APPROVED_LOCAL_MODEL,
+  ...APPROVED_HOSTED_MODELS,
+  LEGACY_HOSTED_GENERATION_IDENTITY.model,
+]);
 const nonnegative = z.number().finite().nonnegative();
 
 export const ChannelScenePlanInputV1Schema = z.strictObject({

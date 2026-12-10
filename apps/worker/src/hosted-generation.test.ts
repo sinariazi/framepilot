@@ -23,7 +23,7 @@ afterEach(async () => {
   );
 });
 
-async function fixture(budgetNanoUsd = 100_000_000) {
+async function fixture(budgetNanoUsd = 100_000_000, retired = false) {
   const root = await mkdtemp(join(tmpdir(), "fp061-worker-"));
   workspaces.push(root);
   vi.stubEnv("FRAMEPILOT_ENABLE_HOSTED_GENERATION", "1");
@@ -49,13 +49,13 @@ async function fixture(budgetNanoUsd = 100_000_000) {
       },
       generationSelection: {
         provider: "vercel-ai-gateway",
-        model: "alibaba/qwen4-35b-a3b",
-        upstream: "alibaba",
+        model: retired ? "alibaba/qwen4-35b-a3b" : "openai/gpt-5-mini",
+        upstream: retired ? "alibaba" : "gateway-default",
         authorized: true,
         budgetNanoUsd,
         rates: {
-          inputNanoUsd: 100,
-          outputNanoUsd: 360,
+          inputNanoUsd: 250,
+          outputNanoUsd: 2000,
           verifiedDate: now.slice(0, 10),
         },
       },
@@ -97,6 +97,14 @@ async function fixture(budgetNanoUsd = 100_000_000) {
 }
 
 describe("hosted generation job fences (no real network)", () => {
+  it("leaves retired jobs readable and refuses to execute them", async () => {
+    const f = await fixture(100_000_000, true);
+    await expect(f.run()).rejects.toThrow("disabled");
+    expect(await readdir(f.root)).toEqual([]);
+    expect(f.fetcher).not.toHaveBeenCalled();
+    expect(f.withLease).not.toHaveBeenCalled();
+  });
+
   it("refuses calibrated hosted generation before opening a journal or transmitting", async () => {
     const f = await fixture();
     vi.stubEnv("FRAMEPILOT_ENABLE_CALIBRATED_PACING", "0");

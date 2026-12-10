@@ -12,10 +12,10 @@ import {
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
-  GatewayProvider,
-  GATEWAY_MODEL,
-  type GatewayRates,
-} from "./gateway.ts";
+  isApprovedHostedModel,
+  type ApprovedHostedModel,
+} from "@framepilot/schemas";
+import { GatewayProvider, type GatewayRates } from "./gateway.ts";
 import { reconcileTimeoutUsage } from "./documentary-micro-usage.ts";
 import {
   assembleModularDocumentary,
@@ -80,12 +80,17 @@ type Source = {
   // Caller must verify the original immutable source and DB records first.
   initial: readonly { index: number; attempts: number; checkpoint: unknown }[];
 };
-type Options = {
-  authorized: true;
-  apiKey: string;
-  replayOnly?: boolean;
+type Options = (
+  | { replayOnly: true }
+  | {
+      replayOnly?: false;
+      authorized: true;
+      apiKey: string;
+      model: ApprovedHostedModel;
+      fetchImpl?: typeof fetch;
+    }
+) & {
   signal?: AbortSignal;
-  fetchImpl?: typeof fetch;
   onEpisode?: (event: {
     index: number;
     attempt: number;
@@ -104,7 +109,7 @@ export async function continueInterruptedModularDocumentary(
   options: Options,
 ) {
   check(
-    options.authorized === true,
+    options.replayOnly === true || options.authorized === true,
     "Explicit timeout-reservation continuation required.",
   );
   check(
@@ -113,10 +118,17 @@ export async function continueInterruptedModularDocumentary(
   );
   const plan = validateModularDocumentaryPlan(source.plan);
   check(
-    plan.identity.provider === "vercel-ai-gateway" &&
-      plan.identity.model === GATEWAY_MODEL,
+    plan.identity.provider === "vercel-ai-gateway",
     "Original hosted model required.",
   );
+  const model = options.replayOnly ? undefined : options.model;
+  if (!options.replayOnly)
+    check(
+      model !== undefined &&
+        isApprovedHostedModel(model) &&
+        model === plan.identity.model,
+      "Continuation requires the original approved hosted model.",
+    );
   const count = plan.outline.sections.length;
   const checkpoints = new Map<number, MicroSectionCheckpoint>();
   const attempts = Array<number>(count).fill(0);
@@ -223,8 +235,8 @@ export async function continueInterruptedModularDocumentary(
       const prior = totals;
       totals = reconcileTimeoutUsage(
         ledger + raw,
-        source.rates,
-        source.originalCapNanoUsd,
+        binding.rates,
+        binding.originalCapNanoUsd,
       );
       check(totals.requests > prior.requests, "Empty continuation attempt.");
       ledger += raw;
@@ -293,7 +305,9 @@ export async function continueInterruptedModularDocumentary(
         "Offline replay requires all episodes complete.",
       );
     let previousCall = performance.now();
-    const transport = options.fetchImpl ?? fetch;
+    const transport = options.replayOnly
+      ? undefined
+      : (options.fetchImpl ?? fetch);
     for (let index = 0; index < count; index++) {
       options.signal?.throwIfAborted();
       let checkpoint = checkpoints.get(index);
@@ -302,8 +316,12 @@ export async function continueInterruptedModularDocumentary(
         attempts[index]! >= maxAttempts
       )
         continue;
-      const remaining = source.originalCapNanoUsd - totals.reservedNanoUsd;
+      const remaining = binding.originalCapNanoUsd - totals.reservedNanoUsd;
       if (remaining <= 0) break;
+      check(
+        !options.replayOnly && transport && model,
+        "Offline replay cannot transmit.",
+      );
       ordinal++;
       const start = startFor(index);
       const prefix = prefixFor(ordinal);
@@ -316,8 +334,8 @@ export async function continueInterruptedModularDocumentary(
       const provider = new GatewayProvider({
         authorized: true,
         apiKey: options.apiKey,
-        model: GATEWAY_MODEL,
-        rates: source.rates,
+        model,
+        rates: binding.rates,
         budgetNanoUsd: remaining,
         timeoutMs: 240000,
         recordUsage(event) {
@@ -424,8 +442,8 @@ export async function continueInterruptedModularDocumentary(
       const raw = read(root, journalName);
       totals = reconcileTimeoutUsage(
         ledger + raw,
-        source.rates,
-        source.originalCapNanoUsd,
+        binding.rates,
+        binding.originalCapNanoUsd,
       );
       const summary = provider.summary();
       check(
@@ -479,8 +497,8 @@ export async function continueInterruptedModularDocumentary(
       completed,
       attempts,
       totals,
-      originalCapNanoUsd: source.originalCapNanoUsd,
-      unreservedNanoUsd: source.originalCapNanoUsd - totals.reservedNanoUsd,
+      originalCapNanoUsd: binding.originalCapNanoUsd,
+      unreservedNanoUsd: binding.originalCapNanoUsd - totals.reservedNanoUsd,
       billingReconciled: false as const,
       result,
     };
@@ -497,11 +515,6 @@ export function replayCompletedModularDocumentary(
   source: Source,
 ) {
   return continueInterruptedModularDocumentary(directory, source, {
-    authorized: true,
-    apiKey: "",
     replayOnly: true,
-    fetchImpl: async () => {
-      throw new Error("Offline replay cannot transmit.");
-    },
   });
 }

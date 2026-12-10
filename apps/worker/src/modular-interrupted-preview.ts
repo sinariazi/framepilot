@@ -12,8 +12,7 @@ import {
 import { basename, dirname, join, resolve } from "node:path";
 import {
   compileCompletedMicroSection,
-  continueInterruptedModularDocumentary,
-  loadGatewayApiKey,
+  replayCompletedModularDocumentary,
   GATEWAY_MODEL,
   modularPlanDigest,
   reconcileMicroUsage,
@@ -61,8 +60,8 @@ async function main() {
     !extra.length &&
       (mode === "--inspect" ||
         mode === "--private-preview" ||
-        mode === "--authorize-reserved-timeout-continuation"),
-    "Expected explicit inspection or private preview.",
+        mode === "--inspect-completed-continuation"),
+    "Expected explicit inspection, completed continuation replay or private preview.",
   );
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
@@ -287,34 +286,28 @@ async function main() {
   await save("review.json", review);
   console.log(serial(review));
   if (mode === "--inspect") return;
-  if (mode === "--authorize-reserved-timeout-continuation") {
+  if (mode === "--inspect-completed-continuation") {
     assert.equal(totalReserved, 115630080);
     assert.equal(prior.requests, 52);
     assert.equal(reserved.request, 53);
-    const directory = join(tmp, "fp059-continuation-" + jobId);
-    // One deterministic directory across all explicitly authorized attempts.
-    // Never choose a new directory to bypass previously consumed allowance.
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    const result = await continueInterruptedModularDocumentary(
-      directory,
-      {
-        sourceManifestSha256: manifestHash,
-        plan,
-        initial,
-        originalJournal: raw,
-        originalCapNanoUsd: binding.budgetNanoUsd,
-        rates: binding.rates,
-      },
-      {
-        authorized: true,
-        apiKey: loadGatewayApiKey(root),
-        signal: AbortSignal.timeout(3 * 60 * 60 * 1000),
-        onEpisode: (event) =>
-          console.log(
-            JSON.stringify({ event: "continuation.episode", ...event }),
-          ),
-      },
-    );
+    const sourceDirectory = join(tmp, "fp059-continuation-" + jobId);
+    assert.equal(await realpath(sourceDirectory), sourceDirectory);
+    const directory = join(output, "continuation");
+    // The verifier serializes readers with the writer lock. Lock a copy so
+    // inspection does not write into the retained evidence directory.
+    await cp(sourceDirectory, directory, {
+      recursive: true,
+      force: false,
+      errorOnExist: true,
+    });
+    const result = await replayCompletedModularDocumentary(directory, {
+      sourceManifestSha256: manifestHash,
+      plan,
+      initial,
+      originalJournal: raw,
+      originalCapNanoUsd: binding.budgetNanoUsd,
+      rates: binding.rates,
+    });
     await save("continuation-result.json", result);
     if (result.result) {
       await save("storyboard-for-review.json", result.result.storyboard);

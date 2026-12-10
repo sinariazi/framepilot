@@ -10,7 +10,12 @@ import {
   type DraftOptions,
 } from "@framepilot/ai";
 import { findWorkspaceRoot, type RuntimeConfig } from "@framepilot/runtime";
-import { IdSchema, isDocumentaryDuration } from "@framepilot/schemas";
+import {
+  HOSTED_MODEL_CATALOG,
+  IdSchema,
+  isApprovedHostedModel,
+  isDocumentaryDuration,
+} from "@framepilot/schemas";
 import {
   leaseFor,
   type QueueJob,
@@ -35,6 +40,10 @@ export async function hostedGeneration(
   if (
     job.input.kind !== "generate-storyboard" ||
     job.input.generationSelection?.provider !== "vercel-ai-gateway" ||
+    !isApprovedHostedModel(job.input.generationSelection.model) ||
+    job.input.generationSelection.upstream !==
+      HOSTED_MODEL_CATALOG[job.input.generationSelection.model].upstream ||
+    job.input.generationSelection.authorized !== true ||
     process.env.FRAMEPILOT_ENABLE_HOSTED_GENERATION !== "1" ||
     (job.input.generationSelection.recoverSettledAttempts
       ? !job.input.generationSelection.documentaryEngine ||

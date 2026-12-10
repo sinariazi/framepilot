@@ -3,11 +3,16 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
-  GenerationSelectionSchema,
+  ActiveGenerationSelectionSchema,
+  APPROVED_HOSTED_MODELS,
+  HOSTED_MODEL_CATALOG,
+  MAX_HOSTED_RUN_BUDGET_NANO_USD,
   DOCUMENTARY_PACING_PROFILE_ID,
   MICRO_DOCUMENTARY_ENGINE,
   MODULAR_DOCUMENTARY_ENGINE,
   supportsCalibratedPacing,
+  isApprovedHostedModel,
+  type ApprovedHostedModel,
   type RevisionDetailResponse,
   type Scene,
 } from "@framepilot/schemas";
@@ -129,9 +134,8 @@ export function GenerationPanel({
   const [provider, setProvider] = useState<"ollama" | "vercel-ai-gateway">(
     "ollama",
   );
-  const [budget, setBudget] = useState(
-    state.revision.brief.targetDurationSec >= 900 ? "0.75" : "0.10",
-  );
+  const [hostedModel, setHostedModel] = useState<ApprovedHostedModel | "">("");
+  const [budget, setBudget] = useState("");
   const [inputRate, setInputRate] = useState("");
   const [outputRate, setOutputRate] = useState("");
   const [rateDate, setRateDate] = useState("");
@@ -161,26 +165,31 @@ export function GenerationPanel({
       : micro && pacingProfileId
         ? MICRO_DOCUMENTARY_ENGINE
         : undefined;
-  const selection = GenerationSelectionSchema.safeParse(
+  const model = hostedModel ? HOSTED_MODEL_CATALOG[hostedModel] : undefined;
+  const rateSnapshot = {
+    inputNanoUsd: Math.round(Number(inputRate) * 1000),
+    outputNanoUsd: Math.round(Number(outputRate) * 1000),
+    verifiedDate: rateDate,
+  };
+  const selection = ActiveGenerationSelectionSchema.safeParse(
     provider === "ollama"
-      ? { provider, documentaryEngine }
-      : {
-          provider,
-          documentaryEngine,
-          recoverSettledAttempts:
-            documentaryEngine === MICRO_DOCUMENTARY_ENGINE && recoverSettled
-              ? true
-              : undefined,
-          model: "alibaba/qwen4-35b-a3b",
-          upstream: "alibaba",
-          authorized: authorized && hostedEnabled && verifiedRateDate(rateDate),
-          budgetNanoUsd: Math.round(Number(budget) * 1_000_000_000),
-          rates: {
-            inputNanoUsd: Math.round(Number(inputRate) * 1000),
-            outputNanoUsd: Math.round(Number(outputRate) * 1000),
-            verifiedDate: rateDate,
+      ? labels.localEnabled && { provider, documentaryEngine }
+      : model &&
+          hostedEnabled &&
+          authorized &&
+          verifiedRateDate(rateDate) && {
+            provider,
+            documentaryEngine,
+            recoverSettledAttempts:
+              documentaryEngine === MICRO_DOCUMENTARY_ENGINE && recoverSettled
+                ? true
+                : undefined,
+            model: hostedModel,
+            upstream: model.upstream,
+            authorized: true,
+            budgetNanoUsd: Math.round(Number(budget) * 1_000_000_000),
+            rates: rateSnapshot,
           },
-        },
   );
   const locked = useRef(false);
   const lifetime = useRef<AbortController | null>(null);
@@ -405,6 +414,14 @@ export function GenerationPanel({
                 (state.generationSelection.budgetNanoUsd / 1e9).toFixed(2)}
           </p>
         )}
+        {canGenerate(state) &&
+          state.generationSelection?.provider === "vercel-ai-gateway" &&
+          !isApprovedHostedModel(state.generationSelection.model) && (
+            <p className="small">
+              The previous job used a retired model. Select an approved model to
+              submit a fresh generation.
+            </p>
+          )}
         {state.generationSelection?.documentaryEngine && (
           <p className="small">
             Submitted engine:{" "}
@@ -457,7 +474,7 @@ export function GenerationPanel({
               </strong>
               <p>
                 {provider === "ollama"
-                  ? "Configured local model; check Diagnostics for actual model availability."
+                  ? labels.localStatus
                   : labels.hostedStatus}
               </p>
               <p>
@@ -552,12 +569,35 @@ export function GenerationPanel({
             )}
             {provider === "vercel-ai-gateway" && (
               <>
+                <label>
+                  Hosted model
+                  <select
+                    value={hostedModel}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setHostedModel(isApprovedHostedModel(next) ? next : "");
+                      setInputRate("");
+                      setOutputRate("");
+                      setRateDate("");
+                      setAuthorized(false);
+                    }}
+                  >
+                    <option value="">Select a model</option>
+                    {APPROVED_HOSTED_MODELS.map((id) => (
+                      <option key={id} value={id}>
+                        {HOSTED_MODEL_CATALOG[id].label} ·{" "}
+                        {HOSTED_MODEL_CATALOG[id].role}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <p className="muted small">
                   Experimental hosted generation requires an enabled worker and
                   a server-side API key. Creative brief and narration data are
-                  sent to Vercel and Alibaba Cloud. Media preparation and other
-                  AI actions keep their existing local configuration. Each
-                  hosted submission starts a fresh generation with a new budget.
+                  sent to Vercel AI Gateway and its routed model provider. Media
+                  preparation and other AI actions keep their existing local
+                  configuration. Each hosted submission starts a fresh
+                  generation with a new budget.
                 </p>
                 {documentaryEngine === MICRO_DOCUMENTARY_ENGINE && (
                   <>
@@ -580,19 +620,23 @@ export function GenerationPanel({
                     </p>
                   </>
                 )}
-                <p className="muted small">
-                  Verify the current input and output rates for the selected
-                  model using the{" "}
-                  <a
-                    href="https://vercel.com/ai-gateway/models/alibaba/qwen4-35b-a3b"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    official model listing
-                  </a>
-                  . Prices and free credits are not automatically verified by
-                  FramePilot.
-                </p>
+                {model && (
+                  <p className="muted small">
+                    Verify the current input and output rates in the{" "}
+                    <a
+                      href={
+                        "https://vercel.com/ai-gateway/models/" + hostedModel
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      official model listing
+                    </a>
+                    . Enter at least ${model.inputNanoUsd / 1000} input and $
+                    {model.outputNanoUsd / 1000} output per million tokens to
+                    meet the conservative reservation floors.
+                  </p>
+                )}
                 <label>
                   Date prices verified (UTC)
                   <input
@@ -613,7 +657,7 @@ export function GenerationPanel({
                   Input USD per million tokens
                   <input
                     type="number"
-                    min="0.001"
+                    min={(model?.inputNanoUsd ?? 1) / 1000}
                     step="0.001"
                     value={inputRate}
                     onChange={(event) => {
@@ -626,7 +670,7 @@ export function GenerationPanel({
                   Output USD per million tokens
                   <input
                     type="number"
-                    min="0.001"
+                    min={(model?.outputNanoUsd ?? 1) / 1000}
                     step="0.001"
                     value={outputRate}
                     onChange={(event) => {
@@ -636,11 +680,12 @@ export function GenerationPanel({
                   />
                 </label>
                 <label>
-                  Maximum estimated reservation (USD, up to 1)
+                  Maximum estimated reservation (USD, up to{" "}
+                  {MAX_HOSTED_RUN_BUDGET_NANO_USD / 1e9})
                   <input
                     type="number"
                     min="0.01"
-                    max="1"
+                    max={MAX_HOSTED_RUN_BUDGET_NANO_USD / 1e9}
                     step="0.01"
                     value={budget}
                     onChange={(event) => {

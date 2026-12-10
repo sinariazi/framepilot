@@ -11,6 +11,7 @@ describe("provider readiness disclosure", () => {
       hostedEnabled: false,
       modularEnabled: false,
     });
+    expect(labels.localEnabled).toBe(true);
     expect(labels.local).toContain("no API charge");
     expect(labels.hosted).toContain("paid / metered");
     expect(labels.hostedStatus).toContain("disabled");
@@ -23,6 +24,8 @@ describe("provider readiness disclosure", () => {
       hostedEnabled: true,
       modularEnabled: true,
     });
+    expect(labels.localEnabled).toBe(false);
+    expect(labels.local).not.toContain("other:latest");
     expect(labels.localDocumentary).toContain("not qualified");
     expect(labels.hostedStatus).toContain("checked by the Worker");
     expect(labels.hostedDocumentary).toContain("editorial");

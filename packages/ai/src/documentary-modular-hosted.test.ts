@@ -9,7 +9,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { GATEWAY_MODEL } from "./gateway.ts";
+import {
+  GATEWAY_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
+  GPT52_DIRECTOR_MODEL,
+} from "./gateway.ts";
 import { AiError } from "./types.ts";
 import {
   continueInterruptedModularDocumentary,
@@ -45,8 +49,8 @@ const plan = validateModularDocumentaryPlan({
   },
   identity: {
     provider: "vercel-ai-gateway",
-    model: GATEWAY_MODEL,
-    upstream: "alibaba",
+    model: GPT5_MINI_DIRECTOR_MODEL,
+    upstream: "gateway-default",
     modelRevision: "unpinned-upstream",
   },
   runId: "hosted-modular-fixture",
@@ -62,14 +66,14 @@ const plan = validateModularDocumentaryPlan({
     })),
   },
   outlineGeneration: {
-    model: GATEWAY_MODEL,
+    model: GPT5_MINI_DIRECTOR_MODEL,
     attempts: 1,
     metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
   },
 });
 const reply = (value: unknown) =>
   Response.json({
-    model: GATEWAY_MODEL,
+    model: GPT5_MINI_DIRECTOR_MODEL,
     choices: [
       {
         finish_reason: "stop",
@@ -81,8 +85,8 @@ const reply = (value: unknown) =>
 const dir = () =>
   realpathSync(mkdtempSync(join(tmpdir(), "fp-modular-hosted-")));
 const rates = () => ({
-  inputNanoUsd: 60,
-  outputNanoUsd: 480,
+  inputNanoUsd: 250,
+  outputNanoUsd: 2000,
   verifiedDate: new Date().toISOString().slice(0, 10),
 });
 function fixture(root: string, outlineRepair = false, initialRequests = 0) {
@@ -103,7 +107,7 @@ function fixture(root: string, outlineRepair = false, initialRequests = 0) {
       );
       expect(event).toMatchObject({ event: "reserved", request: requests });
       const body = JSON.parse(String(init?.body));
-      const context = JSON.parse(body.messages[1].content);
+      const context = JSON.parse(body.messages.at(-1).content);
       if (context.outlineLimits) {
         if (outlineRepair && !context.repair)
           return reply({ title: "Incomplete outline" });
@@ -149,14 +153,45 @@ function fixture(root: string, outlineRepair = false, initialRequests = 0) {
   const options = {
     authorized: true as const,
     apiKey: "test-key-not-real",
+    model: GPT5_MINI_DIRECTOR_MODEL,
     rates: rates(),
-    budgetNanoUsd: 750_000_000,
+    budgetNanoUsd: 2_500_000_000,
     fetchImpl,
-  };
+  } satisfies Parameters<typeof runHostedModularDocumentary>[2];
   return { options, fetchImpl, repaired };
 }
 
 describe("detached hosted modular shared budget", () => {
+  it("keeps historical plans readable and rejects a different approved model before writing a ledger", async () => {
+    const root = dir();
+    try {
+      const historical = validateModularDocumentaryPlan({
+        ...plan,
+        identity: {
+          ...plan.identity,
+          model: GATEWAY_MODEL,
+          upstream: "alibaba",
+        },
+        outlineGeneration: { ...plan.outlineGeneration, model: GATEWAY_MODEL },
+      });
+      expect(historical.identity.model).toBe(GATEWAY_MODEL);
+      const f = fixture(root);
+      await expect(
+        runHostedModularDocumentary(root, historical, f.options),
+      ).rejects.toThrow("exact plan identity");
+      await expect(
+        runHostedModularDocumentary(root, plan, {
+          ...f.options,
+          model: GPT52_DIRECTOR_MODEL,
+        }),
+      ).rejects.toThrow("exact plan identity");
+      expect(readdirSync(root)).toEqual([]);
+      expect(f.fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("isolates a failed episode, resumes across sealed sessions and never renews its budget", async () => {
     const root = dir();
     try {
@@ -178,7 +213,7 @@ describe("detached hosted modular shared budget", () => {
       await expect(
         runHostedModularDocumentary(root, plan, {
           ...f.options,
-          budgetNanoUsd: 800_000_000,
+          budgetNanoUsd: 2_600_000_000,
         }),
       ).rejects.toThrow("authorization changed");
       expect(f.fetchImpl).toHaveBeenCalledTimes(27);
@@ -190,7 +225,9 @@ describe("detached hosted modular shared budget", () => {
       expect(result.usage.reservedNanoUsd).toBeGreaterThan(
         first.usage.reservedNanoUsd,
       );
-      expect(result.usage.estimatedReportedUsageNanoUsd).toBe(194 * 15600);
+      expect(result.usage.estimatedReportedUsageNanoUsd).toBe(
+        194 * (100 * 250 + 20 * 2000),
+      );
       expect(result.usage.unknownRequests).toBe(0);
       expect(readFileSync(journal, "utf8")).toBe(original);
       expect(readFileSync(previousStage, "utf8")).toBe(saved);
@@ -222,15 +259,29 @@ describe("detached hosted modular shared budget", () => {
     try {
       const f = fixture(root, true);
       const request = { brief: plan.brief, runId: "fresh-modular-fixture" };
-      const first = await runFreshHostedModularDocumentary(root, request, {
+      const mutableOptions = {
         ...f.options,
         episodeIndices: [0, 1],
-      });
+        async executionFence(phase: string) {
+          if (phase === "authorization")
+            Object.assign(mutableOptions, {
+              model: GPT52_DIRECTOR_MODEL,
+              budgetNanoUsd: 1,
+            });
+        },
+      };
+      const first = await runFreshHostedModularDocumentary(
+        root,
+        request,
+        mutableOptions,
+      );
       expect(first.status).toBe("incomplete");
       expect(first.completed).toEqual([1]);
       expect(first.usage.requests).toBe(29);
       expect(first.plan.outlineGeneration.attempts).toBe(2);
       expect(first.plan.outlineSourceRunId).toBe(request.runId);
+      expect(first.usage.model).toBe(f.options.model);
+      expect(first.usage.budgetNanoUsd).toBe(f.options.budgetNanoUsd);
       const masterPath = join(root, "plan.json");
       const originalPlan = readFileSync(masterPath, "utf8");
       const journal = join(root, "session-001.usage.jsonl");
@@ -238,7 +289,7 @@ describe("detached hosted modular shared budget", () => {
       await expect(
         runFreshHostedModularDocumentary(root, request, {
           ...f.options,
-          budgetNanoUsd: 800_000_000,
+          budgetNanoUsd: 2_600_000_000,
         }),
       ).rejects.toThrow("authorization changed");
       expect(f.fetchImpl).toHaveBeenCalledTimes(29);
@@ -250,7 +301,9 @@ describe("detached hosted modular shared budget", () => {
       expect(result.status).toBe("complete");
       expect(result.result?.storyboard.scenes).toHaveLength(64);
       expect(result.usage.requests).toBe(196);
-      expect(result.usage.estimatedReportedUsageNanoUsd).toBe(196 * 15600);
+      expect(result.usage.estimatedReportedUsageNanoUsd).toBe(
+        196 * (100 * 250 + 20 * 2000),
+      );
       expect(result.usage.budgetNanoUsd).toBe(first.usage.budgetNanoUsd);
       expect(result.usage.unknownRequests).toBe(0);
       expect(readFileSync(masterPath, "utf8")).toBe(originalPlan);
@@ -457,10 +510,11 @@ describe("detached hosted modular shared budget", () => {
       const options = {
         authorized: true as const,
         apiKey: "test-key-not-real",
+        model: GPT5_MINI_DIRECTOR_MODEL,
         rates: rates(),
-        budgetNanoUsd: 750_000_000,
+        budgetNanoUsd: 2_500_000_000,
         fetchImpl,
-      };
+      } satisfies Parameters<typeof runHostedModularDocumentary>[2];
       await expect(
         runHostedModularDocumentary(root, plan, options),
       ).rejects.toThrow();
@@ -663,7 +717,7 @@ describe("detached original-cap continuation after a recorded timeout", () => {
       const transport: typeof fetch = async (url, init) => {
         const response = await next.fetchImpl(url, init);
         const context = JSON.parse(
-          JSON.parse(String(init?.body)).messages[1].content,
+          JSON.parse(String(init?.body)).messages.at(-1).content,
         );
         if (!secondTimeout && context.section?.heading === "Chapter 3") {
           secondTimeout = true;
@@ -691,7 +745,7 @@ describe("detached original-cap continuation after a recorded timeout", () => {
       await expect(
         continueInterruptedModularDocumentary(
           recovery,
-          { ...source, originalCapNanoUsd: 800_000_000 },
+          { ...source, originalCapNanoUsd: 2_600_000_000 },
           options,
         ),
       ).rejects.toThrow("binding changed");

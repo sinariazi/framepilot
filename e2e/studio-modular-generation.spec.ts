@@ -18,6 +18,10 @@ test("modular documentary capability and explicit hosted consent", async ({
 
   const panel = page.getByRole("region", { name: "Creative generation" });
   const provider = panel.getByLabel("Generation provider", { exact: true });
+  const model = panel.getByRole("combobox", { name: "Hosted model" });
+  const budget = panel.getByRole("spinbutton", {
+    name: /Maximum estimated reservation/,
+  });
   const pacing = panel.getByRole("checkbox", {
     name: /Use measured documentary pacing/,
   });
@@ -47,6 +51,14 @@ test("modular documentary capability and explicit hosted consent", async ({
   await expect(modular).toHaveCount(0);
   await provider.selectOption("vercel-ai-gateway");
   await expect(generate).toBeDisabled();
+  await expect(model).toHaveValue("");
+  expect(
+    await model
+      .locator("option")
+      .evaluateAll((options) =>
+        options.map((option) => (option as HTMLOptionElement).value),
+      ),
+  ).toEqual(["", "openai/gpt-oss-120b", "openai/gpt-5-mini", "openai/gpt-5.2"]);
 
   if (!enabled) {
     await expect(modular).toHaveCount(0);
@@ -60,11 +72,36 @@ test("modular documentary capability and explicit hosted consent", async ({
   ).toContainText("paid / metered");
   await consent.check();
   await expect(generate).toBeDisabled();
+  await model.selectOption("openai/gpt-5-mini");
+  await expect(consent).not.toBeChecked();
+  await panel.getByLabel("Input USD per million tokens").fill("0.25");
+  await panel.getByLabel("Output USD per million tokens").fill("2");
   await panel
     .getByLabel("Date prices verified (UTC)")
     .fill(new Date().toISOString().slice(0, 10));
-  await panel.getByLabel("Input USD per million tokens").fill("0.06");
-  await panel.getByLabel("Output USD per million tokens").fill("0.48");
+  await consent.check();
+  await expect(generate).toBeDisabled();
+  await budget.fill("5");
+  await expect(consent).not.toBeChecked();
+  await consent.check();
+  await expect(generate).toBeEnabled();
+  await model.selectOption("openai/gpt-5.2");
+  await expect(consent).not.toBeChecked();
+  await expect(panel.getByLabel("Date prices verified (UTC)")).toHaveValue("");
+  await expect(panel.getByLabel("Input USD per million tokens")).toHaveValue(
+    "",
+  );
+  await expect(panel.getByLabel("Output USD per million tokens")).toHaveValue(
+    "",
+  );
+  await panel
+    .getByLabel("Date prices verified (UTC)")
+    .fill(new Date().toISOString().slice(0, 10));
+  await panel.getByLabel("Input USD per million tokens").fill("1.75");
+  await panel.getByLabel("Output USD per million tokens").fill("13");
+  await consent.check();
+  await expect(generate).toBeDisabled();
+  await panel.getByLabel("Output USD per million tokens").fill("14");
   await expect(consent).not.toBeChecked();
   await micro.check();
   await recovery.check();
@@ -100,9 +137,7 @@ test("modular documentary capability and explicit hosted consent", async ({
 
   await modular.check();
   await consent.check();
-  await panel
-    .getByLabel("Maximum estimated reservation (USD, up to 1)")
-    .fill("0.70");
+  await budget.fill("8");
   await expect(consent).not.toBeChecked();
   await expect(generate).toBeDisabled();
   await consent.check();
@@ -118,12 +153,14 @@ test("modular documentary capability and explicit hosted consent", async ({
     pacingProfileId: "kokoro-af-sarah-en-us-1.0-fp059-v1",
     generationSelection: {
       provider: "vercel-ai-gateway",
+      model: "openai/gpt-5.2",
+      upstream: "gateway-default",
       documentaryEngine: "modular-documentary-v1",
       authorized: true,
-      budgetNanoUsd: 700_000_000,
+      budgetNanoUsd: 8_000_000_000,
       rates: {
-        inputNanoUsd: 60,
-        outputNanoUsd: 480,
+        inputNanoUsd: 1750,
+        outputNanoUsd: 14000,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
     },

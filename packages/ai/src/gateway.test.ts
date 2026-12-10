@@ -15,7 +15,7 @@ import {
 
 const validator = z.strictObject({ text: z.string() });
 const request = {
-  model: GATEWAY_MODEL,
+  model: GPT5_MINI_DIRECTOR_MODEL,
   messages: [{ role: "user" as const, content: "Return an object." }],
   jsonSchema: z.toJSONSchema(validator),
   validator,
@@ -24,7 +24,7 @@ const request = {
 const reply = (overrides: Record<string, unknown> = {}) =>
   new Response(
     JSON.stringify({
-      model: GATEWAY_MODEL,
+      model: GPT5_MINI_DIRECTOR_MODEL,
       choices: [
         {
           finish_reason: "stop",
@@ -42,10 +42,10 @@ function setup(overrides: Partial<GatewayOptions> = {}) {
   const options: GatewayOptions = {
     authorized: true,
     apiKey: "test-key-not-real",
-    model: GATEWAY_MODEL,
+    model: GPT5_MINI_DIRECTOR_MODEL,
     rates: {
-      inputNanoUsd: 60,
-      outputNanoUsd: 480,
+      inputNanoUsd: 250,
+      outputNanoUsd: 2000,
       verifiedDate: new Date().toISOString().slice(0, 10),
     },
     budgetNanoUsd: 100_000_000,
@@ -57,7 +57,7 @@ function setup(overrides: Partial<GatewayOptions> = {}) {
 }
 
 describe("explicit hosted qualification adapter", () => {
-  it("uses fixed HTTPS, a pinned routing allowlist and structured output", async () => {
+  it("uses fixed HTTPS, exact model routing and structured output", async () => {
     const { provider, fetchImpl, recordUsage } = setup();
     fetchImpl.mockResolvedValueOnce(reply());
     const result = await provider.generate(request);
@@ -71,9 +71,8 @@ describe("explicit hosted qualification adapter", () => {
       authorization: "Bearer test-key-not-real",
     });
     expect(JSON.parse(String(init?.body))).toMatchObject({
-      model: GATEWAY_MODEL,
+      model: GPT5_MINI_DIRECTOR_MODEL,
       max_tokens: 2048,
-      providerOptions: { gateway: { only: ["alibaba"] } },
       response_format: {
         type: "json_schema",
         json_schema: { strict: true, schema: request.jsonSchema },
@@ -83,15 +82,64 @@ describe("explicit hosted qualification adapter", () => {
     expect(recordUsage.mock.invocationCallOrder[0]).toBeLessThan(
       fetchImpl.mock.invocationCallOrder[0]!,
     );
-    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(15600);
+    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(65_000);
     expect(JSON.stringify(provider)).not.toContain("test-key");
   });
 
   it("does not imply catalog access or unload remote weights", async () => {
     const { provider, fetchImpl } = setup();
-    expect(await provider.listModels()).toEqual([{ name: GATEWAY_MODEL }]);
+    expect(await provider.listModels()).toEqual([
+      { name: GPT5_MINI_DIRECTOR_MODEL },
+    ]);
     await provider.unload();
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    GATEWAY_MODEL,
+    PREMIUM_GATEWAY_MODEL,
+    DEEPSEEK_DIRECTOR_MODEL,
+  ] as const)(
+    "rejects retired transport identity %s before recording usage",
+    (model) => {
+      const fetchImpl = vi.fn<typeof fetch>();
+      const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
+      expect(
+        () =>
+          new GatewayProvider({
+            authorized: true,
+            apiKey: "test-key-not-real",
+            model,
+            rates: {
+              inputNanoUsd: 2000,
+              outputNanoUsd: 14000,
+              verifiedDate: new Date().toISOString().slice(0, 10),
+            },
+            budgetNanoUsd: 100_000_000,
+            recordUsage,
+            fetchImpl,
+          }),
+      ).toThrow("approved hosted model");
+      expect(recordUsage).not.toHaveBeenCalled();
+      expect(fetchImpl).not.toHaveBeenCalled();
+    },
+  );
+
+  it("uses JSON mode in the first request for nested optional fields and still validates", async () => {
+    const { provider, fetchImpl, recordUsage } = setup();
+    const validator = z.strictObject({
+      scene: z.strictObject({ text: z.string(), label: z.string().optional() }),
+    });
+    const jsonSchema = z.toJSONSchema(validator);
+    fetchImpl.mockResolvedValueOnce(reply());
+    await expect(
+      provider.generate({ ...request, validator, jsonSchema }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.response_format).toEqual({ type: "json_object" });
+    expect(body.messages[0].content).toContain(JSON.stringify(jsonSchema));
+    expect(recordUsage).toHaveBeenCalledTimes(2);
   });
 
   it("refuses a request before network access if the budget cannot cover it", async () => {
@@ -102,14 +150,14 @@ describe("explicit hosted qualification adapter", () => {
   });
 
   it("continues global request numbering and never renews a restored budget", async () => {
-    const first = setup({ budgetNanoUsd: 6_000_000 });
+    const first = setup({ budgetNanoUsd: 25_000_000 });
     first.fetchImpl.mockResolvedValueOnce(reply());
     await first.provider.generate(request);
     const journal = first.recordUsage.mock.calls
       .map(([event]) => JSON.stringify(event) + "\n")
       .join("");
     const next = setup({
-      budgetNanoUsd: 6_000_000,
+      budgetNanoUsd: 25_000_000,
       retainedUsageJournal: journal,
     });
     expect(next.provider.summary()).toEqual(first.provider.summary());
@@ -120,7 +168,7 @@ describe("explicit hosted qualification adapter", () => {
       request: 2,
     });
     expect(next.provider.summary().requests).toBe(2);
-    expect(next.provider.summary().estimatedReportedUsageNanoUsd).toBe(31_200);
+    expect(next.provider.summary().estimatedReportedUsageNanoUsd).toBe(130_000);
     await expect(next.provider.generate(request)).rejects.toThrow("budget");
     expect(next.fetchImpl).toHaveBeenCalledTimes(1);
     expect(() =>
@@ -134,7 +182,7 @@ describe("explicit hosted qualification adapter", () => {
   });
 
   it("retains the entire recorded timeout reservation and never renews the cap", async () => {
-    const original = setup({ budgetNanoUsd: 6_000_000 });
+    const original = setup({ budgetNanoUsd: 25_000_000 });
     original.fetchImpl.mockRejectedValueOnce(
       new AiError("TIMEOUT", "Lost response."),
     );
@@ -157,7 +205,7 @@ describe("explicit hosted qualification adapter", () => {
       }),
     ).toThrow();
     const next = setup({
-      budgetNanoUsd: 6_000_000,
+      budgetNanoUsd: 25_000_000,
       retainedTimeoutUsageJournal: journal,
     });
     expect(next.provider.summary()).toMatchObject({
@@ -176,8 +224,8 @@ describe("explicit hosted qualification adapter", () => {
     expect(next.provider.summary()).toMatchObject({
       requests: 2,
       unknownRequests: 1,
-      estimatedReportedUsageNanoUsd: 15600,
-      budgetNanoUsd: 6_000_000,
+      estimatedReportedUsageNanoUsd: 65_000,
+      budgetNanoUsd: 25_000_000,
     });
     await expect(next.provider.generate(request)).rejects.toThrow("budget");
     expect(next.fetchImpl).toHaveBeenCalledTimes(1);
@@ -188,7 +236,7 @@ describe("explicit hosted qualification adapter", () => {
   });
 
   it("does not refund reservations for a successful response", async () => {
-    const { provider, fetchImpl } = setup({ budgetNanoUsd: 3_000_000 });
+    const { provider, fetchImpl } = setup({ budgetNanoUsd: 13_000_000 });
     fetchImpl.mockResolvedValueOnce(reply());
     await provider.generate(request);
     await expect(provider.generate(request)).rejects.toThrow("budget");
@@ -279,7 +327,7 @@ describe("explicit hosted qualification adapter", () => {
       code: "GENERATION_FAILED",
       completionReason: "length",
     });
-    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(15600);
+    expect(provider.summary().estimatedReportedUsageNanoUsd).toBe(65_000);
   });
 
   it("rejects pre-cancellation and a model override without sending a request", async () => {
@@ -377,8 +425,8 @@ describe("explicit hosted qualification adapter", () => {
     expect(() =>
       setup({
         rates: {
-          inputNanoUsd: 60,
-          outputNanoUsd: 480,
+          inputNanoUsd: 250,
+          outputNanoUsd: 2000,
           verifiedDate: "2020-01-01",
         },
       }),
@@ -387,7 +435,7 @@ describe("explicit hosted qualification adapter", () => {
       setup({
         rates: {
           inputNanoUsd: 0,
-          outputNanoUsd: 480,
+          outputNanoUsd: 2000,
           verifiedDate: new Date().toISOString().slice(0, 10),
         },
       }),
@@ -399,12 +447,13 @@ describe("explicit premium gateway qualification adapter", () => {
   function options() {
     return {
       authorized: true as const,
+      purpose: "director" as const,
       premiumAuthorized: true as const,
       apiKey: "test-key-not-real",
-      model: PREMIUM_GATEWAY_MODEL as typeof PREMIUM_GATEWAY_MODEL,
+      model: GPT52_DIRECTOR_MODEL as typeof GPT52_DIRECTOR_MODEL,
       rates: {
-        inputNanoUsd: 2000,
-        outputNanoUsd: 10000,
+        inputNanoUsd: 1750,
+        outputNanoUsd: 14000,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
       budgetNanoUsd: 300_000_000,
@@ -413,34 +462,33 @@ describe("explicit premium gateway qualification adapter", () => {
     };
   }
 
-  it("uses the separately pinned model and provider with premium accounting", async () => {
+  it("uses an explicitly authorized exact model with premium accounting", async () => {
     const config = options();
     const provider = new GatewayProvider(config);
     config.fetchImpl.mockResolvedValueOnce(
-      reply({ model: PREMIUM_GATEWAY_MODEL }),
+      reply({ model: GPT52_DIRECTOR_MODEL }),
     );
     await expect(
       provider.generate({
         ...request,
-        model: PREMIUM_GATEWAY_MODEL,
+        model: GPT52_DIRECTOR_MODEL,
         think: true,
         maxTokens: 8192,
       }),
-    ).resolves.toMatchObject({ model: PREMIUM_GATEWAY_MODEL });
+    ).resolves.toMatchObject({ model: GPT52_DIRECTOR_MODEL });
     const body = JSON.parse(String(config.fetchImpl.mock.calls[0]![1]?.body));
     expect(body).toMatchObject({
-      model: PREMIUM_GATEWAY_MODEL,
+      model: GPT52_DIRECTOR_MODEL,
       max_tokens: 8192,
       reasoning: { effort: "medium" },
-      providerOptions: { gateway: { only: ["openai"] } },
     });
     expect(body).not.toHaveProperty("temperature");
     expect(provider.summary()).toMatchObject({
-      model: PREMIUM_GATEWAY_MODEL,
-      upstream: "openai",
+      model: GPT52_DIRECTOR_MODEL,
+      upstream: "gateway-default",
       requests: 1,
-      reservedNanoUsd: 147456000,
-      estimatedReportedUsageNanoUsd: 400000,
+      reservedNanoUsd: 172_032_000,
+      estimatedReportedUsageNanoUsd: 455_000,
     });
     await expect(provider.generate(request)).rejects.toMatchObject({
       code: "INVALID_REQUEST",
@@ -452,10 +500,17 @@ describe("explicit premium gateway qualification adapter", () => {
     const config = options();
     for (const invalid of [
       { ...config, premiumAuthorized: undefined },
-      { ...config, rates: { ...config.rates, inputNanoUsd: 60 } },
+      { ...config, purpose: undefined },
       { ...config, retainedUsageJournal: "" },
     ])
       expect(() => new GatewayProvider(invalid)).toThrow(/premium/i);
+    expect(
+      () =>
+        new GatewayProvider({
+          ...config,
+          rates: { ...config.rates, inputNanoUsd: 60 },
+        }),
+    ).toThrow(/rates/i);
     expect(config.fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -463,7 +518,7 @@ describe("explicit premium gateway qualification adapter", () => {
     const config = options();
     const provider = new GatewayProvider(config);
     config.fetchImpl.mockResolvedValueOnce(new Response("", { status: 503 }));
-    const selected = { ...request, model: PREMIUM_GATEWAY_MODEL };
+    const selected = { ...request, model: GPT52_DIRECTOR_MODEL };
     await expect(provider.generate(selected)).rejects.toMatchObject({
       code: "HTTP_ERROR",
       status: 503,
@@ -474,18 +529,19 @@ describe("explicit premium gateway qualification adapter", () => {
   });
 });
 
-describe("explicit DeepSeek director qualification", () => {
-  it("uses fixed DeepInfra routing, JSON mode and local schema validation", async () => {
+describe("explicit GPT-OSS JSON-mode qualification", () => {
+  it("preserves JSON mode, reasoning removal and bounded local schema validation", async () => {
     const fetchImpl = vi.fn<typeof fetch>();
     const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
     const provider = new GatewayProvider({
       authorized: true,
+      purpose: "director",
       premiumAuthorized: true,
       apiKey: "test-key-not-real",
-      model: DEEPSEEK_DIRECTOR_MODEL,
+      model: GPT_OSS_DIRECTOR_MODEL,
       rates: {
-        inputNanoUsd: 260,
-        outputNanoUsd: 380,
+        inputNanoUsd: 350,
+        outputNanoUsd: 750,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
       budgetNanoUsd: 100_000_000,
@@ -494,7 +550,7 @@ describe("explicit DeepSeek director qualification", () => {
     });
     fetchImpl.mockResolvedValueOnce(
       reply({
-        model: DEEPSEEK_DIRECTOR_MODEL,
+        model: GPT_OSS_DIRECTOR_MODEL,
         choices: [
           {
             finish_reason: "stop",
@@ -510,23 +566,23 @@ describe("explicit DeepSeek director qualification", () => {
     await expect(
       provider.generate({
         ...request,
-        model: DEEPSEEK_DIRECTOR_MODEL,
+        model: GPT_OSS_DIRECTOR_MODEL,
         maxTokens: 8000,
         think: true,
       }),
     ).resolves.toMatchObject({
-      model: DEEPSEEK_DIRECTOR_MODEL,
+      model: GPT_OSS_DIRECTOR_MODEL,
       data: { text: "ok" },
       metrics: { reasoningRemoved: true },
     });
     const body = JSON.parse(String(fetchImpl.mock.calls[0]![1]?.body));
     expect(body).toMatchObject({
-      model: DEEPSEEK_DIRECTOR_MODEL,
+      model: GPT_OSS_DIRECTOR_MODEL,
       max_tokens: 8000,
-      providerOptions: { gateway: { only: ["deepinfra"] } },
+      reasoning: { effort: "medium" },
       response_format: { type: "json_object" },
     });
-    expect(body).not.toHaveProperty("reasoning");
+    expect(body).not.toHaveProperty("providerOptions");
     expect(body.messages[0].content).toContain(
       JSON.stringify(request.jsonSchema),
     );
@@ -536,7 +592,7 @@ describe("explicit DeepSeek director qualification", () => {
     await expect(
       provider.generate({
         ...request,
-        model: DEEPSEEK_DIRECTOR_MODEL,
+        model: GPT_OSS_DIRECTOR_MODEL,
         maxTokens: 8192,
       }),
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
@@ -559,6 +615,7 @@ describe("access-qualified OpenAI model choices", () => {
         const recordUsage = vi.fn<GatewayOptions["recordUsage"]>();
         const options = {
           authorized: true as const,
+          purpose: "director" as const,
           premiumAuthorized: true as const,
           model,
           apiKey: "test-key-not-real",

@@ -106,7 +106,7 @@ async function main() {
       "SELECT * FROM framepilot_migrations ORDER BY version",
     );
     const before = await workflow.get(draft.revisionId);
-    assert.deepEqual(await migrate(pool), [21, 22]);
+    assert.deepEqual(await migrate(pool), [21, 22, 23]);
     assert.deepEqual(await migrate(pool), []);
     const after = await pool.query(
       "SELECT * FROM framepilot_migrations ORDER BY version",
@@ -240,7 +240,7 @@ async function main() {
     console.log(
       JSON.stringify({
         status: "verified",
-        upgrade: [21, 22],
+        upgrade: [21, 22, 23],
         previousLedgerPreserved: true,
         previousDraftPreserved: true,
         exactReplay: true,

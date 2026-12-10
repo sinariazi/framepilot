@@ -6,7 +6,6 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 os.umask(0o077)
@@ -38,7 +37,6 @@ OUT = ROOT / "tmp/fp059-hosted-outline-corrected-20261207"
 MODEL = "alibaba/qwen4-35b-a3b"
 PROFILE = real.PROFILE
 BUDGET = 750000000
-TITLE = "FP-059 corrected hosted qualification — What happens when you open a website"
 
 
 def read(name):
@@ -53,12 +51,6 @@ def atomic(name, value):
     temp.replace(path)
 
 
-def intent(name, value):
-    with (OUT / name).open("x") as stream:
-        json.dump(value, stream)
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
 
 
 def preflight(*, qualified_source=SOURCE):
@@ -200,54 +192,11 @@ def usage(job_id, revision, selection):
 
 
 def main():
-    require(sys.argv[1:] in (["--authorize-one-corrected-hosted-documentary-usd-0.75"], ["--monitor-existing"]),
-            "Explicit one-job spend/data-processing authorization or read-only monitor required")
-    submit = sys.argv[1].startswith("--authorize")
+    require(sys.argv[1:] == ["--monitor-existing"],
+            "This historical model only supports monitoring an existing run")
     head, state, db = preflight()
-    if submit:
-        require(not OUT.exists() and not OUT.is_symlink(), "Submission already attempted; monitor only")
-        today = datetime.now(timezone.utc).date().isoformat()
-        require(today in ("2026-12-06", "2026-12-07"), "Pricing verification date expired; recheck first")
-        selection = {"provider": "vercel-ai-gateway", "model": MODEL, "upstream": "alibaba",
-                     "authorized": True, "budgetNanoUsd": BUDGET,
-                     "rates": {"inputNanoUsd": 60, "outputNanoUsd": 480, "verifiedDate": today}}
-        r.idle(db, "framepilot")
-        live.post.binding.build.resources(18)
-        live.post.binding.build.fixture_clear()
-        require(not (ROOT / "data/.native-illustration.lock").exists()
-                and not (ROOT / "data/.native-illustration.lock").is_symlink(), "Native writer lock present")
-        baseline = snapshot(db, state)
-        require(baseline == r.read(CAP / "production-after.json")["data"],
-                "Data changed since corrected Worker cutover")
-        old.pre.check_reservations(db, "framepilot")
-        ids = r.inventory_ids(db, "framepilot")
-        history = r.historical(live.deployment.ORIGIN, ids, ROOT / "data")
-        require(snapshot(db, state) == baseline, "Data changed before submission")
-        OUT.mkdir(mode=0o700)
-        print("Evidence directory:", OUT, flush=True)
-        save(OUT / "binding.json", {"commit": head, "capabilityManifest": CAP_HASH, "selection": selection,
-             "profileId": PROFILE, "historicalIds": ids, "historicalHash": b.digest_json(history),
-             "media": baseline["media"], "candidateImages": IMAGES})
-        save(OUT / "brief.json", real.BRIEF)
-        intent("submission-intent.json", {"title": TITLE, "selection": selection, "startIntent": True})
-        project = real.http_json(3000, "/api/v1/projects", {"title": TITLE,
-            "brief": real.BRIEF, "theme": r.read(ROOT / "examples/theme.json")}, 201)
-        pid, rid = real.identity(project["projectId"]), real.identity(project["revisionId"])
-        save(OUT / "project.json", project)
-        print("Project:", "http://127.0.0.1:3000/projects/" + pid, flush=True)
-        draft = real.http_json(3000, "/api/v1/revisions/" + rid)
-        require(draft["revision"]["status"] == "draft" and draft["generation"] is None,
-                "Fresh draft required")
-        # No retry of an ambiguous POST. The queue enforces one hosted attempt.
-        intent("job-intent.json", {"projectId": pid, "revisionId": rid, "selection": selection})
-        job = real.http_json(3000, "/api/v1/revisions/" + rid + "/jobs",
-            {"kind": "generate-storyboard", "generationSelection": selection, "pacingProfileId": PROFILE}, 202)
-        require(job["revisionId"] == rid and job["kind"] == "generate-storyboard", "Job response differs")
-        real.identity(job["jobId"])
-        save(OUT / "job.json", job)
-    else:
-        require(OUT.is_dir() and not OUT.is_symlink() and (OUT / "project.json").is_file(),
-                "No recorded project; inspect intent rather than resubmit")
+    require(OUT.is_dir() and not OUT.is_symlink() and (OUT / "project.json").is_file(),
+            "No recorded project; inspect the original submission intent")
     binding = read("binding.json")
     selection = binding["selection"]
     require(binding["capabilityManifest"] == CAP_HASH and binding["profileId"] == PROFILE

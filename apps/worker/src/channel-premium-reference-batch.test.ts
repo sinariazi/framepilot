@@ -25,22 +25,22 @@ describe("premium reference aggregate budget", () => {
       preparationSha256: expected.preparationSha256,
       reconciliationSha256: expected.reconciliationSha256,
       selection: {
-        model: "openai/gpt-6.2-sol",
+        model: "openai/gpt-5.2",
         provider: "vercel-ai-gateway",
-        upstream: "openai",
+        upstream: "gateway-default",
         authorized: true,
-        budgetNanoUsd: 200_000_000,
+        budgetNanoUsd: 344_064_000,
         rates: {
-          inputNanoUsd: 2000,
-          outputNanoUsd: 10000,
-          verifiedDate: "2026-12-09",
+          inputNanoUsd: 1750,
+          outputNanoUsd: 14000,
+          verifiedDate: new Date().toISOString().slice(0, 10),
         },
       },
-      videoBudgetNanoUsd: 600_000_000,
-      aggregateBudgetNanoUsd: 1_200_000_000,
+      videoBudgetNanoUsd: 1_032_192_000,
+      aggregateBudgetNanoUsd: 2_064_384_000,
     };
     expect(readReferenceAuthorization(grant, expected).selection.model).toBe(
-      "openai/gpt-6.2-sol",
+      "openai/gpt-5.2",
     );
     for (const patch of [
       { operatorApproved: false },
@@ -53,10 +53,44 @@ describe("premium reference aggregate budget", () => {
       ).toThrow("does not match");
     expect(() =>
       readReferenceAuthorization(
-        { ...grant, aggregateBudgetNanoUsd: 900_000_000 },
+        { ...grant, aggregateBudgetNanoUsd: 1_500_000_000 },
         expected,
       ),
     ).toThrow("aggregate budget");
+    expect(() =>
+      readReferenceAuthorization(
+        {
+          ...grant,
+          selection: { ...grant.selection, budgetNanoUsd: 344_063_999 },
+        },
+        expected,
+      ),
+    ).toThrow("both proposal and review");
+    for (const [model, upstream] of [
+      ["openai/gpt-6.2-sol", "openai"],
+      ["deepseek/deepseek-v3.2-thinking", "deepinfra"],
+    ]) {
+      expect(() =>
+        readReferenceAuthorization(
+          { ...grant, selection: { ...grant.selection, model, upstream } },
+          expected,
+        ),
+      ).toThrow();
+    }
+    for (const verifiedDate of ["2026-02-31", "2000-01-01", "2099-01-01"]) {
+      expect(() =>
+        readReferenceAuthorization(
+          {
+            ...grant,
+            selection: {
+              ...grant.selection,
+              rates: { ...grant.selection.rates, verifiedDate },
+            },
+          },
+          expected,
+        ),
+      ).toThrow(/prices must be explicitly verified/i);
+    }
   });
 
   it("accepts fixed scene allocations inside both video and aggregate limits", () => {

@@ -1,6 +1,9 @@
 import { z } from "zod";
 import {
   CreativeBriefSchema,
+  HOSTED_MODEL_CATALOG,
+  HostedGenerationIdentitySchema,
+  isApprovedHostedModel,
   ScriptSchema,
   SceneSchema,
   StoryboardSchema,
@@ -36,8 +39,9 @@ import {
   validateDocumentaryVisuals,
 } from "./documentary-visual-policy.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
-import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
+import { hostedOutputLimit } from "./gateway.ts";
 import {
+  assertGatewayIdentity,
   MicroSectionInputSchema,
   MicroSectionCheckpointSchema,
   generateMicroSection,
@@ -116,7 +120,7 @@ export const DocumentaryCheckpointSchema = z
     hostedIdentity: z
       .strictObject({
         provider: z.literal("vercel-ai-gateway"),
-        upstream: z.literal("alibaba"),
+        upstream: z.enum(["alibaba", "gateway-default"]),
         modelRevision: z.literal("unpinned-upstream"),
         visualPolicyVersion: z.literal(HOSTED_VISUAL_POLICY_VERSION),
       })
@@ -128,7 +132,11 @@ export const DocumentaryCheckpointSchema = z
   .refine(
     (value) =>
       value.hostedIdentity
-        ? value.model === GATEWAY_MODEL && value.modelDigest === undefined
+        ? value.modelDigest === undefined &&
+          HostedGenerationIdentitySchema.safeParse({
+            model: value.model,
+            upstream: value.hostedIdentity.upstream,
+          }).success
         : value.modelDigest !== undefined,
     { message: "Invalid documentary provider identity." },
   );
@@ -530,12 +538,14 @@ function sectionProvider(
       return provider.generate({
         ...request,
         contextTokens: MAX_CONTEXT_TOKENS,
-        maxTokens:
+        maxTokens: hostedOutputLimit(
+          checkpoint.model,
           checkpoint.hostedIdentity && singleVisual
             ? 2048
             : request.think === true
               ? 8192
               : 4096,
+        ),
         think: request.think === true,
         messages: request.messages.map((message) => {
           if (message.role !== "system")
@@ -936,24 +946,24 @@ export async function generateDocumentaryDraft(
       "INVALID_REQUEST",
       "Documentary generation requires a nonblank English brief.",
     );
-  if (
-    options.hosted &&
-    (!(provider instanceof GatewayProvider) ||
-      options.model !== GATEWAY_MODEL ||
-      options.resume !== undefined)
-  )
-    throw new AiError(
-      "INVALID_REQUEST",
-      "Hosted documentaries require a fresh authorized Gateway run.",
-    );
-  const hostedIdentity = options.hosted
-    ? ({
-        provider: "vercel-ai-gateway",
-        upstream: "alibaba",
-        modelRevision: "unpinned-upstream",
-        visualPolicyVersion: HOSTED_VISUAL_POLICY_VERSION,
-      } as const)
-    : undefined;
+  let hostedIdentity: DocumentaryCheckpoint["hostedIdentity"];
+  if (options.hosted) {
+    if (!isApprovedHostedModel(options.model) || options.resume !== undefined)
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted documentaries require a fresh authorized Gateway run.",
+      );
+    hostedIdentity = {
+      provider: "vercel-ai-gateway",
+      upstream: HOSTED_MODEL_CATALOG[options.model].upstream,
+      modelRevision: "unpinned-upstream",
+      visualPolicyVersion: HOSTED_VISUAL_POLICY_VERSION,
+    };
+    assertGatewayIdentity(provider, {
+      model: options.model,
+      upstream: hostedIdentity.upstream,
+    });
+  }
   const modelDigest = options.hosted
     ? undefined
     : await currentDigest(provider, options);
@@ -1103,11 +1113,7 @@ export async function generateMicroDocumentaryOutline(
   const verify = async () => {
     options.signal?.throwIfAborted();
     if (identity.provider === "vercel-ai-gateway") {
-      if (!(provider instanceof GatewayProvider))
-        throw new AiError(
-          "INVALID_REQUEST",
-          "Expected an authorized Gateway provider.",
-        );
+      assertGatewayIdentity(provider, identity);
     } else if (
       (await currentDigest(provider, {
         model: identity.model,
@@ -1160,11 +1166,7 @@ export async function generateMicroDocumentaryDraft(
   const checkIdentity = async () => {
     options.signal?.throwIfAborted();
     if (identity.provider === "vercel-ai-gateway") {
-      if (!(provider instanceof GatewayProvider))
-        throw new AiError(
-          "INVALID_REQUEST",
-          "Expected an authorized Gateway provider.",
-        );
+      assertGatewayIdentity(provider, identity);
     } else {
       const digest = await currentDigest(provider, {
         model: identity.model,

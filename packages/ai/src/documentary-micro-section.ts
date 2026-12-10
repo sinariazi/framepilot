@@ -2,6 +2,10 @@ import { z } from "zod";
 import {
   CreativeBriefSchema,
   DIAGRAM_OBJECT_KINDS,
+  ApprovedHostedModelSchema,
+  HostedGenerationIdentitySchema,
+  LEGACY_HOSTED_GENERATION_IDENTITY,
+  isApprovedHostedModel,
   StoryboardSchema,
   type Script,
 } from "@framepilot/schemas";
@@ -48,13 +52,41 @@ const IdentitySchema = z.discriminatedUnion("provider", [
     model: shortText(200),
     digest: z.string().regex(/^[a-f0-9]{64}$/),
   }),
-  z.strictObject({
-    provider: z.literal("vercel-ai-gateway"),
-    model: z.literal("alibaba/qwen4-35b-a3b"),
-    upstream: z.literal("alibaba"),
-    modelRevision: z.literal("unpinned-upstream"),
-  }),
+  z
+    .strictObject({
+      provider: z.literal("vercel-ai-gateway"),
+      model: z.union([
+        ApprovedHostedModelSchema,
+        z.literal(LEGACY_HOSTED_GENERATION_IDENTITY.model),
+      ]),
+      upstream: z.enum(["alibaba", "gateway-default"]),
+      modelRevision: z.literal("unpinned-upstream"),
+    })
+    .refine(
+      ({ model, upstream }) =>
+        HostedGenerationIdentitySchema.safeParse({ model, upstream }).success,
+    ),
 ]);
+
+export function assertGatewayIdentity(
+  provider: AiProvider,
+  expected: Pick<
+    z.infer<typeof HostedGenerationIdentitySchema>,
+    "model" | "upstream"
+  >,
+) {
+  const actual =
+    provider instanceof GatewayProvider ? provider.summary() : undefined;
+  if (
+    !isApprovedHostedModel(expected.model) ||
+    actual?.model !== expected.model ||
+    actual.upstream !== expected.upstream
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Expected an authorized Gateway provider matching the documentary identity.",
+    );
+}
 
 export const MicroSectionInputSchema = z.strictObject({
   brief: CreativeBriefSchema,
@@ -587,11 +619,7 @@ export async function generateMicroSection(
     options.signal?.throwIfAborted();
     const identity = input.identity;
     if (identity.provider === "vercel-ai-gateway") {
-      if (!(provider instanceof GatewayProvider))
-        throw new AiError(
-          "INVALID_REQUEST",
-          "Expected an authorized Gateway provider.",
-        );
+      assertGatewayIdentity(provider, identity);
     } else {
       const models = await provider.listModels(options.signal);
       if (

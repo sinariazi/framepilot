@@ -1,5 +1,5 @@
-// Configuration is not connectivity or measured quality. Only the currently
-// implemented fixed hosted model and configured local model are advertised.
+import { APPROVED_LOCAL_MODEL } from "@framepilot/schemas";
+
 export type ProviderReadiness = {
   localModel: string | null;
   hostedEnabled: boolean;
@@ -7,21 +7,23 @@ export type ProviderReadiness = {
 };
 
 export function providerReadinessLabels(config: ProviderReadiness) {
+  const localEnabled = config.localModel === APPROVED_LOCAL_MODEL;
   return {
-    local:
-      (config.localModel ?? "Local model configuration unavailable") +
-      " · Local · no API charge",
-    hosted: "Qwen4 35B A3B · Hosted · paid / metered",
+    localEnabled,
+    local: APPROVED_LOCAL_MODEL + " · Local · no API charge",
+    localStatus: localEnabled
+      ? "Configured local model. Check Diagnostics for actual model availability."
+      : "Set the approved local model in the runtime configuration to generate locally.",
+    hosted: "Vercel AI Gateway · Hosted · paid / metered",
     hostedStatus: config.hostedEnabled
       ? "Configured capability enabled; credentials, connectivity and account access are checked by the Worker."
       : "Hosted generation is disabled by server configuration.",
-    localDocumentary:
-      config.localModel === "qwen3:4b"
-        ? "Long-form automatic generation is unreliable in the recorded local benchmarks. Prefer short drafts or manual review."
-        : "Long-form quality is not qualified for this configured local model.",
+    localDocumentary: localEnabled
+      ? "Long-form automatic generation is unreliable in the recorded local benchmarks. Prefer short drafts or manual review."
+      : "Long-form quality is not qualified for this configured local model.",
     hostedDocumentary:
       config.modularEnabled && config.hostedEnabled
-        ? "Modular English documentary generation is technically qualified; editorial and commercial visual approval remain separate."
+        ? "Modular English documentary generation is enabled. Live creative quality and editorial approval remain pending for the approved models."
         : "Modular documentary generation is unavailable in this configuration.",
   };
 }

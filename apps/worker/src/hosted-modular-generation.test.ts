@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AiError,
-  GATEWAY_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
   documentarySectionDurations,
 } from "@framepilot/ai";
 import { parseRuntimeConfig } from "@framepilot/runtime";
@@ -62,14 +62,14 @@ const theme = ThemeSchema.parse({
 function selection() {
   return GenerationSelectionSchema.parse({
     provider: "vercel-ai-gateway",
-    model: GATEWAY_MODEL,
-    upstream: "alibaba",
+    model: GPT5_MINI_DIRECTOR_MODEL,
+    upstream: "gateway-default",
     authorized: true,
     documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
-    budgetNanoUsd: 750_000_000,
+    budgetNanoUsd: 2_500_000_000,
     rates: {
-      inputNanoUsd: 60,
-      outputNanoUsd: 480,
+      inputNanoUsd: 250,
+      outputNanoUsd: 2000,
       verifiedDate: new Date().toISOString().slice(0, 10),
     },
   });
@@ -245,7 +245,7 @@ it.skipIf(!databaseUrl).each([false, true])(
             request: requests,
           });
           const context = JSON.parse(
-            JSON.parse(String(init?.body)).messages[1].content,
+            JSON.parse(String(init?.body)).messages.at(-1).content,
           );
           let value: unknown;
           if (context.outlineLimits)
@@ -301,7 +301,7 @@ it.skipIf(!databaseUrl).each([false, true])(
             };
           }
           return Response.json({
-            model: GATEWAY_MODEL,
+            model: GPT5_MINI_DIRECTOR_MODEL,
             choices: [
               {
                 finish_reason: "stop",
@@ -360,7 +360,7 @@ it.skipIf(!databaseUrl).each([false, true])(
         hostedUsage: {
           requests: recover ? 196 : 195,
           unknownRequests: recover ? 1 : 0,
-          budgetNanoUsd: 750_000_000,
+          budgetNanoUsd: 2_500_000_000,
         },
         editorialApproval: false,
         measuredAudioCertified: false,

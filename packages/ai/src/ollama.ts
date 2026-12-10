@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { APPROVED_LOCAL_MODEL } from "@framepilot/schemas";
 import {
   ConfigError,
   validateOllamaOrigin,
@@ -377,6 +378,8 @@ export class OllamaProvider implements AiProvider {
     request: GenerationRequest<T>,
   ): Promise<GenerationResult<T>> {
     const model = modelName(request.model ?? this.model, this.access);
+    if (model !== APPROVED_LOCAL_MODEL || this.model !== APPROVED_LOCAL_MODEL)
+      throw new AiError("INVALID_REQUEST", "Select the approved Ollama model.");
     const timeout = integer(
       request.timeoutMs ?? this.timeoutMs,
       1,
@@ -455,6 +458,8 @@ export class OllamaProvider implements AiProvider {
           "Ollama returned an invalid chat response.",
         );
       const output = envelope.data;
+      if (output.model !== model)
+        throw new AiError("INVALID_RESPONSE", "Ollama model identity changed.");
       if (
         !output.done ||
         (output.done_reason !== undefined && output.done_reason !== "stop")

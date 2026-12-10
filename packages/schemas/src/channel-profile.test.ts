@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  APPROVED_HOSTED_MODELS,
+  AppendChannelProfileRequestSchema,
   BrandPresetSchema,
   ChannelProfileV1Schema,
   CreativeBriefSchema,
+  CreateChannelProfileRequestSchema,
   GenerationSelectionSchema,
   compileChannelVisualPlanV1,
   resolveChannelVideoV1,
@@ -133,6 +136,42 @@ describe("channel profile authoring contract", () => {
         channel: { ...tech().channel, authorized: true },
       }).success,
     ).toBe(false);
+  });
+
+  it("limits authoring to approved preferences while preserving historic snapshots", () => {
+    const original = tech();
+    expect(ChannelProfileV1Schema.parse(original)).toEqual(original);
+    expect(
+      CreateChannelProfileRequestSchema.safeParse({ profile: original })
+        .success,
+    ).toBe(false);
+    expect(
+      AppendChannelProfileRequestSchema.safeParse({
+        profile: { ...original, revision: 2 },
+        expectedVersion: 1,
+      }).success,
+    ).toBe(false);
+    for (const preferredVisualModel of [
+      "qwen3:4b",
+      ...APPROVED_HOSTED_MODELS,
+    ]) {
+      const profile = {
+        ...original,
+        channel: { ...original.channel, preferredVisualModel },
+      };
+      expect(
+        CreateChannelProfileRequestSchema.parse({ profile }).profile,
+      ).toEqual(profile);
+      expect(
+        AppendChannelProfileRequestSchema.parse({
+          profile: { ...profile, revision: 2 },
+          expectedVersion: 1,
+        }).profile.channel.preferredVisualModel,
+      ).toBe(preferredVisualModel);
+    }
+    expect(
+      resolveChannelVideoV1(original, request(original)).profileSnapshot,
+    ).toEqual(original);
   });
 
   it("rejects unsupported pack, duplicate assets and uncalibrated voices", () => {

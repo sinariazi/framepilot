@@ -1,14 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiErrorSchema, type ApiErrorCode } from "@framepilot/schemas";
+import {
+  ApiErrorSchema,
+  APPROVED_HOSTED_MODELS,
+  HOSTED_MODEL_CATALOG,
+  ProjectRevisionSchema,
+  ThemeSchema,
+  type ApiErrorCode,
+} from "@framepilot/schemas";
 import { createLocalApi } from "./local-api.ts";
 import {
   WorkflowService,
   AssetRepository,
+  RevisionRepository,
   WorkflowError,
   manifestHash,
 } from "@framepilot/storage";
 import { illustrationEditFixture } from "../../../packages/schemas/src/illustration-edit-fixture.ts";
 import { replaceSceneIllustration } from "@framepilot/schemas";
+import briefFixture from "../../../examples/creative-brief.json";
+import themeFixture from "../../../examples/theme.json";
 
 const origin = "http://127.0.0.1:3000";
 const prefix = "/api/v1/";
@@ -159,6 +169,120 @@ describe("local HTTP boundary without live database", () => {
       "revisions",
       "../private",
     ]);
+  });
+
+  it("reads a retired hosted job and accepts only active identities for new grants", async () => {
+    const revision = ProjectRevisionSchema.parse({
+      schemaVersion: 1,
+      id: "revision",
+      projectId: "project",
+      revisionNumber: 1,
+      status: "draft",
+      brief: briefFixture,
+      createdAt: "2026-12-03T00:00:00Z",
+    });
+    const historical = {
+      provider: "vercel-ai-gateway",
+      model: "alibaba/qwen4-35b-a3b",
+      upstream: "alibaba",
+      authorized: true,
+      budgetNanoUsd: 90_000_000,
+      rates: {
+        inputNanoUsd: 100,
+        outputNanoUsd: 480,
+        verifiedDate: "2026-12-03",
+      },
+    } as const;
+    vi.spyOn(RevisionRepository.prototype, "get").mockResolvedValue(revision);
+    vi.spyOn(WorkflowService.prototype, "get").mockResolvedValue({
+      revision,
+      revisionId: revision.id,
+      projectId: revision.projectId,
+      editVersion: 1,
+      provenance: {},
+      theme: ThemeSchema.parse(themeFixture),
+      sourceRevisionId: null,
+      generation: {
+        id: "previous-job",
+        status: "failed",
+        attempt: 1,
+        maxAttempts: 1,
+        progress: 10,
+        errorCode: "PERMANENT_FAILURE",
+        cancelRequestedAt: undefined,
+        finishedAt: undefined,
+      },
+      generationSelection: historical,
+      pacingProfileId: undefined,
+      media: null,
+      narrationSettings: undefined,
+      render: null,
+      generationResult: undefined,
+      manifestId: null,
+      exportId: null,
+      preparedScenes: 0,
+    });
+    const response = {
+      jobId: "b81ead2a-0f38-47f0-b900-45170a980eed",
+      revisionId: revision.id,
+      kind: "generate-storyboard",
+    } as const;
+    const submit = vi
+      .spyOn(WorkflowService.prototype, "submit")
+      .mockResolvedValue(response);
+    const db = {} as ConstructorParameters<typeof WorkflowService>[0];
+    const handler = createLocalApi(() => db);
+    const path = ["revisions", revision.id];
+    const url = origin + prefix + path.join("/");
+    const saved = await handler(new Request(url), path);
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toMatchObject({
+      generationSelection: historical,
+      generation: { id: "previous-job" },
+    });
+    const post = (generationSelection: unknown) =>
+      handler(
+        new Request(url + "/jobs", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ kind: response.kind, generationSelection }),
+        }),
+        [...path, "jobs"],
+      );
+    const rejected = await post(historical);
+    expect(rejected.status).toBe(400);
+    expect(ApiErrorSchema.parse(await rejected.json()).error.code).toBe(
+      "INVALID_REQUEST",
+    );
+    expect(submit).not.toHaveBeenCalled();
+
+    for (const model of APPROVED_HOSTED_MODELS) {
+      const { upstream, inputNanoUsd, outputNanoUsd } =
+        HOSTED_MODEL_CATALOG[model];
+      const selection = {
+        ...historical,
+        model,
+        upstream,
+        rates: {
+          inputNanoUsd,
+          outputNanoUsd,
+          verifiedDate: new Date().toISOString().slice(0, 10),
+        },
+      };
+      const accepted = await post(selection);
+      expect(accepted.status).toBe(202);
+      expect(await accepted.json()).toEqual(response);
+      expect(submit).toHaveBeenLastCalledWith(
+        revision.id,
+        response.kind,
+        3,
+        undefined,
+        undefined,
+        selection,
+        undefined,
+      );
+    }
+    expect(submit).toHaveBeenCalledTimes(APPROVED_HOSTED_MODELS.length);
   });
 
   it("rejects invalid illustration requests before database access", async () => {

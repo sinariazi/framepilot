@@ -3,7 +3,7 @@ import {
   documentarySectionDurations,
   segmentCount,
   GatewayProvider,
-  GATEWAY_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
   type AiProvider,
   type GenerationRequest,
   type MicroDocumentaryCheckpoint,
@@ -39,8 +39,8 @@ const identity = {
 } as const;
 const hostedIdentity = {
   provider: "vercel-ai-gateway",
-  model: GATEWAY_MODEL,
-  upstream: "alibaba",
+  model: GPT5_MINI_DIRECTOR_MODEL,
+  upstream: "gateway-default",
   modelRevision: "unpinned-upstream",
 } as const;
 const outline = {
@@ -66,13 +66,13 @@ function job(hosted = false): QueueJob {
       generationSelection: hosted
         ? {
             provider: "vercel-ai-gateway",
-            model: GATEWAY_MODEL,
-            upstream: "alibaba",
+            model: GPT5_MINI_DIRECTOR_MODEL,
+            upstream: "gateway-default",
             authorized: true,
             budgetNanoUsd: 100_000_000,
             rates: {
-              inputNanoUsd: 60,
-              outputNanoUsd: 480,
+              inputNanoUsd: 250,
+              outputNanoUsd: 2000,
               verifiedDate: now.slice(0, 10),
             },
             documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
@@ -101,7 +101,7 @@ function fixture(startScene = 0, startPlan = startScene) {
     async unload() {},
     async generate<T>(request: GenerationRequest<T>) {
       calls++;
-      const context = JSON.parse(request.messages[1]!.content);
+      const context = JSON.parse(request.messages.at(-1)!.content);
       let response: unknown;
       if (context.outlineLimits) response = outline;
       else if (context.narrativeRole)
@@ -276,7 +276,7 @@ describe("micro documentary worker adapter", () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          model: GATEWAY_MODEL,
+          model: GPT5_MINI_DIRECTOR_MODEL,
           choices: [
             {
               finish_reason: "stop",
@@ -290,10 +290,10 @@ describe("micro documentary worker adapter", () => {
     const provider = new GatewayProvider({
       authorized: true,
       apiKey: "test-key-not-real",
-      model: GATEWAY_MODEL,
+      model: GPT5_MINI_DIRECTOR_MODEL,
       rates: {
-        inputNanoUsd: 60,
-        outputNanoUsd: 480,
+        inputNanoUsd: 250,
+        outputNanoUsd: 2000,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
       budgetNanoUsd: 100_000_000,

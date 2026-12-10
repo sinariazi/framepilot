@@ -36,9 +36,8 @@ Existing core functions:
 - `runHostedModularDocumentary` and `runFreshHostedModularDocumentary`:
   shared documentary-wide authorization/ledger, outline and episode
   reservations under one cap, exclusive session history, execution fence
-  and independent chapter scheduling. These functions must be generalized
-  for the approved model roster; their restored legacy bindings are not
-  permission to run them live.
+  and independent chapter scheduling under the job's explicit approved
+  model and Gateway routing identity.
 - Existing measured media preparation, frozen manifests, independent
   Remotion episode exports, FFmpeg assembly and Worker publication:
   exact frame/audio/caption timing, provenance and approved revision
@@ -80,11 +79,10 @@ paid job under another model or create a fresh cap to bypass retained usage.
 
 ## Qualification and activation boundary
 
-The restored implementation retains the existing gated Studio and Worker
+The implementation retains the existing gated Studio and Worker
 modular routing, including its feature flags for hosted generation,
 calibrated pacing and modular execution. Do not change those flags or
-submit legacy hosted jobs as part of model retirement. The current model
-migration must preserve both source and behavioral tests, especially
+submit legacy hosted jobs. Approved-model routes use mock qualification for
 application fences, durable reservations, independent episode attempts,
 checkpoint recovery, historical readback, cancellation and atomic
 publication. Live activation requires the separate FP-063 authorization,

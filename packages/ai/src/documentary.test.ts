@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
   CreativeBriefSchema,
+  HOSTED_MODEL_CATALOG,
   supportsInitialDraftDuration,
 } from "@framepilot/schemas";
 import {
@@ -17,7 +18,11 @@ import {
   DOCUMENTARY_PACING_MARKER,
   productionNarrationBudget,
 } from "./pacing.ts";
-import { GatewayProvider, GATEWAY_MODEL } from "./gateway.ts";
+import {
+  GatewayProvider,
+  GPT5_MINI_DIRECTOR_MODEL,
+  GPT_OSS_DIRECTOR_MODEL,
+} from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 const brief = CreativeBriefSchema.parse({
@@ -447,19 +452,19 @@ describe("bounded documentary generation", () => {
       const gateway = new GatewayProvider({
         authorized: true,
         apiKey: "test-key-not-real",
-        model: GATEWAY_MODEL,
+        model: GPT5_MINI_DIRECTOR_MODEL,
         rates: {
-          inputNanoUsd: 60,
-          outputNanoUsd: 480,
+          inputNanoUsd: 250,
+          outputNanoUsd: 2000,
           verifiedDate: new Date().toISOString().slice(0, 10),
         },
-        budgetNanoUsd: 750_000_000,
+        budgetNanoUsd: 2_500_000_000,
         recordUsage,
         fetchImpl: async (_url, init) => {
           const body = JSON.parse(String(init?.body));
-          requests.push(body.messages[1].content);
+          requests.push(body.messages.at(-1).content);
           const result = await fixture.ai.generate({
-            messages: body.messages,
+            messages: body.messages.slice(-2),
             validator: z.unknown(),
             jsonSchema: {},
           });
@@ -480,7 +485,7 @@ describe("bounded documentary generation", () => {
           }
           return new Response(
             JSON.stringify({
-              model: GATEWAY_MODEL,
+              model: GPT5_MINI_DIRECTOR_MODEL,
               choices: [
                 {
                   finish_reason: "stop",
@@ -496,7 +501,7 @@ describe("bounded documentary generation", () => {
         },
       });
       const run = generateDocumentaryDraft(gateway, brief, {
-        model: GATEWAY_MODEL,
+        model: GPT5_MINI_DIRECTOR_MODEL,
         hosted: true,
         pacingProfileId: DOCUMENTARY_PACING_PROFILE.id,
         signal: controller.signal,
@@ -555,27 +560,39 @@ describe("bounded documentary generation", () => {
     });
   });
 
-  it.each([false, true])(
-    "assembles a fresh hosted documentary from property-only responses (calibrated=%s)",
-    async (calibrated) => {
-      const localFixture = provider(undefined, undefined, calibrated);
+  it.each([
+    { calibrated: false, hostedModel: GPT5_MINI_DIRECTOR_MODEL },
+    { calibrated: true, hostedModel: GPT5_MINI_DIRECTOR_MODEL },
+    { calibrated: true, hostedModel: GPT_OSS_DIRECTOR_MODEL },
+  ] as const)(
+    "assembles a fresh $hostedModel documentary from property-only responses (calibrated=$calibrated)",
+    async ({ calibrated, hostedModel }) => {
+      const needsRepair = hostedModel === GPT_OSS_DIRECTOR_MODEL;
+      const localFixture = provider(
+        undefined,
+        needsRepair ? "twice" : undefined,
+        calibrated,
+      );
       const requests: string[] = [];
+      const reasoningOutputCaps: number[] = [];
       const recordUsage = vi.fn();
       const gateway = new GatewayProvider({
         authorized: true,
         apiKey: "test-key-not-real",
-        model: GATEWAY_MODEL,
+        model: hostedModel,
         rates: {
-          inputNanoUsd: 100,
-          outputNanoUsd: 360,
+          inputNanoUsd: HOSTED_MODEL_CATALOG[hostedModel].inputNanoUsd,
+          outputNanoUsd: HOSTED_MODEL_CATALOG[hostedModel].outputNanoUsd,
           verifiedDate: new Date().toISOString().slice(0, 10),
         },
-        budgetNanoUsd: 1_000_000_000,
+        budgetNanoUsd: 2_500_000_000,
         recordUsage,
         fetchImpl: async (_url, init) => {
           const body = JSON.parse(String(init?.body));
-          const system = body.messages[0].content as string;
-          const user = body.messages[1].content as string;
+          const system = body.messages.at(-2).content as string;
+          const user = body.messages.at(-1).content as string;
+          if (body.reasoning?.effort === "medium")
+            reasoningOutputCaps.push(body.max_tokens);
           requests.push(system);
           let value: unknown;
           if (system.startsWith("Create the properties of one ")) {
@@ -595,7 +612,7 @@ describe("bounded documentary generation", () => {
           } else {
             // Reuse the existing valid outline/script fixture, without I/O.
             const result = await localFixture.ai.generate({
-              messages: body.messages,
+              messages: body.messages.slice(-2),
               validator: z.unknown(),
               jsonSchema: {},
             });
@@ -603,7 +620,7 @@ describe("bounded documentary generation", () => {
           }
           return new Response(
             JSON.stringify({
-              model: GATEWAY_MODEL,
+              model: hostedModel,
               choices: [
                 {
                   finish_reason: "stop",
@@ -620,7 +637,7 @@ describe("bounded documentary generation", () => {
       });
       let checkpoint: DocumentaryCheckpoint | undefined;
       const draft = await generateDocumentaryDraft(gateway, brief, {
-        model: GATEWAY_MODEL,
+        model: hostedModel,
         hosted: true,
         ...(calibrated
           ? { pacingProfileId: DOCUMENTARY_PACING_PROFILE.id }
@@ -633,7 +650,7 @@ describe("bounded documentary generation", () => {
       expect(draft.documentary.sections).toHaveLength(8);
       expect(draft.documentary.hostedIdentity).toMatchObject({
         provider: "vercel-ai-gateway",
-        upstream: "alibaba",
+        upstream: "gateway-default",
         modelRevision: "unpinned-upstream",
       });
       expect(checkpoint?.modelDigest).toBeUndefined();
@@ -655,7 +672,9 @@ describe("bounded documentary generation", () => {
         draft.promptVersion.endsWith("/" + DOCUMENTARY_PACING_MARKER),
       ).toBe(calibrated);
       expect(checkpoint?.sections).toHaveLength(8);
-      expect(requests).toHaveLength(73);
+      const expectedRequests = needsRepair ? 75 : 73;
+      expect(requests).toHaveLength(expectedRequests);
+      expect(reasoningOutputCaps).toEqual(needsRepair ? [8000] : []);
       const visuals = requests.filter((request) =>
         request.startsWith("Create the properties of one "),
       );
@@ -665,7 +684,7 @@ describe("bounded documentary generation", () => {
         expect(visual).not.toContain("Cover eight distinct aspects");
         expect(visual).not.toContain("required total spoken-word range");
       }
-      expect(recordUsage).toHaveBeenCalledTimes(146);
+      expect(recordUsage).toHaveBeenCalledTimes(expectedRequests * 2);
       expect(
         draft.documentary.sections.every(
           (section) => section.generation.storyboard.attempts === 8,
@@ -673,12 +692,12 @@ describe("bounded documentary generation", () => {
       ).toBe(true);
       await expect(
         generateDocumentaryDraft(gateway, brief, {
-          model: GATEWAY_MODEL,
+          model: hostedModel,
           hosted: true,
           resume: checkpoint,
         }),
       ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
-      expect(requests).toHaveLength(73);
+      expect(requests).toHaveLength(expectedRequests);
     },
   );
 

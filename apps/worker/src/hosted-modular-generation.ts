@@ -7,9 +7,11 @@ import {
 } from "@framepilot/ai";
 import { findWorkspaceRoot, type RuntimeConfig } from "@framepilot/runtime";
 import {
+  HOSTED_MODEL_CATALOG,
   IdSchema,
   MODULAR_DOCUMENTARY_ENGINE,
   DOCUMENTARY_PACING_PROFILE_ID,
+  isApprovedHostedModel,
   supportsCalibratedPacing,
 } from "@framepilot/schemas";
 import { type QueueJob, type WorkflowService } from "@framepilot/storage";
@@ -33,6 +35,9 @@ export async function hostedModularGeneration(
     job.input.generationSelection?.documentaryEngine !==
       MODULAR_DOCUMENTARY_ENGINE ||
     job.input.generationSelection.provider !== "vercel-ai-gateway" ||
+    !isApprovedHostedModel(job.input.generationSelection.model) ||
+    job.input.generationSelection.upstream !==
+      HOSTED_MODEL_CATALOG[job.input.generationSelection.model].upstream ||
     job.input.generationSelection.authorized !== true ||
     job.input.generationSelection.recoverSettledAttempts ||
     job.input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID ||
@@ -91,6 +96,7 @@ export async function hostedModularGeneration(
     {
       authorized: true,
       apiKey,
+      model: selection.model,
       rates: selection.rates,
       budgetNanoUsd: selection.budgetNanoUsd,
       timeoutMs:

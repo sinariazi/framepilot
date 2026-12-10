@@ -3,7 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseRuntimeConfig } from "@framepilot/runtime";
-import { GATEWAY_MODEL, type MicroDocumentaryCheckpoint } from "@framepilot/ai";
+import {
+  GPT5_MINI_DIRECTOR_MODEL,
+  type MicroDocumentaryCheckpoint,
+} from "@framepilot/ai";
 import {
   DOCUMENTARY_PACING_PROFILE_ID,
   MICRO_DOCUMENTARY_ENGINE,
@@ -58,15 +61,15 @@ async function fixture() {
       pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
       generationSelection: {
         provider: "vercel-ai-gateway",
-        model: GATEWAY_MODEL,
-        upstream: "alibaba",
+        model: GPT5_MINI_DIRECTOR_MODEL,
+        upstream: "gateway-default",
         authorized: true,
         documentaryEngine: MICRO_DOCUMENTARY_ENGINE,
         recoverSettledAttempts: true,
-        budgetNanoUsd: 750_000_000,
+        budgetNanoUsd: 2_500_000_000,
         rates: {
-          inputNanoUsd: 60,
-          outputNanoUsd: 480,
+          inputNanoUsd: 250,
+          outputNanoUsd: 2000,
           verifiedDate: now.slice(0, 10),
         },
       },
@@ -92,8 +95,8 @@ async function fixture() {
     brief: job.input.brief,
     identity: {
       provider: "vercel-ai-gateway",
-      model: GATEWAY_MODEL,
-      upstream: "alibaba",
+      model: GPT5_MINI_DIRECTOR_MODEL,
+      upstream: "gateway-default",
       modelRevision: "unpinned-upstream",
     },
     selection: {
@@ -172,7 +175,7 @@ async function fixture() {
 
 const response = (value: unknown) =>
   Response.json({
-    model: GATEWAY_MODEL,
+    model: GPT5_MINI_DIRECTOR_MODEL,
     choices: [
       {
         finish_reason: "stop",
@@ -257,7 +260,7 @@ describe("explicit hosted micro recovery", () => {
     ).toThrow("history is incomplete or inconsistent");
     expect(reconciled.stage).toBe(11);
     expect(reconciled.requests).toBe(13);
-    expect(reconciled.estimatedNanoUsd).toBe(13 * 15_600);
+    expect(reconciled.estimatedNanoUsd).toBe(13 * (100 * 250 + 20 * 2000));
     expect(reconciled.reservedNanoUsd).toBeGreaterThan(
       reconciled.estimatedNanoUsd,
     );
@@ -338,7 +341,7 @@ describe("explicit hosted micro recovery", () => {
     );
     expect(reconciled.requests).toBe(4);
     expect(reconciled.stage).toBe(0);
-    expect(reconciled.reservedNanoUsd).toBe(4 * (32768 * 60 + 2048 * 480));
+    expect(reconciled.reservedNanoUsd).toBe(4 * (32768 * 250 + 2048 * 2000));
     const broken = second.replace(
       /"previousSha256":"[a-f0-9]{64}"/,
       '"previousSha256":"' + "0".repeat(64) + '"',

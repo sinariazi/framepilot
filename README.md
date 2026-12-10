@@ -29,13 +29,10 @@ visual metric checks, and workspace build. See
 [CI run #859](https://github.com/sinariazi/framepilot/actions/runs/48400216228)
 and the [implementation tracker](todo.md).
 
-**Current priority:** improve visual storytelling to publishable quality
-(FP-060), while migrating the existing generation engines to the approved
-model roster without losing any functionality. The integrated hosted
-director's production quality with the new roster is not yet qualified.
-Technical success is not editorial approval. The latest source is not an
-authorization to rebuild or activate production containers, publish videos,
-or distribute public installers.
+**Current priority:** qualify the approved model roster and improve visual
+storytelling to publishable quality (FP-060). The integrated hosted
+director's production quality with the new roster remains under review.
+Production activation and publication require separate approval.
 
 ## Capabilities
 
@@ -52,9 +49,9 @@ or distribute public installers.
 | Reliability | Durable PostgreSQL jobs, bounded retries, cancellation, checkpoint recovery, artifact caching and historical export verification |
 | Optional illustrations | Existing opt-in local ComfyUI integration; not a prerequisite for the core video workflow |
 
-Some advanced paths are opt-in, private qualification features or retain
-legacy provider bindings. Consult the current tracker for per-operation
-availability and deployment boundaries.
+Some advanced paths are opt-in or private qualification features. The
+tracker records operation availability, historical provider identities and
+deployment boundaries.
 
 ## AI model strategy
 
@@ -72,14 +69,12 @@ existing Vercel AI Gateway adapter. There is one shared generation,
 validation, recovery and rendering architecture, not separate engines for
 individual models.
 
-This is the migration target, not a claim that every hosted operation is
-already qualified with the three hosted models. Preserve existing
-capabilities and tests when changing provider bindings; migrate on a separate
-branch and merge only after feature parity. Historical identities and
-accounting remain readable, but obsolete routes must not be used for new
-work. Hosted execution requires verified access, explicit model selection,
-dated rates, fresh consent and bounded budgets. No automatic paid fallback
-or silent model substitution. See
+Studio and the shared generation engines use this roster for new work.
+Hosted availability and creative reliability still require
+operation-specific verification. Historical jobs, model identities and
+accounting remain readable. Hosted execution requires verified access,
+explicit model selection, dated rates, fresh consent and an operator-set
+budget. See
 [AI providers](docs/ai-providers.md) and
 [the authoritative model policy](todo.md#ai-direction-and-spending-policy).
 

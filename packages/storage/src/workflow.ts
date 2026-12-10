@@ -23,7 +23,7 @@ import {
   AssetSchema,
   IdSchema,
   JobInputSchema,
-  GenerationSelectionSchema,
+  ActiveGenerationSelectionSchema,
   MODULAR_DOCUMENTARY_ENGINE,
   MICRO_DOCUMENTARY_ENGINE,
   PacingProfileIdSchema,
@@ -722,7 +722,7 @@ export class WorkflowService {
     const selection =
       generationSelection === undefined
         ? undefined
-        : GenerationSelectionSchema.parse(generationSelection);
+        : ActiveGenerationSelectionSchema.parse(generationSelection);
     if (selection && kind !== "generate-storyboard")
       throw new WorkflowError("Provider selection requires generation.");
     // Server-side opt-in; local modular routing has not been qualified.

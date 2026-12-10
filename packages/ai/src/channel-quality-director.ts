@@ -1,17 +1,15 @@
 import { z } from "zod";
 import {
+  APPROVED_LOCAL_MODEL,
   captionBoundaryFrame,
   compileChannelVisualPlanV1,
+  isApprovedHostedModel,
   resolveChannelProfileV1,
   validateVisualPlanningSourceV1,
+  type ApprovedHostedModel,
   type VisualPlanV2,
 } from "@framepilot/schemas";
-import {
-  GATEWAY_MODEL,
-  PREMIUM_GATEWAY_MODEL,
-  directorGenerationLimits,
-  type AdvancedGatewayModel,
-} from "./gateway.ts";
+import { directorGenerationLimits } from "./gateway.ts";
 import {
   visualDirectorCatalog,
   visualDirectorLabels,
@@ -29,8 +27,9 @@ export const ChannelQualityModeSchema = z.enum([
 ]);
 export type ChannelQualityMode = z.infer<typeof ChannelQualityModeSchema>;
 
-const localModel = "qwen3:4b";
-type Model = typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
+const localModel = APPROVED_LOCAL_MODEL;
+type Model = typeof localModel | ApprovedHostedModel;
+type HostedDirector = { model: ApprovedHostedModel; provider: AiProvider };
 
 // This is a conservative warning about prolonged generic action selection,
 // not a universal measure of visual quality. The real rejected local sample
@@ -81,9 +80,8 @@ function structuralFailure(error: unknown) {
 export async function planQualityChannelScene(
   deps: {
     local?: AiProvider;
-    hosted?: AiProvider;
-    premium?: AiProvider;
-    premiumModel?: AdvancedGatewayModel;
+    hosted?: HostedDirector;
+    premium?: HostedDirector;
   },
   sourceInput: unknown,
   profileInput: unknown,
@@ -95,6 +93,14 @@ export async function planQualityChannelScene(
   const mode = ChannelQualityModeSchema.parse(modeInput);
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
   const { source } = validateVisualPlanningSourceV1(sourceInput);
+  if (
+    (deps.hosted && !isApprovedHostedModel(deps.hosted.model)) ||
+    (deps.premium && !isApprovedHostedModel(deps.premium.model))
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Approved hosted director model required.",
+    );
   if ((mode === "local-only" || mode === "quality-first") && !deps.local)
     throw new AiError("INVALID_REQUEST", "Local director unavailable.");
   if ((mode === "quality-first" || mode === "hosted-first") && !deps.hosted)
@@ -239,7 +245,12 @@ export async function planQualityChannelScene(
   };
   const candidates: Candidate[] = [];
 
-  async function attempt(provider: AiProvider, model: Model, repair: boolean) {
+  async function attempt(
+    provider: AiProvider,
+    model: Model,
+    repair: boolean,
+    limits = directorGenerationLimits(localModel),
+  ) {
     signal?.throwIfAborted();
     let proposal: z.infer<typeof planSchema> | undefined;
     let plan: VisualPlanV2 | undefined;
@@ -250,7 +261,7 @@ export async function planQualityChannelScene(
         model,
         signal,
         maxAttempts: 1,
-        ...directorGenerationLimits(model),
+        ...limits,
         temperature: 0,
         keepAlive: "2m",
         validator: planSchema,
@@ -307,7 +318,7 @@ export async function planQualityChannelScene(
         model,
         signal,
         maxAttempts: 1,
-        ...directorGenerationLimits(model),
+        ...limits,
         temperature: 0,
         keepAlive: "2m",
         validator: reviewSchema,
@@ -403,7 +414,8 @@ export async function planQualityChannelScene(
   if (mode === "local-only" || mode === "quality-first")
     accepted = await attempt(deps.local!, localModel, false);
   if (!accepted && (mode === "quality-first" || mode === "hosted-first")) {
-    accepted = await attempt(deps.hosted!, GATEWAY_MODEL, false);
+    const hosted = deps.hosted!;
+    accepted = await attempt(hosted.provider, hosted.model, false);
     let structuralRepairs = 0;
     let semanticRepairs = 0;
     // A structural repair must not consume the semantic repair allowance.
@@ -417,22 +429,25 @@ export async function planQualityChannelScene(
         if (semanticRepairs >= 1) break;
         semanticRepairs++;
       }
-      accepted = await attempt(deps.hosted!, GATEWAY_MODEL, true);
+      accepted = await attempt(hosted.provider, hosted.model, true);
     }
   }
   // No catch around a provider failure: transport/unknown settlement
   // terminates the run before another paid model can be invoked.
   if (!accepted && mode !== "local-only" && deps.premium) {
+    const limits = directorGenerationLimits(deps.premium.model);
     accepted = await attempt(
-      deps.premium,
-      deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+      deps.premium.provider,
+      deps.premium.model,
       candidates.length > 0,
+      limits,
     );
     if (!accepted)
       accepted = await attempt(
-        deps.premium,
-        deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+        deps.premium.provider,
+        deps.premium.model,
         true,
+        limits,
       );
   }
   return {

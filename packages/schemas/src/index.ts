@@ -5,6 +5,7 @@ export * from "./media.ts";
 export * from "./manifest.ts";
 export * from "./render-limits.ts";
 export * from "./projects.ts";
+export * from "./ai-models.ts";
 export * from "./api.ts";
 export * from "./scene-proposals.ts";
 export * from "./caption-edit.ts";

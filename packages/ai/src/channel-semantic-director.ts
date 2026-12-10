@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  APPROVED_LOCAL_MODEL,
   ChannelSemanticPlanV1Schema,
   ChannelEditorialLayoutV1Schema,
   channelEditorialAssets,
@@ -17,21 +18,18 @@ import {
   SEMANTIC_COMMUNICATION_KINDS,
   IllustratedAssetKindV1Schema,
   IllustratedPersonAppearanceV1Schema,
+  isApprovedHostedModel,
   validateVisualPlanningSourceV1,
   type ChannelSemanticPlanV1,
   type ChannelSemanticChoreographyV1,
   type ChannelEditorialLayoutV1,
+  type ApprovedHostedModel,
 } from "@framepilot/schemas";
 import {
   ChannelQualityModeSchema,
   type planQualityChannelScene,
 } from "./channel-quality-director.ts";
-import {
-  GATEWAY_MODEL,
-  PREMIUM_GATEWAY_MODEL,
-  directorGenerationLimits,
-  type AdvancedGatewayModel,
-} from "./gateway.ts";
+import { directorGenerationLimits } from "./gateway.ts";
 import { schemaIssueSummary } from "./ollama.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
@@ -39,8 +37,8 @@ export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
   "channel-editorial-director-1.5.0";
-const localModel = "qwen3:4b";
-type Model = typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
+const localModel = APPROVED_LOCAL_MODEL;
+type Model = typeof localModel | ApprovedHostedModel;
 
 // Report only compiler-owned messages, never arbitrary provider text or
 // source content. These messages can also steer a bounded repair.
@@ -115,6 +113,8 @@ export async function planSemanticChannelScene(
       "Visual beat direction requires a profile-approved editorial pack.",
     );
   if (
+    (deps.hosted && !isApprovedHostedModel(deps.hosted.model)) ||
+    (deps.premium && !isApprovedHostedModel(deps.premium.model)) ||
     ((mode === "local-only" || mode === "quality-first") && !deps.local) ||
     ((mode === "quality-first" || mode === "hosted-first") && !deps.hosted) ||
     (mode === "premium-first" && !deps.premium) ||
@@ -352,7 +352,12 @@ export async function planSemanticChannelScene(
   };
   const candidates: Candidate[] = [];
 
-  async function attempt(provider: AiProvider, model: Model, repair: boolean) {
+  async function attempt(
+    provider: AiProvider,
+    model: Model,
+    repair: boolean,
+    limits = directorGenerationLimits(localModel),
+  ) {
     signal?.throwIfAborted();
     let proposal: z.infer<typeof wire> | undefined;
     let plan: ChannelSemanticPlanV1 | undefined;
@@ -364,7 +369,7 @@ export async function planSemanticChannelScene(
       model,
       signal,
       maxAttempts: 1 as const,
-      ...directorGenerationLimits(model),
+      ...limits,
       temperature: 0,
       keepAlive: "2m" as const,
     };
@@ -697,9 +702,10 @@ export async function planSemanticChannelScene(
   if (mode === "local-only" || mode === "quality-first")
     accepted = await attempt(deps.local!, localModel, false);
   if (!accepted && (mode === "quality-first" || mode === "hosted-first")) {
+    const hosted = deps.hosted!;
     accepted = await attempt(
-      deps.hosted!,
-      GATEWAY_MODEL,
+      hosted.provider,
+      hosted.model,
       candidates.length > 0,
     );
     let structuralRepair = false;
@@ -712,20 +718,23 @@ export async function planSemanticChannelScene(
         if (semanticRepair) break;
         semanticRepair = true;
       }
-      accepted = await attempt(deps.hosted!, GATEWAY_MODEL, true);
+      accepted = await attempt(hosted.provider, hosted.model, true);
     }
   }
   if (!accepted && mode !== "local-only" && deps.premium) {
+    const limits = directorGenerationLimits(deps.premium.model);
     accepted = await attempt(
-      deps.premium,
-      deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+      deps.premium.provider,
+      deps.premium.model,
       candidates.length > 0,
+      limits,
     );
     if (!accepted)
       accepted = await attempt(
-        deps.premium,
-        deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+        deps.premium.provider,
+        deps.premium.model,
         true,
+        limits,
       );
   }
   return {

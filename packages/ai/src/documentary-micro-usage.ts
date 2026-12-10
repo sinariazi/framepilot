@@ -1,15 +1,17 @@
 import { z } from "zod";
+import { MAX_HOSTED_RUN_BUDGET_NANO_USD } from "@framepilot/schemas";
 import type { GatewayRates } from "./gateway.ts";
 import { AiError } from "./types.ts";
 
 const count = z.number().int().min(0).max(1_000_000_000);
 const positive = count.min(1);
+const cost = z.number().int().min(0).max(MAX_HOSTED_RUN_BUDGET_NANO_USD);
 const Reserved = z.strictObject({
   event: z.literal("reserved"),
   request: positive,
   inputTokenAllowance: positive,
   outputTokenAllowance: positive,
-  reservedNanoUsd: positive,
+  reservedNanoUsd: cost.min(1),
 });
 const Settled = z.strictObject({
   event: z.literal("settled"),
@@ -17,7 +19,7 @@ const Settled = z.strictObject({
   promptTokens: count,
   outputTokens: count,
   reasoningTokens: count.optional(),
-  estimatedNanoUsd: count,
+  estimatedNanoUsd: cost,
 });
 
 function require(condition: unknown): asserts condition {
@@ -40,7 +42,7 @@ function reconcile(
   require(
     Number.isSafeInteger(budgetNanoUsd) &&
       budgetNanoUsd > 0 &&
-      budgetNanoUsd <= 1_000_000_000 &&
+      budgetNanoUsd <= MAX_HOSTED_RUN_BUDGET_NANO_USD &&
       Number.isSafeInteger(rates.inputNanoUsd) &&
       rates.inputNanoUsd > 0 &&
       Number.isSafeInteger(rates.outputNanoUsd) &&

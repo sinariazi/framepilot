@@ -10,6 +10,7 @@ import {
   ProjectSchema,
   ProjectRevisionSchema,
   RegenerateMediaRequestSchema,
+  ActiveGenerationSelectionSchema,
   GenerationSelectionSchema,
   PacingProfileIdSchema,
   MODULAR_DOCUMENTARY_ENGINE,
@@ -78,7 +79,7 @@ export const SubmitJobRequestSchema = z
   .discriminatedUnion("kind", [
     z.strictObject({
       kind: z.literal("generate-storyboard"),
-      generationSelection: GenerationSelectionSchema.optional(),
+      generationSelection: ActiveGenerationSelectionSchema.optional(),
       pacingProfileId: PacingProfileIdSchema.optional(),
     }),
     z.strictObject({

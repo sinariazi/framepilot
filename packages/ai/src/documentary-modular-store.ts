@@ -13,7 +13,12 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { CreativeBriefSchema } from "@framepilot/schemas";
+import {
+  CreativeBriefSchema,
+  HOSTED_MODEL_CATALOG,
+  isApprovedHostedModel,
+  type ApprovedHostedModel,
+} from "@framepilot/schemas";
 import { documentarySectionDurations } from "./documentary.ts";
 import {
   assembleModularDocumentary,
@@ -37,11 +42,7 @@ import {
   type MicroSectionCheckpoint,
 } from "./documentary-micro-section.ts";
 import { AiError, type AiProvider } from "./types.ts";
-import {
-  GatewayProvider,
-  GATEWAY_MODEL,
-  type GatewayOptions,
-} from "./gateway.ts";
+import { GatewayProvider, type GatewayOptions } from "./gateway.ts";
 import {
   reconcileMicroUsage,
   reconcileTimeoutUsage,
@@ -510,9 +511,10 @@ const totalsFor = (
     : { requests: 0, reservedNanoUsd: 0, estimatedNanoUsd: 0 };
 
 type HostedOptions = Pick<
-  GatewayOptions,
+  GatewayOptions<ApprovedHostedModel>,
   | "authorized"
   | "apiKey"
+  | "model"
   | "rates"
   | "budgetNanoUsd"
   | "timeoutMs"
@@ -540,13 +542,6 @@ const FreshHostedPlanRequestSchema = z.strictObject({
   runId: MicroSectionInputSchema.shape.runId,
 });
 type FreshHostedPlanRequest = z.infer<typeof FreshHostedPlanRequestSchema>;
-const hostedIdentity = {
-  provider: "vercel-ai-gateway",
-  model: GATEWAY_MODEL,
-  upstream: "alibaba",
-  modelRevision: "unpinned-upstream",
-} as const;
-
 // Detached hosted production of a previously frozen outline. One original
 // cap across every episode, attempt and normally sealed invocation. All
 // requests are serialized. An interrupted/unsettled invocation cannot reopen
@@ -588,10 +583,21 @@ async function executeHostedModular(
 ) {
   let plan = source.plan;
   const fresh = source.fresh;
+  const { model } = options;
   requireValid(
-    (fresh || plan?.identity.provider === "vercel-ai-gateway") &&
+    isApprovedHostedModel(model),
+    "An approved model is required for hosted modular production.",
+  );
+  const hostedIdentity = {
+    provider: "vercel-ai-gateway",
+    model,
+    upstream: HOSTED_MODEL_CATALOG[model].upstream,
+    modelRevision: "unpinned-upstream",
+  } as const;
+  requireValid(
+    (fresh || same(plan?.identity, hostedIdentity)) &&
       options.authorized === true,
-    "Hosted modular production requires explicit authorization.",
+    "Hosted modular production requires explicit authorization for the exact plan identity.",
   );
   requireValid(
     !options.persistence || fresh,
@@ -647,16 +653,23 @@ async function executeHostedModular(
       ...(recover
         ? { timeoutRecovery: "active-job-recorded-timeouts-v1" }
         : {}),
-      model: GATEWAY_MODEL,
+      model,
       rates: { ...options.rates },
       budgetNanoUsd: options.budgetNanoUsd,
-      authorized: true,
+      authorized: true as const,
     };
+    const providerOptions = {
+      authorized: binding.authorized,
+      apiKey: options.apiKey,
+      model: binding.model,
+      rates: binding.rates,
+      budgetNanoUsd: binding.budgetNanoUsd,
+      timeoutMs: options.timeoutMs,
+    } as const;
     // Validate credentials, rates and cap before creating spending history.
     // This probe cannot transmit: it has no generate call.
     new GatewayProvider({
-      ...options,
-      model: GATEWAY_MODEL,
+      ...providerOptions,
       recordUsage: () => {
         throw Error("Unexpected inference");
       },
@@ -815,8 +828,7 @@ async function executeHostedModular(
       const transport = options.fetchImpl ?? fetch;
       const createProvider = (retained: string, withTimeouts = false) =>
         new GatewayProvider({
-          ...options,
-          model: GATEWAY_MODEL,
+          ...providerOptions,
           retainedUsageJournal: withTimeouts
             ? undefined
             : retained || undefined,

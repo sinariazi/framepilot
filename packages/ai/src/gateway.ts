@@ -1,4 +1,15 @@
 import { z } from "zod";
+import {
+  GPT52_DIRECTOR_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
+  GPT_OSS_DIRECTOR_MODEL,
+  HOSTED_MODEL_CATALOG,
+  isApprovedHostedModel,
+  LEGACY_HOSTED_GENERATION_IDENTITY,
+  LEGACY_HOSTED_RUN_BUDGET_NANO_USD,
+  MAX_HOSTED_RUN_BUDGET_NANO_USD,
+  type ApprovedHostedModel,
+} from "@framepilot/schemas";
 import { schemaIssueSummary } from "./ollama.ts";
 import {
   reconcileMicroUsage,
@@ -12,16 +23,17 @@ import {
   type ModelInfo,
 } from "./types.ts";
 
-export const GATEWAY_MODEL = "alibaba/qwen4-35b-a3b";
+export {
+  GPT52_DIRECTOR_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
+  GPT_OSS_DIRECTOR_MODEL,
+};
+export const GATEWAY_MODEL = LEGACY_HOSTED_GENERATION_IDENTITY.model;
 export const PREMIUM_GATEWAY_MODEL = "openai/gpt-6.2-sol";
 export const DEEPSEEK_DIRECTOR_MODEL = "deepseek/deepseek-v3.2-thinking";
-export const GPT52_DIRECTOR_MODEL = "openai/gpt-5.2";
-export const GPT5_MINI_DIRECTOR_MODEL = "openai/gpt-5-mini";
-export const GPT_OSS_DIRECTOR_MODEL = "openai/gpt-oss-120b";
 
-// Rates are conservative local reservation floors, not provider invoices.
-// Default routing is explicit for the three models whose direct API access
-// was demonstrated without forcing an upstream. No model substitution.
+// Historical director decisions and receipts were scoped to these original
+// model configurations. Only the active catalog may create a transport.
 export const advancedDirectorModels = {
   [PREMIUM_GATEWAY_MODEL]: {
     upstream: "openai",
@@ -43,38 +55,7 @@ export const advancedDirectorModels = {
     jsonMode: true,
     sendReasoning: false,
   },
-  [GPT52_DIRECTOR_MODEL]: {
-    upstream: "gateway-default",
-    inputNanoUsd: 1750,
-    outputNanoUsd: 14000,
-    maxOutputTokens: 16384,
-    directorOutputTokens: 8192,
-    timeoutMs: 420000,
-    jsonMode: false,
-    sendReasoning: true,
-  },
-  [GPT5_MINI_DIRECTOR_MODEL]: {
-    upstream: "gateway-default",
-    inputNanoUsd: 250,
-    outputNanoUsd: 2000,
-    maxOutputTokens: 16384,
-    directorOutputTokens: 8192,
-    timeoutMs: 420000,
-    jsonMode: false,
-    sendReasoning: true,
-  },
-  // Reserve at the higher published provider rates rather than the cheapest
-  // advertised OSS route. The lowest output limit of listed routes is 8000.
-  [GPT_OSS_DIRECTOR_MODEL]: {
-    upstream: "gateway-default",
-    inputNanoUsd: 350,
-    outputNanoUsd: 750,
-    maxOutputTokens: 8000,
-    directorOutputTokens: 8000,
-    timeoutMs: 420000,
-    jsonMode: true,
-    sendReasoning: true,
-  },
+  ...HOSTED_MODEL_CATALOG,
 } as const;
 
 export type AdvancedGatewayModel = keyof typeof advancedDirectorModels;
@@ -82,6 +63,15 @@ export function isAdvancedGatewayModel(
   model: string,
 ): model is AdvancedGatewayModel {
   return Object.hasOwn(advancedDirectorModels, model);
+}
+
+export function hostedOutputLimit(
+  model: string | undefined,
+  requested: number,
+) {
+  return model !== undefined && isApprovedHostedModel(model)
+    ? Math.min(requested, HOSTED_MODEL_CATALOG[model].maxOutputTokens)
+    : requested;
 }
 
 export function directorGenerationLimits(model: string) {
@@ -97,9 +87,9 @@ export function directorGenerationLimits(model: string) {
 }
 export type GatewayModel = typeof GATEWAY_MODEL | AdvancedGatewayModel;
 const ENDPOINT = "https://ai-gateway.vercel.sh/v1/chat/completions";
-const UPSTREAM = "alibaba";
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_REQUEST_BYTES = 128 * 1024;
+export const GATEWAY_MIN_INPUT_TOKEN_ALLOWANCE = 32768;
 const tokenCount = z.number().int().min(0).max(10_000_000);
 const EnvelopeSchema = z.object({
   model: z.string().min(1),
@@ -157,10 +147,11 @@ export type GatewayUsageEvent =
       code: string;
     };
 
-export interface GatewayOptions<M extends GatewayModel = typeof GATEWAY_MODEL> {
+export interface GatewayOptions<M extends GatewayModel = ApprovedHostedModel> {
   authorized: true;
   apiKey: string;
   model: M;
+  purpose?: "director";
   premiumAuthorized?: true;
   rates: GatewayRates;
   budgetNanoUsd: number;
@@ -182,7 +173,7 @@ function integer(value: number, min: number, max: number, label: string) {
   return value;
 }
 
-function validateRates(rates: GatewayRates) {
+export function validateGatewayRates(rates: GatewayRates) {
   integer(rates.inputNanoUsd, 1, 1_000_000, "Input rate");
   integer(rates.outputNanoUsd, 1, 1_000_000, "Output rate");
   const parsed = Date.parse(rates.verifiedDate + "T00:00:00Z");
@@ -198,6 +189,48 @@ function validateRates(rates: GatewayRates) {
       "INVALID_REQUEST",
       "Hosted prices must be explicitly verified within the last seven days.",
     );
+}
+
+// OpenAI's strict format requires closed objects with every field listed as
+// required. For application schemas outside that subset, send the complete
+// schema with JSON mode and apply the same local validator to the response.
+function supportsStrictOutput(schema: Record<string, unknown>) {
+  function supported(node: unknown): boolean {
+    if (!node || typeof node !== "object" || Array.isArray(node)) return false;
+    const shape = node as Record<string, unknown>;
+    if (
+      [
+        "oneOf",
+        "allOf",
+        "not",
+        "if",
+        "then",
+        "else",
+        "prefixItems",
+        "patternProperties",
+        "unevaluatedProperties",
+      ].some((key) => Object.hasOwn(shape, key))
+    )
+      return false;
+    const properties = Object.entries(shape.properties ?? {});
+    if (
+      (shape.type === "object" || shape.properties !== undefined) &&
+      (shape.additionalProperties !== false ||
+        !properties.every(
+          ([key]) =>
+            Array.isArray(shape.required) && shape.required.includes(key),
+        ))
+    )
+      return false;
+    return (
+      properties.every(([, value]) => supported(value)) &&
+      Object.values(shape.$defs ?? {}).every(supported) &&
+      (shape.items === undefined || supported(shape.items)) &&
+      (shape.anyOf === undefined ||
+        (Array.isArray(shape.anyOf) && shape.anyOf.every(supported)))
+    );
+  }
+  return schema.type === "object" && !schema.anyOf && supported(schema);
 }
 
 async function readEnvelope(response: Response): Promise<unknown> {
@@ -241,10 +274,10 @@ async function readEnvelope(response: Response): Promise<unknown> {
 // Explicit gateway-default routing permits gateway-side same-model failover.
 // Reservations are retained even after successful responses; they are not bills.
 export class GatewayProvider<
-  M extends GatewayModel = typeof GATEWAY_MODEL,
+  M extends GatewayModel = ApprovedHostedModel,
 > implements AiProvider {
   #model: M;
-  #upstream: string;
+  #config: (typeof HOSTED_MODEL_CATALOG)[ApprovedHostedModel];
   #apiKey: string;
   #rates: GatewayRates;
   #budget: number;
@@ -259,10 +292,10 @@ export class GatewayProvider<
   #active = false;
 
   constructor(options: GatewayOptions<M>) {
+    if (!isApprovedHostedModel(options.model))
+      throw new AiError("INVALID_REQUEST", "Select an approved hosted model.");
     if (
       options.authorized !== true ||
-      (options.model !== GATEWAY_MODEL &&
-        !isAdvancedGatewayModel(options.model)) ||
       !options.apiKey ||
       options.apiKey.length > 4096 ||
       /\s/.test(options.apiKey) ||
@@ -272,31 +305,38 @@ export class GatewayProvider<
         "INVALID_REQUEST",
         "Hosted inference requires explicit authorization, configured credentials and usage recording.",
       );
-    validateRates(options.rates);
-    const advanced = isAdvancedGatewayModel(options.model)
-      ? advancedDirectorModels[options.model]
-      : undefined;
+    validateGatewayRates(options.rates);
+    const config = HOSTED_MODEL_CATALOG[options.model];
     if (
-      (advanced &&
-        (options.premiumAuthorized !== true ||
-          options.rates.inputNanoUsd < advanced.inputNanoUsd ||
-          options.rates.outputNanoUsd < advanced.outputNanoUsd ||
+      options.rates.inputNanoUsd < config.inputNanoUsd ||
+      options.rates.outputNanoUsd < config.outputNanoUsd
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted rates must cover the selected model's reservation floors.",
+      );
+    if (
+      options.purpose === "director"
+        ? options.premiumAuthorized !== true ||
           options.retainedUsageJournal !== undefined ||
-          options.retainedTimeoutUsageJournal !== undefined)) ||
-      (!advanced && options.premiumAuthorized !== undefined)
+          options.retainedTimeoutUsageJournal !== undefined
+        : options.purpose !== undefined ||
+          options.premiumAuthorized !== undefined
     )
       throw new AiError(
         "INVALID_REQUEST",
         "Premium inference requires a separate authorized rate and budget.",
       );
     this.#model = options.model;
-    this.#upstream = advanced?.upstream ?? UPSTREAM;
+    this.#config = config;
     this.#apiKey = options.apiKey;
     this.#rates = { ...options.rates };
     this.#budget = integer(
       options.budgetNanoUsd,
       1,
-      1_000_000_000,
+      options.purpose === "director"
+        ? LEGACY_HOSTED_RUN_BUDGET_NANO_USD
+        : MAX_HOSTED_RUN_BUDGET_NANO_USD,
       "Run budget",
     );
     if (options.retainedTimeoutUsageJournal !== undefined) {
@@ -332,13 +372,18 @@ export class GatewayProvider<
     }
     this.#recordUsage = options.recordUsage;
     this.#fetch = options.fetchImpl ?? fetch;
-    this.#timeout = integer(options.timeoutMs ?? 120000, 1, 900000, "Timeout");
+    this.#timeout = integer(
+      options.timeoutMs ?? config.timeoutMs,
+      1,
+      900000,
+      "Timeout",
+    );
   }
 
   summary() {
     return {
       provider: "vercel-ai-gateway",
-      upstream: this.#upstream,
+      upstream: this.#config.upstream,
       model: this.#model,
       modelRevision: "unpinned-upstream",
       rates: { ...this.#rates },
@@ -371,7 +416,7 @@ export class GatewayProvider<
         "INVALID_REQUEST",
         "Hosted run is blocked or another request is active.",
       );
-    validateRates(this.#rates);
+    validateGatewayRates(this.#rates);
     if (
       (request.model !== undefined && request.model !== this.#model) ||
       !request.messages.length ||
@@ -383,13 +428,10 @@ export class GatewayProvider<
       )
     )
       throw new AiError("INVALID_REQUEST", "Invalid hosted model or messages.");
-    const advanced = isAdvancedGatewayModel(this.#model)
-      ? advancedDirectorModels[this.#model]
-      : undefined;
     const maxTokens = integer(
       request.maxTokens ?? 2048,
       1,
-      advanced?.maxOutputTokens ?? 16384,
+      this.#config.maxOutputTokens,
       "Output tokens",
     );
     const timeoutMs = integer(
@@ -411,7 +453,8 @@ export class GatewayProvider<
 
     // Chat Completions extensions documented by Vercel. Actual model support
     // for the structured schema and reasoning controls requires live evidence.
-    const jsonMode = advanced?.jsonMode === true;
+    const jsonMode =
+      this.#config.jsonMode || !supportsStrictOutput(request.jsonSchema);
     const body = JSON.stringify({
       model: this.#model,
       messages: jsonMode
@@ -428,8 +471,7 @@ export class GatewayProvider<
       stream: false,
       n: 1,
       max_tokens: maxTokens,
-      ...(advanced ? {} : { temperature }),
-      ...(advanced?.sendReasoning === false
+      ...(!this.#config.sendReasoning
         ? {}
         : {
             reasoning: { effort: request.think === true ? "medium" : "none" },
@@ -444,9 +486,6 @@ export class GatewayProvider<
               schema: request.jsonSchema,
             },
           },
-      ...(this.#upstream === "gateway-default"
-        ? {}
-        : { providerOptions: { gateway: { only: [this.#upstream] } } }),
     });
     const bytes = Buffer.byteLength(body, "utf8");
     if (bytes > MAX_REQUEST_BYTES)
@@ -455,7 +494,10 @@ export class GatewayProvider<
         "Hosted request exceeds size limit.",
       );
     // Conservative local estimate, not a tokenizer or provider hard cap.
-    const inputTokenAllowance = Math.max(32768, bytes + 4096);
+    const inputTokenAllowance = Math.max(
+      GATEWAY_MIN_INPUT_TOKEN_ALLOWANCE,
+      bytes + 4096,
+    );
     const reservedNanoUsd =
       inputTokenAllowance * this.#rates.inputNanoUsd +
       maxTokens * this.#rates.outputNanoUsd;

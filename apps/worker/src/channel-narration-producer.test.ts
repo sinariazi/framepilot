@@ -1179,15 +1179,45 @@ it("assembles selected editorial candidates with one locked profile and frame cl
 describe("authenticated budgeted quality director", () => {
   const selection = () => ({
     provider: "vercel-ai-gateway",
-    model: "alibaba/qwen4-35b-a3b",
-    upstream: "alibaba",
+    model: "openai/gpt-oss-120b",
+    upstream: "gateway-default",
     authorized: true,
-    budgetNanoUsd: 20_000_000,
+    budgetNanoUsd: 40_000_000,
     rates: {
-      inputNanoUsd: 60,
-      outputNanoUsd: 480,
+      inputNanoUsd: 350,
+      outputNanoUsd: 750,
       verifiedDate: new Date().toISOString().slice(0, 10),
     },
+  });
+
+  it("rejects funded retired selections before creating a usage journal", async () => {
+    const f = await directorSetup();
+    const dir = join(directory, "retired-selection");
+    await mkdir(dir, { mode: 0o700 });
+    const fetchImpl = vi.fn<typeof fetch>();
+    await expect(
+      runChannelQualityDirector({
+        narration: f.narration,
+        scope: f.scope,
+        narrationReceiptSha256: f.request.narrationReceiptSha256,
+        mode: "hosted-first",
+        selection: {
+          ...selection(),
+          model: "alibaba/qwen4-35b-a3b",
+          upstream: "alibaba",
+        },
+        apiKey: "test-key-not-real",
+        directory: dir,
+        key: Buffer.alloc(32, 11),
+        fetchImpl,
+      }),
+    ).rejects.toThrow();
+    expect(fetchImpl).not.toHaveBeenCalled();
+    await expect(readFile(join(dir, "quality-run.json"))).rejects.toMatchObject(
+      {
+        code: "ENOENT",
+      },
+    );
   });
 
   it("seals hosted candidate and settled usage before permitting review", async () => {
@@ -1220,7 +1250,7 @@ describe("authenticated budgeted quality director", () => {
       expect(last).toMatchObject({ event: "reserved", request: count + 1 });
       return new Response(
         JSON.stringify({
-          model: "alibaba/qwen4-35b-a3b",
+          model: "openai/gpt-oss-120b",
           choices: [
             {
               finish_reason: "stop",
@@ -1249,7 +1279,7 @@ describe("authenticated budgeted quality director", () => {
     expect(result.result.status).toBe("review-required");
     expect(result.summary).toMatchObject({
       requests: 2,
-      estimatedReportedUsageNanoUsd: 31200,
+      estimatedReportedUsageNanoUsd: 100000,
       unknownRequests: 0,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
@@ -1326,13 +1356,12 @@ describe("authenticated premium director", () => {
       const journal = await readFile(join(dir, "premium-usage.jsonl"), "utf8");
       const last = JSON.parse(journal.trimEnd().split("\n").at(-1)!);
       expect(last).toMatchObject({ event: "reserved", request: count + 1 });
-      expect(JSON.parse(String(init?.body))).toMatchObject({
-        model: "openai/gpt-6.2-sol",
-        providerOptions: { gateway: { only: ["openai"] } },
-      });
+      const request = JSON.parse(String(init?.body));
+      expect(request).toMatchObject({ model: "openai/gpt-5.2" });
+      expect(request).not.toHaveProperty("providerOptions");
       return new Response(
         JSON.stringify({
-          model: "openai/gpt-6.2-sol",
+          model: "openai/gpt-5.2",
           choices: [
             {
               finish_reason: "stop",
@@ -1353,17 +1382,17 @@ describe("authenticated premium director", () => {
       mode: "premium-first",
       premiumSelection: {
         provider: "vercel-ai-gateway",
-        model: "openai/gpt-6.2-sol",
-        upstream: "openai",
+        model: "openai/gpt-5.2",
+        upstream: "gateway-default",
         authorized: true,
-        budgetNanoUsd: 300_000_000,
+        budgetNanoUsd: 400_000_000,
         rates: {
-          inputNanoUsd: 2000,
-          outputNanoUsd: 10000,
+          inputNanoUsd: 1750,
+          outputNanoUsd: 14000,
           verifiedDate: new Date().toISOString().slice(0, 10),
         },
       },
-      combinedBudgetNanoUsd: 300_000_000,
+      combinedBudgetNanoUsd: 400_000_000,
       apiKey: "test-key-not-real",
       directory: dir,
       key,
@@ -1377,10 +1406,10 @@ describe("authenticated premium director", () => {
     expect(result.result.status).toBe("review-required");
     expect(result.summary).toBeNull();
     expect(result.premiumSummary).toMatchObject({
-      model: "openai/gpt-6.2-sol",
+      model: "openai/gpt-5.2",
       requests: 2,
-      reservedNanoUsd: 294912000,
-      estimatedReportedUsageNanoUsd: 800000,
+      reservedNanoUsd: 344064000,
+      estimatedReportedUsageNanoUsd: 910000,
       unknownRequests: 0,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);

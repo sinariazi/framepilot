@@ -1,21 +1,12 @@
 #!/usr/bin/env bash
-# Explicit one-time paid comparison. Existing run directories are never reset.
+# Read-only verification of the preserved comparison.
 set -euo pipefail
 umask 077
 cd "$(git rev-parse --show-toplevel)"
 test "$#" -eq 1
-test "$1" = "--authorize-v3-0.03-usd"
-head="$(git rev-parse HEAD)"
-base="1d5096926d1a49dc35bc6c96defb7bb7d66cfd07"
-test "$(git branch --show-current)" = "main"
-test -z "$(git status --porcelain)"
-test "$head" = "$(git rev-parse origin/main)"
-git diff --check "$base" "$head"
-git diff --exit-code "$base" "$head" -- packages/storage/migrations apps/studio \
-  apps/worker/src/index.ts apps/worker/src/production.ts \
-  apps/worker/src/brand-publication.ts
+test "$1" = "--verify"
 unset DATABASE_URL FRAMEPILOT_ENABLE_CHANNEL_AUTHORING \
-  FP060_TEST_ROLE FP060_TEST_DATABASE_URL FP060_ALLOW_PAID_COMPARISON
+  FP060_TEST_ROLE FP060_TEST_DATABASE_URL
 dump="$PWD/tmp/fp060-channel-director-checks-1zJmna48/isolated-database.sql"
 result="$PWD/tmp/fp060-channel-director-checks-1zJmna48/director-result.json"
 review="$PWD/tmp/fp060-channel-assembly-checks-BVFqqgLA/review-manifest.json"
@@ -34,31 +25,7 @@ verify_prior() {
 }
 verify_prior
 target="$PWD/tmp/fp060-channel-quality-benchmark-v3"
-test ! -e "$target"
-evidence="$(mktemp -d "$PWD/tmp/fp060-channel-quality-checks-XXXXXXXX")"
-echo "Qualification evidence: $evidence"
-echo "=== Source checks before any inference ==="
-format_failed=0
-while IFS= read -r file; do
-  case "$file" in *.ts|*.md) ;; *) continue ;; esac
-  if ! pnpm exec prettier --check "$file" 2>&1 | tee -a "$evidence/formatting.log"; then
-    format_failed=1
-    pnpm exec prettier "$file" > "$evidence/formatted.tmp"
-    diff -u "$file" "$evidence/formatted.tmp" | tee -a "$evidence/formatting-diff.log" || true
-  fi
-done < <(git diff --name-only "$base" "$head")
-rm -f "$evidence/formatted.tmp"
-if [ "$format_failed" -ne 0 ]; then
-  echo "Inference: NOT STARTED"
-  exit 1
-fi
-pnpm exec vitest run packages/ai/src/channel-quality-director.test.ts \
-  apps/worker/src/channel-narration-producer.test.ts packages/ai/src/gateway.test.ts \
-  packages/ai/src/ollama.test.ts \
-  2>&1 | tee "$evidence/focused.log"
-pnpm typecheck 2>&1 | tee "$evidence/typecheck.log"
-pnpm lint 2>&1 | tee "$evidence/lint.log"
-echo "=== Launch disposable isolated PostgreSQL ==="
+test -d "$target"
 docker image inspect postgres:16 >/dev/null
 role="fp060_$(openssl rand -hex 8)"
 password="$(openssl rand -hex 24)"
@@ -91,45 +58,7 @@ test "$port" -gt 1024
 test "$port" -ne 5433
 export FP060_TEST_DATABASE_URL="postgresql://$role:$password@127.0.0.1:$port/$role"
 unset password
-
-
-
-
-echo "=== Restore isolated database ==="
 docker exec -i "$container_id" psql -X -v ON_ERROR_STOP=1 -U "$role" -d "$role" \
-  < "$dump" > "$evidence/restore.log"
-mkdir -m 700 "$target"
-mkdir -m 700 "$target/local" "$target/hosted"
-openssl rand 32 > "$target/private-quality.key"
+  < "$dump" >/dev/null
 export FP060_QUALITY_TARGET="$target"
-echo "Private run directory: $target"
-echo "=== Real local complete-scene director ==="
-pnpm --filter @framepilot/worker exec tsx \
-  src/channel-quality-benchmark.ts --local 2>&1 | tee "$evidence/local.log"
-echo "=== Real hosted complete-scene director v3; authorized reservation USD 0.03 ==="
-export FP060_ALLOW_PAID_COMPARISON=v3-0.03-usd
-pnpm --filter @framepilot/worker exec tsx \
-  src/channel-quality-benchmark.ts --hosted 2>&1 | tee "$evidence/hosted.log"
-unset FP060_ALLOW_PAID_COMPARISON
-echo "=== Recover both authenticated runs without inference ==="
-pnpm --filter @framepilot/worker exec tsx \
-  src/channel-quality-benchmark.ts --verify 2>&1 | tee "$evidence/verify.log"
-cp "$target/comparison.json" "$evidence/comparison.json"
-shasum -a 256 "$evidence/comparison.json"
-docker rm -f "$container_id" >/dev/null
-container_id=""
-unset FP060_TEST_DATABASE_URL FP060_TEST_ROLE
-verify_prior
-git diff --check
-test -z "$(git status --porcelain)"
-git fetch origin main </dev/null
-test "$head" = "$(git rev-parse HEAD)"
-test "$head" = "$(git rev-parse origin/main)"
-printf '\nFP-060 9Q2c REAL DIRECTOR COMPARISON RECORDED\n'
-printf 'Commit: %s\nEvidence: %s\n' "$head" "$evidence"
-printf 'Local and hosted candidates: AUTHENTICATED\n'
-printf 'Hosted usage: RECONCILED\n'
-printf 'Original scene: PRESERVED\n'
-printf 'Editorial approval: NONE\n'
-printf 'Rendering, migration and production changes: NONE\n'
-printf 'Next: SEMANTIC COMPARISON AND RENDER INTEGRATION\n'
+pnpm --filter @framepilot/worker exec tsx src/channel-quality-benchmark.ts --verify

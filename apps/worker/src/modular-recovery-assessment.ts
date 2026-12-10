@@ -4,7 +4,6 @@ import { lstat, readFile, realpath, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   compileCompletedMicroSection,
-  GATEWAY_MODEL,
   modularEpisodeInput,
   modularPlanDigest,
   reconcileTimeoutUsage,
@@ -68,7 +67,6 @@ export async function assessInterruptedModularGeneration(
       selection.authorized === true &&
       !selection.recoverSettledAttempts,
   );
-  assert.equal(selection.model, GATEWAY_MODEL);
   const root = resolve(directory);
   await privateDirectory(root);
   const inventory: Record<string, string> = {};

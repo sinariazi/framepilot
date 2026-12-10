@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  APPROVED_LOCAL_MODEL,
   ChannelProfileV1Schema,
   StoredChannelProfileSchema,
   ChannelProfileListResponseSchema,
@@ -43,7 +44,7 @@ async function main() {
     const migrations = await migrate(pool);
     assert.deepEqual(
       migrations,
-      Array.from({ length: 22 }, (_, i) => i + 1),
+      Array.from({ length: 23 }, (_, i) => i + 1),
     );
     const api = createLocalApi(() => pool);
     async function call(path: string, status: number, body?: unknown) {
@@ -65,8 +66,21 @@ async function main() {
     process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING = "0";
     await call("channel-profiles", 404);
     process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING = "1";
-    const tech = ChannelProfileV1Schema.parse(techInput);
-    const human = ChannelProfileV1Schema.parse(humanInput);
+    await call("channel-profiles", 400, { profile: techInput });
+    const tech = ChannelProfileV1Schema.parse({
+      ...techInput,
+      channel: {
+        ...techInput.channel,
+        preferredVisualModel: APPROVED_LOCAL_MODEL,
+      },
+    });
+    const human = ChannelProfileV1Schema.parse({
+      ...humanInput,
+      channel: {
+        ...humanInput.channel,
+        preferredVisualModel: APPROVED_LOCAL_MODEL,
+      },
+    });
     const first = StoredChannelProfileSchema.parse(
       await call("channel-profiles", 201, { profile: tech }),
     );

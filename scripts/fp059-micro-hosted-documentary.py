@@ -6,7 +6,7 @@ import json
 import os
 import sys
 import time
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 
 os.umask(0o077)
@@ -30,9 +30,6 @@ SELECTION = {
     "authorized": True, "budgetNanoUsd": BUDGET,
     "rates": {"inputNanoUsd": 60, "outputNanoUsd": 480, "verifiedDate": "2026-12-07"},
 }
-TITLE = "FP-059 recoverable hosted documentary — What happens when you open a website"
-SUBMIT = "--authorize-one-hosted-micro-documentary-usd-0.75"
-MONITOR = "--monitor-existing"
 IDENTITY = {"provider": "vercel-ai-gateway", "model": MODEL,
             "upstream": "alibaba", "modelRevision": "unpinned-upstream"}
 
@@ -53,17 +50,6 @@ def atomic(name, value):
     temp.replace(path)
 
 
-def intent(name, value):
-    with (OUT / name).open("x") as stream:
-        json.dump(value, stream, indent=2)
-        stream.write("\n")
-        stream.flush()
-        os.fsync(stream.fileno())
-    fd = os.open(OUT, os.O_RDONLY)
-    try:
-        os.fsync(fd)
-    finally:
-        os.close(fd)
 
 
 def preflight():
@@ -211,50 +197,11 @@ def usage(job_id, revision, edit_version, checkpoint):
 
 
 def main():
-    require(sys.argv[1:] in ([SUBMIT], [MONITOR]), "Explicit one-job spend/data-processing authorization or monitor required")
-    submit = sys.argv[1] == SUBMIT
+    require(sys.argv[1:] == ["--monitor-existing"],
+            "This historical model only supports monitoring an existing run")
     head, db, baseline = preflight()
-    if submit:
-        require(not OUT.exists() and not OUT.is_symlink(), "Submission already attempted; monitor only")
-        today = datetime.now(timezone.utc).date()
-        require(0 <= (today - date.fromisoformat(SELECTION["rates"]["verifiedDate"])).days < 7,
-                "Pricing verification expired; recheck first")
-        r.idle(db, "framepilot")
-        release.live.post.binding.build.fixture_clear()
-        sample = local.resource_sample()
-        print("Resource sample:", sample, flush=True)
-        # Hosted generation writes only text/checkpoints, not rendered media.
-        # Avoid requiring another Docker-build-sized disk reserve.
-        require(sample["diskFreeGiB"] >= 8 and sample["memoryFreePercent"] >= 40
-                and sample["swapUsedMiB"] <= 8192, "Hosted generation resource gate failed")
-        require(not (ROOT / "data/.native-illustration.lock").exists()
-                and run("ollama", "ps").splitlines()[1:] == [], "Other native work is active")
-        require(json.loads(json.dumps(candidate.snapshot())) == baseline, "Production changed since activation")
-        ids = r.inventory_ids(db, "framepilot")
-        historical = r.historical(release.live.deployment.ORIGIN, ids, ROOT / "data")
-        OUT.mkdir(mode=0o700)
-        intent("binding.json", {"commit": head, "activationManifest": CAP_HASH, "selection": SELECTION,
-              "profileId": PROFILE, "historicalIds": ids, "historicalHash": release.b.digest_json(historical),
-              "media": baseline["media"], "candidateImages": activation.IMAGES})
-        save(OUT / "brief.json", real.BRIEF)
-        intent("submission-intent.json", {"title": TITLE, "selection": SELECTION})
-        project = real.http_json(3000, "/api/v1/projects", {"title": TITLE, "brief": real.BRIEF,
-                    "theme": r.read(ROOT / "examples/theme.json")}, 201)
-        pid, rid = real.identity(project["projectId"]), real.identity(project["revisionId"])
-        save(OUT / "project.json", project)
-        draft = real.http_json(3000, "/api/v1/revisions/" + rid)
-        require(draft["revision"]["status"] == "draft" and draft["generation"] is None
-                and isinstance(draft["editVersion"], int), "Fresh draft required")
-        intent("job-intent.json", {"projectId": pid, "revisionId": rid, "selection": SELECTION,
-                                   "editVersion": draft["editVersion"]})
-        job = real.http_json(3000, "/api/v1/revisions/" + rid + "/jobs",
-                    {"kind": "generate-storyboard", "generationSelection": SELECTION, "pacingProfileId": PROFILE}, 202)
-        require(job["revisionId"] == rid and job["kind"] == "generate-storyboard", "Job response differs")
-        real.identity(job["jobId"])
-        save(OUT / "job.json", job)
-    else:
-        require(OUT.is_dir() and not OUT.is_symlink() and (OUT / "project.json").is_file(),
-                "No recorded project; inspect submission intent, never resubmit")
+    require(OUT.is_dir() and not OUT.is_symlink() and (OUT / "project.json").is_file(),
+            "No recorded project; inspect the original submission intent")
     binding = read("binding.json")
     require(binding["activationManifest"] == CAP_HASH and binding["selection"] == SELECTION
             and binding["profileId"] == PROFILE and binding["candidateImages"] == activation.IMAGES,
