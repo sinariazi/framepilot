@@ -87,6 +87,21 @@ class RenderAdapterTests(unittest.TestCase):
             self.assertEqual(execute.call_count, 3)
             verify.assert_called_once_with(path.resolve() / "silent.mp4", self.spec, False)
 
+    def test_strict_browser_gate_stops_before_render_and_retains_audit(self):
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name)
+            (path / "index.html").write_text("<html></html>")
+            with patch.object(
+                adapter, "run",
+                side_effect=[None, subprocess.CalledProcessError(1, ["check"], output=b"issues")],
+            ) as execute, patch.object(adapter, "verify_video") as verify:
+                with self.assertRaisesRegex(RuntimeError, "Browser validation failed"):
+                    adapter.render_reviewed_silent(path, Path("cli"), self.spec, require_browser_pass=True)
+            self.assertEqual((path / "browser-check.log").read_bytes(), b"issues")
+            self.assertEqual(execute.call_count, 2)
+            verify.assert_not_called()
+            self.assertFalse((path / "silent.mp4").exists())
+
     def test_narration_mismatch_blocks_result(self):
         with tempfile.TemporaryDirectory() as name:
             path = Path(name)
