@@ -14,7 +14,7 @@ import tempfile
 
 from architecture_patterns import authored_proposal, pattern_by_id
 from local_ai_architecture import MODEL, DIGEST_PREFIX, strict_json, write_json
-from pattern_ai_director import compile_editorial, pattern_request, preflight
+from pattern_ai_director import CREATIVE_CANDIDATE, compile_editorial, pattern_request, preflight
 from render_adapter import ROOT, require, sha
 
 FILES = {
@@ -52,8 +52,10 @@ def load_proposal(directory, expected_report_sha):
                     for key in ("hostedModelRequests", "speechRequests", "renderRequests")),
             "Unexpected proposal activity")
     digest = report.get("modelDigest", "")
-    require(report.get("model") == MODEL and type(digest) is str
-            and re.fullmatch(r"[a-f0-9]{64}", digest) and digest.startswith(DIGEST_PREFIX), "Unexpected model identity")
+    model = report.get("model")
+    require(model in (MODEL, CREATIVE_CANDIDATE) and type(digest) is str
+            and re.fullmatch(r"[a-f0-9]{64}", digest)
+            and (model != MODEL or digest.startswith(DIGEST_PREFIX)), "Unexpected model identity")
     identifier = report["patternId"]
     pattern = pattern_by_id(identifier)
     values, raw = {}, {"report.json": report_bytes}
@@ -62,10 +64,11 @@ def load_proposal(directory, expected_report_sha):
     require(values["architecture-pattern.json"] == pattern, "Repository pattern changed")
     mode = report.get("promptMode", "reference-script-v1")
     require(mode in ("reference-script-v1", "facts-only-v1"), "Unsupported prompt mode")
-    require(values["request.json"] == pattern_request(identifier, facts_only=mode == "facts-only-v1"),
+    require(model == MODEL or mode == "facts-only-v1", "Candidate requires facts-only mode")
+    require(values["request.json"] == pattern_request(identifier, facts_only=mode == "facts-only-v1", model=model),
             "Request contract changed")
     response = values["response.json"]
-    require(type(response) is dict and response.get("model") == MODEL and response.get("done") is True
+    require(type(response) is dict and response.get("model") == model and response.get("done") is True
             and response.get("done_reason") == "stop" and not response.get("remote_host")
             and not response.get("remote_model"), "Unexpected model response")
     payload = response.get("response")
