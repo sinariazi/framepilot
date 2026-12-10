@@ -67,6 +67,13 @@ def parser():
     video.add_argument("--editorial-sha256")
     video.add_argument("--narrate", action="store_true", help="Explicitly synthesize local Kokoro speech")
     video.add_argument("--private-review-preview", action="store_true", required=True)
+    motion = sub.add_parser("render-graph-motion", help="Render one reviewed measured graph using the optional native Manim backend")
+    catalog_options(motion)
+    motion.add_argument("--scene", type=Path, required=True)
+    motion.add_argument("--scene-sha256", required=True)
+    motion.add_argument("--cues", type=Path, required=True)
+    motion.add_argument("--cues-sha256", required=True)
+    motion.add_argument("--private-review-preview", action="store_true", required=True)
     return p
 
 
@@ -88,6 +95,17 @@ def main(argv=None):
                    "assetReceiptsSha256": sha(target/"asset-receipts.json"),
                    "assetCount": len(receipts), "publicationAllowed": False})
         print("FRAMEPILOT CATALOG STAGED:", target)
+        return
+    if args.action == "render-graph-motion":
+        from .motion import compile_graph_motion
+        from .manim_backend import render_graph_motion
+        scene, _ = checked_json(args.scene.parent, args.scene.name, args.scene_sha256)
+        cues, _ = checked_json(args.cues.parent, args.cues.name, args.cues_sha256)
+        compile_graph_motion(scene, cues, set(LABELS))
+        target = render_graph_motion(scene, cues, source, manifest,
+                                     manifest_sha=args.manifest_sha256,
+                                     scene_sha=args.scene_sha256, cues_sha=args.cues_sha256)
+        print("FRAMEPILOT PRIVATE GRAPH MOTION:", target)
         return
     plan = exact_plan(args.plan, args.plan_sha256)
     editorial = None
