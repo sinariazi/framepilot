@@ -146,6 +146,32 @@ def verify_video(path, spec, narrated):
     return data
 
 
+
+def normalize_exact_video_timestamps(raw, target, spec):
+    """Assign CFR timestamps to existing frames, never repair missing frames.
+
+    Callers that have measured action boundaries must additionally verify each
+    partial render before invoking this function. Preserve the raw artifact.
+    """
+    require(raw != target and not target.exists() and not target.is_symlink(),
+            "Normalized output must be new")
+    data = probe(raw)
+    require(len(data["streams"]) == 1 and data["streams"][0]["codec_type"] == "video",
+            "Expected one silent source video stream")
+    v = data["streams"][0]
+    require((v["width"], v["height"], v["codec_name"]) == (spec.width, spec.height, "h264")
+            and int(v["nb_read_frames"]) == spec.frames,
+            "Source video format or exact frame count mismatch")
+    run([
+        "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", raw,
+        "-map", "0:v:0", "-an", "-vf", f"settb=1/{spec.fps},setpts=N",
+        "-r", str(spec.fps), "-fps_mode", "cfr", "-enc_time_base", f"1:{spec.fps}",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+        "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", target,
+    ])
+    return verify_video(target, spec, False)
+
+
 def decoded_audio_sha(path):
     decoded = run(
         [
