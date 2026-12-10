@@ -80,6 +80,14 @@ AWS_REFERENCE_SERVICES = {
 }
 
 
+# Kubernetes resource glyphs, distinct from CNCF brand marks. Only the
+# exact unlabeled resource path is accepted; no fuzzy logo matching.
+KUBERNETES_REFERENCE_SERVICES = {
+    "kubernetes:service": "resources/unlabeled/svc.svg",
+    "kubernetes:pod": "resources/unlabeled/pod.svg",
+}
+
+
 def reference_shortlist(groups, records):
     result = {}
     by_id = {record["id"]: record for record in records}
@@ -91,6 +99,25 @@ def reference_shortlist(groups, records):
         ]
         result[concept] = {
             "expectedSourceStem": stem,
+            "matchStatus": "missing" if not matches else "exact-name-candidate" if len(matches) == 1 else "ambiguous",
+            "candidates": [
+                {"familyId": group["familyId"], "assetId": group["previewAssetId"],
+                 "sha256": by_id[group["previewAssetId"]]["sha256"],
+                 "sourceMember": by_id[group["previewAssetId"]]["sourceMember"]}
+                for group in matches
+            ],
+            "selectionStatus": "HOLD",
+        }
+    for concept, member in KUBERNETES_REFERENCE_SERVICES.items():
+        matches = [
+            group for group in groups
+            if group["providerPack"] == "kubernetes"
+            and by_id[group["previewAssetId"]]["mediaType"] == "image/svg+xml"
+            and (by_id[group["previewAssetId"]]["sourceMember"] == member
+                 or by_id[group["previewAssetId"]]["sourceMember"].endswith("/" + member))
+        ]
+        result[concept] = {
+            "expectedSourceMember": member,
             "matchStatus": "missing" if not matches else "exact-name-candidate" if len(matches) == 1 else "ambiguous",
             "candidates": [
                 {"familyId": group["familyId"], "assetId": group["previewAssetId"],
