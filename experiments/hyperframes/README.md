@@ -54,4 +54,4 @@ Third-party software and asset rights remain separate from FramePilot's MIT lice
 bash experiments/hyperframes/run-architecture-study.sh /path/to/qualified/external/tools
 ```
 
-The runner produces two 360-frame clips with media and asset evidence under `tmp/fp060-architecture-study-*`. It reuses the previously installed tools; no paid AI calls are made. New editorial artwork and official cloud asset import remain separate tasks; do not copy artwork from other YouTube channels.
+The runner produces two 360-frame clips with media and asset evidence under `tmp/fp060-architecture-study-*`. At `8f27839`, both clips rendered successfully (6.7 s and 6.2 s renderer-reported times), browser checks passed and all nine Python tests passed. A first-frame caption visibility warning was corrected in CSS; the correction still requires local re-render and frame-zero review. It reuses the previously installed tools; no paid AI calls are made. New editorial artwork and official cloud asset import remain separate tasks; do not copy artwork from other YouTube channels.
