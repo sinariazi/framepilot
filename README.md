@@ -74,7 +74,7 @@ The dashed path is experimental; it does not represent an already integrated pro
 | Microsoft Fluent Color | Recognizable full-color object inserts | 15 bundled MIT source assets; offline preparation verified; visual approval pending |
 | Private asset registry | Exact source IDs, review-bound selection by concept and style | 30 source assets; private qualification passed |
 | Official provider asset acquisition | Complete available SVG/PNG icon packs and technology logos | 42 tests passed; 4,489 files indexed into 1,722 review groups; vendor review pending |
-| Structured architecture preview | Bounded data plan, exact candidate icons, D2/ELK and HyperFrames | AWS and Kubernetes private pattern renders verified; shared local director structurally qualified, digest-bound private handoff verified, facts-only direction awaiting live qualification |
+| Structured architecture preview | Bounded data plan, exact candidate icons, D2/ELK and HyperFrames | AWS and Kubernetes private pattern renders verified; shared local director structurally qualified, digest-bound private handoff verified, facts-only proposal rejected on caption validation |
 | Official cloud icons | Actual provider-specific architecture | Planned, terms review required |
 | New editorial SVG / Lottie assets | Illustrated environments, characters and animation | Planned, asset-specific rights review required |
 | Blender / Three.js | Render vetted reusable 3D models | Planned; evaluate creator-sourced CC0 assets |
@@ -174,11 +174,13 @@ Open [Studio](http://127.0.0.1:3000) and check `/api/health`. Do not run native 
 
 The [active implementation tracker](todo.md) is authoritative.
 
-1. Qualify the experimental HyperFrames renderer adapter and reusable visual compositions.
-2. Add reviewed asset packs and secure, controlled AI composition authoring.
-3. Produce and review automatic technical and psychology reference videos in both formats.
-4. Complete music/SFX, thumbnail and short-form publication packages.
-5. Qualify controlled activation and publishable long-form production before scaling batch workflows.
+1. Deliver a complete 3–5-minute Systems of Tomorrow pilot and independently edited vertical excerpt, beginning with a narrated cold open that demonstrates a real system-state change.
+2. Expand reusable mixed-scene compositions, narration-driven action and licensed music/SFX; prioritize editorial quality over more isolated architecture studies.
+3. Connect the reviewed data-only scene plan to the existing Studio/Worker workflow as an opt-in backend; preserve the qualified Remotion route.
+4. Complete the thumbnail, metadata, subtitles, source/rights manifest and full-playback review. Obtain explicit owner approval before publication.
+5. Qualify automatic generation of a distinct technical and psychology reference without hidden authored substitution, then extend to repeatable long-form production before scaling batch workflows.
+
+The authored quality-first pilot may use a human-reviewed script. The facts-only AI rejection is retained and will be investigated separately; it must not block visual development. See the [immediate delivery target](todo.md#immediate-delivery-target--youtube-pilot-fp-060--fp-041--fp-040).
 
 Multilingual expansion and public packaged distribution are deferred.
 
