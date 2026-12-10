@@ -6,7 +6,7 @@ Only the following models are intended for new work.
 
 | Model                 | Intended operation                                             |
 | --------------------- | -------------------------------------------------------------- |
-| `qwen3:4b`            | Local, simple and offline generation                           |
+| `gemma4:12b` | Sole active local model for all new creative generation |
 | `openai/gpt-oss-120b` | Economical structured generation where qualified               |
 | `openai/gpt-5-mini`   | Routine hosted creative generation where qualified             |
 | `openai/gpt-5.2`      | Demanding narrative, visual direction and documentary planning |
@@ -98,3 +98,5 @@ usage-accounting explanations are preserved in the
 [immutable original provider guide](https://github.com/sinariazi/framepilot/blob/4e2cc6a347f805e2ddabad93d94c57353215377b/docs/ai-providers.md)
 and [historical tracker](https://github.com/sinariazi/framepilot/blob/4e2cc6a347f805e2ddabad93d94c57353215377b/todo.md). They are evidence only, not
 current model choices, instructions or live authorizations.
+
+Historical Qwen artifacts remain readable. Qwen live generation is retired; old pinned benchmark commands must not be rerun as new Gemma qualification. The Gemma core cutover requires a full local workspace regression and new runtime qualification before replacing deployed images.

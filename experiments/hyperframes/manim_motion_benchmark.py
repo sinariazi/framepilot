@@ -26,7 +26,7 @@ FRAMES=951
 BASELINE_NAME="fp060-source-backed-documentary-w11961s4"
 BASELINE_VIDEO_SHA="607627dbe609d0cf64da72d3610ed4cf3affc2d215dfbce4222af01dac6ef6ee"
 MANIM_VERSION="0.22.1"
-CAIROSVG_VERSION="2.8.2"
+CAIROSVG_VERSION="2.9.1"
 
 
 def motion_stats(raw,width=320,height=180,threshold=.25):
@@ -113,7 +113,8 @@ def main():
     shutil.copyfile(scene,target/scene.name)
     start=time.monotonic()
     run([sys.executable,"-m","manim","render","--renderer","cairo","--format","mp4",
-         "--resolution","1920,1080","--frame_rate","30","--disable_caching",
+         "--resolution","1920,1080","--fps","30","--disable_caching",
+         "--video-codec","libx264","--pixel-format","yuv420p",
          "--media_dir",target/"media","-o","motion-reference",target/scene.name,"MotionReference"],
         cwd=target,timeout=900)
     elapsed=round(time.monotonic()-start,3)

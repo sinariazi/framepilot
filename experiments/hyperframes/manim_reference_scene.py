@@ -8,9 +8,9 @@ from pathlib import Path
 import textwrap
 
 from manim import (
-    Arrow, BLUE_E, Circle, Create, Dot, DOWN, FadeIn, FadeOut, Group,
+    Arrow, Circle, Create, Dot, FadeIn, FadeOut, Group,
     GrowArrow, ImageMobject, LEFT, Line, MovingCameraScene, RIGHT,
-    RoundedRectangle, Text, UP, VGroup, Write, linear, smooth,
+    RoundedRectangle, Text, UP, Write, smooth,
 )
 import numpy as np
 
@@ -31,7 +31,6 @@ class MotionReference(MovingCameraScene):
         self.camera.background_color = BG
         self.original_width = self.camera.frame.width
         self.clock_frames = 0
-        self.hud = []
         self.add_hud("SYSTEMS OF TOMORROW  /  KUBERNETES", 0.0, 3.64, 21, MUTED)
         for i, shot in enumerate(plan["shots"]):
             self.shot(i, shot, plan["cues"][i*2:i*2+2])
@@ -113,7 +112,7 @@ class MotionReference(MovingCameraScene):
         if self.clock_frames != first["startFrame"]:
             raise RuntimeError("Shot boundary mismatch")
         start,mid,end=first["startFrame"],first["endFrame"],second["endFrame"]
-        action=max(mid,min(end-6,math.ceil(second["speechStartSample"]/800)))
+        action=math.ceil(second["speechStartSample"]/800)
         if mid!=second["startFrame"] or action<mid or end<=action:
             raise RuntimeError("Invalid measured shot")
         self.camera.frame.set(width=self.original_width).move_to([0,0,0])
@@ -137,7 +136,8 @@ class MotionReference(MovingCameraScene):
             self.phase(mid-start,
                        (FadeIn(client,shift=RIGHT*.25),FadeIn(old,shift=LEFT*.25)),
                        (GrowArrow(route),),
-                       (FadeIn(packet),packet.animate.move_to(route.get_center())),
+                       (FadeIn(packet),),
+                       (packet.animate.move_to(route.get_center()),),
                        (self.camera_to(.5,0,.91),packet.animate.move_to(route.get_end())))
             self.drop_hud(caption);caption=self.caption(second["caption"])
             self.play_frames(action-mid) if action>mid else None
@@ -174,7 +174,9 @@ class MotionReference(MovingCameraScene):
             self.drop_hud(caption);caption=self.caption(second["caption"])
             self.play_frames(action-mid) if action>mid else None
             self.phase(end-action,(FadeOut(two),FadeOut(old),FadeIn(new),GrowArrow(three)),
-                       (FadeIn(packet),packet.animate.move_to(one.get_end())),
+                       (FadeIn(packet),),
+                       (packet.animate.move_to(one.get_end()),),
+                       (packet.animate.move_to(three.get_start()),),
                        (packet.animate.move_to(three.get_end()),self.camera_to(.4,0,.91)),
                        (FadeOut(packet),self.camera_to(0,0,1.0)))
         self.remove(*objects)
