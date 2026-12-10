@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=__WIDTH__, height=__HEIGHT__" />
+    <link rel="stylesheet" href="./shared.css" />
+    <script src="./gsap.min.js"></script>
+  </head>
+  <body class="__ORIENTATION__">
+    <main id="root" class="system" data-composition-id="main" data-start="0" data-duration="8" data-width="__WIDTH__" data-height="__HEIGHT__">
+      <img class="environment" src="./assets/equipment-hall.svg" alt="" />
+      <div class="shade"></div>
+      <header class="header">
+        <div class="eyebrow">Systems of Tomorrow / visual study</div>
+        <h1>A request is not a response.</h1>
+      </header>
+      <div class="mechanism">
+        <div class="unit" id="controller">
+          <img src="./assets/controller.svg" alt="" />
+          <div class="unit-label">Agent</div>
+        </div>
+        <div class="route"><div id="packet-a" class="packet"></div></div>
+        <div class="unit" id="tool">
+          <img src="./assets/tool.svg" alt="" />
+          <div class="unit-label">Tool</div>
+        </div>
+        <div class="route"><div id="packet-b" class="packet"></div></div>
+        <div class="unit" id="service">
+          <img src="./assets/service.svg" alt="" />
+          <div class="unit-label">Service</div>
+        </div>
+      </div>
+      <div class="footer">
+        <div id="request" class="state">Agent requests a status check.</div>
+        <div id="query" class="state">Tool queries the service.</div>
+        <div id="response" class="state">Service returns status data.</div>
+        <div id="evidence" class="state">Returned data is evidence, not certainty.</div>
+      </div>
+    </main>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      const portrait = document.body.classList.contains("portrait");
+      const axis = portrait ? "top" : "left";
+      timeline.set("#query, #response, #evidence", { opacity: 0 }, 0);
+      timeline.fromTo(".unit img", { y: 28, opacity: 0.55 }, { y: 0, opacity: 1, duration: 0.65, stagger: 0.12 }, 0);
+      function send(selector, start, duration, reverse) {
+        timeline.set(selector, { [axis]: reverse ? "100%" : "0%", opacity: 1 }, start);
+        timeline.to(selector, { [axis]: reverse ? "0%" : "100%", duration, ease: "power1.inOut" }, start);
+        timeline.set(selector, { opacity: 0 }, start + duration);
+      }
+      function change(before, after, at) {
+        timeline.to(before, { opacity: 0, duration: 0.15 }, at);
+        timeline.to(after, { opacity: 1, duration: 0.2 }, at + 0.15);
+      }
+      send("#packet-a", 0.9, 1.4, false);
+      change("#request", "#query", 2.3);
+      send("#packet-b", 2.5, 1.4, false);
+      timeline.to("#service img", { scale: 1.06, duration: 0.25, yoyo: true, repeat: 1 }, 3.9);
+      change("#query", "#response", 3.9);
+      send("#packet-b", 4.1, 1.25, true);
+      send("#packet-a", 5.35, 1.25, true);
+      change("#response", "#evidence", 6.6);
+      timeline.to("#controller img", { scale: 1.06, duration: 0.25, yoyo: true, repeat: 1 }, 6.6);
+      timeline.to("#evidence", { opacity: 1, duration: 0.01 }, 7.99);
+      window.__timelines = window.__timelines || {};
+      window.__timelines.main = timeline;
+    </script>
+  </body>
+</html>
