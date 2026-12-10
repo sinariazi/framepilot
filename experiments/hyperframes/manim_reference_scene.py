@@ -146,7 +146,7 @@ class MotionReference(MovingCameraScene):
                        (old.animate.shift(UP*.15),self.camera_to(1.0,0,.84)),
                        (self.camera_to(0,0,1.0),))
         elif index==1:
-            old.move_to([-3.5,.3]);new.move_to([3.5,.3])
+            old.move_to([-3.5,.3,0]);new.move_to([3.5,.3,0])
             divider=Line([0,-1.05,0],[0,1.65,0],color=MUTED,stroke_width=2)
             tag=Text("Different IP",font_size=34,color=AMBER).move_to([0,-1.65,0])
             objects=[old,new,divider,tag]
@@ -159,8 +159,8 @@ class MotionReference(MovingCameraScene):
                        (FadeOut(old,shift=UP*.2),self.camera_to(1.4,0,.84)),
                        (Write(tag),self.camera_to(0,0,1.0)))
         else:
-            old.move_to([4.4,1.42]);new.move_to([4.4,-1.16])
-            client.move_to([-4.4,.15]);service.move_to([0,.15])
+            old.move_to([4.4,1.42,0]);new.move_to([4.4,-1.16,0])
+            client.move_to([-4.4,.15,0]);service.move_to([0,.15,0])
             one=self.route(client,service)
             two=self.route(service,old)
             three=self.route(service,new)
