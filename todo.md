@@ -20,8 +20,8 @@ This is the active execution queue. The immutable earlier tracker retains all pr
 | Visual quality | HOLD; near-static frame samples 93.6% vs earlier 86.3%; provenance improved, motion regressed |
 | Last pre-refactor regression | 111/111 Python tests and formatting, before Gemma migration and extraction |
 | Latest real catalog proposal | Rejected after 63.719 s: identical treatments and missing endpoint focus; retained raw report, no new speech/render |
-| Manim 0.22.1 / CairoSVG 2.9.1 | Owner installed successfully; benchmark not started because local script was missing. Remote script exists; synchronize main. No render failure established. |
-| Local model | Gemma-only source policy committed. Local Qwen removal and deployed configuration not confirmed. |
+| Manim 0.22.1 / CairoSVG 2.9.1 | Installed; first real benchmark at `c00e614` failed in shot 2 after nine partial animations (2D/3D coordinate mismatch). All six invalid literal positions corrected in `678e86d`; offline AST regression added in `486a7d6`. Real rerender and visual acceptance pending. |
+| Local model | Gemma-only source policy committed. Local inventory at `c00e614` confirms Gemma 4 12B and historical Qwen 3 4B both installed; Qwen removal and deployed configuration not confirmed. No new Qwen inference authorized. |
 | Package consolidation and new schema | CI confirmed 8 maintained + 113 historical Python tests, format, lint and typecheck. Initial full Vitest found 118 failures in six stale Qwen-active mock files; migrated to Gemma, rerun pending. |
 | Publication | Not approved; authentic artwork rights still HOLD. |
 
@@ -33,7 +33,7 @@ This is the active execution queue. The immutable earlier tracker retains all pr
 | C2. Architecture, measured speech and mastering | Source moved | `e99ace5`: `artwork.py`, `architecture.py`, `technical_scenes.py`, `narration.py`, `mastering.py`; exact historical plans/fixtures stay in studies; strict browser validation for maintained architecture rendering |
 | C3. Supported local CLI and core regression | Implemented | `80c7518`: `pnpm video:local`, `pnpm test:video:python`, explicit reviewed catalog/plan fingerprints, opt-in TTS; eight package tests added |
 | C4. Catalog director schema v2 | Implemented, experimental | `3957ce2`: one treatment enum per shot, compiler-derived required graph endpoints and opening/recap context, source-backed code/payload demos, stricter security wording; old v1 request/validation remains readable; one additional offline regression |
-| C5. Re-qualify current source | Pending | Python core + historical suite (121/121 confirmed in CI), format, lint and typecheck passed at `3e8dc35`; full Vitest initially blocked by stale Qwen-active mocks. Requalify Vitest, browser and workspace build after migration. Verify exact prior asset receipts through new CLI. |
+| C5. Re-qualify current source | Pending | Python core + historical suite (121/121 confirmed in CI), format, lint and typecheck passed at `3e8dc35`; full Vitest initially blocked by stale Qwen-active mocks. Requalify Vitest, browser and workspace build after migration. Owner run at `c00e614` passed 8 maintained + 113 historical Python tests and formatting; CLI verified 4,489 catalog assets against pinned manifest. Full Vitest, browser and workspace build still pending. |
 | C6. Integrate with durable Worker | Pending | Versioned data-only scene manifest, separate native backend adapter, resource limits/cancellation, immutable measured artifacts and opt-in Studio selection; no database or deployment changes until isolation qualification. |
 
 No new production code imports an experimental module. Historical runners may use the maintained package via compatibility imports; leave their old pinned evidence paths intact. Do not move unqualified Manim, model planner or authored pilot scene rosters into the general production pipeline.
@@ -65,6 +65,7 @@ No new production code imports an experimental module. Historical runners may us
 | Qualified finalized baseline | `tmp/fp060-full-documentary-5o3c_6q0` |
 | Source-backed full comparison | `tmp/fp060-source-backed-documentary-w11961s4`, video `607627dbe609d0cf64da72d3610ed4cf3affc2d215dfbce4222af01dac6ef6ee` |
 | Rejected Gemma v1 catalog story | `tmp/fp060-catalog-story-a5fre1yx`, raw response `a9e9ef1ea98a62ace8ed702325bd31a01d685bf8d3fd8307f7864428232fa15e` |
+| Failed Manim benchmark (preserve partial evidence) | `tmp/fp060-manim-motion-txbvf7ro` |
 | Manim environment | `$HOME/.local/share/framepilot/manim-0.22.1` |
 | HyperFrames environment | `$HOME/.local/share/framepilot/hyperframes-0.10.25` |
 
