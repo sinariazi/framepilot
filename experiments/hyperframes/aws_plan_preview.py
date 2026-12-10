@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 from architecture_study import load_pack
 from import_official_assets import image_error
 from index_official_assets import group_records, reference_shortlist, validate_import
-from render_adapter import ROOT, RenderSpec, read_json, render_reviewed_silent, require, run, sha, verify_video
+from render_adapter import ROOT, RenderSpec, decoded_audio_sha, read_json, render_reviewed_silent, require, run, sha, verify_video
 
 LABELS = {
     "generic:client": "Client",
@@ -36,10 +36,11 @@ LABELS = {
 RELATIONS = {
     "HTTPS request", "Invoke", "Read item", "Write item", "Logs",
     "Publish", "Consume", "Read object", "Write object", "Route",
+    "Item result", "Function result", "HTTP response",
 }
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,23}")
 # Captions are text only, not D2 source or JavaScript.
-TEXT = re.compile(r"[A-Za-z0-9 .,!?()/:'-]{1,140}")
+TEXT = re.compile(r"[A-Za-z0-9 .,!?()/:'-]{1,180}")
 FIXTURE = Path(__file__).with_name("studies") / "aws-serverless-plan.json"
 
 
@@ -53,7 +54,7 @@ def bounded_list(value, minimum, maximum):
 
 def validate_plan(plan):
     fields(plan, ("version", "title", "nodes", "edges", "beats"))
-    require(type(plan["version"]) is int and plan["version"] == 1, "Unsupported plan version")
+    require(type(plan["version"]) is int and plan["version"] in (1, 2), "Unsupported plan version")
     require(type(plan["title"]) is str and TEXT.fullmatch(plan["title"]), "Invalid title")
     nodes, edges, beats = plan["nodes"], plan["edges"], plan["beats"]
     bounded_list(nodes, 2, 8)
@@ -84,13 +85,16 @@ def validate_plan(plan):
             if a in reachable or b in reachable:
                 reachable.update((a, b))
     require(reachable == node_ids, "Disconnected topology")
+    max_frames = 240 if plan["version"] == 1 else 360
+    max_total = 1800 if plan["version"] == 1 else 2700
+    max_text = 140 if plan["version"] == 1 else 180
     for beat in beats:
         fields(beat, ("edge", "frames", "caption"))
         require(type(beat["edge"]) is str and beat["edge"] in edge_ids, "Unknown beat edge")
-        require(type(beat["frames"]) is int and 75 <= beat["frames"] <= 240, "Beat duration outside bounds")
-        require(type(beat["caption"]) is str and TEXT.fullmatch(beat["caption"]), "Invalid caption")
+        require(type(beat["frames"]) is int and 75 <= beat["frames"] <= max_frames, "Beat duration outside bounds")
+        require(type(beat["caption"]) is str and len(beat["caption"]) <= max_text and TEXT.fullmatch(beat["caption"]), "Invalid caption")
     require({beat["edge"] for beat in beats} == edge_ids, "Unexplained edge")
-    require(sum(beat["frames"] for beat in beats) <= 1800, "Plan too long")
+    require(sum(beat["frames"] for beat in beats) <= max_total, "Plan too long")
     return plan
 
 
@@ -251,6 +255,7 @@ def document(plan, spec, overlays=None):
         stages.append(f'<section class="stage{hidden}" id="stage-{i}"><div class="diagram"><img src="./stage-{i}.svg" alt="">{motion}</div><p>{html.escape(beat["caption"])}</p></section>')
     frames = json.dumps([beat["frames"] for beat in plan["beats"]])
     title = html.escape(plan["title"])
+    narrated = " narrated" if plan["version"] == 2 else ""
     width, height, seconds = spec.width, spec.height, spec.seconds
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width={width}, height={height}">
@@ -266,12 +271,14 @@ h1{{font-size:62px;line-height:1.08;margin:12px 0 0;max-width:98%}}
 .motion{{pointer-events:none}}
 .packet{{opacity:0}}
 .stage p{{position:absolute;left:4%;right:4%;bottom:3%;font-size:43px;line-height:1.2;font-weight:600;text-align:center;margin:0}}
+.narrated .diagram{{bottom:29%}}
+.narrated .stage p{{font-size:38px;line-height:1.26}}
 .hidden-stage{{opacity:0}}
 .track{{position:absolute;bottom:4%;left:6%;width:88%;height:8px;background:#d9e3eb;border-radius:4px;overflow:hidden}}
 #progress{{width:0%;height:100%;background:#007E87}}
-@media(max-aspect-ratio:1/1){{h1{{font-size:68px}}.stage{{inset:16% 3% 7%}}.diagram{{bottom:15%}}.stage p{{font-size:48px;bottom:2%}}}}
+@media(max-aspect-ratio:1/1){{h1{{font-size:68px}}.stage{{inset:16% 3% 7%}}.diagram{{bottom:15%}}.stage p{{font-size:48px;bottom:2%}}.narrated .diagram{{bottom:23%}}.narrated .stage p{{font-size:43px}}}}
 </style></head><body>
-<main id="root" data-composition-id="main" data-start="0" data-duration="{seconds}" data-width="{width}" data-height="{height}">
+<main id="root" class="{narrated.strip()}" data-composition-id="main" data-start="0" data-duration="{seconds}" data-width="{width}" data-height="{height}">
 <header><small>SYSTEMS OF TOMORROW / PRIVATE STUDY</small><h1>{title}</h1></header>
 {"".join(stages)}
 <div class="track"><div id="progress"></div></div></main>
@@ -310,7 +317,7 @@ window.__timelines=window.__timelines||{{}};window.__timelines.main=timeline;
 </script></body></html>"""
 
 
-def render(plan, source, tools):
+def render(plan, source, tools, narration=None):
     manifest = validate_import(source)
     require(ROOT != tools and ROOT not in tools.parents, "External tools required")
     require(Path(os.environ.get("HOME", "")).resolve() == (tools / "home").resolve(), "Private tool HOME required")
@@ -323,7 +330,12 @@ def render(plan, source, tools):
     require(d2 is not None, "D2 unavailable")
     version = run([d2, "--version"], cwd=tools, capture=True, timeout=30).decode().strip()
     require(version == "v0.11.0", "Unexpected D2 version")
-    target = Path(tempfile.mkdtemp(prefix="fp060-aws-plan-preview-", dir=(ROOT / "tmp").resolve(strict=True)))
+    prefix = "fp060-aws-narrated-preview-" if narration else "fp060-aws-plan-preview-"
+    target = Path(tempfile.mkdtemp(prefix=prefix, dir=(ROOT / "tmp").resolve(strict=True)))
+    if narration:
+        require(narration["frames"] == sum(b["frames"] for b in plan["beats"]), "Narration frame mismatch")
+        require(sha(narration["audio"]) == narration["audioSha256"], "Narration bytes changed")
+        shutil.copytree(narration["directory"], target / "narration")
     staging = Path(tempfile.mkdtemp(prefix="aws-plan-", dir=tools))
     print(f"Private AWS preview: {target}", flush=True)
     run([cli, "telemetry", "disable"], cwd=tools)
@@ -348,22 +360,34 @@ def render(plan, source, tools):
         shutil.copyfile(gsap, directory / "gsap.min.js")
         rendered = render_reviewed_silent(directory, cli, spec)
         final = directory / "aws-plan-preview.mp4"
-        run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", rendered["path"], "-map", "0:v:0", "-c:v", "copy", final])
-        probe = verify_video(final, spec, False)
-        require(all(s["codec_type"] != "audio" for s in probe["streams"]), "Unexpected audio")
-        run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", final, "-map", "0:v:0", "-f", "null", "-"])
+        if narration:
+            audio = target / "narration" / narration["audio"].name
+            require(sha(audio) == narration["audioSha256"], "Retained narration changed")
+            run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", rendered["path"],
+                 "-i", audio, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-movflags", "+faststart", final])
+            probe = verify_video(final, spec, True)
+            require(decoded_audio_sha(final) == narration["decodedAudioSha256"], "Decoded narration changed")
+            run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", final, "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-"])
+        else:
+            run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", rendered["path"], "-map", "0:v:0", "-c:v", "copy", final])
+            probe = verify_video(final, spec, False)
+            require(all(s["codec_type"] != "audio" for s in probe["streams"]), "Unexpected audio")
+            run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", final, "-map", "0:v:0", "-f", "null", "-"])
         report = {"orientation": orientation, "assets": receipts, "diagrams": diagrams,
                   "compositionSha256": sha(directory / "index.html"), "videoSha256": sha(final),
                   "renderSeconds": rendered["renderSeconds"], "browserCheckExitCode": rendered["browserCheckExitCode"],
                   "browserCheckLogSha256": rendered["browserCheckLogSha256"], "probe": probe,
                   "editorialApproval": False, "rightsApproval": False, "selectionStatus": "HOLD"}
+        if narration:
+            report["decodedNarrationSha256"] = narration["decodedAudioSha256"]
         (directory / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         # Retain exact inputs, output and browser evidence. No publication.
         shutil.copytree(directory, target / orientation)
         reports.append(report)
     (target / "plan.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
     (target / "summary.json").write_text(json.dumps({
-        "scope": "private silent diagnostic only; not approved or selectable",
+        "scope": "private narrated diagnostic only; not approved or selectable" if narration else "private silent diagnostic only; not approved or selectable",
+        "narration": {key: value for key, value in narration.items() if key not in ("directory", "audio")} if narration else None,
         "sourceCommit": run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture=True).decode().strip(),
         "importManifestSha256": sha(source / "manifest.json"),
         "planSha256": sha(target / "plan.json"), "d2Version": version, "toolVersions": versions,
@@ -372,6 +396,7 @@ def render(plan, source, tools):
         "studies": reports,
     }, indent=2) + "\n", encoding="utf-8")
     print(f"FP-060 AWS STRUCTURED PLAN PREVIEW: {target}", flush=True)
+    return target
 
 
 def main():
