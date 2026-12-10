@@ -19,7 +19,7 @@ umask 077
 assets="$(mktemp -d "$root/tmp/fp060-hyperframes-assets-XXXXXX")"
 echo "Exporting existing FramePilot artwork: $assets"
 FRAMEPILOT_HYPERFRAMES_ASSET_DIR="$assets" \
-  pnpm exec vitest run packages/video/src/hyperframes-artwork.test.tsx
+  pnpm exec vitest run packages/video/src/hyperframes-artwork.test.ts
 
 test -f "$assets/manifest.json"
 
