@@ -2,18 +2,20 @@
 """Private architecture design study with pinned upstream Tabler artwork."""
 
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import tempfile
-import xml.etree.ElementTree as ET
 
 from render_adapter import ROOT, RenderSpec, read_json, render_reviewed_silent, require, run, sha, verify_video
 
 HERE = Path(__file__).resolve().parent
-PACK = HERE / "assets" / "tabler-architecture-v1.json"
+from _production import load
+
+_tabler = load("tabler")
+PACK = _tabler.PACK
+load_pack = _tabler.load_pack
 TEMPLATE = HERE / "studies" / "architecture.html"
 NODES = (
     ("client", "Client", "device-desktop"),
@@ -26,44 +28,6 @@ SPECS = {
     "landscape": RenderSpec(1920, 1080, 360),
     "portrait": RenderSpec(1080, 1920, 360),
 }
-NS = "{http://www.w3.org/2000/svg}"
-
-
-def load_pack(path=PACK):
-    pack = read_json(path)
-    require(
-        pack["version"] == 1
-        and pack["pack"] == "tabler-architecture"
-        and pack["ref"] == "v3.34.1"
-        and pack["upstream"] == "https://github.com/tabler/tabler-icons"
-        and pack["license"] == "MIT"
-        and "Copyright (c) 2020-2024" in pack["licenseText"],
-        "Unexpected artwork source or license",
-    )
-    assets = {}
-    for entry in pack["assets"]:
-        identifier = entry["id"]
-        require(identifier.startswith("tabler:"), "Unexpected asset identity")
-        name = identifier.split(":", 1)[1]
-        require(name not in assets and entry["sourcePath"] == f"icons/outline/{name}.svg", "Invalid asset identity")
-        source = entry["svg"].encode("utf-8")
-        blob = hashlib.sha1(f"blob {len(source)}\0".encode() + source).hexdigest()
-        require(blob == entry["gitBlobSha"], f"Upstream blob mismatch: {name}")
-        root = ET.fromstring(source)
-        require(root.tag == NS + "svg" and root.get("viewBox") == "0 0 24 24", "Unexpected SVG bounds")
-        require(
-            all(element.tag in {NS + tag for tag in ("svg", "path", "circle", "rect", "line", "polyline", "polygon", "ellipse", "g")} for element in root.iter()),
-            "Unexpected SVG element",
-        )
-        for element in root.iter():
-            require(
-                all(not key.lower().startswith("on") and "href" not in key.lower() and key != "style" for key in element.attrib)
-                and all("url(" not in value.lower() and "javascript:" not in value.lower() for value in element.attrib.values()),
-                "Unexpected active or external SVG content",
-            )
-        assets[name] = entry
-    require(len(assets) == 15 and all(icon in assets for _, _, icon in NODES), "Incomplete curated pack")
-    return pack, assets
 
 
 def diagram(orientation, assets):
