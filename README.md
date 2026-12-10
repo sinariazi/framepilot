@@ -91,7 +91,7 @@ See [HyperFrames experiment](experiments/hyperframes/README.md) for scope and ex
 | Approved model | Intended responsibility |
 | --- | --- |
 | `qwen3:4b` | Credential-free local operations |
-| `gemma4:12b` | Local creative candidate; structured generation verified; 15-shot documentary draft recovered with explicit editorial amendments; cold-open rendering pending |
+| `gemma4:12b` | Local creative candidate; structured generation verified; 15-shot documentary draft recovered with explicit editorial amendments; first 31.7-second opening rendered and verified; full private documentary implementation pending local execution |
 | `openai/gpt-oss-120b` | Optional economical structured generation |
 | `openai/gpt-5-mini` | Routine hosted creative generation |
 | `openai/gpt-5.2` | Complex narrative and visual direction |
