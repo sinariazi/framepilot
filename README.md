@@ -9,15 +9,19 @@ FramePilot is a local-first, AI-assisted video production orchestrator for educa
 
 ## Project status
 
-The existing single-user Studio/Worker/Remotion workflow supports editable scripts and storyboards, narration, captions, durable jobs, modular long-form assembly and verified MP4 exports. A technically qualified 16-minute documentary demonstrates duration capability, not publication quality. The last reported full core regression was 1,881 passed, two skipped in 175 files at `8094ee5`.
+FramePilot has a qualified single-user Studio/Worker/Remotion workflow for editable scripts and storyboards, narration, captions, durable jobs, modular long-form assembly and verified MP4 exports. A technically qualified 16-minute documentary demonstrates duration capability, not publication quality.
 
-The new technical-video core lives in [packages/video/python/framepilot_video](packages/video/python/framepilot_video/README.md). Previously qualified private artwork selection, architecture rendering, narration timing, source-backed scene composition and audio mastering have been consolidated there. Historical study scripts delegate to the same implementations; there is no second maintained copy.
+The [maintained technical-video core](packages/video/python/framepilot_video/README.md) provides source-backed artwork, reviewed graph scenes, measured narration, D2/HyperFrames composition, native Manim graph motion and FFmpeg verification/mastering. The two private rendering paths are not yet integrated into Studio/Worker.
 
-- Existing source-backed Kubernetes reference: 15 scenes, 165.167 seconds, original mastered audio preserved, 106 Python tests passed at the recorded reference gate.
-- Last pre-refactor experimental baseline: 111 Python tests passed, with one subsequent Gemma proposal rejected before rendering. The new constrained proposal schema and package relocation passed 124 Python regression tests and formatting at `5463407`; the revised reference at `0be35b1` passed 126 Python tests, 1,884 Vitest tests (two skipped), formatting, lint and typecheck. Workspace build and browser E2E remain pending.
-- HyperFrames/GSAP is a supported **private-review backend in source**, not yet an activated Studio/Worker replacement. Manim has passed a 951-frame private motion benchmark (27 exact segments, 21.439 s render, identical comparison audio); selected provisionally for technical choreography, not for production activation. The production deployment remains unchanged.
-- `gemma4:12b` is the sole approved local model for new inference. Core source migration committed; actual installed-model retirement, full regression and deployed runtime cutover require local verification.
-- **Publication quality remains unapproved.** First solve purposeful motion, visual continuity and automated review; then scale long-form and multi-channel production.
+| Qualification | Latest verified result |
+| --- | --- |
+| TypeScript unit regression | 1,884 passed, 2 skipped, 176 files; lint, typecheck and formatting passed at `0be35b1` |
+| Python regression | 131 passed (15 maintained, 116 research) at `17cab2e` before cleanup |
+| Native Manim graph preview | 306 exact frames at 30 FPS, 7/7 action segments, 10.2 s, 3.684 s render; source-backed assets verified |
+| Source-backed HyperFrames documentary | 165.167 s, 15 scenes, original mastered narration retained |
+| Remaining gates | Post-cleanup regression, build/browser E2E, autonomous AI direction, narrated and portrait motion, editorial/rights review and Worker integration |
+
+The authored Manim comparison is archived in [Git history](https://github.com/sinariazi/framepilot/tree/17cab2e1a7054fa282fb0e07a4a2df585d1ba554/experiments/hyperframes). The current native graph preview is accepted for private technical review only. **Publication is not approved.** No deployment changed.
 
 ## Architecture
 
@@ -32,9 +36,10 @@ flowchart TD
     V --> R["Existing Remotion route"]
     V -. opt-in local CLI .-> P["Maintained source-backed technical-video core"]
     P --> H["D2 / HyperFrames / GSAP"]
-    P -. qualification only .-> M["Manim reference comparison"]
+    P --> M["Native Manim graph motion"]
     R --> F["FFmpeg assembly and verification"]
     H --> F
+    M --> F
     F --> Q["Full editorial review and approval"]
     Q --> E["MP4 / SRT / VTT"]
 ```
@@ -52,9 +57,9 @@ The Python core is shared source code and has a supported local CLI. The dotted 
 | `packages/media` | Kokoro, captions and media provider adapters |
 | `packages/timeline` | Measured timing and frozen manifests |
 | `packages/video/src` | Existing Remotion visual components |
-| `packages/video/python/framepilot_video` | Maintained local technical video core: source registry, D2/HyperFrames composition, measured narration, FFmpeg mastering |
+| `packages/video/python/framepilot_video` | Maintained local technical video core: source registry, D2/HyperFrames, native Manim graph motion, measured narration, FFmpeg mastering |
 | `packages/storage` | PostgreSQL, queues, artifacts and approval |
-| `experiments/hyperframes` | Historical fixtures, private qualification runners, new renderer comparison and unqualified AI planner |
+| `experiments/hyperframes` | Retained research fixtures, compatibility regressions and catalog-constrained AI planner |
 | `scripts`, `docs`, `e2e` | Stable entry points, guides, qualification and browser tests |
 
 ## Visual and AI policy
@@ -67,7 +72,7 @@ Technical objects are authentic official vendor artwork or sourced, licensed gen
 | Remotion | Existing qualified application preview/export |
 | HyperFrames 0.10.25 / GSAP 3.14.2 | Trusted HTML composition and seekable animation |
 | D2 v0.11.0 / ELK | Automatic bounded technical graph layout |
-| Manim 0.22.1 | Technically qualified moving-camera reference; visual and integration gates pending |
+| Manim 0.22.1 | Qualified private native graph rendering; camera, narration, portrait and integration gates pending |
 | Kokoro / Whisper / FFmpeg | Local measured audio, captions, assembly and mastering |
 | Official vendor packs, Tabler and Fluent | Source-verified artwork candidates; review required |
 
@@ -93,7 +98,7 @@ pnpm video:local --help
 pnpm test:video:python
 ```
 
-Commands: `verify-catalog`, `stage-catalog`, `render-architecture`, `render-graph-motion`. The optional native Manim graph backend consumes a reviewed graph scene and two fingerprint-bound measured narration cues. It produces a silent private preview with per-action frame evidence; its first real native run is pending. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
+Commands: `verify-catalog`, `stage-catalog`, `render-architecture`, `render-graph-motion`. The optional native Manim graph backend consumes a reviewed graph scene and two fingerprint-bound measured narration cues. It produces a silent private preview with per-action frame evidence; its first real native run passed at `17cab2e`. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
 
 ## Getting started
 
@@ -141,7 +146,7 @@ Open [Studio](http://127.0.0.1:3000) and check `/api/health`. Do not run native 
 
 ## Roadmap
 
-The [active implementation tracker](todo.md) is authoritative. Stop repeated full-documentary experiments until the 30–45-second quality gate is met. The first matched Manim/HyperFrames benchmark passed; Manim reduced near-static content samples from 84.81% to 41.77%. The revised reference passed exact media checks and improved sampled typography and framing. Qualify the new reusable graph-motion backend, extend its bounded scene modes and visual review, and deliver an accepted 3–5-minute technical pilot with an independently edited vertical excerpt, audio finishing, thumbnail and source/rights package. Then connect the qualified path to the existing durable Studio/Worker workflow and qualify distinct automatically generated topics. No automatic publication.
+The [active implementation tracker](todo.md) is authoritative. Stop repeated full-documentary experiments until the 30–45-second quality gate is met. The matched motion benchmark and first reusable graph render passed. Use the maintained backend instead of authored benchmark scripts. Qualify distinct source-backed graphs, AI-directed choreography, camera focus, narrated and portrait rendering, additional scene modes and visual review, and deliver an accepted 3–5-minute technical pilot with an independently edited vertical excerpt, audio finishing, thumbnail and source/rights package. Then connect the qualified path to the existing durable Studio/Worker workflow and qualify distinct automatically generated topics. No automatic publication.
 
 ## Security and licensing
 
