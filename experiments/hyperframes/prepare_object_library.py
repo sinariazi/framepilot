@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Stage pinned upstream artwork for local visual review, never automatic approval.
 
-The checked-in manifest is the only download source. Network access is confined
-to this explicit preparation step; production rendering uses reviewed local
-files. This is not a general-purpose URL downloader.
+The checked-in manifest and exact upstream SVG bytes are the only asset source.
+Preparation is offline; no network access or Python TLS configuration is needed.
+These illustrations remain review candidates, not approved production assets.
 """
 
 import argparse
@@ -14,8 +14,6 @@ import os
 from pathlib import Path
 import re
 import tempfile
-from urllib.parse import quote
-from urllib.request import build_opener, HTTPRedirectHandler, ProxyHandler, Request
 import xml.etree.ElementTree as ET
 
 from render_adapter import ROOT, require, sha
@@ -24,7 +22,7 @@ HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "assets" / "fluent-color-objects-v1.json"
 UPSTREAM = "https://github.com/microsoft/fluentui-emoji"
 REVISION = "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc"
-BASE = "https://raw.githubusercontent.com/microsoft/fluentui-emoji/" + REVISION + "/"
+BUNDLES = tuple(HERE / "assets" / f"fluent-color-objects-part{i}.json" for i in (1, 2))
 MAX_BYTES = 512 * 1024
 NS = "{http://www.w3.org/2000/svg}"
 
@@ -33,12 +31,20 @@ def git_blob(data):
     return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise RuntimeError("Unexpected upstream redirect")
+def load_bundles():
+    sources = {}
+    for bundle in BUNDLES:
+        contents = json.loads(bundle.read_text(encoding="utf-8"))
+        require(isinstance(contents, dict), "Invalid artwork bundle")
+        require(not sources.keys() & contents.keys(), "Duplicate artwork source")
+        sources.update(contents)
+    manifest = read_manifest()
+    expected = {manifest["licenseFile"]["path"], *(asset["path"] for asset in manifest["assets"])}
+    require(set(sources) == expected, "Unexpected bundled source roster")
+    return sources
 
 
-def get_pinned(path, expected):
+def get_pinned(path, expected, sources):
     require(
         re.fullmatch(r"[a-f0-9]{40}", expected) is not None,
         "Invalid Git blob fingerprint",
@@ -49,12 +55,8 @@ def get_pinned(path, expected):
         is not None,
         "Unexpected upstream asset path",
     )
-    # No user-supplied URL, credentials, proxy or redirects.
-    opener = build_opener(ProxyHandler({}), NoRedirect())
-    request = Request(BASE + quote(path, safe="/"), headers={"User-Agent": "FramePilot-Asset-Review/1"})
-    with opener.open(request, timeout=30) as response:
-        require(response.status == 200, "Upstream asset unavailable")
-        data = response.read(MAX_BYTES + 1)
+    require(path in sources and isinstance(sources[path], str), "Missing bundled artwork")
+    data = sources[path].encode("utf-8")
     require(0 < len(data) <= MAX_BYTES, "Invalid asset size")
     require(git_blob(data) == expected, f"Upstream blob mismatch: {path}")
     return data
@@ -144,18 +146,22 @@ a{color:#9edce4}
 
 def prepare():
     data = read_manifest()
+    sources = load_bundles()
+    license_file = data["licenseFile"]
+    license_bytes = get_pinned(license_file["path"], license_file["gitBlobSha"], sources)
+    require(b"MIT License" in license_bytes and b"Microsoft Corporation" in license_bytes, "Unexpected license")
+    verified = []
+    for item in data["assets"]:
+        content = get_pinned(item["path"], item["gitBlobSha"], sources)
+        verify_svg(content)
+        verified.append((item, content))
     tmp = (ROOT / "tmp").resolve(strict=True)
     target = Path(tempfile.mkdtemp(prefix="fp060-object-library-", dir=tmp))
     assets = target / "objects"
     assets.mkdir(mode=0o700)
-    license_file = data["licenseFile"]
-    license_bytes = get_pinned(license_file["path"], license_file["gitBlobSha"])
-    require(b"MIT License" in license_bytes and b"Microsoft Corporation" in license_bytes, "Unexpected license")
     (target / "LICENSE.txt").write_bytes(license_bytes)
     records = []
-    for item in data["assets"]:
-        content = get_pinned(item["path"], item["gitBlobSha"])
-        verify_svg(content)
+    for item, content in verified:
         filename = item["id"].split(":", 1)[1] + ".svg"
         path = assets / filename
         with path.open("xb") as stream:
@@ -174,6 +180,8 @@ def prepare():
         "upstream": UPSTREAM,
         "revision": REVISION,
         "sourceManifestSha256": sha(MANIFEST),
+        "sourceBundleSha256": {bundle.name: sha(bundle) for bundle in BUNDLES},
+        "networkRequests": 0,
         "license": data["license"],
         "licenseSha256": sha(target / "LICENSE.txt"),
         "editorialApproval": False,
@@ -188,7 +196,8 @@ def prepare():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--download-pinned-artwork", action="store_true", required=True)
+    parser.add_argument("--download-pinned-artwork", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--prepare-local-artwork", action="store_true", help="Prepare the bundled artwork without network access")
     parser.parse_args()
     os.umask(0o077)
     prepare()
