@@ -47,10 +47,7 @@ type Candidate = {
   presentation: { choreography: unknown; layoutTrack: unknown };
 };
 
-export function assertRejectedDiagnosticSelection(
-  run: unknown,
-  index: number,
-) {
+export function assertRejectedDiagnosticSelection(run: unknown, index: number) {
   assert(index === 0 || index === 1);
   assert(run && typeof run === "object");
   const evidence = run as {
@@ -70,14 +67,29 @@ export function assertRejectedDiagnosticSelection(
   assert.equal(evidence.result.version, "channel-editorial-director-1.6.2");
   assert.equal(evidence.result.status, "blocked");
   assert.equal(evidence.result.selected, null);
-  assert.deepEqual(evidence.candidateSha256s, [...diagnosticAttempt.candidates]);
+  assert.deepEqual(evidence.candidateSha256s, [
+    ...diagnosticAttempt.candidates,
+  ]);
   assert.equal(evidence.result.candidates.length, 2);
   for (const [i, candidate] of evidence.result.candidates.entries()) {
     assert.equal(candidate.status, "rejected");
     assert.equal(candidate.model, GPT52_DIRECTOR_MODEL);
-    assert.deepEqual(candidate.reasons, i === 0
-      ? ["CAUSAL_PROGRESSION", "COVERAGE:cue-2", "COVERAGE:cue-3", "COVERAGE:cue-4"]
-      : ["CAUSAL_PROGRESSION", "COVERAGE:cue-5", "COVERAGE:cue-6", "COVERAGE:cue-7"]);
+    assert.deepEqual(
+      candidate.reasons,
+      i === 0
+        ? [
+            "CAUSAL_PROGRESSION",
+            "COVERAGE:cue-2",
+            "COVERAGE:cue-3",
+            "COVERAGE:cue-4",
+          ]
+        : [
+            "CAUSAL_PROGRESSION",
+            "COVERAGE:cue-5",
+            "COVERAGE:cue-6",
+            "COVERAGE:cue-7",
+          ],
+    );
     assert(candidate.plan && candidate.presentation);
   }
   return evidence;
@@ -90,43 +102,72 @@ export async function recoverRejectedSceneDiagnostic(
   index: 0 | 1,
 ) {
   assert.equal(input.runSha256, diagnosticAttempt.runSha256);
-  assert.equal(input.narrationReceiptSha256, diagnosticAttempt.narrationReceiptSha256);
+  assert.equal(
+    input.narrationReceiptSha256,
+    diagnosticAttempt.narrationReceiptSha256,
+  );
   const tmp = await realpath(resolve(findWorkspaceRoot(), "tmp"));
   const batch = join(tmp, "fp060-premium-batch-" + diagnosticAttempt.slug);
   assert.equal(input.directory, join(batch, "video-1-scene-1"));
   assert.equal(dirname(batch), tmp);
   assert.equal(basename(input.directory), "video-1-scene-1");
   const stat = await lstat(batch);
-  assert(stat.isDirectory() && (stat.mode & 0o077) === 0 &&
-    (!process.getuid || stat.uid === process.getuid()) &&
-    (await realpath(batch)) === batch);
+  assert(
+    stat.isDirectory() &&
+      (stat.mode & 0o077) === 0 &&
+      (!process.getuid || stat.uid === process.getuid()) &&
+      (await realpath(batch)) === batch,
+  );
   assert.deepEqual((await readdir(batch)).sort(), [
-    "authorization.json", "scene-result.json", "video-1-scene-1",
+    "authorization.json",
+    "scene-result.json",
+    "video-1-scene-1",
   ]);
-  assert.deepEqual((await readdir(input.directory)).sort(), [
-    ...diagnosticAttempt.candidates.map((id) => id + ".json"),
-    diagnosticAttempt.runSha256 + ".json",
-    "premium-usage.jsonl",
-    "quality-run.json",
-  ].sort());
+  assert.deepEqual(
+    (await readdir(input.directory)).sort(),
+    [
+      ...diagnosticAttempt.candidates.map((id) => id + ".json"),
+      diagnosticAttempt.runSha256 + ".json",
+      "premium-usage.jsonl",
+      "quality-run.json",
+    ].sort(),
+  );
   const read = async (directory: string, name: string) =>
-    JSON.parse((await readPrivateReferenceFile(join(directory, name))).toString("utf8"));
-  const raw = await readPrivateReferenceFile(join(input.directory, "premium-usage.jsonl"));
-  assert.equal(createHash("sha256").update(raw).digest("hex"), diagnosticAttempt.journalSha256);
-  const usage = reconcileMicroUsage(raw.toString("utf8"), failedReference.rates, 700_000_000);
+    JSON.parse(
+      (await readPrivateReferenceFile(join(directory, name))).toString("utf8"),
+    );
+  const raw = await readPrivateReferenceFile(
+    join(input.directory, "premium-usage.jsonl"),
+  );
+  assert.equal(
+    createHash("sha256").update(raw).digest("hex"),
+    diagnosticAttempt.journalSha256,
+  );
+  const usage = reconcileMicroUsage(
+    raw.toString("utf8"),
+    failedReference.rates,
+    700_000_000,
+  );
   assert.deepEqual(usage, {
     requests: 4,
     reservedNanoUsd: diagnosticAttempt.reservedNanoUsd,
     estimatedNanoUsd: diagnosticAttempt.estimatedNanoUsd,
   });
-  const events = raw.toString("utf8").trimEnd().split("\n").map((line) => JSON.parse(line));
+  const events = raw
+    .toString("utf8")
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line));
   const journal = await openChannelSemanticJournal(input.directory, input.key);
   const run = assertRejectedDiagnosticSelection(
     await journal.read(diagnosticAttempt.runSha256),
     index,
   );
   assert.deepEqual(run.premiumUsage, events);
-  assert.deepEqual(run.identity, await read(input.directory, "quality-run.json"));
+  assert.deepEqual(
+    run.identity,
+    await read(input.directory, "quality-run.json"),
+  );
   for (const [name, value] of Object.entries({
     ...input.scope,
     narrationReceiptSha256: input.narrationReceiptSha256,
@@ -135,19 +176,27 @@ export async function recoverRejectedSceneDiagnostic(
     combinedBudgetNanoUsd: 700_000_000,
   }))
     assert.deepEqual(run.identity[name], value);
-  const selection = PremiumDirectorSelectionSchema.parse(run.identity.premiumSelection);
+  const selection = PremiumDirectorSelectionSchema.parse(
+    run.identity.premiumSelection,
+  );
   assert.equal(selection.model, GPT52_DIRECTOR_MODEL);
   assert.equal(selection.budgetNanoUsd, 700_000_000);
   assert.deepEqual(selection.rates, failedReference.rates);
   const authorization = await read(batch, "authorization.json");
-  assert.equal(authorization.prior.priorEvidenceSha256, diagnosticAttempt.priorEvidenceSha256);
+  assert.equal(
+    authorization.prior.priorEvidenceSha256,
+    diagnosticAttempt.priorEvidenceSha256,
+  );
   assert.equal(authorization.prior.requests, 6);
   assert.equal(authorization.prior.reservedNanoUsd, 1_032_192_000);
   assert.equal(authorization.prior.estimatedNanoUsd, 219_777_250);
   assert.equal(authorization.firstSceneCumulativeBudgetNanoUsd, 1_732_192_000);
   assert.deepEqual(authorization.selection, selection);
   assert.deepEqual(authorization.binding.firstScope, input.scope);
-  assert.equal(authorization.binding.narrationReceiptSha256, input.narrationReceiptSha256);
+  assert.equal(
+    authorization.binding.narrationReceiptSha256,
+    input.narrationReceiptSha256,
+  );
   for (const [name, value] of Object.entries({
     model: GPT52_DIRECTOR_MODEL,
     budgetNanoUsd: 700_000_000,
@@ -178,10 +227,17 @@ export async function recoverRejectedSceneDiagnostic(
     assert.deepEqual(saved.premiumUsage, events.slice(0, (i + 1) * 4));
   }
   const candidate = run.result.candidates[index]!;
-  const bound = await input.narration.get(input.scope, input.narrationReceiptSha256, input.signal);
+  const bound = await input.narration.get(
+    input.scope,
+    input.narrationReceiptSha256,
+    input.signal,
+  );
   assert(bound && bound.sha256 === input.narrationReceiptSha256);
   const receipt = validateChannelNarrationBinding(
-    bound.receipt, bound.sha256, bound.snapshot, input.scope.sceneId,
+    bound.receipt,
+    bound.sha256,
+    bound.snapshot,
+    input.scope.sceneId,
   );
   assert.equal(receipt.projectId, input.scope.projectId);
   assert.equal(receipt.source.revisionId, input.scope.revisionId);
@@ -189,13 +245,19 @@ export async function recoverRejectedSceneDiagnostic(
   assert.equal(receipt.profileSha256, run.identity.profileSha256);
   assert.equal(receipt.source.durationInFrames, 708);
   const composition = compileChannelSemanticPlanV1(
-    bound.snapshot.profile, receipt.reference, receipt.source, candidate.plan,
+    bound.snapshot.profile,
+    receipt.reference,
+    receipt.source,
+    candidate.plan,
   );
   const choreography = compileChannelSemanticChoreographyV1(
-    composition, candidate.presentation.choreography,
+    composition,
+    candidate.presentation.choreography,
   );
   const layout = compileChannelEditorialLayoutV1(
-    composition, choreography, candidate.presentation.layoutTrack,
+    composition,
+    choreography,
+    candidate.presentation.layoutTrack,
   );
   assert(layout.visualBeats);
   input.signal?.throwIfAborted();

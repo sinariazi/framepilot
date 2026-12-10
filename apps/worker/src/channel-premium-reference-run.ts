@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  writeFile,
+} from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   AiError,
@@ -475,7 +482,11 @@ async function main() {
     profileSha256: report.results[0]!.profileSha256,
   };
   const prior =
-    replacing || inspectReplacement || firstScene || inspectFirstScene || diagnostic
+    replacing ||
+    inspectReplacement ||
+    firstScene ||
+    inspectFirstScene ||
+    diagnostic
       ? await inspectFailedReference(
           join(tmp, "fp060-premium-batch-" + originalSlug),
           priorBinding,
@@ -558,31 +569,37 @@ async function main() {
     return;
   }
   assert(grantPath || diagnostic);
-  const grant = grantPath ? await privateFile(resolve(root, grantPath)) : undefined;
+  const grant = grantPath
+    ? await privateFile(resolve(root, grantPath))
+    : undefined;
   const authorizationSha256 = grant ? digest(grant) : "";
-  const grantInput: unknown = grant ? JSON.parse(grant.toString("utf8")) : undefined;
+  const grantInput: unknown = grant
+    ? JSON.parse(grant.toString("utf8"))
+    : undefined;
   const expected = {
     preparationSha256: preparedReportSha,
     reconciliationSha256: reconciliationSha,
   };
-  const firstSelection = combined && !diagnostic
-    ? readFirstSceneAuthorization(grantInput, {
-        ...expected,
-        priorEvidenceSha256: combined.priorEvidenceSha256,
-        narrationReceiptSha256: first.narrationReceiptSha256,
-      })
-    : undefined;
-  const authorization = firstScene || diagnostic
-    ? undefined
-    : prior
-      ? readReplacementReferenceAuthorization(grantInput, {
+  const firstSelection =
+    combined && !diagnostic
+      ? readFirstSceneAuthorization(grantInput, {
           ...expected,
-          priorEvidenceSha256: prior.priorEvidenceSha256,
+          priorEvidenceSha256: combined.priorEvidenceSha256,
+          narrationReceiptSha256: first.narrationReceiptSha256,
         })
-      : readReferenceAuthorization(grantInput, {
-          ...expected,
-          sceneCounts: report.results.map(({ scenes }) => scenes.length),
-        });
+      : undefined;
+  const authorization =
+    firstScene || diagnostic
+      ? undefined
+      : prior
+        ? readReplacementReferenceAuthorization(grantInput, {
+            ...expected,
+            priorEvidenceSha256: prior.priorEvidenceSha256,
+          })
+        : readReferenceAuthorization(grantInput, {
+            ...expected,
+            sceneCounts: report.results.map(({ scenes }) => scenes.length),
+          });
   const role = process.env.FP060_TEST_ROLE ?? "";
   const url = new URL(process.env.FP060_TEST_DATABASE_URL ?? "");
   assert.match(role, /^fp060_[a-f0-9]{16}$/);
@@ -643,8 +660,14 @@ async function main() {
     }
     if (diagnostic) {
       assert(combined);
-      assert.equal(combined.priorEvidenceSha256, diagnosticAttempt.priorEvidenceSha256);
-      const oldBatch = join(tmp, "fp060-premium-batch-" + diagnosticAttempt.slug);
+      assert.equal(
+        combined.priorEvidenceSha256,
+        diagnosticAttempt.priorEvidenceSha256,
+      );
+      const oldBatch = join(
+        tmp,
+        "fp060-premium-batch-" + diagnosticAttempt.slug,
+      );
       const retainedKey = await privateFile(oldBatch + ".key");
       assert.equal(retainedKey.byteLength, 32);
       try {
@@ -653,12 +676,14 @@ async function main() {
           narration,
           key: retainedKey,
           scope: report.results[0]!.scope,
-          scenes: [{
-            sceneId: first.sceneId,
-            directory: join(oldBatch, "video-1-scene-1"),
-            narrationReceiptSha256: first.narrationReceiptSha256,
-            runSha256: diagnosticAttempt.runSha256,
-          }],
+          scenes: [
+            {
+              sceneId: first.sceneId,
+              directory: join(oldBatch, "video-1-scene-1"),
+              narrationReceiptSha256: first.narrationReceiptSha256,
+              runSha256: diagnosticAttempt.runSha256,
+            },
+          ],
           captionMode: "burned-in" as const,
         };
         // One exact retained repair, both orientations. No paid provider is
@@ -667,21 +692,42 @@ async function main() {
         const outputs = [];
         for (const orientation of ["landscape", "portrait"] as const) {
           const target = await realpath(
-            await mkdtemp(join(tmp, "fp060-editorial-video-diagnostic-candidate-2-" + orientation + "-")),
+            await mkdtemp(
+              join(
+                tmp,
+                "fp060-editorial-video-diagnostic-candidate-2-" +
+                  orientation +
+                  "-",
+              ),
+            ),
           );
           console.log("Rejected diagnostic target:", target);
-          reports.push(await renderRejectedSceneDiagnostic(
-            { ...review, orientation }, store, target, 1,
-          ));
+          reports.push(
+            await renderRejectedSceneDiagnostic(
+              { ...review, orientation },
+              store,
+              target,
+              1,
+            ),
+          );
           outputs.push(join(target, "rejected-diagnostic.mp4"));
         }
-        assert.equal(reports[0]!.narrationPcmSha256, reports[1]!.narrationPcmSha256);
-        console.log(JSON.stringify({
-          status: "rejected-diagnostic-only; not approved",
-          newHostedRequests: 0,
-          outputs,
-          reports,
-        }, null, 2));
+        assert.equal(
+          reports[0]!.narrationPcmSha256,
+          reports[1]!.narrationPcmSha256,
+        );
+        console.log(
+          JSON.stringify(
+            {
+              status: "rejected-diagnostic-only; not approved",
+              newHostedRequests: 0,
+              outputs,
+              reports,
+            },
+            null,
+            2,
+          ),
+        );
         return;
       } finally {
         retainedKey.fill(0);

@@ -17,14 +17,24 @@ const evidence = () => ({
       {
         status: "rejected",
         model: "openai/gpt-5.2",
-        reasons: ["CAUSAL_PROGRESSION", "COVERAGE:cue-2", "COVERAGE:cue-3", "COVERAGE:cue-4"],
+        reasons: [
+          "CAUSAL_PROGRESSION",
+          "COVERAGE:cue-2",
+          "COVERAGE:cue-3",
+          "COVERAGE:cue-4",
+        ],
         plan: {},
         presentation: {},
       },
       {
         status: "rejected",
         model: "openai/gpt-5.2",
-        reasons: ["CAUSAL_PROGRESSION", "COVERAGE:cue-5", "COVERAGE:cue-6", "COVERAGE:cue-7"],
+        reasons: [
+          "CAUSAL_PROGRESSION",
+          "COVERAGE:cue-5",
+          "COVERAGE:cue-6",
+          "COVERAGE:cue-7",
+        ],
         plan: {},
         presentation: {},
       },
@@ -47,15 +57,25 @@ describe("fixed rejected-scene diagnostic selection", () => {
       { ...valid.result, status: "review-required" },
       { ...valid.result, selected: 1 },
       { ...valid.result, version: "channel-editorial-director-1.6.3" },
-      { ...valid.result, candidates: [
-        valid.result.candidates[0]!,
-        { ...valid.result.candidates[1]!, status: "accepted" },
-      ] },
+      {
+        ...valid.result,
+        candidates: [
+          valid.result.candidates[0]!,
+          { ...valid.result.candidates[1]!, status: "accepted" },
+        ],
+      },
     ])
-      expect(() => assertRejectedDiagnosticSelection({ ...valid, result }, 1)).toThrow();
-    expect(() => assertRejectedDiagnosticSelection({
-      ...valid,
-      candidateSha256s: ["a".repeat(64), "b".repeat(64)],
-    }, 1)).toThrow();
+      expect(() =>
+        assertRejectedDiagnosticSelection({ ...valid, result }, 1),
+      ).toThrow();
+    expect(() =>
+      assertRejectedDiagnosticSelection(
+        {
+          ...valid,
+          candidateSha256s: ["a".repeat(64), "b".repeat(64)],
+        },
+        1,
+      ),
+    ).toThrow();
   });
 });

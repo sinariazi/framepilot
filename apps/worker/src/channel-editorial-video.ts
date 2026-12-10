@@ -221,7 +221,11 @@ async function renderEditorialReview(
     (await readdir(out)).length > 0
   )
     throw new Error("An empty private editorial video directory is required.");
-  const prepared = await prepareEditorialReview(input, preview, diagnosticIndex);
+  const prepared = await prepareEditorialReview(
+    input,
+    preview,
+    diagnosticIndex,
+  );
   const { items, captions, durationInFrames } = prepared;
   if (
     input.orientation &&
@@ -302,7 +306,10 @@ async function renderEditorialReview(
   }
   const started = performance.now();
   const silent = join(out, "silent.mp4");
-  const final = join(out, diagnosticIndex === undefined ? "video.mp4" : "rejected-diagnostic.mp4");
+  const final = join(
+    out,
+    diagnosticIndex === undefined ? "video.mp4" : "rejected-diagnostic.mp4",
+  );
   await run(
     "pnpm",
     [
@@ -403,13 +410,18 @@ async function renderEditorialReview(
   for await (const chunk of createReadStream(final, { signal }))
     videoHash.update(chunk);
   const report = {
-    scope: diagnosticIndex !== undefined
-      ? "private rejected-candidate diagnostic, NOT approved or eligible"
-      : preview
-        ? "private editorial scene preview, not approved"
-        : "private editorial review, not approved",
+    scope:
+      diagnosticIndex !== undefined
+        ? "private rejected-candidate diagnostic, NOT approved or eligible"
+        : preview
+          ? "private editorial scene preview, not approved"
+          : "private editorial review, not approved",
     ...(diagnosticIndex !== undefined
-      ? { diagnosticCandidateIndex: diagnosticIndex, originalStatus: "rejected", newHostedRequests: 0 }
+      ? {
+          diagnosticCandidateIndex: diagnosticIndex,
+          originalStatus: "rejected",
+          newHostedRequests: 0,
+        }
       : {}),
     projectId: prepared.projectId,
     revisionId: prepared.revisionId,
