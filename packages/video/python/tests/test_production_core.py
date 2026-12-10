@@ -89,5 +89,35 @@ class ProductionCoreTests(unittest.TestCase):
             self.assertTrue((target/"TABLER-LICENSE.txt").is_file())
 
 
+    def test_exact_timestamp_normalization_rejects_missing_frames(self):
+        spec = runtime.RenderSpec(1920, 1080, 951)
+        data = {"streams": [{"codec_type": "video", "codec_name": "h264",
+                             "width": 1920, "height": 1080, "nb_read_frames": "948"}]}
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            with patch.object(runtime, "probe", return_value=data), patch.object(runtime, "run") as run:
+                with self.assertRaisesRegex(RuntimeError, "exact frame count"):
+                    runtime.normalize_exact_video_timestamps(root / "raw.mp4", root / "new.mp4", spec)
+                run.assert_not_called()
+
+    def test_exact_timestamp_normalization_preserves_contract(self):
+        spec = runtime.RenderSpec(1920, 1080, 951)
+        data = {"streams": [{"codec_type": "video", "codec_name": "h264",
+                             "width": 1920, "height": 1080, "nb_read_frames": "951"}]}
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            raw, target = root / "raw.mp4", root / "new.mp4"
+            with patch.object(runtime, "probe", return_value=data), patch.object(runtime, "run") as run, patch.object(runtime, "verify_video", return_value=data) as verify:
+                self.assertEqual(runtime.normalize_exact_video_timestamps(raw, target, spec), data)
+                command = run.call_args.args[0]
+                self.assertIn("settb=1/30,setpts=N", command)
+                self.assertIn("-n", command)
+                self.assertNotIn("-frames:v", command)
+                verify.assert_called_once_with(target, spec, False)
+            target.touch()
+            with self.assertRaisesRegex(RuntimeError, "output must be new"):
+                runtime.normalize_exact_video_timestamps(raw, target, spec)
+
+
 if __name__ == "__main__":
     unittest.main()
