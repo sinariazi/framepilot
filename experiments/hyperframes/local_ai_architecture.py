@@ -48,6 +48,9 @@ def strict_json(data):
 
 def request_local(path, body=None, timeout=30):
     require(path in ("/api/version", "/api/tags", "/api/generate"), "Unsupported local endpoint")
+    if path == "/api/generate":
+        require(type(body) is dict and body.get("model") == "gemma4:12b",
+                "Gemma 4 12B is the only active local generation model; legacy Qwen is replay-only")
     # Direct loopback only; http.client does not follow redirects or use proxy
     # environment variables. The installed local daemon remains a trusted dependency.
     conn = http.client.HTTPConnection("127.0.0.1", 11434, timeout=timeout)

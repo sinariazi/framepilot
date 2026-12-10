@@ -12,7 +12,7 @@ const input = {
 const response = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status });
 const envelope = (content = '{"answer":"yes"}') => ({
-  model: "qwen3:4b",
+  model: "gemma4:12b",
   done: true,
   done_reason: "stop",
   message: { role: "assistant", content },
@@ -23,7 +23,7 @@ const envelope = (content = '{"answer":"yes"}') => ({
 const setup = (fetchImpl: typeof fetch) =>
   new OllamaProvider({
     baseUrl: "http://127.0.0.1:11434",
-    model: "qwen3:4b",
+    model: "gemma4:12b",
     fetchImpl,
   });
 
@@ -32,10 +32,10 @@ describe("Ollama adapter", () => {
     const mock = vi
       .fn<typeof fetch>()
       .mockResolvedValue(
-        response({ models: [{ name: "qwen3:4b", size: 2500 }] }),
+        response({ models: [{ name: "gemma4:12b", size: 2500 }] }),
       );
     expect(await setup(mock).listModels()).toEqual([
-      { name: "qwen3:4b", sizeBytes: 2500, digest: undefined },
+      { name: "gemma4:12b", sizeBytes: 2500, digest: undefined },
     ]);
     expect(mock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:11434/api/tags");
   });
@@ -46,7 +46,7 @@ describe("Ollama adapter", () => {
     expect(result.metrics.tokensPerSecond).toBe(20);
     expect(result.metrics.serverTotalMs).toBe(2000);
     expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body))).toMatchObject({
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       format: input.jsonSchema,
       stream: false,
       think: false,
@@ -96,11 +96,19 @@ describe("Ollama adapter", () => {
     expect(mock).toHaveBeenCalledTimes(2);
   });
 
+  it("rejects retired Qwen before any network request", async () => {
+    const mock = vi.fn<typeof fetch>();
+    await expect(
+      setup(mock).generate({ ...input, model: "qwen3:4b" }),
+    ).rejects.toThrow("Select the approved Ollama model.");
+    expect(mock).not.toHaveBeenCalled();
+  });
+
   it("honors an explicit model", async () => {
     const mock = vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
-    await setup(mock).generate({ ...input, model: "qwen3:4b" });
+    await setup(mock).generate({ ...input, model: "gemma4:12b" });
     expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body)).model).toBe(
-      "qwen3:4b",
+      "gemma4:12b",
     );
   });
   it("rejects unapproved defaults, overrides and changed response identities", async () => {
@@ -323,13 +331,13 @@ describe("Ollama adapter", () => {
     const mock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
-        response({ models: [{ name: "qwen3:4b" }, { name: "other:latest" }] }),
+        response({ models: [{ name: "gemma4:12b" }, { name: "other:latest" }] }),
       )
       .mockResolvedValueOnce(response({ done: true, done_reason: "unload" }))
       .mockResolvedValueOnce(response({ models: [{ name: "other:latest" }] }));
     expect(await setup(mock).releaseIfRunning()).toBe("released");
     expect(JSON.parse(String(mock.mock.calls[1]?.[1]?.body))).toMatchObject({
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       keep_alive: 0,
     });
     expect(mock).toHaveBeenCalledTimes(3);
@@ -337,9 +345,9 @@ describe("Ollama adapter", () => {
   it("does not claim release while the model remains loaded", async () => {
     const mock = vi
       .fn<typeof fetch>()
-      .mockResolvedValueOnce(response({ models: [{ name: "qwen3:4b" }] }))
+      .mockResolvedValueOnce(response({ models: [{ name: "gemma4:12b" }] }))
       .mockResolvedValueOnce(response({ done: true, done_reason: "unload" }))
-      .mockResolvedValueOnce(response({ models: [{ name: "qwen3:4b" }] }));
+      .mockResolvedValueOnce(response({ models: [{ name: "gemma4:12b" }] }));
     expect(await setup(mock).releaseIfRunning()).toBe("unconfirmed");
   });
   it("handles malformed running model discovery", async () => {
@@ -358,7 +366,7 @@ describe("Ollama adapter", () => {
     await setup(mock).unload();
     expect(mock.mock.calls[0]?.[0]).toBe("http://127.0.0.1:11434/api/generate");
     expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body))).toMatchObject({
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       keep_alive: 0,
     });
   });
@@ -367,7 +375,7 @@ describe("Ollama adapter", () => {
       () =>
         new OllamaProvider({
           baseUrl: "http://user:password@localhost:11434",
-          model: "qwen3:4b",
+          model: "gemma4:12b",
         }),
     ).toThrow();
   });
@@ -425,7 +433,7 @@ describe("Ollama privacy boundary", () => {
       "http://host.docker.internal:11434",
     ]) {
       expect(
-        () => new OllamaProvider({ baseUrl, model: "qwen3:4b", fetchImpl }),
+        () => new OllamaProvider({ baseUrl, model: "gemma4:12b", fetchImpl }),
       ).toThrow("FRAMEPILOT_ALLOW_REMOTE_OLLAMA=1");
     }
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -437,7 +445,7 @@ describe("Ollama privacy boundary", () => {
       .mockResolvedValue(response({ models: [] }));
     const provider = new OllamaProvider({
       baseUrl: "http://host.docker.internal:11434",
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       access: { allowHostBridge: true },
       fetchImpl,
     });
@@ -449,7 +457,7 @@ describe("Ollama privacy boundary", () => {
       () =>
         new OllamaProvider({
           baseUrl: "http://remote.example",
-          model: "qwen3:4b",
+          model: "gemma4:12b",
           access: { allowRemote: true },
           fetchImpl,
         }),
@@ -462,7 +470,7 @@ describe("Ollama privacy boundary", () => {
       .mockResolvedValue(response(envelope()));
     const provider = new OllamaProvider({
       baseUrl: "https://remote.example",
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       access: { allowRemote: true },
       fetchImpl,
     });
@@ -499,7 +507,7 @@ describe("Ollama privacy boundary", () => {
     const fetchImpl = vi.fn<typeof fetch>();
     const provider = new OllamaProvider({
       baseUrl: "http://localhost:11434",
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       access,
       fetchImpl,
     });

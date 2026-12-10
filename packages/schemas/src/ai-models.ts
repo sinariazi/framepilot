@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const APPROVED_LOCAL_MODEL = "qwen3:4b";
+// Only Gemma may generate new local content. Preserve old artifact identities.
+export const APPROVED_LOCAL_MODEL = "gemma4:12b";
+export const LEGACY_LOCAL_MODEL = "qwen3:4b";
 export const GPT_OSS_DIRECTOR_MODEL = "openai/gpt-oss-120b";
 export const GPT5_MINI_DIRECTOR_MODEL = "openai/gpt-5-mini";
 export const GPT52_DIRECTOR_MODEL = "openai/gpt-5.2";

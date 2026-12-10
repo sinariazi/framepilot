@@ -158,6 +158,13 @@ class LocalArchitectureTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 strict_json(data)
 
+    def test_legacy_generation_is_blocked_before_network_access(self):
+        with patch("local_ai_architecture.http.client.HTTPConnection") as constructor:
+            for name in (MODEL, "other:latest", None):
+                with self.assertRaisesRegex(RuntimeError, "only active local generation model"):
+                    request_local("/api/generate", {"model": name})
+            constructor.assert_not_called()
+
     def test_endpoint_is_fixed_and_redirects_are_rejected(self):
         with patch("local_ai_architecture.http.client.HTTPConnection") as constructor:
             response = constructor.return_value.getresponse.return_value

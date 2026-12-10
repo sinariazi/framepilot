@@ -116,7 +116,7 @@ function fake<M extends string>(model: M, responses: unknown[]) {
 
 describe("quality-first complete-scene director", () => {
   it("escalates the real rejected local action sequence despite favorable review", async () => {
-    const local = fake("qwen3:4b", [bad, positive]);
+    const local = fake("gemma4:12b", [bad, positive]);
     const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [good, positive]);
     const recorded: unknown[] = [];
     const result = await planQualityChannelScene(
@@ -155,7 +155,7 @@ describe("quality-first complete-scene director", () => {
   });
 
   it("keeps a satisfactory local candidate without hosted requests", async () => {
-    const local = fake("qwen3:4b", [good, positive]);
+    const local = fake("gemma4:12b", [good, positive]);
     const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, []);
     const result = await planQualityChannelScene(
       { local: local.provider, hosted },
@@ -251,7 +251,7 @@ describe("quality-first complete-scene director", () => {
   });
 
   it("requires configured hosted capability before quality-first execution", async () => {
-    const local = fake("qwen3:4b", []);
+    const local = fake("gemma4:12b", []);
     await expect(
       planQualityChannelScene(
         { local: local.provider },
@@ -265,7 +265,7 @@ describe("quality-first complete-scene director", () => {
   });
 
   it("blocks inadequate local-only output without paid fallback", async () => {
-    const local = fake("qwen3:4b", [bad, positive]);
+    const local = fake("gemma4:12b", [bad, positive]);
     const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, []);
     const result = await planQualityChannelScene(
       { local: local.provider, hosted },
@@ -280,7 +280,7 @@ describe("quality-first complete-scene director", () => {
 });
 
 it("records length exhaustion separately from compile and review failures", async () => {
-  const local = fake("qwen3:4b", [
+  const local = fake("gemma4:12b", [
     new AiError("GENERATION_FAILED", "Length.", undefined, "length"),
   ]);
   const reversed = { ...good, groups: [...good.groups].reverse() };
@@ -346,8 +346,8 @@ it("reserves separate hosted structural and semantic repairs", async () => {
 });
 
 describe("premium director routing", () => {
-  it("escalates only after bounded Qwen rejection and passes the prior review", async () => {
-    const local = fake("qwen3:4b", [bad, negative]);
+  it("escalates after a bounded rejected fixture and passes the prior review", async () => {
+    const local = fake("gemma4:12b", [bad, negative]);
     const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
       good,
       negative,
@@ -369,7 +369,7 @@ describe("premium director routing", () => {
     expect(result.version).toBe("channel-quality-director-1.3.0");
     expect(result.selected).toBe(3);
     expect(result.candidates.map((candidate) => candidate.model)).toEqual([
-      "qwen3:4b",
+      "gemma4:12b",
       GPT5_MINI_DIRECTOR_MODEL,
       GPT5_MINI_DIRECTOR_MODEL,
       GPT52_DIRECTOR_MODEL,

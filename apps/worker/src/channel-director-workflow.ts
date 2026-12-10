@@ -4,6 +4,8 @@ import {
   type AiProvider,
 } from "@framepilot/ai";
 import {
+  APPROVED_LOCAL_MODEL,
+  LEGACY_LOCAL_MODEL,
   ChannelDirectorReceiptV1Schema,
   compileChannelSceneArtifactV1,
   GenerationSelectionSchema,
@@ -29,7 +31,7 @@ type Request = {
 };
 type Reference = Request & { directorSha256: string; sceneSha256: string };
 
-const model = "qwen3:4b";
+const model = APPROVED_LOCAL_MODEL;
 const json = (input: unknown): unknown => JSON.parse(JSON.stringify(input));
 const hash = (input: unknown) => artifactHash(json(input));
 
@@ -114,7 +116,8 @@ export function createChannelDirectorWorkflow(
       artifact.id !== request.id ||
       artifact.projectId !== scope.projectId ||
       artifact.origin !== "director-output" ||
-      artifact.director.model !== model ||
+      (artifact.director.model !== model &&
+        artifact.director.model !== LEGACY_LOCAL_MODEL) ||
       artifact.profileSha256 !== receipt.profileSha256 ||
       hash(artifact.profileSnapshot) !== receipt.profileSha256 ||
       hash(artifact.reference) !== hash(receipt.reference) ||
@@ -183,6 +186,8 @@ export function createChannelDirectorWorkflow(
       );
       if ((await modelDigest(provider, bounded)) !== expectedModelDigest)
         throw new Error("Local director model changed during execution.");
+      if (result.model !== model)
+        throw new Error("Retired model cannot publish new director output.");
       const { artifact } = compileChannelSceneArtifactV1({
         version: 1,
         id: request.id,

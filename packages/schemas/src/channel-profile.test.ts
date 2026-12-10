@@ -152,7 +152,7 @@ describe("channel profile authoring contract", () => {
       }).success,
     ).toBe(false);
     for (const preferredVisualModel of [
-      "qwen3:4b",
+      "gemma4:12b",
       ...APPROVED_HOSTED_MODELS,
     ]) {
       const profile = {

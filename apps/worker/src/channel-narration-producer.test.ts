@@ -467,7 +467,7 @@ async function directorSetup() {
   );
   const modelDigest = "d".repeat(64);
   const listModels = vi.fn(async () => [
-    { name: "qwen3:4b", digest: modelDigest },
+    { name: "gemma4:12b", digest: modelDigest },
   ]);
   let calls = 0;
   const provider: AiProvider = {
@@ -477,13 +477,13 @@ async function directorSetup() {
     },
     async generate<T>(request: GenerationRequest<T>) {
       calls++;
-      expect(request.model).toBe("qwen3:4b");
+      expect(request.model).toBe("gemma4:12b");
       expect(request.maxAttempts).toBe(1);
       return {
         data: request.validator.parse({
           choices: ["browser:lose:server"],
         }),
-        model: "qwen3:4b",
+        model: "gemma4:12b",
         metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
       };
     },
@@ -607,10 +607,10 @@ describe("authenticated local channel director workflow", () => {
   it("rejects model drift before publishing a director receipt", async () => {
     const f = await directorSetup();
     f.listModels.mockResolvedValueOnce([
-      { name: "qwen3:4b", digest: f.modelDigest },
+      { name: "gemma4:12b", digest: f.modelDigest },
     ]);
     f.listModels.mockResolvedValueOnce([
-      { name: "qwen3:4b", digest: "e".repeat(64) },
+      { name: "gemma4:12b", digest: "e".repeat(64) },
     ]);
     await expect(f.issue()).rejects.toThrow(/model changed/);
     expect(f.calls()).toBe(2);
@@ -900,7 +900,7 @@ it("assembles two independently authenticated scenes in storyboard order", async
   let calls = 0;
   const provider: AiProvider = {
     async listModels() {
-      return [{ name: "qwen3:4b", digest: modelDigest }];
+      return [{ name: "gemma4:12b", digest: modelDigest }];
     },
     async unload() {
       return;
@@ -909,7 +909,7 @@ it("assembles two independently authenticated scenes in storyboard order", async
       calls++;
       return {
         data: request.validator.parse({ choices: ["browser:lose:server"] }),
-        model: "qwen3:4b",
+        model: "gemma4:12b",
         metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
       };
     },
@@ -1106,15 +1106,15 @@ it("assembles selected editorial candidates with one locked profile and frame cl
       localModelDigest: modelDigest,
       localProvider: {
         async listModels() {
-          return [{ name: "qwen3:4b", digest: modelDigest }];
+          return [{ name: "gemma4:12b", digest: modelDigest }];
         },
         async unload() {
           return;
         },
         async generate<T>(request: GenerationRequest<T>) {
-          expect(request.model).toBe("qwen3:4b");
+          expect(request.model).toBe("gemma4:12b");
           return {
-            model: "qwen3:4b",
+            model: "gemma4:12b",
             data: request.validator.parse(
               attempts++ === 0 ? proposal : positive,
             ),
@@ -1477,7 +1477,7 @@ describe("authenticated semantic director", () => {
         },
         async generate<T>(request: GenerationRequest<T>) {
           return {
-            model: "qwen3:4b",
+            model: "gemma4:12b",
             data: request.validator.parse(responses[count++]),
             metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
           };

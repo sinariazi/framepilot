@@ -186,9 +186,11 @@ def main():
     parser.add_argument("--import-dir", required=True, type=Path)
     parser.add_argument("--authorize-one-local-proposal", action="store_true", required=True)
     parser.add_argument("--facts-only", action="store_true", help="Supply facts without the complete reference script")
-    parser.add_argument("--model", choices=(MODEL, CREATIVE_CANDIDATE), default=MODEL)
+    parser.add_argument("--model", choices=(CREATIVE_CANDIDATE,), default=CREATIVE_CANDIDATE)
     parser.add_argument("--expected-model-sha256", help="Exact locally installed candidate digest; required for Gemma 4 12B")
     args = parser.parse_args()
+    if not args.facts_only:
+        parser.error("--facts-only is required for new Gemma generation")
     os.umask(0o077)
     propose(args.pattern, args.import_dir.resolve(strict=True), facts_only=args.facts_only,
             model=args.model, expected_model_sha256=args.expected_model_sha256)

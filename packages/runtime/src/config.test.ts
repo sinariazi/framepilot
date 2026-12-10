@@ -5,7 +5,7 @@ describe("runtime configuration", () => {
   it("uses local defaults and single-job limits", () => {
     const config = parseRuntimeConfig({}, "/workspace");
     expect(config.ollamaBaseUrl).toBe("http://127.0.0.1:11434");
-    expect(config.ollamaModel).toBe("qwen3:4b");
+    expect(config.ollamaModel).toBe("gemma4:12b");
     expect(config.dataDir).toBe("/workspace/data");
     expect(config.renderConcurrency).toBe(1);
     expect(config.inferenceConcurrency).toBe(1);

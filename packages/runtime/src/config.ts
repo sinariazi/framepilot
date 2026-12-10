@@ -157,7 +157,7 @@ export function parseRuntimeConfig(
     ollamaAccess,
   );
   const ollamaModel = validateOllamaModel(
-    env.OLLAMA_MODEL ?? "qwen3:4b",
+    env.OLLAMA_MODEL ?? "gemma4:12b",
     ollamaAccess,
   );
   return {

@@ -503,7 +503,7 @@ describe("semantic director integration", () => {
         reason: "Synthetic fixture audit",
       })),
     };
-    const provider = fake("qwen3:4b", [proposal, assessed]);
+    const provider = fake("gemma4:12b", [proposal, assessed]);
     const result = await planSemanticChannelScene(
       { local: provider.provider },
       fixture.source,
@@ -528,7 +528,7 @@ describe("semantic director integration", () => {
       provider.calls.mock.calls[1]![0].messages[1]!.content,
     );
     expect(reviewed.visualBeats).toEqual(proposal.visualBeats);
-    const noBeats = fake("qwen3:4b", [
+    const noBeats = fake("gemma4:12b", [
       { ...proposal, visualBeats: undefined },
       { ...proposal, visualBeats: { ...proposal.visualBeats, version: 1 } },
     ]);
@@ -688,7 +688,7 @@ describe("semantic director integration", () => {
       cues: cues.map((cue) => ({ ...cue, framing: { kind: "wide" } })),
       cinematic,
     };
-    const local = fake("qwen3:4b", [directed, positive]);
+    const local = fake("gemma4:12b", [directed, positive]);
     const result = await planSemanticChannelScene(
       { local: local.provider },
       semanticSource,
@@ -800,7 +800,7 @@ describe("semantic director integration", () => {
   });
 
   it("compiles explicit uncertainty and expected events before reviewing", async () => {
-    const local = fake("qwen3:4b", [proposal, positive]);
+    const local = fake("gemma4:12b", [proposal, positive]);
     const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, []);
     const result = await plan(
       { local: local.provider, hosted },
@@ -824,7 +824,7 @@ describe("semantic director integration", () => {
 
   it("escalates structurally invalid local plans to the authorized hosted tier", async () => {
     const invalid = { ...proposal, cues: [...cues].reverse() };
-    const local = fake("qwen3:4b", [invalid]);
+    const local = fake("gemma4:12b", [invalid]);
     const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [proposal, positive]);
     const result = await plan(
       { local: local.provider, hosted },
@@ -862,7 +862,7 @@ describe("semantic director integration", () => {
         event: { kind: "none" },
       })),
     };
-    const local = fake("qwen3:4b", [staticPlan, positive]);
+    const local = fake("gemma4:12b", [staticPlan, positive]);
     const result = await plan({ local: local.provider }, "local-only");
     expect(result.status).toBe("blocked");
     expect(result.candidates[0]?.reasons).toEqual(["NO_SEMANTIC_CHANGE"]);

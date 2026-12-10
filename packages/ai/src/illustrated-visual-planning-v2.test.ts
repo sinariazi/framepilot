@@ -61,7 +61,7 @@ function fake(responses: unknown[]) {
         throw new AiError("SCHEMA_INVALID", "Invalid choice.");
       return {
         data: parsed.data,
-        model: "qwen3:4b",
+        model: "gemma4:12b",
         metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
       };
     },
@@ -74,7 +74,7 @@ describe("multi-action visual director provider boundary", () => {
     const { provider, calls } = fake([send, sequence]);
     const recorded: string[][] = [];
     const result = await proposeIllustratedVisualPlanV2(provider, source, {
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       onDecision: (decision) => {
         recorded.push(decision.choices);
       },
@@ -100,11 +100,11 @@ describe("multi-action visual director provider boundary", () => {
   it("repairs an invalid array once without changing models", async () => {
     const { provider, calls } = fake([send, { choices: [] }, sequence]);
     const result = await proposeIllustratedVisualPlanV2(provider, source, {
-      model: "qwen3:4b",
+      model: "gemma4:12b",
     });
     expect(result.attempts).toBe(3);
     expect(result.decisions.map((item) => item.attempt)).toEqual([1, 2]);
-    expect(calls.every((call) => call.model === "qwen3:4b")).toBe(true);
+    expect(calls.every((call) => call.model === "gemma4:12b")).toBe(true);
   });
 
   it("rejects unrecognized actions and arbitrary timestamp fields", async () => {
@@ -158,7 +158,7 @@ describe("channel-scoped visual director", () => {
     expect(result.promptVersion).toBe(CHANNEL_VISUAL_DIRECTOR_PROMPT_VERSION);
     expect(result.profileSnapshot).toEqual(tech);
     expect(result.theme).toEqual(tech.theme);
-    expect(result.model).toBe("qwen3:4b");
+    expect(result.model).toBe("gemma4:12b");
     expect(result.selection).toEqual(local);
     for (const call of calls) {
       const prompt = JSON.parse(call.messages[1]!.content);
@@ -167,7 +167,7 @@ describe("channel-scoped visual director", () => {
       );
       expect(JSON.stringify(prompt.actions)).not.toMatch(/person:|brain:/);
       expect(JSON.stringify(call.jsonSchema)).not.toMatch(/person:|brain:/);
-      expect(call.model).toBe("qwen3:4b");
+      expect(call.model).toBe("gemma4:12b");
       expect(JSON.stringify(prompt)).not.toContain("alibaba/qwen4");
     }
   });

@@ -4,6 +4,7 @@ import {
   APPROVED_LOCAL_MODEL,
   isApprovedHostedModel,
   LEGACY_HOSTED_GENERATION_IDENTITY,
+  LEGACY_LOCAL_MODEL,
 } from "./ai-models.ts";
 import { BrandPresetSchema } from "./brand-preset.ts";
 import { ChannelEditorialAssetPackV1Schema } from "./channel-editorial-assets.ts";
@@ -55,6 +56,7 @@ export const ChannelProfileV1Schema = BrandPresetSchema.extend({
     // receipts. Preferences do not authorize a hosted request.
     preferredVisualModel: z.enum([
       APPROVED_LOCAL_MODEL,
+      LEGACY_LOCAL_MODEL,
       ...APPROVED_HOSTED_MODELS,
       LEGACY_HOSTED_GENERATION_IDENTITY.model,
       "openai/gpt-6.2-sol",

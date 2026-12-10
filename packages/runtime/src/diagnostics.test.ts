@@ -41,13 +41,13 @@ describe("bounded diagnostic model discovery", () => {
       await readDiagnosticModels(
         Response.json({
           models: [
-            { name: "qwen3:4b", digest: "private" },
+            { name: "gemma4:12b", digest: "private" },
             null,
             { name: "x".repeat(201) },
           ],
         }),
       ),
-    ).toEqual(["qwen3:4b"]);
+    ).toEqual(["gemma4:12b"]);
   });
   it("rejects invalid HTTP responses, missing bodies and excessive declared size", async () => {
     const cancel = vi.fn();

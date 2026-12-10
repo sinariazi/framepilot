@@ -7,7 +7,7 @@ import {
 describe("provider readiness disclosure", () => {
   it("does not describe disabled or unqualified providers as available", () => {
     const labels = providerReadinessLabels({
-      localModel: "qwen3:4b",
+      localModel: "gemma4:12b",
       hostedEnabled: false,
       modularEnabled: false,
     });
