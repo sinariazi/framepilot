@@ -83,12 +83,13 @@ class MotionReference(MovingCameraScene):
     def play_frames(self, frames, *animations):
         if type(frames) is not int or frames < 1:
             raise RuntimeError("Invalid reference animation duration")
-        # Epsilon avoids a floating-point extra frame at np.arange boundaries.
-        duration = (frames - 1e-7) / 30
+        # Animated intervals use an exclusive sampling endpoint. Frozen
+        # waits instead truncate the duration to a whole frame count in the
+        # pinned renderer; a negative epsilon loses a frame per wait.
         if animations:
-            self.play(*animations, run_time=duration, rate_func=smooth)
+            self.play(*animations, run_time=(frames - 1e-7) / 30, rate_func=smooth)
         else:
-            self.wait(duration)
+            self.wait((frames + 1e-7) / 30, frozen_frame=True)
         self.clock_frames += frames
 
     def phase(self, frames, *actions):
