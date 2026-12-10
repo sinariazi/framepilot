@@ -188,7 +188,7 @@ h1{{font-size:64px;line-height:1.08;margin:18px 0 0;max-width:95%}}
 .stage p{{font-size:38px;line-height:1.2;font-weight:600;text-align:center;margin:2.5% 0 0;max-width:94%}}
 .hidden-stage{{opacity:0}}
 .track{{position:absolute;bottom:7%;left:7%;width:86%;height:8px;background:#d9e3eb;border-radius:4px;overflow:hidden}}
-#progress{{height:100%;background:#007E87;transform:scaleX(0);transform-origin:left center}}
+#progress{{width:0%;height:100%;background:#007E87}}
 @media(max-aspect-ratio:1/1){{h1{{font-size:76px}}.stage{{inset:24% 5% 12%}}.stage p{{font-size:46px}}}}
 </style></head><body>
 <main id="root" data-composition-id="main" data-start="0" data-duration="{seconds}" data-width="{width}" data-height="{height}">
@@ -206,7 +206,7 @@ frames.forEach((count,i)=>{{
   }}
   elapsed+=count;
 }});
-timeline.to("#progress",{{scaleX:1,duration:{seconds},ease:"none"}},0);
+timeline.fromTo("#progress",{{width:"0%"}},{{width:"100%",duration:{seconds},ease:"none"}},0);
 window.__timelines=window.__timelines||{{}};window.__timelines.main=timeline;
 </script></body></html>"""
 
