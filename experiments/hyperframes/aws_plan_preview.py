@@ -245,14 +245,48 @@ def route_overlay(svg_file, index):
     return start + end
 
 
-def document(plan, spec, overlays=None):
+EDITORIAL_MODES = ("overview", "route-flow", "service-focus", "summary")
+
+
+def validate_editorial(plan, shots):
+    require(type(shots) is list and len(shots) == len(plan["beats"]), "Editorial roster mismatch")
+    for i, (shot, beat) in enumerate(zip(shots, plan["beats"])):
+        fields(shot, ("beat", "edge", "visualMode"))
+        require(type(shot["beat"]) is int and shot["beat"] == i and shot["edge"] == beat["edge"], "Editorial beat mismatch")
+        require(shot["visualMode"] in EDITORIAL_MODES, "Unknown editorial mode")
+    require(shots[0]["visualMode"] == "overview" and shots[-1]["visualMode"] == "summary", "Missing opening or recap")
+    return [shot["visualMode"] for shot in shots]
+
+
+def editorial_stage(plan, beat, index, mode, motion):
+    nodes = {node["id"]: node["concept"] for node in plan["nodes"]}
+    edge = next(edge for edge in plan["edges"] if edge["id"] == beat["edge"])
+    def tile(concept):
+        return f'<div class="service-tile"><img src="./icons/{concept.replace(":", "-")}.svg" alt=""><strong>{html.escape(LABELS[concept])}</strong></div>'
+    diagram = f'<div class="diagram"><img src="./stage-{index}.svg" alt="">{motion if mode == "route-flow" else ""}</div>'
+    if mode == "route-flow":
+        return diagram
+    if mode == "overview":
+        return '<div class="editorial-kicker">THE PROBLEM</div>' + diagram
+    if mode == "service-focus":
+        return ('<div class="focus-panel"><div class="editorial-kicker">SERVICE FOCUS</div>'
+                + tile(nodes[edge["from"]]) + '<div class="focus-relation">'
+                + html.escape(edge["relation"]) + ' →</div>' + tile(nodes[edge["to"]]) + '</div>')
+    return '<div class="recap-panel"><div class="editorial-kicker">THE SYSTEM AT A GLANCE</div><div class="recap-grid">' + "".join(tile(node["concept"]) for node in plan["nodes"]) + '</div></div>'
+
+
+def document(plan, spec, overlays=None, editorial=None):
     validate_plan(plan)
     stages = []
+    modes = validate_editorial(plan, editorial) if editorial is not None else None
     require(overlays is None or len(overlays) == len(plan["beats"]), "Motion overlay count mismatch")
     for i, beat in enumerate(plan["beats"]):
         hidden = " hidden-stage" if i else ""
         motion = overlays[i] if overlays is not None else ""
-        stages.append(f'<section class="stage{hidden}" id="stage-{i}"><div class="diagram"><img src="./stage-{i}.svg" alt="">{motion}</div><p>{html.escape(beat["caption"])}</p></section>')
+        mode = modes[i] if modes else "route-flow"
+        visual = editorial_stage(plan, beat, i, mode, motion) if modes else f'<div class="diagram"><img src="./stage-{i}.svg" alt="">{motion}</div>'
+        mode_class = " mode-" + mode if modes else ""
+        stages.append(f'<section class="stage{hidden}{mode_class}" id="stage-{i}">{visual}<p>{html.escape(beat["caption"])}</p></section>')
     frames = json.dumps([beat["frames"] for beat in plan["beats"]])
     title = html.escape(plan["title"])
     narrated = " narrated" if plan["version"] == 2 else ""
@@ -273,6 +307,19 @@ h1{{font-size:62px;line-height:1.08;margin:12px 0 0;max-width:98%}}
 .stage p{{position:absolute;left:4%;right:4%;bottom:3%;font-size:43px;line-height:1.2;font-weight:600;text-align:center;margin:0}}
 .narrated .diagram{{bottom:29%}}
 .narrated .stage p{{font-size:38px;line-height:1.26}}
+.editorial-kicker{{font-size:30px;font-weight:700;letter-spacing:3px;color:#007E87;text-align:center}}
+.mode-overview .editorial-kicker{{position:absolute;top:2%;left:0;right:0}}
+.mode-overview .diagram{{top:12%;bottom:27%}}
+.focus-panel,.recap-panel{{position:absolute;inset:2% 5% 29%;background:#e8f0f3;border-radius:28px;padding:26px;display:flex;align-items:center;justify-content:center;gap:30px}}
+.focus-panel .editorial-kicker,.recap-panel .editorial-kicker{{position:absolute;top:5%;left:0;right:0}}
+.service-tile{{display:flex;flex-direction:column;align-items:center;gap:22px;min-width:0;text-align:center}}
+.service-tile img{{width:190px;height:190px;object-fit:contain}}
+.service-tile strong{{font-size:34px}}
+.focus-relation{{font-size:34px;font-weight:bold;color:#007E87;text-align:center}}
+.recap-grid{{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:48px;padding-top:45px}}
+.recap-grid .service-tile img{{width:135px;height:135px}}
+.recap-grid .service-tile strong{{font-size:29px}}
+@media(max-aspect-ratio:1/1){{.focus-panel{{flex-direction:column;gap:35px;bottom:23%;padding-top:90px}}.focus-panel .service-tile img{{width:240px;height:240px}}.focus-relation{{font-size:40px}}.recap-panel{{bottom:23%}}.recap-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:50px 35px}}.recap-grid .service-tile img{{width:180px;height:180px}}}}
 .hidden-stage{{opacity:0}}
 .track{{position:absolute;bottom:4%;left:6%;width:88%;height:8px;background:#d9e3eb;border-radius:4px;overflow:hidden}}
 #progress{{width:0%;height:100%;background:#007E87}}
@@ -285,6 +332,7 @@ h1{{font-size:62px;line-height:1.08;margin:12px 0 0;max-width:98%}}
 <script>
 const frames={frames};
 const motionRequired={str(overlays is not None).lower()};
+const modes={json.dumps(modes or ["route-flow"] * len(plan["beats"]))};
 const timeline=gsap.timeline({{paused:true}});
 let elapsed=0;
 frames.forEach((count,i)=>{{
@@ -294,7 +342,7 @@ frames.forEach((count,i)=>{{
   }}
   const path=document.getElementById("route-"+i);
   const marker=document.getElementById("packet-"+i);
-  if(motionRequired && (!path || !marker)) throw new Error("Missing D2 motion overlay");
+  if(motionRequired && modes[i]==="route-flow" && (!path || !marker)) throw new Error("Missing D2 motion overlay");
   if(path && marker){{
     const length=path.getTotalLength();
     if(!(length>0)) throw new Error("Empty D2 motion route");
@@ -317,7 +365,9 @@ window.__timelines=window.__timelines||{{}};window.__timelines.main=timeline;
 </script></body></html>"""
 
 
-def render(plan, source, tools, narration=None):
+def render(plan, source, tools, narration=None, editorial=None):
+    if editorial is not None:
+        validate_editorial(plan, editorial)
     manifest = validate_import(source)
     require(ROOT != tools and ROOT not in tools.parents, "External tools required")
     require(Path(os.environ.get("HOME", "")).resolve() == (tools / "home").resolve(), "Private tool HOME required")
@@ -356,7 +406,7 @@ def render(plan, source, tools, narration=None):
             overlays.append(overlay)
             diagrams[-1]["motionOverlaySha256"] = hashlib.sha256(overlay.encode("utf-8")).hexdigest()
         require(len({item["viewBox"] for item in diagrams}) == 1, "Diagram extents changed across beats")
-        (directory / "index.html").write_text(document(plan, spec, overlays), encoding="utf-8")
+        (directory / "index.html").write_text(document(plan, spec, overlays, editorial), encoding="utf-8")
         shutil.copyfile(gsap, directory / "gsap.min.js")
         rendered = render_reviewed_silent(directory, cli, spec)
         final = directory / "aws-plan-preview.mp4"
@@ -384,6 +434,8 @@ def render(plan, source, tools, narration=None):
         # Retain exact inputs, output and browser evidence. No publication.
         shutil.copytree(directory, target / orientation)
         reports.append(report)
+    if editorial is not None:
+        (target / "editorial-plan.json").write_text(json.dumps(editorial, indent=2) + "\n", encoding="utf-8")
     (target / "plan.json").write_text(json.dumps(plan, indent=2) + "\n", encoding="utf-8")
     (target / "summary.json").write_text(json.dumps({
         "scope": "private narrated diagnostic only; not approved or selectable" if narration else "private silent diagnostic only; not approved or selectable",
@@ -392,7 +444,8 @@ def render(plan, source, tools, narration=None):
         "importManifestSha256": sha(source / "manifest.json"),
         "planSha256": sha(target / "plan.json"), "d2Version": version, "toolVersions": versions,
         "toolLockSha256": sha(tools / "package-lock.json"), "newHostedModelRequests": 0,
-        "automaticAIGeneration": False, "motionMode": "d2-route-marker", "editorialApproval": False, "rightsApproval": False,
+        "automaticAIGeneration": False, "editorialPlanSha256": sha(target / "editorial-plan.json") if editorial is not None else None,
+        "motionMode": "d2-route-marker", "editorialApproval": False, "rightsApproval": False,
         "studies": reports,
     }, indent=2) + "\n", encoding="utf-8")
     print(f"FP-060 AWS STRUCTURED PLAN PREVIEW: {target}", flush=True)
