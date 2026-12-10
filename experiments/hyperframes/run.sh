@@ -15,7 +15,11 @@ umask 077
 # Setup lives outside the workspace dependency graph and uses a separate HOME.
 # This reduces credential exposure but is not a filesystem/network sandbox.
 # Only execute the reviewed benchmark, never arbitrary generated code.
-tools="$(mktemp -d "$root/tmp/fp060-hyperframes-tools-XXXXXX")"
+tools="$(mktemp -d "${TMPDIR:-/tmp}/fp060-hyperframes-tools-XXXXXX")"
+tools="$(cd "$tools" && pwd -P)"
+case "$tools/" in
+  "$root/"*) echo "Refusing tooling inside FramePilot" >&2; exit 1 ;;
+esac
 mkdir "$tools/home"
 touch "$tools/npm-user.conf" "$tools/npm-global.conf"
 printf '%s\n' '{"name":"framepilot-hyperframes-benchmark","version":"0.0.0","private":true}' \
@@ -60,7 +64,11 @@ clean_env node --version
 install_tools hyperframes@0.10.25 gsap@3.14.2
 
 cli="$tools/node_modules/.bin/hyperframes"
-clean_env "$cli" browser ensure
+(
+  cd "$tools"
+  clean_env "$cli" telemetry disable
+  clean_env "$cli" browser ensure
+)
 
 echo "=== Local HyperFrames benchmark ==="
 if [ "$(uname -s)" = "Darwin" ]; then
