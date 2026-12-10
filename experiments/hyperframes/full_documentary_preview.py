@@ -105,7 +105,7 @@ def illustration(kind):
     if kind == 5:
         return '<g stroke="#38566d" stroke-width="13" fill="none"><path d="M100 120 H1420 M100 320 H1420 M100 520 H1420 M300 40 V620 M760 40 V620 M1220 40 V620"/></g><path class="map-route after" d="M100 320 H760 V120 H1420" fill="none" stroke="#65dccc" stroke-width="12" marker-end="url(#arrow)"/><circle class="packet map-packet" cx="100" cy="320" r="15"/><text class="detail" x="760" y="680">LOGICAL NETWORK MAP</text>'
     if kind == 9:
-        return '<rect class="node" x="510" y="40" width="500" height="610" rx="50"/><text class="detail" x="760" y="120">NORTH / SHOP</text><rect x="620" y="160" width="280" height="225" rx="25" fill="#28465e"/><rect x="690" y="205" width="140" height="140" rx="20" fill="#8bb4c9"/><text class="label" x="760" y="445">Travel speaker</text><rect x="580" y="480" width="360" height="100" rx="18" fill="#30465b"/><text class="label" x="760" y="540">CHECK STOCK</text><g class="after"><rect x="580" y="480" width="360" height="100" rx="18" fill="#174c46" stroke="#65dccc" stroke-width="3"/><text class="status" x="760" y="540">IN STOCK</text></g>'
+        return '<rect class="node" x="510" y="40" width="500" height="610" rx="50"/><text class="detail" x="760" y="120">NORTH / SHOP</text><rect x="620" y="160" width="280" height="225" rx="25" fill="#28465e"/><rect x="690" y="205" width="140" height="140" rx="20" fill="#8bb4c9"/><text class="label" x="760" y="445">Travel speaker</text><rect class="stock-button" x="580" y="480" width="360" height="100" rx="18" fill="#30465b"/><text class="label stock-status" x="760" y="540">CHECK STOCK</text>'
     if kind == 11:
         racks=[]
         for i in range(5):
@@ -136,9 +136,12 @@ shots.forEach((s,i)=>{
  const p="#scene-"+i+" ";const k=base+i;const q=(c)=>p+c;
  if(i){tl.set("#scene-"+(i-1),{opacity:0},s.start);tl.set("#scene-"+i,{opacity:1},s.start);}
  tl.fromTo(q("svg"),{scale:.98},{scale:1,duration:Math.min(1.3,s.cue-s.start),ease:"power2.out",immediateRender:false},s.start);
- tl.to(q(".before"),{opacity:0,duration:.2},s.cue);
  const reveal=k===6?s.cue+Math.min(2,(s.end-s.cue)/2):s.cue;
- tl.to(q(".after"),{opacity:1,duration:.35},reveal);
+ // Captions describing the state must not crossfade over one another.
+ tl.set(q(".phase.before"),{opacity:0},reveal);
+ tl.set(q(".phase.after"),{opacity:1},reveal);
+ const artAfter=document.querySelectorAll(q(".after:not(.phase)"));
+ if(artAfter.length)tl.to(artAfter,{opacity:1,duration:Math.min(.35,s.end-reveal)},reveal);
  const actionDuration=Math.min(1.1,(s.end-s.cue)/2);
  if([0,1,3,6].includes(k)){
    tl.to(q(".old"),{opacity:.22,duration:actionDuration},s.cue);
@@ -147,12 +150,16 @@ shots.forEach((s,i)=>{
  if(k===0)tl.to(q(".travel-direct"),{x:530,duration:Math.min(1.3,s.cue-s.start)},Math.max(s.start,s.cue-1.3));
  if(k===2)tl.to(q(".orbit"),{rotation:35,transformOrigin:"50% 50%",duration:Math.min(2,s.end-s.cue)},s.cue);
  if(k===3)tl.to(q(".travel-service"),{x:195,duration:actionDuration},s.cue).to(q(".travel-service"),{x:710,y:165,duration:actionDuration},s.cue+actionDuration);
+ if(k===9){
+   tl.set(q(".stock-status"),{textContent:"IN STOCK",fill:"#65dccc"},s.cue);
+   tl.to(q(".stock-button"),{fill:"#174c46",stroke:"#65dccc",strokeWidth:3,duration:actionDuration},s.cue);
+ }
  if(k===11)tl.fromTo(q(".room"),{scale:1.04},{scale:1,transformOrigin:"50% 50%",duration:s.end-s.start,ease:"none",immediateRender:false},s.start);
  if(k===4){
    tl.set(q(".endpoint-status"),{textContent:"ready: false",fill:"#ff9290"},s.cue);
    tl.to(q(".endpoint-row"),{fill:"#422434",stroke:"#ff777d",duration:actionDuration},s.cue);
  }
- if(k===5)tl.to(q(".map-packet"),{x:660,duration:actionDuration},s.cue).to(q(".map-packet"),{y:-200,duration:actionDuration},s.cue+actionDuration);
+ if(k===5)tl.to(q(".map-packet"),{x:660,duration:actionDuration/3,ease:"none"},s.cue).to(q(".map-packet"),{y:-200,duration:actionDuration/3,ease:"none"},s.cue+actionDuration/3).to(q(".map-packet"),{x:1320,duration:actionDuration/3,ease:"none"},s.cue+2*actionDuration/3);
  if(k===6)tl.to(q(".progress"),{scaleX:1,duration:reveal-s.cue},s.cue);
  if(k===7||k===8){
    tl.to(q(".retry-packet"),{x:195,duration:actionDuration/3,ease:"none"},s.cue);
