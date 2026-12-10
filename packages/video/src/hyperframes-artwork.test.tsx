@@ -37,22 +37,34 @@ function assets() {
     {
       id: "controller",
       source: "packages/video/src/SystemWorkspace.tsx",
-      svg: svg(<Core accent={accent} awake elapsed={0} portrait={false} />, "-200 -190 400 330"),
+      svg: svg(
+        <Core accent={accent} awake elapsed={0} portrait={false} />,
+        "-200 -190 400 330",
+      ),
     },
     {
       id: "tool",
       source: "packages/video/src/SystemWorkspace.tsx",
-      svg: svg(<ToolBay accent={accent} busy={false} elapsed={0} done />, "-150 -175 300 290"),
+      svg: svg(
+        <ToolBay accent={accent} busy={false} elapsed={0} done />,
+        "-150 -175 300 290",
+      ),
     },
     {
       id: "service",
       source: "packages/video/src/CinematicMechanismWorld.tsx",
-      svg: svg(<ServiceRack accent={accent} busy={false} elapsed={0} done />, "-130 -145 260 260"),
+      svg: svg(
+        <ServiceRack accent={accent} busy={false} elapsed={0} done />,
+        "-130 -145 260 260",
+      ),
     },
     {
       id: "equipment-hall",
       source: "packages/video/src/CinematicScenery.tsx",
-      svg: svg(<EquipmentHall width={1200} height={700} accent={accent} />, "0 0 1200 700"),
+      svg: svg(
+        <EquipmentHall width={1200} height={700} accent={accent} />,
+        "0 0 1200 700",
+      ),
     },
     {
       id: "study",
@@ -62,12 +74,18 @@ function assets() {
     {
       id: "desk-work",
       source: "packages/video/src/EditorialDeskCharacter.tsx",
-      svg: svg(<EditorialDeskCharacter {...desk} action="work" progress={1} />, "-132 -132 264 264"),
+      svg: svg(
+        <EditorialDeskCharacter {...desk} action="work" progress={1} />,
+        "-132 -132 264 264",
+      ),
     },
     {
       id: "desk-phone",
       source: "packages/video/src/EditorialDeskCharacter.tsx",
-      svg: svg(<EditorialDeskCharacter {...desk} action="phone" progress={1} />, "-132 -132 264 264"),
+      svg: svg(
+        <EditorialDeskCharacter {...desk} action="phone" progress={1} />,
+        "-132 -132 264 264",
+      ),
     },
   ];
 }
@@ -79,10 +97,16 @@ describe("HyperFrames reusable artwork export", () => {
     expect(new Set(first.map((asset) => asset.id)).size).toBe(7);
     for (const asset of first) {
       expect(asset.svg).toContain('<svg xmlns="http://www.w3.org/2000/svg"');
-      expect(asset.svg).not.toMatch(/<script|<foreignObject|(?:href|src)="https?:/i);
+      expect(asset.svg).not.toMatch(
+        /<script|<foreignObject|(?:href|src)="https?:/i,
+      );
     }
-    expect(first.find((asset) => asset.id === "desk-work")?.svg).toContain('data-editorial-desk-action="work"');
-    expect(first.find((asset) => asset.id === "desk-phone")?.svg).toContain('data-editorial-desk-action="phone"');
+    expect(first.find((asset) => asset.id === "desk-work")?.svg).toContain(
+      'data-editorial-desk-action="work"',
+    );
+    expect(first.find((asset) => asset.id === "desk-phone")?.svg).toContain(
+      'data-editorial-desk-action="phone"',
+    );
   });
 
   it("exports only on explicit request to a fresh private tmp directory", () => {

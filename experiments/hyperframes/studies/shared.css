@@ -44,11 +44,23 @@ body {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, #0b1425e8, transparent 38%, transparent 62%, #0b1425ed);
+  background: linear-gradient(
+    180deg,
+    #0b1425e8,
+    transparent 38%,
+    transparent 62%,
+    #0b1425ed
+  );
 }
 
 .human .shade {
-  background: linear-gradient(180deg, #292020f0, #29202010 38%, #29202010 60%, #292020ed);
+  background: linear-gradient(
+    180deg,
+    #292020f0,
+    #29202010 38%,
+    #29202010 60%,
+    #292020ed
+  );
 }
 
 .header {
