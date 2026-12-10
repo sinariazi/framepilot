@@ -473,6 +473,7 @@ export async function recoverChannelEditorialScene(
     identity.narrationReceiptSha256 !== narrationSha256 ||
     !result ||
     (result.version !== CHANNEL_EDITORIAL_DIRECTOR_VERSION &&
+      result.version !== "channel-editorial-director-1.6.1" &&
       result.version !== "channel-editorial-director-1.6.0" &&
       result.version !== "channel-editorial-director-1.5.0" &&
       result.version !== "channel-editorial-director-1.4.0" &&
