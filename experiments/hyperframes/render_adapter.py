@@ -156,7 +156,7 @@ def decoded_audio_sha(path):
     return hashlib.sha256(decoded).hexdigest()
 
 
-def render_reviewed_silent(directory, cli, spec):
+def render_reviewed_silent(directory, cli, spec, *, require_browser_pass=False):
     """Render a prepared, reviewed composition; retain upstream audit evidence."""
     directory = directory.resolve(strict=True)
     require(ROOT != directory and ROOT not in directory.parents, "External staging required")
@@ -177,6 +177,8 @@ def render_reviewed_silent(directory, cli, spec):
         browser_check_exit = error.returncode
     audit.write_bytes(browser_check)
     print(f"HyperFrames browser check exit: {browser_check_exit}", flush=True)
+    if require_browser_pass:
+        require(browser_check_exit == 0, f"Browser validation failed; inspect {audit}")
     started = time.monotonic()
     run(
         [cli, "render", "--output", silent, "--fps", str(spec.fps), "--quality", "high"],
