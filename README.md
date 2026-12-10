@@ -70,8 +70,8 @@ The dashed path is experimental; it does not represent an already integrated pro
 | GSAP 3.14.2 | Seekable animation and choreography | Authored benchmark verified |
 | Legacy FramePilot artwork | Historical compatibility and explicit diagnostic use | Retained; not the preferred visual identity |
 | Curated Tabler SVGs | Vendor-neutral architecture symbols | 15 pinned MIT icons; technical study passed |
-| D2 / ELK | Automatic architecture diagram layout | Private SVG evaluation implemented; local qualification pending |
-| Microsoft Fluent Color | Recognizable full-color object inserts | 15 pinned MIT source assets; download and visual review pending |
+| D2 / ELK | Automatic architecture diagram layout | D2 v0.11.0 installed locally; SVG evaluation pending |
+| Microsoft Fluent Color | Recognizable full-color object inserts | 15 bundled MIT source assets; offline qualification and visual review pending |
 | Official cloud icons | Actual provider-specific architecture | Planned, terms review required |
 | New editorial SVG / Lottie assets | Illustrated environments, characters and animation | Planned, asset-specific rights review required |
 | Blender / Three.js | Render vetted reusable 3D models | Planned; evaluate creator-sourced CC0 assets |
