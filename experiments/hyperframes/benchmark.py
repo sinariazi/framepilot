@@ -2,21 +2,27 @@
 """Private, authored HyperFrames comparison; never an approved candidate."""
 
 import argparse
-import hashlib
 import html
 import json
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import tempfile
-import time
 
-ROOT = Path(__file__).resolve().parents[2]
+from render_adapter import (
+    ROOT,
+    RenderSpec,
+    attach_original_narration,
+    read_json,
+    render_reviewed_silent,
+    require,
+    run,
+    sha,
+    verify_video,
+)
 TEMPLATE = Path(__file__).with_name("agent-tool.html")
 FPS = 30
 FRAMES = 708
-SECONDS = FRAMES / FPS
 PCM_SHA = "ec61efe90100900354950168b9ed77135aa0436db49ee1021d6f414afebbced9"
 SRT_SHA = "dd200e27251d40edddc8819411cf0b8a92add4b0172aa85a41c375312b863035"
 VTT_SHA = "934b13f0232df2e9e038431f567cda1c9bb061bf17af89e1677659b88c785812"
@@ -36,100 +42,8 @@ BASELINES = {
 }
 
 
-def require(condition, message):
-    if not condition:
-        raise RuntimeError(message)
-
-
-def sha(path):
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def run(args, cwd=None, capture=False, timeout=600):
-    # No FramePilot model/provider environment is inherited by the render tools.
-    # This is not a security sandbox: only reviewed, repository-authored HTML
-    # is allowed in this experiment. Do not execute arbitrary model output.
-    env = {
-        key: os.environ[key]
-        for key in ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL")
-        if key in os.environ
-    }
-    env["CI"] = "1"
-    return subprocess.run(
-        [str(arg) for arg in args],
-        cwd=cwd,
-        env=env,
-        check=True,
-        stdout=subprocess.PIPE if capture else None,
-        timeout=timeout,
-    ).stdout
-
-
-def probe(path):
-    return json.loads(
-        run(
-            [
-                "ffprobe", "-v", "error", "-count_frames",
-                "-show_entries",
-                "stream=codec_type,codec_name,width,height,avg_frame_rate,"
-                "nb_read_frames,duration,sample_rate,channels,start_time:format=duration",
-                "-of", "json", path,
-            ],
-            capture=True,
-        )
-    )
-
-
-def verify_video(path, orientation, narrated):
-    data = probe(path)
-    video = [s for s in data["streams"] if s["codec_type"] == "video"]
-    audio = [s for s in data["streams"] if s["codec_type"] == "audio"]
-    require(len(video) == 1, "Expected exactly one video stream")
-    v = video[0]
-    require(
-        (v["width"], v["height"]) == BASELINES[orientation]["size"]
-        and v["avg_frame_rate"] == "30/1"
-        and int(v["nb_read_frames"]) == FRAMES
-        and v["codec_name"] == "h264",
-        "Unexpected rendered video dimensions, duration, frame rate or codec",
-    )
-    require(abs(float(v["duration"]) - SECONDS) <= 1 / FPS, "Video duration mismatch")
-    require(abs(float(v.get("start_time", 0))) <= 1 / FPS, "Video start offset")
-    if narrated:
-        require(len(audio) == 1, "Expected exactly one narration stream")
-        a = audio[0]
-        require(
-            a["codec_name"] == "aac"
-            and int(a["sample_rate"]) == 24000
-            and a["channels"] == 1
-            and abs(float(a["duration"]) - SECONDS) <= 1 / FPS
-            and abs(float(a.get("start_time", 0))) <= 1 / FPS,
-            "Narration format or timing mismatch",
-        )
-    require(
-        abs(float(data["format"]["duration"]) - SECONDS) <= 1 / FPS,
-        "Container duration mismatch",
-    )
-    return data
-
-
-def decoded_audio_sha(path):
-    decoded = run(
-        [
-            "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", path,
-            "-map", "0:a:0", "-c:a", "pcm_s16le", "-f", "s16le", "-",
-        ],
-        capture=True,
-    )
-    return hashlib.sha256(decoded).hexdigest()
+def spec_for(orientation):
+    return RenderSpec(*BASELINES[orientation]["size"], frames=FRAMES, fps=FPS)
 
 
 def verify_baseline(directory, orientation):
@@ -174,7 +88,7 @@ def verify_baseline(directory, orientation):
         ],
         "Unexpected measured caption clock",
     )
-    verify_video(directory / "rejected-diagnostic.mp4", orientation, True)
+    verify_video(directory / "rejected-diagnostic.mp4", spec_for(orientation), True)
     return report, cues
 
 
@@ -208,38 +122,13 @@ def benchmark(orientation, baseline, directory, cli, gsap):
     prepare(directory, orientation, cues, gsap)
     for name in ("captions.srt", "captions.vtt"):
         shutil.copyfile(baseline / name, directory / name)
-    run([cli, "lint"], cwd=directory)
-    # The upstream browser audit is additional diagnostic evidence, not an
-    # approval receipt. Preserve failures and still render a private comparison.
-    try:
-        browser_check = run([cli, "check", "--json"], cwd=directory, capture=True)
-        browser_check_exit = 0
-    except subprocess.CalledProcessError as error:
-        browser_check = error.stdout or b""
-        browser_check_exit = error.returncode
-    (directory / "browser-check.log").write_bytes(browser_check)
-    print(f"HyperFrames browser check exit: {browser_check_exit}", flush=True)
-    started = time.monotonic()
-    silent = directory / "silent.mp4"
-    run(
-        [cli, "render", "--output", silent, "--fps", str(FPS), "--quality", "high"],
-        cwd=directory,
-        timeout=1800,
-    )
-    render_seconds = round(time.monotonic() - started, 3)
-    verify_video(silent, orientation, False)
+    spec = spec_for(orientation)
+    rendered = render_reviewed_silent(directory, cli, spec)
     final = directory / "hyperframes-diagnostic.mp4"
     original = baseline / "rejected-diagnostic.mp4"
-    # Preserve the already encoded original narration; do not synthesize or
-    # re-encode it, and do not give the HTML renderer private audio media.
-    run([
-        "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n",
-        "-i", silent, "-i", original, "-map", "0:v:0", "-map", "1:a:0",
-        "-c", "copy", "-movflags", "+faststart", final,
-    ])
-    final_probe = verify_video(final, orientation, True)
-    audio_hash = decoded_audio_sha(original)
-    require(decoded_audio_sha(final) == audio_hash, "Decoded narration changed")
+    final_probe, audio_hash = attach_original_narration(
+        rendered["path"], original, final, spec
+    )
     result = {
         "scope": "private authored backend comparison, NOT approved or eligible",
         "backend": "hyperframes",
@@ -256,9 +145,9 @@ def benchmark(orientation, baseline, directory, cli, gsap):
         "compositionSha256": sha(directory / "index.html"),
         "gsapSha256": sha(directory / "gsap.min.js"),
         "videoSha256": sha(final),
-        "renderSeconds": render_seconds,
-        "browserCheckExitCode": browser_check_exit,
-        "browserCheckLogSha256": sha(directory / "browser-check.log"),
+        "renderSeconds": rendered["renderSeconds"],
+        "browserCheckExitCode": rendered["browserCheckExitCode"],
+        "browserCheckLogSha256": rendered["browserCheckLogSha256"],
         "probe": final_probe,
         "editorialApproval": False,
     }
@@ -277,6 +166,7 @@ def main():
     os.umask(0o077)
     tools = args.tools.resolve()
     require(tools != ROOT and ROOT not in tools.parents, "Tooling must be outside FramePilot")
+    require(Path(os.environ.get("HOME", "")).resolve() == (tools / "home").resolve(), "Private tool HOME required")
     modules = tools / "node_modules"
     cli = modules / ".bin" / "hyperframes"
     gsap = modules / "gsap" / "dist" / "gsap.min.js"
