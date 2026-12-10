@@ -54,6 +54,8 @@ async function privateFile(path: string) {
   return readFile(path);
 }
 
+export { privateFile as readPrivateReferenceFile };
+
 type Expected = {
   preparationSha256: string;
   reconciliationSha256: string;
