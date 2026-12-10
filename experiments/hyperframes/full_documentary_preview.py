@@ -126,7 +126,7 @@ def composition(spec, chapter, shots, cues):
         sections.append(f'<section class="scene" id="scene-{i}"><div class="kicker">SYSTEMS OF TOMORROW / {html.escape(chapter.upper())}</div><h1>{html.escape(title)}</h1><svg viewBox="0 0 1520 720"><defs><marker id="arrow-{i}" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0 0 L8 3 L0 6Z" fill="#65dccc"/></marker></defs>{illustration(base+i).replace("url(#arrow)",f"url(#arrow-{i})")}</svg><div class="phase before">{html.escape(before)}</div><div class="phase after">{html.escape(after)}</div></section>')
     subs=''.join(f'<div class="subtitle" id="sub-{i}">{html.escape(c["caption"])}</div>' for i,c in enumerate(cues))
     return """<!doctype html><html lang="en"><head><meta charset="utf-8"><script src="./gsap.min.js"></script><style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#080e1b;color:#f2f6ff}#root{width:1920px;height:1080px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1d4058,#080e1b 74%)}.scene{position:absolute;inset:0;opacity:0}#scene-0{opacity:1}.kicker{position:absolute;top:56px;left:100px;font-size:25px;letter-spacing:5px;color:#75e0df;font-weight:bold}h1{position:absolute;top:102px;left:100px;margin:0;font-size:65px;letter-spacing:-1px}svg{position:absolute;left:200px;top:195px;width:1520px;height:720px;overflow:hidden}.node{fill:#162c41;stroke:#6fa5c9;stroke-width:3}.label,.detail,.status,.big{text-anchor:middle;fill:#edf5ff;font-size:36px;font-weight:bold}.detail{font-size:27px;fill:#a3c6db;font-weight:normal}.status{font-size:30px;fill:#65dccc}.bad{fill:#ff9290}.big{font-size:70px}.route{fill:none;stroke:#65dccc;stroke-width:5}.packet{fill:#d7fff8;stroke:#65dccc;stroke-width:5}.after{opacity:0}.progress{transform:scaleX(0);transform-origin:left center;transform-box:fill-box}.phase{position:absolute;top:875px;left:100px;right:100px;text-align:center;color:#8ce5d8;font-size:32px;font-weight:bold}.subtitle{position:absolute;left:160px;right:160px;bottom:35px;background:#050b16ed;border-radius:16px;padding:15px 32px;text-align:center;font-size:37px;line-height:1.18;font-weight:600;opacity:0}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#080e1b;color:#f2f6ff}#root{width:1920px;height:1080px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1d4058,#080e1b 74%)}.scene{position:absolute;inset:0;opacity:0}#scene-0{opacity:1}.kicker{position:absolute;top:56px;left:100px;font-size:25px;letter-spacing:5px;color:#75e0df;font-weight:bold}h1{position:absolute;top:102px;left:100px;margin:0;font-size:65px;letter-spacing:-1px}svg{position:absolute;left:200px;top:195px;width:1520px;height:650px;overflow:hidden}.node{fill:#162c41;stroke:#6fa5c9;stroke-width:3}.label,.detail,.status,.big{text-anchor:middle;fill:#edf5ff;font-size:36px;font-weight:bold}.detail{font-size:27px;fill:#a3c6db;font-weight:normal}.status{font-size:30px;fill:#65dccc}.bad{fill:#ff9290}.big{font-size:70px}.route{fill:none;stroke:#65dccc;stroke-width:5}.packet{fill:#d7fff8;stroke:#65dccc;stroke-width:5}.after{opacity:0}.progress{transform:scaleX(0);transform-origin:left center;transform-box:fill-box}.phase{position:absolute;top:860px;left:100px;right:100px;text-align:center;color:#8ce5d8;font-size:32px;font-weight:bold}.subtitle{position:absolute;left:160px;right:160px;bottom:35px;background:#050b16ed;border-radius:16px;padding:15px 32px;text-align:center;font-size:37px;line-height:1.18;font-weight:600;opacity:0}
 </style></head><body>"""+f'<main id="root" data-composition-id="main" data-start="0" data-duration="{spec.seconds}" data-width="1920" data-height="1080">'+"".join(sections)+subs+"""</main><script>
 const shots="""+json.dumps(shots)+""";
 const cues="""+json.dumps([{"start":c["startFrame"]/30,"end":c["endFrame"]/30} for c in cues])+""";
@@ -208,6 +208,7 @@ def render_chapter(plan,chapter,target,tools):
          "-filter_complex","[1:a][2:a]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:latency=1[a]",
          "-map","0:v:0","-map","[a]","-c:v","copy","-c:a","aac","-b:a","96k","-ar","24000","-ac","1","-movflags","+faststart",final])
     verify_video(final,spec,True)
+    run(["ffmpeg","-nostdin","-v","error","-xerror","-i",final,"-f","null","-"])
     for name in ("index.html","gsap.min.js","browser-check.log"):
         shutil.copyfile(stage/name,target/name)
     report={"chapter":chapter,"frames":spec.frames,"durationSeconds":spec.seconds,"videoSha256":sha(final),
@@ -252,7 +253,8 @@ def assemble(target, clips, reports):
     a=[s for s in media["streams"] if s["codec_type"]=="audio"]
     require(len(v)==len(a)==1 and (v[0]["width"],v[0]["height"],v[0]["avg_frame_rate"],v[0]["codec_name"])==(1920,1080,"30/1","h264")
             and int(v[0]["nb_read_frames"])==frames and a[0]["codec_name"]=="aac" and int(a[0]["sample_rate"])==48000
-            and a[0]["channels"]==1 and all(abs(float(s["duration"])-frames/30)<=1/30 for s in (v[0],a[0],media["format"])),"Full documentary media mismatch")
+            and a[0]["channels"]==1 and all(abs(float(s.get("start_time",0)))<=1/30 for s in (v[0],a[0]))
+            and all(abs(float(s["duration"])-frames/30)<=1/30 for s in (v[0],a[0],media["format"])),"Full documentary media mismatch")
     run(["ffmpeg","-nostdin","-v","error","-xerror","-i",final,"-f","null","-"],timeout=600)
     second=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(final),"-vn","-af",
                            "loudnorm=I=-14:TP=-1.5:LRA=7:print_format=json","-f","null","-"],
@@ -292,6 +294,7 @@ def main():
         clips.append(clip); reports.append(report)
     preflight(tools)
     final,media,frames,measured=assemble(target,clips,reports)
+    require(sha(opening)==OPENING_VIDEO,"Opening changed during assembly")
     write_json(target/"summary.json",{"scope":"private full authored documentary pilot","revisionPlanSha256":PLAN_SHA,
               "openingSummarySha256":OPENING_SUMMARY,"openingVideoSha256":OPENING_VIDEO,
               "chapterReports":[{"chapter":c,"sha256":sha(target/c/"chapter-report.json")} for c in CHAPTERS],
