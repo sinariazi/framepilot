@@ -74,7 +74,7 @@ The dashed path is experimental; it does not represent an already integrated pro
 | Microsoft Fluent Color | Recognizable full-color object inserts | 15 bundled MIT source assets; offline preparation verified; visual approval pending |
 | Private asset registry | Exact source IDs, review-bound selection by concept and style | 30 source assets; private qualification passed |
 | Official provider asset acquisition | Complete available SVG/PNG icon packs and technology logos | 42 tests passed; 4,489 files indexed into 1,722 review groups; vendor review pending |
-| Structured AWS architecture preview | Bounded data plan, exact candidate icons, D2/ELK and HyperFrames | 87.3 s narrated AWS reference verified; free-topology local proposal rejected; fixed-pattern editorial pilot implemented |
+| Structured AWS architecture preview | Bounded data plan, exact candidate icons, D2/ELK and HyperFrames | 87.3 s narrated AWS reference verified; fixed-pattern local proposal structurally valid but short; multi-mode private replay implemented |
 | Official cloud icons | Actual provider-specific architecture | Planned, terms review required |
 | New editorial SVG / Lottie assets | Illustrated environments, characters and animation | Planned, asset-specific rights review required |
 | Blender / Three.js | Render vetted reusable 3D models | Planned; evaluate creator-sourced CC0 assets |
