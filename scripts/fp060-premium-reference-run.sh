@@ -3,12 +3,12 @@ set -euo pipefail
 umask 077
 cd "$(git rev-parse --show-toplevel)"
 case "${1:-}" in
-  --inspect|--inspect-deepseek|--inspect-openai-pilots|--inspect-reusable-reference)
+  --inspect|--inspect-deepseek|--inspect-openai-pilots|--inspect-reusable-reference|--inspect-replacement-reference)
     test "$#" -eq 1
     pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$1"
     exit 0
     ;;
-  --run-reusable-reference)
+  --run-reusable-reference|--run-replacement-reference)
     test "$#" -eq 2
     test -f "$2"
     ;;
@@ -25,6 +25,11 @@ preparation_sha="e3c13fdf423bec0f63d9b1812782ffa7ec856d592e4c78636f12e13f53bd521
 test "$(shasum -a 256 "$target/preparation-report.json" | awk '{print $1}')" = "$preparation_sha"
 # Keep the address identical to the TypeScript runner's 24-character slug.
 batch="$PWD/tmp/fp060-premium-batch-reuse-${preparation_sha:0:24}"
+if [ "$1" = "--run-replacement-reference" ]; then
+  test -d "$batch"
+  test -f "$batch.key"
+  batch="$batch-replacement-1"
+fi
 if [ -e "$batch" ] || [ -L "$batch" ] || [ -e "$batch.key" ] || [ -L "$batch.key" ]; then
   printf '%s\n' "Reference preparation already has a retained attempt; inspect evidence, do not replay." >&2
   exit 1
