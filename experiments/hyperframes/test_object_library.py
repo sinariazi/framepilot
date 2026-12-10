@@ -1,12 +1,12 @@
 """Offline contract checks for pinned art preparation and D2 inputs."""
 
 import unittest
-from unittest.mock import patch
 
 from prepare_object_library import (
     catalog_html,
     get_pinned,
     git_blob,
+    load_bundles,
     read_manifest,
     verify_svg,
 )
@@ -33,15 +33,35 @@ class ObjectLibraryTests(unittest.TestCase):
     def test_git_blob_hash(self):
         self.assertEqual(git_blob(b"hello\n"), "ce013625030ba8dba906f756967f9e9ca394464a")
 
-    def test_unapproved_source_path_rejected_before_network(self):
-        with patch("prepare_object_library.build_opener") as opener:
-            with self.assertRaises(RuntimeError):
-                get_pinned("https://example.com/image.svg", "a" * 40)
-            with self.assertRaises(RuntimeError):
-                get_pinned("assets/../../Color/x_color.svg", "a" * 40)
-            with self.assertRaises(RuntimeError):
-                get_pinned("LICENSE", "bad")
-        opener.assert_not_called()
+    def test_unapproved_source_path_rejected(self):
+        for path, digest in (
+            ("https://example.com/image.svg", "a" * 40),
+            ("assets/../../Color/x_color.svg", "a" * 40),
+            ("LICENSE", "bad"),
+        ):
+            with self.subTest(path=path), self.assertRaises(RuntimeError):
+                get_pinned(path, digest, {})
+
+    def test_actual_bundled_artwork_and_license(self):
+        manifest = read_manifest()
+        sources = load_bundles()
+        self.assertEqual(len(sources), 16)
+        license_file = manifest["licenseFile"]
+        notice = get_pinned(license_file["path"], license_file["gitBlobSha"], sources)
+        self.assertIn(b"Microsoft Corporation", notice)
+        for item in manifest["assets"]:
+            with self.subTest(asset=item["id"]):
+                verify_svg(get_pinned(item["path"], item["gitBlobSha"], sources))
+
+    def test_missing_or_changed_bundled_source_rejected(self):
+        manifest = read_manifest()
+        item = manifest["assets"][0]
+        with self.assertRaisesRegex(RuntimeError, "Missing bundled artwork"):
+            get_pinned(item["path"], item["gitBlobSha"], {})
+        sources = load_bundles()
+        sources[item["path"]] += " "
+        with self.assertRaisesRegex(RuntimeError, "Upstream blob mismatch"):
+            get_pinned(item["path"], item["gitBlobSha"], sources)
 
     def test_gradients_and_local_filters_are_allowed(self):
         verify_svg(svg(
