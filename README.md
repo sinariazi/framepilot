@@ -14,7 +14,7 @@ The existing single-user Studio/Worker/Remotion workflow supports editable scrip
 The new technical-video core lives in [packages/video/python/framepilot_video](packages/video/python/framepilot_video/README.md). Previously qualified private artwork selection, architecture rendering, narration timing, source-backed scene composition and audio mastering have been consolidated there. Historical study scripts delegate to the same implementations; there is no second maintained copy.
 
 - Existing source-backed Kubernetes reference: 15 scenes, 165.167 seconds, original mastered audio preserved, 106 Python tests passed at the recorded reference gate.
-- Last pre-refactor experimental baseline: 111 Python tests passed, with one subsequent Gemma proposal rejected before rendering. The new constrained proposal schema and package relocation passed 124 Python regression tests and formatting at `5463407`; full TypeScript/build qualification remains pending.
+- Last pre-refactor experimental baseline: 111 Python tests passed, with one subsequent Gemma proposal rejected before rendering. The new constrained proposal schema and package relocation passed 124 Python regression tests and formatting at `5463407`; the revised reference at `0be35b1` passed 126 Python tests, 1,884 Vitest tests (two skipped), formatting, lint and typecheck. Workspace build and browser E2E remain pending.
 - HyperFrames/GSAP is a supported **private-review backend in source**, not yet an activated Studio/Worker replacement. Manim has passed a 951-frame private motion benchmark (27 exact segments, 21.439 s render, identical comparison audio); selected provisionally for technical choreography, not for production activation. The production deployment remains unchanged.
 - `gemma4:12b` is the sole approved local model for new inference. Core source migration committed; actual installed-model retirement, full regression and deployed runtime cutover require local verification.
 - **Publication quality remains unapproved.** First solve purposeful motion, visual continuity and automated review; then scale long-form and multi-channel production.
@@ -93,7 +93,7 @@ pnpm video:local --help
 pnpm test:video:python
 ```
 
-Commands: `verify-catalog`, `stage-catalog`, `render-architecture`. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
+Commands: `verify-catalog`, `stage-catalog`, `render-architecture`, `render-graph-motion`. The optional native Manim graph backend consumes a reviewed graph scene and two fingerprint-bound measured narration cues. It produces a silent private preview with per-action frame evidence; its first real native run is pending. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
 
 ## Getting started
 
@@ -141,7 +141,7 @@ Open [Studio](http://127.0.0.1:3000) and check `/api/health`. Do not run native 
 
 ## Roadmap
 
-The [active implementation tracker](todo.md) is authoritative. Stop repeated full-documentary experiments until the 30–45-second quality gate is met. The first matched Manim/HyperFrames benchmark passed; Manim reduced near-static content samples from 84.81% to 41.77%. Refine framing and typography, implement reusable motion primitives and visual review, and deliver an accepted 3–5-minute technical pilot with an independently edited vertical excerpt, audio finishing, thumbnail and source/rights package. Then connect the qualified path to the existing durable Studio/Worker workflow and qualify distinct automatically generated topics. No automatic publication.
+The [active implementation tracker](todo.md) is authoritative. Stop repeated full-documentary experiments until the 30–45-second quality gate is met. The first matched Manim/HyperFrames benchmark passed; Manim reduced near-static content samples from 84.81% to 41.77%. The revised reference passed exact media checks and improved sampled typography and framing. Qualify the new reusable graph-motion backend, extend its bounded scene modes and visual review, and deliver an accepted 3–5-minute technical pilot with an independently edited vertical excerpt, audio finishing, thumbnail and source/rights package. Then connect the qualified path to the existing durable Studio/Worker workflow and qualify distinct automatically generated topics. No automatic publication.
 
 ## Security and licensing
 
