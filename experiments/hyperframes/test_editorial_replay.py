@@ -5,6 +5,7 @@ import unittest
 from aws_plan_preview import document, route_stage_plan, validate_editorial
 from local_ai_architecture import compile_fixed_proposal, REQUIRED
 from render_adapter import RenderSpec
+from replay_short_proposal import validate_measured_replay
 from test_local_ai_architecture import fixed_proposal
 
 
@@ -49,6 +50,35 @@ class EditorialReplayTests(unittest.TestCase):
             mutation(edited)
             with self.assertRaises(RuntimeError):
                 validate_editorial(plan, edited)
+
+    def test_retained_speech_requires_exact_content_and_sample_timing(self):
+        plan, shots = compile_fixed_proposal(self.short_proposal(), REQUIRED, short_diagnostic=True)
+        measured = copy.deepcopy(plan)
+        offset = 0
+        cues = []
+        for i, beat in enumerate(measured["beats"]):
+            beat["frames"] = 150 + i
+            start = offset * 800 + 4800
+            end = (offset + beat["frames"]) * 800 - 8400
+            cues.append({"beat": i, "edge": beat["edge"], "caption": beat["caption"],
+                         "startFrame": offset, "endFrame": offset + beat["frames"],
+                         "speechStartSample": start, "speechEndSample": end,
+                         "speechSamples": end - start})
+            offset += beat["frames"]
+        narration = {"frames": offset, "beats": cues}
+        validate_measured_replay(plan, measured, shots, shots, narration)
+        for mutation in (
+            lambda p, e, n: p["beats"][0].update(caption="Different speech."),
+            lambda p, e, n: p["beats"][0].update(frames=151),
+            lambda p, e, n: e[0].update(visualMode="summary"),
+            lambda p, e, n: n["beats"][0].update(speechStartSample=0),
+            lambda p, e, n: n["beats"][0].update(speechEndSample=999999),
+            lambda p, e, n: n["beats"].pop(),
+        ):
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                edited, modes, speech = copy.deepcopy((measured, shots, narration))
+                mutation(edited, modes, speech)
+                validate_measured_replay(plan, edited, shots, modes, speech)
 
     def test_route_closeup_preserves_direction_and_does_not_mutate_graph(self):
         plan, _ = compile_fixed_proposal(self.short_proposal(), REQUIRED, short_diagnostic=True)
