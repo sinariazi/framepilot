@@ -1,0 +1,117 @@
+"""Offline contracts for the catalog story compiler; no AI/cloud/browser calls."""
+import copy
+import io
+import unittest
+from unittest.mock import Mock
+
+from architecture_patterns import S3_ID, KUBERNETES_ID, pattern_by_id
+from catalog_story import (DEMOS, READ_CODE, RESPONSE_CODE, compile_story,
+                           composition, proxy_response, request_body)
+from render_adapter import RenderSpec
+
+
+def fixture(identifier):
+    pattern=pattern_by_id(identifier)
+    receipts=[{"concept":n["concept"],"id":"fixture:"+n["id"]} for n in pattern["nodes"]]
+    edges={e["id"]:e for e in pattern["edges"]}
+    shots={}
+    for i,slot in enumerate(pattern["slots"]):
+        edge=edges[slot["edge"]]
+        demo=DEMOS.get((identifier,slot["slot"]))
+        shots[slot["slot"]]={
+            "lead":f"Example {i} establishes the context of this operation.",
+            "detail":f"Example {i} explains the result of the operation.",
+            "leadView":"overview" if i%2==0 else "focus",
+            "detailView":demo["mode"] if demo else "route",
+            "focusNodes":[edge["to"],edge["from"]],
+        }
+    return {"title":"Catalog technical story","shots":shots},receipts
+
+
+class CatalogStoryTests(unittest.TestCase):
+    def test_both_patterns_compile_without_new_topology_or_artwork(self):
+        for identifier in (S3_ID,KUBERNETES_ID):
+            proposal,receipts=fixture(identifier)
+            plan=compile_story(identifier,proposal,receipts)
+            pattern=pattern_by_id(identifier)
+            edges={e["id"]:e for e in pattern["edges"]}
+            self.assertEqual(len(plan["shots"]),len(pattern["slots"]))
+            for shot,slot in zip(plan["shots"],pattern["slots"]):
+                self.assertEqual(shot["edge"],edges[slot["edge"]])
+                self.assertEqual(shot["slot"],slot["slot"])
+                self.assertEqual([b["caption"] for b in shot["speechPlan"]["beats"]],
+                                 [proposal["shots"][shot["slot"]][k] for k in ("lead","detail")])
+                self.assertEqual({n["id"] for n in shot["objects"]},
+                                 {shot["edge"]["from"],shot["edge"]["to"]})
+                self.assertEqual({n["assetId"] for n in shot["objects"]},
+                                 {"fixture:"+shot["edge"]["from"],"fixture:"+shot["edge"]["to"]})
+            self.assertFalse(plan["publicationAllowed"])
+
+    def test_invalid_artwork_route_and_demo_selections_fail(self):
+        proposal,receipts=fixture(S3_ID)
+        for mutation in (
+            lambda p:p["shots"]["read"].update(detailView="route"),
+            lambda p:p["shots"]["result"].update(detailView="code"),
+            lambda p:p["shots"]["request"].update(focusNodes=["client","store"]),
+            lambda p:p["shots"]["request"].update(focusNodes=["client","gateway","fake"]),
+            lambda p:p["shots"]["request"].update(focusNodes=["client","gateway","gateway"]),
+            lambda p:p["shots"]["request"].update(lead="<script>"),
+            lambda p:p["shots"]["request"].update(detail=p["shots"]["hook"]["detail"]),
+            lambda p:p["shots"]["request"].update(assetUrl="https://invalid.example"),
+        ):
+            changed=copy.deepcopy(proposal)
+            mutation(changed)
+            with self.subTest(mutation=mutation),self.assertRaises(RuntimeError):
+                compile_story(S3_ID,changed,receipts)
+        with self.assertRaises(RuntimeError):
+            compile_story(S3_ID,proposal,receipts[:-1])
+
+    def test_prompt_uses_exact_catalog_ids_and_real_demo_options(self):
+        proposal,receipts=fixture(S3_ID)
+        body=request_body(S3_ID,receipts)
+        self.assertEqual(body["model"],"gemma4:12b")
+        self.assertFalse(body["stream"])
+        slots=body["format"]["properties"]["shots"]["properties"]
+        self.assertIn("code",slots["read"]["properties"]["detailView"]["enum"])
+        self.assertIn("payload",slots["result"]["properties"]["detailView"]["enum"])
+        self.assertNotIn("code",slots["request"]["properties"]["detailView"]["enum"])
+        for receipt in receipts:
+            self.assertIn(receipt["id"],body["prompt"])
+
+    def test_trusted_boto3_excerpt_runs_against_mock_and_closes_body(self):
+        # Only the repository-owned excerpt is executed in this test, never model
+        # output. Mock the SDK; no cloud service or credential access.
+        namespace={}
+        exec(compile(READ_CODE,"<trusted-s3-example>","exec"),namespace)
+        body=io.BytesIO(b"example text")
+        sdk=Mock()
+        sdk.get_object.return_value={"Body":body}
+        self.assertEqual(namespace["read_small_text"](sdk,"example-bucket","sample.txt"),"example text")
+        sdk.get_object.assert_called_once_with(Bucket="example-bucket",Key="sample.txt")
+        self.assertTrue(body.closed)
+        namespace={}
+        exec(compile(RESPONSE_CODE,"<trusted-proxy-example>","exec"),namespace)
+        self.assertEqual(namespace["proxy_response"]("example text"),proxy_response("example text"))
+
+    def test_compiler_renders_local_icons_and_escaped_real_code(self):
+        proposal,receipts=fixture(S3_ID)
+        plan=compile_story(S3_ID,proposal,receipts)
+        cues=[{"startFrame":i*150,"endFrame":(i+1)*150,
+               "speechStartSample":i*150*800+4800,"caption":"Narration <example>"} for i in range(2)]
+        for shot in plan["shots"]:
+            page=composition(RenderSpec(1920,1080,300),plan["title"],shot,cues)
+            self.assertIn("Narration &lt;example&gt;",page)
+            self.assertIn("./icons/",page)
+            self.assertNotIn("https://",page)
+            self.assertIn('window.__timelines.main=tl',page)
+            self.assertIn('"cue": 5.2',page)
+            if shot["slot"]=="read":
+                self.assertIn("s3.get_object(Bucket=bucket, Key=key)",page)
+                self.assertIn("surrounding error and size handling omitted",page)
+            if shot["slot"]=="result":
+                self.assertIn("&quot;statusCode&quot;: 200",page)
+                self.assertIn("not a captured request",page)
+
+
+if __name__=="__main__":
+    unittest.main()
