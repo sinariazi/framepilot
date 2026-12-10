@@ -8,7 +8,7 @@ from pathlib import Path
 import textwrap
 
 from manim import (
-    Arrow, Circle, Create, Dot, FadeIn, FadeOut, Group,
+    Arrow, Circle, Create, Dot, DOWN, FadeIn, FadeOut, Group,
     GrowArrow, ImageMobject, LEFT, Line, MovingCameraScene, RIGHT,
     RoundedRectangle, Text, UP, Write, smooth,
 )
@@ -21,6 +21,7 @@ INK = "#14324B"
 TEAL = "#44D3C3"
 RED = "#FF777B"
 AMBER = "#F9C477"
+FONT = "Arial"
 
 
 class MotionReference(MovingCameraScene):
@@ -31,17 +32,22 @@ class MotionReference(MovingCameraScene):
         self.camera.background_color = BG
         self.original_width = self.camera.frame.width
         self.clock_frames = 0
-        self.add_hud("SYSTEMS OF TOMORROW  /  KUBERNETES", 0.0, 3.64, 21, MUTED)
+        self.add_hud("SYSTEMS OF TOMORROW  /  KUBERNETES  /  ILLUSTRATIVE IP ADDRESSES",
+                     0.0, 3.64, 19, MUTED)
         for i, shot in enumerate(plan["shots"]):
             self.shot(i, shot, plan["cues"][i*2:i*2+2])
         if self.clock_frames != plan["frames"]:
             raise RuntimeError("Reference timeline frame mismatch")
 
-    def add_hud(self, text, x, y, size, color=WHITE, max_width=13.0):
+    def add_hud(self, text, x, y, size, color=WHITE, max_width=13.0, *, max_height=None, weight="NORMAL"):
         """Keep labels/captions within the moving camera viewport."""
-        m = Text(text, font_size=size, color=color, line_spacing=0.85)
+        lines = [Text(line, font=FONT, font_size=size, color=color, weight=weight)
+                 for line in text.split("\n")]
+        m = Group(*lines).arrange(DOWN, buff=.11)
         if m.width > max_width:
             m.scale_to_fit_width(max_width)
+        if max_height is not None and m.height > max_height:
+            m.scale_to_fit_height(max_height)
         base_width = m.width
         def anchor(obj):
             ratio = self.camera.frame.width / self.original_width
@@ -58,8 +64,8 @@ class MotionReference(MovingCameraScene):
         self.remove(m)
 
     def caption(self, value):
-        return self.add_hud("\n".join(textwrap.wrap(value, width=76)),
-                            0,-3.3,29,WHITE,12.8)
+        return self.add_hud("\n".join(textwrap.wrap(value, width=64)),
+                            0,-3.28,33,WHITE,12.6,max_height=1.0)
 
     def card(self, concept, title, detail, x, y):
         icon = ImageMobject(str(Path("artwork") / (concept + ".png")))
@@ -68,8 +74,8 @@ class MotionReference(MovingCameraScene):
         box = RoundedRectangle(width=2.95,height=2.35,corner_radius=.15,
                                stroke_color="#7299B6",stroke_width=2,
                                fill_color=WHITE,fill_opacity=1).move_to([x,y,0])
-        label = Text(title,font_size=29,color=INK).move_to([x,y-.45,0])
-        sub = Text(detail,font_size=19,color=INK).move_to([x,y-.85,0])
+        label = Text(title,font=FONT,font_size=29,color=INK,weight="BOLD").move_to([x,y-.45,0])
+        sub = Text(detail,font=FONT,font_size=23,color=INK).move_to([x,y-.85,0])
         for obj in (label,sub):
             if obj.width > 2.65:
                 obj.scale_to_fit_width(2.65)
@@ -120,10 +126,8 @@ class MotionReference(MovingCameraScene):
         titles=("One request. One fragile address.",
                 "Pods are replaceable.",
                 "A stable destination changes everything.")
-        title=self.add_hud(titles[index],0,2.95,39)
+        title=self.add_hud(titles[index],0,2.95,41,weight="BOLD")
         caption=self.caption(first["caption"])
-        # Explicit source-backed semantics, not an actual cluster recording.
-        note=self.add_hud("Illustrative architecture and IP addresses",0,-2.62,19,MUTED)
         client=self.card("generic-client","Client","Stock check",-4.65,.3)
         old=self.card("kubernetes-pod","Pod A","10.0.0.12",3.9,.3)
         new=self.card("kubernetes-pod","Pod B","10.0.0.27",3.9,.3)
@@ -139,17 +143,17 @@ class MotionReference(MovingCameraScene):
                        (GrowArrow(route),),
                        (FadeIn(packet),),
                        (packet.animate.move_to(route.get_center()),),
-                       (self.camera_to(.5,0,.91),packet.animate.move_to(route.get_end())))
+                       (self.camera_to(-.35,0,.96),packet.animate.move_to(route.get_end())))
             self.drop_hud(caption);caption=self.caption(second["caption"])
             self.play_frames(action-mid) if action>mid else None
             self.phase(end-action,
                        (route.animate.set_color(RED),FadeOut(packet),FadeIn(fail)),
-                       (old.animate.shift(UP*.15),self.camera_to(1.0,0,.84)),
+                       (self.camera_to(-.25,0,.94),),
                        (self.camera_to(0,0,1.0),))
         elif index==1:
             old.move_to([-3.5,.3,0]);new.move_to([3.5,.3,0])
             divider=Line([0,-1.05,0],[0,1.65,0],color=MUTED,stroke_width=2)
-            tag=Text("Different IP",font_size=34,color=AMBER).move_to([0,-1.65,0])
+            tag=Text("Different IP",font=FONT,font_size=34,color=AMBER,weight="BOLD").move_to([0,-1.65,0])
             objects=[old,new,divider,tag]
             self.phase(mid-start,(FadeIn(old,shift=RIGHT*.25),),
                        (self.camera_to(-1.5,0,.83),),
@@ -157,11 +161,11 @@ class MotionReference(MovingCameraScene):
             self.drop_hud(caption);caption=self.caption(second["caption"])
             self.play_frames(action-mid) if action>mid else None
             self.phase(end-action,(Create(divider),FadeIn(new,shift=LEFT*.3)),
-                       (FadeOut(old,shift=UP*.2),self.camera_to(1.4,0,.84)),
+                       (FadeOut(old,shift=UP*.2),self.camera_to(.45,0,.94)),
                        (Write(tag),self.camera_to(0,0,1.0)))
         else:
-            old.move_to([4.4,1.42,0]);new.move_to([4.4,-1.16,0])
-            client.move_to([-4.4,.15,0]);service.move_to([0,.15,0])
+            old.move_to([4.25,1.16,0]);new.move_to([4.25,-1.30,0])
+            client.move_to([-4.25,.15,0]);service.move_to([0,.15,0])
             one=self.route(client,service)
             two=self.route(service,old)
             three=self.route(service,new)
@@ -170,7 +174,7 @@ class MotionReference(MovingCameraScene):
             objects=[client,service,old,new,one,two,three,packet,ring]
             self.phase(mid-start,(FadeIn(client),FadeIn(old)),
                        (FadeIn(service),GrowArrow(one)),
-                       (GrowArrow(two),self.camera_to(0,0,.9)),
+                       (GrowArrow(two),self.camera_to(0,0,.95)),
                        (Create(ring),self.camera_to(0,0,1.0)))
             self.drop_hud(caption);caption=self.caption(second["caption"])
             self.play_frames(action-mid) if action>mid else None
@@ -178,7 +182,7 @@ class MotionReference(MovingCameraScene):
                        (FadeIn(packet),),
                        (packet.animate.move_to(one.get_end()),),
                        (packet.animate.move_to(three.get_start()),),
-                       (packet.animate.move_to(three.get_end()),self.camera_to(.4,0,.91)),
+                       (packet.animate.move_to(three.get_end()),self.camera_to(0,0,.96)),
                        (FadeOut(packet),self.camera_to(0,0,1.0)))
         self.remove(*objects)
-        self.drop_hud(caption);self.drop_hud(title);self.drop_hud(note)
+        self.drop_hud(caption);self.drop_hud(title)
