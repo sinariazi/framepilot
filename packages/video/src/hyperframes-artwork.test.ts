@@ -25,7 +25,11 @@ const desk = {
 function svg(art: ReactNode, viewBox: string) {
   return (
     renderToStaticMarkup(
-      createElement("svg", { xmlns: "http://www.w3.org/2000/svg", viewBox }, art),
+      createElement(
+        "svg",
+        { xmlns: "http://www.w3.org/2000/svg", viewBox },
+        art,
+      ),
     ) + "\n"
   );
 }
@@ -36,7 +40,12 @@ function assets() {
       id: "controller",
       source: "packages/video/src/SystemWorkspace.tsx",
       svg: svg(
-        createElement(Core, { accent, awake: true, elapsed: 0, portrait: false }),
+        createElement(Core, {
+          accent,
+          awake: true,
+          elapsed: 0,
+          portrait: false,
+        }),
         "-200 -190 400 330",
       ),
     },
@@ -52,7 +61,12 @@ function assets() {
       id: "service",
       source: "packages/video/src/CinematicMechanismWorld.tsx",
       svg: svg(
-        createElement(ServiceRack, { accent, busy: false, elapsed: 0, done: true }),
+        createElement(ServiceRack, {
+          accent,
+          busy: false,
+          elapsed: 0,
+          done: true,
+        }),
         "-130 -145 260 260",
       ),
     },
@@ -67,13 +81,20 @@ function assets() {
     {
       id: "study",
       source: "packages/video/src/CinematicScenery.tsx",
-      svg: svg(createElement(StudyScenery, { backdrop: "rainy-cafe-v1" }), "0 0 1200 700"),
+      svg: svg(
+        createElement(StudyScenery, { backdrop: "rainy-cafe-v1" }),
+        "0 0 1200 700",
+      ),
     },
     {
       id: "desk-work",
       source: "packages/video/src/EditorialDeskCharacter.tsx",
       svg: svg(
-        createElement(EditorialDeskCharacter, { ...desk, action: "work", progress: 1 }),
+        createElement(EditorialDeskCharacter, {
+          ...desk,
+          action: "work",
+          progress: 1,
+        }),
         "-132 -132 264 264",
       ),
     },
@@ -81,7 +102,11 @@ function assets() {
       id: "desk-phone",
       source: "packages/video/src/EditorialDeskCharacter.tsx",
       svg: svg(
-        createElement(EditorialDeskCharacter, { ...desk, action: "phone", progress: 1 }),
+        createElement(EditorialDeskCharacter, {
+          ...desk,
+          action: "phone",
+          progress: 1,
+        }),
         "-132 -132 264 264",
       ),
     },

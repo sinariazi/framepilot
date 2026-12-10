@@ -77,10 +77,31 @@
     </style>
   </head>
   <body>
-    <main id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="__WIDTH__" data-height="__HEIGHT__">
-      <svg width="__WIDTH__" height="__HEIGHT__" viewBox="0 0 __WIDTH__ __HEIGHT__" xmlns="http://www.w3.org/2000/svg">
+    <main
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="12"
+      data-width="__WIDTH__"
+      data-height="__HEIGHT__"
+    >
+      <svg
+        width="__WIDTH__"
+        height="__HEIGHT__"
+        viewBox="0 0 __WIDTH__ __HEIGHT__"
+        xmlns="http://www.w3.org/2000/svg"
+      >
         <defs>
-          <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 12 12">
+          <marker
+            id="arrow"
+            markerWidth="12"
+            markerHeight="12"
+            refX="10"
+            refY="6"
+            orient="auto"
+            markerUnits="userSpaceOnUse"
+            viewBox="0 0 12 12"
+          >
             <path d="M0 0L12 6L0 12Z" fill="#7395a6" />
           </marker>
         </defs>
@@ -97,7 +118,11 @@
       }
       function highlight(id, at) {
         timeline.to(id + " > rect", { stroke: "#a3f4e3", duration: 0.2 }, at);
-        timeline.to(id + " > rect", { stroke: "#64889a", duration: 0.35 }, at + 0.65);
+        timeline.to(
+          id + " > rect",
+          { stroke: "#64889a", duration: 0.35 },
+          at + 0.65,
+        );
       }
       function caption(before, after, at) {
         timeline.to(before, { opacity: 0, duration: 0.18 }, at);
