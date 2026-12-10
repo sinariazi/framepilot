@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=__WIDTH__, height=__HEIGHT__" />
+    <script src="./gsap.min.js"></script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: Arial, sans-serif;
+      }
+      #root {
+        width: __WIDTH__px;
+        height: __HEIGHT__px;
+        background: radial-gradient(ellipse at 60% 48%, #18374a, #101c2c 75%);
+        color: #eaf5fa;
+      }
+      svg {
+        display: block;
+      }
+      .node rect {
+        fill: #142b3b;
+        stroke: #64889a;
+        stroke-width: 3;
+      }
+      .node {
+        color: #8be2e4;
+      }
+      .node text {
+        fill: #eef8fa;
+        text-anchor: middle;
+        font-size: 32px;
+        font-weight: 700;
+      }
+      .edge {
+        fill: none;
+        stroke: #7395a6;
+        stroke-width: 4;
+        stroke-linejoin: round;
+      }
+      .flow {
+        fill: none;
+        stroke: #a3f4e3;
+        stroke-width: 9;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        opacity: 0;
+      }
+      .boundary {
+        fill: #24465b;
+        fill-opacity: 0.18;
+        stroke: #7294a5;
+        stroke-width: 3;
+        stroke-dasharray: 14 10;
+      }
+      .route-label {
+        font-size: 28px;
+        fill: #c4dbe6;
+        text-anchor: middle;
+        paint-order: stroke;
+        stroke: #122335;
+        stroke-width: 8;
+        stroke-linejoin: round;
+      }
+      .caption {
+        font-size: 42px;
+        fill: #eef8fa;
+        font-weight: 700;
+        text-anchor: middle;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="__WIDTH__" data-height="__HEIGHT__">
+      <svg width="__WIDTH__" height="__HEIGHT__" viewBox="0 0 __WIDTH__ __HEIGHT__" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 12 12">
+            <path d="M0 0L12 6L0 12Z" fill="#7395a6" />
+          </marker>
+        </defs>
+        __DIAGRAM__
+      </svg>
+    </main>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      timeline.set("#caption-b, #caption-c", { opacity: 0 }, 0);
+      function route(id, at, duration) {
+        timeline.set(id, { opacity: 1, attr: { "stroke-dashoffset": 1 } }, at);
+        timeline.to(id, { attr: { "stroke-dashoffset": 0 }, duration, ease: "none" }, at);
+        timeline.to(id, { opacity: 0, duration: 0.35 }, at + duration + 0.15);
+      }
+      function highlight(id, at) {
+        timeline.to(id + " rect", { stroke: "#a3f4e3", duration: 0.2 }, at);
+        timeline.to(id + " rect", { stroke: "#64889a", duration: 0.35 }, at + 0.65);
+      }
+      function caption(before, after, at) {
+        timeline.to(before, { opacity: 0, duration: 0.18 }, at);
+        timeline.to(after, { opacity: 1, duration: 0.18 }, at + 0.18);
+      }
+      route("#flow-entry", 1, 0.9);
+      highlight("#balancer", 1.9);
+      route("#flow-a", 2.1, 1.1);
+      highlight("#api-a", 3.2);
+      route("#flow-db-a", 3.3, 1.05);
+      highlight("#database", 4.35);
+      caption("#caption-a", "#caption-b", 4.8);
+      route("#flow-entry", 5.2, 0.9);
+      highlight("#balancer", 6.1);
+      route("#flow-b", 6.3, 1.1);
+      highlight("#api-b", 7.4);
+      route("#flow-db-b", 7.5, 1.05);
+      highlight("#database", 8.55);
+      caption("#caption-b", "#caption-c", 9.2);
+      timeline.to("#caption-c", { opacity: 1, duration: 0.01 }, 11.99);
+      window.__timelines = window.__timelines || {};
+      window.__timelines.main = timeline;
+    </script>
+  </body>
+</html>
