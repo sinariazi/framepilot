@@ -20,11 +20,15 @@ def allocate_frames(frames, actions):
     require(type(actions) is list and actions, "Empty phase")
     require(all(type(weight) is int and weight > 0 for _, weight in actions),
             "Invalid action weight")
-    minimum = MIN_ACTION_FRAMES * len(actions)
+    minimums = [MIN_ACTION_FRAMES * (max(1, len(action["path"]) - 1)
+                                    if action.get("kind") == "packetRoute" else 1)
+                for action, _ in actions]
+    minimum = sum(minimums)
     require(frames >= minimum, "Insufficient measured time for meaningful choreography")
     extra = frames - minimum
     total_weight = sum(weight for _, weight in actions)
-    widths = [MIN_ACTION_FRAMES + extra * weight // total_weight for _, weight in actions]
+    widths = [base + extra * weight // total_weight
+              for base, (_, weight) in zip(minimums, actions)]
     remainder = frames - sum(widths)
     # Largest remainder with deterministic tie breaking.
     order = sorted(range(len(actions)), key=lambda i: (-(extra * actions[i][1] % total_weight), i))
@@ -41,7 +45,7 @@ def _cue(value):
     speech_start, speech_end = value["speechStartSample"], value["speechEndSample"]
     require(start < end and start * SAMPLES_PER_FRAME <= speech_start < speech_end
             <= end * SAMPLES_PER_FRAME, "Speech outside measured cue")
-    require(type(value.get("caption")) is str and 0 < len(value["caption"]) <= 500,
+    require(type(value.get("caption")) is str and 0 < len(value["caption"]) <= 500 and value["caption"].strip(),
             "Invalid caption")
     return start, end
 
@@ -56,6 +60,9 @@ def compile_graph_motion(scene, cues, available):
     """
     validate_scene(scene, available)
     require(scene["mode"] == "graph", "Motion compiler currently supports graph scenes only")
+    require(all(scene[key].strip() for key in ("title", "statusBefore", "statusAfter"))
+            and all(n["label"].strip() and n["detail"].strip() for n in scene["nodes"]),
+            "Empty visible graph text")
     require(type(cues) is list and len(cues) == 2, "Expected two measured cues")
     start, mid = _cue(cues[0])
     second_start, end = _cue(cues[1])
