@@ -5,6 +5,7 @@ No production selection, publication approval, AI execution or cloud deployment.
 The operator explicitly enables review-only use of source-verified candidates.
 """
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -276,6 +277,7 @@ h1{{font-size:62px;line-height:1.08;margin:12px 0 0;max-width:98%}}
 <div class="track"><div id="progress"></div></div></main>
 <script>
 const frames={frames};
+const motionRequired={str(overlays is not None).lower()};
 const timeline=gsap.timeline({{paused:true}});
 let elapsed=0;
 frames.forEach((count,i)=>{{
@@ -285,6 +287,7 @@ frames.forEach((count,i)=>{{
   }}
   const path=document.getElementById("route-"+i);
   const marker=document.getElementById("packet-"+i);
+  if(motionRequired && (!path || !marker)) throw new Error("Missing D2 motion overlay");
   if(path && marker){{
     const length=path.getTotalLength();
     if(!(length>0)) throw new Error("Empty D2 motion route");
@@ -337,7 +340,9 @@ def render(plan, source, tools):
             d2file.write_text(d2_source(plan, direction, beat["edge"]), encoding="utf-8")
             run([d2, "--layout=elk", "--bundle=true", d2file, svg], cwd=directory, timeout=120)
             diagrams.append({"sourceSha256": sha(d2file), "svgSha256": sha(svg), "viewBox": check_compiled_svg(svg)})
-            overlays.append(route_overlay(svg, i))
+            overlay = route_overlay(svg, i)
+            overlays.append(overlay)
+            diagrams[-1]["motionOverlaySha256"] = hashlib.sha256(overlay.encode("utf-8")).hexdigest()
         require(len({item["viewBox"] for item in diagrams}) == 1, "Diagram extents changed across beats")
         (directory / "index.html").write_text(document(plan, spec, overlays), encoding="utf-8")
         shutil.copyfile(gsap, directory / "gsap.min.js")
@@ -363,7 +368,7 @@ def render(plan, source, tools):
         "importManifestSha256": sha(source / "manifest.json"),
         "planSha256": sha(target / "plan.json"), "d2Version": version, "toolVersions": versions,
         "toolLockSha256": sha(tools / "package-lock.json"), "newHostedModelRequests": 0,
-        "automaticAIGeneration": False, "editorialApproval": False, "rightsApproval": False,
+        "automaticAIGeneration": False, "motionMode": "d2-route-marker", "editorialApproval": False, "rightsApproval": False,
         "studies": reports,
     }, indent=2) + "\n", encoding="utf-8")
     print(f"FP-060 AWS STRUCTURED PLAN PREVIEW: {target}", flush=True)
