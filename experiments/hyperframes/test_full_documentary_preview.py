@@ -1,8 +1,14 @@
 """Offline contracts for the full documentary chapter compiler."""
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import patch
+import wave
 
-from full_documentary_preview import CHAPTERS, SCENES, chapter_speech, composition, illustration
-from render_adapter import RenderSpec
+from full_documentary_preview import CHAPTERS, SCENES, chapter_speech, composition, illustration, reuse_speech
+from aws_narrated_preview import MODEL_SHA, VOICES_SHA, assemble
+from local_ai_architecture import write_json
+from render_adapter import ROOT, RenderSpec, sha
 
 
 def fixture():
@@ -48,6 +54,58 @@ class FullDocumentaryTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 chapter_speech(plan,"takeaway")
 
+    def test_retained_speech_reconstructs_exact_pcm_without_synthesis(self):
+        speech,_=chapter_speech(fixture(),"mechanism")
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            source=root/"source"
+            old=source/"narration"
+            old.mkdir(parents=True)
+            write_json(source/"speech-plan.json",speech)
+            wavs=[]
+            for i,beat in enumerate(speech["beats"]):
+                write_json(old/f"beat-{i:02}.json",{"text":beat["caption"],"voiceId":"af_sarah",
+                                                   "speed":1.0,"language":"en-us"})
+                wav=old/f"beat-{i:02}.wav"
+                with wave.open(str(wav),"wb") as stream:
+                    stream.setnchannels(1)
+                    stream.setsampwidth(2)
+                    stream.setframerate(24000)
+                    stream.writeframes(b"\x01\x00"*24000)
+                wavs.append(wav)
+            measured,_,cues=assemble(speech,wavs,old)
+            write_json(source/"measured-speech-plan.json",measured)
+            # AAC decoding is mocked; all WAV, SRT, request and timing bytes are real.
+            (old/"narration.m4a").write_bytes(b"synthetic audio")
+            frames=sum(b["frames"] for b in measured["beats"])
+            report={"frames":frames,"durationSeconds":frames/30,"beats":cues,
+                    "authoredPlanSha256":sha(source/"speech-plan.json"),
+                    "modelSha256":MODEL_SHA,"voicesSha256":VOICES_SHA,
+                    "adapterSha256":sha(ROOT/"packages/media/python/kokoro_synthesize.py"),
+                    "provider":"local-kokoro-onnx-v1.0","wrapperVersion":"0.6.1",
+                    "voice":"af_sarah","speed":1.0,"wavSha256":sha(old/"narration.wav"),
+                    "captionsSha256":sha(old/"captions.srt"),"timingSha256":sha(old/"timing.json"),
+                    "audioSha256":sha(old/"narration.m4a"),"decodedAudioSha256":"mock-decoded"}
+            write_json(old/"speech-report.json",report)
+            target=root/"target"
+            target.mkdir()
+            write_json(target/"speech-plan.json",speech)
+            with patch("full_documentary_preview.decoded_audio_sha",return_value="mock-decoded"), \
+                 patch("full_documentary_preview.synthesize") as synth:
+                actual,metadata=reuse_speech(source,target,speech)
+                synth.assert_not_called()
+            self.assertEqual(actual,measured)
+            self.assertEqual(metadata["beats"],cues)
+            self.assertEqual(sha(target/"narration"/"narration.wav"),report["wavSha256"])
+            self.assertEqual(sha(old/"narration.wav"),report["wavSha256"])
+            # A changed chunk must fail, rather than silently triggering regeneration.
+            wavs[0].write_bytes(b"tampered")
+            other=root/"other"
+            other.mkdir()
+            write_json(other/"speech-plan.json",speech)
+            with self.assertRaisesRegex(RuntimeError,"Retained fingerprint mismatch"):
+                reuse_speech(source,other,speech)
+
     def test_all_chapter_compositions_use_local_trusted_assets(self):
         shots=[{"start":i*10,"end":(i+1)*10,"cue":i*10+5} for i in range(3)]
         cues=[{"startFrame":i*150,"endFrame":(i+1)*150,"caption":"A request"} for i in range(6)]
@@ -60,7 +118,11 @@ class FullDocumentaryTests(unittest.TestCase):
             self.assertNotIn('https://',document)
             if chapter!="takeaway":
                 self.assertIn("url(#arrow-0)",document)
-        self.assertIn("ready: false",illustration(4))
+        self.assertEqual(illustration(4).count("10.0.0.12"),1)
+        self.assertEqual(illustration(4).count("endpoint-status"),1)
+        self.assertIn("ready: true",illustration(4))
+        mechanism=composition(RenderSpec(1920,1080,900),"mechanism",shots,cues)
+        self.assertIn('textContent:"ready: false"',mechanism)
         self.assertIn("A FAILED",illustration(7))
         self.assertIn("B: NEW REQUEST",illustration(7))
         self.assertIn("failed-packet",illustration(7))
