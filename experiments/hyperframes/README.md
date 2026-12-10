@@ -196,4 +196,18 @@ python3 experiments/hyperframes/pattern_ai_director.py \\
   --authorize-one-local-proposal
 ```
 
-The shared director also accepts `aws-s3-small-text-v1`. Its response schema is derived from the chosen pattern; the model cannot supply nodes, edges or slot order. Exact asset staging is verified before one local generation request. The model receives repository-authored factual context, generates captions and permitted modes, and is checked through the existing pattern compiler. Each caption must have 5–35 words and no duplicates; no total-word gate or duration claim. A technically plausible script still needs factual/editorial review. Outputs in `tmp/fp060-pattern-ai-plan-*` retain pattern, request, response, proposal, compiled plans and report. On rejection the report and raw response are preserved; no automatic retries, hosted fallback, new speech, video renders or publication. Four additional tests and real local inference are pending. The legacy S3 experiment and replay are unchanged.
+The shared director also accepts `aws-s3-small-text-v1`. Its response schema is derived from the chosen pattern; the model cannot supply nodes, edges or slot order. Exact asset staging is verified before one local generation request. The model receives repository-authored factual context, generates captions and permitted modes, and is checked through the existing pattern compiler. Each caption must have 5–35 words and no duplicates; no total-word gate or duration claim. A technically plausible script still needs factual/editorial review. Outputs in `tmp/fp060-pattern-ai-plan-*` retain pattern, request, response, proposal, compiled plans and report. On rejection the report and raw response are preserved; no automatic retries, hosted fallback, new speech, video renders or publication. Owner qualification at `d20c553`: 81/81 tests and one 14.592 s Qwen3:4b proposal, 112 words. Five uploaded evidence hashes matched and raw response equals proposal. Every caption, title and mode is identical to the supplied reference; Kubernetes mode enums are singleton. Structural integration passed, independent storytelling and meaningful mode selection remain unqualified. Evidence `tmp/fp060-pattern-ai-plan-q67lqmmi`. Do not re-render the identical reference. The legacy S3 experiment and replay are unchanged.
+
+#### Digest-bound private plan handoff
+
+```bash
+python3 experiments/hyperframes/reviewed_plan.py \\
+  --proposal-dir "$PWD/tmp/fp060-pattern-ai-plan-q67lqmmi" \\
+  --import-dir "$PWD/tmp/fp060-official-assets-3ck8o2xe" \\
+  --reviewed-report-sha256 6c6122eacf32ee9055125b5204746b0042a2106c8ab329bc1a6a09092b89bc01 \\
+  --authorize-private-handoff
+```
+
+This explicit offline handoff verifies the selected report and six original evidence files, validates the response and request against the retained pattern contract, recompiles the plan, rechecks asset bytes and receipts, and copies the exact evidence and plans into `tmp/fp060-reviewed-plan-*`. The receipt records the reference-caption match count. It is an operator-selected private preview handoff, not editorial approval, rights clearance, a signed authorization or an actual Studio/Worker render. All approvals remain HOLD. No new model, speech or video requests. Four new tests and actual retained evidence handoff require local qualification.
+
+For a separate future local inference, append `--facts-only` to the shared director command. This explicit mode supplies the graph, slot facts and technical limitations but omits the complete reference script. It rejects exact reproduction of all reference captions and retains the original response and rejection evidence. Partial copying or factual mistakes remain possible. The existing pattern modes remain unchanged; Kubernetes does not yet offer real composition alternatives. No automatic retry or hosted fallback.
