@@ -69,15 +69,17 @@ The dashed path is experimental; it does not represent an already integrated pro
 | HyperFrames 0.10.25 | HTML-based local rendering | Selected experimental backend |
 | GSAP 3.14.2 | Seekable animation and choreography | Authored benchmark verified |
 | Legacy FramePilot artwork | Historical compatibility and explicit diagnostic use | Retained; not the preferred visual identity |
-| Curated Tabler SVGs | Vendor-neutral architecture symbols | 15 pinned MIT icons; visual study pending |
+| Curated Tabler SVGs | Vendor-neutral architecture symbols | 15 pinned MIT icons; technical study passed |
+| D2 / ELK | Automatic architecture diagram layout | Private SVG evaluation implemented; local qualification pending |
+| Microsoft Fluent Color | Recognizable full-color object inserts | 15 pinned MIT source assets; download and visual review pending |
 | Official cloud icons | Actual provider-specific architecture | Planned, terms review required |
 | New editorial SVG / Lottie assets | Illustrated environments, characters and animation | Planned, asset-specific rights review required |
-| Three.js | Specialized 3D scenes | Evaluate when needed |
+| Blender / Three.js | Render vetted reusable 3D models | Planned; evaluate creator-sourced CC0 assets |
 | FFmpeg / ffprobe | Assembly and media verification | Qualified |
 
 The 23.6-second authored HyperFrames benchmark retained the original narration and captions, rendered both orientations at 30 fps, and required zero hosted AI calls. Observed render command times were 11.12 s landscape and 10.16 s portrait, compared with the prior 41.54 s and 41.09 s diagnostic. Different compositions, worker counts and timing boundaries prevent a controlled speed comparison.
 
-The benchmark improved clarity but remained too presentation-like. The private adapter was qualified at `d31de20` and reproduced both original HyperFrames MP4 hashes. The new visual direction uses recognizable architecture symbols, labeled relationships and system boundaries for technical videos, and new editorial illustration packs for human storytelling. Existing artwork remains available for compatibility, not as the default. Next priorities are the architecture study, new editorial asset packs, controlled AI-assisted composition and two complete automatically generated reference videos.
+The benchmark improved clarity but remained too presentation-like. The private adapter was qualified at `d31de20` and reproduced both original HyperFrames MP4 hashes. The new visual direction uses recognizable architecture symbols, labeled relationships and system boundaries for technical videos, and new editorial illustration packs for human storytelling. Existing artwork remains available for compatibility, not as the default. The corrected Tabler-based architecture study rendered both orientations with zero lint errors or warnings; visual review found it technically clear but still presentation-like. Next priorities are approved professional asset packs, D2 automatic layout, controlled AI-assisted asset selection and two complete automatically generated reference videos. Use curated standard symbols for architecture and professionally designed objects, characters and environments for editorial storytelling. Do not invent substitute art when a suitable licensed asset is available. Poly Haven, Kenney and Quaternius are free 3D source candidates; no pack has been imported or qualified yet. The initial Fluent Color pack is an illustrative-insert candidate, not an accepted channel art style.
 
 See [HyperFrames experiment](experiments/hyperframes/README.md) for scope and execution. Free local tools do not imply unrestricted asset rights or zero electricity/hardware cost.
 
