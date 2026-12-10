@@ -174,6 +174,9 @@ def import_pack(pack, folder, target):
         if not path.is_file():
             continue
         ext = path.suffix.lower()
+        if path.name.upper().startswith(("LICENSE", "NOTICE", "README", "SOURCE-REVISION", "TERMS")) and path.stat().st_size <= MAX_IMAGE:
+            sources.append({"filename": relative, "sha256": sha(path), "kind": "source-notice"})
+            continue
         if ext not in EXTENSIONS | {".zip"}:
             continue
         if path.stat().st_size > (MAX_ARCHIVE if ext == ".zip" else MAX_IMAGE):
