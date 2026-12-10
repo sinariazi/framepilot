@@ -14,6 +14,15 @@ SAMPLES_PER_FRAME = 800  # measured 24 kHz narration
 MIN_ACTION_FRAMES = 12
 
 
+def native_duration(frames, *, frozen):
+    """Pinned Manim frame quantization: animated endpoints are exclusive,
+    frozen waits truncate frame counts. Keep both paths on the frame clock.
+    """
+    require(type(frames) is int and frames > 0, "Invalid native frame duration")
+    require(type(frozen) is bool, "Invalid native timing mode")
+    return (frames + (1e-7 if frozen else -1e-7)) / FPS
+
+
 def allocate_frames(frames, actions):
     """Allocate contiguous integer intervals with a readable minimum per action."""
     require(type(frames) is int and frames >= 0, "Invalid phase budget")
