@@ -35,7 +35,7 @@ async function main() {
           "SELECT max(version)::int AS version FROM framepilot_migrations",
         )
       ).rows[0]?.version,
-      19,
+      23,
     );
     const root = findWorkspaceRoot();
     const source = join(
@@ -46,7 +46,13 @@ async function main() {
       "hosted-modular-generation",
       sourceJobId,
     );
-    const ledger = join(root, "tmp", "fp059-continuation-" + sourceJobId);
+    // Replay uses a temporary writer lock; use a copy of the archived ledger
+    // to keep the preserved evidence filesystem strictly read-only.
+    const ledger = process.env.FRAMEPILOT_RECOVERY_PUBLICATION_TEST_LEDGER;
+    assert(
+      ledger,
+      "Set the isolated copy of the archived continuation ledger.",
+    );
     const expected = join(root, "tmp", "fp059-interrupted-preview-oqaI6BEY");
     const previous = await pool.query("SELECT * FROM jobs WHERE id=$1", [
       sourceJobId,

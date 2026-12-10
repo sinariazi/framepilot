@@ -25,7 +25,7 @@ async function main() {
   try {
     const db = await pool.query("SELECT current_database() AS name");
     assert.equal(db.rows[0]?.name, "framepilot_test");
-    assert.deepEqual(await migrate(pool), [19]);
+    assert.deepEqual(await migrate(pool), [19, 20, 21, 22, 23]);
     assert.deepEqual(await migrate(pool), []);
     const original = await pool.query("SELECT * FROM jobs WHERE id=$1", [
       sourceJobId,
@@ -132,7 +132,7 @@ async function main() {
     const report = {
       ...claim,
       status: "verified-isolated-claim",
-      migration: 19,
+      migration: 23,
       concurrentClaimsAccepted: 1,
       negativeChecks: 8,
       sourceJobUnchanged: true,

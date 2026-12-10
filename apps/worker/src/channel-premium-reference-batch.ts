@@ -1,8 +1,13 @@
 import { lstat, mkdir, open, readdir, realpath } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import { PremiumDirectorSelectionSchema } from "@framepilot/ai";
+import {
+  GATEWAY_MIN_INPUT_TOKEN_ALLOWANCE,
+  PremiumDirectorSelectionSchema,
+  validateGatewayRates,
+} from "@framepilot/ai";
 import type { LocalAssetStore } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
+import { HOSTED_MODEL_CATALOG } from "@framepilot/schemas";
 import {
   artifactHash,
   checkedCacheKey,
@@ -41,6 +46,7 @@ type UsageDisposition = {
 export function validateReferenceBudgets(
   references: readonly Pick<Reference, "scenes" | "budgetNanoUsd">[],
   aggregateBudgetNanoUsd: number,
+  minimumSceneBudgetNanoUsd = 1,
 ) {
   const valid = (value: number, max: number) =>
     Number.isSafeInteger(value) && value > 0 && value <= max;
@@ -57,6 +63,8 @@ export function validateReferenceBudgets(
     for (const scene of reference.scenes) {
       if (!valid(scene.budgetNanoUsd, 1_000_000_000))
         throw new Error("Invalid scene budget.");
+      if (scene.budgetNanoUsd < minimumSceneBudgetNanoUsd)
+        throw new Error("Scene budget cannot fund both proposal and review.");
       allocated += scene.budgetNanoUsd;
       if (allocated > reference.budgetNanoUsd)
         throw new Error("Scene allocations exceed reference budget.");
@@ -65,6 +73,19 @@ export function validateReferenceBudgets(
     if (total > aggregateBudgetNanoUsd)
       throw new Error("Reference allocations exceed aggregate budget.");
   }
+}
+
+export function minimumReferenceSceneBudgetNanoUsd({
+  model,
+  rates,
+}: ReturnType<typeof PremiumDirectorSelectionSchema.parse>) {
+  // Every accepted scene needs a proposal and an independent coverage review.
+  // Actual wire size or a repair can require a larger reservation.
+  return (
+    2 *
+    (GATEWAY_MIN_INPUT_TOKEN_ALLOWANCE * rates.inputNanoUsd +
+      HOSTED_MODEL_CATALOG[model].directorOutputTokens * rates.outputNanoUsd)
+  );
 }
 
 async function privateTarget(path: string, tmp: string, prefix: string) {
@@ -115,7 +136,7 @@ export async function runPremiumChannelReferenceBatch(
     references: readonly Reference[];
     aggregateBudgetNanoUsd: number;
     premiumSelection: unknown;
-    authorizationSha256?: string;
+    authorizationSha256: string;
     priorUsage: UsageDisposition;
     directory: string;
     apiKey: string;
@@ -126,8 +147,13 @@ export async function runPremiumChannelReferenceBatch(
   const { references, aggregateBudgetNanoUsd, directory, signal, priorUsage } =
     input;
   signal?.throwIfAborted();
-  validateReferenceBudgets(references, aggregateBudgetNanoUsd);
   const premium = PremiumDirectorSelectionSchema.parse(input.premiumSelection);
+  validateGatewayRates(premium.rates);
+  validateReferenceBudgets(
+    references,
+    aggregateBudgetNanoUsd,
+    minimumReferenceSceneBudgetNanoUsd(premium),
+  );
   if (
     references.some((ref) =>
       ref.scenes.some((scene) => scene.budgetNanoUsd > premium.budgetNanoUsd),
@@ -141,7 +167,7 @@ export async function runPremiumChannelReferenceBatch(
     throw new Error("Prior hosted usage reconciliation required.");
   checkedCacheKey(priorUsage.priorJournalSha256);
   checkedCacheKey(priorUsage.providerEvidenceSha256);
-  if (input.authorizationSha256) checkedCacheKey(input.authorizationSha256);
+  checkedCacheKey(input.authorizationSha256);
   if (input.key.byteLength !== 32 || !input.apiKey || /\s/.test(input.apiKey))
     throw new Error(
       "Private key and authorized provider credentials required.",
@@ -221,9 +247,7 @@ export async function runPremiumChannelReferenceBatch(
     aggregateBudgetNanoUsd,
     premium,
     priorUsage,
-    ...(input.authorizationSha256
-      ? { authorizationSha256: input.authorizationSha256 }
-      : {}),
+    authorizationSha256: input.authorizationSha256,
     references,
     snapshots: boards.map(hash),
   });

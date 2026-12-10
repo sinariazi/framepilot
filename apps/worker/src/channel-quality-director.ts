@@ -5,9 +5,7 @@ import {
   CHANNEL_EDITORIAL_DIRECTOR_VERSION,
   ChannelQualityModeSchema,
   GatewayProvider,
-  GATEWAY_MODEL,
   OllamaProvider,
-  type AdvancedGatewayModel,
   PremiumDirectorSelectionSchema,
   planQualityChannelScene,
   planSemanticChannelScene,
@@ -16,11 +14,14 @@ import {
   type GatewayUsageEvent,
 } from "@framepilot/ai";
 import {
+  APPROVED_LOCAL_MODEL,
+  ActiveGenerationSelectionSchema,
   compileChannelEditorialLayoutV1,
   compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
-  GenerationSelectionSchema,
   IdSchema,
+  LEGACY_HOSTED_RUN_BUDGET_NANO_USD,
+  type ApprovedHostedModel,
 } from "@framepilot/schemas";
 import {
   artifactHash,
@@ -116,7 +117,7 @@ async function runDirector<T>(
   const selection =
     mode === "local-only" || mode === "premium-first"
       ? undefined
-      : GenerationSelectionSchema.parse(input.selection);
+      : ActiveGenerationSelectionSchema.parse(input.selection);
   const premiumSelection =
     input.premiumSelection === undefined
       ? undefined
@@ -132,6 +133,7 @@ async function runDirector<T>(
       (selection?.provider !== "vercel-ai-gateway" ||
         selection.documentaryEngine ||
         selection.recoverSettledAttempts ||
+        selection.budgetNanoUsd > LEGACY_HOSTED_RUN_BUDGET_NANO_USD ||
         !input.apiKey))
   )
     throw new Error("Explicit budgeted hosted authorization required.");
@@ -143,7 +145,7 @@ async function runDirector<T>(
       combined === undefined ||
       !Number.isSafeInteger(combined) ||
       combined < standardBudget + premiumSelection.budgetNanoUsd ||
-      combined > 1_000_000_000
+      combined > LEGACY_HOSTED_RUN_BUDGET_NANO_USD
     )
       throw new Error("Explicit combined scene budget required.");
   } else if (input.combinedBudgetNanoUsd !== undefined) {
@@ -182,7 +184,7 @@ async function runDirector<T>(
       : (input.localProvider ??
         new OllamaProvider({
           baseUrl: "http://127.0.0.1:11434",
-          model: "qwen3:4b",
+          model: APPROVED_LOCAL_MODEL,
         }));
   const localDigest = local
     ? checkedCacheKey(input.localModelDigest ?? "")
@@ -190,7 +192,7 @@ async function runDirector<T>(
   async function checkLocal() {
     if (!local) return;
     const matches = (await local.listModels(signal)).filter(
-      (model) => model.name === "qwen3:4b",
+      (model) => model.name === APPROVED_LOCAL_MODEL,
     );
     if (matches.length !== 1 || matches[0]?.digest !== localDigest)
       throw new Error("Local director model digest mismatch.");
@@ -240,7 +242,7 @@ async function runDirector<T>(
   let premiumUsageFd: number | undefined;
   const premiumUsage: GatewayUsageEvent[] = [];
   try {
-    let hosted: GatewayProvider | undefined;
+    let hosted: GatewayProvider<ApprovedHostedModel> | undefined;
     if (selection?.provider === "vercel-ai-gateway") {
       usageFd = openSync(
         join(input.directory, "quality-usage.jsonl"),
@@ -256,7 +258,7 @@ async function runDirector<T>(
       hosted = new GatewayProvider({
         authorized: true,
         apiKey: input.apiKey!,
-        model: GATEWAY_MODEL,
+        model: selection.model,
         rates: selection.rates,
         budgetNanoUsd: selection.budgetNanoUsd,
         fetchImpl: input.fetchImpl,
@@ -267,7 +269,7 @@ async function runDirector<T>(
         },
       });
     }
-    let premium: GatewayProvider<AdvancedGatewayModel> | undefined;
+    let premium: GatewayProvider<ApprovedHostedModel> | undefined;
     if (premiumSelection) {
       premiumUsageFd = openSync(
         join(input.directory, "premium-usage.jsonl"),
@@ -283,6 +285,7 @@ async function runDirector<T>(
       premium = new GatewayProvider({
         authorized: true,
         premiumAuthorized: true,
+        purpose: "director",
         apiKey: input.apiKey!,
         model: premiumSelection.model,
         rates: premiumSelection.rates,
@@ -325,9 +328,14 @@ async function runDirector<T>(
     const result = await planner(
       {
         local,
-        hosted,
-        premium,
-        ...(premiumSelection ? { premiumModel: premiumSelection.model } : {}),
+        hosted:
+          hosted && selection?.provider === "vercel-ai-gateway"
+            ? { provider: hosted, model: selection.model }
+            : undefined,
+        premium:
+          premium && premiumSelection
+            ? { provider: premium, model: premiumSelection.model }
+            : undefined,
       },
       receipt.source,
       bound.snapshot.profile,
@@ -465,6 +473,7 @@ export async function recoverChannelEditorialScene(
     identity.narrationReceiptSha256 !== narrationSha256 ||
     !result ||
     (result.version !== CHANNEL_EDITORIAL_DIRECTOR_VERSION &&
+      result.version !== "channel-editorial-director-1.5.0" &&
       result.version !== "channel-editorial-director-1.4.0" &&
       result.version !== "channel-editorial-director-1.3.0" &&
       result.version !== "channel-editorial-director-1.2.0" &&

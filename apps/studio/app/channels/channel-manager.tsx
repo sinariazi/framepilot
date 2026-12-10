@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChannelProfileV1Schema } from "@framepilot/schemas";
+import {
+  APPROVED_HOSTED_MODELS,
+  APPROVED_LOCAL_MODEL,
+  ActiveChannelProfileV1Schema,
+} from "@framepilot/schemas";
 import tech from "../../../../examples/channel-systems-of-tomorrow.json";
 import human from "../../../../examples/channel-the-human-paradox.json";
 import {
@@ -93,14 +97,27 @@ export function ChannelManager() {
     );
   }
 
-  function seed(value: unknown) {
+  function seed(value: typeof tech | typeof human) {
     setBase(null);
-    setEditor(JSON.stringify(ChannelProfileV1Schema.parse(value), null, 2));
+    setEditor(
+      JSON.stringify(
+        ActiveChannelProfileV1Schema.parse({
+          ...value,
+          channel: {
+            ...value.channel,
+            preferredVisualModel: APPROVED_LOCAL_MODEL,
+          },
+        }),
+        null,
+        2,
+      ),
+    );
   }
 
-  let parsed: ReturnType<typeof ChannelProfileV1Schema.safeParse> | undefined;
+  let parsed:
+    ReturnType<typeof ActiveChannelProfileV1Schema.safeParse> | undefined;
   try {
-    parsed = ChannelProfileV1Schema.safeParse(JSON.parse(editor));
+    parsed = ActiveChannelProfileV1Schema.safeParse(JSON.parse(editor));
   } catch {
     // Invalid JSON remains editable.
   }
@@ -258,7 +275,9 @@ export function ChannelManager() {
             </label>
             {!valid && (
               <p className="muted">
-                Use a valid profile with the correct ID and revision.
+                Use the correct profile ID and revision, and set
+                preferredVisualModel to{" "}
+                {[APPROVED_LOCAL_MODEL, ...APPROVED_HOSTED_MODELS].join(", ")}.
               </p>
             )}
             <button

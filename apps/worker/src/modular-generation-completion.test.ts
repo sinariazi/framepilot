@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { GATEWAY_MODEL, type GatewayProvider } from "@framepilot/ai";
+import { GATEWAY_MODEL } from "@framepilot/ai";
 import {
   DOCUMENTARY_PACING_PROFILE_ID,
   JobInputSchema,
@@ -8,7 +8,7 @@ import {
 import { type QueueJob, type WorkflowService } from "@framepilot/storage";
 import { modularGenerationCompletion } from "./modular-generation-completion.ts";
 
-type Usage = ReturnType<GatewayProvider["summary"]>;
+type Usage = NonNullable<Parameters<typeof modularGenerationCompletion>[3]>;
 type Assembly = Parameters<typeof modularGenerationCompletion>[2];
 
 function fixture() {

@@ -1,9 +1,10 @@
 import { z } from "zod";
 import {
+  APPROVED_LOCAL_MODEL,
+  ActiveGenerationSelectionSchema,
   captionBoundaryFrame,
   compileVisualPlanV2,
   compileChannelVisualPlanV1,
-  GenerationSelectionSchema,
   resolveChannelProfileV1,
   type ChannelProfileV1,
   validateVisualPlanningSourceV1,
@@ -55,8 +56,9 @@ export async function proposeChannelVisualPlanV1(
   options: Omit<VisualDirectorOptions, "model"> = {},
 ) {
   const profile = resolveChannelProfileV1(profileInput, referenceInput);
-  const selection = GenerationSelectionSchema.parse(selectionInput);
-  const model = selection.provider === "ollama" ? "qwen3:4b" : selection.model;
+  const selection = ActiveGenerationSelectionSchema.parse(selectionInput);
+  const model =
+    selection.provider === "ollama" ? APPROVED_LOCAL_MODEL : selection.model;
   const result = await propose(provider, input, { ...options, model }, profile);
   const compiled = compileChannelVisualPlanV1(
     profile,

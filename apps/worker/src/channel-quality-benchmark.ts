@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
-import { lstat, readFile, realpath, writeFile } from "node:fs/promises";
+import { lstat, readFile, realpath } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
-import {
-  loadGatewayApiKey,
-  reconcileMicroUsage,
-  type AiProvider,
-} from "@framepilot/ai";
+import { reconcileMicroUsage, type AiProvider } from "@framepilot/ai";
 import { KOKORO_ID, LocalAssetStore, WHISPER_ID } from "@framepilot/media";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
@@ -18,7 +14,7 @@ import {
 } from "@framepilot/storage";
 import { createChannelDirectorWorkflow } from "./channel-director-workflow.ts";
 import { openChannelQualityJournal } from "./channel-narration-journal.ts";
-import { runChannelQualityDirector } from "./channel-quality-director.ts";
+import type { runChannelQualityDirector } from "./channel-quality-director.ts";
 import { createChannelNarrationProducer } from "./channel-narration-producer.ts";
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { revision } from "./channel-narration-fixture.ts";
@@ -98,7 +94,7 @@ type Saved = {
 async function main() {
   const mode = process.argv[2];
   assert.deepEqual(process.argv.slice(2), [mode]);
-  assert(mode === "--local" || mode === "--hosted" || mode === "--verify");
+  assert.equal(mode, "--verify", "Use the historical read-only mode.");
   const role = process.env.FP060_TEST_ROLE ?? "";
   const url = new URL(process.env.FP060_TEST_DATABASE_URL ?? "");
   assert.match(role, /^fp060_[a-f0-9]{16}$/);
@@ -259,70 +255,13 @@ async function main() {
       return saved;
     }
 
-    if (mode === "--verify") {
-      const local = await readRun("local");
-      const hosted = await readRun("hosted");
-      assert.equal(new Set([local.pid, hosted.pid, process.pid]).size, 3);
-      await writeFile(
-        join(out, "comparison.json"),
-        JSON.stringify(
-          {
-            version: 1,
-            baseline: baseline.artifact,
-            local: local.evidence,
-            hosted: hosted.evidence,
-            localSha256: local.sha256,
-            hostedSha256: hosted.sha256,
-            editorialApproval: false,
-          },
-          null,
-          2,
-        ) + "\n",
-        { flag: "wx", mode: 0o600 },
-      );
-      console.log("Both authenticated runs: VERIFIED");
-      console.log("Local status:", local.evidence.result.status);
-      console.log("Hosted status:", hosted.evidence.result.status);
-      console.log("Hosted usage:", JSON.stringify(hosted.evidence.summary));
-    } else {
-      const name = mode === "--local" ? "local" : "hosted";
-      if (name === "hosted") {
-        assert.equal(process.env.FP060_ALLOW_PAID_COMPARISON, "v3-0.03-usd");
-        await readRun("local");
-      }
-      const result = await runChannelQualityDirector({
-        narration,
-        scope,
-        narrationReceiptSha256,
-        mode: name === "local" ? "local-only" : "hosted-first",
-        ...(name === "local"
-          ? { localModelDigest }
-          : { selection, apiKey: loadGatewayApiKey(root) }),
-        directory: join(out, name),
-        key,
-      });
-      await writeFile(
-        join(out, name, "result.json"),
-        JSON.stringify({
-          sha256: result.sha256,
-          evidence: result.evidence,
-          pid: process.pid,
-        }),
-        { flag: "wx", mode: 0o600 },
-      );
-      await readRun(name);
-      console.log("Run:", name, result.result.status, result.sha256);
-      console.log(
-        "Candidate diagnostics:",
-        JSON.stringify(
-          result.result.candidates.map((candidate) => ({
-            status: candidate.status,
-            reasons: candidate.reasons,
-            failure: candidate.failure ?? null,
-          })),
-        ),
-      );
-    }
+    const local = await readRun("local");
+    const hosted = await readRun("hosted");
+    assert.equal(new Set([local.pid, hosted.pid, process.pid]).size, 3);
+    console.log("Both authenticated runs: VERIFIED");
+    console.log("Local status:", local.evidence.result.status);
+    console.log("Hosted status:", hosted.evidence.result.status);
+    console.log("Hosted usage:", JSON.stringify(hosted.evidence.summary));
     await assert.rejects(
       new WorkflowService(pool).submit(scope.revisionId, "generate-storyboard"),
       /profile-aware generation workflow/,

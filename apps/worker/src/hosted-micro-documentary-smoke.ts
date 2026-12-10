@@ -5,7 +5,7 @@ import timers, { setTimeout as sleep } from "node:timers/promises";
 import { syncBuiltinESMExports } from "node:module";
 import { reconcileHostedMicroAttempts } from "./hosted-micro-recovery.ts";
 import {
-  GATEWAY_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
   reconcileMicroUsage,
   MicroDocumentaryCheckpointSchema,
   inspectMicroDocumentaryCheckpoint,
@@ -26,7 +26,7 @@ import {
 import { runWorker } from "./worker.ts";
 import themeInput from "../../../examples/theme.json" with { type: "json" };
 
-const model = GATEWAY_MODEL;
+const model = GPT5_MINI_DIRECTOR_MODEL;
 const fakeKey = "fixture-only-not-a-real-gateway-key";
 const profileId = "kokoro-af-sarah-en-us-1.0-fp059-v1";
 
@@ -80,7 +80,7 @@ async function main() {
     if (process.argv[2] === "seed") {
       assert.deepEqual(
         await migrate(pool),
-        Array.from({ length: 17 }, (_, i) => i + 1),
+        Array.from({ length: 23 }, (_, i) => i + 1),
       );
       const project = await service.create(
         "FP-059 micro documentary fixture",
@@ -120,9 +120,9 @@ async function main() {
     assert.equal(selection.documentaryEngine, MICRO_DOCUMENTARY_ENGINE);
     assert.equal(selection.recoverSettledAttempts, true);
     assert.equal(selection.authorized, true);
-    assert.equal(selection.budgetNanoUsd, 750_000_000);
-    assert.equal(selection.rates.inputNanoUsd, 60);
-    assert.equal(selection.rates.outputNanoUsd, 480);
+    assert.equal(selection.budgetNanoUsd, 2_500_000_000);
+    assert.equal(selection.rates.inputNanoUsd, 250);
+    assert.equal(selection.rates.outputNanoUsd, 2000);
     assert.equal(queued.maxAttempts, 3);
     assert.equal(queued.input.pacingProfileId, profileId);
     assert.equal(
@@ -133,7 +133,7 @@ async function main() {
     const identity = {
       provider: "vercel-ai-gateway",
       model,
-      upstream: "alibaba",
+      upstream: "gateway-default",
       modelRevision: "unpinned-upstream",
     } as const;
     const binding = { brief: queued.input.brief, identity, runId: queued.id };
@@ -350,7 +350,7 @@ async function main() {
     );
     assert.equal(prior.requests, 13);
     assert.equal(prior.stage, 11);
-    assert.equal(prior.estimatedNanoUsd, 13 * 15_600);
+    assert.equal(prior.estimatedNanoUsd, 13 * (100 * 250 + 20 * 2000));
     // Respect the actual queue's retry availability rather than modifying jobs.
     await sleep(1200);
     await run();
@@ -435,7 +435,7 @@ async function main() {
     );
     assert.equal(totals.requests, 195);
     assert.equal(totals.reservedNanoUsd, result.hostedUsage.reservedNanoUsd);
-    assert.equal(totals.estimatedNanoUsd, 195 * 15_600);
+    assert.equal(totals.estimatedNanoUsd, 195 * (100 * 250 + 20 * 2000));
     assert.equal(
       totals.estimatedNanoUsd,
       result.hostedUsage.estimatedReportedUsageNanoUsd,

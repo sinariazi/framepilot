@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ChannelProfileV1Schema } from "@framepilot/schemas";
 import profileInput from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import { planQualityChannelScene } from "./channel-quality-director.ts";
-import { GATEWAY_MODEL, PREMIUM_GATEWAY_MODEL } from "./gateway.ts";
+import { GPT5_MINI_DIRECTOR_MODEL, GPT52_DIRECTOR_MODEL } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 
 const profile = ChannelProfileV1Schema.parse(profileInput);
@@ -88,7 +88,7 @@ const negative = {
   ),
 };
 
-function fake(model: string, responses: unknown[]) {
+function fake<M extends string>(model: M, responses: unknown[]) {
   const calls = vi.fn<(request: GenerationRequest<unknown>) => void>();
   const provider: AiProvider = {
     async listModels() {
@@ -111,16 +111,16 @@ function fake(model: string, responses: unknown[]) {
       };
     },
   };
-  return { provider, calls };
+  return { model, provider, calls };
 }
 
 describe("quality-first complete-scene director", () => {
   it("escalates the real rejected local action sequence despite favorable review", async () => {
     const local = fake("qwen3:4b", [bad, positive]);
-    const hosted = fake(GATEWAY_MODEL, [good, positive]);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [good, positive]);
     const recorded: unknown[] = [];
     const result = await planQualityChannelScene(
-      { local: local.provider, hosted: hosted.provider },
+      { local: local.provider, hosted },
       source,
       profile,
       reference,
@@ -137,7 +137,7 @@ describe("quality-first complete-scene director", () => {
       reasons: ["PROLONGED_GENERIC_SHOW"],
       coverage: { genericMs: 11640, longestGenericRunMs: 11640 },
     });
-    expect(result.candidates[1]?.model).toBe(GATEWAY_MODEL);
+    expect(result.candidates[1]?.model).toBe(GPT5_MINI_DIRECTOR_MODEL);
     expect(recorded).toEqual(result.candidates);
     expect(local.calls).toHaveBeenCalledTimes(2);
     expect(hosted.calls).toHaveBeenCalledTimes(2);
@@ -156,9 +156,9 @@ describe("quality-first complete-scene director", () => {
 
   it("keeps a satisfactory local candidate without hosted requests", async () => {
     const local = fake("qwen3:4b", [good, positive]);
-    const hosted = fake(GATEWAY_MODEL, []);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, []);
     const result = await planQualityChannelScene(
-      { local: local.provider, hosted: hosted.provider },
+      { local: local.provider, hosted },
       source,
       profile,
       reference,
@@ -170,9 +170,14 @@ describe("quality-first complete-scene director", () => {
   });
 
   it("uses hosted directly and repairs once when review rejects the plan", async () => {
-    const hosted = fake(GATEWAY_MODEL, [good, negative, good, positive]);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
+      good,
+      negative,
+      good,
+      positive,
+    ]);
     const result = await planQualityChannelScene(
-      { hosted: hosted.provider },
+      { hosted },
       source,
       profile,
       reference,
@@ -191,9 +196,14 @@ describe("quality-first complete-scene director", () => {
   });
 
   it("blocks rather than accepting two rejected hosted candidates", async () => {
-    const hosted = fake(GATEWAY_MODEL, [bad, negative, bad, negative]);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
+      bad,
+      negative,
+      bad,
+      negative,
+    ]);
     const result = await planQualityChannelScene(
-      { hosted: hosted.provider },
+      { hosted },
       source,
       profile,
       reference,
@@ -208,9 +218,9 @@ describe("quality-first complete-scene director", () => {
     const reversed = { ...good, groups: [...good.groups].reverse() };
     const disallowed = structuredClone(good);
     disallowed.groups[0]!.choices = ["person:think"];
-    const hosted = fake(GATEWAY_MODEL, [reversed, disallowed]);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [reversed, disallowed]);
     const result = await planQualityChannelScene(
-      { hosted: hosted.provider },
+      { hosted },
       source,
       profile,
       reference,
@@ -225,10 +235,12 @@ describe("quality-first complete-scene director", () => {
   });
 
   it("never repairs or switches provider after unknown hosted execution", async () => {
-    const hosted = fake(GATEWAY_MODEL, [new AiError("TIMEOUT", "Unknown.")]);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
+      new AiError("TIMEOUT", "Unknown."),
+    ]);
     await expect(
       planQualityChannelScene(
-        { hosted: hosted.provider },
+        { hosted },
         source,
         profile,
         reference,
@@ -254,9 +266,9 @@ describe("quality-first complete-scene director", () => {
 
   it("blocks inadequate local-only output without paid fallback", async () => {
     const local = fake("qwen3:4b", [bad, positive]);
-    const hosted = fake(GATEWAY_MODEL, []);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, []);
     const result = await planQualityChannelScene(
-      { local: local.provider, hosted: hosted.provider },
+      { local: local.provider, hosted },
       source,
       profile,
       reference,
@@ -272,13 +284,13 @@ it("records length exhaustion separately from compile and review failures", asyn
     new AiError("GENERATION_FAILED", "Length.", undefined, "length"),
   ]);
   const reversed = { ...good, groups: [...good.groups].reverse() };
-  const hosted = fake(GATEWAY_MODEL, [
+  const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
     reversed,
     good,
     new AiError("INVALID_JSON", "Invalid review."),
   ]);
   const result = await planQualityChannelScene(
-    { local: local.provider, hosted: hosted.provider },
+    { local: local.provider, hosted },
     source,
     profile,
     reference,
@@ -303,7 +315,7 @@ it("records length exhaustion separately from compile and review failures", asyn
 });
 
 it("reserves separate hosted structural and semantic repairs", async () => {
-  const hosted = fake(GATEWAY_MODEL, [
+  const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
     new AiError("SCHEMA_INVALID", "Invalid.", undefined, undefined, [
       "groups.0.choices (invalid_value)",
     ]),
@@ -313,7 +325,7 @@ it("reserves separate hosted structural and semantic repairs", async () => {
     positive,
   ]);
   const result = await planQualityChannelScene(
-    { hosted: hosted.provider },
+    { hosted },
     source,
     profile,
     reference,
@@ -336,13 +348,18 @@ it("reserves separate hosted structural and semantic repairs", async () => {
 describe("premium director routing", () => {
   it("escalates only after bounded Qwen rejection and passes the prior review", async () => {
     const local = fake("qwen3:4b", [bad, negative]);
-    const hosted = fake(GATEWAY_MODEL, [good, negative, good, negative]);
-    const premium = fake(PREMIUM_GATEWAY_MODEL, [good, positive]);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
+      good,
+      negative,
+      good,
+      negative,
+    ]);
+    const premium = fake(GPT52_DIRECTOR_MODEL, [good, positive]);
     const result = await planQualityChannelScene(
       {
         local: local.provider,
-        hosted: hosted.provider,
-        premium: premium.provider,
+        hosted,
+        premium,
       },
       source,
       profile,
@@ -353,9 +370,9 @@ describe("premium director routing", () => {
     expect(result.selected).toBe(3);
     expect(result.candidates.map((candidate) => candidate.model)).toEqual([
       "qwen3:4b",
-      GATEWAY_MODEL,
-      GATEWAY_MODEL,
-      PREMIUM_GATEWAY_MODEL,
+      GPT5_MINI_DIRECTOR_MODEL,
+      GPT5_MINI_DIRECTOR_MODEL,
+      GPT52_DIRECTOR_MODEL,
     ]);
     const first = premium.calls.mock.calls[0]![0];
     expect(first.think).toBe(true);
@@ -367,10 +384,10 @@ describe("premium director routing", () => {
   });
 
   it("does not spend premium tokens when a lower tier passes", async () => {
-    const hosted = fake(GATEWAY_MODEL, [good, positive]);
-    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [good, positive]);
+    const premium = fake(GPT52_DIRECTOR_MODEL, []);
     const result = await planQualityChannelScene(
-      { hosted: hosted.provider, premium: premium.provider },
+      { hosted, premium },
       source,
       profile,
       reference,
@@ -381,13 +398,13 @@ describe("premium director routing", () => {
   });
 
   it("does not escalate after a hosted HTTP failure", async () => {
-    const hosted = fake(GATEWAY_MODEL, [
+    const hosted = fake(GPT5_MINI_DIRECTOR_MODEL, [
       new AiError("HTTP_ERROR", "Unknown.", 503),
     ]);
-    const premium = fake(PREMIUM_GATEWAY_MODEL, []);
+    const premium = fake(GPT52_DIRECTOR_MODEL, []);
     await expect(
       planQualityChannelScene(
-        { hosted: hosted.provider, premium: premium.provider },
+        { hosted, premium },
         source,
         profile,
         reference,
@@ -398,9 +415,9 @@ describe("premium director routing", () => {
   });
 
   it("permits explicitly selected premium-first without lower-tier calls", async () => {
-    const premium = fake(PREMIUM_GATEWAY_MODEL, [good, positive]);
+    const premium = fake(GPT52_DIRECTOR_MODEL, [good, positive]);
     const result = await planQualityChannelScene(
-      { premium: premium.provider },
+      { premium },
       source,
       profile,
       reference,

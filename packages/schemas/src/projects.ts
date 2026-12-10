@@ -7,6 +7,13 @@ import {
 } from "./storyboard.ts";
 import { SceneProposalRequestSchema } from "./scene-proposals.ts";
 import { NarrationSettingsSchema } from "./media.ts";
+import {
+  ActiveHostedGenerationIdentitySchema,
+  HistoricalHostedGenerationIdentitySchema,
+  HOSTED_MODEL_CATALOG,
+  LEGACY_HOSTED_RUN_BUDGET_NANO_USD,
+  MAX_HOSTED_RUN_BUDGET_NANO_USD,
+} from "./ai-models.ts";
 
 export const ProjectSchema = z.strictObject({
   schemaVersion: VersionSchema,
@@ -82,40 +89,86 @@ const DocumentaryEngineSchema = z.enum([
   MODULAR_DOCUMENTARY_ENGINE,
 ]);
 
-// Non-secret authorization attached to the immutable generation job.
-export const GenerationSelectionSchema = z
-  .discriminatedUnion("provider", [
-    z.strictObject({
-      provider: z.literal("ollama"),
-      documentaryEngine: DocumentaryEngineSchema.optional(),
-    }),
-    z.strictObject({
-      provider: z.literal("vercel-ai-gateway"),
-      model: z.literal("alibaba/qwen4-35b-a3b"),
-      upstream: z.literal("alibaba"),
-      documentaryEngine: DocumentaryEngineSchema.optional(),
-      authorized: z.literal(true),
-      recoverSettledAttempts: z.literal(true).optional(),
-      budgetNanoUsd: z.number().int().min(1).max(1_000_000_000),
-      rates: z.strictObject({
-        inputNanoUsd: z.number().int().min(1).max(1_000_000),
-        outputNanoUsd: z.number().int().min(1).max(1_000_000),
-        verifiedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      }),
-    }),
-  ])
-  .superRefine((selection, ctx) => {
+const LocalGenerationSelectionSchema = z.strictObject({
+  provider: z.literal("ollama"),
+  documentaryEngine: DocumentaryEngineSchema.optional(),
+});
+const hostedGrantFields = {
+  provider: z.literal("vercel-ai-gateway"),
+  documentaryEngine: DocumentaryEngineSchema.optional(),
+  authorized: z.literal(true),
+  recoverSettledAttempts: z.literal(true).optional(),
+  rates: z.strictObject({
+    inputNanoUsd: z.number().int().min(1).max(1_000_000),
+    outputNanoUsd: z.number().int().min(1).max(1_000_000),
+    verifiedDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }),
+};
+
+function validateHostedRecovery(
+  selection: {
+    recoverSettledAttempts?: true;
+    documentaryEngine?: z.infer<typeof DocumentaryEngineSchema>;
+  },
+  ctx: z.RefinementCtx,
+) {
+  if (
+    selection.recoverSettledAttempts &&
+    selection.documentaryEngine !== MICRO_DOCUMENTARY_ENGINE
+  )
+    ctx.addIssue({
+      code: "custom",
+      path: ["recoverSettledAttempts"],
+      message: "Hosted recovery requires the micro documentary engine.",
+    });
+}
+
+const ActiveHostedGenerationSelectionSchema = z
+  .strictObject({
+    ...hostedGrantFields,
+    ...ActiveHostedGenerationIdentitySchema.shape,
+    budgetNanoUsd: z.number().int().min(1).max(MAX_HOSTED_RUN_BUDGET_NANO_USD),
+  })
+  .superRefine(validateHostedRecovery)
+  .superRefine(({ model, rates }, ctx) => {
+    const floor = HOSTED_MODEL_CATALOG[model];
     if (
-      selection.provider === "vercel-ai-gateway" &&
-      selection.recoverSettledAttempts &&
-      selection.documentaryEngine !== MICRO_DOCUMENTARY_ENGINE
+      rates.inputNanoUsd < floor.inputNanoUsd ||
+      rates.outputNanoUsd < floor.outputNanoUsd
     )
       ctx.addIssue({
         code: "custom",
-        path: ["recoverSettledAttempts"],
-        message: "Hosted recovery requires the micro documentary engine.",
+        path: ["rates"],
+        message:
+          "Hosted rates must cover the selected model's reservation floors.",
       });
   });
+
+export const ActiveGenerationSelectionSchema = z.discriminatedUnion(
+  "provider",
+  [LocalGenerationSelectionSchema, ActiveHostedGenerationSelectionSchema],
+);
+export type ActiveGenerationSelection = z.infer<
+  typeof ActiveGenerationSelectionSchema
+>;
+
+const HistoricalHostedGenerationSelectionSchema = z
+  .strictObject({
+    ...hostedGrantFields,
+    ...HistoricalHostedGenerationIdentitySchema.shape,
+    budgetNanoUsd: z
+      .number()
+      .int()
+      .min(1)
+      .max(LEGACY_HOSTED_RUN_BUDGET_NANO_USD),
+  })
+  .superRefine(validateHostedRecovery);
+
+// Immutable jobs may still contain the original non-secret authorization.
+export const GenerationSelectionSchema = z.union([
+  ActiveGenerationSelectionSchema,
+  HistoricalHostedGenerationSelectionSchema,
+]);
 export type GenerationSelection = z.infer<typeof GenerationSelectionSchema>;
 
 const job = {

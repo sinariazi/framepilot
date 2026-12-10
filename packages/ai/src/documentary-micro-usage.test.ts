@@ -65,6 +65,27 @@ describe("hosted micro continuation accounting", () => {
       reconcileMicroUsage(journal(reservation, settlement), rates, 2_000_000),
     ).toThrow();
   });
+
+  it("reconciles an explicit larger documentary cap without refunding original reservations", () => {
+    const requests = 30;
+    const modelRates = { ...rates, inputNanoUsd: 1750, outputNanoUsd: 14000 };
+    const cost =
+      32768 * modelRates.inputNanoUsd + 512 * modelRates.outputNanoUsd;
+    const entries = Array.from({ length: requests }, (_, i) => [
+      { ...reservation, request: i + 1, reservedNanoUsd: cost },
+      { ...settlement, request: i + 1, estimatedNanoUsd: 455_000 },
+    ]).flat();
+    const cap = requests * cost;
+    expect(cap).toBeGreaterThan(1_000_000_000);
+    expect(reconcileMicroUsage(journal(...entries), modelRates, cap)).toEqual({
+      requests,
+      reservedNanoUsd: cap,
+      estimatedNanoUsd: requests * 455_000,
+    });
+    expect(() =>
+      reconcileMicroUsage(journal(...entries), modelRates, cap - 1),
+    ).toThrow();
+  });
 });
 
 describe("explicit timeout-reservation accounting", () => {

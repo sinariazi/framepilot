@@ -19,6 +19,7 @@ import {
 } from "./types.ts";
 import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
 import { schemaIssueSummary } from "./ollama.ts";
+import { hostedOutputLimit } from "./gateway.ts";
 import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
 import {
   hasDirectedTransferCue,
@@ -337,7 +338,11 @@ async function runStage<T, R>(
         maxAttempts: 1,
         keepAlive: 0,
         ...(finalReasoningRepair && attempt === 3
-          ? { think: true, maxTokens: 8192, contextTokens: 12288 }
+          ? {
+              think: true,
+              maxTokens: hostedOutputLimit(options.model, 8192),
+              contextTokens: 12288,
+            }
           : {}),
       });
       if (options.signal?.aborted)

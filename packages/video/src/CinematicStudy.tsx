@@ -5,6 +5,11 @@ import { StudyScenery } from "./CinematicScenery.tsx";
 
 type Frame = WorldFrame<"illustrated-study-v1" | "illustrated-study-v2">;
 type Point = { x: number; y: number };
+export type StudyCutaway = {
+  focus: "desk" | "person" | "task" | "prop";
+  highlight?: "task" | "prop";
+  progress: number;
+};
 const rest = { x: 714, y: 460 };
 const phoneRest = { x: 786, y: 460 };
 const held = { x: 751, y: 352 };
@@ -98,11 +103,13 @@ export function CinematicStudy({
   portrait,
   clockProgress,
   hasClock = true,
+  cutaway,
 }: {
   shot: Frame;
   portrait: boolean;
   clockProgress: number;
   hasClock?: boolean;
+  cutaway?: StudyCutaway;
 }) {
   const ids = useId();
   const paint = (name: string) => `url(#${ids}-${name})`;
@@ -120,11 +127,29 @@ export function CinematicStudy({
   const dest = cameras[shot.shot.camera];
   const prev = cameras[shot.previous?.camera ?? shot.shot.camera];
   const camera = ease(shot.progress(0.82));
-  const zoom = mix(prev.zoom, dest.zoom, camera);
+  const nativeCamera = {
+    x: mix(prev.x, dest.x, camera),
+    y: mix(prev.y, dest.y, camera),
+    zoom: mix(prev.zoom, dest.zoom, camera),
+  };
+  // Keep the focus on the same actor and physical props, even during inserts.
+  const targets = {
+    desk: { x: 627, y: 389, zoom: portrait ? 0.96 : 1.12 },
+    person: { x: 667, y: 351, zoom: portrait ? 1.28 : 1.5 },
+    task: { x: 586, y: 410, zoom: portrait ? 1.41 : 1.92 },
+    prop: {
+      x: phone.x - (portrait ? 29 : 57),
+      y: Math.min(402, phone.y - 23),
+      zoom: portrait ? 1.46 : 1.86,
+    },
+  };
+  const target = cutaway ? targets[cutaway.focus] : nativeCamera;
+  const push = cutaway ? ease(cutaway.progress * 3.25) : 0;
+  const zoom = mix(nativeCamera.zoom, target.zoom, push);
   const h = (portrait ? 758 : 680) / zoom;
   const w = h * (portrait ? 9 / 16 : 16 / 9);
-  const cx = mix(prev.x, dest.x, camera);
-  const cy = mix(prev.y, dest.y, camera);
+  const cx = mix(nativeCamera.x, target.x, push);
+  const cy = mix(nativeCamera.y, target.y, push);
   const sway = Math.sin(shot.elapsed * 2.1) * 1.1 + (worry ? 2 : 0);
   const blink = shot.elapsed % 3.8 > 3.64;
   const left = move({ x: 643, y: 467 }, { x: 549, y: 467 - tap * 2 }, work);
@@ -170,6 +195,7 @@ export function CinematicStudy({
       viewBox={`${cx - w / 2} ${cy - h / 2} ${w} ${h}`}
       role="img"
       aria-label="Illustrated person at a desk"
+      data-study-cutaway={cutaway?.focus}
     >
       <defs>
         <linearGradient id={`${ids}-wall`} x2="0.88" y2="0.82">
@@ -189,6 +215,12 @@ export function CinematicStudy({
           <stop stopColor="#fdedb4" stopOpacity=".52" />
           <stop offset="1" stopColor="#f5ba88" stopOpacity="0" />
         </radialGradient>
+        {cutaway?.highlight && (
+          <radialGradient id={`${ids}-attention`}>
+            <stop stopColor="#ffe6aa" stopOpacity=".84" />
+            <stop offset="1" stopColor="#ffe6aa" stopOpacity="0" />
+          </radialGradient>
+        )}
         <pattern
           id={`${ids}-paper`}
           width="6"
@@ -498,6 +530,17 @@ export function CinematicStudy({
         opacity=".55"
         strokeWidth="2"
       />
+      {cutaway?.highlight && (
+        <ellipse
+          data-study-highlight={cutaway.highlight}
+          cx={cutaway.highlight === "task" ? 554 : phone.x}
+          cy={cutaway.highlight === "task" ? 457 : phone.y + 2}
+          rx={cutaway.highlight === "task" ? 123 : 53}
+          ry={cutaway.highlight === "task" ? 39 : 28}
+          fill={paint("attention")}
+          opacity={0.28 + 0.72 * push}
+        />
+      )}
       {task === "laptop" ? (
         <g data-study-task="laptop">
           <path

@@ -11,9 +11,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { CreativeBriefSchema, SceneSchema } from "@framepilot/schemas";
+import {
+  ApprovedHostedModelSchema,
+  CreativeBriefSchema,
+  SceneSchema,
+} from "@framepilot/schemas";
 import { z } from "zod";
 import { loadGatewayApiKey } from "./gateway-credentials.ts";
 import {
@@ -25,7 +28,6 @@ import {
   DOCUMENTARY_SCRIPT_POLICY_VERSION,
   PROMPT_VERSION,
   benchmarkNextDocumentarySection,
-  benchmarkRecoveredDocumentaryVisuals,
   createAiProvider,
   generateDraft,
   proposeScene,
@@ -258,23 +260,6 @@ function retainedVisualPrefix(root: string, manifestHash: string) {
   return retained;
 }
 
-// Conservative spacing for this detached recovery only. No automatic
-// retry after HTTP 429, and no assertion about the actual provider limit.
-function spacedFetch(): typeof fetch {
-  let lastCompleted: number | undefined;
-  return async (input, init) => {
-    if (lastCompleted !== undefined) {
-      const wait = Math.max(0, 15000 - (performance.now() - lastCompleted));
-      await delay(wait, undefined, { signal: init?.signal ?? undefined });
-    }
-    try {
-      return await fetch(input, init);
-    } finally {
-      lastCompleted = performance.now();
-    }
-  };
-}
-
 function integerEnv(key: string) {
   const raw = process.env[key] ?? "";
   if (!/^\d+$/.test(raw))
@@ -283,29 +268,48 @@ function integerEnv(key: string) {
 }
 
 async function main() {
-  const [mode = "local", fixture = "section", ...extra] = process.argv.slice(2);
+  const [mode = "local", fixture = "section", modelInput, ...extra] =
+    process.argv.slice(2);
   assert(
-    (mode === "local" || mode === "hosted") &&
-      (fixture === "section" ||
-        fixture === "short" ||
-        (mode === "hosted" && fixture === "recovered-visuals")) &&
-      extra.length === 0,
-    "Usage: provider:benchmark local|hosted section|short; hosted recovered-visuals",
+    !extra.length &&
+      (((mode === "local" || mode === "hosted") &&
+        (fixture === "section" || fixture === "short") &&
+        (mode === "hosted" ? Boolean(modelInput) : modelInput === undefined)) ||
+        (mode === "inspect" &&
+          fixture === "recovered-visuals" &&
+          modelInput === undefined)),
+    "Usage: provider:benchmark local section|short; hosted section|short <approved-model>; inspect recovered-visuals",
   );
   const root = findWorkspaceRoot();
-  const config = loadRuntimeConfig();
-  const source = fixture !== "short" ? checkpoint(root) : undefined;
-  const recovered =
-    fixture === "recovered-visuals" ? recoveredScript(root) : undefined;
   const prefixHash = process.env.FP061_VISUAL_RESUME_SHA256;
-  if (prefixHash !== undefined && fixture !== "recovered-visuals")
-    throw new AiError("INVALID_REQUEST", "Unexpected visual resume digest.");
-  const retained =
-    fixture === "recovered-visuals"
-      ? prefixHash !== undefined
-        ? retainedVisualPrefix(root, prefixHash)
-        : [retainedVisual(root)]
-      : [];
+  if (mode === "inspect") {
+    checkpoint(root);
+    recoveredScript(root);
+    const retained = prefixHash
+      ? retainedVisualPrefix(root, prefixHash)
+      : [retainedVisual(root)];
+    console.log(
+      JSON.stringify({
+        model: GATEWAY_MODEL,
+        recoveredEvidenceSha256: RECOVERY_HASH,
+        recoveredScriptSha256: SCRIPT_HASH,
+        retainedVisualSha256: VISUAL_HASH,
+        retainedVisualEvidenceSha256: VISUAL_RECOVERY_HASH,
+        retainedPrefixSha256: prefixHash,
+        retainedSceneCount: retained.length,
+      }),
+    );
+    return;
+  }
+  if (prefixHash !== undefined)
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Historical visual recovery is available for inspection.",
+    );
+  const approvedModel =
+    mode === "hosted" ? ApprovedHostedModelSchema.parse(modelInput) : undefined;
+  const config = loadRuntimeConfig();
+  const source = fixture === "section" ? checkpoint(root) : undefined;
   if (
     mode === "local" &&
     (config.ollamaScope !== "loopback" || config.ollamaAccess.allowRemote)
@@ -336,19 +340,19 @@ async function main() {
   process.once("SIGINT", cancel);
   process.once("SIGTERM", cancel);
   let provider: ReturnType<typeof createAiProvider> | undefined;
-  const model = mode === "local" ? config.ollamaModel : GATEWAY_MODEL;
+  const model = approvedModel ?? config.ollamaModel;
   const rejections: unknown[] = [];
   let localModelDigest: string | undefined;
   const started = performance.now();
   try {
     provider =
-      mode === "local"
+      approvedModel === undefined
         ? createAiProvider({ provider: "ollama", config })
         : createAiProvider({
             provider: "vercel-ai-gateway",
             options: {
               authorized: true,
-              model: GATEWAY_MODEL,
+              model: approvedModel,
               apiKey: loadGatewayApiKey(root),
               rates: {
                 inputNanoUsd: integerEnv("FP061_INPUT_NANO_USD_PER_TOKEN"),
@@ -358,7 +362,6 @@ async function main() {
               budgetNanoUsd: integerEnv("FP061_BUDGET_NANO_USD"),
               recordUsage,
               timeoutMs: config.inferenceTimeoutMs,
-              fetchImpl: prefixHash === undefined ? undefined : spacedFetch(),
             },
           });
     if (mode === "local") {
@@ -401,34 +404,7 @@ async function main() {
     };
     console.log("Evidence directory: " + dir);
     let result: unknown;
-    if (fixture === "recovered-visuals") {
-      result = await benchmarkRecoveredDocumentaryVisuals(
-        provider,
-        source,
-        recovered,
-        {
-          ...options,
-          fixtureSha256: FIXTURE_HASH,
-          retainedVisuals: retained,
-          // Explicit fixture-only selection, not automatic production policy.
-          visualTypes: [
-            "diagram",
-            "comparison",
-            "whiteboard",
-            "typography",
-            "whiteboard",
-            "diagram",
-            "diagram",
-            "typography",
-          ],
-          onVisualAccepted: (index, accepted) =>
-            save(
-              "visual-" + String(index + 1).padStart(2, "0") + ".json",
-              accepted,
-            ),
-        },
-      );
-    } else if (fixture === "section") {
+    if (fixture === "section") {
       result = await benchmarkNextDocumentarySection(provider, source, options);
     } else {
       const brief = CreativeBriefSchema.parse({
@@ -466,23 +442,11 @@ async function main() {
     save("result.json", result);
     save("report.json", {
       passed: true,
-      finalStoryboardReasoningRepair:
-        mode === "hosted" && fixture !== "recovered-visuals",
+      finalStoryboardReasoningRepair: mode === "hosted",
       mode,
       model,
       fixture,
       fixtureSha256: fixture !== "short" ? FIXTURE_HASH : undefined,
-      recoveredEvidenceSha256:
-        fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
-      recoveredScriptSha256:
-        fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
-      retainedVisualSha256:
-        fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
-      retainedVisualEvidenceSha256:
-        fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
-      retainedPrefixSha256: prefixHash,
-      retainedSceneCount: retained.length,
-      minimumRequestSpacingMs: prefixHash === undefined ? undefined : 15000,
       elapsedMs: Math.round(performance.now() - started),
       localModelDigest,
       rejections,
@@ -499,23 +463,11 @@ async function main() {
         : { code: "BENCHMARK_FAILED" };
     save("report.json", {
       passed: false,
-      finalStoryboardReasoningRepair:
-        mode === "hosted" && fixture !== "recovered-visuals",
+      finalStoryboardReasoningRepair: mode === "hosted",
       mode,
       model,
       fixture,
       fixtureSha256: fixture !== "short" ? FIXTURE_HASH : undefined,
-      recoveredEvidenceSha256:
-        fixture === "recovered-visuals" ? RECOVERY_HASH : undefined,
-      recoveredScriptSha256:
-        fixture === "recovered-visuals" ? SCRIPT_HASH : undefined,
-      retainedVisualSha256:
-        fixture === "recovered-visuals" ? VISUAL_HASH : undefined,
-      retainedVisualEvidenceSha256:
-        fixture === "recovered-visuals" ? VISUAL_RECOVERY_HASH : undefined,
-      retainedPrefixSha256: prefixHash,
-      retainedSceneCount: retained.length,
-      minimumRequestSpacingMs: prefixHash === undefined ? undefined : 15000,
       failure,
       localModelDigest,
       elapsedMs: Math.round(performance.now() - started),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  APPROVED_LOCAL_MODEL,
   ChannelSemanticPlanV1Schema,
   ChannelEditorialLayoutV1Schema,
   channelEditorialAssets,
@@ -17,30 +18,27 @@ import {
   SEMANTIC_COMMUNICATION_KINDS,
   IllustratedAssetKindV1Schema,
   IllustratedPersonAppearanceV1Schema,
+  isApprovedHostedModel,
   validateVisualPlanningSourceV1,
   type ChannelSemanticPlanV1,
   type ChannelSemanticChoreographyV1,
   type ChannelEditorialLayoutV1,
+  type ApprovedHostedModel,
 } from "@framepilot/schemas";
 import {
   ChannelQualityModeSchema,
   type planQualityChannelScene,
 } from "./channel-quality-director.ts";
-import {
-  GATEWAY_MODEL,
-  PREMIUM_GATEWAY_MODEL,
-  directorGenerationLimits,
-  type AdvancedGatewayModel,
-} from "./gateway.ts";
+import { directorGenerationLimits } from "./gateway.ts";
 import { schemaIssueSummary } from "./ollama.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.5.0";
-const localModel = "qwen3:4b";
-type Model = typeof localModel | typeof GATEWAY_MODEL | AdvancedGatewayModel;
+  "channel-editorial-director-1.6.0";
+const localModel = APPROVED_LOCAL_MODEL;
+type Model = typeof localModel | ApprovedHostedModel;
 
 // Report only compiler-owned messages, never arbitrary provider text or
 // source content. These messages can also steer a bounded repair.
@@ -115,6 +113,8 @@ export async function planSemanticChannelScene(
       "Visual beat direction requires a profile-approved editorial pack.",
     );
   if (
+    (deps.hosted && !isApprovedHostedModel(deps.hosted.model)) ||
+    (deps.premium && !isApprovedHostedModel(deps.premium.model)) ||
     ((mode === "local-only" || mode === "quality-first") && !deps.local) ||
     ((mode === "quality-first" || mode === "hosted-first") && !deps.hosted) ||
     (mode === "premium-first" && !deps.premium) ||
@@ -211,7 +211,11 @@ export async function planSemanticChannelScene(
       )
       .length(ids.length),
     ...(requireVisualBeats
-      ? { visualBeats: ChannelVisualBeatTrackSchema }
+      ? {
+          visualBeats: ChannelVisualBeatTrackSchema.extend({
+            version: z.literal(2),
+          }),
+        }
       : {}),
   });
   const editorialWire = framingVariants.length
@@ -352,7 +356,12 @@ export async function planSemanticChannelScene(
   };
   const candidates: Candidate[] = [];
 
-  async function attempt(provider: AiProvider, model: Model, repair: boolean) {
+  async function attempt(
+    provider: AiProvider,
+    model: Model,
+    repair: boolean,
+    limits = directorGenerationLimits(localModel),
+  ) {
     signal?.throwIfAborted();
     let proposal: z.infer<typeof wire> | undefined;
     let plan: ChannelSemanticPlanV1 | undefined;
@@ -364,7 +373,7 @@ export async function planSemanticChannelScene(
       model,
       signal,
       maxAttempts: 1 as const,
-      ...directorGenerationLimits(model),
+      ...limits,
       temperature: 0,
       keepAlive: "2m" as const,
     };
@@ -381,12 +390,13 @@ export async function planSemanticChannelScene(
               "Return JSON with title, objects and cues, with every required field.",
               ...(requireVisualBeats
                 ? [
-                    "Direct a concise visualBeats {version:1,beats:[...]} sequence with meaningful visual progression, not repeated holds or cards.",
+                    "Direct a concise visualBeats {version:2,beats:[...]} sequence. Establish a setting; use each cut-in to show what changes there.",
                     "A beat starts at a measured caption start or midpoint and persists until the next beat. Start on the first caption; use subcues only when there is time to read and follow the action. Supply at least two meaningful beats or a continuous staged character sequence.",
                     "Use only these staging meanings: " +
                       JSON.stringify(channelVisualBeatCatalog) +
                       ". Set all per-caption framing to wide while the beat track controls presentation.",
                     "Use establish only with a cinematic world. To stage a multi-step communication within a caption, explicitly supply transfers in order and leave the underlying semantic event none. Otherwise use transfers:null to show the actual existing semantic events. Only a communication beat or its matching cinematic world may display a live transfer.",
+                    "With a cinematic world, stage operations on its actual equipment, task or prop when it matches the narration. Keep the character or the system roles visible across adjacent shots. Use short distinct labels for choices and evidence so the action remains readable in portrait.",
                     "Choice uses two real options, goal stages a real assignment, and evidence separates observed data from its limit. Keep labels short enough for their dwell and never add causal facts or actors not supported by the narration.",
                   ]
                 : []),
@@ -697,9 +707,10 @@ export async function planSemanticChannelScene(
   if (mode === "local-only" || mode === "quality-first")
     accepted = await attempt(deps.local!, localModel, false);
   if (!accepted && (mode === "quality-first" || mode === "hosted-first")) {
+    const hosted = deps.hosted!;
     accepted = await attempt(
-      deps.hosted!,
-      GATEWAY_MODEL,
+      hosted.provider,
+      hosted.model,
       candidates.length > 0,
     );
     let structuralRepair = false;
@@ -712,20 +723,23 @@ export async function planSemanticChannelScene(
         if (semanticRepair) break;
         semanticRepair = true;
       }
-      accepted = await attempt(deps.hosted!, GATEWAY_MODEL, true);
+      accepted = await attempt(hosted.provider, hosted.model, true);
     }
   }
   if (!accepted && mode !== "local-only" && deps.premium) {
+    const limits = directorGenerationLimits(deps.premium.model);
     accepted = await attempt(
-      deps.premium,
-      deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+      deps.premium.provider,
+      deps.premium.model,
       candidates.length > 0,
+      limits,
     );
     if (!accepted)
       accepted = await attempt(
-        deps.premium,
-        deps.premiumModel ?? PREMIUM_GATEWAY_MODEL,
+        deps.premium.provider,
+        deps.premium.model,
         true,
+        limits,
       );
   }
   return {

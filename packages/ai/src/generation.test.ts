@@ -6,6 +6,8 @@ import {
 } from "@framepilot/schemas";
 import {
   OllamaProvider,
+  GatewayProvider,
+  GPT_OSS_DIRECTOR_MODEL,
   generateDraft,
   generateScript,
   generateStoryboard,
@@ -787,6 +789,68 @@ describe("creative generation", () => {
       code: "SCHEMA_INVALID",
     });
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("runs the bounded final storyboard repair within GPT-OSS output limits", async () => {
+    const invalid = {
+      scenes: plan.scenes.map((scene) =>
+        scene.type === "stick-figure"
+          ? { ...scene, props: { ...scene.props, pose: "reading" } }
+          : scene,
+      ),
+    };
+    const gatewayReply = (value: unknown) =>
+      new Response(
+        JSON.stringify({
+          model: GPT_OSS_DIRECTOR_MODEL,
+          choices: [
+            {
+              finish_reason: "stop",
+              message: { role: "assistant", content: JSON.stringify(value) },
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 20 },
+        }),
+      );
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(gatewayReply(invalid))
+      .mockResolvedValueOnce(gatewayReply(invalid))
+      .mockResolvedValueOnce(gatewayReply(plan));
+    const recordUsage = vi.fn();
+    const provider = new GatewayProvider({
+      authorized: true,
+      apiKey: "test-key-not-real",
+      model: GPT_OSS_DIRECTOR_MODEL,
+      rates: {
+        inputNanoUsd: 350,
+        outputNanoUsd: 750,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd: 100_000_000,
+      fetchImpl,
+      recordUsage,
+    });
+    const result = await generateStoryboard(provider, brief, script, {
+      model: GPT_OSS_DIRECTOR_MODEL,
+      finalStoryboardReasoningRepair: true,
+    });
+    expect(result.attempts).toBe(3);
+    expect(result.data.scenes[1]?.props).toEqual(plan.scenes[1]?.props);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(bodyAt(fetchImpl, 2)).toMatchObject({
+      model: GPT_OSS_DIRECTOR_MODEL,
+      max_tokens: 8000,
+      reasoning: { effort: "medium" },
+    });
+    expect(recordUsage).toHaveBeenNthCalledWith(
+      5,
+      expect.objectContaining({
+        event: "reserved",
+        request: 3,
+        outputTokenAllowance: 8000,
+      }),
+    );
   });
 
   it("retains a detached accepted script before any failed visual generation", async () => {

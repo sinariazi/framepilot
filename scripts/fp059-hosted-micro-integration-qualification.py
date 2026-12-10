@@ -213,8 +213,8 @@ def main():
                 and report["simulatedSpacingWaits"] == 194
                 and report["firstAttemptJournalPreserved"]
                 and report["cumulativeUsage"]["requests"] == 195
-                and report["cumulativeUsage"]["budgetNanoUsd"] == 750_000_000
-                and report["cumulativeUsage"]["reservedNanoUsd"] <= 750_000_000
+                and report["cumulativeUsage"]["budgetNanoUsd"] == 2_500_000_000
+                and report["cumulativeUsage"]["reservedNanoUsd"] <= 2_500_000_000
                 and report["cumulativeUsage"]["unknownRequests"] == 0
                 and not report["cumulativeUsage"]["blocked"]
                 and report["realHostedRequests"] == report["realLocalModelRequests"] == 0

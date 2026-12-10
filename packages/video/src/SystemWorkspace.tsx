@@ -260,6 +260,8 @@ export function SystemWorkspace({
   title,
   state,
   direction,
+  inspection,
+  hideWorldLabels,
 }: {
   shot: Frame;
   portrait: boolean;
@@ -267,6 +269,8 @@ export function SystemWorkspace({
   title: string;
   state: State;
   direction?: StateDirectedWorkspaceShot;
+  inspection?: { subject: "controller" | "tool"; progress: number };
+  hideWorldLabels?: boolean;
 }) {
   const id = useId();
   const paint = (name: string) => `url(#${id}-${name})`;
@@ -495,6 +499,25 @@ export function SystemWorkspace({
       </g>
     );
   }
+  function scan(subject: "controller" | "tool") {
+    if (inspection?.subject !== subject) return null;
+    const span = subject === "controller" ? 127 : 92;
+    const progress = ease(inspection.progress);
+    return (
+      <g
+        data-workspace-scan={subject}
+        transform={`translate(0 ${mix(-92, 48, progress)})`}
+        opacity={0.22 + 0.7 * Math.sin(Math.PI * progress)}
+      >
+        <path
+          d={`M${-span} 0H${span}l-9 12H${9 - span}Z`}
+          fill={accent}
+          fillOpacity=".29"
+        />
+        <path d={`M${-span} 0H${span}`} stroke={accent} strokeWidth="2" />
+      </g>
+    );
+  }
 
   return (
     <svg
@@ -677,7 +700,8 @@ export function SystemWorkspace({
               portrait={portrait}
             />
           )}
-          {opacity("controller") > 0.78 && (
+          {scan("controller")}
+          {!hideWorldLabels && opacity("controller") > 0.78 && (
             <>
               {label(controller.label, portrait ? -111 : direction ? 111 : 127)}
               {status(controller, portrait ? -86 : 136)}
@@ -714,7 +738,8 @@ export function SystemWorkspace({
               done={service.state === "completed"}
             />
           )}
-          {opacity("tool") > 0.78 && (
+          {scan("tool")}
+          {!hideWorldLabels && opacity("tool") > 0.78 && (
             <>
               {label(service.label, direction ? 97 : 111)}
               {status(service, 122)}
@@ -772,57 +797,61 @@ export function SystemWorkspace({
           </g>
         )}
       </g>
-      <g fontFamily="system-ui">
-        {showTitle && (
-          <g
-            opacity={
-              direction ? 1 : Math.max(0, 1 - ease((shot.elapsed - 4.7) / 1.3))
-            }
-          >
-            <path
-              d={`M${width * 0.076} ${height * 0.09}h39`}
-              stroke={accent}
-              strokeWidth="4"
-            />
-            {displayTitle.lines.map((line, i) => (
-              <text
-                key={i}
-                x={width * 0.075}
-                y={height * 0.09 + (i + 1) * (displayTitle.size + 5)}
-                fill="#f3f2e8"
-                fontSize={displayTitle.size}
-                fontWeight="720"
-              >
-                {line}
-              </text>
-            ))}
-          </g>
-        )}
-        {displayCallout && !showTitle && (
-          <g
-            data-system-callout="upper"
-            transform={`translate(${width * 0.076} ${height * 0.135})`}
-          >
-            <path
-              d={`M0-12v${displayCallout.lines.length * (displayCallout.size + 5)}`}
-              stroke={event ? signalColor : accent}
-              strokeWidth="3"
-            />
-            {displayCallout.lines.map((line, i) => (
-              <text
-                key={i}
-                x="16"
-                y={9 + i * (displayCallout.size + 5)}
-                fontSize={displayCallout.size}
-                fontWeight="600"
-                fill="#dbe4e6"
-              >
-                {line}
-              </text>
-            ))}
-          </g>
-        )}
-      </g>
+      {!hideWorldLabels && (
+        <g fontFamily="system-ui">
+          {showTitle && (
+            <g
+              opacity={
+                direction
+                  ? 1
+                  : Math.max(0, 1 - ease((shot.elapsed - 4.7) / 1.3))
+              }
+            >
+              <path
+                d={`M${width * 0.076} ${height * 0.09}h39`}
+                stroke={accent}
+                strokeWidth="4"
+              />
+              {displayTitle.lines.map((line, i) => (
+                <text
+                  key={i}
+                  x={width * 0.075}
+                  y={height * 0.09 + (i + 1) * (displayTitle.size + 5)}
+                  fill="#f3f2e8"
+                  fontSize={displayTitle.size}
+                  fontWeight="720"
+                >
+                  {line}
+                </text>
+              ))}
+            </g>
+          )}
+          {displayCallout && !showTitle && (
+            <g
+              data-system-callout="upper"
+              transform={`translate(${width * 0.076} ${height * 0.135})`}
+            >
+              <path
+                d={`M0-12v${displayCallout.lines.length * (displayCallout.size + 5)}`}
+                stroke={event ? signalColor : accent}
+                strokeWidth="3"
+              />
+              {displayCallout.lines.map((line, i) => (
+                <text
+                  key={i}
+                  x="16"
+                  y={9 + i * (displayCallout.size + 5)}
+                  fontSize={displayCallout.size}
+                  fontWeight="600"
+                  fill="#dbe4e6"
+                >
+                  {line}
+                </text>
+              ))}
+            </g>
+          )}
+        </g>
+      )}
     </svg>
   );
 }

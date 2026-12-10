@@ -117,6 +117,24 @@ describe("reusable measured visual beats", () => {
       expect(evidence).not.toMatch(
         /NaN|Infinity|fp060-authored-story-exemplar/,
       );
+      study.layoutTrack.visualBeats!.version = 2;
+      const abstraction = render(study, 415);
+      expect(abstraction).toContain('data-contextual-beat="evidence"');
+      expect(abstraction).toContain('data-contextual-boundary="true"');
+      expect(abstraction).toContain(
+        'data-cinematic-backdrop="reading-room-v1"',
+      );
+      const cutaway = render(study, 205);
+      expect(cutaway).toContain(
+        'data-contextual-insert="illustrated-study-v2"',
+      );
+      expect(cutaway).toContain('data-visual-beat-asset="book"');
+      expect(cutaway).toContain('data-cinematic-backdrop="reading-room-v1"');
+      system.layoutTrack.visualBeats!.version = 2;
+      expect(render(system, 70)).toContain('data-beat-goal-slip="true"');
+      expect(render(system, 400)).toContain(
+        'data-cinematic-mechanism-transfer="0:1"',
+      );
     },
   );
 });

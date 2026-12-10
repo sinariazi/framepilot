@@ -11,23 +11,18 @@ Only the following models are intended for new work.
 | `openai/gpt-5-mini`   | Routine hosted creative generation where qualified             |
 | `openai/gpt-5.2`      | Demanding narrative, visual direction and documentary planning |
 
-## Current implementation boundary
+## Selection and qualification
 
-The pre-cleanup source has been restored after a failed provider migration.
-The existing provider selection, hosted and local generation, modular
-documentary engine, checkpoint and recovery contracts, and regression tests
-are intact. The approved roster is the **migration target**, not a claim that
-all three hosted candidates are available through every current Studio,
-Worker or CLI operation. Exact-model access checks succeeded for the hosted
-candidates; complete operation-specific creative qualification remains open.
-The routine candidate's earlier cinematic pilot passed technical checks,
-not editorial approval.
-
-Do not execute obsolete hosted routes or prior pilot commands even if they
-remain in the restored code. Do not remove a working engine to retire a
-model. Migrate on a separate branch, with feature-parity and full regression
-qualification before merging. Existing immutable snapshots and historical
-records retain their original identities.
+Studio defaults to local generation. A hosted job explicitly selects one of
+the three Gateway models and records its dated rates, budget and consent.
+Short, section-based, micro and modular generation continue to use their
+existing engines and feature gates. The private channel editorial director
+uses the same Gateway adapter and an operation-specific grant.
+Historical jobs and receipts retain their original model and routing
+identities and can be inspected and replayed offline where supported.
+Exact-model access checks succeeded for the hosted candidates in earlier
+qualification. Live creative reliability on the migrated paths and editorial
+quality of the two prepared references remain open.
 
 ## Shared provider contract
 
@@ -36,8 +31,12 @@ records retain their original identities.
 - Hosted inference uses the existing Vercel AI Gateway adapter and exact
   allowlisted HTTPS origin. Confirm exact response identity, model support
   for structured output and operation limits. An unpinned remote revision
-  is not a fabricated weights digest. Validate responses with the existing
-  schemas and semantic compilers; no silent model or schema substitution.
+  is recorded as `unpinned-upstream`. For compatible schemas, the adapter
+  requests strict JSON Schema. Other schemas are sent with JSON mode and
+  validated with the original local contracts. The response format is
+  chosen before transmission. See
+  [Gateway structured outputs](https://vercel.com/docs/ai-gateway/sdks-and-apis/openai-chat-completions/structured-outputs)
+  and [OpenAI's required field rules](https://developers.openai.com/api/docs/guides/structured-outputs#all-fields-must-be-required).
 - Studio/Worker selections must bind non-secret model identity, routing,
   dated conservative input/output rates, explicit external processing
   consent and a spending ceiling to an immutable job/revision. Channel
@@ -47,6 +46,11 @@ records retain their original identities.
   reported usage separately, including reasoning tokens when counted.
   Unknown or unsettled outcomes retain reservations and block additional
   spending until the relevant approved recovery policy permits it.
+- The new generation grant can express a cumulative cap above the old $1
+  input limit because a full documentary makes many conservatively reserved
+  requests. The technical maximum is $100. Studio leaves the budget blank
+  until the operator supplies a cap. Historical jobs retain their recorded
+  caps, and the separate director per-scene and aggregate limits still apply.
 - Reuse the existing lease, cancellation, checkpoint, original-cap and
   transactional publication guarantees. Preserve completed chapters,
   accepted artifacts and historical readback. See

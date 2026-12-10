@@ -7,12 +7,19 @@ import {
   type GatewayProvider,
   reconcileTimeoutUsage,
 } from "@framepilot/ai";
-import { MODULAR_DOCUMENTARY_ENGINE } from "@framepilot/schemas";
+import {
+  MODULAR_DOCUMENTARY_ENGINE,
+  type HostedGenerationIdentitySchema,
+} from "@framepilot/schemas";
 import { type QueueJob, type WorkflowService } from "@framepilot/storage";
 import { PermanentJobError } from "./worker.ts";
 
 type Assembly = ReturnType<typeof assembleModularDocumentary>;
-type Usage = ReturnType<GatewayProvider["summary"]>;
+type Usage = Omit<
+  ReturnType<GatewayProvider["summary"]>,
+  "model" | "upstream"
+> &
+  ReturnType<typeof HostedGenerationIdentitySchema.parse>;
 
 function same(left: unknown, right: unknown) {
   const json = (value: unknown) =>

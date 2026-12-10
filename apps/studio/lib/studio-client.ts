@@ -5,7 +5,7 @@ import {
   ExportFileNameSchema,
   type ExportFileName,
   SubmitJobRequestSchema,
-  type GenerationSelection,
+  type ActiveGenerationSelection,
   type PacingProfileId,
   type NarrationSettings,
   FrozenManifestResponseSchema,
@@ -119,7 +119,7 @@ export function errorMessage(error: unknown) {
 
 export const submitGeneration = (
   revisionId: string,
-  generationSelection?: GenerationSelection,
+  generationSelection?: ActiveGenerationSelection,
   pacingProfileId?: PacingProfileId,
 ) =>
   apiRequest(

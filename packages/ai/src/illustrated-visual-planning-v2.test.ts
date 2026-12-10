@@ -244,18 +244,18 @@ describe("channel-scoped visual director", () => {
     await expect(
       proposeChannelVisualPlanV1(provider, source, tech, ref(tech), {
         provider: "vercel-ai-gateway",
-        model: "alibaba/qwen4-35b-a3b",
-        upstream: "alibaba",
+        model: "openai/gpt-5-mini",
+        upstream: "gateway-default",
         authorized: true,
         budgetNanoUsd: 50_000_000,
         rates: {
-          inputNanoUsd: 60,
-          outputNanoUsd: 480,
+          inputNanoUsd: 250,
+          outputNanoUsd: 2000,
           verifiedDate: "2026-12-06",
         },
       }),
     ).rejects.toMatchObject({ code: "TIMEOUT" });
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.model).toBe("alibaba/qwen4-35b-a3b");
+    expect(calls[0]?.model).toBe("openai/gpt-5-mini");
   });
 });

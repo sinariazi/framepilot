@@ -97,13 +97,34 @@ describe("Ollama adapter", () => {
   });
 
   it("honors an explicit model", async () => {
-    const mock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(response({ ...envelope(), model: "other:latest" }));
-    await setup(mock).generate({ ...input, model: "other:latest" });
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
+    await setup(mock).generate({ ...input, model: "qwen3:4b" });
     expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body)).model).toBe(
-      "other:latest",
+      "qwen3:4b",
     );
+  });
+  it("rejects unapproved defaults, overrides and changed response identities", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const provider = new OllamaProvider({
+      baseUrl: "http://127.0.0.1:11434",
+      model: "other:latest",
+      fetchImpl,
+    });
+    await expect(provider.generate(input)).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+    });
+    await expect(
+      setup(fetchImpl).generate({ ...input, model: "other:latest" }),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+
+    fetchImpl.mockResolvedValueOnce(
+      response({ ...envelope(), model: "other:latest" }),
+    );
+    await expect(setup(fetchImpl).generate(input)).rejects.toMatchObject({
+      code: "INVALID_RESPONSE",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("handles unavailable servers without exposing raw errors", async () => {
     const mock = vi

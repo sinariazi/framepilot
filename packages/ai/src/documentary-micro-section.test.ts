@@ -16,7 +16,7 @@ import {
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
 import {
   GatewayProvider,
-  GATEWAY_MODEL,
+  GPT5_MINI_DIRECTOR_MODEL,
   type GatewayUsageEvent,
 } from "./gateway.ts";
 
@@ -73,8 +73,8 @@ function fixture(responses: unknown[], modelDigest = digest) {
     },
     async unload() {},
     async generate<T>(request: GenerationRequest<T>) {
-      calls.push(request.messages[0]!.content);
-      requests.push(request.messages[1]!.content);
+      calls.push(request.messages.at(-2)!.content);
+      requests.push(request.messages.at(-1)!.content);
       if (!responses.length) throw new Error("Unexpected inference");
       const response = responses.shift();
       if (response instanceof Error) throw response;
@@ -207,8 +207,8 @@ describe("recoverable micro-section generation", () => {
       ...input,
       identity: {
         provider: "vercel-ai-gateway",
-        model: GATEWAY_MODEL,
-        upstream: "alibaba",
+        model: GPT5_MINI_DIRECTOR_MODEL,
+        upstream: "gateway-default",
         modelRevision: "unpinned-upstream",
       },
     };
@@ -232,7 +232,7 @@ describe("recoverable micro-section generation", () => {
       fetchImpl.mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            model: GATEWAY_MODEL,
+            model: GPT5_MINI_DIRECTOR_MODEL,
             choices: [
               {
                 finish_reason: "stop",
@@ -247,10 +247,10 @@ describe("recoverable micro-section generation", () => {
     const provider = new GatewayProvider({
       authorized: true,
       apiKey: "test-key-not-real",
-      model: GATEWAY_MODEL,
+      model: GPT5_MINI_DIRECTOR_MODEL,
       rates: {
-        inputNanoUsd: 60,
-        outputNanoUsd: 480,
+        inputNanoUsd: 250,
+        outputNanoUsd: 2000,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
       budgetNanoUsd: 120_000_000,
@@ -267,17 +267,19 @@ describe("recoverable micro-section generation", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(7);
     const request = JSON.parse(String(fetchImpl.mock.calls[5]?.[1]?.body));
     const retry = JSON.parse(String(fetchImpl.mock.calls[6]?.[1]?.body));
-    const context = JSON.parse(request.messages[1].content);
-    const repair = JSON.parse(retry.messages[1].content);
+    const context = JSON.parse(request.messages.at(-1).content);
+    const repair = JSON.parse(retry.messages.at(-1).content);
     expect(context.example).toEqual({ ...diagram, title: "Request transfer" });
-    expect(request.messages[0].content).toContain(
+    expect(request.messages.at(-2).content).toContain(
       "Use generic when no specific kind fits",
     );
     expect(repair.narration).toBe(second.narration);
     expect(repair.repair).toContain("nodes.0.kind");
     expect(repair.repair).toContain("edges.0.from");
-    expect(retry.messages[1].content).not.toContain("PRIVATE_FIXTURE_LABEL");
-    expect(retry.messages[1].content).not.toContain("not-an-object-kind");
+    expect(retry.messages.at(-1).content).not.toContain(
+      "PRIVATE_FIXTURE_LABEL",
+    );
+    expect(retry.messages.at(-1).content).not.toContain("not-an-object-kind");
     expect(JSON.stringify(onRejected.mock.calls)).not.toContain(
       "PRIVATE_FIXTURE_LABEL",
     );
@@ -301,7 +303,7 @@ describe("recoverable micro-section generation", () => {
       fetchImpl.mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            model: GATEWAY_MODEL,
+            model: GPT5_MINI_DIRECTOR_MODEL,
             choices: [
               {
                 finish_reason: "stop",
@@ -316,10 +318,10 @@ describe("recoverable micro-section generation", () => {
     const provider = new GatewayProvider({
       authorized: true,
       apiKey: "test-key-not-real",
-      model: GATEWAY_MODEL,
+      model: GPT5_MINI_DIRECTOR_MODEL,
       rates: {
-        inputNanoUsd: 60,
-        outputNanoUsd: 480,
+        inputNanoUsd: 250,
+        outputNanoUsd: 2000,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
       budgetNanoUsd: 120_000_000,
@@ -333,8 +335,8 @@ describe("recoverable micro-section generation", () => {
         ...input,
         identity: {
           provider: "vercel-ai-gateway",
-          model: GATEWAY_MODEL,
-          upstream: "alibaba",
+          model: GPT5_MINI_DIRECTOR_MODEL,
+          upstream: "gateway-default",
           modelRevision: "unpinned-upstream",
         },
       },
@@ -348,7 +350,7 @@ describe("recoverable micro-section generation", () => {
       requests: 7,
       unknownRequests: 0,
       blocked: false,
-      estimatedReportedUsageNanoUsd: 109200,
+      estimatedReportedUsageNanoUsd: 7 * (100 * 250 + 20 * 2000),
     });
     expect(events.map((event) => event.event)).toEqual(
       Array.from({ length: 7 }, () => ["reserved", "settled"]).flat(),

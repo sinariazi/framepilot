@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  APPROVED_HOSTED_MODELS,
+  APPROVED_LOCAL_MODEL,
+  isApprovedHostedModel,
+  LEGACY_HOSTED_GENERATION_IDENTITY,
+} from "./ai-models.ts";
 import { BrandPresetSchema } from "./brand-preset.ts";
 import { ChannelEditorialAssetPackV1Schema } from "./channel-editorial-assets.ts";
 import { IllustratedAssetKindV1Schema } from "./illustrated-composition.ts";
@@ -45,10 +51,12 @@ export const ChannelProfileV1Schema = BrandPresetSchema.extend({
         "Asset roster and character identity must agree.",
       ),
     thumbnailStyle: z.enum(["technical-diagram", "character-editorial"]),
-    // Preference only; never carries credentials, billing consent or rates.
+    // Historical preferences remain readable in immutable profiles and
+    // receipts. Preferences do not authorize a hosted request.
     preferredVisualModel: z.enum([
-      "qwen3:4b",
-      "alibaba/qwen4-35b-a3b",
+      APPROVED_LOCAL_MODEL,
+      ...APPROVED_HOSTED_MODELS,
+      LEGACY_HOSTED_GENERATION_IDENTITY.model,
       "openai/gpt-6.2-sol",
     ]),
   }),
@@ -67,6 +75,16 @@ export const ChannelProfileV1Schema = BrandPresetSchema.extend({
 });
 
 export type ChannelProfileV1 = z.infer<typeof ChannelProfileV1Schema>;
+
+export const ActiveChannelProfileV1Schema = ChannelProfileV1Schema.refine(
+  ({ channel: { preferredVisualModel } }) =>
+    preferredVisualModel === APPROVED_LOCAL_MODEL ||
+    isApprovedHostedModel(preferredVisualModel),
+  {
+    path: ["channel", "preferredVisualModel"],
+    message: "Select an approved visual model for this profile version.",
+  },
+);
 
 export const ChannelProfileRefV1Schema = z.strictObject({
   presetId: IdSchema,
@@ -174,10 +192,10 @@ export const ChannelProfileHistoryResponseSchema = z.strictObject({
   nextBefore: BrandPresetSchema.shape.revision.nullable(),
 });
 export const CreateChannelProfileRequestSchema = z.strictObject({
-  profile: ChannelProfileV1Schema,
+  profile: ActiveChannelProfileV1Schema,
 });
 export const AppendChannelProfileRequestSchema = z.strictObject({
-  profile: ChannelProfileV1Schema,
+  profile: ActiveChannelProfileV1Schema,
   expectedVersion: BrandPresetSchema.shape.revision,
 });
 export const CreateChannelDraftRequestSchema = z.strictObject({

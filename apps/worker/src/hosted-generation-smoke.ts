@@ -77,7 +77,7 @@ async function main() {
     if (process.argv[2] === "seed") {
       assert.deepEqual(
         await migrate(pool),
-        Array.from({ length: 17 }, (_, i) => i + 1),
+        Array.from({ length: 23 }, (_, i) => i + 1),
       );
       const project = await service.create(
         "FP-061 hosted Studio fixture",
@@ -113,13 +113,13 @@ async function main() {
     );
     assert.deepEqual(queued.input.generationSelection, {
       provider: "vercel-ai-gateway",
-      model: "alibaba/qwen4-35b-a3b",
-      upstream: "alibaba",
+      model: "openai/gpt-5-mini",
+      upstream: "gateway-default",
       authorized: true,
       budgetNanoUsd: 100_000_000,
       rates: {
-        inputNanoUsd: 100,
-        outputNanoUsd: 360,
+        inputNanoUsd: 250,
+        outputNanoUsd: 2000,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
     });
@@ -145,12 +145,12 @@ async function main() {
         "Bearer test-key-not-real",
       );
       const body = JSON.parse(String(init?.body));
-      assert.equal(body.model, "alibaba/qwen4-35b-a3b");
-      assert.deepEqual(body.providerOptions.gateway.only, ["alibaba"]);
+      assert.equal(body.model, "openai/gpt-5-mini");
+      assert.equal(body.providerOptions, undefined);
       const reservation = (await events()).at(-1);
       assert.equal(reservation.event, "reserved");
       assert.equal(reservation.request, calls.length + 1);
-      const system = body.messages[0].content as string;
+      const system = body.messages.at(-2).content as string;
       calls.push(
         system.startsWith("Create the properties of one ")
           ? "visual"
@@ -160,7 +160,7 @@ async function main() {
       if (calls.length === 1) {
         data = script;
       } else if (system.startsWith("Create the properties of one diagram")) {
-        const selected = JSON.parse(body.messages[1].content).selected;
+        const selected = JSON.parse(body.messages.at(-1).content).selected;
         const response = selected.id === "response";
         data = {
           objectVersion: 1,
@@ -226,7 +226,7 @@ async function main() {
     assert.equal(after.generation?.status, "completed");
     assert.equal(after.generation?.attempt, 1);
     assert.deepEqual(after.generationSelection, before.generationSelection);
-    assert.equal(after.provenance.model, "alibaba/qwen4-35b-a3b");
+    assert.equal(after.provenance.model, "openai/gpt-5-mini");
     assert.equal(after.revision.status, "draft");
     const board = StoryboardSchema.parse(after.revision.storyboard);
     assert.deepEqual(

@@ -7,7 +7,12 @@ import {
   GatewayProvider,
   MicroDocumentaryCheckpointSchema,
 } from "@framepilot/ai";
-import { IdSchema, MICRO_DOCUMENTARY_ENGINE } from "@framepilot/schemas";
+import {
+  HOSTED_MODEL_CATALOG,
+  IdSchema,
+  isApprovedHostedModel,
+  MICRO_DOCUMENTARY_ENGINE,
+} from "@framepilot/schemas";
 import {
   leaseFor,
   type QueueJob,
@@ -76,6 +81,10 @@ export async function recoverableHostedMicro(
     process.env.FRAMEPILOT_ENABLE_HOSTED_RECOVERY !== "1" ||
     job.input.kind !== "generate-storyboard" ||
     job.input.generationSelection?.provider !== "vercel-ai-gateway" ||
+    !isApprovedHostedModel(job.input.generationSelection.model) ||
+    job.input.generationSelection.upstream !==
+      HOSTED_MODEL_CATALOG[job.input.generationSelection.model].upstream ||
+    job.input.generationSelection.authorized !== true ||
     job.input.generationSelection.documentaryEngine !==
       MICRO_DOCUMENTARY_ENGINE ||
     !job.input.generationSelection.recoverSettledAttempts ||

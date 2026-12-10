@@ -1,6 +1,6 @@
 # Semantic visual planning (FP-048)
 
-**Current model policy:** See [the approved roster and migration requirements](../todo.md#ai-direction-and-spending-policy). The existing renderer, reusable director and historical scene receipts are retained. Earlier model preferences and execution modes are not authorization to run obsolete models. All hosted execution remains on HOLD until feature-parity migration and fresh explicit consent; read-only reference inspection and offline tests remain available.
+**Current model policy:** The approved roster has passed offline migration checks. Hosted execution still requires fresh consent for the exact operation, model, rates and budget. Historical scene receipts and read-only reference inspection remain available. See [the model policy](../todo.md#ai-direction-and-spending-policy).
 
 Slice 1 shares a registry-aware visual selection policy between full storyboard generation (prompt 1.4.0) and scene proposals (scene-1.1.0). It explains the meaning of each supported scene type, warns against unsupported character actions and fabricated measurements, and prefers meaningful non-chart alternatives when quantitative data is unnecessary.
 
@@ -31,6 +31,8 @@ Maintainer confirmed media preparation and preview for all three projects, appli
 ## Private channel editorial review (FP-060)
 
 The editorial director proposes semantic events, persistent object states and per-caption shot, layout and character actions together. It compiles them against the exact channel profile and measured narration, then performs a separate coverage review. Only the selected candidate of a completed, authenticated run can supply render props. Provider acceptance means **ready for human review**, not ready to publish.
+
+Director 1.6's reusable reference mode requests visual-beat track version 2. A contextual cut-in can focus on the equipment, desk task or held prop already present in the compiled world. The same actor pose, object state and measured cue continue through the shot. Transfers with explicit subcue timing continue to use their compiled endpoint sequence. Version 1 plans remain readable and keep their original staging.
 
 Use the existing channel profile version editor to opt into `channel.visual.editorialPack` on a **new immutable profile revision**. The first pack accepts `{ "version": 1, "allowedAssets": [...] }`: technology assets are `ai-agent`, `tool`, `memory` and `database`; everyday assets are `document`, `laptop` and `phone`. These are renderer-owned original vector assets, including existing technical diagram glyphs; no new third-party artwork is included. Use only what the channel needs. The original roster and recurring `person-v1` identity remain unchanged. The premium model ID can be saved as a preference, but is not billing authorization and cannot change the local-only CLI mode.
 

@@ -90,6 +90,8 @@ export function ChannelSemanticVisualFrame({
           format={format}
           frame={frame}
           burnedIn={burnedIn}
+          contextual={compiledLayout?.visualBeats?.track.version === 2}
+          world={compiledLayout?.cinematic?.at(frame)}
         />
       );
     if (compiledLayout?.cinematic)

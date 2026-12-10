@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  APPROVED_HOSTED_MODELS,
   DOCUMENTARY_PACING_PROFILE_ID,
+  GPT5_MINI_DIRECTOR_MODEL,
+  HOSTED_MODEL_CATALOG,
+  LEGACY_HOSTED_RUN_BUDGET_NANO_USD,
+  MAX_HOSTED_RUN_BUDGET_NANO_USD,
   MICRO_DOCUMENTARY_ENGINE,
   MODULAR_DOCUMENTARY_ENGINE,
   GenerationSelectionSchema,
@@ -11,10 +16,22 @@ import {
 
 const hosted = {
   provider: "vercel-ai-gateway",
-  model: "alibaba/qwen4-35b-a3b",
-  upstream: "alibaba",
+  model: GPT5_MINI_DIRECTOR_MODEL,
+  upstream: "gateway-default",
   authorized: true,
   budgetNanoUsd: 100_000_000,
+  rates: {
+    inputNanoUsd: 250,
+    outputNanoUsd: 2000,
+    verifiedDate: "2026-12-06",
+  },
+} as const;
+
+const historical = {
+  ...hosted,
+  model: "alibaba/qwen4-35b-a3b",
+  upstream: "alibaba",
+  budgetNanoUsd: LEGACY_HOSTED_RUN_BUDGET_NANO_USD,
   rates: {
     inputNanoUsd: 100,
     outputNanoUsd: 360,
@@ -43,12 +60,61 @@ describe("generation provider authorization", () => {
     { ...hosted, authorized: false },
     { ...hosted, model: "other/model" },
     { ...hosted, upstream: "other" },
+    { ...hosted, upstream: historical.upstream },
     { ...hosted, budgetNanoUsd: 0 },
-    { ...hosted, budgetNanoUsd: 1_000_000_001 },
+    { ...hosted, budgetNanoUsd: MAX_HOSTED_RUN_BUDGET_NANO_USD + 1 },
     { ...hosted, apiKey: "not-a-job-field" },
     { ...hosted, rates: { ...hosted.rates, inputNanoUsd: 0 } },
   ])("rejects unsafe hosted selection", (value) => {
     expect(GenerationSelectionSchema.safeParse(value).success).toBe(false);
+  });
+  it.each(APPROVED_HOSTED_MODELS)(
+    "binds current grants for %s to its own rates and routing",
+    (model) => {
+      const { upstream, inputNanoUsd, outputNanoUsd } =
+        HOSTED_MODEL_CATALOG[model];
+      const selection = {
+        ...hosted,
+        model,
+        upstream,
+        budgetNanoUsd: MAX_HOSTED_RUN_BUDGET_NANO_USD,
+        rates: { ...hosted.rates, inputNanoUsd, outputNanoUsd },
+      };
+      const request = {
+        kind: "generate-storyboard",
+        generationSelection: selection,
+      };
+      expect(SubmitJobRequestSchema.parse(request)).toEqual(request);
+      for (const belowFloor of [
+        { ...selection.rates, inputNanoUsd: inputNanoUsd - 1 },
+        { ...selection.rates, outputNanoUsd: outputNanoUsd - 1 },
+      ])
+        expect(
+          SubmitJobRequestSchema.safeParse({
+            ...request,
+            generationSelection: { ...selection, rates: belowFloor },
+          }).success,
+        ).toBe(false);
+    },
+  );
+  it("preserves historical grants without admitting them as a new submission", () => {
+    expect(GenerationSelectionSchema.parse(historical)).toEqual(historical);
+    expect(
+      GenerationSelectionSchema.safeParse({
+        ...historical,
+        budgetNanoUsd: LEGACY_HOSTED_RUN_BUDGET_NANO_USD + 1,
+      }).success,
+    ).toBe(false);
+    for (const legacy of [
+      historical,
+      { ...historical, upstream: hosted.upstream },
+    ])
+      expect(
+        SubmitJobRequestSchema.safeParse({
+          kind: "generate-storyboard",
+          generationSelection: legacy,
+        }).success,
+      ).toBe(false);
   });
   it("rejects provider configuration on media jobs", () => {
     expect(

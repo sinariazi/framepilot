@@ -1,8 +1,12 @@
 import {
   CHANNEL_EDITORIAL_DIRECTOR_VERSION,
   PremiumDirectorSelectionSchema,
+  validateGatewayRates,
 } from "@framepilot/ai";
-import { validateReferenceBudgets } from "./channel-premium-reference-batch.ts";
+import {
+  minimumReferenceSceneBudgetNanoUsd,
+  validateReferenceBudgets,
+} from "./channel-premium-reference-batch.ts";
 
 // An explicit local operator grant. A consumed attempt is never replaced by
 // the same grant, and amounts are not inherited from historical pilots.
@@ -30,6 +34,7 @@ export function readReferenceAuthorization(
       "Reference authorization does not match the reviewed preparation and reconciliation.",
     );
   const selection = PremiumDirectorSelectionSchema.parse(grant.selection);
+  validateGatewayRates(selection.rates);
   if (
     typeof grant.videoBudgetNanoUsd !== "number" ||
     typeof grant.aggregateBudgetNanoUsd !== "number"
@@ -48,6 +53,7 @@ export function readReferenceAuthorization(
       })),
     })),
     aggregateBudgetNanoUsd,
+    minimumReferenceSceneBudgetNanoUsd(selection),
   );
   return { selection, videoBudgetNanoUsd, aggregateBudgetNanoUsd };
 }

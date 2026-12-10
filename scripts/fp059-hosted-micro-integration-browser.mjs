@@ -6,7 +6,9 @@ import { basename, join } from "node:path";
 const out = await realpath(process.env.FP059_TARGET ?? "");
 assert.match(basename(out), /^fp059-hosted-micro-integration-[a-zA-Z0-9_-]+$/);
 const project = JSON.parse(await readFile(join(out, "project.json"), "utf8"));
-const origin = "http://127.0.0.1:3101";
+const port = process.env.FP059_STUDIO_PORT ?? "3101";
+assert.match(port, /^\d{4,5}$/);
+const origin = "http://127.0.0.1:" + port;
 const mode = process.argv[2];
 assert(["submit", "verify"].includes(mode));
 const browser = await chromium.launch({ headless: true });
@@ -44,6 +46,13 @@ try {
     });
     await expect(pacing).not.toBeChecked();
     await selector.selectOption("vercel-ai-gateway");
+    await panel.getByLabel("Hosted model").selectOption("openai/gpt-5-mini");
+    await panel
+      .getByLabel("Date prices verified (UTC)")
+      .fill(new Date().toISOString().slice(0, 10));
+    await panel.getByLabel("Input USD per million tokens").fill("0.25");
+    await panel.getByLabel("Output USD per million tokens").fill("2");
+    await panel.getByLabel(/Maximum estimated reservation/).fill("2.50");
     const consent = panel.getByRole("checkbox", {
       name: /I verified current prices/,
     });
@@ -75,9 +84,8 @@ try {
     await expect(pacing).toBeChecked();
     await expect(micro).toBeChecked();
     await recovery.check();
-    await panel.getByLabel("Input USD per million tokens").fill("0.06");
-    await panel.getByLabel("Output USD per million tokens").fill("0.48");
-    await panel.getByLabel(/Maximum estimated reservation/).fill("0.75");
+    await panel.getByLabel(/Maximum estimated reservation/).fill("2.51");
+    await panel.getByLabel(/Maximum estimated reservation/).fill("2.50");
     await expect(consent).not.toBeChecked();
     await expect(generate).toBeDisabled();
     await consent.check();
@@ -97,19 +105,19 @@ try {
       provider: "vercel-ai-gateway",
       documentaryEngine: "micro-documentary-v1",
       recoverSettledAttempts: true,
-      model: "alibaba/qwen4-35b-a3b",
-      upstream: "alibaba",
+      model: "openai/gpt-5-mini",
+      upstream: "gateway-default",
       authorized: true,
-      budgetNanoUsd: 750000000,
+      budgetNanoUsd: 2_500_000_000,
       rates: {
-        inputNanoUsd: 60,
-        outputNanoUsd: 480,
+        inputNanoUsd: 250,
+        outputNanoUsd: 2000,
         verifiedDate: new Date().toISOString().slice(0, 10),
       },
     });
     assert.equal(request.pacingProfileId, "kokoro-af-sarah-en-us-1.0-fp059-v1");
     await expect(
-      panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/),
+      panel.getByText(/Submitted provider:.*gpt-5-mini.*2\.50/),
     ).toBeVisible();
     await expect(
       panel.getByText(
@@ -127,7 +135,7 @@ try {
       panel.getByText(/Submitted pacing:.*162\.225 WPM/),
     ).toBeVisible();
     await expect(
-      panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/),
+      panel.getByText(/Submitted provider:.*gpt-5-mini.*2\.50/),
     ).toBeVisible();
     await expect(
       panel.getByText(
@@ -148,7 +156,7 @@ try {
       panel.getByText("Computer systems", { exact: true }),
     ).toBeVisible();
     await expect(
-      panel.getByText(/Submitted provider:.*qwen4-35b-a3b.*0\.75/),
+      panel.getByText(/Submitted provider:.*gpt-5-mini.*2\.50/),
     ).toBeVisible();
     await expect(
       panel.getByText(
