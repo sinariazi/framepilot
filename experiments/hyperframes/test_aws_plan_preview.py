@@ -69,6 +69,18 @@ class AwsPlanTests(unittest.TestCase):
         self.assertIn("icon: ./icons/aws-s3.svg", d2_source(plan, "right", "query"))
         self.assertNotIn("aws-dynamodb.svg", d2_source(plan, "right", "query"))
 
+    def test_progress_has_empty_initial_width_and_no_transform_conflict(self):
+        for spec in (RenderSpec(1920, 1080, 480), RenderSpec(1080, 1920, 480)):
+            with self.subTest(spec=spec):
+                output = document(self.plan, spec)
+                self.assertIn("#progress{width:0%;height:100%;background:#007E87}", output)
+                self.assertIn(
+                    'timeline.fromTo("#progress",{width:"0%"},{width:"100%",duration:16.0,ease:"none"},0);',
+                    output,
+                )
+                self.assertNotIn("transform:scaleX", output)
+                self.assertNotIn("scaleX:", output)
+
     def test_html_uses_local_stages_and_frame_durations(self):
         output = document(self.plan, RenderSpec(1080, 1920, 480))
         self.assertIn('data-duration="16.0"', output)
