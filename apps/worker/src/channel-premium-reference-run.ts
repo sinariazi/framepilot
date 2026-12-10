@@ -714,7 +714,10 @@ async function main() {
         }
         assert.equal(reports[0]!.scenes[0]!.durationInFrames, first.frames);
         assert.equal(reports[1]!.scenes[0]!.durationInFrames, first.frames);
-        assert.equal(reports[0]!.narrationPcmSha256, reports[1]!.narrationPcmSha256);
+        assert.equal(
+          reports[0]!.narrationPcmSha256,
+          reports[1]!.narrationPcmSha256,
+        );
         const result = {
           status: "owner-review-required",
           directory,

@@ -80,7 +80,10 @@ export async function inspectInterruptedReference(
     reservedNanoUsd: interruptedReference.reservedNanoUsd,
     estimatedNanoUsd: interruptedReference.estimatedNanoUsd,
   });
-  const events = raw.trimEnd().split("\n").map((line) => JSON.parse(line));
+  const events = raw
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line));
   assert.equal(events.length, 6);
   const key = await readPrivateReferenceFile(directory + ".key");
   try {
@@ -117,9 +120,9 @@ export async function inspectInterruptedReference(
     assert.deepEqual(
       receipt.identity,
       JSON.parse(
-        (await readPrivateReferenceFile(
-          join(scene, "quality-run.json"),
-        )).toString("utf8"),
+        (
+          await readPrivateReferenceFile(join(scene, "quality-run.json"))
+        ).toString("utf8"),
       ),
     );
     const premium = PremiumDirectorSelectionSchema.parse(
@@ -231,7 +234,10 @@ export function readFirstSceneAuthorization(
   assert.equal(selection.model, GPT52_DIRECTOR_MODEL);
   // One new scene, with enough floor reservation for a full repair pair.
   // This is a minimum check, not a guarantee of actual wire-body size.
-  assert(selection.budgetNanoUsd >= 2 * minimumReferenceSceneBudgetNanoUsd(selection));
+  assert(
+    selection.budgetNanoUsd >=
+      2 * minimumReferenceSceneBudgetNanoUsd(selection),
+  );
   assert(selection.budgetNanoUsd <= failedReference.sceneBudgetNanoUsd);
   const cumulative = retainedFirstSceneReservation + selection.budgetNanoUsd;
   assert.equal(grant.firstSceneCumulativeBudgetNanoUsd, cumulative);
