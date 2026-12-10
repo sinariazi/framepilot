@@ -20,10 +20,12 @@ The runner validates both original diagnostic fingerprints, measured narration a
 
 - `agent-tool.html`: first authored technical example, responsive to both output orientations.
 - `benchmark.py`: fixed historical input validation, composition preparation and media comparison.
+- `render_adapter.py`: reusable private render interface, 1080p/30 fps scene bounds, media verification and process-group timeouts.
+- `test_render_adapter.py`: offline contract tests for valid and invalid media, external staging, audit failures, audio mismatch and timeout handling.
 - `run.sh`: private installation and execution; telemetry opt-out and external staging are committed but require local follow-up qualification.
 
 The first run produced both formats at 23.6 seconds with identical decoded narration and zero hosted model calls. The visual review found clearer explanations but dashboard-like staging, small illustrations and unused portrait space. It is not publication-ready.
 
-Next, extract a narrow adapter for reviewed compositions and reuse rich artwork across different topics. Do not execute arbitrary model-authored HTML/JS: the current external staging and sanitized environment are not a security sandbox. No production changes, paid requests or publication are authorized.
+The narrow adapter is implemented; qualify it locally with `python3 -m unittest discover -s experiments/hyperframes -p 'test_*.py'` and the retained comparison above. Next, reuse rich artwork across different topics. Do not execute arbitrary model-authored HTML/JS: the current external staging and sanitized environment are not a security sandbox. No production changes, paid requests or publication are authorized.
 
 Third-party software and asset rights remain separate from FramePilot's MIT license. Preserve tool versions, lock fingerprints, media hashes, review findings and asset provenance.
