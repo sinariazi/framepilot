@@ -32,11 +32,14 @@ LABELS = {
     "aws:sns": "Amazon SNS",
     "aws:eks": "Amazon EKS",
     "aws:ecs": "Amazon ECS",
+    "kubernetes:service": "Kubernetes Service",
+    "kubernetes:pod": "Backend Pod",
 }
 RELATIONS = {
     "HTTPS request", "Invoke", "Read item", "Write item", "Logs",
     "Publish", "Consume", "Read object", "Write object", "Route",
     "Item result", "Object result", "Function result", "HTTP response",
+    "Service request", "Backend traffic",
 }
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,23}")
 # Captions are text only, not D2 source or JavaScript.
@@ -67,7 +70,7 @@ def validate_plan(plan):
         require(type(identifier) is str and IDENTIFIER.fullmatch(identifier) and identifier not in node_ids, "Invalid node identity")
         require(type(node["concept"]) is str and node["concept"] in LABELS, "Unknown service concept")
         node_ids.add(identifier)
-    require(any(node["concept"].startswith("aws:") for node in nodes), "AWS concept required")
+    require(any(node["concept"].startswith(("aws:", "kubernetes:")) for node in nodes), "Architecture service concept required")
     for edge in edges:
         fields(edge, ("id", "from", "to", "relation"))
         identifier = edge["id"]
@@ -119,7 +122,7 @@ def stage_assets(plan, directory, source, manifest):
             require(entry["matchStatus"] == "exact-name-candidate" and len(entry["candidates"]) == 1, "Missing or ambiguous official icon: " + concept)
             candidate = entry["candidates"][0]
             record = by_id[candidate["assetId"]]
-            require(record["providerPack"] == "aws" and record["mediaType"] == "image/svg+xml", "Unexpected icon provider")
+            require(record["providerPack"] == concept.split(":", 1)[0] and record["mediaType"] == "image/svg+xml", "Unexpected icon provider")
             original = source / record["file"]
             data = original.read_bytes()
             require(image_error(data, ".svg") is None, "Official icon no longer passes validation")
