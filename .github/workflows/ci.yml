@@ -44,6 +44,9 @@ jobs:
           pnpm install --frozen-lockfile
           git diff --exit-code -- pnpm-lock.yaml
 
+      - name: Maintained video core and historical Python regressions
+        run: pnpm test:video:python
+
       - name: Formatting
         run: pnpm format:check
 
