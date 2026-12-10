@@ -85,14 +85,15 @@ class ReviewedPlanTests(unittest.TestCase):
                                   "response": json.dumps(proposal)},
                 "editorial-proposal.json": proposal, "plan.json": plan, "editorial-plan.json": shots,
             }.items():
-                write_json(directory / filename, value)
+                # Replace only the synthetic files created by fixture() in this temporary directory.
+                (directory / filename).write_text(json.dumps(value), encoding="utf-8")
             report.update(model=CREATIVE_CANDIDATE, modelDigest="b" * 64, promptMode="facts-only-v1",
                           wordCount=sum(len(beat["caption"].split()) for beat in plan["beats"]),
                           **{key: sha(directory / filename) for filename, key in FILES.items()})
-            write_json(directory / "report.json", report)
+            (directory / "report.json").write_text(json.dumps(report), encoding="utf-8")
             self.assertEqual(load_proposal(directory, sha(directory / "report.json"))[-1], 5)
             report["model"] = "gemma4:cloud"
-            write_json(directory / "report.json", report)
+            (directory / "report.json").write_text(json.dumps(report), encoding="utf-8")
             with self.assertRaisesRegex(RuntimeError, "Unexpected model identity"):
                 load_proposal(directory, sha(directory / "report.json"))
 
