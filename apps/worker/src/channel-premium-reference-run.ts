@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { lstat, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   AiError,
@@ -29,7 +29,11 @@ import {
   recordFirstScene,
 } from "./channel-first-scene-reference.ts";
 import { runChannelEditorialDirector } from "./channel-quality-director.ts";
-import { renderChannelEditorialScenePreview } from "./channel-editorial-video.ts";
+import {
+  renderChannelEditorialScenePreview,
+  renderRejectedSceneDiagnostic,
+} from "./channel-editorial-video.ts";
+import { diagnosticAttempt } from "./channel-rejected-scene-diagnostic.ts";
 import {
   failedReference,
   inspectFailedReference,
@@ -192,6 +196,7 @@ async function main() {
   const inspectReplacement = mode === "--inspect-replacement-reference";
   const firstScene = mode === "--run-first-scene-reference";
   const inspectFirstScene = mode === "--inspect-first-scene-reference";
+  const diagnostic = mode === "--render-rejected-scene-diagnostics";
   const grantPath =
     mode === "--run-reusable-reference" || replacing || firstScene
       ? process.argv[3]
@@ -209,6 +214,7 @@ async function main() {
       inspectReusable ||
       inspectReplacement ||
       inspectFirstScene ||
+      diagnostic ||
       Boolean(grantPath),
     "Choose read-only inspection or supply a fresh reusable reference grant.",
   );
@@ -286,6 +292,7 @@ async function main() {
     inspectReusable ||
     inspectReplacement ||
     inspectFirstScene ||
+    diagnostic ||
     grantPath
   ) {
     const previous = await privateFile(
@@ -468,14 +475,14 @@ async function main() {
     profileSha256: report.results[0]!.profileSha256,
   };
   const prior =
-    replacing || inspectReplacement || firstScene || inspectFirstScene
+    replacing || inspectReplacement || firstScene || inspectFirstScene || diagnostic
       ? await inspectFailedReference(
           join(tmp, "fp060-premium-batch-" + originalSlug),
           priorBinding,
         )
       : undefined;
   const combined =
-    firstScene || inspectFirstScene
+    firstScene || inspectFirstScene || diagnostic
       ? await inspectInterruptedReference(
           join(tmp, "fp060-premium-batch-" + originalSlug + "-replacement-1"),
           priorBinding,
@@ -550,22 +557,22 @@ async function main() {
     );
     return;
   }
-  assert(grantPath);
-  const grant = await privateFile(resolve(root, grantPath));
-  const authorizationSha256 = digest(grant);
-  const grantInput: unknown = JSON.parse(grant.toString("utf8"));
+  assert(grantPath || diagnostic);
+  const grant = grantPath ? await privateFile(resolve(root, grantPath)) : undefined;
+  const authorizationSha256 = grant ? digest(grant) : "";
+  const grantInput: unknown = grant ? JSON.parse(grant.toString("utf8")) : undefined;
   const expected = {
     preparationSha256: preparedReportSha,
     reconciliationSha256: reconciliationSha,
   };
-  const firstSelection = combined
+  const firstSelection = combined && !diagnostic
     ? readFirstSceneAuthorization(grantInput, {
         ...expected,
         priorEvidenceSha256: combined.priorEvidenceSha256,
         narrationReceiptSha256: first.narrationReceiptSha256,
       })
     : undefined;
-  const authorization = firstScene
+  const authorization = firstScene || diagnostic
     ? undefined
     : prior
       ? readReplacementReferenceAuthorization(grantInput, {
@@ -632,6 +639,52 @@ async function main() {
         assert.equal(bound.receipt.source.audioSha256, scene.audioSha256);
         assert.equal(bound.receipt.source.durationInFrames, scene.frames);
         assert.equal(bound.receipt.source.captions.length, scene.captions);
+      }
+    }
+    if (diagnostic) {
+      assert(combined);
+      assert.equal(combined.priorEvidenceSha256, diagnosticAttempt.priorEvidenceSha256);
+      const oldBatch = join(tmp, "fp060-premium-batch-" + diagnosticAttempt.slug);
+      const retainedKey = await privateFile(oldBatch + ".key");
+      assert.equal(retainedKey.byteLength, 32);
+      try {
+        const review = {
+          boards,
+          narration,
+          key: retainedKey,
+          scope: report.results[0]!.scope,
+          scenes: [{
+            sceneId: first.sceneId,
+            directory: join(oldBatch, "video-1-scene-1"),
+            narrationReceiptSha256: first.narrationReceiptSha256,
+            runSha256: diagnosticAttempt.runSha256,
+          }],
+          captionMode: "burned-in" as const,
+        };
+        // One exact retained repair, both orientations. No paid provider is
+        // instantiated and the original journal/key are only read.
+        const reports = [];
+        const outputs = [];
+        for (const orientation of ["landscape", "portrait"] as const) {
+          const target = await realpath(
+            await mkdtemp(join(tmp, "fp060-editorial-video-diagnostic-candidate-2-" + orientation + "-")),
+          );
+          console.log("Rejected diagnostic target:", target);
+          reports.push(await renderRejectedSceneDiagnostic(
+            { ...review, orientation }, store, target, 1,
+          ));
+          outputs.push(join(target, "rejected-diagnostic.mp4"));
+        }
+        assert.equal(reports[0]!.narrationPcmSha256, reports[1]!.narrationPcmSha256);
+        console.log(JSON.stringify({
+          status: "rejected-diagnostic-only; not approved",
+          newHostedRequests: 0,
+          outputs,
+          reports,
+        }, null, 2));
+        return;
+      } finally {
+        retainedKey.fill(0);
       }
     }
     const apiKey = loadGatewayApiKey(root);

@@ -23,6 +23,7 @@ import {
 import { scenePcm } from "../../cli/src/modular-render.ts";
 import { verifyNarratedProbe } from "../../cli/src/narrated-render.ts";
 import { recoverChannelEditorialScene } from "./channel-quality-director.ts";
+import { recoverRejectedSceneDiagnostic } from "./channel-rejected-scene-diagnostic.ts";
 import { runSupervised } from "./process-supervisor.ts";
 
 type Recovery = Parameters<typeof recoverChannelEditorialScene>[0];
@@ -52,7 +53,11 @@ export async function prepareChannelEditorialVideo(input: ReviewInput) {
 }
 
 // A private preview is never a complete-video approval or export.
-async function prepareEditorialReview(input: ReviewInput, preview: boolean) {
+async function prepareEditorialReview(
+  input: ReviewInput,
+  preview: boolean,
+  diagnosticIndex?: 0 | 1,
+) {
   const projectId = IdSchema.parse(input.scope.projectId);
   const revisionId = IdSchema.parse(input.scope.revisionId);
   const scope = { projectId, revisionId };
@@ -93,14 +98,17 @@ async function prepareEditorialReview(input: ReviewInput, preview: boolean) {
   const captions: Caption[] = [];
   let startFrame = 0;
   for (const reference of references) {
+    const recovery = {
+      ...reference,
+      scope: { ...scope, sceneId: reference.sceneId },
+      narration: input.narration,
+      key: input.key,
+      signal,
+    };
     const { props, receipt, candidateSha256 } =
-      await recoverChannelEditorialScene({
-        ...reference,
-        scope: { ...scope, sceneId: reference.sceneId },
-        narration: input.narration,
-        key: input.key,
-        signal,
-      });
+      diagnosticIndex === undefined
+        ? await recoverChannelEditorialScene(recovery)
+        : await recoverRejectedSceneDiagnostic(recovery, diagnosticIndex);
     if (
       receipt.revisionSha256 !== board.revisionSha256 ||
       receipt.profileSha256 !== board.profileSha256 ||
@@ -174,12 +182,30 @@ export async function renderChannelEditorialScenePreview(
   return renderEditorialReview(input, store, target, binaries, true);
 }
 
+// Fixed rejected candidate diagnostic. No eligibility or approval receipt is
+// produced. A distinct file name and report prevent confusion with review.
+export async function renderRejectedSceneDiagnostic(
+  input: ReviewInput,
+  store: Pick<LocalAssetStore, "read">,
+  target: string,
+  index: 0 | 1,
+  binaries = { ffmpegPath: "ffmpeg", ffprobePath: "ffprobe" },
+) {
+  if (
+    (index !== 0 && index !== 1) ||
+    !basename(target).startsWith("fp060-editorial-video-diagnostic-")
+  )
+    throw new Error("Explicit private diagnostic target required.");
+  return renderEditorialReview(input, store, target, binaries, true, index);
+}
+
 async function renderEditorialReview(
   input: ReviewInput,
   store: Pick<LocalAssetStore, "read">,
   target: string,
   binaries: { ffmpegPath: string; ffprobePath: string },
   preview: boolean,
+  diagnosticIndex?: 0 | 1,
 ) {
   const root = findWorkspaceRoot();
   const tmp = await realpath(resolve(root, "tmp"));
@@ -195,7 +221,7 @@ async function renderEditorialReview(
     (await readdir(out)).length > 0
   )
     throw new Error("An empty private editorial video directory is required.");
-  const prepared = await prepareEditorialReview(input, preview);
+  const prepared = await prepareEditorialReview(input, preview, diagnosticIndex);
   const { items, captions, durationInFrames } = prepared;
   if (
     input.orientation &&
@@ -276,7 +302,7 @@ async function renderEditorialReview(
   }
   const started = performance.now();
   const silent = join(out, "silent.mp4");
-  const final = join(out, "video.mp4");
+  const final = join(out, diagnosticIndex === undefined ? "video.mp4" : "rejected-diagnostic.mp4");
   await run(
     "pnpm",
     [
@@ -377,9 +403,14 @@ async function renderEditorialReview(
   for await (const chunk of createReadStream(final, { signal }))
     videoHash.update(chunk);
   const report = {
-    scope: preview
-      ? "private editorial scene preview, not approved"
-      : "private editorial review, not approved",
+    scope: diagnosticIndex !== undefined
+      ? "private rejected-candidate diagnostic, NOT approved or eligible"
+      : preview
+        ? "private editorial scene preview, not approved"
+        : "private editorial review, not approved",
+    ...(diagnosticIndex !== undefined
+      ? { diagnosticCandidateIndex: diagnosticIndex, originalStatus: "rejected", newHostedRequests: 0 }
+      : {}),
     projectId: prepared.projectId,
     revisionId: prepared.revisionId,
     revisionSha256: prepared.revisionSha256,

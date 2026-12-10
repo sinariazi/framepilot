@@ -8,6 +8,9 @@ case "${1:-}" in
     pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$1"
     exit 0
     ;;
+  --render-rejected-scene-diagnostics)
+    test "$#" -eq 1
+    ;;
   --run-reusable-reference|--run-replacement-reference|--run-first-scene-reference)
     test "$#" -eq 2
     test -f "$2"
@@ -36,7 +39,10 @@ elif [ "$1" = "--run-first-scene-reference" ]; then
   test -f "$batch-replacement-1.key"
   batch="$batch-first-scene-1"
 fi
-if [ -e "$batch" ] || [ -L "$batch" ] || [ -e "$batch.key" ] || [ -L "$batch.key" ]; then
+if [ "$1" = "--render-rejected-scene-diagnostics" ]; then
+  test -d "$batch-first-scene-1"
+  test -f "$batch-first-scene-1.key"
+elif [ -e "$batch" ] || [ -L "$batch" ] || [ -e "$batch.key" ] || [ -L "$batch.key" ]; then
   printf '%s\n' "Reference preparation already has a retained attempt; inspect evidence, do not replay." >&2
   exit 1
 fi
@@ -75,4 +81,8 @@ export FP060_TEST_DATABASE_URL="postgresql://$role:$password@127.0.0.1:$port/$ro
 unset password
 docker exec -i "$container_id" psql -X -v ON_ERROR_STOP=1 -U "$role" -d "$role" < "$target/isolated-database.sql" >/dev/null
 pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$@"
-printf '\nFP-060 AUTOMATED REFERENCES RENDERED — OWNER REVIEW REQUIRED\n'
+if [ "$1" = "--render-rejected-scene-diagnostics" ]; then
+  printf '\nFP-060 REJECTED CANDIDATE DIAGNOSTICS RENDERED — NOT APPROVED\n'
+else
+  printf '\nFP-060 AUTOMATED REFERENCES RENDERED — OWNER REVIEW REQUIRED\n'
+fi
