@@ -91,7 +91,7 @@ def network(kind):
 
 
 def illustration(kind):
-    if kind in (0,1,3,6,7,8,11):
+    if kind in (0,1,3,6,7,8):
         return network(kind)
     if kind == 4:
         rows = []
@@ -105,6 +105,16 @@ def illustration(kind):
         return '<g stroke="#38566d" stroke-width="13" fill="none"><path d="M100 120 H1420 M100 320 H1420 M100 520 H1420 M300 40 V620 M760 40 V620 M1220 40 V620"/></g><path class="map-route after" d="M100 320 H760 V120 H1420" fill="none" stroke="#65dccc" stroke-width="12" marker-end="url(#arrow)"/><circle class="packet map-packet" cx="100" cy="320" r="15"/><text class="detail" x="760" y="680">LOGICAL NETWORK MAP</text>'
     if kind == 9:
         return '<rect class="node" x="510" y="40" width="500" height="610" rx="50"/><text class="detail" x="760" y="120">NORTH / SHOP</text><rect x="620" y="160" width="280" height="225" rx="25" fill="#28465e"/><rect x="690" y="205" width="140" height="140" rx="20" fill="#8bb4c9"/><text class="label" x="760" y="445">Travel speaker</text><rect x="580" y="480" width="360" height="100" rx="18" fill="#30465b"/><text class="label" x="760" y="540">CHECK STOCK</text><g class="after"><rect x="580" y="480" width="360" height="100" rx="18" fill="#174c46" stroke="#65dccc" stroke-width="3"/><text class="status" x="760" y="540">IN STOCK</text></g>'
+    if kind == 11:
+        racks=[]
+        for i in range(5):
+            x=100+i*280
+            racks.append(f'<g class="rack"><rect x="{x}" y="90" width="240" height="460" rx="14" class="node"/>')
+            for j in range(6):
+                y=116+j*64
+                racks.append(f'<rect x="{x+18}" y="{y}" width="204" height="50" rx="5" fill="#243f55" stroke="#52758f"/><circle cx="{x+40}" cy="{y+25}" r="6" fill="#65dccc"/><path d="M{x+62} {y+25} H{x+188}" stroke="#597a94" stroke-width="5"/>')
+            racks.append('</g>')
+        return '<g class="room">'+''.join(racks)+'</g><text class="status after" x="760" y="630">STABLE DESTINATION / CHANGING BACKENDS</text>'
     require(kind == 10,"Unknown illustration")
     return '<text class="big" x="760" y="225">Stable address</text><text class="big after" x="760" y="375" fill="#ffb5a6">≠</text><text class="big after" x="760" y="520">Guaranteed availability</text>'
 
@@ -126,7 +136,8 @@ shots.forEach((s,i)=>{
  if(i){tl.set("#scene-"+(i-1),{opacity:0},s.start);tl.set("#scene-"+i,{opacity:1},s.start);}
  tl.fromTo(q("svg"),{scale:.98},{scale:1,duration:Math.min(1.3,s.cue-s.start),ease:"power2.out",immediateRender:false},s.start);
  tl.to(q(".before"),{opacity:0,duration:.2},s.cue);
- tl.to(q(".after"),{opacity:1,duration:.35},s.cue);
+ const reveal=k===6?s.cue+Math.min(2,(s.end-s.cue)/2):s.cue;
+ tl.to(q(".after"),{opacity:1,duration:.35},reveal);
  const actionDuration=Math.min(1.1,(s.end-s.cue)/2);
  if([0,1,3,4,6].includes(k)){
    tl.to(q(".old"),{opacity:.22,duration:actionDuration},s.cue);
@@ -134,12 +145,14 @@ shots.forEach((s,i)=>{
  }
  if(k===0)tl.to(q(".travel-direct"),{x:530,duration:Math.min(1.3,s.cue-s.start)},Math.max(s.start,s.cue-1.3));
  if(k===2)tl.to(q(".orbit"),{rotation:35,transformOrigin:"50% 50%",duration:Math.min(2,s.end-s.cue)},s.cue);
- if(k===3||k===11)tl.to(q(".travel-service"),{x:330,duration:Math.min(1.2,s.end-s.cue)},s.cue);
+ if(k===3)tl.to(q(".travel-service"),{x:195,duration:actionDuration},s.cue).to(q(".travel-service"),{x:710,y:165,duration:actionDuration},s.cue+actionDuration);
+ if(k===11)tl.fromTo(q(".room"),{scale:1.04},{scale:1,transformOrigin:"50% 50%",duration:s.end-s.start,ease:"none",immediateRender:false},s.start);
  if(k===5)tl.to(q(".map-packet"),{x:660,duration:actionDuration},s.cue).to(q(".map-packet"),{y:-200,duration:actionDuration},s.cue+actionDuration);
- if(k===6)tl.to(q(".progress"),{scaleX:1,duration:Math.min(2,s.end-s.cue)},s.cue);
+ if(k===6)tl.to(q(".progress"),{scaleX:1,duration:reveal-s.cue},s.cue);
  if(k===7||k===8){
-   tl.to(q(".retry-packet"),{x:335,duration:actionDuration,ease:"none"},s.cue);
-   tl.to(q(".retry-packet"),{x:700,y:165,duration:actionDuration,ease:"none"},s.cue+actionDuration);
+   tl.to(q(".retry-packet"),{x:195,duration:actionDuration/3,ease:"none"},s.cue);
+   tl.to(q(".retry-packet"),{x:495,duration:actionDuration/3,ease:"none"},s.cue+actionDuration/3);
+   tl.to(q(".retry-packet"),{x:710,y:165,duration:actionDuration/3,ease:"none"},s.cue+2*actionDuration/3);
  }
 });
 cues.forEach((c,i)=>{tl.set("#sub-"+i,{opacity:1},c.start);tl.set("#sub-"+i,{opacity:0},c.end);});
@@ -268,6 +281,8 @@ def main():
     _,versions=preflight(tools)
     plan,receipt=read_revision(args.revision_dir.resolve(strict=True))
     require(receipt["planSha256"]==PLAN_SHA and len(plan["shots"])==15,"Unexpected documentary plan")
+    for chapter in CHAPTERS:
+        chapter_speech(plan,chapter)
     opening,report=verify_opening(args.opening_dir.resolve(strict=True),plan)
     target=Path(tempfile.mkdtemp(prefix="fp060-full-documentary-",dir=(ROOT/"tmp").resolve(strict=True)))
     print(f"Full documentary evidence: {target}",flush=True)
