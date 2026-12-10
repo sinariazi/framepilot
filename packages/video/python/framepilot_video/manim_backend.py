@@ -6,13 +6,14 @@ import sys
 import tempfile
 import time
 
-from .artwork import stage_assets
+from .artwork import LABELS, stage_assets
 from .motion import compile_graph_motion
 from .runtime import (ROOT, RenderSpec, normalize_exact_video_timestamps,
                       probe, require, run, sha, write_json)
 
 
 def render_graph_motion(scene, cues, source, manifest, *, manifest_sha, scene_sha, cues_sha):
+    compile_graph_motion(scene, cues, set(LABELS))
     require(importlib.metadata.version("manim") == "0.22.1"
             and importlib.metadata.version("cairosvg") == "2.9.1",
             "Unexpected native motion renderer versions")
