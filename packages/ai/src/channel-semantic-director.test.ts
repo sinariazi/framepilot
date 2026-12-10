@@ -151,9 +151,7 @@ describe("semantic director integration", () => {
       ...reviewed,
       progression: "incomplete",
       captions: reviewed.captions.map((cue) =>
-        cue.captionId === "cue-4"
-          ? { ...cue, verdict: "misleading" }
-          : cue,
+        cue.captionId === "cue-4" ? { ...cue, verdict: "misleading" } : cue,
       ),
     };
     const negative = fake(GPT52_DIRECTOR_MODEL, [

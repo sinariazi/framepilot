@@ -190,9 +190,7 @@ export function explicitTransferReviewFixture() {
       captionId: "cue-7",
       boundary: "start",
       kind: "communication",
-      transfers: [
-        { from: 1, to: 0, kind: "delivered", label: "Data return" },
-      ],
+      transfers: [{ from: 1, to: 0, kind: "delivered", label: "Data return" }],
     },
     beats[7]!,
   ];

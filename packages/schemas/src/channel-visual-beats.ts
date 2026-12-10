@@ -265,8 +265,7 @@ export function compileChannelVisualBeats(
         const first = at(fromFrame);
         const last = at(toFrameExclusive - 1);
         const event =
-          first.beat.kind === "communication" ||
-          first.beat.kind === "establish"
+          first.beat.kind === "communication" || first.beat.kind === "establish"
             ? (first.directed?.event ?? first.state.event)
             : null;
         const transfer = event
