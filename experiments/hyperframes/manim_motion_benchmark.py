@@ -20,7 +20,7 @@ from cold_open_preview import read_revision, speech_plan
 from full_documentary_preview import PLAN_SHA, verify_opening, verify_master
 from index_official_assets import validate_import
 from local_ai_architecture import write_json
-from render_adapter import ROOT, RenderSpec, require, run, sha, verify_video, decoded_audio_sha, probe
+from render_adapter import ROOT, RenderSpec, require, run, sha, verify_video, decoded_audio_sha, probe, normalize_exact_video_timestamps
 from source_backed_documentary import ASSET_SHA, MANIFEST_SHA, pinned_file, verify_cues, audio_stream_hash
 
 FRAMES=951
@@ -82,17 +82,6 @@ def verify_segment_counts(raw, cues, target):
             and actual == FRAMES, "Manim frame budget mismatch; inspect segment-qualification.json")
     require((v["width"], v["height"], v["codec_name"]) == (1920, 1080, "h264"),
             "Unexpected raw Manim media format")
-
-
-def normalize_timestamps(raw, target, spec):
-    # The raw frame count and every phase have already been checked. Assign
-    # one timestamp per existing decoded frame, with no interpolation or padding.
-    run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", raw,
-         "-map", "0:v:0", "-an", "-vf", "settb=1/30,setpts=N",
-         "-r", "30", "-fps_mode", "cfr", "-enc_time_base", "1:30",
-         "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-         "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", target])
-    verify_video(target, spec, False)
 
 
 def motion_stats(raw,width=320,height=180,threshold=.25):
@@ -190,7 +179,7 @@ def main():
     spec=RenderSpec(1920,1080,FRAMES)
     verify_segment_counts(raw,narration["beats"],target)
     silent=target/"manim-opening-silent.mp4"
-    normalize_timestamps(raw,silent,spec)
+    normalize_exact_video_timestamps(raw,silent,spec)
     # Both comparison clips use one identical audio excerpt. This excerpt is
     # encoded once, rather than claiming the full-master AAC packets are exact.
     audio=target/"comparison-audio.m4a"
