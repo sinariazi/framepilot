@@ -34,7 +34,7 @@
       .node h2 { font-size: 40px; }
       .node p { font-size: 28px; }
       .link { height: 8px; position: relative; background: #4a7588; }
-      .packet { position: absolute; width: 35px; height: 35px; top: -13px; left: 0; background: #6ed4df; border: 4px solid #e4edf5; border-radius: 7px; opacity: 0; }
+      .packet { position: absolute; width: 35px; height: 35px; top: -13px; left: 0; background: #6ed4df; border: 4px solid #e4edf5; border-radius: 7px; opacity: 0; transform: translateX(-50%); }
       .readout { position: relative; margin-top: 42px; height: 134px; background: #0c1826; border-radius: 18px; border: 2px solid #45687a; padding: 30px; }
       .message { position: absolute; inset: 30px; opacity: 0; font-size: 37px; font-weight: 700; }
       .message:first-child { opacity: 1; }
@@ -51,7 +51,7 @@
       .portrait .chain { grid-template-columns: 1fr; grid-template-rows: auto 70px auto 70px auto; margin: 26px auto 0; max-width: 760px; justify-items: center; }
       .portrait .node { width: 100%; min-height: 150px; padding: 22px; }
       .portrait .link { width: 8px; height: 70px; }
-      .portrait .packet { left: -13px; top: 0; }
+      .portrait .packet { left: -13px; top: 0; transform: translateY(-50%); }
       .portrait .readout { margin-top: 30px; height: 160px; }
       .portrait .message { font-size: 34px; }
       .portrait .payoff { grid-template-columns: 1fr; gap: 30px; margin-top: 34px; }
@@ -141,8 +141,8 @@
       timeline.to("#logs, #cache", { opacity: 0.48, duration: 0.5 }, 10.68);
       function send(selector, start, duration, reverse) {
         const axis = portrait ? "top" : "left";
-        const from = reverse ? "calc(100% - 35px)" : "0px";
-        const to = reverse ? "0px" : "calc(100% - 35px)";
+        const from = reverse ? "100%" : "0%";
+        const to = reverse ? "0%" : "100%";
         timeline.set(selector, { [axis]: from, opacity: 1 }, start);
         timeline.to(selector, { [axis]: to, duration, ease: "power1.inOut" }, start);
         timeline.set(selector, { opacity: 0 }, start + duration);
