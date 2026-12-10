@@ -15,7 +15,7 @@ import tempfile
 import time
 
 from architecture_patterns import S3_ID, KUBERNETES_ID, pattern_by_id
-from aws_plan_preview import CAPTION_TEXT, LABELS, stage_assets, validate_plan
+from aws_plan_preview import CAPTION_TEXT, TEXT, LABELS, stage_assets, validate_plan
 from aws_narrated_preview import synthesize
 from documentary_director import MODEL_DIGEST
 from full_documentary_preview import assemble, preflight as tool_preflight
@@ -121,7 +121,7 @@ def request_body(identifier, receipts):
         "The lead establishes context and the detail explains the operation or consequence. "
         "Select focusNodes from the catalog node IDs, including both endpoints of the slot's edge; add other nodes only for context. "
         "Choose a leadView (overview or focus) and a different detailView (route, overview or supplied demo). "
-        "Use both lead view types across the film. Route animates the exact directed edge. "
+        "Use both lead view types and at least one route view across the film. Route animates the exact directed edge. "
         "When a code or payload demo is supplied for a slot, choose that demo and explain its meaning. "
         "Do not output code, data, URLs, markup or invented execution evidence. "
         "Start with a curiosity-driven problem and resolve it in the final shot. "
@@ -144,7 +144,7 @@ def compile_story(identifier, proposal, receipts):
     require(set(available) == {n["concept"] for n in nodes.values()}, "Missing or unexpected artwork")
     require(type(proposal) is dict and set(proposal)=={"title","shots"}
             and type(proposal["title"]) is str and len(proposal["title"])<=90
-            and CAPTION_TEXT.fullmatch(proposal["title"]), "Invalid story title")
+            and TEXT.fullmatch(proposal["title"]), "Invalid story title")
     roster = proposal["shots"]
     require(type(roster) is dict and set(roster)=={s["slot"] for s in pattern["slots"]}, "Invalid shot roster")
     shots=[]; seen=set(); lead_views=set()
@@ -183,6 +183,7 @@ def compile_story(identifier, proposal, receipts):
         shots.append({"slot":slot["slot"],"fact":slot["fact"],"edge":edge,"objects":display,
                       "leadView":lead,"detailView":detail,"demo":demo,"speechPlan":speech})
     require(lead_views=={"overview","focus"},"Insufficient lead-view variety")
+    require(any(s["detailView"]=="route" for s in shots),"At least one directed route demonstration required")
     return {"version":1,"patternId":identifier,"title":proposal["title"],"shots":shots,
             "wordCount":sum(len(b["caption"].split()) for s in shots for b in s["speechPlan"]["beats"]),
             "durationMeasured":False,"publicationAllowed":False}
@@ -259,7 +260,7 @@ def visual(shot,mode):
                 +'</div><div class="overview-note">Components in this operation</div><div class="relationship">'
                 +esc(a["label"])+' → '+esc(b["label"])+'<small>'+esc(edge["relation"])+'</small></div></div>')
     require(mode in ("focus","route"),"Invalid compiled view")
-    return ('<div class="pair">'+card(a)+'<div class="connection"><div class="relation">'
+    return ('<div class="pair '+mode+'">'+card(a)+'<div class="connection"><div class="relation">'
             +esc(edge["relation"])+'</div><div class="arrow"></div><div class="marker"></div></div>'
             +card(b)+'</div>')
 
@@ -276,8 +277,8 @@ def composition(spec, title, shot, cues):
 *{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f5f8fb;color:#152d42}
 #root{width:1920px;height:1080px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#fff,#edf3f8)}
 .kicker{position:absolute;left:100px;top:50px;font-weight:bold;font-size:26px;letter-spacing:4px;color:#287d91}
-h1{position:absolute;left:100px;right:100px;top:94px;margin:0;font-size:55px;line-height:1.13}
-.view{position:absolute;inset:210px 100px 220px;opacity:0}#lead{opacity:1}
+h1{position:absolute;left:100px;right:100px;top:94px;margin:0;font-size:48px;line-height:1.12}
+.view{position:absolute;inset:225px 100px 220px;opacity:0}#lead{opacity:1}
 .pair{position:absolute;inset:40px 30px;display:flex;align-items:center;justify-content:center;gap:45px}
 .card{width:350px;height:300px;background:#fff;border:2px solid #c6d6e0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;box-shadow:0 12px 30px #152d4214;text-align:center;flex-shrink:0}
 .symbol{width:150px;height:150px;background-size:contain;background-position:center;background-repeat:no-repeat;margin-bottom:20px}
@@ -285,7 +286,7 @@ h1{position:absolute;left:100px;right:100px;top:94px;margin:0;font-size:55px;lin
 .relation{font-size:32px;font-weight:bold;color:#17576b;margin:0 0 30px}
 .arrow{height:6px;position:absolute;top:85px;left:10px;right:10px;background:#287d91}
 .arrow:after{content:"";position:absolute;right:-1px;top:-9px;border-left:20px solid #287d91;border-top:12px solid transparent;border-bottom:12px solid transparent}
-.marker{position:absolute;top:70px;left:10px;width:36px;height:36px;border-radius:50%;background:#116b7c;border:5px solid white;box-shadow:0 0 12px #287d91;opacity:0}
+.focus .connection{width:380px}.focus .card{width:400px;height:345px}.focus .symbol{width:175px;height:175px}.marker{position:absolute;top:70px;left:10px;width:36px;height:36px;border-radius:50%;background:#116b7c;border:5px solid white;box-shadow:0 0 12px #287d91;opacity:0}
 .overview{padding-top:32px}.roster{display:flex;justify-content:center;gap:26px}.roster .card{width:295px;height:220px}.roster .symbol{width:108px;height:108px;margin-bottom:12px}
 .overview-note{font-size:23px;text-align:center;color:#546a7c;margin-top:24px}.relationship{text-align:center;font-size:39px;font-weight:bold;margin:24px 0;color:#17576b}.relationship small{display:block;font-size:28px;margin-top:10px}
 .demo{background:#152a3e;border-radius:22px;padding:35px 50px;color:#e9f4fc;width:1380px;margin:0 auto}
