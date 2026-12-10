@@ -54,4 +54,26 @@ Third-party software and asset rights remain separate from FramePilot's MIT lice
 bash experiments/hyperframes/run-architecture-study.sh /path/to/qualified/external/tools
 ```
 
-The runner produces two 360-frame clips with media and asset evidence under `tmp/fp060-architecture-study-*`. At `8f27839`, both clips rendered successfully (6.7 s and 6.2 s renderer-reported times), browser checks passed and all nine Python tests passed. A first-frame caption visibility warning was corrected in CSS; the correction still requires local re-render and frame-zero review. It reuses the previously installed tools; no paid AI calls are made. New editorial artwork and official cloud asset import remain separate tasks; do not copy artwork from other YouTube channels.
+The runner produces two 360-frame clips with media and asset evidence under `tmp/fp060-architecture-study-*`. At `8f27839`, both clips rendered successfully (6.7 s and 6.2 s renderer-reported times), browser checks passed and all nine Python tests passed. A first-frame caption visibility warning was corrected in CSS and qualified at `0fce034`: zero errors/warnings, browser checks passed and both uploaded video hashes matched their reports. Sampled frame-zero review confirmed the caption correction. The result remains presentation-like, not publication-approved. It reuses the previously installed tools; no paid AI calls are made. New editorial artwork and official cloud asset import remain separate tasks; do not copy artwork from other YouTube channels.
+
+## Professional artwork and automatic layout preparation
+
+Use a reviewed asset library before automatic composition. The AI should select known assets by stable ID and describe their relationships and motion, not invent new artwork for standard objects. Never substitute arbitrary model-generated SVG or a misleading technical symbol for a missing asset.
+
+The new `assets/fluent-color-objects-v1.json` manifest pins 15 original Microsoft Fluent Color SVGs and the upstream MIT license by exact revision and Git blob fingerprints. They are full-color **illustrative insert candidates**, not architecture symbols or approved channel artwork. Prepare a local review catalog explicitly:
+
+```bash
+python3 experiments/hyperframes/prepare_object_library.py --download-pinned-artwork
+```
+
+This downloads only pinned upstream files, verifies fingerprints and passive SVG constraints, and writes a private gallery, license notice, and SHA-256 asset manifest under `tmp/fp060-object-library-*`. Review the actual artwork in `index.html`. The rendering path must use reviewed local files, not download arbitrary URLs. Local qualification remains pending.
+
+Use D2's existing free ELK layout engine rather than writing another layout algorithm. On macOS, if D2 is not already available, install it with Homebrew (`brew install d2`). Then run:
+
+```bash
+python3 experiments/hyperframes/prepare_d2_diagrams.py
+```
+
+The evaluation generates landscape-direction and portrait-direction SVG diagrams from the same topology with bundled local Tabler symbols. It records the actual D2 version, source and output hashes and license notice under `tmp/fp060-d2-layout-*`. This is a static auto-layout evaluation, not an integrated animated video or a safe executor for arbitrary model-authored D2 files. No paid calls.
+
+For richer editorial scenes, assess [Poly Haven](https://polyhaven.com/) (CC0), [Kenney Furniture Kit](https://kenney.nl/assets/furniture-kit) (CC0) and [Quaternius modular characters](https://quaternius.com/packs/ultimatemodularcharacters.html) (CC0 for that pack). Prefer vetted reusable 3D models, existing animation clips and consistent visual direction, rendered using Blender or Three.js. Confirm individual files, rights, visible quality and compatibility before approval. No 3D pack has yet been imported; the creator's Kenney archive was not retrievable in the current assistant environment. Do not treat all assets from any website as automatically cleared.
