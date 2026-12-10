@@ -79,7 +79,7 @@ def assemble(plan, wavs, directory):
     return measured, wavfile, cues
 
 
-def synthesize(plan, tools):
+def synthesize(plan, tools, plan_source=FIXTURE):
     directory = Path(tempfile.mkdtemp(prefix="fp060-aws-local-speech-", dir=(ROOT / "tmp").resolve(strict=True)))
     model_dir = ROOT / "models" / "kokoro"
     python = model_dir / ".venv" / "bin" / "python"
@@ -115,7 +115,7 @@ def synthesize(plan, tools):
                 "decodedAudioSha256": decoded_audio_sha(audio),
                 "captionsSha256": sha(directory / "captions.srt"),
                 "timingSha256": sha(directory / "timing.json"),
-                "authoredPlanSha256": sha(FIXTURE), "beats": cues}
+                "authoredPlanSha256": sha(plan_source), "beats": cues}
     (directory / "speech-report.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
     print(f"Measured narration: {frames / 30:.3f}s; local evidence: {directory}", flush=True)
     return measured, {**evidence, "directory": directory, "audio": audio}
