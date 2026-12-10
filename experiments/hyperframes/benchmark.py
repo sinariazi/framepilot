@@ -42,8 +42,11 @@ def require(condition, message):
 
 
 def sha(path):
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def read_json(path):
@@ -52,6 +55,8 @@ def read_json(path):
 
 def run(args, cwd=None, capture=False, timeout=600):
     # No FramePilot model/provider environment is inherited by the render tools.
+    # This is not a security sandbox: only reviewed, repository-authored HTML
+    # is allowed in this experiment. Do not execute arbitrary model output.
     env = {
         key: os.environ[key]
         for key in ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LANG", "LC_ALL")
@@ -203,8 +208,18 @@ def benchmark(orientation, baseline, directory, cli, gsap):
     prepare(directory, orientation, cues, gsap)
     for name in ("captions.srt", "captions.vtt"):
         shutil.copyfile(baseline / name, directory / name)
-    started = time.monotonic()
     run([cli, "lint"], cwd=directory)
+    # The upstream browser audit is additional diagnostic evidence, not an
+    # approval receipt. Preserve failures and still render a private comparison.
+    try:
+        browser_check = run([cli, "check", "--json"], cwd=directory, capture=True)
+        browser_check_exit = 0
+    except subprocess.CalledProcessError as error:
+        browser_check = error.stdout or b""
+        browser_check_exit = error.returncode
+    (directory / "browser-check.log").write_bytes(browser_check)
+    print(f"HyperFrames browser check exit: {browser_check_exit}", flush=True)
+    started = time.monotonic()
     silent = directory / "silent.mp4"
     run(
         [cli, "render", "--output", silent, "--fps", str(FPS), "--quality", "high"],
@@ -241,7 +256,9 @@ def benchmark(orientation, baseline, directory, cli, gsap):
         "compositionSha256": sha(directory / "index.html"),
         "gsapSha256": sha(directory / "gsap.min.js"),
         "videoSha256": sha(final),
-        "renderSecondsIncludingLint": render_seconds,
+        "renderSeconds": render_seconds,
+        "browserCheckExitCode": browser_check_exit,
+        "browserCheckLogSha256": sha(directory / "browser-check.log"),
         "probe": final_probe,
         "editorialApproval": False,
     }
