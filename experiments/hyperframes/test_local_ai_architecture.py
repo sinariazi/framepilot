@@ -35,6 +35,70 @@ def valid_proposal():
     return {"title": "Retrieve a small file from S3", "nodes": nodes, "edges": edges, "beats": beats}
 
 
+from local_ai_architecture import FIXED_SLOTS, compile_fixed_proposal, fixed_pattern, fixed_request_body
+
+
+def fixed_proposal():
+    original = valid_proposal()
+    return {
+        "title": original["title"],
+        "shots": {
+            slot[0]: {"caption": beat["caption"], "visualMode": beat["visualMode"]}
+            for slot, beat in zip(FIXED_SLOTS, original["beats"])
+        },
+    }
+
+
+class FixedPatternTests(unittest.TestCase):
+    def test_graph_is_compiler_owned_and_order_is_canonical(self):
+        raw = fixed_proposal()
+        raw["shots"] = dict(reversed(list(raw["shots"].items())))
+        plan, shots = compile_fixed_proposal(raw, REQUIRED)
+        pattern = fixed_pattern()
+        self.assertEqual(plan["nodes"], pattern["nodes"])
+        self.assertEqual(plan["edges"], pattern["edges"])
+        self.assertEqual([beat["edge"] for beat in plan["beats"]],
+                         [slot["edge"] for slot in pattern["slots"]])
+        self.assertEqual(shots[0]["visualMode"], "overview")
+        self.assertEqual(shots[-1]["visualMode"], "summary")
+
+    def test_topology_injection_missing_slots_and_wrong_modes_fail(self):
+        for mutation in (
+            lambda p: p.update(nodes=[]),
+            lambda p: p.update(edges=[]),
+            lambda p: p["shots"].pop("read"),
+            lambda p: p["shots"].update(extra=p["shots"]["hook"]),
+            lambda p: p["shots"]["read"].update(edge="response"),
+            lambda p: p["shots"]["invoke"].update(visualMode="summary"),
+            lambda p: p["shots"]["hook"].update(caption="<script>bad</script>"),
+        ):
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                raw = fixed_proposal()
+                mutation(raw)
+                compile_fixed_proposal(raw, REQUIRED)
+
+    def test_fixed_schema_has_no_model_topology_fields(self):
+        body = fixed_request_body(REQUIRED)
+        self.assertEqual(set(body["format"]["properties"]), {"title", "shots"})
+        properties = body["format"]["properties"]["shots"]["properties"]
+        self.assertEqual(set(properties), {slot[0] for slot in FIXED_SLOTS})
+        for slot, _, modes, _ in FIXED_SLOTS:
+            self.assertEqual(properties[slot]["properties"]["visualMode"]["enum"], list(modes))
+        self.assertFalse(body["stream"])
+        self.assertEqual(body["model"], MODEL)
+        with self.assertRaises(RuntimeError):
+            fixed_request_body(REQUIRED - {"aws:s3"})
+
+    def test_word_budget_and_asset_gate_still_apply(self):
+        with self.assertRaises(RuntimeError):
+            compile_fixed_proposal(fixed_proposal(), REQUIRED - {"aws:s3"})
+        raw = fixed_proposal()
+        for shot in raw["shots"].values():
+            shot["caption"] = "Too short."
+        with self.assertRaises(RuntimeError):
+            compile_fixed_proposal(raw, REQUIRED)
+
+
 class LocalArchitectureTests(unittest.TestCase):
     def test_valid_plan_and_visual_modes(self):
         plan, shots = compile_proposal(valid_proposal(), REQUIRED)
