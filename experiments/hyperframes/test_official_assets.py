@@ -33,6 +33,57 @@ class OfficialAssetsTests(unittest.TestCase):
         ):
             self.assertIsNotNone(image_error(content, ".svg"))
 
+    def test_passive_class_styles_and_local_gradients(self):
+        svg = b'''<svg xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="paint"><stop offset="0" stop-color="#fff"/></linearGradient>
+        <style type="text/css">.cls-1{fill:#fff}.cls-2{fill:url(#paint);stroke:rgb(0,0,0);stroke-width:2}</style></defs>
+        <path class="cls-2" d="M0 0L24 24"/></svg>'''
+        self.assertIsNone(image_error(svg, ".svg"))
+
+    def test_stylesheet_rejects_external_or_active_features(self):
+        for css in (
+            '@import "https://example.com/a.css";',
+            '.a{fill:url(https://example.com/a.svg)}',
+            '.a{fill:url(#missing)}',
+            '.a{fill:u\\72l(https://example.com/a.svg)}',
+            '.a{fill:u/**/rl(https://example.com/a.svg)}',
+            '.a{background-image:url(https://example.com/a.svg)}',
+            '.a{animation:move 1s}',
+            '@font-face{font-family:a;src:url(https://example.com/a)}',
+            '.a{--x:red}',
+        ):
+            with self.subTest(css=css):
+                svg = ('<svg xmlns="http://www.w3.org/2000/svg"><style>' + css + '</style></svg>').encode()
+                self.assertIsNotNone(image_error(svg, ".svg"))
+
+    def test_scoped_inkscape_and_rdf_metadata(self):
+        svg = b'''<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+        <svg xmlns="http://www.w3.org/2000/svg"
+          xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+          xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+          xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+          xmlns:cc="http://creativecommons.org/ns#"
+          xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <sodipodi:namedview id="base" inkscape:zoom="8"/>
+          <metadata><rdf:RDF><cc:Work rdf:about=""><dc:format>image/svg+xml</dc:format>
+          <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/><dc:title/></cc:Work></rdf:RDF></metadata>
+          <path style="fill:#326ce5;stroke:none" d="M0 0L24 24"/>
+        </svg>'''
+        self.assertIsNone(image_error(svg, ".svg"))
+        for mutated in (
+            svg.replace(b'<sodipodi:namedview id="base" inkscape:zoom="8"/>', b'<sodipodi:namedview><script>1</script></sodipodi:namedview>'),
+            svg.replace(b'<sodipodi:namedview id="base" inkscape:zoom="8"/>', b'<g><sodipodi:namedview/></g>'),
+            svg.replace(b'<dc:title/>', b'<dc:title><foreignObject/></dc:title>'),
+            svg.replace(b'<dc:title/>', b'<dc:title onload="bad"/>'),
+            svg.replace(b'<dc:title/>', b'<dc:title href="https://example.com"/>'),
+        ):
+            self.assertIsNotNone(image_error(mutated, ".svg"))
+
+    def test_declaration_and_encoding_cannot_bypass_validation(self):
+        self.assertIsNotNone(image_error(b'<?xml-stylesheet href="https://example.com/a.css"?>' + SVG, ".svg"))
+        self.assertIsNotNone(image_error(b'<?other instruction?>' + SVG, ".svg"))
+        self.assertIsNotNone(image_error(SVG.decode().encode("utf-16"), ".svg"))
+
     def test_unsafe_paths(self):
         for name in ("../escape.svg", "/absolute.svg", "C:/file.svg", "a\\b.svg", "a//b.svg"):
             self.assertFalse(safe_member(name))
