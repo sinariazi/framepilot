@@ -28,7 +28,7 @@ The first run produced both formats at 23.6 seconds with identical decoded narra
 
 The narrow adapter passed all six offline contract tests and both real local renders at `d31de20`. The resulting MP4 hashes matched the original HyperFrames comparison exactly. This establishes reproducibility for the fixed benchmark, not for arbitrary compositions. Do not execute arbitrary model-authored HTML/JS: the current external staging and sanitized environment are not a security sandbox. No production changes, paid requests or publication are authorized.
 
-## Cross-topic visual studies
+## Legacy cross-topic compatibility studies
 
 `packages/video/src/hyperframes-artwork.test.ts` exports seven existing original SVG artwork variants on explicit request to a fresh private tmp directory. The regular regression test does not write assets unless the opt-in environment variable is set. The export records source paths, MIT license and SHA-256 per asset.
 
@@ -40,6 +40,18 @@ Reuse the external tool directory printed by a qualified benchmark run:
 bash experiments/hyperframes/run-studies.sh /path/to/qualified/external/tools
 ```
 
-The runner validates the asset manifest and tool versions, renders four clips, verifies exact dimensions, 240 frames and complete decoding, and stores private reports under `tmp/fp060-hyperframes-studies-*`. It does not modify existing diagnostic evidence. The new studies and export path require local qualification.
+The runner validates the asset manifest and tool versions, renders four clips, verifies exact dimensions, 240 frames and complete decoding, and stores private reports under `tmp/fp060-hyperframes-studies-*`. It does not modify existing diagnostic evidence. The new studies and export path require local qualification. They are compatibility diagnostics, not the preferred visual identity.
 
 Third-party software and asset rights remain separate from FramePilot's MIT license. Preserve tool versions, lock fingerprints, media hashes, review findings and asset provenance.
+
+## New architecture asset pack
+
+`assets/tabler-architecture-v1.json` contains 15 unmodified upstream Tabler outline SVGs at v3.34.1, with source paths, Git blob hashes and the original MIT license. Generic icons are not official cloud product symbols. Provider-specific diagrams must use the actual provider's authorized icon and service name; see [AWS](https://aws.amazon.com/architecture/icons/), [Azure](https://learn.microsoft.com/en-us/azure/architecture/icons/) and [Google Cloud](https://cloud.google.com/icons).
+
+`architecture_study.py` validates the pack and authors a private 12-second example of request routing to two API replicas sharing a database. The layout is C4-inspired, not a formal C4 model or an automated layout engine. The study is silent and has no editorial approval. Both landscape and portrait use the same topology with independent layouts.
+
+```bash
+bash experiments/hyperframes/run-architecture-study.sh /path/to/qualified/external/tools
+```
+
+The runner produces two 360-frame clips with media and asset evidence under `tmp/fp060-architecture-study-*`. It reuses the previously installed tools; no paid AI calls are made. New editorial artwork and official cloud asset import remain separate tasks; do not copy artwork from other YouTube channels.
