@@ -245,3 +245,29 @@ The first narrated opening passed at `112cf8b`: 31.700 seconds, 951 frames, exac
 #### Resume an interrupted documentary
 
 The owner run at `11d52bc` passed 99 tests and all actual chapter preflights. The problem chapter completed (942 frames), but the mechanism browser check exited 1 despite a diagnostic silent render (1027 frames). Inspect the retained browser JSON before interpreting the cause. The next revision removes overlapping readiness and stock-state labels and uses atomic phase text changes; the exact original browser finding is not yet known. Use `--resume-dir "$PWD/tmp/fp060-full-documentary-t_xj62iy"` with the full documentary preview command. Completed chapters are validated against retained reports, actual media and composition; retained speech is reconstructed from original PCM and checked against the exact plan and evidence. A new output directory preserves earlier attempts. The strict browser gate stops before rendering on any nonzero check and retains its log. The first resume is expected to reuse the problem chapter and the mechanism narration, with twelve new speech chunks and three chapter renders. Actual qualification remains pending. No new LLM requests or publication approval.
+
+
+#### Source-backed technical documentary revision
+
+The owner now requires authentic technical objects: exact vendor/project artwork,
+sourced generic icons or actual photographs/screenshots. Generate diagram
+structure, route motion, labels, accurate code and fact-backed data displays,
+not invented technology artwork. Clearly label example data. Missing or
+ambiguous source assets must block the scene; HOLD assets are private-only.
+
+The finalized baseline at `tmp/fp060-full-documentary-5o3c_6q0` is technically
+qualified (102 tests, 4955 frames, -15.31 LUFS, -1.87 dBTP), but its original
+visuals remain a noncompliant comparison baseline. Use
+`source_backed_documentary.py` with `--tools`, `--import-dir`,
+`--revision-dir`, `--opening-dir`, `--baseline-dir` and
+`--private-source-backed-preview`. The new compiler resolves the exact
+retained Kubernetes Pod, Service and Tabler desktop-client SVGs using the
+existing private source catalog. It generates only graph structure,
+relationships, state changes, labels and an explicitly illustrative
+EndpointSlice table. It retains all 15 shot timings and copies the original
+final mastered audio stream and captions without regeneration. The optional
+`--preflight-only` validates the retained data and staged artwork without
+rendering. Four new offline tests and real browser/media qualification are
+pending. The scene roster is specific to the pilot; broader vendor concept
+coverage, catalog-constrained AI planning, quality review and publication
+rights remain outstanding.
