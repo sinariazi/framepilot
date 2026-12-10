@@ -114,5 +114,30 @@ class GraphMotionTest(unittest.TestCase):
         self.assertEqual(result.action, "render-graph-motion")
 
 
+    def test_native_frame_quantization_and_coordinates(self):
+        # The staged scene is standalone and optional; no Manim import needed.
+        import ast
+        import math
+        source = Path(__file__).resolve().parents[1] / "framepilot_video" / "manim_graph_scene.py"
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        helper = next(n for n in tree.body if isinstance(n, ast.FunctionDef)
+                      and n.name == "native_duration")
+        namespace = {}
+        exec(compile(ast.Module(body=[helper], type_ignores=[]), str(source), "exec"), namespace)
+        duration = namespace["native_duration"]
+        for frames in range(1, 3601):
+            self.assertEqual(int(duration(frames, frozen=True) * 30), frames)
+            self.assertEqual(math.ceil(duration(frames, frozen=False) * 30), frames)
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and node.func.attr == "move_to" and node.args
+                    and isinstance(node.args[0], (ast.List, ast.Tuple))):
+                self.assertEqual(len(node.args[0].elts), 3)
+        for frames in (0, -1, 1.5, True):
+            with self.assertRaises(RuntimeError):
+                duration(frames, frozen=True)
+
+
+
 if __name__ == "__main__":
     unittest.main()
