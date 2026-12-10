@@ -113,7 +113,12 @@
       "terms": "https://www.anthropic.com/legal",
       "reference": "https://platform.claude.com/docs/",
       "usage": "Trademark guidelines; retain only actual logo files, not unrelated press photos",
-      "downloads": []
+      "downloads": [
+        {
+          "file": "anthropic-press-kit.zip",
+          "url": "https://www.anthropic.com/press-kit"
+        }
+      ]
     },
     {
       "id": "kafka",
@@ -158,6 +163,56 @@
       "terms": "https://about.google/brand-resource-center/guidance/",
       "reference": "https://cloud.google.com/",
       "usage": "Separate brand permission review",
+      "downloads": []
+    },
+    {
+      "id": "microsoft-365",
+      "name": "Microsoft 365 architecture icons",
+      "purpose": "architecture",
+      "source": "https://learn.microsoft.com/en-us/previous-versions/microsoft-365/solutions/architecture-icons-templates",
+      "terms": "https://learn.microsoft.com/en-us/previous-versions/microsoft-365/solutions/architecture-icons-templates",
+      "reference": "https://learn.microsoft.com/en-us/previous-versions/microsoft-365/solutions/architecture-icons-templates",
+      "usage": "Use official source terms for diagrams, training and documentation; no corporate trademark permission inferred",
+      "downloads": []
+    },
+    {
+      "id": "microsoft-entra",
+      "name": "Microsoft Entra architecture icons",
+      "purpose": "architecture",
+      "source": "https://learn.microsoft.com/en-us/entra/architecture/architecture-icons",
+      "terms": "https://learn.microsoft.com/en-us/entra/architecture/architecture-icons",
+      "reference": "https://learn.microsoft.com/en-us/entra/architecture/architecture-icons",
+      "usage": "Use official source terms for diagrams, training and documentation; no corporate trademark permission inferred",
+      "downloads": []
+    },
+    {
+      "id": "microsoft-dynamics",
+      "name": "Microsoft Dynamics 365 architecture icons",
+      "purpose": "architecture",
+      "source": "https://learn.microsoft.com/en-us/dynamics365/get-started/icons",
+      "terms": "https://learn.microsoft.com/en-us/dynamics365/get-started/icons",
+      "reference": "https://learn.microsoft.com/en-us/dynamics365/get-started/icons",
+      "usage": "Use official source terms for diagrams, training and documentation; no corporate trademark permission inferred",
+      "downloads": []
+    },
+    {
+      "id": "microsoft-fabric",
+      "name": "Microsoft Fabric product and workload icons",
+      "purpose": "architecture",
+      "source": "https://learn.microsoft.com/en-us/fabric/fundamentals/icons",
+      "terms": "https://learn.microsoft.com/en-us/fabric/fundamentals/icons",
+      "reference": "https://learn.microsoft.com/en-us/fabric/fundamentals/icons",
+      "usage": "Use official source terms for diagrams, training and documentation; no corporate trademark permission inferred",
+      "downloads": []
+    },
+    {
+      "id": "microsoft-power-platform",
+      "name": "Microsoft Power Platform icons",
+      "purpose": "architecture",
+      "source": "https://learn.microsoft.com/en-us/power-platform/guidance/icons",
+      "terms": "https://learn.microsoft.com/en-us/power-platform/guidance/icons",
+      "reference": "https://learn.microsoft.com/en-us/power-platform/guidance/icons",
+      "usage": "Use official source terms for diagrams, training and documentation; no corporate trademark permission inferred",
       "downloads": []
     }
   ]
