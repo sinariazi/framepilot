@@ -18,7 +18,7 @@ from local_ai_architecture import MODEL, model_digest, object_schema, request_lo
 from render_adapter import ROOT, require, run, sha
 
 
-def pattern_request(identifier):
+def pattern_request(identifier, *, facts_only=False):
     pattern = pattern_by_id(identifier)
     contract = object_schema({
         "title": {"type": "string", "minLength": 1, "maxLength": 90},
@@ -46,6 +46,25 @@ def pattern_request(identifier):
         + json.dumps(authored_proposal(identifier), separators=(",", ":"))
         + "\nSchema:\n" + json.dumps(contract, separators=(",", ":"))
     )
+    if facts_only:
+        # Keep factual constraints without handing the model a complete script.
+        limitations = {
+            KUBERNETES_ID: "Scope: selector-based ClusterIP Service within a cluster. "
+                "Kubernetes maintains EndpointSlices. Networking directs traffic to eligible endpoints. "
+                "The Service is not a separate application process. Do not promise uninterrupted connections.",
+            S3_ID: "Scope: a small private text file within applicable response limits. "
+                "Configured integration and authorization are required. Retrieval can fail for reasons other than permissions. "
+                "Private storage does not establish end-to-end security.",
+        }
+        prompt = (
+            "Write an original English technical explainer from these facts, not a deployment guide. "
+            "Use the supplied graph and named slots in order. Each caption should explain its slot in natural spoken language. "
+            "Use ASCII English, no markup or URLs, at most 180 characters per caption. Aim for 12 to 22 words. "
+            "Do not invent services, graph edges, deployment details, or guarantees. "
+            "Return title and per-slot caption and allowed visual mode as JSON. "
+            + limitations[identifier] + "\nPattern:\n" + json.dumps(pattern, separators=(",", ":"))
+            + "\nSchema:\n" + json.dumps(contract, separators=(",", ":"))
+        )
     return {"model": MODEL, "prompt": prompt, "format": contract, "stream": False,
             "think": False, "keep_alive": 0,
             "options": {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 2048}}
@@ -71,7 +90,7 @@ def preflight(identifier, source, scratch):
     return available, receipts
 
 
-def propose(identifier, source):
+def propose(identifier, source, *, facts_only=False):
     pattern = pattern_by_id(identifier)
     tmp = (ROOT / "tmp").resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="fp060-pattern-preflight-", dir=tmp) as name:
@@ -80,12 +99,13 @@ def propose(identifier, source):
     require(type(version) is str and 0 < len(version) <= 80, "Invalid local runtime version")
     digest = model_digest(request_local("/api/tags"))
     target = Path(tempfile.mkdtemp(prefix="fp060-pattern-ai-plan-", dir=tmp))
-    body = pattern_request(identifier)
+    body = pattern_request(identifier, facts_only=facts_only)
     write_json(target / "architecture-pattern.json", pattern)
     write_json(target / "request.json", body)
     print(f"Pattern AI proposal evidence: {target}", flush=True)
     report = {
         "scope": "private proposal only", "patternId": identifier, "model": MODEL,
+        "promptMode": "facts-only-v1" if facts_only else "reference-script-v1",
         "modelDigest": digest, "runtimeVersion": version,
         "sourceCommit": run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture=True).decode().strip(),
         "sourceManifestSha256": sha(source / "manifest.json"),
@@ -109,6 +129,13 @@ def propose(identifier, source):
         require(type(payload) is str and len(payload.encode("utf-8")) <= 65536, "Invalid proposal payload")
         proposal = strict_json(payload)
         plan, shots = compile_editorial(identifier, proposal, available)
+        reference = authored_proposal(identifier)
+        copied = sum(proposal["shots"][slot]["caption"] == shot["caption"]
+                     for slot, shot in reference["shots"].items())
+        report.update(exactReferenceCaptionCount=copied, referenceCaptionCount=len(reference["shots"]),
+                      exactReferenceProposal=proposal == reference)
+        if facts_only:
+            require(copied < len(reference["shots"]), "Facts-only proposal reproduces all reference captions")
         write_json(target / "editorial-proposal.json", proposal)
         write_json(target / "plan.json", plan)
         write_json(target / "editorial-plan.json", shots)
@@ -135,9 +162,10 @@ def main():
     parser.add_argument("--pattern", choices=(S3_ID, KUBERNETES_ID), required=True)
     parser.add_argument("--import-dir", required=True, type=Path)
     parser.add_argument("--authorize-one-local-proposal", action="store_true", required=True)
+    parser.add_argument("--facts-only", action="store_true", help="Supply facts without the complete reference script")
     args = parser.parse_args()
     os.umask(0o077)
-    propose(args.pattern, args.import_dir.resolve(strict=True))
+    propose(args.pattern, args.import_dir.resolve(strict=True), facts_only=args.facts_only)
 
 
 if __name__ == "__main__":
