@@ -89,7 +89,7 @@ def normalize_timestamps(raw, target, spec):
     # one timestamp per existing decoded frame, with no interpolation or padding.
     run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n", "-i", raw,
          "-map", "0:v:0", "-an", "-vf", "settb=1/30,setpts=N",
-         "-fps_mode", "passthrough", "-enc_time_base", "1:30",
+         "-r", "30", "-fps_mode", "cfr", "-enc_time_base", "1:30",
          "-c:v", "libx264", "-preset", "fast", "-crf", "18",
          "-pix_fmt", "yuv420p", "-video_track_timescale", "15360", target])
     verify_video(target, spec, False)
