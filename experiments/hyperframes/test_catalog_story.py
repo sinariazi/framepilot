@@ -6,7 +6,8 @@ from unittest.mock import Mock
 
 from architecture_patterns import S3_ID, KUBERNETES_ID, pattern_by_id
 from catalog_story import (DEMOS, READ_CODE, RESPONSE_CODE, compile_story,
-                           composition, proxy_response, request_body)
+                           composition, proxy_response, request_body, request_body_v2,
+                           compile_story_v2, allowed_treatments, context_choices)
 from render_adapter import RenderSpec
 
 
@@ -111,6 +112,38 @@ class CatalogStoryTests(unittest.TestCase):
             if shot["slot"]=="result":
                 self.assertIn("&quot;statusCode&quot;: 200",page)
                 self.assertIn("not a captured request",page)
+
+    def test_v2_derives_required_nodes_and_distinct_treatments(self):
+        for identifier in (S3_ID,KUBERNETES_ID):
+            legacy,receipts=fixture(identifier)
+            pattern=pattern_by_id(identifier)
+            proposal={"title":legacy["title"],"shots":{}}
+            for slot in pattern["slots"]:
+                name=slot["slot"]
+                value=legacy["shots"][name]
+                proposal["shots"][name]={"lead":value["lead"],"detail":value["detail"],
+                    "treatment":allowed_treatments(identifier,slot)[0],
+                    "context":context_choices(slot)[0]}
+            plan=compile_story_v2(identifier,proposal,receipts)
+            for shot in plan["shots"]:
+                self.assertNotEqual(shot["leadView"],shot["detailView"])
+                self.assertTrue({shot["edge"]["from"],shot["edge"]["to"]} <= {n["id"] for n in shot["objects"]})
+            self.assertEqual(len(plan["shots"][0]["objects"]),len(pattern["nodes"]))
+            self.assertEqual(len(plan["shots"][-1]["objects"]),len(pattern["nodes"]))
+            body=request_body_v2(identifier,receipts)
+            for slot in body["format"]["properties"]["shots"]["properties"].values():
+                self.assertNotIn("focusNodes",slot["properties"])
+                self.assertNotIn("leadView",slot["properties"])
+                self.assertNotIn("detailView",slot["properties"])
+            for mutation in (
+                lambda p:p["shots"]["hook"].update(treatment="overview-overview"),
+                lambda p:p["shots"]["recap"].update(context="edge"),
+                lambda p:p["shots"]["hook"].update(focusNodes=["client","store"]),
+            ):
+                changed=copy.deepcopy(proposal)
+                mutation(changed)
+                with self.assertRaises(RuntimeError):
+                    compile_story_v2(identifier,changed,receipts)
 
 
 if __name__=="__main__":
