@@ -350,6 +350,37 @@ def assemble(target, clips, reports):
     final=target/"documentary.mp4"
     run(["ffmpeg","-nostdin","-v","error","-xerror","-n","-i",base,"-map","0:v:0","-map","0:a:0",
          "-c:v","copy","-af",filter_text,"-c:a","aac","-b:a","160k","-ar","48000","-ac","1","-movflags","+faststart",final],timeout=600)
+    return finish_master(target,final,reports,stats)
+
+
+def measure_loudness(path):
+    import subprocess
+    result=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(path),"-vn","-af",
+                           "loudnorm=I=-14:TP=-1.5:LRA=7:print_format=json","-f","null","-"],
+                          capture_output=True,text=True,check=True,timeout=300)
+    return json.loads(result.stderr[result.stderr.rfind("{"):result.stderr.rfind("}")+1])
+
+
+def loudness_pass(measured):
+    import math
+    i,tp=float(measured["input_i"]),float(measured["input_tp"])
+    return math.isfinite(i) and math.isfinite(tp) and abs(i+14)<=1.5 and tp<=-1.0
+
+
+def video_stream_hash(path):
+    return run(["ffmpeg","-nostdin","-v","error","-xerror","-i",path,
+                "-map","0:v:0","-c:v","copy","-f","hash","-hash","sha256","-"],
+               capture=True,timeout=300).decode().strip()
+
+
+def corrective_filter(frames,gain):
+    require(type(frames) is int and frames>0 and 0<=gain<=4,"Invalid bounded audio correction")
+    return (f"aresample=192000,volume={gain:.2f}dB,"
+            "alimiter=limit=0.794328:attack=5:release=50:level=false:latency=true,"
+            f"aresample=48000,atrim=end_sample={frames*1600},asetpts=N/SR/TB")
+
+
+def verify_master(final,frames):
     media=probe(final)
     v=[s for s in media["streams"] if s["codec_type"]=="video"]
     a=[s for s in media["streams"] if s["codec_type"]=="audio"]
@@ -358,12 +389,41 @@ def assemble(target, clips, reports):
             and a[0]["channels"]==1 and all(abs(float(s.get("start_time",0)))<=1/30 for s in (v[0],a[0]))
             and all(abs(float(s["duration"])-frames/30)<=1/30 for s in (v[0],a[0],media["format"])),"Full documentary media mismatch")
     run(["ffmpeg","-nostdin","-v","error","-xerror","-i",final,"-f","null","-"],timeout=600)
-    second=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(final),"-vn","-af",
-                           "loudnorm=I=-14:TP=-1.5:LRA=7:print_format=json","-f","null","-"],
-                          capture_output=True,text=True,check=True,timeout=300)
-    measured=json.loads(second.stderr[second.stderr.rfind("{"):second.stderr.rfind("}")+1])
-    write_json(target/"loudness.json",{"before":stats,"after":measured})
-    require(abs(float(measured["input_i"])+14)<=1.5 and float(measured["input_tp"])<=-1.0,"Final loudness outside private review target")
+    return media
+
+
+def finish_master(target,candidate,reports,stats):
+    frames=sum(r["frames"] for r in reports)
+    media=verify_master(candidate,frames)
+    measured=measure_loudness(candidate)
+    final=candidate
+    evidence={"before":stats,"initialMaster":measured,"after":measured,"correction":None}
+    if not loudness_pass(measured):
+        # A peak-constrained loudnorm pass may miss integrated loudness.
+        # One bounded audio-only correction, independently remeasured.
+        initial=float(measured["input_i"])
+        peak=float(measured["input_tp"])
+        require(-19<=initial<-15.5 and -10<=peak<=0,"Initial master outside bounded repair range")
+        gain=round(min(4,max(0,-14-initial+.4)),1)
+        final=target/"documentary-corrected.mp4"
+        stream_hash=video_stream_hash(candidate)
+        run(["ffmpeg","-nostdin","-v","error","-xerror","-n","-i",candidate,
+             "-map","0:v:0","-map","0:a:0","-c:v","copy","-af",corrective_filter(frames,gain),
+             "-c:a","aac","-b:a","160k","-t",f"{frames/30:.9f}","-movflags","+faststart",final],timeout=600)
+        media=verify_master(final,frames)
+        require(video_stream_hash(final)==stream_hash,"Video stream changed during audio correction")
+        measured=measure_loudness(final)
+        evidence.update(after=measured,correction={"gainDb":gain,"sourceSha256":sha(candidate),
+                                                  "videoStreamHash":stream_hash,"oversampleHz":192000})
+    write_json(target/"loudness.json",evidence)
+    require(loudness_pass(measured),"Final loudness outside private review target")
+    canonical=target/"documentary.mp4"
+    if final!=canonical:
+        if canonical.exists():
+            canonical.rename(target/"documentary-initial-master.mp4")
+        final.rename(canonical)
+        final=canonical
+        media=probe(final)
     captions=[]; offset=0
     for report in reports:
         for cue in report["narration"]["beats"]:
@@ -379,6 +439,7 @@ def main():
     parser.add_argument("--revision-dir",required=True,type=Path)
     parser.add_argument("--opening-dir",required=True,type=Path)
     parser.add_argument("--resume-dir",type=Path,help="Reuse verified completed chapters and measured narration from an interrupted private pilot")
+    parser.add_argument("--finish-retained-master",action="store_true",help="Finish exact retained first full pilot without new video assembly")
     parser.add_argument("--private-review-preview",action="store_true",required=True)
     args=parser.parse_args()
     os.umask(0o077)
@@ -393,6 +454,9 @@ def main():
     if resume is not None:
         require(resume.parent==(ROOT/"tmp").resolve(strict=True) and resume.name.startswith("fp060-full-documentary-"),
                 "Unexpected retained full documentary attempt")
+    if args.finish_retained_master:
+        require(resume is not None and resume.name=="fp060-full-documentary-jjt3z_m9"
+                and all((resume/c/"chapter-report.json").is_file() for c in CHAPTERS), "All exact retained chapter reports required")
     target=Path(tempfile.mkdtemp(prefix="fp060-full-documentary-",dir=(ROOT/"tmp").resolve(strict=True)))
     print(f"Full documentary evidence: {target}",flush=True)
     clips=[opening]; reports=[report]
@@ -412,7 +476,15 @@ def main():
             new_renders+=1
         clips.append(clip); reports.append(report)
     preflight(tools)
-    final,media,frames,measured=assemble(target,clips,reports)
+    if args.finish_retained_master:
+        require(resume is not None and resume.name=="fp060-full-documentary-jjt3z_m9"
+                and new_speech==new_renders==0,"Exact retained full-film attempt required")
+        candidate=retained_file(resume/"documentary.mp4","0438680dd3272e760503e9a56233baba86156d918df6621d8b3a2d9eef99d9b2")
+        prior=read_json(retained_file(resume/"loudness.json","99a0bbed634786d8c34e979d865e2794e420e9f121207a1fd918b1f06489d822"))
+        shutil.copyfile(candidate,target/"documentary-initial-source.mp4")
+        final,media,frames,measured=finish_master(target,target/"documentary-initial-source.mp4",reports,prior["before"])
+    else:
+        final,media,frames,measured=assemble(target,clips,reports)
     require(sha(opening)==OPENING_VIDEO,"Opening changed during assembly")
     write_json(target/"summary.json",{"scope":"private full authored documentary pilot","revisionPlanSha256":PLAN_SHA,
               "openingSummarySha256":OPENING_SUMMARY,"openingVideoSha256":OPENING_VIDEO,
@@ -421,7 +493,7 @@ def main():
               "frames":frames,"durationSeconds":frames/30,"shotCount":15,"media":media,"loudness":measured,
               "toolVersions":versions,"newLocalLLMRequests":0,"hostedModelRequests":0,"newSpeechChunks":new_speech,
               "resumeSource":resume.name if resume else None,"retainedSpeechChapters":retained_speech,
-              "retainedChapterVideos":retained_video,"newChapterRenders":new_renders,"musicTrack":False,"editorialApproval":False,"rightsApproval":False,"publicationAllowed":False})
+              "retainedChapterVideos":retained_video,"newChapterRenders":new_renders,"retainedMasterReused":args.finish_retained_master,"musicTrack":False,"editorialApproval":False,"rightsApproval":False,"publicationAllowed":False})
     print(f"FP-060 FULL DOCUMENTARY: {target}",flush=True)
 
 
