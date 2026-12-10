@@ -124,6 +124,12 @@ describe("reusable measured visual beats", () => {
               event.to +
               '"',
           );
+          const portrait = format.height > format.width;
+          const center = portrait ? "360 480" : "600 275";
+          const offset = portrait ? "-360 -480" : "-600 -275";
+          expect(markup).toContain(
+            `translate(${center}) scale(1) translate(${offset})`,
+          );
           expect(markup).not.toMatch(/NaN|Infinity/);
         }
       }
