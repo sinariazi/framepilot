@@ -144,29 +144,13 @@ export function cinematicMechanismFrame(
     // non-participating actors. A focused transfer must not crop its context.
     if (event) return { mode: "transfer", indices, camera: full };
     const selected = indices.map((i) => positions[i]!);
-    const left =
-      Math.min(
-        ...selected.map((v) => v.x - 180 * v.scale),
-      ) - 24;
-    const right =
-      Math.max(
-        ...selected.map((v) => v.x + 180 * v.scale),
-      ) + 24;
-    const top =
-      Math.min(
-        ...selected.map((v) => v.y - 150 * v.scale),
-      ) - 24;
-    const bottom =
-      Math.max(
-        ...selected.map((v) => v.y + 105 * v.scale + 52),
-      ) + 24;
+    const left = Math.min(...selected.map((v) => v.x - 180 * v.scale)) - 24;
+    const right = Math.max(...selected.map((v) => v.x + 180 * v.scale)) + 24;
+    const top = Math.min(...selected.map((v) => v.y - 150 * v.scale)) - 24;
+    const bottom = Math.max(...selected.map((v) => v.y + 105 * v.scale + 52)) + 24;
     const zoom = Math.max(
       1,
-      Math.min(
-        1.43,
-        width / (right - left),
-        (height - 82) / (bottom - top),
-      ),
+      Math.min(1.43, width / (right - left), (height - 82) / (bottom - top)),
     );
     const clamp = (v: number, limit: number) =>
       Math.max(limit / (2 * zoom), Math.min(limit - limit / (2 * zoom), v));
