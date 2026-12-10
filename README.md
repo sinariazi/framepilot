@@ -13,7 +13,7 @@ The goal is high-quality, channel-consistent content without mandatory paid AI o
 
 The trusted, single-user local production workflow is verified: script/storyboard editing, narration, captions, preview, durable jobs, persistence, modular documentary assembly and MP4 export. An independently assembled 16-minute documentary demonstrated technical long-form capability, not publication quality.
 
-- Latest reported core regression baseline: **1,881 tests passed, two skipped, 175 files** at [`8094ee5`](https://github.com/sinariazi/framepilot/commit/8094ee5f59284b96fec13bd58d09b8e7494292e8); formatting, types, lint and offline diagnostic rendering passed.
+- Latest reported core regression baseline: **1,881 tests passed, two skipped, 175 files** at [`8094ee5`](https://github.com/sinariazi/framepilot/commit/8094ee5); formatting, types, lint and offline diagnostic rendering passed.
 - HyperFrames is the primary **experimental** visual backend. The existing Remotion workflow remains supported and unchanged in production.
 - Editorial quality remains on HOLD. Automatic HyperFrames composition, production integration and publication-ready reference videos are not qualified.
 
@@ -68,14 +68,16 @@ The dashed path is experimental; it does not represent an already integrated pro
 | Remotion / React / SVG | Existing preview and export | Qualified local workflow |
 | HyperFrames 0.10.25 | HTML-based local rendering | Selected experimental backend |
 | GSAP 3.14.2 | Seekable animation and choreography | Authored benchmark verified |
-| Existing FramePilot artwork | Reusable illustrations and environments | Retained; import into new path pending |
-| External SVG / Lottie assets | Licensed visual packs | Planned, rights review required |
+| Legacy FramePilot artwork | Historical compatibility and explicit diagnostic use | Retained; not the preferred visual identity |
+| Curated Tabler SVGs | Vendor-neutral architecture symbols | 15 pinned MIT icons; visual study pending |
+| Official cloud icons | Actual provider-specific architecture | Planned, terms review required |
+| New editorial SVG / Lottie assets | Illustrated environments, characters and animation | Planned, asset-specific rights review required |
 | Three.js | Specialized 3D scenes | Evaluate when needed |
 | FFmpeg / ffprobe | Assembly and media verification | Qualified |
 
 The 23.6-second authored HyperFrames benchmark retained the original narration and captions, rendered both orientations at 30 fps, and required zero hosted AI calls. Observed render command times were 11.12 s landscape and 10.16 s portrait, compared with the prior 41.54 s and 41.09 s diagnostic. Different compositions, worker counts and timing boundaries prevent a controlled speed comparison.
 
-The benchmark improved clarity but remained too presentation-like. Next priorities are rich modular illustrated scenes, a narrow renderer adapter, controlled AI-assisted composition and two complete automatically generated reference videos.
+The benchmark improved clarity but remained too presentation-like. The private adapter was qualified at `d31de20` and reproduced both original HyperFrames MP4 hashes. The new visual direction uses recognizable architecture symbols, labeled relationships and system boundaries for technical videos, and new editorial illustration packs for human storytelling. Existing artwork remains available for compatibility, not as the default. Next priorities are the architecture study, new editorial asset packs, controlled AI-assisted composition and two complete automatically generated reference videos.
 
 See [HyperFrames experiment](experiments/hyperframes/README.md) for scope and execution. Free local tools do not imply unrestricted asset rights or zero electricity/hardware cost.
 
