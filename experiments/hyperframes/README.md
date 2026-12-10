@@ -267,7 +267,16 @@ relationships, state changes, labels and an explicitly illustrative
 EndpointSlice table. It retains all 15 shot timings and copies the original
 final mastered audio stream and captions without regeneration. The optional
 `--preflight-only` validates the retained data and staged artwork without
-rendering. Four new offline tests and real browser/media qualification are
-pending. The scene roster is specific to the pilot; broader vendor concept
+rendering. Owner run passed 106 tests, all five browser checks and lint; uploaded MP4 and artwork receipts matched their fingerprints. The encoded audio exactly matches the baseline. The new source-backed video is visually more authentic but still too static. The scene roster is specific to the pilot; broader vendor concept
 coverage, catalog-constrained AI planning, quality review and publication
 rights remain outstanding.
+
+#### Catalog-constrained technical story (distinct topic)
+
+```bash
+python3 experiments/hyperframes/catalog_story.py \
+  --import-dir "$PWD/tmp/fp060-official-assets-3ck8o2xe" \
+  propose --pattern aws-s3-small-text-v1 --authorize-one-local-proposal
+```
+
+This path preflights the existing exact catalog artwork, exposes its node and asset identities to Gemma, and compiles model-selected focus nodes and two visual treatments per shot against a trusted graph. The supported pattern IDs are `aws-s3-small-text-v1` and `kubernetes-service-v1`. The AWS example requires an actual trusted Boto3 read-code excerpt and an illustrative Lambda proxy response generated from a trusted function. The excerpt is tested against a mocked SDK; no cloud credentials or live AWS calls are involved. A proposal is not factual or publication approval. Review the retained proposal and report before rendering. The `render` subcommand accepts `--proposal-dir`, `--report-sha256`, `--tools` and `--private-review-preview` after the global `--import-dir` option, validates all exact proposal evidence, synthesizes the two spoken clauses per shot locally, compiles measured overview/focus/route/code/payload views, and assembles the mastered private film with SRT captions. Five offline tests and actual model/browser/media qualification are pending. The new path supports curated patterns, not arbitrary graph generation, and does not yet support checkpoint resume. All rights and publication flags remain false.
