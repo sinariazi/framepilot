@@ -71,7 +71,7 @@ const beatSchema = z.union([
   }),
 ]);
 export const ChannelVisualBeatTrackSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal([1, 2]),
   beats: z.array(beatSchema).min(1).max(14),
 });
 export type ChannelVisualBeatTrack = z.infer<

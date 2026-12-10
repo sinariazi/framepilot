@@ -327,3 +327,116 @@ describe("opt-in state-directed system preview", () => {
     ).toThrow("requires system-workspace-v2");
   });
 });
+
+describe("versioned contextual visual beats", () => {
+  it.each([
+    { width: 1920, height: 1080, fps: 30 },
+    { width: 1080, height: 1920, fps: 30 },
+  ])("holds the staged world through inserts in $width x $height", (format) => {
+    const tech = configuredFixture(0);
+    const human = configuredFixture(1);
+    tech.layoutTrack.visualBeats = {
+      version: 2,
+      beats: [
+        {
+          captionId: tech.source.captions[0]!.id,
+          boundary: "start",
+          kind: "operation",
+          object: 1,
+          action: "inspect",
+        },
+        {
+          captionId: "example",
+          boundary: "start",
+          kind: "goal",
+          actor: 0,
+          assignment: "Check service status",
+        },
+        {
+          captionId: "request",
+          boundary: "start",
+          kind: "communication",
+          transfers: null,
+        },
+      ],
+    };
+    human.layoutTrack.visualBeats = {
+      version: 2,
+      beats: [
+        {
+          captionId: human.source.captions[0]!.id,
+          boundary: "start",
+          kind: "choice",
+          options: [2, 1],
+          selected: 2,
+        },
+        {
+          captionId: human.source.captions[3]!.id,
+          boundary: "start",
+          kind: "operation",
+          object: 2,
+          action: "inspect",
+        },
+        {
+          captionId: human.source.captions[5]!.id,
+          boundary: "start",
+          kind: "operation",
+          object: 1,
+          action: "assemble",
+        },
+      ],
+    };
+    const render = (props: ReturnType<typeof fixture>, frame: number) =>
+      renderToStaticMarkup(
+        createElement(ChannelSemanticVisualFrame, {
+          ...props,
+          format,
+          frame,
+          captionMode: "burned-in",
+        }),
+      );
+    const report = render(tech, 46);
+    expect(report).toContain('data-cinematic-backdrop="equipment-hall-v1"');
+    expect(report).toContain('data-workspace-scan="tool"');
+    expect(report).not.toContain("data-visual-beat-asset");
+    const goal = render(tech, 140);
+    expect(goal).toContain('data-cinematic-camera="controller"');
+    expect(goal).toContain('data-contextual-note="Check service status"');
+    expect(render(tech, 207)).toContain('data-system-transfer="0:1"');
+    expect(render(tech, 304)).toContain('data-system-transfer="1:0"');
+    expect(render(tech, 46)).toBe(report);
+    tech.layoutTrack.visualBeats.version = 1;
+    expect(render(tech, 46)).not.toContain("data-contextual-beat");
+    expect(render(tech, 207)).toContain(
+      'data-cinematic-mechanism-transfer="0:1"',
+    );
+    const legacyWorkspace = fixture(0);
+    legacyWorkspace.layoutTrack.visualBeats = {
+      ...tech.layoutTrack.visualBeats,
+      version: 2,
+    };
+    expect(render(legacyWorkspace, 207)).toContain(
+      'data-cinematic-mechanism-transfer="0:1"',
+    );
+
+    const choice = render(human, 40);
+    expect(choice).toContain('data-study-cutaway="desk"');
+    expect(choice).toContain('data-study-highlight="prop"');
+    expect(choice).toContain('data-contextual-selected="true"');
+    expect(choice).toContain('data-prop-position="on-desk"');
+    expect(choice).toContain('data-cinematic-backdrop="reading-room-v1"');
+    const prop = render(human, 294);
+    expect(prop).toContain('data-study-cutaway="prop"');
+    expect(prop).toContain('data-prop-position="in-hand"');
+    const task = render(human, 482);
+    expect(task).toContain('data-study-cutaway="task"');
+    expect(task).toContain('data-study-task="notebook"');
+    expect(task).toContain('data-prop-position="on-desk"');
+    expect(task).toContain(human.source.captions[5]!.text);
+    expect([choice, prop, task].join("")).not.toMatch(/NaN|Infinity/);
+    human.layoutTrack.visualBeats.version = 1;
+    expect(render(human, 40)).not.toContain(
+      'data-character-rig="person-v1-study"',
+    );
+  });
+});

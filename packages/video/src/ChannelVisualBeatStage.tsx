@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type {
   ChannelVisualBeatFrame,
+  CinematicFrame,
   VideoFormat,
   compileChannelSemanticPlanV1,
 } from "@framepilot/schemas";
@@ -15,6 +16,8 @@ import { Core, ContextBay, ToolBay } from "./SystemWorkspace.tsx";
 import { fitWholeWords } from "./AutomaticStoryVisualV1.tsx";
 import { ease, mix } from "./cinematic-motion.ts";
 import { subtitleLayout } from "./layout.ts";
+import { ContextualVisualBeatStage } from "./ContextualVisualBeatStage.tsx";
+import { CinematicEditorialStage } from "./CinematicEditorialStage.tsx";
 
 type Composition = ReturnType<typeof compileChannelSemanticPlanV1>;
 type Props = {
@@ -23,20 +26,18 @@ type Props = {
   frame: number;
   burnedIn: boolean;
   action: ChannelVisualBeatFrame;
+  contextual?: boolean;
+  world?: CinematicFrame;
 };
 
 // A closed component library shared across scenes, topics and orientations.
 // No scene IDs, narration text matching or authored timing in this renderer.
-export function ChannelVisualBeatStage({
-  composition,
-  format,
-  frame,
-  burnedIn,
-  action,
-}: Props) {
+export function ChannelVisualBeatStage(props: Props) {
+  const { composition, format, frame, burnedIn, action, contextual, world } =
+    props;
   const { beat, directed } = action;
-  if (beat.kind === "communication")
-    return (
+  const fallback =
+    beat.kind === "communication" ? (
       <CinematicMechanismWorld
         composition={composition}
         format={format}
@@ -44,15 +45,13 @@ export function ChannelVisualBeatStage({
         burnedIn={burnedIn}
         {...(directed ? { directed } : {})}
       />
+    ) : (
+      <IllustratedBeat {...props} world={contextual ? world : undefined} />
     );
-  return (
-    <IllustratedBeat
-      composition={composition}
-      format={format}
-      frame={frame}
-      burnedIn={burnedIn}
-      action={action}
-    />
+  return contextual && world ? (
+    <ContextualVisualBeatStage {...props} world={world} fallback={fallback} />
+  ) : (
+    fallback
   );
 }
 
@@ -62,6 +61,7 @@ function IllustratedBeat({
   frame,
   burnedIn,
   action,
+  world,
 }: Props) {
   const id = useId();
   const { beat, progress, state } = action;
@@ -397,6 +397,7 @@ function IllustratedBeat({
   return (
     <div
       data-visual-beat={beat.kind}
+      data-contextual-insert={world?.world}
       style={{
         position: "relative",
         width: format.width,
@@ -405,6 +406,18 @@ function IllustratedBeat({
         overflow: "hidden",
       }}
     >
+      {world && (
+        <div aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+          <CinematicEditorialStage
+            world={world}
+            composition={composition}
+            format={format}
+            frame={frame}
+            burnedIn={false}
+            hideWorldLabels
+          />
+        </div>
+      )}
       <svg
         viewBox={`0 0 ${w} ${h}`}
         width={format.width}
@@ -412,6 +425,7 @@ function IllustratedBeat({
         role="img"
         aria-label={composition.plan.title}
         fontFamily="system-ui, sans-serif"
+        style={world ? { position: "relative" } : undefined}
       >
         <defs>
           <radialGradient id={id + "-light"} cx=".6" cy=".45" r=".7">
@@ -443,9 +457,14 @@ function IllustratedBeat({
             )}
           </pattern>
         </defs>
-        <rect width={w} height={h} fill={background} />
+        <rect
+          width={w}
+          height={h}
+          fill={background}
+          fillOpacity={world ? 0.72 : undefined}
+        />
         <rect width={w} height={h} fill={`url(#${id}-light)`} />
-        <rect width={w} height={h} fill={`url(#${id}-texture)`} />
+        {!world && <rect width={w} height={h} fill={`url(#${id}-texture)`} />}
         {!tech && (
           <path
             d={`M0 ${h * 0.81}Q${w * 0.5} ${h * 0.69} ${w} ${h * 0.84}V${h}H0Z`}

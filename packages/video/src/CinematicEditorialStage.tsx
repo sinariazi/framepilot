@@ -5,7 +5,7 @@ import type {
 } from "@framepilot/schemas";
 import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
-import { CinematicStudy } from "./CinematicStudy.tsx";
+import { CinematicStudy, type StudyCutaway } from "./CinematicStudy.tsx";
 import { SystemWorkspace } from "./SystemWorkspace.tsx";
 import type { StateDirectedWorkspaceShot } from "./state-directed-workspace.ts";
 
@@ -23,6 +23,9 @@ export function CinematicEditorialStage({
   frame,
   burnedIn,
   direction,
+  studyCutaway,
+  inspection,
+  hideWorldLabels,
 }: {
   world: CinematicFrame;
   composition: Composition;
@@ -30,6 +33,9 @@ export function CinematicEditorialStage({
   frame: number;
   burnedIn: boolean;
   direction?: StateDirectedWorkspaceShot;
+  studyCutaway?: StudyCutaway;
+  inspection?: { subject: "controller" | "tool"; progress: number };
+  hideWorldLabels?: boolean;
 }) {
   const portrait = format.height > format.width;
   const { theme, captions } = composition.profile;
@@ -74,6 +80,8 @@ export function CinematicEditorialStage({
           title={composition.plan.title}
           state={now}
           direction={direction}
+          inspection={inspection}
+          hideWorldLabels={hideWorldLabels}
         />
       ) : (
         <CinematicStudy
@@ -81,6 +89,7 @@ export function CinematicEditorialStage({
           portrait={portrait}
           clockProgress={Math.min(1, waitingFrames / (format.fps * 2.4))}
           hasClock={clockIndex >= 0}
+          cutaway={studyCutaway}
         />
       )}
       {caption && (

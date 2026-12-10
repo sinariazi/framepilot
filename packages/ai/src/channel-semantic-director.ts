@@ -36,7 +36,7 @@ import { AiError, type AiProvider } from "./types.ts";
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.5.0";
+  "channel-editorial-director-1.6.0";
 const localModel = APPROVED_LOCAL_MODEL;
 type Model = typeof localModel | ApprovedHostedModel;
 
@@ -211,7 +211,11 @@ export async function planSemanticChannelScene(
       )
       .length(ids.length),
     ...(requireVisualBeats
-      ? { visualBeats: ChannelVisualBeatTrackSchema }
+      ? {
+          visualBeats: ChannelVisualBeatTrackSchema.extend({
+            version: z.literal(2),
+          }),
+        }
       : {}),
   });
   const editorialWire = framingVariants.length
@@ -386,12 +390,13 @@ export async function planSemanticChannelScene(
               "Return JSON with title, objects and cues, with every required field.",
               ...(requireVisualBeats
                 ? [
-                    "Direct a concise visualBeats {version:1,beats:[...]} sequence with meaningful visual progression, not repeated holds or cards.",
+                    "Direct a concise visualBeats {version:2,beats:[...]} sequence. Establish a setting; use each cut-in to show what changes there.",
                     "A beat starts at a measured caption start or midpoint and persists until the next beat. Start on the first caption; use subcues only when there is time to read and follow the action. Supply at least two meaningful beats or a continuous staged character sequence.",
                     "Use only these staging meanings: " +
                       JSON.stringify(channelVisualBeatCatalog) +
                       ". Set all per-caption framing to wide while the beat track controls presentation.",
                     "Use establish only with a cinematic world. To stage a multi-step communication within a caption, explicitly supply transfers in order and leave the underlying semantic event none. Otherwise use transfers:null to show the actual existing semantic events. Only a communication beat or its matching cinematic world may display a live transfer.",
+                    "With a cinematic world, stage operations on its actual equipment, task or prop when it matches the narration. Keep the character or the system roles visible across adjacent shots. Use short distinct labels for choices and evidence so the action remains readable in portrait.",
                     "Choice uses two real options, goal stages a real assignment, and evidence separates observed data from its limit. Keep labels short enough for their dwell and never add causal facts or actors not supported by the narration.",
                   ]
                 : []),

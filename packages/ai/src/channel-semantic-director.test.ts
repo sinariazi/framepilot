@@ -85,7 +85,7 @@ describe("semantic director integration", () => {
         framing: { kind: "wide" },
       })),
       cinematic: fixture.layoutTrack.cinematic,
-      visualBeats: fixture.layoutTrack.visualBeats,
+      visualBeats: { ...fixture.layoutTrack.visualBeats!, version: 2 },
     };
     const assessed = {
       progression: "coherent",
@@ -109,14 +109,21 @@ describe("semantic director integration", () => {
       true,
     );
     expect(result.status).toBe("review-required");
+    expect(result.version).toBe("channel-editorial-director-1.6.0");
     expect(result.candidates[0]?.presentation?.layoutTrack.visualBeats).toEqual(
       proposal.visualBeats,
+    );
+    expect(provider.calls.mock.calls[0]![0].messages[0]?.content).toContain(
+      "visualBeats {version:2,beats:[...]}",
     );
     const reviewed = JSON.parse(
       provider.calls.mock.calls[1]![0].messages[1]!.content,
     );
     expect(reviewed.visualBeats).toEqual(proposal.visualBeats);
-    const noBeats = fake("qwen3:4b", [{ ...proposal, visualBeats: undefined }]);
+    const noBeats = fake("qwen3:4b", [
+      { ...proposal, visualBeats: undefined },
+      { ...proposal, visualBeats: { ...proposal.visualBeats, version: 1 } },
+    ]);
     const blocked = await planSemanticChannelScene(
       { local: noBeats.provider },
       fixture.source,
