@@ -64,6 +64,45 @@ def group_records(records):
     return sorted(result, key=lambda group: (group["providerPack"], group["label"].casefold(), group["familyId"]))
 
 
+# Exact known AWS architecture filename stems, not fuzzy matches or an
+# assertion of official product semantics. Missing/ambiguous matches HOLD.
+AWS_REFERENCE_SERVICES = {
+    "aws:api-gateway": "Arch_Amazon-API-Gateway",
+    "aws:lambda": "Arch_AWS-Lambda",
+    "aws:dynamodb": "Arch_Amazon-DynamoDB",
+    "aws:s3": "Arch_Amazon-Simple-Storage-Service",
+    "aws:ec2": "Arch_Amazon-EC2",
+    "aws:cloudwatch": "Arch_Amazon-CloudWatch",
+    "aws:sqs": "Arch_Amazon-Simple-Queue-Service",
+    "aws:sns": "Arch_Amazon-Simple-Notification-Service",
+    "aws:eks": "Arch_Amazon-Elastic-Kubernetes-Service",
+    "aws:ecs": "Arch_Amazon-Elastic-Container-Service",
+}
+
+
+def reference_shortlist(groups, records):
+    result = {}
+    by_id = {record["id"]: record for record in records}
+    for concept, stem in AWS_REFERENCE_SERVICES.items():
+        matches = [
+            group for group in groups
+            if group["providerPack"] == "aws" and group["label"].casefold() == stem.casefold()
+            and by_id[group["previewAssetId"]]["mediaType"] == "image/svg+xml"
+        ]
+        result[concept] = {
+            "expectedSourceStem": stem,
+            "matchStatus": "missing" if not matches else "exact-name-candidate" if len(matches) == 1 else "ambiguous",
+            "candidates": [
+                {"familyId": group["familyId"], "assetId": group["previewAssetId"],
+                 "sha256": by_id[group["previewAssetId"]]["sha256"],
+                 "sourceMember": by_id[group["previewAssetId"]]["sourceMember"]}
+                for group in matches
+            ],
+            "selectionStatus": "HOLD",
+        }
+    return result
+
+
 def validate_import(directory):
     require(directory.parent == (ROOT / "tmp").resolve() and directory.name.startswith("fp060-official-assets-"), "Expected retained private import")
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
@@ -157,9 +196,13 @@ def prepare(directory):
               "sourceDirectory": directory.name, "sourceFileCount": len(manifest["assets"]),
               "familyCount": len(groups), "packs": diagnostics, "families": groups,
               "approvedAssetCount": 0, "selectionStatus": "HOLD"}
+    shortlist = reference_shortlist(groups, manifest["assets"])
+    (target / "aws-reference-shortlist.json").write_text(json.dumps(shortlist, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    output["referenceShortlist"] = {concept: entry["matchStatus"] for concept, entry in shortlist.items()}
     (target / "index.json").write_text(json.dumps(output, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     (target / "index.html").write_text(gallery(directory, manifest, groups), encoding="utf-8")
     print(json.dumps({"sourceFileCount": output["sourceFileCount"], "familyCount": len(groups), "packs": diagnostics}, indent=2), flush=True)
+    print("AWS reference shortlist:", json.dumps(output["referenceShortlist"], indent=2), flush=True)
     print(f"FP-060 OFFICIAL ASSET INDEX: {target}", flush=True)
     return target
 
