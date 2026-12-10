@@ -236,9 +236,9 @@ def reuse_speech(source, target, speech):
     return measured,{**report,"directory":dest,"audio":audio}
 
 
-def reuse_problem(plan,source,target):
+def reuse_chapter(plan,chapter,source,target,tools):
     target.mkdir(mode=0o700)
-    speech,mapping=chapter_speech(plan,"problem")
+    speech,mapping=chapter_speech(plan,chapter)
     write_json(target/"speech-plan.json",speech)
     measured,narration=reuse_speech(source,target,speech)
     write_json(target/"measured-speech-plan.json",measured)
@@ -246,18 +246,30 @@ def reuse_problem(plan,source,target):
     require(read_json(retained_file(source/"shot-timing.json"))==shots,"Retained shot timing changed")
     shutil.copyfile(source/"shot-timing.json",target/"shot-timing.json")
     report=read_json(retained_file(source/"chapter-report.json"))
-    require(report["chapter"]=="problem" and report["browserCheckExitCode"]==0 and report["publicationAllowed"] is False
-            and report["frames"]==narration["frames"]==942 and report["durationSeconds"]==31.4
+    require(report["chapter"]==chapter and report["browserCheckExitCode"]==0 and report["publicationAllowed"] is False
+            and report["frames"]==narration["frames"] and report["durationSeconds"]==narration["durationSeconds"]
             and report["narration"]=={k:v for k,v in narration.items() if k not in ("directory","audio")},
             "Retained problem report mismatch")
     for name,key in (("chapter.mp4","videoSha256"),("index.html","compositionSha256"),
                      ("effects.wav","effectsSha256"),("browser-check.log","browserCheckLogSha256")):
         shutil.copyfile(retained_file(source/name,report[key]),target/name)
-    shutil.copyfile(retained_file(source/"gsap.min.js"),target/"gsap.min.js")
-    verify_video(target/"chapter.mp4",RenderSpec(1920,1080,942),True)
+    modules,_=preflight(tools)
+    gsap=retained_file(source/"gsap.min.js",sha(modules/"gsap"/"dist"/"gsap.min.js"))
+    shutil.copyfile(gsap,target/"gsap.min.js")
+    spec=RenderSpec(1920,1080,narration["frames"])
+    expected=composition(spec,chapter,shots,narration["beats"])
+    actual=(target/"index.html").read_text(encoding="utf-8")
+    if actual!=expected:
+        # Only the already accepted problem chapter predates the readiness fix.
+        original=ROOT/"tmp"/RESUME_NAME/"problem"
+        require(chapter=="problem" and spec.frames==942
+                and read_json(retained_file(original/"chapter-report.json"))==report
+                and sha(retained_file(original/"index.html"))==report["compositionSha256"],
+                "Retained chapter composition differs from the current compiler")
+    verify_video(target/"chapter.mp4",spec,True)
     run(["ffmpeg","-nostdin","-v","error","-xerror","-i",target/"chapter.mp4","-f","null","-"])
     shutil.copyfile(source/"chapter-report.json",target/"chapter-report.json")
-    print("Retained problem chapter verified:",target,flush=True)
+    print("Retained chapter verified:",chapter,target,flush=True)
     return target/"chapter.mp4",report
 
 
@@ -359,7 +371,7 @@ def main():
     parser.add_argument("--tools",required=True,type=Path)
     parser.add_argument("--revision-dir",required=True,type=Path)
     parser.add_argument("--opening-dir",required=True,type=Path)
-    parser.add_argument("--resume-dir",type=Path,help="Retain exact completed problem and mechanism narration from the first interrupted pilot")
+    parser.add_argument("--resume-dir",type=Path,help="Reuse verified completed chapters and measured narration from an interrupted private pilot")
     parser.add_argument("--private-review-preview",action="store_true",required=True)
     args=parser.parse_args()
     os.umask(0o077)
@@ -372,17 +384,25 @@ def main():
     opening,report=verify_opening(args.opening_dir.resolve(strict=True),plan)
     resume=args.resume_dir.resolve(strict=True) if args.resume_dir else None
     if resume is not None:
-        require(resume.parent==(ROOT/"tmp").resolve(strict=True) and resume.name==RESUME_NAME,
+        require(resume.parent==(ROOT/"tmp").resolve(strict=True) and resume.name.startswith("fp060-full-documentary-"),
                 "Unexpected retained full documentary attempt")
     target=Path(tempfile.mkdtemp(prefix="fp060-full-documentary-",dir=(ROOT/"tmp").resolve(strict=True)))
     print(f"Full documentary evidence: {target}",flush=True)
     clips=[opening]; reports=[report]
+    retained_speech=[]; retained_video=[]; new_speech=0; new_renders=0
     for chapter in CHAPTERS:
-        if resume is not None and chapter=="problem":
-            clip,report=reuse_problem(plan,resume/chapter,target/chapter)
+        source=resume/chapter if resume is not None else None
+        if source is not None and (source/"chapter-report.json").exists():
+            clip,report=reuse_chapter(plan,chapter,source,target/chapter,tools)
+            retained_speech.append(chapter); retained_video.append(chapter)
         else:
-            clip,report=render_chapter(plan,chapter,target/chapter,tools,
-                                       retained=resume/chapter if resume is not None and chapter=="mechanism" else None)
+            has_speech=source is not None and (source/"narration"/"speech-report.json").exists() and (source/"measured-speech-plan.json").exists()
+            clip,report=render_chapter(plan,chapter,target/chapter,tools,retained=source if has_speech else None)
+            if has_speech:
+                retained_speech.append(chapter)
+            else:
+                new_speech+=6
+            new_renders+=1
         clips.append(clip); reports.append(report)
     preflight(tools)
     final,media,frames,measured=assemble(target,clips,reports)
@@ -392,9 +412,9 @@ def main():
               "chapterReports":[{"chapter":c,"sha256":sha(target/c/"chapter-report.json")} for c in CHAPTERS],
               "videoSha256":sha(final),"captionsSha256":sha(target/"captions.srt"),"loudnessSha256":sha(target/"loudness.json"),
               "frames":frames,"durationSeconds":frames/30,"shotCount":15,"media":media,"loudness":measured,
-              "toolVersions":versions,"newLocalLLMRequests":0,"hostedModelRequests":0,"newSpeechChunks":12 if resume else 24,
-              "resumeSource":resume.name if resume else None,"retainedSpeechChapters":["problem","mechanism"] if resume else [],
-              "retainedChapterVideos":["problem"] if resume else [],"newChapterRenders":3 if resume else 4,"musicTrack":False,"editorialApproval":False,"rightsApproval":False,"publicationAllowed":False})
+              "toolVersions":versions,"newLocalLLMRequests":0,"hostedModelRequests":0,"newSpeechChunks":new_speech,
+              "resumeSource":resume.name if resume else None,"retainedSpeechChapters":retained_speech,
+              "retainedChapterVideos":retained_video,"newChapterRenders":new_renders,"musicTrack":False,"editorialApproval":False,"rightsApproval":False,"publicationAllowed":False})
     print(f"FP-060 FULL DOCUMENTARY: {target}",flush=True)
 
 
