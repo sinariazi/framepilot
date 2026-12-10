@@ -8,6 +8,7 @@ from pathlib import Path
 import textwrap
 
 import numpy as np
+from framepilot_video.motion import native_duration
 from manim import (Arrow, Dot, FadeIn, FadeOut, Group, GrowArrow, ImageMobject,
                    Line, MoveAlongPath, RoundedRectangle, Scene, Text, VMobject,
                    DOWN, smooth, linear)
@@ -42,10 +43,10 @@ class GraphMotion(Scene):
             frames = action["endFrame"] - clock
             animations, cleanup = self.action(action)
             if animations:
-                self.play(*animations, run_time=(frames - 1e-7) / 30,
+                self.play(*animations, run_time=native_duration(frames, frozen=False),
                           rate_func=linear if action["kind"] == "packetRoute" else smooth)
             else:
-                self.wait((frames + 1e-7) / 30, frozen_frame=True)
+                self.wait(native_duration(frames, frozen=True), frozen_frame=True)
             self.remove(*cleanup)
             clock = action["endFrame"]
         if clock != plan["endFrame"]:
