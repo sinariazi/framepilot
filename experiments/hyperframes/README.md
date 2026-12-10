@@ -22,10 +22,24 @@ The runner validates both original diagnostic fingerprints, measured narration a
 - `benchmark.py`: fixed historical input validation, composition preparation and media comparison.
 - `render_adapter.py`: reusable private render interface, 1080p/30 fps scene bounds, media verification and process-group timeouts.
 - `test_render_adapter.py`: offline contract tests for valid and invalid media, external staging, audit failures, audio mismatch and timeout handling.
-- `run.sh`: private installation and execution; telemetry opt-out and external staging are committed but require local follow-up qualification.
+- `run.sh`: private installation and execution; telemetry opt-out and external staging were qualified at `d31de20`.
 
 The first run produced both formats at 23.6 seconds with identical decoded narration and zero hosted model calls. The visual review found clearer explanations but dashboard-like staging, small illustrations and unused portrait space. It is not publication-ready.
 
-The narrow adapter is implemented; qualify it locally with `python3 -m unittest discover -s experiments/hyperframes -p 'test_*.py'` and the retained comparison above. Next, reuse rich artwork across different topics. Do not execute arbitrary model-authored HTML/JS: the current external staging and sanitized environment are not a security sandbox. No production changes, paid requests or publication are authorized.
+The narrow adapter passed all six offline contract tests and both real local renders at `d31de20`. The resulting MP4 hashes matched the original HyperFrames comparison exactly. This establishes reproducibility for the fixed benchmark, not for arbitrary compositions. Do not execute arbitrary model-authored HTML/JS: the current external staging and sanitized environment are not a security sandbox. No production changes, paid requests or publication are authorized.
+
+## Cross-topic visual studies
+
+`packages/video/src/hyperframes-artwork.test.tsx` exports seven existing original SVG artwork variants on explicit request to a fresh private tmp directory. The regular regression test does not write assets unless the opt-in environment variable is set. The export records source paths, MIT license and SHA-256 per asset.
+
+`studies/system.html` and `studies/human.html` use the exported SVGs, a shared stylesheet and GSAP to demonstrate a request/response chain and an interruption/return-to-work sequence. The human study uses pose changes, not continuous character animation. Both are eight-second silent design studies; no narration, automatic AI generation or approval is implied.
+
+Reuse the external tool directory printed by a qualified benchmark run:
+
+```bash
+bash experiments/hyperframes/run-studies.sh /path/to/qualified/external/tools
+```
+
+The runner validates the asset manifest and tool versions, renders four clips, verifies exact dimensions, 240 frames and complete decoding, and stores private reports under `tmp/fp060-hyperframes-studies-*`. It does not modify existing diagnostic evidence. The new studies and export path require local qualification.
 
 Third-party software and asset rights remain separate from FramePilot's MIT license. Preserve tool versions, lock fingerprints, media hashes, review findings and asset provenance.
