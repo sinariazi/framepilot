@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from architecture_patterns import KUBERNETES_ID, S3_ID, authored_proposal, pattern_by_id
 from local_ai_architecture import MODEL, DIGEST_PREFIX, write_json
-from pattern_ai_director import compile_editorial, pattern_request
+from pattern_ai_director import CREATIVE_CANDIDATE, compile_editorial, pattern_request
 from render_adapter import sha
 from reviewed_plan import FILES, load_proposal, prepare
 
@@ -72,6 +72,29 @@ class ReviewedPlanTests(unittest.TestCase):
             (directory / "plan.json").write_text("{}")
             with self.assertRaisesRegex(RuntimeError, "Evidence digest mismatch"):
                 load_proposal(directory, report_sha)
+
+    def test_gemma_handoff_preserves_model_specific_request(self):
+        with tempfile.TemporaryDirectory() as name:
+            directory, _, concepts, _, report = fixture(Path(name))
+            proposal = authored_proposal(KUBERNETES_ID)
+            proposal["shots"]["hook"]["caption"] = "Individual Pods can disappear, so a client needs a stable Service address."
+            plan, shots = compile_editorial(KUBERNETES_ID, proposal, concepts)
+            for filename, value in {
+                "request.json": pattern_request(KUBERNETES_ID, facts_only=True, model=CREATIVE_CANDIDATE),
+                "response.json": {"model": CREATIVE_CANDIDATE, "done": True, "done_reason": "stop",
+                                  "response": json.dumps(proposal)},
+                "editorial-proposal.json": proposal, "plan.json": plan, "editorial-plan.json": shots,
+            }.items():
+                write_json(directory / filename, value)
+            report.update(model=CREATIVE_CANDIDATE, modelDigest="b" * 64, promptMode="facts-only-v1",
+                          wordCount=sum(len(beat["caption"].split()) for beat in plan["beats"]),
+                          **{key: sha(directory / filename) for filename, key in FILES.items()})
+            write_json(directory / "report.json", report)
+            self.assertEqual(load_proposal(directory, sha(directory / "report.json"))[-1], 5)
+            report["model"] = "gemma4:cloud"
+            write_json(directory / "report.json", report)
+            with self.assertRaisesRegex(RuntimeError, "Unexpected model identity"):
+                load_proposal(directory, sha(directory / "report.json"))
 
     def test_rehashed_but_inconsistent_plan_is_rejected(self):
         with tempfile.TemporaryDirectory() as name:
