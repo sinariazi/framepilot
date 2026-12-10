@@ -15,6 +15,8 @@ Maintained Python package for reviewed, source-backed video components. Extracte
 | `technical_scenes.py` | Qualified three-shot source-backed scene compiler, including illustrative EndpointSlice table |
 | `narration.py` | Local measured Kokoro chunks, exact frame/sample timing and captions |
 | `mastering.py` | Chapter assembly, measured loudness and bounded audio-only correction |
+| `motion.py` | Reviewed graph-to-motion compilation with exact measured cue intervals and bounded action budgets |
+| `manim_backend.py`, `manim_graph_scene.py` | Optional native private graph rendering, exact artwork and per-action frame verification; native qualification pending |
 | `cli.py` | Stable local review-only entry point |
 
 All original bundled source data was moved by Git blob identity, not rewritten. Existing qualification entry points delegate to these modules. Private imported packs and media remain outside Git. HOLD assets are not publication-approved.
@@ -48,5 +50,7 @@ pnpm video:local stage-catalog \
 ```
 
 The `render-architecture` command consumes an exact validated version-1 or version-2 plan, reviewed SHA-256, catalog and manifest SHA-256, external pinned tools, and explicit private-review opt-in. Use `--editorial-plan` with `--editorial-sha256` for validated editorial choices. Add `--narrate` only when new local Kokoro synthesis is wanted. The existing tool environment must have HyperFrames 0.10.25, GSAP 3.14.2, D2 v0.11.0, FFmpeg and the isolated HOME. It does not execute arbitrary model code, access live cloud services, mutate application databases or authorize publication.
+
+`render-graph-motion` uses the pinned Manim/CairoSVG virtual environment (invoke `scripts/framepilot-video.py` with its Python executable), an exact reviewed graph JSON matching `technical_scenes.validate_scene`, and an exact JSON array of two contiguous measured cues. Supply `--scene`, `--scene-sha256`, `--cues`, `--cues-sha256`, `--import-dir`, `--manifest-sha256` and `--private-review-preview`. The trusted compiler generates data-only actions; the backend stages official assets and emits a silent MP4 plus provenance and per-action qualification evidence. No new speech, model calls, publication or deployment. Graph mode only; camera focus, portrait, other scene modes and narrated output are not yet supported on this path.
 
 The first matched Manim comparison is technically qualified; visual quality, general autonomous scene generation, revised Manim reference review, broad provider coverage and Studio/Worker native backend activation remain open. Exact timestamp normalization rejects a raw frame-count mismatch; it is not a frame-padding or missing-animation recovery mechanism. See [active tracker](../../../../todo.md).
