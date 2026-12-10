@@ -147,7 +147,8 @@ export function cinematicMechanismFrame(
     const left = Math.min(...selected.map((v) => v.x - 180 * v.scale)) - 24;
     const right = Math.max(...selected.map((v) => v.x + 180 * v.scale)) + 24;
     const top = Math.min(...selected.map((v) => v.y - 150 * v.scale)) - 24;
-    const bottom = Math.max(...selected.map((v) => v.y + 105 * v.scale + 52)) + 24;
+    const bottom =
+      Math.max(...selected.map((v) => v.y + 105 * v.scale + 52)) + 24;
     const zoom = Math.max(
       1,
       Math.min(1.43, width / (right - left), (height - 82) / (bottom - top)),
