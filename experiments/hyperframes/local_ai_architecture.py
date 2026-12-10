@@ -11,7 +11,7 @@ import time
 
 from aws_plan_preview import validate_plan
 from index_official_assets import group_records, reference_shortlist, validate_import
-from render_adapter import ROOT, require, run, sha
+from render_adapter import ROOT, require, run, sha, write_json
 
 MODEL = "qwen3:4b"
 DIGEST_PREFIX = "359d7dd4bcda"
@@ -253,10 +253,6 @@ def available_concepts(manifest):
     return concepts
 
 
-def write_json(path, data):
-    with path.open("x", encoding="utf-8") as file:
-        json.dump(data, file, indent=2, ensure_ascii=False)
-        file.write("\n")
 
 
 def propose(source, fixed_topology=False):

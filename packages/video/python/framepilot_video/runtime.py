@@ -214,3 +214,9 @@ def attach_original_narration(silent, original, final, spec):
         "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-",
     ])
     return final_probe, audio_hash
+
+
+def write_json(path, data):
+    with path.open("x", encoding="utf-8") as file:
+        json.dump(data, file, indent=2, ensure_ascii=False)
+        file.write("\n")
