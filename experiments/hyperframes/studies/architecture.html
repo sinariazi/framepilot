@@ -68,6 +68,10 @@
         stroke-width: 8;
         stroke-linejoin: round;
       }
+      #caption-b,
+      #caption-c {
+        opacity: 0;
+      }
       .caption {
         font-size: 42px;
         fill: #eef8fa;
@@ -110,7 +114,6 @@
     </main>
     <script>
       const timeline = gsap.timeline({ paused: true });
-      timeline.set("#caption-b, #caption-c", { opacity: 0 }, 0);
       function route(id, at, duration) {
         timeline.set(id, { opacity: 1, strokeDashoffset: 1 }, at);
         timeline.to(id, { strokeDashoffset: 0, duration, ease: "none" }, at);
