@@ -101,8 +101,7 @@ describe("semantic director integration", () => {
       visualBeats: {
         ...corrected.visualBeats,
         beats: corrected.visualBeats.beats.map((beat) =>
-          beat.captionId === "cue-6" &&
-          beat.kind === "communication"
+          beat.captionId === "cue-6" && beat.kind === "communication"
             ? { ...beat, transfers: null }
             : beat,
         ),

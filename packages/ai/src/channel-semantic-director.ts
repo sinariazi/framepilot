@@ -791,12 +791,7 @@ export async function planSemanticChannelScene(
       !(provider instanceof GatewayProvider) ||
       provider.canFundMinimumRequests(limits.maxTokens, 2);
     if (canStartPair())
-      accepted = await attempt(
-        provider,
-        model,
-        candidates.length > 0,
-        limits,
-      );
+      accepted = await attempt(provider, model, candidates.length > 0, limits);
     else budgetLimited = true;
     if (!accepted && !budgetLimited) {
       if (canStartPair())
