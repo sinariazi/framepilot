@@ -17,9 +17,18 @@ case "${1:-}" in
     ;;
   *) exit 2 ;;
 esac
-test "$(git branch --show-current)" = "main"
+branch="$(git branch --show-current)"
+if [ "$1" = "--render-rejected-scene-diagnostics" ]; then
+  # Offline diagnostic only; no paid execution from a feature branch.
+  case "$branch" in
+    main|fix/fp060-offline-diagnostic-preview) ;;
+    *) exit 2 ;;
+  esac
+else
+  test "$branch" = "main"
+fi
 test -z "$(git status --porcelain)"
-test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+test "$(git rev-parse HEAD)" = "$(git rev-parse "origin/$branch")"
 target="$PWD/tmp/fp060-reference-preparation-ZCxqgNNU"
 test -s "$target/provider-reconciliation.json"
 test -s "$target/sol-provider-reconciliation.json"
