@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=__WIDTH__, height=__HEIGHT__" />
+    <script src="./gsap.min.js"></script>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: Arial, sans-serif; color: #e4edf5; }
+      #root {
+        position: relative; width: __WIDTH__px; height: __HEIGHT__px;
+        overflow: hidden; background: #101e30;
+        background-image: radial-gradient(ellipse at 75% 12%, #26485c, transparent 62%);
+      }
+      .shot { position: absolute; inset: 0; padding: 82px 100px 220px; }
+      .eyebrow { color: #6ed4df; font-size: 30px; font-weight: 700; letter-spacing: 5px; }
+      h1 { margin: 24px 0 42px; font-size: 76px; line-height: 1.07; letter-spacing: -2px; }
+      h2 { font-size: 43px; margin: 0 0 16px; }
+      p { font-size: 35px; margin: 0; line-height: 1.3; color: #bed0df; }
+      .accent { color: #6ed4df; }
+      .amber { color: #ffd08c; }
+      .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; }
+      .panel { padding: 46px; background: #162b3e; border: 2px solid #45687a; border-radius: 30px; }
+      .icon { width: 110px; height: 110px; margin-bottom: 36px; display: block; }
+      .small { font-size: 27px; letter-spacing: 1px; color: #adc5d5; }
+      .mono { font-family: monospace; font-size: 38px; color: #a4efcf; }
+      .request { margin-top: 40px; padding: 28px 36px; background: #0c1826; border-left: 6px solid #6ed4df; }
+      .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 36px; }
+      .choice { padding: 30px; min-height: 170px; background: #172b3b; border: 3px solid #45687a; border-radius: 20px; }
+      .choice strong { display: block; font-size: 36px; margin-bottom: 14px; }
+      #selected-note { margin-top: 30px; font-size: 35px; color: #a4efcf; }
+      .chain { display: grid; grid-template-columns: 1fr 128px 1fr 128px 1fr; align-items: center; margin-top: 52px; }
+      .node { min-height: 210px; padding: 34px 22px; background: #172b3b; border: 2px solid #52788a; border-radius: 24px; text-align: center; }
+      .node h2 { font-size: 40px; }
+      .node p { font-size: 28px; }
+      .link { height: 8px; position: relative; background: #4a7588; }
+      .packet { position: absolute; width: 35px; height: 35px; top: -13px; left: 0; background: #6ed4df; border: 4px solid #e4edf5; border-radius: 7px; opacity: 0; }
+      .readout { position: relative; margin-top: 42px; height: 134px; background: #0c1826; border-radius: 18px; border: 2px solid #45687a; padding: 30px; }
+      .message { position: absolute; inset: 30px; opacity: 0; font-size: 37px; font-weight: 700; }
+      .message:first-child { opacity: 1; }
+      .symbol { font-size: 92px; color: #ffd08c; font-weight: 700; text-align: center; line-height: 1; }
+      .payoff { display: grid; grid-template-columns: 1fr 112px 1fr; align-items: center; gap: 20px; margin-top: 72px; }
+      .caption { position: absolute; left: 100px; right: 100px; bottom: 52px; min-height: 125px; display: grid; place-items: center; text-align: center; padding: 20px 36px; border-radius: 16px; background: #081522; color: #f0f5f8; font-size: 43px; line-height: 1.24; font-weight: 600; z-index: 20; }
+      .portrait .shot { padding: 106px 64px 320px; }
+      .portrait h1 { font-size: 66px; margin-bottom: 40px; }
+      .portrait .pair { grid-template-columns: 1fr; gap: 30px; }
+      .portrait .panel { padding: 35px; }
+      .portrait .icon { width: 90px; height: 90px; margin-bottom: 18px; }
+      .portrait .choices { grid-template-columns: 1fr; gap: 18px; }
+      .portrait .choice { min-height: 120px; padding: 24px 28px; }
+      .portrait .chain { grid-template-columns: 1fr; grid-template-rows: auto 70px auto 70px auto; margin: 26px auto 0; max-width: 760px; justify-items: center; }
+      .portrait .node { width: 100%; min-height: 150px; padding: 22px; }
+      .portrait .link { width: 8px; height: 70px; }
+      .portrait .packet { left: -13px; top: 0; }
+      .portrait .readout { margin-top: 30px; height: 160px; }
+      .portrait .message { font-size: 34px; }
+      .portrait .payoff { grid-template-columns: 1fr; gap: 30px; margin-top: 34px; }
+      .portrait .caption { left: 64px; right: 64px; bottom: 90px; min-height: 180px; font-size: 40px; }
+    </style>
+  </head>
+  <body class="__ORIENTATION__">
+    <main id="root" data-composition-id="main" data-start="0" data-duration="23.6" data-width="__WIDTH__" data-height="__HEIGHT__">
+      <section id="intro" class="clip shot" data-start="0" data-duration="3.8" data-track-index="1">
+        <div class="eyebrow">SYSTEMS OF TOMORROW / AI EXPLAINED</div>
+        <h1>Choosing an action<br />is not the same as <span class="accent">doing it.</span></h1>
+        <div class="pair">
+          <div class="panel" id="agent-card">
+            <svg class="icon" viewBox="0 0 100 100" fill="none" stroke="#6ed4df" stroke-width="5">
+              <circle cx="50" cy="50" r="20" /><path d="M50 30V8M30 50H8M70 50H92M50 70V92" /><circle cx="50" cy="8" r="5" /><circle cx="8" cy="50" r="5" /><circle cx="92" cy="50" r="5" /><circle cx="50" cy="92" r="5" />
+            </svg>
+            <h2>Agent</h2><p>Chooses what to do next.</p>
+          </div>
+          <div class="panel" id="tool-card">
+            <svg class="icon" viewBox="0 0 100 100" fill="none" stroke="#a4efcf" stroke-width="5">
+              <rect x="10" y="12" width="80" height="76" rx="14" /><path d="M25 35H75M25 50H60M25 65H48" /><path d="M61 65L70 74L84 57" />
+            </svg>
+            <h2>Tool</h2><p>Executes a defined operation.</p>
+          </div>
+        </div>
+      </section>
+      <section id="operation" class="clip shot" data-start="3.8" data-duration="3.04" data-track-index="1">
+        <div class="eyebrow">01 / THE TOOL</div>
+        <h1>One specific operation.</h1>
+        <div class="panel">
+          <div class="small">ILLUSTRATIVE STATUS CHECK</div>
+          <div class="request" id="operation-request"><span class="mono">check_status(service)</span></div>
+          <div class="request" id="operation-result"><span class="mono">→ status data</span></div>
+          <p style="margin-top: 34px">Input in. Result out.</p>
+        </div>
+      </section>
+      <section id="decision" class="clip shot" data-start="6.84" data-duration="6.68" data-track-index="1">
+        <div class="eyebrow">02 / THE AGENT</div>
+        <h1>Which action answers the question?</h1>
+        <div class="request" id="goal"><div class="small">EXAMPLE GOAL</div><h2 style="margin-top: 12px">Is the service available?</h2></div>
+        <div class="choices">
+          <div class="choice" id="logs"><strong>Inspect logs</strong><p>Historical events</p></div>
+          <div class="choice" id="status"><strong>Check status</strong><p>Current response</p></div>
+          <div class="choice" id="cache"><strong>Read cache</strong><p>Stored information</p></div>
+        </div>
+        <div id="selected-note">Example decision: request current status.</div>
+      </section>
+      <section id="transfer" class="clip shot" data-start="13.52" data-duration="8.02" data-track-index="1">
+        <div class="eyebrow">03 / REQUEST AND RESPONSE</div>
+        <h1>Follow the data.</h1>
+        <div class="chain">
+          <div class="node" id="node-agent"><div class="small">01 / AGENT</div><h2>Controller</h2><p>Chooses action</p></div>
+          <div class="link"><div class="packet" id="packet-a"></div></div>
+          <div class="node" id="node-tool"><div class="small">02 / TOOL</div><h2>Status check</h2><p>Fetches data</p></div>
+          <div class="link"><div class="packet" id="packet-b"></div></div>
+          <div class="node" id="node-service"><div class="small">03 / SERVICE</div><h2>Endpoint</h2><p>Returns status</p></div>
+        </div>
+        <div class="readout">
+          <div class="message" id="msg-1">Agent → tool: <span class="accent">status request</span></div>
+          <div class="message" id="msg-2">Tool → service: <span class="accent">status query</span></div>
+          <div class="message" id="msg-3">Service → tool: <span class="accent">status data</span></div>
+          <div class="message" id="msg-4">Tool → agent: <span class="accent">returned data</span></div>
+        </div>
+      </section>
+      <section id="evidence" class="clip shot" data-start="21.54" data-duration="2.06" data-track-index="1">
+        <div class="eyebrow">04 / THE LIMITATION</div>
+        <h1>Evidence is not certainty.</h1>
+        <div class="payoff">
+          <div class="panel" id="observed"><div class="small">OBSERVED</div><h2 class="accent" style="margin-top: 25px">Status data received</h2></div>
+          <div class="symbol" id="not-equal">≠</div>
+          <div class="panel" id="conclusion"><div class="small">NOT ESTABLISHED</div><h2 class="amber" style="margin-top: 25px">Conclusion is correct</h2></div>
+        </div>
+      </section>
+      __CAPTIONS__
+    </main>
+    <script>
+      const timeline = gsap.timeline({ paused: true });
+      const portrait = document.body.classList.contains("portrait");
+      timeline.fromTo("#agent-card", { y: 30 }, { y: 0, duration: 0.65, ease: "power2.out" }, 0);
+      timeline.fromTo("#tool-card", { opacity: 0.48 }, { opacity: 1, duration: 0.6 }, 2.8);
+      timeline.fromTo("#operation-request", { x: -30 }, { x: 0, duration: 0.5 }, 3.8);
+      timeline.fromTo("#operation-result", { opacity: 0.25, y: 20 }, { opacity: 1, y: 0, duration: 0.6 }, 4.7);
+      timeline.fromTo("#goal", { y: 20 }, { y: 0, duration: 0.5 }, 6.84);
+      timeline.fromTo(".choice", { opacity: 0.5, y: 18 }, { opacity: 1, y: 0, stagger: 0.15, duration: 0.5 }, 8);
+      timeline.fromTo("#selected-note", { opacity: 0 }, { opacity: 1, duration: 0.4 }, 10.68);
+      timeline.to("#status", { borderColor: "#a4efcf", backgroundColor: "#1d4645", duration: 0.5 }, 10.68);
+      timeline.to("#logs, #cache", { opacity: 0.48, duration: 0.5 }, 10.68);
+      function send(selector, start, duration, reverse) {
+        const axis = portrait ? "top" : "left";
+        const from = reverse ? "calc(100% - 35px)" : "0px";
+        const to = reverse ? "0px" : "calc(100% - 35px)";
+        timeline.set(selector, { [axis]: from, opacity: 1 }, start);
+        timeline.to(selector, { [axis]: to, duration, ease: "power1.inOut" }, start);
+        timeline.set(selector, { opacity: 0 }, start + duration);
+      }
+      function message(previous, next, time) {
+        timeline.set(previous, { opacity: 0 }, time);
+        timeline.set(next, { opacity: 1 }, time);
+      }
+      send("#packet-a", 13.52, 1.5, false);
+      message("#msg-1", "#msg-2", 15.02);
+      send("#packet-b", 15.02, 1.33, false);
+      message("#msg-2", "#msg-3", 16.35);
+      send("#packet-b", 16.35, 1.87, true);
+      message("#msg-3", "#msg-4", 18.22);
+      send("#packet-a", 18.22, 2.8, true);
+      timeline.to("#node-tool", { borderColor: "#a4efcf", duration: 0.3 }, 15.02);
+      timeline.to("#node-service", { borderColor: "#a4efcf", duration: 0.3 }, 16.35);
+      timeline.to("#node-agent", { borderColor: "#a4efcf", duration: 0.3 }, 21.02);
+      timeline.fromTo("#not-equal", { scale: 0.8 }, { scale: 1, duration: 0.3 }, 21.54);
+      timeline.to("#not-equal", { opacity: 1, duration: 0.01 }, 23.59);
+      window.__timelines = window.__timelines || {};
+      window.__timelines.main = timeline;
+    </script>
+  </body>
+</html>
