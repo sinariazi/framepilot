@@ -30,7 +30,7 @@ The narrow adapter passed all six offline contract tests and both real local ren
 
 ## Cross-topic visual studies
 
-`packages/video/src/hyperframes-artwork.test.tsx` exports seven existing original SVG artwork variants on explicit request to a fresh private tmp directory. The regular regression test does not write assets unless the opt-in environment variable is set. The export records source paths, MIT license and SHA-256 per asset.
+`packages/video/src/hyperframes-artwork.test.ts` exports seven existing original SVG artwork variants on explicit request to a fresh private tmp directory. The regular regression test does not write assets unless the opt-in environment variable is set. The export records source paths, MIT license and SHA-256 per asset.
 
 `studies/system.html` and `studies/human.html` use the exported SVGs, a shared stylesheet and GSAP to demonstrate a request/response chain and an interruption/return-to-work sequence. The human study uses pose changes, not continuous character animation. Both are eight-second silent design studies; no narration, automatic AI generation or approval is implied.
 
