@@ -6,7 +6,7 @@ Maintained Python package for reviewed, source-backed video components. Extracte
 
 | Module | Responsibility |
 | --- | --- |
-| `runtime.py` | Bounded subprocess execution, strict JSON, file fingerprints, media verification and HyperFrames adapter |
+| `runtime.py` | Bounded subprocess execution, strict JSON, file fingerprints, media verification, exact-frame CFR normalization and HyperFrames adapter |
 | `official_import.py`, `official_index.py` | Passive official artwork ingestion and exact candidate resolution |
 | `tabler.py`, `bundled_objects.py`, `registry.py` | Original bundled SVGs, licenses, fingerprints and review-bound selection |
 | `fetch_sources.py` | Explicit operator source acquisition, never model-provided URLs |
@@ -49,4 +49,4 @@ pnpm video:local stage-catalog \
 
 The `render-architecture` command consumes an exact validated version-1 or version-2 plan, reviewed SHA-256, catalog and manifest SHA-256, external pinned tools, and explicit private-review opt-in. Use `--editorial-plan` with `--editorial-sha256` for validated editorial choices. Add `--narrate` only when new local Kokoro synthesis is wanted. The existing tool environment must have HyperFrames 0.10.25, GSAP 3.14.2, D2 v0.11.0, FFmpeg and the isolated HOME. It does not execute arbitrary model code, access live cloud services, mutate application databases or authorize publication.
 
-Actual cinematic quality, general autonomous scene generation, Manim comparison, broad provider coverage and Studio/Worker native backend activation remain open. See [active tracker](../../../../todo.md).
+The first matched Manim comparison is technically qualified; visual quality, general autonomous scene generation, revised Manim reference review, broad provider coverage and Studio/Worker native backend activation remain open. Exact timestamp normalization rejects a raw frame-count mismatch; it is not a frame-padding or missing-animation recovery mechanism. See [active tracker](../../../../todo.md).
