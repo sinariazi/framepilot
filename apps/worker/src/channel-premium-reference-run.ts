@@ -271,7 +271,7 @@ async function main() {
         settlement.reportedCostUsd <= 0.147456,
     );
   }
-  if (inspectOpenAi || inspectReusable || grantPath) {
+  if (inspectOpenAi || inspectReusable || inspectReplacement || grantPath) {
     const previous = await privateFile(
       join(tmp, "fp060-deepseek-pilot-ZCxqgNNU", "premium-usage.jsonl"),
     );
