@@ -36,7 +36,7 @@ LABELS = {
 RELATIONS = {
     "HTTPS request", "Invoke", "Read item", "Write item", "Logs",
     "Publish", "Consume", "Read object", "Write object", "Route",
-    "Item result", "Function result", "HTTP response",
+    "Item result", "Object result", "Function result", "HTTP response",
 }
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,23}")
 # Captions are text only, not D2 source or JavaScript.
