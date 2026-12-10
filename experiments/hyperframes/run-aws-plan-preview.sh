@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "$#" -lt 2 ] || [ "$#" -gt 5 ]; then
-  echo "Usage: bash experiments/hyperframes/run-aws-plan-preview.sh EXTERNAL_TOOLS_DIR IMPORT_DIR [--narrated | --replay-short PROPOSAL_DIR | --replay-retained PROPOSAL_DIR PREVIEW_DIR]" >&2
+  echo "Usage: bash experiments/hyperframes/run-aws-plan-preview.sh EXTERNAL_TOOLS_DIR IMPORT_DIR [--narrated | --replay-short PROPOSAL_DIR | --replay-retained PROPOSAL_DIR PREVIEW_DIR | --pattern PATTERN_ID]" >&2
   exit 2
 fi
 
@@ -25,6 +25,7 @@ case "${3:-}" in
   --narrated) test "$#" -eq 3; script="aws_narrated_preview.py" ;;
   --replay-short) test "$#" -eq 4; script="replay_short_proposal.py"; extra=(--proposal-dir "$(cd "$4" && pwd -P)") ;;
   --replay-retained) test "$#" -eq 5; script="replay_short_proposal.py"; extra=(--proposal-dir "$(cd "$4" && pwd -P)" --reuse-preview "$(cd "$5" && pwd -P)") ;;
+  --pattern) test "$#" -eq 4; script="architecture_patterns.py"; extra=(--pattern "$4") ;;
   *) echo "Unsupported preview mode" >&2; exit 2 ;;
 esac
 runner=(python3 "$root/experiments/hyperframes/$script" --tools "$tools" --import-dir "$source" --private-review-preview)
