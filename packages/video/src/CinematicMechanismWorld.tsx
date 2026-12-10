@@ -140,34 +140,30 @@ export function cinematicMechanismFrame(
         ? [focus]
         : [];
     if (!indices.length) return { mode: "overview", indices, camera: full };
+    // Communication must keep the entire causal chain in view, including
+    // non-participating actors. A focused transfer must not crop its context.
+    if (event) return { mode: "transfer", indices, camera: full };
     const selected = indices.map((i) => positions[i]!);
-    const route = event
-      ? cinematicMechanismRoute(positions, event.from, event.to, portrait)
-      : [];
     const left =
       Math.min(
         ...selected.map((v) => v.x - 180 * v.scale),
-        ...route.map((v) => v[0]),
       ) - 24;
     const right =
       Math.max(
         ...selected.map((v) => v.x + 180 * v.scale),
-        ...route.map((v) => v[0]),
       ) + 24;
     const top =
       Math.min(
         ...selected.map((v) => v.y - 150 * v.scale),
-        ...route.map((v) => v[1]),
       ) - 24;
     const bottom =
       Math.max(
         ...selected.map((v) => v.y + 105 * v.scale + 52),
-        ...route.map((v) => v[1]),
       ) + 24;
     const zoom = Math.max(
       1,
       Math.min(
-        indices.length === 1 ? 1.43 : 1.22,
+        1.43,
         width / (right - left),
         (height - 82) / (bottom - top),
       ),
@@ -175,7 +171,7 @@ export function cinematicMechanismFrame(
     const clamp = (v: number, limit: number) =>
       Math.max(limit / (2 * zoom), Math.min(limit - limit / (2 * zoom), v));
     return {
-      mode: event ? "transfer" : "focus",
+      mode: "focus",
       indices,
       camera: {
         x: clamp((left + right) / 2, width),
