@@ -6,7 +6,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from architecture_study import PACK, SPECS, diagram, load_pack
+from architecture_study import PACK, SPECS, TEMPLATE, diagram, load_pack
 
 
 class ArchitecturePackTests(unittest.TestCase):
@@ -17,6 +17,11 @@ class ArchitecturePackTests(unittest.TestCase):
         self.assertEqual(pack["ref"], "v3.34.1")
         self.assertIn("load-balancer", assets)
         self.assertIn("database", assets)
+
+    def test_initial_caption_visibility_is_declared_before_timeline(self):
+        template = TEMPLATE.read_text(encoding="utf-8")
+        self.assertRegex(template, r"#caption-b,\s*#caption-c\s*\{\s*opacity:\s*0;")
+        self.assertNotIn('timeline.set("#caption-b, #caption-c"', template)
 
     def test_tampered_asset_is_rejected(self):
         pack, _ = load_pack()
