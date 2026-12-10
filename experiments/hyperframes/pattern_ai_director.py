@@ -7,6 +7,7 @@ never speech, video, production mutations or publication approval.
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 import time
@@ -18,7 +19,23 @@ from local_ai_architecture import MODEL, model_digest, object_schema, request_lo
 from render_adapter import ROOT, require, run, sha
 
 
-def pattern_request(identifier, *, facts_only=False):
+CREATIVE_CANDIDATE = "qwen3.5:9b"
+
+
+def candidate_digest(tags, expected):
+    require(type(expected) is str and re.fullmatch(r"[a-f0-9]{64}", expected), "Expected full candidate digest required")
+    require(type(tags) is dict and type(tags.get("models")) is list, "Invalid local model inventory")
+    matches = [item for item in tags["models"] if type(item) is dict and item.get("name") == CREATIVE_CANDIDATE]
+    require(len(matches) == 1, "Candidate not installed uniquely; no model pull performed")
+    item = matches[0]
+    require(not item.get("remote_host") and not item.get("remote_model"), "Remote candidate not allowed")
+    require(item.get("digest") == expected, "Candidate digest mismatch")
+    return expected
+
+
+def pattern_request(identifier, *, facts_only=False, model=MODEL):
+    require(model in (MODEL, CREATIVE_CANDIDATE), "Unsupported local model")
+    require(model == MODEL or facts_only, "Candidate requires facts-only mode")
     pattern = pattern_by_id(identifier)
     contract = object_schema({
         "title": {"type": "string", "minLength": 1, "maxLength": 90},
@@ -65,7 +82,7 @@ def pattern_request(identifier, *, facts_only=False):
             + limitations[identifier] + "\nPattern:\n" + json.dumps(pattern, separators=(",", ":"))
             + "\nSchema:\n" + json.dumps(contract, separators=(",", ":"))
         )
-    return {"model": MODEL, "prompt": prompt, "format": contract, "stream": False,
+    return {"model": model, "prompt": prompt, "format": contract, "stream": False,
             "think": False, "keep_alive": 0,
             "options": {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 2048}}
 
@@ -90,21 +107,27 @@ def preflight(identifier, source, scratch):
     return available, receipts
 
 
-def propose(identifier, source, *, facts_only=False):
+def propose(identifier, source, *, facts_only=False, model=MODEL, expected_model_sha256=None):
+    body = pattern_request(identifier, facts_only=facts_only, model=model)
+    require((model == MODEL and expected_model_sha256 is None) or
+            (model == CREATIVE_CANDIDATE and type(expected_model_sha256) is str
+             and re.fullmatch(r"[a-f0-9]{64}", expected_model_sha256)), "Invalid candidate selection")
+    def installed_digest():
+        tags = request_local("/api/tags")
+        return model_digest(tags) if model == MODEL else candidate_digest(tags, expected_model_sha256)
     pattern = pattern_by_id(identifier)
     tmp = (ROOT / "tmp").resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="fp060-pattern-preflight-", dir=tmp) as name:
         available, assets = preflight(identifier, source, Path(name))
     version = request_local("/api/version").get("version")
     require(type(version) is str and 0 < len(version) <= 80, "Invalid local runtime version")
-    digest = model_digest(request_local("/api/tags"))
+    digest = installed_digest()
     target = Path(tempfile.mkdtemp(prefix="fp060-pattern-ai-plan-", dir=tmp))
-    body = pattern_request(identifier, facts_only=facts_only)
     write_json(target / "architecture-pattern.json", pattern)
     write_json(target / "request.json", body)
     print(f"Pattern AI proposal evidence: {target}", flush=True)
     report = {
-        "scope": "private proposal only", "patternId": identifier, "model": MODEL,
+        "scope": "private proposal only", "patternId": identifier, "model": model,
         "promptMode": "facts-only-v1" if facts_only else "reference-script-v1",
         "modelDigest": digest, "runtimeVersion": version,
         "sourceCommit": run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture=True).decode().strip(),
@@ -121,10 +144,10 @@ def propose(identifier, source, *, facts_only=False):
         report["localGenerationAttempts"] = 1
         result = request_local("/api/generate", body, timeout=300)
         write_json(target / "response.json", result)
-        require(type(result) is dict and result.get("model") == MODEL and result.get("done") is True
+        require(type(result) is dict and result.get("model") == model and result.get("done") is True
                 and result.get("done_reason") == "stop", "Incomplete or unexpected local model response")
         require(not result.get("remote_host") and not result.get("remote_model"), "Unexpected remote response")
-        require(model_digest(request_local("/api/tags")) == digest, "Installed model changed during inference")
+        require(installed_digest() == digest, "Installed model changed during inference")
         payload = result.get("response")
         require(type(payload) is str and len(payload.encode("utf-8")) <= 65536, "Invalid proposal payload")
         proposal = strict_json(payload)
@@ -163,9 +186,12 @@ def main():
     parser.add_argument("--import-dir", required=True, type=Path)
     parser.add_argument("--authorize-one-local-proposal", action="store_true", required=True)
     parser.add_argument("--facts-only", action="store_true", help="Supply facts without the complete reference script")
+    parser.add_argument("--model", choices=(MODEL, CREATIVE_CANDIDATE), default=MODEL)
+    parser.add_argument("--expected-model-sha256", help="Exact locally installed candidate digest; required for 9B")
     args = parser.parse_args()
     os.umask(0o077)
-    propose(args.pattern, args.import_dir.resolve(strict=True), facts_only=args.facts_only)
+    propose(args.pattern, args.import_dir.resolve(strict=True), facts_only=args.facts_only,
+            model=args.model, expected_model_sha256=args.expected_model_sha256)
 
 
 if __name__ == "__main__":
