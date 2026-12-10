@@ -1,6 +1,6 @@
 # FramePilot local technical-video core
 
-Maintained Python package for reviewed, source-backed video components. Extracted from technically qualified private studies; the package boundary and CLI require regression qualification. It does not import historical experimental code or run a model on import. The existing Studio/Worker/Remotion deployment remains unchanged.
+Maintained Python package for reviewed, source-backed video components. Extracted from technically qualified private studies; the native graph CLI and package boundary passed local private qualification at `17cab2e`; post-cleanup regression is pending. It does not import historical experimental code or run a model on import. The existing Studio/Worker/Remotion deployment remains unchanged.
 
 ## Modules
 
@@ -16,7 +16,7 @@ Maintained Python package for reviewed, source-backed video components. Extracte
 | `narration.py` | Local measured Kokoro chunks, exact frame/sample timing and captions |
 | `mastering.py` | Chapter assembly, measured loudness and bounded audio-only correction |
 | `motion.py` | Reviewed graph-to-motion compilation with exact measured cue intervals and bounded action budgets |
-| `manim_backend.py`, `manim_graph_scene.py` | Optional native private graph rendering, exact artwork and per-action frame verification; native qualification pending |
+| `manim_backend.py`, `manim_graph_scene.py` | Optional native private graph rendering, exact artwork and per-action frame verification; first real native run qualified |
 | `cli.py` | Stable local review-only entry point |
 
 All original bundled source data was moved by Git blob identity, not rewritten. Existing qualification entry points delegate to these modules. Private imported packs and media remain outside Git. HOLD assets are not publication-approved.
@@ -53,4 +53,4 @@ The `render-architecture` command consumes an exact validated version-1 or versi
 
 `render-graph-motion` uses the pinned Manim/CairoSVG virtual environment (invoke `scripts/framepilot-video.py` with its Python executable), an exact reviewed graph JSON matching `technical_scenes.validate_scene`, and an exact JSON array of two contiguous measured cues. Supply `--scene`, `--scene-sha256`, `--cues`, `--cues-sha256`, `--import-dir`, `--manifest-sha256` and `--private-review-preview`. The trusted compiler generates data-only actions; the backend stages official assets and emits a silent MP4 plus provenance and per-action qualification evidence. No new speech, model calls, publication or deployment. Graph mode only; camera focus, portrait, other scene modes and narrated output are not yet supported on this path.
 
-The first matched Manim comparison is technically qualified; visual quality, general autonomous scene generation, revised Manim reference review, broad provider coverage and Studio/Worker native backend activation remain open. Exact timestamp normalization rejects a raw frame-count mismatch; it is not a frame-padding or missing-animation recovery mechanism. See [active tracker](../../../../todo.md).
+The first data-driven native graph preview passed at `17cab2e` (306 frames, 7 action segments, 10.2 seconds, 3.684 seconds render). Its sampled visual review is acceptable for private technical use. The superseded authored Manim comparison and its dedicated tests were retired to [Git history](https://github.com/sinariazi/framepilot/tree/17cab2e1a7054fa282fb0e07a4a2df585d1ba554/experiments/hyperframes); timing and coordinate regressions now target the maintained scene. Autonomous AI direction, additional scene modes, cinematic quality, narrated and portrait motion, broader provider coverage and Studio/Worker activation remain open. Exact timestamp normalization rejects a raw frame-count mismatch; it is not a frame-padding or missing-animation recovery mechanism. See [active tracker](../../../../todo.md).
