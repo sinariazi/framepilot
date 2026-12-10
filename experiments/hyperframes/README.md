@@ -1,6 +1,6 @@
-# HyperFrames experiment
+# Historical benchmarks and renderer experiments
 
-Private, reviewed composition benchmark for FP-060. This is not a production renderer or an approved video.
+Private FP-060 qualification fixtures and unqualified new experiments. The maintained technical-video implementation and artwork bundles now live in [the video package](../../packages/video/python/framepilot_video/README.md). Existing script names are compatibility entry points where appropriate. This directory is not an activated production backend or publication approval.
 
 ## Run the retained comparison
 
@@ -46,7 +46,7 @@ Third-party software and asset rights remain separate from FramePilot's MIT lice
 
 ## New architecture asset pack
 
-`assets/tabler-architecture-v1.json` contains 15 unmodified upstream Tabler outline SVGs at v3.34.1, with source paths, Git blob hashes and the original MIT license. Generic icons are not official cloud product symbols. Provider-specific diagrams must use the actual provider's authorized icon and service name; see [AWS](https://aws.amazon.com/architecture/icons/), [Azure](https://learn.microsoft.com/en-us/azure/architecture/icons/) and [Google Cloud](https://cloud.google.com/icons).
+`packages/video/python/framepilot_video/assets/tabler-architecture-v1.json` contains 15 unmodified upstream Tabler outline SVGs at v3.34.1, with source paths, Git blob hashes and the original MIT license. Generic icons are not official cloud product symbols. Provider-specific diagrams must use the actual provider's authorized icon and service name; see [AWS](https://aws.amazon.com/architecture/icons/), [Azure](https://learn.microsoft.com/en-us/azure/architecture/icons/) and [Google Cloud](https://cloud.google.com/icons).
 
 `architecture_study.py` validates the pack and authors a private 12-second example of request routing to two API replicas sharing a database. The layout is C4-inspired, not a formal C4 model or an automated layout engine. The study is silent and has no editorial approval. Both landscape and portrait use the same topology with independent layouts.
 
@@ -60,7 +60,7 @@ The runner produces two 360-frame clips with media and asset evidence under `tmp
 
 Use a reviewed asset library before automatic composition. The AI should select known assets by stable ID and describe their relationships and motion, not invent new artwork for standard objects. Never substitute arbitrary model-generated SVG or a misleading technical symbol for a missing asset.
 
-The new `assets/fluent-color-objects-v1.json` manifest pins 15 original Microsoft Fluent Color SVGs and the upstream MIT license by exact revision and Git blob fingerprints. They are full-color **illustrative insert candidates**, not architecture symbols or approved channel artwork. Prepare a local review catalog explicitly:
+The new `packages/video/python/framepilot_video/assets/fluent-color-objects-v1.json` manifest pins 15 original Microsoft Fluent Color SVGs and the upstream MIT license by exact revision and Git blob fingerprints. They are full-color **illustrative insert candidates**, not architecture symbols or approved channel artwork. Prepare a local review catalog explicitly:
 
 ```bash
 python3 experiments/hyperframes/prepare_object_library.py --prepare-local-artwork
@@ -92,7 +92,7 @@ This is a private selection contract with seven offline tests; it is not an auth
 
 ## Official cloud and technology artwork
 
-`assets/official-sources-v1.json` lists official download pages, terms, reference documentation and known public file links for AWS, Azure, Google Cloud, Kubernetes resource icons and brand marks, Docker, Git, OpenAI, Anthropic/Claude, Kafka, corporate brands and the Microsoft 365, Entra, Dynamics, Fabric and Power Platform collections. These are source entries, not a claim that the artwork is downloaded or licensed for every use.
+`packages/video/python/framepilot_video/assets/official-sources-v1.json` lists official download pages, terms, reference documentation and known public file links for AWS, Azure, Google Cloud, Kubernetes resource icons and brand marks, Docker, Git, OpenAI, Anthropic/Claude, Kafka, corporate brands and the Microsoft 365, Entra, Dynamics, Fabric and Power Platform collections. These are source entries, not a claim that the artwork is downloaded or licensed for every use.
 
 ```bash
 inbox="$HOME/.framepilot/official-assets/inbox"
@@ -284,3 +284,5 @@ This path preflights the existing exact catalog artwork, exposes its node and as
 #### Alternative motion engine quality gate
 
 Run `manim_motion_benchmark.py` in an isolated environment with Manim Community 0.22.1 and CairoSVG 2.9.1. Supply `--import-dir`, `--revision-dir`, `--opening-dir`, `--baseline-dir` (the source-backed full documentary) and `--private-review-preview`. The trusted authored reference compares the same 951-frame opening, exact measured cue timing and three source-backed SVGs, rasterized with fingerprints. Both outputs reuse one extracted and encoded comparison audio excerpt. The runner compares full-frame and central-content motion diagnostics; visual review is still required. No AI inference or narration synthesis. Manim rendering, environment setup and full media qualification are pending. New live experimental inference is Gemma-only; historical Qwen prompt functions remain for exact evidence replay.
+
+The catalog story proposer now defaults to schema v2: one allowed treatment and context per shot, with canonical endpoints supplied by the compiler. Historical v1 requests and reports remain readable. A new real Gemma proposal and browser/media qualification are still required.

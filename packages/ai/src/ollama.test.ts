@@ -331,7 +331,9 @@ describe("Ollama adapter", () => {
     const mock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(
-        response({ models: [{ name: "gemma4:12b" }, { name: "other:latest" }] }),
+        response({
+          models: [{ name: "gemma4:12b" }, { name: "other:latest" }],
+        }),
       )
       .mockResolvedValueOnce(response({ done: true, done_reason: "unload" }))
       .mockResolvedValueOnce(response({ models: [{ name: "other:latest" }] }));

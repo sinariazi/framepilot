@@ -5,127 +5,95 @@
 [![Status: Private local workflow verified](https://img.shields.io/badge/status-private%20workflow%20verified-0f766e)](#project-status)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-FramePilot is a local-first, AI-assisted video production orchestrator for educational explainers, illustrated storytelling and long-form documentaries. It turns a topic into a structured narrative, measured narration, visual scenes and reviewed video exports.
-
-The goal is high-quality, channel-consistent content without mandatory paid AI or frame-by-frame generative video services. FramePilot coordinates established rendering and animation tools instead of rebuilding a general-purpose animation engine.
+FramePilot is a local-first, AI-assisted video production orchestrator for educational explainers, illustrated storytelling and long-form documentaries. Its goal is accurate, engaging, channel-consistent content without mandatory paid inference or fabricated technical illustrations.
 
 ## Project status
 
-The trusted, single-user local production workflow is verified: script/storyboard editing, narration, captions, preview, durable jobs, persistence, modular documentary assembly and MP4 export. An independently assembled 16-minute documentary demonstrated technical long-form capability, not publication quality.
+The existing single-user Studio/Worker/Remotion workflow supports editable scripts and storyboards, narration, captions, durable jobs, modular long-form assembly and verified MP4 exports. A technically qualified 16-minute documentary demonstrates duration capability, not publication quality. The last reported full core regression was 1,881 passed, two skipped in 175 files at `8094ee5`.
 
-- Latest reported core regression baseline: **1,881 tests passed, two skipped, 175 files** at [`8094ee5`](https://github.com/sinariazi/framepilot/commit/8094ee5); formatting, types, lint and offline diagnostic rendering passed.
-- HyperFrames is the primary **experimental** visual backend. The existing Remotion workflow remains supported and unchanged in production.
-- Editorial quality remains on HOLD. Automatic HyperFrames composition, production integration and publication-ready reference videos are not qualified.
+The new technical-video core lives in [packages/video/python/framepilot_video](packages/video/python/framepilot_video/README.md). Previously qualified private artwork selection, architecture rendering, narration timing, source-backed scene composition and audio mastering have been consolidated there. Historical study scripts delegate to the same implementations; there is no second maintained copy.
 
-See [todo.md](todo.md) for the active roadmap and links to immutable historical records.
-
-## Capabilities
-
-| Area | Current capability |
-| --- | --- |
-| Creative workflow | Scripts, storyboards, scene proposals, selective regeneration and review |
-| Documentary production | Shared outline, independent chapters, measured assembly and checkpoint recovery |
-| Media | Local Kokoro narration, Whisper captions, FFmpeg and reusable assets |
-| Branding | Versioned channel profiles, themes, assets and approved revisions |
-| Editing | Creator Studio, timeline, caption correction, narration review and explicit approval |
-| Rendering | Remotion preview and export; private HyperFrames/GSAP benchmark |
-| Output | 1080p landscape and portrait MP4, SRT and VTT |
-| Reliability | PostgreSQL jobs, bounded retries, cancellation, immutable artifacts and historical readback |
-| Optional illustrations | Opt-in local ComfyUI integration |
+- Existing source-backed Kubernetes reference: 15 scenes, 165.167 seconds, original mastered audio preserved, 106 Python tests passed at the recorded reference gate.
+- Last pre-refactor experimental baseline: 111 Python tests passed, with one subsequent Gemma proposal rejected before rendering. The new constrained proposal schema and package relocation need regression qualification.
+- HyperFrames/GSAP is a supported **private-review backend in source**, not yet an activated Studio/Worker replacement. Manim is an unqualified motion-quality comparison. The production deployment remains unchanged.
+- `gemma4:12b` is the sole approved local model for new inference. Core source migration committed; actual installed-model retirement, full regression and deployed runtime cutover require local verification.
+- **Publication quality remains unapproved.** First solve purposeful motion, visual continuity and automated review; then scale long-form and multi-channel production.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    C["Creator / Studio"] --> W["FramePilot orchestration"]
+    C["Creator / Studio / CLI"] --> W["Durable orchestration and revisions"]
     W --> DB[("PostgreSQL and local artifacts")]
-    W --> AI["Local Ollama / optional authorized AI"]
-    AI --> N["Script and modular storyboard"]
-    N --> T["Kokoro narration, captions, measured timeline"]
-    T --> V["Visual direction and trusted assets"]
-    V --> R["Existing Remotion backend"]
-    V -. experimental .-> H["HyperFrames / GSAP"]
-    R --> F["FFmpeg assembly and media verification"]
-    H -. private qualification .-> F
-    F --> Q["Editorial review and explicit approval"]
+    W --> AI["Gemma 4 / explicitly authorized hosted AI"]
+    AI --> N["Validated script and storyboard"]
+    N --> T["Measured narration and captions"]
+    T --> V["Reviewed visual direction and trusted assets"]
+    V --> R["Existing Remotion route"]
+    V -. opt-in local CLI .-> P["Maintained source-backed technical-video core"]
+    P --> H["D2 / HyperFrames / GSAP"]
+    P -. qualification only .-> M["Manim reference comparison"]
+    R --> F["FFmpeg assembly and verification"]
+    H --> F
+    F --> Q["Full editorial review and approval"]
     Q --> E["MP4 / SRT / VTT"]
 ```
 
-The dashed path is experimental; it does not represent an already integrated production route.
-
-### Design principles
-
-- Audio determines exact frame duration and caption timing.
-- Independent documentary episodes share narrative context and preserve accepted work during failures.
-- Established animation tools provide composition, motion and rendering. Prefer reviewed reusable artwork and modular scenes over a new proprietary animation language.
-- Current production AI output is validated typed data. Arbitrary generated HTML/JavaScript is **not** authorized; future executable composition requires qualified filesystem, network, credential and resource isolation.
-- Revisions, model authorizations, usage and approval evidence remain immutable. A render does not imply editorial approval.
-
-## Visual backend strategy
-
-| Component | Role | Status |
-| --- | --- | --- |
-| Remotion / React / SVG | Existing preview and export | Qualified local workflow |
-| HyperFrames 0.10.25 | HTML-based local rendering | Selected experimental backend |
-| GSAP 3.14.2 | Seekable animation and choreography | Authored benchmark verified |
-| Legacy FramePilot artwork | Historical compatibility and explicit diagnostic use | Retained; not the preferred visual identity |
-| Curated Tabler SVGs | Vendor-neutral architecture symbols | 15 pinned MIT icons; technical study passed |
-| D2 / ELK | Automatic architecture diagram layout | D2 v0.11.0; both automatic SVG layouts compiled successfully |
-| Microsoft Fluent Color | Recognizable full-color object inserts | 15 bundled MIT source assets; offline preparation verified; visual approval pending |
-| Private asset registry | Exact source IDs, review-bound selection by concept and style | 30 source assets; private qualification passed |
-| Official provider asset acquisition | Complete available SVG/PNG icon packs and technology logos | 42 tests passed; 4,489 files indexed into 1,722 review groups; vendor review pending |
-| Structured architecture preview | Bounded data plan, exact candidate icons, D2/ELK and HyperFrames | AWS and Kubernetes private pattern renders verified; shared local director structurally qualified, digest-bound private handoff verified, facts-only proposal rejected on caption validation |
-| Official cloud icons | Actual provider-specific architecture | Planned, terms review required |
-| New editorial SVG / Lottie assets | Illustrated environments, characters and animation | Planned, asset-specific rights review required |
-| Blender / Three.js | Render vetted reusable 3D models | Planned; evaluate creator-sourced CC0 assets |
-| FFmpeg / ffprobe | Assembly and media verification | Qualified |
-
-The 23.6-second authored HyperFrames benchmark retained the original narration and captions, rendered both orientations at 30 fps, and required zero hosted AI calls. Observed render command times were 11.12 s landscape and 10.16 s portrait, compared with the prior 41.54 s and 41.09 s diagnostic. Different compositions, worker counts and timing boundaries prevent a controlled speed comparison.
-
-The benchmark improved clarity but remained too presentation-like. The private adapter was qualified at `d31de20` and reproduced both original HyperFrames MP4 hashes. The new visual direction uses recognizable architecture symbols, labeled relationships and system boundaries for technical videos, and new editorial illustration packs for human storytelling. Existing artwork remains available for compatibility, not as the default. The corrected Tabler-based architecture study rendered both orientations with zero lint errors or warnings; visual review found it technically clear but still presentation-like. Next priorities are approved professional asset packs, D2 automatic layout, controlled AI-assisted asset selection and two complete automatically generated reference videos. Use curated standard symbols for architecture and professionally designed objects, characters and environments for editorial storytelling. Do not invent substitute art when a suitable licensed asset is available. Poly Haven, Kenney and Quaternius are free 3D source candidates; no pack has been imported or qualified yet. The initial Fluent Color pack is an illustrative-insert candidate, not an accepted channel art style.
-
-See [HyperFrames experiment](experiments/hyperframes/README.md) for scope and execution. Free local tools do not imply unrestricted asset rights or zero electricity/hardware cost.
-
-## AI model strategy
-
-| Approved model | Intended responsibility |
-| --- | --- |
-| `gemma4:12b` | Sole approved new local generation model; core runtime migration pending full local qualification |
-| `openai/gpt-oss-120b` | Optional economical structured generation |
-| `openai/gpt-5-mini` | Routine hosted creative generation |
-| `openai/gpt-5.2` | Complex narrative and visual direction |
-
-Local Ollama is the default credential-free path. Hosted intelligence uses the existing Vercel AI Gateway adapter and requires exact model eligibility, dated rates, fresh explicit consent and an operator-set cumulative budget. No silent paid fallback or budget reset. Historical model identities remain readable. Intended roles are not guarantees of creative quality.
-
-See [AI providers](docs/ai-providers.md) and [spending policy](todo.md#ai-direction-and-spending-policy).
-
-## Production workflow
-
-1. Choose channel, topic, audience, duration and output format.
-2. Generate and review the script and storyboard; use independent bounded episodes for longer documentaries.
-3. Prepare narration, measured timing, captions and trusted media.
-4. Compile visual scenes and review the exact revision.
-5. Render and assemble verified video, preserving continuous narration and caption timing.
-6. Review complete playback, factual claims, visual quality, brand consistency and rights before explicitly approving publication.
-
-The accepted modular engine supports English documentary briefs of 15–20 minutes partitioned into eight to ten bounded episodes. Short-video generation supports up to 120 seconds. Requested duration is a target, not a guarantee of measured playback length. See [documentary generation](docs/documentary-generation.md) for exact limits and recovery boundaries.
-
-## Technology and repository
+The Python core is shared source code and has a supported local CLI. The dotted edges do not represent production Studio/Worker activation. Do not execute arbitrary model-authored HTML, JavaScript or Python.
 
 | Location | Responsibility |
 | --- | --- |
-| `apps/studio` | Next.js, React, Tailwind Creator Studio and API |
+| `apps/studio` | Creator Studio and local API |
 | `apps/worker` | Durable generation, media and rendering jobs |
-| `apps/cli` | Local command-line workflows |
-| `packages/ai` | Ollama and optional Gateway adapters, generation |
-| `packages/schemas` | Zod contracts and semantic validation |
+| `apps/cli` | Existing TypeScript command-line workflows |
+| `packages/ai` | Model providers and validated creative direction |
+| `packages/schemas` | Shared Zod contracts |
 | `packages/runtime` | Configuration and diagnostics |
-| `packages/media` | Narration, captions, assets and FFmpeg |
+| `packages/media` | Kokoro, captions and media provider adapters |
 | `packages/timeline` | Measured timing and frozen manifests |
-| `packages/video` | Existing Remotion visual components |
-| `packages/storage` | PostgreSQL repositories and queue persistence |
-| `experiments/hyperframes` | Isolated experimental visual backend |
-| `docs`, `scripts`, `e2e` | Guides, qualification utilities and browser tests |
+| `packages/video/src` | Existing Remotion visual components |
+| `packages/video/python/framepilot_video` | Maintained local technical video core: source registry, D2/HyperFrames composition, measured narration, FFmpeg mastering |
+| `packages/storage` | PostgreSQL, queues, artifacts and approval |
+| `experiments/hyperframes` | Historical fixtures, private qualification runners, new renderer comparison and unqualified AI planner |
+| `scripts`, `docs`, `e2e` | Stable entry points, guides, qualification and browser tests |
+
+## Visual and AI policy
+
+Technical objects are authentic official vendor artwork or sourced, licensed generic icons. Generate diagram structure, routes, transformations, data displays and valid code, not replacement illustrations for existing technology. Missing or ambiguous source assets block the affected scene. Clearly label simulated examples, illustrative data and mock execution. Source identity, editorial approval and usage rights are separate.
+
+| Tool | Role |
+| --- | --- |
+| Gemma 4 12B | Local narrative, technical direction and future visual review |
+| Remotion | Existing qualified application preview/export |
+| HyperFrames 0.10.25 / GSAP 3.14.2 | Trusted HTML composition and seekable animation |
+| D2 v0.11.0 / ELK | Automatic bounded technical graph layout |
+| Manim 0.22.1 | Alternative moving-camera reference, pending render qualification |
+| Kokoro / Whisper / FFmpeg | Local measured audio, captions, assembly and mastering |
+| Official vendor packs, Tabler and Fluent | Source-verified artwork candidates; review required |
+
+The existing private catalog contains 4,489 candidate files in 1,722 review groups. AWS, Google Cloud, Kubernetes, Anthropic, Git and Kafka are represented, but coverage and exact rights are incomplete; Azure, Docker and OpenAI remain gaps. Curated Tabler and Fluent source bundles are retained with original license text and Git blob fingerprints. No blanket commercial permission is implied.
+
+### Models
+
+| Approved model | Role |
+| --- | --- |
+| `gemma4:12b` | Only new local generation model |
+| `openai/gpt-oss-120b` | Optional economical structured generation |
+| `openai/gpt-5-mini` | Optional routine hosted creative generation |
+| `openai/gpt-5.2` | Optional demanding creative direction |
+
+Hosted requests require exact eligibility, fresh explicit consent, dated rates and a cumulative budget. No silent paid fallback. Qwen identities in historical receipts and pinned old tests are readback-only, not a reason to install or use the retired model. See [AI providers](docs/ai-providers.md).
+
+## Technical-video CLI
+
+Use the maintained entry point rather than adding new standalone pilot scripts:
+
+```bash
+pnpm video:local --help
+pnpm test:video:python
+```
+
+Commands: `verify-catalog`, `stage-catalog`, `render-architecture`. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
 
 ## Getting started
 
@@ -144,6 +112,7 @@ pnpm format:check
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:video:python
 pnpm build
 ```
 
@@ -172,21 +141,11 @@ Open [Studio](http://127.0.0.1:3000) and check `/api/health`. Do not run native 
 
 ## Roadmap
 
-The [active implementation tracker](todo.md) is authoritative.
-
-1. Deliver a complete 3–5-minute Systems of Tomorrow pilot and independently edited vertical excerpt, beginning with a narrated cold open that demonstrates a real system-state change.
-2. Expand reusable mixed-scene compositions, narration-driven action and licensed music/SFX; prioritize editorial quality over more isolated architecture studies.
-3. Connect the reviewed data-only scene plan to the existing Studio/Worker workflow as an opt-in backend; preserve the qualified Remotion route.
-4. Complete the thumbnail, metadata, subtitles, source/rights manifest and full-playback review. Obtain explicit owner approval before publication.
-5. Qualify automatic generation of a distinct technical and psychology reference without hidden authored substitution, then extend to repeatable long-form production before scaling batch workflows.
-
-The authored quality-first pilot may use a human-reviewed script. The facts-only AI rejection is retained and will be investigated separately; it must not block visual development. See the [immediate delivery target](todo.md#immediate-delivery-target--youtube-pilot-fp-060--fp-041--fp-040).
-
-Multilingual expansion and public packaged distribution are deferred.
+The [active implementation tracker](todo.md) is authoritative. Stop repeated full-documentary experiments until the 30–45-second quality gate is met. Compare Manim and HyperFrames with the same narration/artwork; select the better motion-design path, implement reusable motion primitives and visual review, and deliver an accepted 3–5-minute technical pilot with an independently edited vertical excerpt, audio finishing, thumbnail and source/rights package. Then connect the qualified path to the existing durable Studio/Worker workflow and qualify distinct automatically generated topics. No automatic publication.
 
 ## Security and licensing
 
-Keep credentials, private media, database backups and runtime artifacts outside Git. Preserve coordinated backups and rollback paths. Never execute arbitrary model-authored code or fetch arbitrary model-supplied assets. The experimental private HOME and external working directory are not a security sandbox.
+Keep credentials, private media, database backups and runtime artifacts outside Git. Preserve coordinated backups and rollback paths. Never execute arbitrary model-authored code or fetch arbitrary model-supplied assets. The private renderer HOME and external working directory are not a security sandbox.
 
 FramePilot is intended for trusted single-user local operation. Public hosting, untrusted media ingestion, packaged redistribution and blanket commercial licensing clearance are not established.
 
@@ -195,7 +154,8 @@ The repository uses the [MIT License](LICENSE). Third-party software, model weig
 ## Documentation
 
 - [Active implementation tracker](todo.md)
-- [HyperFrames experiment](experiments/hyperframes/README.md)
+- [Maintained technical-video core](packages/video/python/framepilot_video/README.md)
+- [Historical benchmarks and new experiments](experiments/hyperframes/README.md)
 - [Local operation](docs/local-operation.md) and [container deployment](docs/container-deployment.md)
 - [AI providers](docs/ai-providers.md) and [documentary generation](docs/documentary-generation.md)
 - [Existing semantic visual planning](docs/semantic-visual-planning.md)

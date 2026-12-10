@@ -6,7 +6,7 @@ Only the following models are intended for new work.
 
 | Model                 | Intended operation                                             |
 | --------------------- | -------------------------------------------------------------- |
-| `gemma4:12b` | Sole active local model for all new creative generation |
+| `gemma4:12b`          | Sole active local model for all new creative generation        |
 | `openai/gpt-oss-120b` | Economical structured generation where qualified               |
 | `openai/gpt-5-mini`   | Routine hosted creative generation where qualified             |
 | `openai/gpt-5.2`      | Demanding narrative, visual direction and documentary planning |

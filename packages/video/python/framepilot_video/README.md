@@ -1,0 +1,52 @@
+# FramePilot local technical-video core
+
+Maintained Python package for reviewed, source-backed video components. Extracted from technically qualified private studies; the package boundary and CLI require regression qualification. It does not import historical experimental code or run a model on import. The existing Studio/Worker/Remotion deployment remains unchanged.
+
+## Modules
+
+| Module | Responsibility |
+| --- | --- |
+| `runtime.py` | Bounded subprocess execution, strict JSON, file fingerprints, media verification and HyperFrames adapter |
+| `official_import.py`, `official_index.py` | Passive official artwork ingestion and exact candidate resolution |
+| `tabler.py`, `bundled_objects.py`, `registry.py` | Original bundled SVGs, licenses, fingerprints and review-bound selection |
+| `fetch_sources.py` | Explicit operator source acquisition, never model-provided URLs |
+| `artwork.py` | Known technical concepts and exact staged source assets |
+| `architecture.py` | Validated data-only graph, D2/ELK layout and trusted GSAP composition |
+| `technical_scenes.py` | Qualified three-shot source-backed scene compiler, including illustrative EndpointSlice table |
+| `narration.py` | Local measured Kokoro chunks, exact frame/sample timing and captions |
+| `mastering.py` | Chapter assembly, measured loudness and bounded audio-only correction |
+| `cli.py` | Stable local review-only entry point |
+
+All original bundled source data was moved by Git blob identity, not rewritten. Existing qualification entry points delegate to these modules. Private imported packs and media remain outside Git. HOLD assets are not publication-approved.
+
+## Commands
+
+From the repository root:
+
+```bash
+pnpm video:local --help
+pnpm test:video:python
+```
+
+Verify the retained catalog (no render or synthesis):
+
+```bash
+assets="$PWD/tmp/fp060-official-assets-3ck8o2xe"
+manifest=bfa787e8cad9f5605057e331b387044dc29e2c5654776e5b7ca589a6ecd767cd
+
+pnpm video:local verify-catalog \
+  --import-dir "$assets" \
+  --manifest-sha256 "$manifest"
+
+pnpm video:local stage-catalog \
+  --import-dir "$assets" \
+  --manifest-sha256 "$manifest" \
+  --concept generic:client \
+  --concept kubernetes:service \
+  --concept kubernetes:pod \
+  --private-review-preview
+```
+
+The `render-architecture` command consumes an exact validated version-1 or version-2 plan, reviewed SHA-256, catalog and manifest SHA-256, external pinned tools, and explicit private-review opt-in. Use `--editorial-plan` with `--editorial-sha256` for validated editorial choices. Add `--narrate` only when new local Kokoro synthesis is wanted. The existing tool environment must have HyperFrames 0.10.25, GSAP 3.14.2, D2 v0.11.0, FFmpeg and the isolated HOME. It does not execute arbitrary model code, access live cloud services, mutate application databases or authorize publication.
+
+Actual cinematic quality, general autonomous scene generation, Manim comparison, broad provider coverage and Studio/Worker native backend activation remain open. See [active tracker](../../../../todo.md).
