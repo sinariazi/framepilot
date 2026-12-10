@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { directorContractRegressionFixture } from "../../schemas/src/channel-director-regression.fixture.ts";
 import { reusableBeatFixture } from "../../schemas/src/channel-visual-beats.fixture.ts";
 import {
   semanticPlan,
@@ -75,6 +76,113 @@ const plan = (
   );
 
 describe("semantic director integration", () => {
+  it("preserves transfer overlap rejection and reviews a complete three-actor repair", async () => {
+    const { profile, reference, source, overlapping, corrected } =
+      directorContractRegressionFixture();
+    const reviewed = {
+      progression: "coherent",
+      captions: source.captions.map(({ id }) => ({
+        captionId: id,
+        verdict: "covered",
+        reason: "Synthetic coverage audit.",
+      })),
+    };
+    const premium = fake(GPT52_DIRECTOR_MODEL, [
+      overlapping,
+      corrected,
+      reviewed,
+    ]);
+    const result = await planSemanticChannelScene(
+      { premium },
+      source,
+      profile,
+      reference,
+      "premium-first",
+      undefined,
+      undefined,
+      true,
+      undefined,
+      true,
+    );
+    expect(result.status).toBe("review-required");
+    expect(result.candidates[0]?.failure).toMatchObject({
+      stage: "compile",
+      issues: ["A visual beat cannot obscure a semantic transfer."],
+    });
+    expect(result.candidates[1]?.plan?.objects).toEqual(corrected.objects);
+    expect(result.candidates[1]?.presentation?.layoutTrack).not.toHaveProperty(
+      "cinematic",
+    );
+    expect(premium.calls).toHaveBeenCalledTimes(3);
+    const repair = premium.calls.mock.calls[1]![0];
+    expect(repair.messages[0]?.content).toContain(
+      "Repair the full causal sequence",
+    );
+    expect(repair.messages[0]?.content).toContain("cinematic:null");
+    expect(JSON.parse(repair.messages[1]!.content).previousCandidate).toEqual(
+      result.candidates[0],
+    );
+    const audit = premium.calls.mock.calls[2]![0];
+    expect(audit.messages[0]?.content).toContain(
+      "event is a supported internal shot",
+    );
+    const input = JSON.parse(audit.messages[1]!.content);
+    expect(input.phases[4]).toMatchObject({
+      shot: "event",
+      event: { from: 0, to: 1 },
+      startFrame: 406,
+      spokenEndFrame: 491,
+    });
+    expect(input.visualBeats.beats[5].transfers).toEqual([
+      { from: 1, to: 2, kind: "delivered", label: "Query" },
+      { from: 2, to: 1, kind: "delivered", label: "Status" },
+    ]);
+    expect(input.compiledVisualBeatWindows[5]).toMatchObject({
+      index: 5,
+      start: 491,
+      spokenEnd: 547,
+      end: 547,
+    });
+  });
+
+  it("still blocks a structurally valid but causally incomplete repair", async () => {
+    const { profile, reference, source, overlapping, missingService } =
+      directorContractRegressionFixture();
+    const reviewed = {
+      progression: "incomplete",
+      captions: source.captions.map(({ id }) => ({
+        captionId: id,
+        verdict: ["cue-2", "cue-6"].includes(id) ? "missing" : "covered",
+        reason: "Synthetic coverage audit.",
+      })),
+    };
+    const premium = fake(GPT52_DIRECTOR_MODEL, [
+      overlapping,
+      missingService,
+      reviewed,
+    ]);
+    const result = await planSemanticChannelScene(
+      { premium },
+      source,
+      profile,
+      reference,
+      "premium-first",
+      undefined,
+      undefined,
+      true,
+      undefined,
+      true,
+    );
+    expect(result.status).toBe("blocked");
+    expect(result.selected).toBeNull();
+    expect(result.candidates[1]?.reasons).toEqual([
+      "CAUSAL_PROGRESSION",
+      "COVERAGE:cue-2",
+      "COVERAGE:cue-6",
+    ]);
+    expect(premium.calls).toHaveBeenCalledTimes(3);
+  });
+
   it("uses the reusable visual grammar in both proposal and review without substituting authored motion", async () => {
     const fixture = reusableBeatFixture(1);
     const proposal = {
@@ -109,7 +217,7 @@ describe("semantic director integration", () => {
       true,
     );
     expect(result.status).toBe("review-required");
-    expect(result.version).toBe("channel-editorial-director-1.6.0");
+    expect(result.version).toBe("channel-editorial-director-1.6.1");
     expect(result.candidates[0]?.presentation?.layoutTrack.visualBeats).toEqual(
       proposal.visualBeats,
     );
