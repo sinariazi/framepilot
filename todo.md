@@ -31,7 +31,7 @@ Dependencies: FP-038, FP-056, FP-057, FP-058, FP-059, FP-061. Original scope and
 | --- | --- | --- |
 | 1. Baseline | Technical pass | Original 23.6 s diagnostic in both formats; 1,881 tests passed, two skipped |
 | 2. HyperFrames comparison | Technical pass | Exact narration/captions, 708 frames at 30 fps in both formats, no hosted inference |
-| 3. Backend adapter and privacy | In progress | Narrow private renderer contract, external staging, telemetry opt-out verified locally, bounded execution, media checks |
+| 3. Backend adapter and privacy | Implemented; qualification pending | Narrow private renderer contract, external staging, telemetry opt-out verified locally, bounded execution, media checks |
 | 4. Reusable visual components | Next | Rich illustrated mechanisms, environments and characters; modular compositions; both orientations; licensed and versioned assets |
 | 5. AI-assisted composition | Pending | Constrained authoring with real local model evaluation; executable output only inside qualified isolation |
 | 6. Automatic references | Pending | Systems of Tomorrow and The Human Paradox, 60–90 s each, landscape and portrait, complete playback and review |
@@ -52,6 +52,7 @@ Dependencies: FP-038, FP-056, FP-057, FP-058, FP-059, FP-061. Original scope and
 - HyperFrames 0.10.25 / GSAP 3.14.2 at `ddff5cf`: landscape 11.120 s, portrait 10.162 s versus previous 41.537 s and 41.090 s. Different compositions, worker counts and timing boundaries; not a controlled renderer benchmark.
 - Both output fingerprints matched uploaded reports. Sampled-frame review and decoded audio equality passed; editorial HOLD remains. Landscape hash `17449ebe3b3483eb6597bfa663674176ea73bd2a893858a41ea7b48d96321db8`; portrait hash `33f6699c15c1a24377fdd8f22fac3d80730a630415ac4a61f364fa9a2ce6c8bc`.
 - First run: zero lint errors, seven structural warnings per orientation; browser checks exited zero. Split compositions rather than suppress warnings. Telemetry and project .env discovery prompted external staging and opt-out changes (`db74f9d`, `4b69e1a`); local follow-up pending. No credential transmission established.
+- Reusable private renderer adapter committed at `46b110d`, benchmark integration at `2303bce`, and six offline contract tests at `e68daf9`. Exact scene limits: 1080p in either orientation, 30 fps, 1–3,600 frames. Process-group timeout termination, external staging, immutable input comparison and complete final decode are implemented; execution and local privacy follow-up remain pending. No new production dependencies or migrations.
 - No automatic AI composition, production integration, new inference or publication is qualified. Preserve original reference media and earlier provider evidence; see the frozen tracker for exact receipts and preparation paths.
 
 ## TODO
