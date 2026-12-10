@@ -50,6 +50,66 @@ def safe_member(name):
     )
 
 
+# Only the editor metadata vocabulary observed in the pinned Kubernetes
+# resource SVGs. No arbitrary foreign-namespace element is enabled.
+SODIPODI = "{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}"
+INKSCAPE = "{http://www.inkscape.org/namespaces/inkscape}"
+RDF = "{http://www.w3.org/1999/02/22-rdf-syntax-ns#}"
+CC = "{http://creativecommons.org/ns#}"
+DC = "{http://purl.org/dc/elements/1.1/}"
+METADATA_CHILDREN = {
+    SVG_NS + "metadata": {RDF + "RDF"},
+    RDF + "RDF": {CC + "Work"},
+    CC + "Work": {DC + "format", DC + "type", DC + "title", DC + "creator",
+                  DC + "description", DC + "date", CC + "license"},
+    DC + "creator": {CC + "Agent"},
+    CC + "Agent": {DC + "title"},
+    SODIPODI + "namedview": {SODIPODI + "guide", INKSCAPE + "grid"},
+}
+STYLE_PROPERTIES = {
+    "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
+    "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit",
+    "stroke-dasharray", "stroke-dashoffset", "opacity", "color", "stop-color",
+    "stop-opacity", "clip-rule", "clip-path", "mask", "filter", "display",
+    "visibility", "font-family", "font-size", "font-style", "font-weight",
+    "text-anchor", "letter-spacing", "paint-order", "vector-effect",
+    "flood-color", "flood-opacity",
+}
+
+
+def passive_stylesheet(css, identifiers):
+    # A deliberately small CSS subset: simple element/class/ID selectors and
+    # drawing declarations. No imports, font downloads, custom properties,
+    # animation, escaped tokens, comments or nested rules.
+    if not css.strip() or re.search(r"[@\\<>]|/\*", css):
+        return False
+    rule = re.compile(r"\s*([^{}]+)\{([^{}]*)\}")
+    selector = re.compile(r"(?:[a-zA-Z][\w-]*|\.[a-zA-Z_][\w-]*|#[a-zA-Z_][\w-]*)(?:[.#][a-zA-Z_][\w-]*)*")
+    pos = 0
+    while css[pos:].strip():
+        match = rule.match(css, pos)
+        if not match:
+            return False
+        if not all(selector.fullmatch(part.strip()) for part in match[1].split(",")):
+            return False
+        for declaration in match[2].split(";"):
+            if not declaration.strip():
+                continue
+            key, sep, value = declaration.partition(":")
+            if not sep or key.strip().lower() not in STYLE_PROPERTIES:
+                return False
+            value = value.strip()
+            def local_url(m):
+                target = m[1].strip().strip("'\"")
+                return "none" if target.startswith("#") and target[1:] in identifiers else "@invalid"
+            value = re.sub(r"url\s*\(\s*([^)]*?)\s*\)", local_url, value, flags=re.I)
+            value = re.sub(r"(?:rgb|rgba|hsl|hsla)\([0-9.,%\s+-]+\)", "color", value, flags=re.I)
+            if not re.fullmatch(r"[a-zA-Z0-9#.,%+\-_\s'\"!]+", value):
+                return False
+        pos = match.end()
+    return True
+
+
 def image_error(data, extension):
     if not 0 < len(data) <= MAX_IMAGE:
         return "Image size outside limits"
@@ -60,10 +120,14 @@ def image_error(data, extension):
         if not (0 < width <= 8192 and 0 < height <= 8192 and width * height <= 32000000):
             return "PNG dimensions outside limits"
         return None
-    if re.search(rb"<!DOCTYPE|<!ENTITY|<\?xml-stylesheet", data, re.I):
+    try:
+        document = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return "Unsupported SVG encoding"
+    if re.search(r"<!DOCTYPE|<!ENTITY|<\?(?!xml\s)", document, re.I):
         return "SVG declaration requires separate review"
     try:
-        root = ET.fromstring(data)
+        root = ET.fromstring(document)
     except ET.ParseError:
         return "Malformed SVG"
     if root.tag != SVG_NS + "svg":
@@ -80,9 +144,24 @@ def image_error(data, extension):
         "text", "tspan", "pattern", "marker",
     }
     identifiers = {e.get("id") for e in root.iter() if e.get("id")}
+    parents = {child: parent for parent in root.iter() for child in parent}
+    drawing_tags = {SVG_NS + tag for tag in allowed}
     for e in root.iter():
-        if e.tag not in {SVG_NS + tag for tag in allowed}:
-            return "Unsupported SVG element: " + e.tag.rsplit("}", 1)[-1]
+        parent = parents.get(e)
+        parent_tag = parent.tag if parent is not None else None
+        if e.tag == SVG_NS + "style":
+            if parent_tag not in {SVG_NS + "svg", SVG_NS + "defs"} or len(e) or set(e.attrib) - {"type", "id"} or e.get("type", "text/css") != "text/css":
+                return "Unsupported SVG stylesheet structure"
+            if not passive_stylesheet(e.text or "", identifiers):
+                return "Unsupported SVG stylesheet declarations"
+        elif e.tag == SODIPODI + "namedview":
+            if parent is not root:
+                return "Unexpected editor metadata location"
+        elif e.tag not in drawing_tags:
+            if e.tag not in METADATA_CHILDREN.get(parent_tag, set()):
+                return "Unsupported SVG element: " + e.tag.rsplit("}", 1)[-1]
+        elif parent_tag in METADATA_CHILDREN:
+            return "Unexpected drawing element inside metadata"
         for key, value in e.attrib.items():
             name = key.rsplit("}", 1)[-1].lower()
             if name.startswith("on") or name == "base" or "javascript:" in value.lower():
