@@ -29,6 +29,25 @@ class FullDocumentaryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             chapter_speech(plan,"problem")
 
+    def test_retained_documentary_punctuation_survives_speech_and_html(self):
+        plan=fixture()
+        shot=plan["shots"][14]
+        shot["narration"]="That is the practical value of this abstraction. You're no longer chasing individual Pods; you're managing a more stable destination for your application's requests."
+        shot["cue"]="a more stable destination"
+        speech,mapping=chapter_speech(plan,"takeaway")
+        self.assertIn("Pods;",speech["beats"][4]["caption"])
+        self.assertEqual(" ".join(b["caption"] for b in speech["beats"][4:]),shot["narration"])
+        self.assertEqual(mapping[5],{"shot":2,"action":True})
+        shots=[{"start":i*10,"end":(i+1)*10,"cue":i*10+5} for i in range(3)]
+        cues=[{"startFrame":i*150,"endFrame":(i+1)*150,"caption":b["caption"]} for i,b in enumerate(speech["beats"])]
+        output=composition(RenderSpec(1920,1080,900),"takeaway",shots,cues)
+        self.assertIn("Pods;",output)
+        for invalid in ("<script>", "{code}", "`command`"):
+            shot["narration"]="A client sends "+invalid+". Now the address changes."
+            shot["cue"]="Now the address"
+            with self.assertRaises(RuntimeError):
+                chapter_speech(plan,"takeaway")
+
     def test_all_chapter_compositions_use_local_trusted_assets(self):
         shots=[{"start":i*10,"end":(i+1)*10,"cue":i*10+5} for i in range(3)]
         cues=[{"startFrame":i*150,"endFrame":(i+1)*150,"caption":"A request"} for i in range(6)]
