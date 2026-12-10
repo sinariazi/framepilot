@@ -39,12 +39,14 @@ describe("reusable measured visual beats", () => {
         kind: "channel-semantic-composition",
         title: corrected.title,
         objects: corrected.objects,
-        cues: corrected.cues.map(({ captionId, updates, event, annotation }) => ({
-          captionId,
-          updates,
-          event,
-          annotation,
-        })),
+        cues: corrected.cues.map(
+          ({ captionId, updates, event, annotation }) => ({
+            captionId,
+            updates,
+            event,
+            annotation,
+          }),
+        ),
       };
       const composition = compileChannelSemanticPlanV1(
         profile,

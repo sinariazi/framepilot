@@ -677,7 +677,9 @@ export async function planSemanticChannelScene(
               phases,
               ...(cinematic ? { cinematic } : {}),
               ...(visualBeats ? { visualBeats } : {}),
-              ...(beatWindows ? { compiledVisualBeatWindows: beatWindows } : {}),
+              ...(beatWindows
+                ? { compiledVisualBeatWindows: beatWindows }
+                : {}),
             }),
           },
         ],
