@@ -229,3 +229,11 @@ This private planning-only mode uses the exact locally qualified Gemma 4 12B dig
 Run `revise_documentary.py --proposal-dir "$PWD/tmp/fp060-documentary-proposal-m5uucukm" --authorize-private-revision` from the repository root with Python 3. The exact report fingerprint and all source files are revalidated. Explicit editorial corrections replace the risky order-retry example with a read-only stock check, distinguish Pod replacement, correct conditional recovery and fix the cue. Original data is preserved under the new revision directory, with a field-by-field change log. No model request.
 
 The new `cold_open_preview.py` accepts `--tools EXTERNAL_TOOLS --revision-dir REVISION --private-review-preview` in the same isolated tool HOME and PATH as the existing preview runner. It renders three landscape scenes with original authored vector/CSS artwork, six measured Kokoro chunks, cue-onset GSAP animation and original procedural sound effects. No music track yet. Speech chunking introduces short pauses; verify full playback. The minimum free-space gate is 10 GiB on each render volume. The reported 3.1 GiB free is insufficient; free space safely or move the workflow to a larger volume before rendering. Three additional tests and actual media qualification pending. All editorial and rights approvals remain false.
+
+#### Persistent external renderer setup
+
+```bash
+bash experiments/hyperframes/prepare-tools.sh "$HOME/.local/share/framepilot/hyperframes-0.10.25"
+```
+
+This setup-only command preserves the isolated HOME and pinned HyperFrames/GSAP versions, uses private Node 22.22.2 when necessary, and ensures the browser. It installs missing dependencies but does not execute a benchmark, AI request or video render. The durable external path avoids depending on a macOS temporary directory after restart. Owner run at `d2012f8` passed all 96 tests and formatting, then stopped at the external tools/storage preflight before synthesis; the exact missing file has not been confirmed. Actual setup and cold-open media remain pending. Check disk space before installation and again before rendering.
