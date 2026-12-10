@@ -23,6 +23,11 @@ import { createChannelNarrationProducer } from "./channel-narration-producer.ts"
 import { createChannelNarrationWorkflow } from "./channel-narration-workflow.ts";
 import { runPremiumChannelReferenceBatch } from "./channel-premium-reference-batch.ts";
 import { readReferenceAuthorization } from "./channel-reference-authorization.ts";
+import {
+  failedReference,
+  inspectFailedReference,
+  readReplacementReferenceAuthorization,
+} from "./channel-reference-replacement.ts";
 
 const digest = (bytes: Uint8Array) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -176,8 +181,12 @@ async function preflight(root: string) {
 
 async function main() {
   const mode = process.argv[2];
+  const replacing = mode === "--run-replacement-reference";
+  const inspectReplacement = mode === "--inspect-replacement-reference";
   const grantPath =
-    mode === "--run-reusable-reference" ? process.argv[3] : undefined;
+    mode === "--run-reusable-reference" || replacing
+      ? process.argv[3]
+      : undefined;
   const inspectReusable = mode === "--inspect-reusable-reference";
   assert.deepEqual(
     process.argv.slice(2),
@@ -189,6 +198,7 @@ async function main() {
       mode === "--inspect-deepseek" ||
       inspectOpenAi ||
       inspectReusable ||
+      inspectReplacement ||
       Boolean(grantPath),
     "Choose read-only inspection or supply a fresh reusable reference grant.",
   );
@@ -261,7 +271,7 @@ async function main() {
         settlement.reportedCostUsd <= 0.147456,
     );
   }
-  if (inspectOpenAi || inspectReusable || grantPath) {
+  if (inspectOpenAi || inspectReusable || inspectReplacement || grantPath) {
     const previous = await privateFile(
       join(tmp, "fp060-deepseek-pilot-ZCxqgNNU", "premium-usage.jsonl"),
     );
@@ -431,6 +441,47 @@ async function main() {
       }),
     ),
   );
+  const originalSlug = "reuse-" + preparedReportSha.slice(0, 24);
+  const prior =
+    replacing || inspectReplacement
+      ? await inspectFailedReference(
+          join(tmp, "fp060-premium-batch-" + originalSlug),
+          {
+            preparationSha256: preparedReportSha,
+            reconciliationSha256: reconciliationSha,
+            firstScope: {
+              ...report.results[0]!.scope,
+              sceneId: report.results[0]!.scenes[0]!.sceneId,
+            },
+            narrationReceiptSha256:
+              report.results[0]!.scenes[0]!.narrationReceiptSha256,
+            revisionSha256: report.results[0]!.revisionSha256,
+            profileSha256: report.results[0]!.profileSha256,
+          },
+        )
+      : undefined;
+  if (inspectReplacement) {
+    assert(prior);
+    console.log(
+      JSON.stringify(
+        {
+          status: "settled-blocked-reference-verified; fresh grant required",
+          directorVersion: CHANNEL_EDITORIAL_DIRECTOR_VERSION,
+          preparationSha256: preparedReportSha,
+          reconciliationSha256: reconciliationSha,
+          ...prior,
+          remainingAggregateNanoUsd:
+            failedReference.aggregateBudgetNanoUsd - prior.reservedNanoUsd,
+          remainingFirstVideoNanoUsd:
+            failedReference.videoBudgetNanoUsd - prior.reservedNanoUsd,
+          newHostedRequests: 0,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
   if (inspectReusable) {
     console.log(
       JSON.stringify(
@@ -456,14 +507,20 @@ async function main() {
   assert(grantPath);
   const grant = await privateFile(resolve(root, grantPath));
   const authorizationSha256 = digest(grant);
-  const authorization = readReferenceAuthorization(
-    JSON.parse(grant.toString("utf8")),
-    {
-      preparationSha256: preparedReportSha,
-      reconciliationSha256: reconciliationSha,
-      sceneCounts: report.results.map(({ scenes }) => scenes.length),
-    },
-  );
+  const grantInput: unknown = JSON.parse(grant.toString("utf8"));
+  const expected = {
+    preparationSha256: preparedReportSha,
+    reconciliationSha256: reconciliationSha,
+  };
+  const authorization = prior
+    ? readReplacementReferenceAuthorization(grantInput, {
+        ...expected,
+        priorEvidenceSha256: prior.priorEvidenceSha256,
+      })
+    : readReferenceAuthorization(grantInput, {
+        ...expected,
+        sceneCounts: report.results.map(({ scenes }) => scenes.length),
+      });
   const role = process.env.FP060_TEST_ROLE ?? "";
   const url = new URL(process.env.FP060_TEST_DATABASE_URL ?? "");
   assert.match(role, /^fp060_[a-f0-9]{16}$/);
@@ -527,21 +584,27 @@ async function main() {
     // an ambiguous request. Retain the directory even if execution fails.
     // The address is bound to the exact preparation, not to mutable
     // whitespace, model choice, or caps in an authorization document.
-    const batchSlug = "reuse-" + preparedReportSha.slice(0, 24);
+    const batchSlug = originalSlug + (replacing ? "-replacement-1" : "");
     const directory = join(tmp, "fp060-premium-batch-" + batchSlug);
     await mkdir(directory, { mode: 0o700 });
     const directorKey = randomBytes(32);
     // The existing batch requires an empty directory; keep the key beside it.
     const directorKeyPath = directory + ".key";
     await writeFile(directorKeyPath, directorKey, { flag: "wx", mode: 0o600 });
-    const references = report.results.map((result) => ({
+    const references = report.results.map((result, i) => ({
       scope: result.scope,
-      scenes: result.scenes.map(({ sceneId, narrationReceiptSha256 }) => ({
+      scenes: result.scenes.map(({ sceneId, narrationReceiptSha256 }, j) => ({
         sceneId,
         narrationReceiptSha256,
-        budgetNanoUsd: authorization.selection.budgetNanoUsd,
+        budgetNanoUsd:
+          "sceneBudgetsNanoUsd" in authorization
+            ? authorization.sceneBudgetsNanoUsd[i]![j]!
+            : authorization.selection.budgetNanoUsd,
       })),
-      budgetNanoUsd: authorization.videoBudgetNanoUsd,
+      budgetNanoUsd:
+        "videoBudgetsNanoUsd" in authorization
+          ? authorization.videoBudgetsNanoUsd[i]!
+          : authorization.videoBudgetNanoUsd,
       target: join(
         tmp,
         "fp060-editorial-video-" + batchSlug + "-" + result.channel,
@@ -572,8 +635,11 @@ async function main() {
         premiumSelection: authorization.selection,
         priorUsage: {
           disposition: "reconciled",
-          priorJournalSha256: journalSha,
-          providerEvidenceSha256: reconciliationSha,
+          priorJournalSha256: prior
+            ? failedReference.journalSha256
+            : journalSha,
+          providerEvidenceSha256:
+            prior?.priorEvidenceSha256 ?? reconciliationSha,
           operatorApproved: true,
         },
         directory,
