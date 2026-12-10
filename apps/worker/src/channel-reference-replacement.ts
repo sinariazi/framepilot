@@ -18,8 +18,7 @@ import {
 // One explicitly reviewed, fully settled blocked attempt. This detached
 // qualification does not provide generic retry or reset functionality.
 export const failedReference = {
-  runSha256:
-    "140c025665050e6e0e5f66625fe31b1b8ddd8e6e1316191266a26ae4e8ebf96f",
+  runSha256: "140c025665050e6e0e5f66625fe31b1b8ddd8e6e1316191266a26ae4e8ebf96f",
   journalSha256:
     "05f0f736b3d3d525636e8181a11e51ab5b84c4bb191a414a93fdf9b186994aed",
   candidates: [
@@ -183,12 +182,17 @@ export async function inspectFailedReference(
       blocked: false,
     }))
       assert.deepEqual(run.premiumSummary[name], value);
-    const batch = await privateFile(join(directory, "batch-authorization.json"));
+    const batch = await privateFile(
+      join(directory, "batch-authorization.json"),
+    );
     const original = JSON.parse(batch.toString("utf8")) as {
       aggregateBudgetNanoUsd: number;
       premium: unknown;
       priorUsage: { providerEvidenceSha256: string };
-      references: { budgetNanoUsd: number; scenes: { budgetNanoUsd: number }[] }[];
+      references: {
+        budgetNanoUsd: number;
+        scenes: { budgetNanoUsd: number }[];
+      }[];
     };
     assert.equal(
       original.aggregateBudgetNanoUsd,

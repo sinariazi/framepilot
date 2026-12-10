@@ -38,12 +38,10 @@ const grant = () => ({
 describe("one-shot settled reference replacement grant", () => {
   it("counts the full failed reservation against the original aggregate and video ceilings", () => {
     const next = readReplacementReferenceAuthorization(grant(), expected);
-    expect(next.videoBudgetsNanoUsd).toEqual([
-      1_560_000_000, 2_100_000_000,
-    ]);
-    expect(
-      next.aggregateBudgetNanoUsd + failedReference.reservedNanoUsd,
-    ).toBe(4_176_096_000);
+    expect(next.videoBudgetsNanoUsd).toEqual([1_560_000_000, 2_100_000_000]);
+    expect(next.aggregateBudgetNanoUsd + failedReference.reservedNanoUsd).toBe(
+      4_176_096_000,
+    );
   });
 
   it("rejects a reset, changed evidence, model switch and missing consent", () => {
@@ -57,7 +55,10 @@ describe("one-shot settled reference replacement grant", () => {
       { selection: { ...grant().selection, model: "openai/gpt-5-mini" } },
     ])
       expect(() =>
-        readReplacementReferenceAuthorization({ ...grant(), ...patch }, expected),
+        readReplacementReferenceAuthorization(
+          { ...grant(), ...patch },
+          expected,
+        ),
       ).toThrow();
   });
 
