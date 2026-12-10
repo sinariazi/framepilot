@@ -3,12 +3,12 @@ set -euo pipefail
 umask 077
 cd "$(git rev-parse --show-toplevel)"
 case "${1:-}" in
-  --inspect|--inspect-deepseek|--inspect-openai-pilots|--inspect-reusable-reference|--inspect-replacement-reference)
+  --inspect|--inspect-deepseek|--inspect-openai-pilots|--inspect-reusable-reference|--inspect-replacement-reference|--inspect-first-scene-reference)
     test "$#" -eq 1
     pnpm --filter @framepilot/worker exec tsx src/channel-premium-reference-run.ts "$1"
     exit 0
     ;;
-  --run-reusable-reference|--run-replacement-reference)
+  --run-reusable-reference|--run-replacement-reference|--run-first-scene-reference)
     test "$#" -eq 2
     test -f "$2"
     ;;
@@ -29,6 +29,12 @@ if [ "$1" = "--run-replacement-reference" ]; then
   test -d "$batch"
   test -f "$batch.key"
   batch="$batch-replacement-1"
+elif [ "$1" = "--run-first-scene-reference" ]; then
+  test -d "$batch"
+  test -f "$batch.key"
+  test -d "$batch-replacement-1"
+  test -f "$batch-replacement-1.key"
+  batch="$batch-first-scene-1"
 fi
 if [ -e "$batch" ] || [ -L "$batch" ] || [ -e "$batch.key" ] || [ -L "$batch.key" ]; then
   printf '%s\n' "Reference preparation already has a retained attempt; inspect evidence, do not replay." >&2
