@@ -21,9 +21,10 @@ class GraphMotion(Scene):
         self.edges = {}
         self.inactive = set()
         self.status = self.label(plan["initialStatus"], -2.05, 29, "#44D3C3")
-        self.add(self.label("SYSTEMS OF TOMORROW / ILLUSTRATIVE ARCHITECTURE", 3.64, 18),
+        self.add(self.label("ILLUSTRATIVE ARCHITECTURE", 3.64, 18),
                  self.label(plan["title"], 2.95, 39), self.status)
         caption = None
+        previous = None
         clock = plan["startFrame"]
         for action in plan["actions"]:
             if action["startFrame"] != clock:
