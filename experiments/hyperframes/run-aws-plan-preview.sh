@@ -26,7 +26,10 @@ case "${3:-}" in
   --replay-short) test "$#" -eq 4; script="replay_short_proposal.py"; extra=(--proposal-dir "$(cd "$4" && pwd -P)") ;;
   *) echo "Unsupported preview mode" >&2; exit 2 ;;
 esac
-runner=(python3 "$root/experiments/hyperframes/$script" --tools "$tools" --import-dir "$source" --private-review-preview "${extra[@]}")
+runner=(python3 "$root/experiments/hyperframes/$script" --tools "$tools" --import-dir "$source" --private-review-preview)
+if [ "$#" -eq 4 ]; then
+  runner+=("${extra[@]}")
+fi
 if [ "$(uname -s)" = "Darwin" ]; then
   runner=(caffeinate -i "${runner[@]}")
 fi
