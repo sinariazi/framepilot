@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "pack": "fluent-color-objects",
+  "upstream": "https://github.com/microsoft/fluentui-emoji",
+  "revision": "1ffb34c752ecf5d402f04cfb4b392c77f57c54bc",
+  "license": "MIT",
+  "licenseFile": {
+    "path": "LICENSE",
+    "gitBlobSha": "9e841e7a26e4eb057b24511e7b92d42b257a80e5"
+  },
+  "status": "review-candidate",
+  "usage": "Conceptual object inserts only; not cloud or architecture notation. Keep a consistent style per composition.",
+  "assets": [
+    {
+      "id": "fluent:laptop",
+      "category": "technology",
+      "path": "assets/Laptop/Color/laptop_color.svg",
+      "gitBlobSha": "cc2f295e965234def6378f2b739037bc617524a1"
+    },
+    {
+      "id": "fluent:desktop-computer",
+      "category": "technology",
+      "path": "assets/Desktop computer/Color/desktop_computer_color.svg",
+      "gitBlobSha": "940cfd96433878d08c58f394b745390c333639c0"
+    },
+    {
+      "id": "fluent:brain",
+      "category": "psychology",
+      "path": "assets/Brain/Color/brain_color.svg",
+      "gitBlobSha": "deb7a702d4d50ab8621de66b676bf48cb72ba34f"
+    },
+    {
+      "id": "fluent:books",
+      "category": "education",
+      "path": "assets/Books/Color/books_color.svg",
+      "gitBlobSha": "23e0e0d847d6657153d07e5cb0323ea8c76c8ad9"
+    },
+    {
+      "id": "fluent:mobile-phone",
+      "category": "technology",
+      "path": "assets/Mobile phone/Color/mobile_phone_color.svg",
+      "gitBlobSha": "95973a9da6b91f3cb4ffeb204adef679dcd93a84"
+    },
+    {
+      "id": "fluent:light-bulb",
+      "category": "concept",
+      "path": "assets/Light bulb/Color/light_bulb_color.svg",
+      "gitBlobSha": "47c8f144a42ca1a2f9f6baf286a328d6f7332c66"
+    },
+    {
+      "id": "fluent:alarm-clock",
+      "category": "time",
+      "path": "assets/Alarm clock/Color/alarm_clock_color.svg",
+      "gitBlobSha": "44066e7f230cd29f5f673fa1cac108f829ea5254"
+    },
+    {
+      "id": "fluent:magnifying-glass",
+      "category": "research",
+      "path": "assets/Magnifying glass tilted left/Color/magnifying_glass_tilted_left_color.svg",
+      "gitBlobSha": "186f1e53f8809cfa8d4d6ee482eae348c9e14264"
+    },
+    {
+      "id": "fluent:gear",
+      "category": "technology",
+      "path": "assets/Gear/Color/gear_color.svg",
+      "gitBlobSha": "284ca4ebfde4e6db8986b9ee1ec4e9184723bc17"
+    },
+    {
+      "id": "fluent:globe",
+      "category": "geography",
+      "path": "assets/Globe with meridians/Color/globe_with_meridians_color.svg",
+      "gitBlobSha": "8e21b85d0ff716fa17b6400224c80eefb539efd6"
+    },
+    {
+      "id": "fluent:locked",
+      "category": "security",
+      "path": "assets/Locked/Color/locked_color.svg",
+      "gitBlobSha": "c6164d771a26fedb52195908b814263745338458"
+    },
+    {
+      "id": "fluent:office-building",
+      "category": "environment",
+      "path": "assets/Office building/Color/office_building_color.svg",
+      "gitBlobSha": "f1854e8f95663b6b0e428c3756b6a0fe62eed608"
+    },
+    {
+      "id": "fluent:package",
+      "category": "logistics",
+      "path": "assets/Package/Color/package_color.svg",
+      "gitBlobSha": "13e53918600f2f8029fa926ded61e0d7d19bd007"
+    },
+    {
+      "id": "fluent:battery",
+      "category": "technology",
+      "path": "assets/Battery/Color/battery_color.svg",
+      "gitBlobSha": "bc130e7671eff428f5abb3a18fd58783a04f7801"
+    },
+    {
+      "id": "fluent:chart-increasing",
+      "category": "data",
+      "path": "assets/Chart increasing/Color/chart_increasing_color.svg",
+      "gitBlobSha": "78adacd38babf6ca74d86484ffcb940413d9ffc1"
+    }
+  ]
+}
