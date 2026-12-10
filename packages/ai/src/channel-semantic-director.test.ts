@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { directorContractRegressionFixture } from "../../schemas/src/channel-director-regression.fixture.ts";
+import {
+  directorContractRegressionFixture,
+  explicitTransferReviewFixture,
+} from "../../schemas/src/channel-director-regression.fixture.ts";
 import { reusableBeatFixture } from "../../schemas/src/channel-visual-beats.fixture.ts";
 import {
   semanticPlan,
@@ -78,6 +81,104 @@ const plan = (
   );
 
 describe("semantic director integration", () => {
+  it("reviews the actual explicit transfer intervals instead of empty base events", async () => {
+    const { profile, reference, source, proposal } =
+      explicitTransferReviewFixture();
+    const reviewed = {
+      progression: "coherent",
+      captions: source.captions.map(({ id }) => ({
+        captionId: id,
+        verdict: "covered",
+        reason: "Synthetic evidence audit.",
+      })),
+    };
+    const premium = fake(GPT52_DIRECTOR_MODEL, [proposal, reviewed]);
+    const result = await planSemanticChannelScene(
+      { premium },
+      source,
+      profile,
+      reference,
+      "premium-first",
+      undefined,
+      undefined,
+      true,
+      undefined,
+      true,
+    );
+    expect(result.status).toBe("review-required");
+    expect(premium.calls).toHaveBeenCalledTimes(2);
+    const audit = premium.calls.mock.calls[1]![0];
+    const input = JSON.parse(audit.messages[1]!.content);
+    expect(input.plan).not.toHaveProperty("cues");
+    expect(input.phases[4]).not.toHaveProperty("event");
+    expect(input.phases[4]).not.toHaveProperty("replayed");
+    expect(input.phases[4].renderedSegments).toMatchObject([
+      {
+        fromFrame: 406,
+        toFrameExclusive: 453,
+        transfer: { from: 0, to: 1, origin: "explicit-beat" },
+      },
+      {
+        fromFrame: 453,
+        toFrameExclusive: 491,
+        transfer: { from: 1, to: 2, origin: "explicit-beat" },
+      },
+    ]);
+    expect(input.phases[5].renderedSegments).toMatchObject([
+      {
+        fromFrame: 491,
+        toFrameExclusive: 500,
+        transfer: { from: 1, to: 2, origin: "explicit-beat" },
+      },
+      {
+        fromFrame: 500,
+        toFrameExclusive: 547,
+        transfer: { from: 2, to: 1, origin: "explicit-beat" },
+      },
+    ]);
+    expect(input.phases[6].renderedSegments).toMatchObject([
+      {
+        fromFrame: 547,
+        toFrameExclusive: 647,
+        transfer: { from: 1, to: 0, origin: "explicit-beat" },
+      },
+    ]);
+    expect(input.phases[2].renderedSegments[0].action.kind).toBe("goal");
+    expect(input.phases[3].renderedSegments[0].action.kind).toBe("operation");
+    // A genuine editorial rejection must still block even when transfers
+    // are present. A positive mock is not proof of actual model compliance.
+    const rejected = {
+      ...reviewed,
+      progression: "incomplete",
+      captions: reviewed.captions.map((cue) =>
+        cue.captionId === "cue-4"
+          ? { ...cue, verdict: "misleading" }
+          : cue,
+      ),
+    };
+    const negative = fake(GPT52_DIRECTOR_MODEL, [
+      proposal,
+      rejected,
+      proposal,
+      rejected,
+    ]);
+    const blocked = await planSemanticChannelScene(
+      { premium: negative },
+      source,
+      profile,
+      reference,
+      "premium-first",
+      undefined,
+      undefined,
+      true,
+      undefined,
+      true,
+    );
+    expect(blocked.status).toBe("blocked");
+    expect(blocked.selected).toBeNull();
+    expect(blocked.candidates[1]?.reasons).toContain("COVERAGE:cue-4");
+  });
+
   // Synthetic response sequence, using the existing authored timing and the
   // observed missing-return pattern, never a live provider request.
   function budgetFixture(budgetNanoUsd: number) {
@@ -328,10 +429,11 @@ describe("semantic director integration", () => {
     );
     const input = JSON.parse(audit.messages[1]!.content);
     expect(input.phases[4]).toMatchObject({
-      shot: "event",
-      event: { from: 0, to: 1 },
       startFrame: 406,
       spokenEndFrame: 491,
+      renderedSegments: [
+        { transfer: { from: 0, to: 1, origin: "semantic-event" } },
+      ],
     });
     expect(input.visualBeats.beats[5].transfers).toEqual([
       { from: 1, to: 2, kind: "delivered", label: "Query" },
@@ -417,7 +519,7 @@ describe("semantic director integration", () => {
       true,
     );
     expect(result.status).toBe("review-required");
-    expect(result.version).toBe("channel-editorial-director-1.6.2");
+    expect(result.version).toBe("channel-editorial-director-1.6.3");
     expect(result.candidates[0]?.presentation?.layoutTrack.visualBeats).toEqual(
       proposal.visualBeats,
     );

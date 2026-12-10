@@ -202,6 +202,12 @@ export function compileChannelVisualBeats(
     return { start, end, spokenEnd };
   });
 
+  // One timing rule for the renderer and its reviewer-facing evidence.
+  const transferBoundary = (beatIndex: number, step: number, count: number) => {
+    const { start, spokenEnd } = windows[beatIndex]!;
+    return start + Math.ceil((step * (spokenEnd - start)) / count);
+  };
+
   function at(frame: number) {
     const state = composition.at(frame);
     const i = Math.max(0, starts.filter((start) => start <= frame).length - 1);
@@ -213,8 +219,8 @@ export function compileChannelVisualBeats(
     );
     let directed: Pick<SemanticState, "event" | "progress"> | null = null;
     if (beat.kind === "communication" && beat.transfers) {
-      const segmentEnd = (i: number) =>
-        start + Math.ceil((i * (spokenEnd - start)) / beat.transfers!.length);
+      const segmentEnd = (step: number) =>
+        transferBoundary(i, step, beat.transfers!.length);
       const next = beat.transfers.findIndex(
         (_, i) => frame < segmentEnd(i + 1),
       );
@@ -231,7 +237,61 @@ export function compileChannelVisualBeats(
     }
     return { beat: structuredClone(beat), progress, state, directed, index: i };
   }
-  return { track: structuredClone(track), windows, at };
+  // Lazily describe the actual authored beat/transfer visible during each
+  // spoken caption. Split at the same half-open boundaries as at(), including
+  // mid-caption cuts and transfers spanning captions. No caption keywords,
+  // provider verdicts or topic-specific motion; do not infer coverage here.
+  function captionEvidence() {
+    const cuts = new Set<number>();
+    for (const [i, beat] of track.beats.entries()) {
+      const { start, end, spokenEnd } = windows[i]!;
+      cuts.add(start);
+      cuts.add(end);
+      cuts.add(spokenEnd);
+      if (beat.kind === "communication" && beat.transfers)
+        for (let step = 1; step < beat.transfers.length; step++)
+          cuts.add(transferBoundary(i, step, beat.transfers.length));
+    }
+    return phases.map((phase, i) => {
+      const start = phase.startFrame;
+      const end = phase.activeEndFrame;
+      const bounds = [
+        start,
+        ...[...cuts].filter((cut) => cut > start && cut < end),
+        end,
+      ].sort((a, b) => a - b);
+      const segments = bounds.slice(0, -1).map((fromFrame, j) => {
+        const toFrameExclusive = bounds[j + 1]!;
+        const first = at(fromFrame);
+        const last = at(toFrameExclusive - 1);
+        const event =
+          first.beat.kind === "communication" ||
+          first.beat.kind === "establish"
+            ? (first.directed?.event ?? first.state.event)
+            : null;
+        const transfer = event
+          ? {
+              ...event,
+              origin: first.directed ? "explicit-beat" : "semantic-event",
+              progressStart: first.directed?.progress ?? first.state.progress,
+              progressEnd: last.directed?.progress ?? last.state.progress,
+            }
+          : undefined;
+        return {
+          fromFrame,
+          toFrameExclusive,
+          beatIndex: first.index,
+          action:
+            first.beat.kind === "communication"
+              ? { kind: "communication" as const }
+              : first.beat,
+          ...(transfer ? { transfer } : {}),
+        };
+      });
+      return { captionId: source.captions[i]!.id, segments };
+    });
+  }
+  return { track: structuredClone(track), windows, at, captionEvidence };
 }
 export type ChannelVisualBeatFrame = ReturnType<
   ReturnType<typeof compileChannelVisualBeats>["at"]

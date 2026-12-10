@@ -5,9 +5,13 @@ import {
   compileChannelEditorialLayoutV1,
   compileChannelSemanticChoreographyV1,
   compileChannelSemanticPlanV1,
+  compileChannelVisualBeats,
   type VideoFormat,
 } from "@framepilot/schemas";
-import { directorContractRegressionFixture } from "../../schemas/src/channel-director-regression.fixture.ts";
+import {
+  directorContractRegressionFixture,
+  explicitTransferReviewFixture,
+} from "../../schemas/src/channel-director-regression.fixture.ts";
 import { reusableBeatFixture } from "../../schemas/src/channel-visual-beats.fixture.ts";
 import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
 
@@ -26,6 +30,90 @@ function compile(props: Props) {
   ).visualBeats!;
 }
 describe("reusable measured visual beats", () => {
+  it.each<VideoFormat>([
+    { width: 1920, height: 1080, fps: 30 },
+    { width: 1080, height: 1920, fps: 30 },
+  ])("matches compiled review evidence to rendered transfers ($width x $height)", (format) => {
+    const { profile, reference, source, proposal } =
+      explicitTransferReviewFixture();
+    const plan = {
+      version: 1,
+      kind: "channel-semantic-composition",
+      title: proposal.title,
+      objects: proposal.objects,
+      cues: proposal.cues.map(({ captionId, updates, event, annotation }) => ({
+        captionId,
+        updates,
+        event,
+        annotation,
+      })),
+    };
+    const composition = compileChannelSemanticPlanV1(
+      profile,
+      reference,
+      source,
+      plan,
+    );
+    const compiled = compileChannelVisualBeats(
+      composition,
+      proposal.visualBeats,
+    );
+    const choreography = {
+      version: 1,
+      kind: "channel-semantic-choreography",
+      cues: source.captions.map(({ id }) => ({
+        captionId: id,
+        shot: "wide",
+        focus: null,
+      })),
+    };
+    const layoutTrack = {
+      version: 1,
+      kind: "channel-editorial-layout",
+      cues: source.captions.map(({ id }) => ({
+        captionId: id,
+        layout: "default",
+        order: [],
+      })),
+      visualBeats: proposal.visualBeats,
+    };
+    const segments = compiled.captionEvidence().flatMap(({ segments }) => segments);
+    const visible = segments.filter(({ transfer }) => transfer);
+    expect(visible.map(({ transfer }) => [transfer!.from, transfer!.to])).toEqual([
+      [0, 1], [1, 2], [1, 2], [2, 1], [1, 0],
+    ]);
+    for (const segment of visible) {
+      const { fromFrame, toFrameExclusive, transfer } = segment;
+      const event = transfer!;
+      for (const frame of [fromFrame, toFrameExclusive - 1]) {
+        expect(compiled.at(frame).directed?.event).toMatchObject({
+          from: event.from,
+          to: event.to,
+          kind: event.kind,
+        });
+        const markup = renderToStaticMarkup(
+          createElement(ChannelSemanticVisualFrame, {
+            profile,
+            reference,
+            source,
+            plan,
+            choreography,
+            layoutTrack,
+            presentation: "editorial-v1",
+            format,
+            frame,
+            captionMode: "burned-in",
+          }),
+        );
+        expect(markup).toContain(
+          'data-cinematic-mechanism-transfer="' +
+            event.from + ":" + event.to + '"',
+        );
+        expect(markup).not.toMatch(/NaN|Infinity/);
+      }
+    }
+  });
+
   it.each<VideoFormat>([
     { width: 1920, height: 1080, fps: 30 },
     { width: 1080, height: 1920, fps: 30 },

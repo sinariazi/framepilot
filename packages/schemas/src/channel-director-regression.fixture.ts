@@ -166,3 +166,45 @@ export function directorContractRegressionFixture() {
     overlapping,
   });
 }
+
+/** Synthetic reproduction of the third attempt's all-explicit transfer
+ * representation. Uses the existing measured-caption fixture, not a receipt
+ * or accepted model output. No automatic substitution in production. */
+export function explicitTransferReviewFixture() {
+  const fixture = directorContractRegressionFixture();
+  const { corrected } = fixture;
+  const beats = corrected.visualBeats.beats;
+  const transfers: ChannelVisualBeatTrack["beats"] = [
+    ...beats.slice(0, 4),
+    {
+      captionId: "cue-5",
+      boundary: "start",
+      kind: "communication",
+      transfers: [
+        { from: 0, to: 1, kind: "delivered", label: "Status request" },
+        { from: 1, to: 2, kind: "delivered", label: "Status query" },
+        { from: 2, to: 1, kind: "delivered", label: "Status data" },
+      ],
+    },
+    {
+      captionId: "cue-7",
+      boundary: "start",
+      kind: "communication",
+      transfers: [
+        { from: 1, to: 0, kind: "delivered", label: "Data return" },
+      ],
+    },
+    beats[7]!,
+  ];
+  return {
+    ...fixture,
+    proposal: {
+      ...corrected,
+      cues: corrected.cues.map((cue) => ({
+        ...cue,
+        event: { kind: "none" as const },
+      })),
+      visualBeats: { version: 2 as const, beats: transfers },
+    },
+  };
+}

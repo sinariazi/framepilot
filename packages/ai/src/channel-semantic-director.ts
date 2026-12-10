@@ -40,7 +40,7 @@ import { AiError, type AiProvider } from "./types.ts";
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.6.2";
+  "channel-editorial-director-1.6.3";
 const localModel = APPROVED_LOCAL_MODEL;
 type Model = typeof localModel | ApprovedHostedModel;
 type CompiledLayout = ReturnType<typeof compileChannelEditorialLayoutV1>;
@@ -641,6 +641,24 @@ export async function planSemanticChannelScene(
         index,
         ...window,
       }));
+      const renderedEvidence = compiledVisualBeats?.captionEvidence();
+      // A raw semantic event may deliberately be none while explicit visual
+      // transfers are being rendered. Never offer that null event as the
+      // effective event of a visual-beat caption.
+      const reviewPhases = renderedEvidence
+        ? phases.map((phase, i) => ({
+            captionId: phase.captionId,
+            startFrame: phase.startFrame,
+            spokenEndFrame: phase.spokenEndFrame,
+            endFrame: phase.endFrame,
+            states: phase.states,
+            annotation: phase.annotation,
+            renderedSegments: renderedEvidence[i]!.segments,
+          }))
+        : phases;
+      const reviewPlan = renderedEvidence
+        ? { title: plan.title, objects: plan.objects }
+        : plan;
       stage = "review";
       const assessed = await provider.generate({
         ...settings,
@@ -664,7 +682,8 @@ export async function planSemanticChannelScene(
                 : []),
               ...(visualBeats
                 ? [
-                    "Inspect compiledVisualBeatWindows (zero-based beat index, half-open frame bounds and spoken end) against each caption's compiled frame bounds. A beat can span several captions. Evaluate the beat actually active in that caption, not just its start caption.",
+                    "For visual-beat scenes, phases[].renderedSegments is the authoritative compiler-derived evidence for the spoken caption. Each segment has half-open frame bounds, the actual active action, and a transfer when one is staged. Transfer origin explicit-beat is a real rendered transfer even without a base semantic event. Progress 1 to 1 is a held final state, not a new transfer. Other progress values identify the visible part of that transfer. Do not equate state labels with staged action.",
+                    "The raw visualBeats and compiledVisualBeatWindows describe authoring and timing context; renderedSegments already resolves their overlap with captions. Do not infer absence from a missing base event or from a beat anchored in a different caption. Check the actual directed legs and timing, including whether the required motion is visible in the narrated window. Reject genuine missing, premature or misleading action.",
                     "A communication beat with transfers:null renders the real semantic event; explicit transfers render the listed endpoints in sequential subintervals of the spoken window. The generic multi-object renderer supports server and other profile-approved communication endpoints even without a cinematic world. Do not mistake cinematic:null for absent visuals.",
                     "A generic inspect operation shows an object and scanning motion; contextual technical inspect shows an equipment scan. A ready label alone is not processing, and an inspection does not prove a separate unstaged action. Reject missing narrated operations, omitted causal actors, invented mechanisms and misleading choices.",
                   ]
@@ -680,8 +699,8 @@ export async function planSemanticChannelScene(
             role: "user",
             content: JSON.stringify({
               ...context,
-              plan,
-              phases,
+              plan: reviewPlan,
+              phases: reviewPhases,
               ...(cinematic ? { cinematic } : {}),
               ...(visualBeats ? { visualBeats } : {}),
               ...(beatWindows
