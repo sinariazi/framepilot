@@ -39,6 +39,7 @@ export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
   "channel-editorial-director-1.6.1";
 const localModel = APPROVED_LOCAL_MODEL;
 type Model = typeof localModel | ApprovedHostedModel;
+type CompiledLayout = ReturnType<typeof compileChannelEditorialLayoutV1>;
 
 // Report only compiler-owned messages, never arbitrary provider text or
 // source content. These messages can also steer a bounded repair.
@@ -377,9 +378,7 @@ export async function planSemanticChannelScene(
     let plan: ChannelSemanticPlanV1 | undefined;
     let presentation: Candidate["presentation"];
     let review: z.infer<typeof reviewSchema> | undefined;
-    let compiledVisualBeats:
-      | ReturnType<typeof compileChannelEditorialLayoutV1>["visualBeats"]
-      | undefined;
+    let compiledVisualBeats: CompiledLayout["visualBeats"];
     let stage: "proposal" | "compile" | "review" = "proposal";
     let candidate: Candidate;
     const settings = {
@@ -631,6 +630,10 @@ export async function planSemanticChannelScene(
         cinematic?.world === "illustrated-study-v2"
           ? new Set(cinematic.shots.map(({ action }) => action)).size
           : 0;
+      const beatWindows = compiledVisualBeats?.windows.map((window, index) => ({
+        index,
+        ...window,
+      }));
       stage = "review";
       const assessed = await provider.generate({
         ...settings,
@@ -674,15 +677,7 @@ export async function planSemanticChannelScene(
               phases,
               ...(cinematic ? { cinematic } : {}),
               ...(visualBeats ? { visualBeats } : {}),
-              ...(compiledVisualBeats
-                ? {
-                    compiledVisualBeatWindows:
-                      compiledVisualBeats.windows.map((window, index) => ({
-                        index,
-                        ...window,
-                      })),
-                  }
-                : {}),
+              ...(beatWindows ? { compiledVisualBeatWindows: beatWindows } : {}),
             }),
           },
         ],

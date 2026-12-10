@@ -29,79 +29,82 @@ describe("reusable measured visual beats", () => {
   it.each<VideoFormat>([
     { width: 1920, height: 1080, fps: 30 },
     { width: 1080, height: 1920, fps: 30 },
-  ])("stages the full three-actor causal chain ($width x $height)", (format) => {
-    const { profile, reference, source, corrected } =
-      directorContractRegressionFixture();
-    const plan = {
-      version: 1,
-      kind: "channel-semantic-composition",
-      title: corrected.title,
-      objects: corrected.objects,
-      cues: corrected.cues.map(({ captionId, updates, event, annotation }) => ({
-        captionId,
-        updates,
-        event,
-        annotation,
-      })),
-    };
-    const composition = compileChannelSemanticPlanV1(
-      profile,
-      reference,
-      source,
-      plan,
-    );
-    const choreography = {
-      version: 1,
-      kind: "channel-semantic-choreography",
-      cues: composition.phases.map(({ event }, i) => ({
-        captionId: source.captions[i]!.id,
-        shot: event ? "event" : "wide",
-        focus: null,
-      })),
-    };
-    const layoutTrack = {
-      version: 1,
-      kind: "channel-editorial-layout",
-      cues: source.captions.map(({ id }) => ({
-        captionId: id,
-        layout: "default",
-        order: [],
-      })),
-      visualBeats: corrected.visualBeats,
-    };
-    const render = (frame: number) =>
-      renderToStaticMarkup(
-        createElement(ChannelSemanticVisualFrame, {
-          profile,
-          reference,
-          source,
-          plan,
-          choreography,
-          layoutTrack,
-          presentation: "editorial-v1",
-          format,
-          frame,
-          captionMode: "burned-in",
-        }),
+  ])(
+    "stages the full three-actor causal chain ($width x $height)",
+    (format) => {
+      const { profile, reference, source, corrected } =
+        directorContractRegressionFixture();
+      const plan = {
+        version: 1,
+        kind: "channel-semantic-composition",
+        title: corrected.title,
+        objects: corrected.objects,
+        cues: corrected.cues.map(({ captionId, updates, event, annotation }) => ({
+          captionId,
+          updates,
+          event,
+          annotation,
+        })),
+      };
+      const composition = compileChannelSemanticPlanV1(
+        profile,
+        reference,
+        source,
+        plan,
       );
-    expect(render(150)).toContain('data-visual-beat="operation"');
-    for (const [frame, route] of [
-      [450, "0:1"],
-      [505, "1:2"],
-      [533, "2:1"],
-      [600, "1:0"],
-    ] as const) {
-      const markup = render(frame);
-      expect(markup).toContain('data-system-unit="external-server"');
-      expect(markup).toContain(
-        'data-cinematic-mechanism-transfer="' + route + '"',
+      const choreography = {
+        version: 1,
+        kind: "channel-semantic-choreography",
+        cues: composition.phases.map(({ event }, i) => ({
+          captionId: source.captions[i]!.id,
+          shot: event ? "event" : "wide",
+          focus: null,
+        })),
+      };
+      const layoutTrack = {
+        version: 1,
+        kind: "channel-editorial-layout",
+        cues: source.captions.map(({ id }) => ({
+          captionId: id,
+          layout: "default",
+          order: [],
+        })),
+        visualBeats: corrected.visualBeats,
+      };
+      const render = (frame: number) =>
+        renderToStaticMarkup(
+          createElement(ChannelSemanticVisualFrame, {
+            profile,
+            reference,
+            source,
+            plan,
+            choreography,
+            layoutTrack,
+            presentation: "editorial-v1",
+            format,
+            frame,
+            captionMode: "burned-in",
+          }),
+        );
+      expect(render(150)).toContain('data-visual-beat="operation"');
+      for (const [frame, route] of [
+        [450, "0:1"],
+        [505, "1:2"],
+        [533, "2:1"],
+        [600, "1:0"],
+      ] as const) {
+        const markup = render(frame);
+        expect(markup).toContain('data-system-unit="external-server"');
+        expect(markup).toContain(
+          'data-cinematic-mechanism-transfer="' + route + '"',
+        );
+        expect(markup).not.toMatch(/NaN|Infinity/);
+      }
+      expect(render(675)).toContain(
+        'data-visual-beat-label="Conclusion not guaranteed"',
       );
-      expect(markup).not.toMatch(/NaN|Infinity/);
-    }
-    expect(render(675)).toContain(
-      'data-visual-beat-label="Conclusion not guaranteed"',
-    );
-  });
+    },
+  );
 
   it("uses half-open subcue intervals and preserves direction across seeks", () => {
     const compiled = compile(reusableBeatFixture(0));
