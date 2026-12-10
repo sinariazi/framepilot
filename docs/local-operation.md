@@ -4,7 +4,7 @@ Status: 2026-12-04, FP-035 private local qualification retained; FP-036 coordina
 
 ## Supported and tested environment
 
-- Maintainer environment: Apple Silicon M4, 16 GiB unified memory, macOS ARM64, Node 22.15.1 and pnpm 12.25.1; native Ollama with qwen3:4b, native FFmpeg 9.1. Docker Desktop Linux ARM64 containers, PostgreSQL 16, Studio 2 GiB and Worker 6 GiB memory limits, render and inference concurrency one. Native and container topic-to-video workflows previously verified.
+- Maintainer environment: Apple Silicon M4, 16 GiB unified memory, macOS ARM64, Node 22.15.1 and pnpm 12.25.1; native Ollama (historical Qwen qualification; Gemma cutover pending), native FFmpeg 9.1. Docker Desktop Linux ARM64 containers, PostgreSQL 16, Studio 2 GiB and Worker 6 GiB memory limits, render and inference concurrency one. Native and container topic-to-video workflows previously verified.
 - GitHub-hosted Ubuntu 24.04 source CI: Node 22.23.5, pnpm 12.25.1, 540 Vitest, five comparator tests, 34 Chromium fixture tests and workspace build verified at 2c91195. This is not a Linux desktop/production renderer support claim.
 - Other platforms, a fresh machine, a fully offline installation and canonical rebuilt images are not qualified by the current evidence. Dependency caches were reused in the fresh local clone test. Initial installation needs network access. The 16 GiB Mac is a tested baseline, not a minimum or guarantee.
 - Keep one heavy workload at a time. Check real host storage and memory pressure, not container statfs capacity. Do not increase default concurrency on the strength of the diagnostics display.
@@ -65,7 +65,7 @@ For browser checks install Chromium with `pnpm test:e2e:install` then run `pnpm 
 
 For the new installation only, copy .env.example to .env if it does not exist. Generate a random hexadecimal password with openssl rand -hex 24, replace both password placeholders with the same value privately, restrict file permissions (chmod 600 .env), and keep DATABASE_URL consistent with POSTGRES_PORT. Never overwrite an existing .env or print resolved Compose secrets. Changing .env does not rotate a previously initialized DB password.
 
-Start native Ollama, disable its cloud features using its documented configuration and explicitly obtain qwen3:4b from the official registry. Confirm `ollama list` and `curl -fsS http://127.0.0.1:11434/api/tags`. Keep remote opt-in off. Obtain the two exact Kokoro assets and Whisper model using the linked setup docs and check `shasum -a 256 -c docs/model-checksums.sha256`. Stop on missing files, directories in place of files or hash mismatch. No weights or private data should be committed or built into images.
+Start native Ollama, disable its cloud features using its documented configuration and explicitly obtain `gemma4:12b` from the official registry. Confirm `ollama list` and `curl -fsS http://127.0.0.1:11434/api/tags`. Keep remote opt-in off. Obtain the two exact Kokoro assets and Whisper model using the linked setup docs and check `shasum -a 256 -c docs/model-checksums.sha256`. Stop on missing files, directories in place of files or hash mismatch. No weights or private data should be committed or built into images.
 
 For a new default local database with no conflicting stack:
 

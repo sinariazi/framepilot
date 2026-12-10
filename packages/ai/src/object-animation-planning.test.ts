@@ -72,7 +72,7 @@ function setup(...responses: unknown[]) {
     fetchImpl.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          model: "qwen3:4b",
+          model: "gemma4:12b",
           done: true,
           done_reason: "stop",
           message: { role: "assistant", content: JSON.stringify(data) },
@@ -81,7 +81,7 @@ function setup(...responses: unknown[]) {
     );
   const provider = new OllamaProvider({
     baseUrl: "http://localhost:11434",
-    model: "qwen3:4b",
+    model: "gemma4:12b",
     fetchImpl,
   });
   return { provider, fetchImpl };
@@ -94,7 +94,7 @@ describe("bounded AI object animation planning", () => {
     const result = await proposeObjectAnimation(provider, input);
     expect(result.attempts).toBe(1);
     expect(result.promptVersion).toBe("object-animation-1.2.0");
-    expect(result.model).toBe("qwen3:4b");
+    expect(result.model).toBe("gemma4:12b");
     expect(result.objectAnimation).toEqual({
       fps: 30,
       plan: {

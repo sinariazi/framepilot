@@ -76,7 +76,7 @@ function provider() {
     async () =>
       new Response(
         JSON.stringify({
-          model: "qwen3:4b",
+          model: "gemma4:12b",
           done: true,
           done_reason: "stop",
           message: {
@@ -99,7 +99,7 @@ function provider() {
     fetchImpl,
     ai: new OllamaProvider({
       baseUrl: "http://localhost:11434",
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       fetchImpl,
     }),
   };

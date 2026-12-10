@@ -114,7 +114,7 @@ function setup(...responses: unknown[]) {
     fetchImpl.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          model: "qwen3:4b",
+          model: "gemma4:12b",
           done: true,
           done_reason: "stop",
           message: { role: "assistant", content: JSON.stringify(data) },
@@ -123,7 +123,7 @@ function setup(...responses: unknown[]) {
     );
   const provider = new OllamaProvider({
     baseUrl: "http://localhost:11434",
-    model: "qwen3:4b",
+    model: "gemma4:12b",
     fetchImpl,
   });
   return { provider, fetchImpl };
@@ -317,7 +317,7 @@ describe("caption-grounded narration choreography", () => {
     fetchImpl.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          model: "qwen3:4b",
+          model: "gemma4:12b",
           done: true,
           done_reason: "length",
           message: { role: "assistant", content: "" },
@@ -328,7 +328,7 @@ describe("caption-grounded narration choreography", () => {
     fetchImpl.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          model: "qwen3:4b",
+          model: "gemma4:12b",
           done: true,
           done_reason: "stop",
           message: { role: "assistant", content: JSON.stringify(candidate) },
@@ -349,7 +349,7 @@ describe("caption-grounded narration choreography", () => {
     fetchImpl.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          model: "qwen3:4b",
+          model: "gemma4:12b",
           done: false,
           message: { role: "assistant", content: "" },
         }),
@@ -408,7 +408,7 @@ describe("caption-grounded narration choreography", () => {
 describe("frozen measured choreography", () => {
   const provenance = {
     origin: "ai" as const,
-    model: "qwen3:4b",
+    model: "gemma4:12b",
     promptVersion: "narration-choreography-1.1.0",
   };
 

@@ -22,7 +22,7 @@ This is the active execution queue. The immutable earlier tracker retains all pr
 | Latest real catalog proposal | Rejected after 63.719 s: identical treatments and missing endpoint focus; retained raw report, no new speech/render |
 | Manim 0.22.1 / CairoSVG 2.9.1 | Owner installed successfully; benchmark not started because local script was missing. Remote script exists; synchronize main. No render failure established. |
 | Local model | Gemma-only source policy committed. Local Qwen removal and deployed configuration not confirmed. |
-| Package consolidation and new schema | Implemented; local and CI regression qualification required. |
+| Package consolidation and new schema | CI confirmed 8 maintained + 113 historical Python tests, format, lint and typecheck. Initial full Vitest found 118 failures in six stale Qwen-active mock files; migrated to Gemma, rerun pending. |
 | Publication | Not approved; authentic artwork rights still HOLD. |
 
 ### Consolidation — actual implementation
@@ -33,7 +33,7 @@ This is the active execution queue. The immutable earlier tracker retains all pr
 | C2. Architecture, measured speech and mastering | Source moved | `e99ace5`: `artwork.py`, `architecture.py`, `technical_scenes.py`, `narration.py`, `mastering.py`; exact historical plans/fixtures stay in studies; strict browser validation for maintained architecture rendering |
 | C3. Supported local CLI and core regression | Implemented | `80c7518`: `pnpm video:local`, `pnpm test:video:python`, explicit reviewed catalog/plan fingerprints, opt-in TTS; eight package tests added |
 | C4. Catalog director schema v2 | Implemented, experimental | `3957ce2`: one treatment enum per shot, compiler-derived required graph endpoints and opening/recap context, source-backed code/payload demos, stricter security wording; old v1 request/validation remains readable; one additional offline regression |
-| C5. Re-qualify current source | Pending | Python core + historical suite (expected 121 tests total: 8 core and 113 historical, subject to actual discovery), format, lint, typecheck, Vitest, browser and workspace build. Verify exact prior asset receipts through new CLI. |
+| C5. Re-qualify current source | Pending | Python core + historical suite (121/121 confirmed in CI), format, lint and typecheck passed at `3e8dc35`; full Vitest initially blocked by stale Qwen-active mocks. Requalify Vitest, browser and workspace build after migration. Verify exact prior asset receipts through new CLI. |
 | C6. Integrate with durable Worker | Pending | Versioned data-only scene manifest, separate native backend adapter, resource limits/cancellation, immutable measured artifacts and opt-in Studio selection; no database or deployment changes until isolation qualification. |
 
 No new production code imports an experimental module. Historical runners may use the maintained package via compatibility imports; leave their old pinned evidence paths intact. Do not move unqualified Manim, model planner or authored pilot scene rosters into the general production pipeline.

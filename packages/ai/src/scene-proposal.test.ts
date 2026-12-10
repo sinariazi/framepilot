@@ -42,7 +42,7 @@ const candidate = {
 const reply = (data: unknown) =>
   new Response(
     JSON.stringify({
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       done: true,
       done_reason: "stop",
       message: { role: "assistant", content: JSON.stringify(data) },
@@ -54,7 +54,7 @@ function setup(...responses: unknown[]) {
   return {
     provider: new OllamaProvider({
       baseUrl: "http://localhost:11434",
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       fetchImpl,
     }),
     fetchImpl,
@@ -264,7 +264,7 @@ describe("selective scene proposals", () => {
       id: "character",
       estimatedDurationSec: 6,
     });
-    expect(proposal.model).toBe("qwen3:4b");
+    expect(proposal.model).toBe("gemma4:12b");
     expect(proposal.attempts).toBe(1);
     expect(storyboard).toEqual(snapshot);
     const changed = applySceneProposal(

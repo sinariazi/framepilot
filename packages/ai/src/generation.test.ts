@@ -116,7 +116,7 @@ const semanticPlan = { scenes: [...plan.scenes.slice(0, 2), semanticScene] };
 const reply = (data: unknown) =>
   new Response(
     JSON.stringify({
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       done: true,
       done_reason: "stop",
       message: { role: "assistant", content: JSON.stringify(data) },
@@ -128,7 +128,7 @@ function setup(...responses: Response[]) {
   return {
     provider: new OllamaProvider({
       baseUrl: "http://localhost:11434",
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       fetchImpl: fetchMock,
     }),
     fetchMock,
@@ -898,7 +898,7 @@ describe("creative generation", () => {
     const scriptAccepted = vi.fn();
     const visualAccepted = vi.fn();
     const draft = await generatePropertiesDraft(provider, brief, {
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       onScriptAccepted: scriptAccepted,
       onTechnicalVisualAccepted: visualAccepted,
     });
@@ -924,7 +924,7 @@ describe("creative generation", () => {
     );
     const accepted = vi.fn();
     const result = await generateTechnicalVisuals(provider, brief, script, {
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       onVisualAccepted: accepted,
     });
     expect(result.stages.map((stage) => stage.attempts)).toEqual([1, 2, 1]);
@@ -975,7 +975,7 @@ describe("creative generation", () => {
           },
         ],
       }).scenes[0]!,
-      model: "qwen3:4b",
+      model: "gemma4:12b",
       metrics: { elapsedMs: 1, attempts: 1, reasoningRemoved: false },
       attempts: 1,
     };
@@ -983,7 +983,7 @@ describe("creative generation", () => {
       reply({ headline: "Try reading", animation: "fade-up" }),
       reply(semanticScene.props),
     );
-    const options = { model: "qwen3:4b", retainedVisuals: [retained] };
+    const options = { model: "gemma4:12b", retainedVisuals: [retained] };
     const result = await generateTechnicalVisuals(
       provider,
       brief,
