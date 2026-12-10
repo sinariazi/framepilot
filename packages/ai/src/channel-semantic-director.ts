@@ -29,14 +29,18 @@ import {
   ChannelQualityModeSchema,
   type planQualityChannelScene,
 } from "./channel-quality-director.ts";
-import { directorGenerationLimits } from "./gateway.ts";
+import {
+  directorGenerationLimits,
+  GatewayProvider,
+  GatewayReservationError,
+} from "./gateway.ts";
 import { schemaIssueSummary } from "./ollama.ts";
 import { AiError, type AiProvider } from "./types.ts";
 
 export const CHANNEL_SEMANTIC_DIRECTOR_VERSION =
   "channel-semantic-director-1.0.0";
 export const CHANNEL_EDITORIAL_DIRECTOR_VERSION =
-  "channel-editorial-director-1.6.1";
+  "channel-editorial-director-1.6.2";
 const localModel = APPROVED_LOCAL_MODEL;
 type Model = typeof localModel | ApprovedHostedModel;
 type CompiledLayout = ReturnType<typeof compileChannelEditorialLayoutV1>;
@@ -366,6 +370,7 @@ export async function planSemanticChannelScene(
     };
   };
   const candidates: Candidate[] = [];
+  let budgetLimited = false;
 
   async function attempt(
     provider: AiProvider,
@@ -411,6 +416,8 @@ export async function planSemanticChannelScene(
                     "If a world cannot represent the complete narrated mechanism, set cinematic:null when the field is offered and use the generic illustrated beats and multi-object communication renderer. It supports two to four roster objects and visible directed paths between communication endpoints, including server. Start with a meaningful goal, choice, operation or communication beat instead of establish. Do not invent actors or a new world.",
                     "Reserve communication beats for every active or held semantic transfer. Start a communication beat no later than its first transfer caption and keep it through the full spoken window of the last transfer, including holds. A beat persists across captions until the next boundary: do not start an evidence, goal, choice or operation insert at a midpoint of a transfer caption. Start the next non-transfer beat only after all intersecting event windows are clear.",
                     "Use establish only with a cinematic world. To show several directed steps in one caption, use a communication beat with explicit transfers in chronological order and event:none throughout its window. For existing events use transfers:null; never combine explicit steps and semantic events in the same beat window. Budget at least 0.52 seconds per explicit step and enough time to read its label.",
+                    "For narrated request/response mechanisms, trace every required leg before emitting JSON. A request sent to an external source does not establish receipt of its result. If A asks B, B queries C and B returns C's data to A, the necessary directed legs are A to B, B to C, C to B, then B to A. Omit a reply only when the narration actually describes a one-way, missing or unresolved response.",
+                    "When two legs must occur inside one measured caption, start a separate communication beat at that caption, set transfers to the ordered directed steps and set its semantic event to none. Start a new communication beat with transfers:null at the next caption that contains a normal event. Do not duplicate or hold the explicit legs in the semantic events. Check that the source window supports the required dwell before choosing this arrangement.",
                     "An operation beat should identify the actual object and a visible action with matching persistent state, not just label a ready object. Use processing for narrated work and completed only for a narrated result. Inspection is a visible scan, not proof of arbitrary computation; show the actual input, output or transfer when the narration describes one.",
                     "With a cinematic world, stage operations on its actual equipment, task or prop when it matches the narration. Keep the character or the system roles visible across adjacent shots. Use short distinct labels for choices and evidence so the action remains readable in portrait.",
                     "Choice uses two real options, goal stages a real assignment, and evidence separates observed data from its limit. Keep labels short enough for their dwell and never add causal facts or actors not supported by the narration.",
@@ -715,16 +722,24 @@ export async function planSemanticChannelScene(
         review,
       };
     } catch (error) {
+      const reservationRefused =
+        requireVisualBeats &&
+        provider === deps.premium?.provider &&
+        error instanceof GatewayReservationError;
       if (
         !(error instanceof AiError) ||
-        (!["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code) &&
+        (!reservationRefused &&
+          !["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code) &&
           error.completionReason !== "length")
       )
         throw error;
+      if (reservationRefused) budgetLimited = true;
       candidate = {
         model,
         status: "rejected",
-        reasons: ["STRUCTURAL_REJECTION"],
+        reasons: [
+          reservationRefused ? "BUDGET_EXHAUSTED" : "STRUCTURAL_REJECTION",
+        ],
         failure: {
           stage,
           code: error.code,
@@ -766,20 +781,23 @@ export async function planSemanticChannelScene(
     }
   }
   if (!accepted && mode !== "local-only" && deps.premium) {
-    const limits = directorGenerationLimits(deps.premium.model);
-    accepted = await attempt(
-      deps.premium.provider,
-      deps.premium.model,
-      candidates.length > 0,
-      limits,
-    );
-    if (!accepted)
-      accepted = await attempt(
-        deps.premium.provider,
-        deps.premium.model,
-        true,
-        limits,
-      );
+    const { provider, model } = deps.premium;
+    const limits = directorGenerationLimits(model);
+    // A proposal is not useful without its mandatory independent review.
+    // Avoid starting a pair when even the reservation floor cannot fit.
+    // A larger real wire body can still be refused by the exact guard.
+    const canStartPair = () =>
+      !requireVisualBeats ||
+      !(provider instanceof GatewayProvider) ||
+      provider.canFundMinimumRequests(limits.maxTokens, 2);
+    if (canStartPair())
+      accepted = await attempt(provider, model, candidates.length > 0, limits);
+    else budgetLimited = true;
+    if (!accepted && !budgetLimited) {
+      if (canStartPair())
+        accepted = await attempt(provider, model, true, limits);
+      else budgetLimited = true;
+    }
   }
   return {
     version: editorial
@@ -789,5 +807,6 @@ export async function planSemanticChannelScene(
     status: accepted ? ("review-required" as const) : ("blocked" as const),
     candidates,
     selected: accepted ? candidates.length - 1 : null,
+    ...(budgetLimited ? { budgetLimited: true as const } : {}),
   };
 }

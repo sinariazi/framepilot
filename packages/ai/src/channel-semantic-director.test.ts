@@ -12,6 +12,8 @@ import {
   GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
+  GatewayProvider,
+  GatewayReservationError,
   directorGenerationLimits,
 } from "./gateway.ts";
 import { AiError, type AiProvider, type GenerationRequest } from "./types.ts";
@@ -76,6 +78,204 @@ const plan = (
   );
 
 describe("semantic director integration", () => {
+  // Synthetic response sequence, using the existing authored timing and the
+  // observed missing-return pattern, never a live provider request.
+  function budgetFixture(budgetNanoUsd: number) {
+    const fixture = directorContractRegressionFixture();
+    const { source, corrected } = fixture;
+    const incomplete = {
+      ...corrected,
+      cues: corrected.cues.map((cue) =>
+        cue.captionId === "cue-6"
+          ? {
+              ...cue,
+              event: {
+                kind: "delivered",
+                from: 1,
+                to: 2,
+                label: "Query",
+              },
+            }
+          : cue,
+      ),
+      visualBeats: {
+        ...corrected.visualBeats,
+        beats: corrected.visualBeats.beats.map((beat) =>
+          beat.captionId === "cue-6" && beat.kind === "communication"
+            ? { ...beat, transfers: null }
+            : beat,
+        ),
+      },
+    };
+    const accepted = {
+      progression: "coherent",
+      captions: source.captions.map(({ id }) => ({
+        captionId: id,
+        verdict: "covered",
+        reason: "Synthetic coverage audit.",
+      })),
+    };
+    const rejected = {
+      progression: "incomplete",
+      captions: accepted.captions.map((cue) =>
+        cue.captionId === "cue-6"
+          ? {
+              ...cue,
+              verdict: "misleading",
+              reason: "External reply is missing.",
+            }
+          : cue,
+      ),
+    };
+    const fetchImpl = vi.fn<typeof fetch>();
+    for (const response of [incomplete, rejected, corrected, accepted])
+      fetchImpl.mockResolvedValueOnce(
+        Response.json({
+          model: GPT52_DIRECTOR_MODEL,
+          choices: [
+            {
+              finish_reason: "stop",
+              message: {
+                role: "assistant",
+                content: JSON.stringify(response),
+              },
+            },
+          ],
+          usage: { prompt_tokens: 100, completion_tokens: 100 },
+        }),
+      );
+    const recordUsage = vi.fn();
+    const provider = new GatewayProvider({
+      authorized: true,
+      premiumAuthorized: true,
+      purpose: "director",
+      apiKey: "test-key-not-real",
+      model: GPT52_DIRECTOR_MODEL,
+      rates: {
+        inputNanoUsd: 1750,
+        outputNanoUsd: 14000,
+        verifiedDate: new Date().toISOString().slice(0, 10),
+      },
+      budgetNanoUsd,
+      fetchImpl,
+      recordUsage,
+    });
+    const onCandidate = vi.fn(async () => {});
+    const run = () =>
+      planSemanticChannelScene(
+        { premium: { provider, model: GPT52_DIRECTOR_MODEL } },
+        fixture.source,
+        fixture.profile,
+        fixture.reference,
+        "premium-first",
+        undefined,
+        onCandidate,
+        true,
+        undefined,
+        true,
+      );
+    return { run, provider, fetchImpl, recordUsage, onCandidate };
+  }
+
+  it("does not start an unreviewable repair under a three-request ceiling", async () => {
+    const test = budgetFixture(520_000_000);
+    const result = await test.run();
+    expect(result).toMatchObject({
+      status: "blocked",
+      selected: null,
+      budgetLimited: true,
+    });
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]?.reasons).toEqual([
+      "CAUSAL_PROGRESSION",
+      "COVERAGE:cue-6",
+    ]);
+    expect(test.fetchImpl).toHaveBeenCalledTimes(2);
+    expect(test.onCandidate).toHaveBeenCalledTimes(1);
+    expect(test.provider.summary()).toMatchObject({
+      requests: 2,
+      reservedNanoUsd: 344_064_000,
+      unknownRequests: 0,
+      blocked: false,
+    });
+    expect(test.recordUsage).toHaveBeenCalledTimes(4);
+  });
+
+  it("permits a fully reviewed four-request repair without changing caps", async () => {
+    const test = budgetFixture(700_000_000);
+    const result = await test.run();
+    expect(result).toMatchObject({
+      status: "review-required",
+      selected: 1,
+    });
+    expect(result).not.toHaveProperty("budgetLimited");
+    expect(test.fetchImpl).toHaveBeenCalledTimes(4);
+    expect(test.onCandidate).toHaveBeenCalledTimes(2);
+    expect(test.provider.summary()).toMatchObject({
+      requests: 4,
+      reservedNanoUsd: 688_128_000,
+      unknownRequests: 0,
+    });
+    expect(
+      result.candidates[1]?.presentation?.layoutTrack.visualBeats?.beats[5],
+    ).toMatchObject({
+      kind: "communication",
+      transfers: [
+        { from: 1, to: 2, kind: "delivered" },
+        { from: 2, to: 1, kind: "delivered" },
+      ],
+    });
+    expect(String(test.fetchImpl.mock.calls[0]![1]?.body)).toContain(
+      "A to B, B to C, C to B, then B to A",
+    );
+  });
+
+  it("blocks before any proposal if even one reviewed pair cannot fit", async () => {
+    const test = budgetFixture(344_063_999);
+    const result = await test.run();
+    expect(result).toMatchObject({
+      status: "blocked",
+      selected: null,
+      budgetLimited: true,
+      candidates: [],
+    });
+    expect(test.fetchImpl).not.toHaveBeenCalled();
+    expect(test.recordUsage).not.toHaveBeenCalled();
+  });
+
+  it("records an exact pre-send budget refusal as unreviewed, not accepted", async () => {
+    const { profile, reference, source, corrected } =
+      directorContractRegressionFixture();
+    const premium = fake(GPT52_DIRECTOR_MODEL, [
+      corrected,
+      new GatewayReservationError(172_032_000, 1),
+    ]);
+    const result = await planSemanticChannelScene(
+      { premium },
+      source,
+      profile,
+      reference,
+      "premium-first",
+      undefined,
+      undefined,
+      true,
+      undefined,
+      true,
+    );
+    expect(result).toMatchObject({
+      status: "blocked",
+      selected: null,
+      budgetLimited: true,
+    });
+    expect(result.candidates[0]).toMatchObject({
+      status: "rejected",
+      reasons: ["BUDGET_EXHAUSTED"],
+      failure: { stage: "review", code: "INVALID_REQUEST" },
+      plan: { objects: corrected.objects },
+    });
+    expect(premium.calls).toHaveBeenCalledTimes(2);
+  });
+
   it("preserves transfer overlap rejection and reviews a complete three-actor repair", async () => {
     const { profile, reference, source, overlapping, corrected } =
       directorContractRegressionFixture();
@@ -217,7 +417,7 @@ describe("semantic director integration", () => {
       true,
     );
     expect(result.status).toBe("review-required");
-    expect(result.version).toBe("channel-editorial-director-1.6.1");
+    expect(result.version).toBe("channel-editorial-director-1.6.2");
     expect(result.candidates[0]?.presentation?.layoutTrack.visualBeats).toEqual(
       proposal.visualBeats,
     );

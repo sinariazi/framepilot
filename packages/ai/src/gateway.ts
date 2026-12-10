@@ -118,6 +118,20 @@ const EnvelopeSchema = z.object({
     .nullish(),
 });
 
+// A proven local refusal before reservation, usage recording or transport.
+// Keep the existing public AiError code for other callers.
+export class GatewayReservationError extends AiError {
+  constructor(
+    readonly requiredNanoUsd: number,
+    readonly remainingNanoUsd: number,
+  ) {
+    super(
+      "INVALID_REQUEST",
+      "Hosted spending reservation would exceed the authorized run budget.",
+    );
+  }
+}
+
 export interface GatewayRates {
   // Nano-US dollars per token; e.g. $0.48 / million tokens = 480.
   inputNanoUsd: number;
@@ -380,6 +394,17 @@ export class GatewayProvider<
     );
   }
 
+  // Lower bound only: the actual serialized body may reserve more input.
+  // This inspection never reserves, refunds or authorizes a request.
+  canFundMinimumRequests(maxTokens: number, count: number) {
+    integer(maxTokens, 1, this.#config.maxOutputTokens, "Output tokens");
+    integer(count, 1, 8, "Director request count");
+    const minimum =
+      GATEWAY_MIN_INPUT_TOKEN_ALLOWANCE * this.#rates.inputNanoUsd +
+      maxTokens * this.#rates.outputNanoUsd;
+    return this.#reserved + minimum * count <= this.#budget;
+  }
+
   summary() {
     return {
       provider: "vercel-ai-gateway",
@@ -502,9 +527,9 @@ export class GatewayProvider<
       inputTokenAllowance * this.#rates.inputNanoUsd +
       maxTokens * this.#rates.outputNanoUsd;
     if (this.#reserved + reservedNanoUsd > this.#budget)
-      throw new AiError(
-        "INVALID_REQUEST",
-        "Hosted spending reservation would exceed the authorized run budget.",
+      throw new GatewayReservationError(
+        reservedNanoUsd,
+        this.#budget - this.#reserved,
       );
     this.#active = true;
     const id = this.#requests + 1;

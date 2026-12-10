@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AiError } from "./types.ts";
 import {
   GatewayProvider,
+  GatewayReservationError,
   GATEWAY_MODEL,
   PREMIUM_GATEWAY_MODEL,
   DEEPSEEK_DIRECTOR_MODEL,
@@ -144,9 +145,18 @@ describe("explicit hosted qualification adapter", () => {
 
   it("refuses a request before network access if the budget cannot cover it", async () => {
     const { provider, fetchImpl, recordUsage } = setup({ budgetNanoUsd: 1 });
-    await expect(provider.generate(request)).rejects.toThrow("budget");
+    expect(provider.canFundMinimumRequests(2048, 1)).toBe(false);
+    const failure = provider.generate(request);
+    await expect(failure).rejects.toBeInstanceOf(GatewayReservationError);
+    await expect(failure).rejects.toMatchObject({
+      code: "INVALID_REQUEST",
+      requiredNanoUsd: 12_288_000,
+      remainingNanoUsd: 1,
+    });
+    await expect(failure).rejects.toThrow("budget");
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(recordUsage).not.toHaveBeenCalled();
+    expect(provider.summary().reservedNanoUsd).toBe(0);
   });
 
   it("continues global request numbering and never renews a restored budget", async () => {
