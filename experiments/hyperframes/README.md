@@ -66,9 +66,9 @@ The new `assets/fluent-color-objects-v1.json` manifest pins 15 original Microsof
 python3 experiments/hyperframes/prepare_object_library.py --prepare-local-artwork
 ```
 
-All original SVG bytes and the original MIT license are now bundled in two checked-in JSON files. Preparation reads only those local bundles, verifies upstream fingerprints and passive SVG constraints, and writes a private gallery, license notice, and SHA-256 asset manifest under `tmp/fp060-object-library-*`. Review the actual artwork in `index.html`. The rendering path must use reviewed local files, not download arbitrary URLs. The previous Python TLS failure is avoided entirely; certificate verification has not been disabled. Local qualification remains pending.
+All original SVG bytes and the original MIT license are now bundled in two checked-in JSON files. Preparation reads only those local bundles, verifies upstream fingerprints and passive SVG constraints, and writes a private gallery, license notice, and SHA-256 asset manifest under `tmp/fp060-object-library-*`. Review the actual artwork in `index.html`. The rendering path must use reviewed local files, not download arbitrary URLs. The previous Python TLS failure is avoided entirely; certificate verification has not been disabled. At `c3ae502`, all 19 Python tests and actual offline artwork preparation passed; no download was needed. Visual approval remains pending.
 
-Use D2's existing free ELK layout engine rather than writing another layout algorithm. On macOS, if D2 is not already available, install it with Homebrew (`brew install d2`). Owner installation of v0.11.0 succeeded; the actual SVG evaluation remains pending. Then run:
+Use D2's existing free ELK layout engine rather than writing another layout algorithm. On macOS, if D2 is not already available, install it with Homebrew (`brew install d2`). Owner installation of v0.11.0 and both actual ELK SVG compilations passed at `c3ae502`. To repeat the evaluation, run:
 
 ```bash
 python3 experiments/hyperframes/prepare_d2_diagrams.py
@@ -77,3 +77,15 @@ python3 experiments/hyperframes/prepare_d2_diagrams.py
 The evaluation generates landscape-direction and portrait-direction SVG diagrams from the same topology with bundled local Tabler symbols. It records the actual D2 version, source and output hashes and license notice under `tmp/fp060-d2-layout-*`. This is a static auto-layout evaluation, not an integrated animated video or a safe executor for arbitrary model-authored D2 files. No paid calls.
 
 For richer editorial scenes, assess [Poly Haven](https://polyhaven.com/) (CC0), [Kenney Furniture Kit](https://kenney.nl/assets/furniture-kit) (CC0) and [Quaternius modular characters](https://quaternius.com/packs/ultimatemodularcharacters.html) (CC0 for that pack). Prefer vetted reusable 3D models, existing animation clips and consistent visual direction, rendered using Blender or Three.js. Confirm individual files, rights, visible quality and compatibility before approval. No 3D pack has yet been imported; the creator's Kenney archive was not retrievable in the current assistant environment. Do not treat all assets from any website as automatically cleared.
+
+## Shared asset registry
+
+The private `asset_registry.py` combines the two pinned source packs without duplicating artwork. It creates a review gallery, both license notices, a metadata registry and an operator review template:
+
+```bash
+python3 experiments/hyperframes/asset_registry.py
+```
+
+All 30 assets begin pending. A trusted local operator must review exact assets and record decisions in the separate template; a model must never write or choose that review. The review binds the full registry digest, asset hashes, intended use and style. `approved_catalog` exposes only approved metadata for the chosen purpose and style. `resolve_asset` requires the exact ID and concept to match the trusted scene policy, or raises a selection HOLD. Unknown assets, cross-style substitutions, stale reviews and mismatched concepts are rejected. A list symbol is not automatically a message broker, and a generic container is not a vendor product. The registry does not execute generated markup, retrieve URLs or fall back to legacy artwork.
+
+This is a private selection contract with seven offline tests; it is not an authenticated review service or integrated production AI workflow. Local qualification and actual asset review remain pending. A locally edited review file must remain under operator control, and future production approval requires the existing authenticated revision/artifact workflow.
