@@ -8,10 +8,16 @@ from pathlib import Path
 import textwrap
 
 import numpy as np
-from framepilot_video.motion import native_duration
 from manim import (Arrow, Dot, FadeIn, FadeOut, Group, GrowArrow, ImageMobject,
                    Line, MoveAlongPath, RoundedRectangle, Scene, Text, VMobject,
                    DOWN, smooth, linear)
+
+
+def native_duration(frames, *, frozen):
+    """Pinned Manim frame quantization for exclusive play and truncated waits."""
+    if type(frames) is not int or frames < 1 or type(frozen) is not bool:
+        raise RuntimeError("Invalid native frame duration")
+    return (frames + (1e-7 if frozen else -1e-7)) / 30
 
 
 class GraphMotion(Scene):
