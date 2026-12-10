@@ -76,7 +76,7 @@ SCENES = (
     scene("Back to the stock check", [CLIENT,SERVICE,NEW],[("client","service"),("service","new")],
           [("client","service"),("service","new")],"Subsequent stock check","Example result: in stock",
           final_route=("client","service","new")),
-    scene("A map, not a guarantee", [SERVICE,NEW], [], [],
+    scene("A map, not a guarantee", [item("service","kubernetes:service","center","Stable address","Service"),item("new","kubernetes:pod","lower","Availability","Depends on healthy backends")], [], [],
           "Stable Service address","Availability still depends on backends",mode="comparison"),
     scene("A more stable destination", [CLIENT,SERVICE,OLD,NEW],[("client","service"),("service","old")],
           [("client","service"),("service","new")],"One Service, changing backends","Clients keep the stable destination",
@@ -129,6 +129,8 @@ def validate_scene(value, available):
                         for row in value["data"]),"Invalid illustrative endpoint data")
     else:
         require(value["data"] is None,"Unexpected table data")
+    if value["mode"]=="comparison":
+        require(len(value["nodes"])==2,"Comparison requires exactly two sourced objects")
     return value
 
 
@@ -156,7 +158,8 @@ def graph(scene_value,index):
     for phase in ("before","after"):
         for edge in scene_value[phase]:
             x,y,X,Y=edge_points(nodes,edge)
-            lines.append(f'<path class="edge {phase}-edge" d="M{x} {y} L{X} {Y}" marker-end="url(#arrow-{index})"/>')
+            failed=" failed-edge" if phase=="after" and edge[1] in scene_value["inactive"] else ""
+            lines.append(f'<path class="edge {phase}-edge{failed}" d="M{x} {y} L{X} {Y}" marker-end="url(#arrow-{index})"/>')
     cards=[]
     for n in nodes.values():
         x,y=POSITIONS[n["position"]]
@@ -205,6 +208,7 @@ def composition(spec, scenes, shots, cues, available):
                      "inactive":value["inactive"],"show":value["show"],
                      "initial": [edge_points(nodes,(a,b)) for a,b in zip(value["initialRoute"],value["initialRoute"][1:])],
                      "final": [edge_points(nodes,(a,b)) for a,b in zip(value["finalRoute"],value["finalRoute"][1:])],
+                     "delay":value["statusBefore"]=="Endpoint membership changes",
                      "conditions":[r[2] for r in value["data"]] if value["data"] else []})
     # Serialize only data. Escape '<' to prevent closing the fixed script tag.
     script_data=json.dumps(data,ensure_ascii=True).replace("<","\\u003c")
@@ -217,7 +221,7 @@ def composition(spec, scenes, shots, cues, available):
 .kicker{position:absolute;left:100px;top:48px;font-size:26px;letter-spacing:4px;color:#287d91;font-weight:bold}
 h1{position:absolute;left:100px;top:96px;margin:0;font-size:64px;letter-spacing:-1px}
 .routes{position:absolute;inset:0;width:1920px;height:1080px;pointer-events:none}
-.edge{fill:none;stroke:#287d91;stroke-width:6}.after-edge{opacity:0}
+.edge{fill:none;stroke:#287d91;stroke-width:6}.after-edge{opacity:0}.failed-edge{stroke:#a14d37;stroke-dasharray:12 9}
 .object{position:absolute;width:300px;height:216px;background:white;border:2px solid #c0d0dc;border-radius:22px;text-align:center;padding:12px;box-shadow:0 12px 30px #19334a16}
 .symbol{width:106px;height:106px;margin:0 auto 8px;background-size:contain;background-position:center;background-repeat:no-repeat}
 .object-label{font-size:30px;font-weight:bold;line-height:1.2}.detail{font-size:23px;margin-top:8px;color:#37546c}
@@ -246,16 +250,17 @@ scenes.forEach((d,i)=>{
  const s=d.timing,p="#scene-"+i+" ";
  if(i){tl.set("#scene-"+(i-1),{opacity:0},s.start);tl.set("#scene-"+i,{opacity:1},s.start);}
  const start=s.start+.15;
- if(d.initial.length)packet(p+".packet-a",d.initial,start,Math.min(1.7,(s.cue-start)*.8));
- tl.set("#state-"+i,{textContent:d.status},s.cue);
+ const reveal=d.delay?s.cue+Math.min(1.8,(s.end-s.cue)/2):s.cue;
+ if(d.initial.length&&s.cue>start)packet(p+".packet-a",d.initial,start,Math.min(1.7,(s.cue-start)*.8));
+ tl.set("#state-"+i,{textContent:d.status},reveal);
  if(d.mode==="graph"){
    const oldEdges=document.querySelectorAll(p+".before-edge");
    const newEdges=document.querySelectorAll(p+".after-edge");
-   if(oldEdges.length)tl.set(oldEdges,{opacity:0},s.cue);
-   if(newEdges.length)tl.set(newEdges,{opacity:1},s.cue);
+   if(oldEdges.length)tl.set(oldEdges,{opacity:0},reveal);
+   if(newEdges.length)tl.set(newEdges,{opacity:1},reveal);
    d.inactive.forEach(id=>tl.to("#s"+i+"-"+id,{opacity:.42,duration:.3},s.cue));
    d.show.forEach(id=>tl.to("#s"+i+"-"+id,{opacity:1,duration:.3},s.cue));
-   if(d.final.length)packet(p+".packet-b",d.final,s.cue+.15,Math.min(2,(s.end-s.cue-.15)*.85));
+   if(d.final.length&&s.end>reveal+.15)packet(p+".packet-b",d.final,reveal+.15,Math.min(2,(s.end-reveal-.15)*.85));
  }
  if(d.mode==="table")d.conditions.forEach((value,j)=>tl.set("#s"+i+"-condition-"+j,{textContent:value,color:value==="false"?"#a14d37":"#17576b"},s.cue));
 });
