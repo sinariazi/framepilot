@@ -1,0 +1,122 @@
+{
+  "version": 2,
+  "title": "What happens inside a serverless API?",
+  "nodes": [
+    {
+      "id": "client",
+      "concept": "generic:client"
+    },
+    {
+      "id": "gateway",
+      "concept": "aws:api-gateway"
+    },
+    {
+      "id": "function",
+      "concept": "aws:lambda"
+    },
+    {
+      "id": "store",
+      "concept": "aws:dynamodb"
+    },
+    {
+      "id": "monitor",
+      "concept": "aws:cloudwatch"
+    }
+  ],
+  "edges": [
+    {
+      "id": "request",
+      "from": "client",
+      "to": "gateway",
+      "relation": "HTTPS request"
+    },
+    {
+      "id": "invoke",
+      "from": "gateway",
+      "to": "function",
+      "relation": "Invoke"
+    },
+    {
+      "id": "query",
+      "from": "function",
+      "to": "store",
+      "relation": "Read item"
+    },
+    {
+      "id": "item",
+      "from": "store",
+      "to": "function",
+      "relation": "Item result"
+    },
+    {
+      "id": "result",
+      "from": "function",
+      "to": "gateway",
+      "relation": "Function result"
+    },
+    {
+      "id": "response",
+      "from": "gateway",
+      "to": "client",
+      "relation": "HTTP response"
+    },
+    {
+      "id": "logs",
+      "from": "function",
+      "to": "monitor",
+      "relation": "Logs"
+    }
+  ],
+  "beats": [
+    {
+      "edge": "request",
+      "frames": 120,
+      "caption": "When you open an application, a simple request can trigger several cloud services without you managing a single server."
+    },
+    {
+      "edge": "request",
+      "frames": 120,
+      "caption": "The client sends an HTTPS request to Amazon API Gateway. It provides the entry point for this example application."
+    },
+    {
+      "edge": "invoke",
+      "frames": 120,
+      "caption": "API Gateway matches the request to a configured route and invokes AWS Lambda, passing the event to the function."
+    },
+    {
+      "edge": "invoke",
+      "frames": 120,
+      "caption": "Lambda runs the application code on demand. The cloud platform handles the underlying compute, while you supply the function."
+    },
+    {
+      "edge": "query",
+      "frames": 120,
+      "caption": "Suppose the application needs a customer record. The function uses its configured permissions to request an item from DynamoDB."
+    },
+    {
+      "edge": "item",
+      "frames": 120,
+      "caption": "DynamoDB returns the item if it exists. The function still needs to check the result and handle missing data."
+    },
+    {
+      "edge": "result",
+      "frames": 120,
+      "caption": "The function prepares a response, including the status code and content expected by the configured API Gateway integration."
+    },
+    {
+      "edge": "response",
+      "frames": 120,
+      "caption": "API Gateway sends the resulting HTTP response back to the client. The application can now display the information it requested."
+    },
+    {
+      "edge": "logs",
+      "frames": 120,
+      "caption": "Configured function logs are delivered to Amazon CloudWatch. They help developers investigate errors and understand what happened during execution."
+    },
+    {
+      "edge": "response",
+      "frames": 120,
+      "caption": "That is the basic pattern: a managed entry point, on-demand compute, managed storage, and a response to the original caller."
+    }
+  ]
+}
