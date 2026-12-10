@@ -97,5 +97,22 @@ class GraphMotionTest(unittest.TestCase):
             allocate_frames(35, operations)
 
 
+    def test_packet_budget_and_explicit_private_cli(self):
+        actions = [({"kind": "packetRoute", "path": ["a", "b", "c"]}, 2), ({"kind": "hold"}, 1)]
+        with self.assertRaisesRegex(RuntimeError, "Insufficient measured time"):
+            allocate_frames(35, actions)
+        self.assertEqual(allocate_frames(36, actions), [24, 12])
+        from framepilot_video.cli import parser
+        args = ["render-graph-motion", "--import-dir", "tmp",
+                "--manifest-sha256", "a" * 64, "--scene", "scene.json",
+                "--scene-sha256", "b" * 64, "--cues", "cues.json",
+                "--cues-sha256", "c" * 64]
+        with self.assertRaises(SystemExit):
+            parser().parse_args(args)
+        result = parser().parse_args(args + ["--private-review-preview"])
+        self.assertTrue(result.private_review_preview)
+        self.assertEqual(result.action, "render-graph-motion")
+
+
 if __name__ == "__main__":
     unittest.main()
