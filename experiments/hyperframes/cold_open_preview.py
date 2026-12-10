@@ -18,7 +18,6 @@ from array import array
 from architecture_patterns import KUBERNETES_ID, pattern_by_id
 from aws_narrated_preview import synthesize, RATE
 from aws_plan_preview import validate_plan
-from documentary_director import validate_proposal
 from local_ai_architecture import write_json
 from render_adapter import ROOT, RenderSpec, read_json, render_reviewed_silent, require, run, sha, verify_video
 from revise_documentary import REPORT_SHA, revise
@@ -224,6 +223,7 @@ def render_opening(directory, tools):
     media = verify_video(final,spec,True)
     run(["ffmpeg","-nostdin","-v","error","-xerror","-i",final,"-f","null","-"])
     shutil.copyfile(stage/"index.html",target/"index.html")
+    shutil.copyfile(stage/"gsap.min.js",target/"gsap.min.js")
     shutil.copyfile(stage/"browser-check.log",target/"browser-check.log")
     summary = {"scope":"private narrated cold open", "revisionPlanSha256":receipt["planSha256"],
                "videoSha256":sha(final),"effectsSha256":sha(effects),"compositionSha256":sha(target/"index.html"),
@@ -234,6 +234,7 @@ def render_opening(directory, tools):
                "narration":{k:v for k,v in narration.items() if k not in ("directory","audio")},
                "toolVersions":versions,"renderSeconds":rendered["renderSeconds"],"media":media,
                "browserCheckExitCode":rendered["browserCheckExitCode"],
+               "browserCheckLogSha256":sha(target/"browser-check.log"),"gsapSha256":sha(target/"gsap.min.js"),
                "newLocalLLMRequests":0,"hostedModelRequests":0,
                "editorialApproval":False,"rightsApproval":False,"publicationAllowed":False}
     write_json(target/"summary.json",summary)
