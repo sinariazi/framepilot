@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from architecture_patterns import KUBERNETES_ID, S3_ID, authored_proposal, pattern_by_id
 from local_ai_architecture import MODEL, DIGEST_PREFIX
-from pattern_ai_director import compile_editorial, pattern_request, propose
+from pattern_ai_director import CREATIVE_CANDIDATE, candidate_digest, compile_editorial, pattern_request, propose
 
 
 def concepts(identifier):
@@ -51,6 +51,64 @@ class PatternDirectorTests(unittest.TestCase):
             mutation(proposal)
             with self.assertRaises(RuntimeError):
                 compile_editorial(KUBERNETES_ID, proposal, concepts(KUBERNETES_ID))
+
+    def test_gemma_candidate_is_explicit_local_and_digest_bound(self):
+        self.assertEqual(CREATIVE_CANDIDATE, "gemma4:12b")
+        digest = "a" * 64
+        item = {"name": CREATIVE_CANDIDATE, "digest": digest}
+        self.assertEqual(candidate_digest({"models": [item]}, digest), digest)
+        for tags, expected in (
+            ({"models": [item]}, "b" * 64),
+            ({"models": [item]}, "a"),
+            ({"models": [item, item]}, digest),
+            ({"models": []}, digest),
+            ({"models": [{**item, "remote_host": "example.invalid"}]}, digest),
+        ):
+            with self.assertRaises(RuntimeError):
+                candidate_digest(tags, expected)
+        with self.assertRaises(RuntimeError):
+            pattern_request(KUBERNETES_ID, model=CREATIVE_CANDIDATE)
+        with self.assertRaises(RuntimeError):
+            pattern_request(KUBERNETES_ID, facts_only=True, model="gemma4:cloud")
+        legacy = pattern_request(KUBERNETES_ID, facts_only=True)
+        candidate = pattern_request(KUBERNETES_ID, facts_only=True, model=CREATIVE_CANDIDATE)
+        self.assertEqual(candidate, {**legacy, "model": CREATIVE_CANDIDATE})
+
+    def test_gemma_generation_uses_selected_model_and_retains_identity(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name).resolve(strict=True)
+            (root / "tmp").mkdir()
+            source = root / "assets"
+            source.mkdir()
+            (source / "manifest.json").write_text("{}")
+            proposal = authored_proposal(KUBERNETES_ID)
+            proposal["shots"]["hook"]["caption"] = "A stable Service address matters because individual Pods can be replaced during normal operation."
+            digest = "b" * 64
+            tags = {"models": [{"name": CREATIVE_CANDIDATE, "digest": digest}]}
+            response = {"model": CREATIVE_CANDIDATE, "done": True, "done_reason": "stop",
+                        "response": json.dumps(proposal)}
+            calls = []
+            def local(path, body=None, timeout=30):
+                calls.append(path)
+                if path == "/api/generate":
+                    self.assertEqual(body["model"], CREATIVE_CANDIDATE)
+                    self.assertFalse(body["stream"])
+                return {"/api/version": {"version": "test"}, "/api/tags": tags,
+                        "/api/generate": response}[path]
+            with patch("pattern_ai_director.ROOT", root), \
+                 patch("pattern_ai_director.preflight", return_value=(concepts(KUBERNETES_ID), [])), \
+                 patch("pattern_ai_director.request_local", side_effect=local), \
+                 patch("pattern_ai_director.run", return_value=b"test-commit\n"):
+                target = propose(KUBERNETES_ID, source, facts_only=True, model=CREATIVE_CANDIDATE,
+                                 expected_model_sha256=digest)
+            self.assertEqual(calls.count("/api/generate"), 1)
+            self.assertEqual(calls.count("/api/tags"), 2)
+            report = json.loads((target / "report.json").read_text())
+            self.assertEqual(report["status"], "VALIDATED_PROPOSAL_HOLD")
+            self.assertEqual(report["model"], CREATIVE_CANDIDATE)
+            self.assertEqual(report["modelDigest"], digest)
+            self.assertEqual(report["exactReferenceCaptionCount"], 5)
+            self.assertFalse(report["editorialApproval"])
 
     def test_one_generation_and_retained_rejection(self):
         for valid in (True, False):
