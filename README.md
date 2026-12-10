@@ -4,197 +4,127 @@
 
 [![Status: Private local workflow verified](https://img.shields.io/badge/status-private%20workflow%20verified-0f766e)](#project-status)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-![Architecture: Local-first](https://img.shields.io/badge/architecture-local--first-0f766e)
 
-FramePilot is a local-first, AI-assisted video production engine for animated
-educational explainers, technical documentaries, and illustrated storytelling.
-It combines structured narrative and visual planning with reusable artwork,
-animation, local narration, and deterministic video rendering.
+FramePilot is a local-first, AI-assisted video production orchestrator for educational explainers, illustrated storytelling and long-form documentaries. It turns a topic into a structured narrative, measured narration, visual scenes and reviewed video exports.
 
-The goal is high-quality, channel-consistent content without generating every
-video frame through an external AI video service. Creators retain control over
-the script, visual identity, revisions, and final publication.
+The goal is high-quality, channel-consistent content without mandatory paid AI or frame-by-frame generative video services. FramePilot coordinates established rendering and animation tools instead of rebuilding a general-purpose animation engine.
 
 ## Project status
 
-The core topic-to-video workflow is verified for trusted, single-user local
-operation. The current source supports editing, narration, captions, preview,
-rendering, persistence, and recovery. The modular documentary engine has
-demonstrated an independently assembled 16-minute film. The reusable visual
-director and renderer have passed offline tests across distinct topics.
+The trusted, single-user local production workflow is verified: script/storyboard editing, narration, captions, preview, durable jobs, persistence, modular documentary assembly and MP4 export. An independently assembled 16-minute documentary demonstrated technical long-form capability, not publication quality.
 
-The latest restored baseline passed **1,841 Vitest tests (172 files, two
-existing skips)**, workspace and E2E lint/type checks, browser regression,
-visual metric checks, and workspace build. See
-[CI run #859](https://github.com/sinariazi/framepilot/actions/runs/48400216228)
-and the [implementation tracker](todo.md).
+- Latest reported core regression baseline: **1,881 tests passed, two skipped, 175 files** at [`8094ee5`](https://github.com/sinariazi/framepilot/commit/8094ee5f59284b96fec13bd58d09b8e7494292e8); formatting, types, lint and offline diagnostic rendering passed.
+- HyperFrames is the primary **experimental** visual backend. The existing Remotion workflow remains supported and unchanged in production.
+- Editorial quality remains on HOLD. Automatic HyperFrames composition, production integration and publication-ready reference videos are not qualified.
 
-**Current priority:** qualify the approved model roster and improve visual
-storytelling to publishable quality (FP-060). The integrated hosted
-director's production quality with the new roster remains under review.
-Production activation and publication require separate approval.
+See [todo.md](todo.md) for the active roadmap and links to immutable historical records.
 
 ## Capabilities
 
-| Area | Capability |
+| Area | Current capability |
 | --- | --- |
-| Creative generation | Structured scripts, storyboards, scene proposals and selective regeneration |
-| Documentary production | Shared outline, independent chapters, validated checkpoints, measured assembly |
-| Visual direction | Reusable semantic visual beats, contextual assets, character actions, connected mechanisms and narration-aligned motion |
-| Branding | Versioned channel profiles, consistent assets, characters, themes and approved revisions |
-| Editing | Creator Studio, storyboard and timeline, caption correction, narration review and explicit approval |
-| Media | Local Kokoro narration, Whisper caption alignment, FFmpeg processing and reusable assets |
-| Rendering | Shared Remotion components for interactive preview and verified MP4/SRT/VTT export |
-| Formats | Responsive 1080p landscape and portrait |
-| Reliability | Durable PostgreSQL jobs, bounded retries, cancellation, checkpoint recovery, artifact caching and historical export verification |
-| Optional illustrations | Existing opt-in local ComfyUI integration; not a prerequisite for the core video workflow |
-
-Some advanced paths are opt-in or private qualification features. The
-tracker records operation availability, historical provider identities and
-deployment boundaries.
-
-## AI model strategy
-
-The approved roster for new work is:
-
-| Model | Intended responsibility |
-| --- | --- |
-| Qwen3 4B (`qwen3:4b`) | Local, simple and offline operations |
-| GPT-OSS 120B (`openai/gpt-oss-120b`) | Economical structured generation where qualified |
-| GPT-5 mini (`openai/gpt-5-mini`) | Routine hosted creative generation where qualified |
-| GPT-5.2 (`openai/gpt-5.2`) | Complex narrative, visual direction and demanding documentaries |
-
-Ollama supplies the credential-free local path. Hosted intelligence uses the
-existing Vercel AI Gateway adapter. There is one shared generation,
-validation, recovery and rendering architecture, not separate engines for
-individual models.
-
-Studio and the shared generation engines use this roster for new work.
-Hosted availability and creative reliability still require
-operation-specific verification. Historical jobs, model identities and
-accounting remain readable. Hosted execution requires verified access,
-explicit model selection, dated rates, fresh consent and an operator-set
-budget. See
-[AI providers](docs/ai-providers.md) and
-[the authoritative model policy](todo.md#ai-direction-and-spending-policy).
+| Creative workflow | Scripts, storyboards, scene proposals, selective regeneration and review |
+| Documentary production | Shared outline, independent chapters, measured assembly and checkpoint recovery |
+| Media | Local Kokoro narration, Whisper captions, FFmpeg and reusable assets |
+| Branding | Versioned channel profiles, themes, assets and approved revisions |
+| Editing | Creator Studio, timeline, caption correction, narration review and explicit approval |
+| Rendering | Remotion preview and export; private HyperFrames/GSAP benchmark |
+| Output | 1080p landscape and portrait MP4, SRT and VTT |
+| Reliability | PostgreSQL jobs, bounded retries, cancellation, immutable artifacts and historical readback |
+| Optional illustrations | Opt-in local ComfyUI integration |
 
 ## Architecture
 
-FramePilot uses a TypeScript modular application and a separate local
-background worker. PostgreSQL handles durable jobs, project state and
-immutable revision metadata; local storage holds media and exports.
-
 ```mermaid
-flowchart TB
-    C["Creator"] --> S["Next.js Studio"]
-    S --> A["Application API and workflow"]
-    A --> DB[("PostgreSQL: projects, revisions, jobs")]
-    DB --> W["Background worker"]
-    W --> L["Shared AI provider interface"]
-    L --> O["Local Ollama"]
-    L --> G["Optional authorized AI Gateway"]
-    W --> P["Script, storyboard and modular plan"]
-    P --> V["Validated semantic visual direction"]
-    W --> M["Local narration, assets and captions"]
-    V --> T["Measured timeline and frozen manifest"]
-    M --> T
-    B["Versioned visual assets, animation and brand profiles"] --> T
-    T --> R["Remotion preview and render"]
-    R --> F["FFmpeg / ffprobe verification"]
-    F --> E[("Local MP4, SRT, VTT and evidence")]
-    E --> S
+flowchart TD
+    C["Creator / Studio"] --> W["FramePilot orchestration"]
+    W --> DB[("PostgreSQL and local artifacts")]
+    W --> AI["Local Ollama / optional authorized AI"]
+    AI --> N["Script and modular storyboard"]
+    N --> T["Kokoro narration, captions, measured timeline"]
+    T --> V["Visual direction and trusted assets"]
+    V --> R["Existing Remotion backend"]
+    V -. experimental .-> H["HyperFrames / GSAP"]
+    R --> F["FFmpeg assembly and media verification"]
+    H -. private qualification .-> F
+    F --> Q["Editorial review and explicit approval"]
+    Q --> E["MP4 / SRT / VTT"]
 ```
 
-### Architectural principles
+The dashed path is experimental; it does not represent an already integrated production route.
 
-- **AI generates typed data, not executable code.** Schema validation,
-  semantic checks and renderer-owned components constrain output.
-- **Visual storytelling is reusable.** The director selects registered
-  actors, environments, actions, shot intents and timed visual beats rather
-  than generating a custom renderer for every topic.
-- **Audio determines the timeline.** Measured speech and caption boundaries
-  determine frame durations; the renderer compiles exact timing.
-- **Long-form production is modular.** Independent episodes share a bounded
-  outline and continuity context. Accepted stages survive local failures.
-- **Preview and export share trusted rendering components.** Responsive
-  compositions support both formats with immutable artifact provenance.
-- **Revision isolation is mandatory.** Editing or regenerating one scene
-  must not destroy unrelated approved assets or historical exports.
+### Design principles
+
+- Audio determines exact frame duration and caption timing.
+- Independent documentary episodes share narrative context and preserve accepted work during failures.
+- Established animation tools provide composition, motion and rendering. Prefer reviewed reusable artwork and modular scenes over a new proprietary animation language.
+- Current production AI output is validated typed data. Arbitrary generated HTML/JavaScript is **not** authorized; future executable composition requires qualified filesystem, network, credential and resource isolation.
+- Revisions, model authorizations, usage and approval evidence remain immutable. A render does not imply editorial approval.
+
+## Visual backend strategy
+
+| Component | Role | Status |
+| --- | --- | --- |
+| Remotion / React / SVG | Existing preview and export | Qualified local workflow |
+| HyperFrames 0.10.25 | HTML-based local rendering | Selected experimental backend |
+| GSAP 3.14.2 | Seekable animation and choreography | Authored benchmark verified |
+| Existing FramePilot artwork | Reusable illustrations and environments | Retained; import into new path pending |
+| External SVG / Lottie assets | Licensed visual packs | Planned, rights review required |
+| Three.js | Specialized 3D scenes | Evaluate when needed |
+| FFmpeg / ffprobe | Assembly and media verification | Qualified |
+
+The 23.6-second authored HyperFrames benchmark retained the original narration and captions, rendered both orientations at 30 fps, and required zero hosted AI calls. Observed render command times were 11.12 s landscape and 10.16 s portrait, compared with the prior 41.54 s and 41.09 s diagnostic. Different compositions, worker counts and timing boundaries prevent a controlled speed comparison.
+
+The benchmark improved clarity but remained too presentation-like. Next priorities are rich modular illustrated scenes, a narrow renderer adapter, controlled AI-assisted composition and two complete automatically generated reference videos.
+
+See [HyperFrames experiment](experiments/hyperframes/README.md) for scope and execution. Free local tools do not imply unrestricted asset rights or zero electricity/hardware cost.
+
+## AI model strategy
+
+| Approved model | Intended responsibility |
+| --- | --- |
+| `qwen3:4b` | Credential-free local operations |
+| `openai/gpt-oss-120b` | Optional economical structured generation |
+| `openai/gpt-5-mini` | Routine hosted creative generation |
+| `openai/gpt-5.2` | Complex narrative and visual direction |
+
+Local Ollama is the default credential-free path. Hosted intelligence uses the existing Vercel AI Gateway adapter and requires exact model eligibility, dated rates, fresh explicit consent and an operator-set cumulative budget. No silent paid fallback or budget reset. Historical model identities remain readable. Intended roles are not guarantees of creative quality.
+
+See [AI providers](docs/ai-providers.md) and [spending policy](todo.md#ai-direction-and-spending-policy).
 
 ## Production workflow
 
-1. Select the channel, topic, audience, tone, duration and output format.
-2. Generate a structured script and storyboard. For long-form documentaries,
-   use a shared outline and independent, approximately two-minute episodes.
-3. Review factual claims, narration, visual intent and scene content; edit or
-   selectively regenerate as necessary.
-4. Prepare local narration, measured timing, captions and trusted media.
-   The channel editorial path binds visual direction to the exact measured
-   narration and profile.
-5. Compile and preview the validated visual sequence with the shared
-   renderer. Approve the required revision and exact render inputs.
-6. Render scenes or episodes and assemble the final video with continuous
-   audio and captions. Verify media, hashes and artifact metadata.
-7. Review the exact exported video for factual accuracy, purposeful visual
-   storytelling, sound, synchronization, brand consistency and rights
-   before publication.
+1. Choose channel, topic, audience, duration and output format.
+2. Generate and review the script and storyboard; use independent bounded episodes for longer documentaries.
+3. Prepare narration, measured timing, captions and trusted media.
+4. Compile visual scenes and review the exact revision.
+5. Render and assemble verified video, preserving continuous narration and caption timing.
+6. Review complete playback, factual claims, visual quality, brand consistency and rights before explicitly approving publication.
 
-The accepted modular engine supports English documentary briefs of 15–20
-minutes, partitioned into eight to ten bounded episodes. Short-video
-generation remains available up to 120 seconds. Requested duration is a
-target, not a guarantee of measured playback length. Recovery is scoped to
-compatible identities, preserved checkpoints and original authorizations.
-See [documentary generation](docs/documentary-generation.md) for precise
-limits and recovery boundaries.
+The accepted modular engine supports English documentary briefs of 15–20 minutes partitioned into eight to ten bounded episodes. Short-video generation supports up to 120 seconds. Requested duration is a target, not a guarantee of measured playback length. See [documentary generation](docs/documentary-generation.md) for exact limits and recovery boundaries.
 
-## Technology stack
+## Technology and repository
 
-| Layer | Technology |
+| Location | Responsibility |
 | --- | --- |
-| Studio and API | Next.js, React, TypeScript, Tailwind CSS |
-| Runtime | Node.js 22, pnpm workspaces |
-| Intelligence | Ollama, optional Vercel AI Gateway |
-| Contracts | Zod, JSON Schema and semantic validators |
-| Visuals | Remotion, React, SVG, trusted asset and animation registry |
-| Narration and captions | Kokoro, Whisper |
-| Optional illustration generation | ComfyUI |
-| Media | FFmpeg, ffprobe, Chromium |
-| Persistence | PostgreSQL 16, local filesystem |
-| Infrastructure | Docker Compose, native local services |
-| Qualification | Vitest, Playwright, visual and media verification |
-
-## Repository structure
-
-```text
-framepilot/
-├── apps/
-│   ├── studio/        # Creator Studio and application API
-│   ├── worker/        # Durable generation, media and rendering jobs
-│   └── cli/           # Local command-line workflows
-├── packages/
-│   ├── ai/            # Provider adapters, prompts and generation engines
-│   ├── schemas/       # Versioned domain and visual contracts
-│   ├── runtime/       # Configuration and diagnostics
-│   ├── media/         # Speech, captions, assets and media tools
-│   ├── timeline/      # Measured frame and manifest compilation
-│   ├── video/         # Remotion compositions, artwork and animations
-│   └── storage/       # PostgreSQL repositories and queue persistence
-├── docs/              # Architecture and operational guides
-├── examples/          # Sample inputs and qualification fixtures
-├── e2e/               # Browser regression tests
-├── scripts/           # Operational and qualification utilities
-├── compose.yaml
-├── .env.example
-└── todo.md            # Authoritative current roadmap
-```
+| `apps/studio` | Next.js, React, Tailwind Creator Studio and API |
+| `apps/worker` | Durable generation, media and rendering jobs |
+| `apps/cli` | Local command-line workflows |
+| `packages/ai` | Ollama and optional Gateway adapters, generation |
+| `packages/schemas` | Zod contracts and semantic validation |
+| `packages/runtime` | Configuration and diagnostics |
+| `packages/media` | Narration, captions, assets and FFmpeg |
+| `packages/timeline` | Measured timing and frozen manifests |
+| `packages/video` | Existing Remotion visual components |
+| `packages/storage` | PostgreSQL repositories and queue persistence |
+| `experiments/hyperframes` | Isolated experimental visual backend |
+| `docs`, `scripts`, `e2e` | Guides, qualification utilities and browser tests |
 
 ## Getting started
 
 ### Source development
 
-Use Git, Node.js 22 LTS (at least 22.13 and below 23), pnpm 12.25.1,
-Docker with Compose, native Ollama, FFmpeg and the media prerequisites
-described in the [local operation guide](docs/local-operation.md).
+Use Git, Node.js 22 LTS (at least 22.13 and below 23), pnpm 12.25.1, Docker with Compose, native Ollama, FFmpeg and the media prerequisites in the [local operation guide](docs/local-operation.md).
 
 ```bash
 git clone https://github.com/sinariazi/framepilot.git
@@ -210,26 +140,18 @@ pnpm test
 pnpm build
 ```
 
-For browser regression, use the isolated fixture environment:
+Browser regression uses the isolated fixture environment:
 
 ```bash
 pnpm test:e2e:install
 pnpm test:e2e
 ```
 
-Next.js may regenerate `apps/studio/next-env.d.ts` during development/build.
-Inspect and restore only the known generated change before committing.
+Inspect any generated Next.js file changes before committing. Work directly on main, preserve evidence and run the applicable checks.
 
 ### Local runtime
 
-For a fresh, isolated installation, follow
-[local operation](docs/local-operation.md) and
-[container deployment](docs/container-deployment.md). Never overwrite an
-existing `.env` or reuse live databases for tests. Configure credentials
-privately, prepare the local model and verified media assets, and apply the
-appropriate database migrations in the isolated environment.
-
-The native development processes are:
+Follow [local operation](docs/local-operation.md) and [container deployment](docs/container-deployment.md) for database, migrations, model and media preparation. Never overwrite an existing `.env` or reuse live databases for tests.
 
 ```bash
 # Terminal 1 — after database and media preparation
@@ -239,72 +161,35 @@ pnpm dev:worker
 pnpm dev
 ```
 
-Open [Studio](http://127.0.0.1:3000). Verify runtime health at
-`/api/health`. Do not run native Studio/Worker alongside their container
-replacements or expose local services to an untrusted network.
+Open [Studio](http://127.0.0.1:3000) and check `/api/health`. Do not run native processes alongside their container replacements or expose local services to an untrusted network. A source commit is not deployment authorization.
 
-Existing installations should retain their separately qualified images
-and data. A new source commit is not permission to rebuild, migrate or
-activate the live stack.
+## Roadmap
 
-## Security, reliability and licensing
+The [active implementation tracker](todo.md) is authoritative.
 
-Keep credentials, database dumps, private media and usage journals outside
-Git. Use explicit authorization before any hosted transmission. Preserve
-original budget reservations, including unknown outcomes; enforce
-cancellation, lease and checkpoint identity at the execution boundary.
-Never execute model-generated code or fetch arbitrary model-supplied assets.
+1. Qualify the experimental HyperFrames renderer adapter and reusable visual compositions.
+2. Add reviewed asset packs and secure, controlled AI composition authoring.
+3. Produce and review automatic technical and psychology reference videos in both formats.
+4. Complete music/SFX, thumbnail and short-form publication packages.
+5. Qualify controlled activation and publishable long-form production before scaling batch workflows.
 
-Maintain coordinated database and media backups and verify restoration.
-Do not delete database volumes or alter historical approved artifacts to
-resolve a runtime failure.
+Multilingual expansion and public packaged distribution are deferred.
 
-FramePilot is intended for trusted single-user local use. Public hosting,
-untrusted media ingestion, packaged distribution and blanket commercial
-licensing clearance are not established. Review
-[security](docs/security-review.md),
-[dependency security](docs/dependency-security.md),
-[data lifecycle](docs/data-lifecycle.md),
-[licensing](docs/licensing-review.md), and
-[distribution compliance](docs/distribution-compliance.md).
+## Security and licensing
 
-## Current roadmap
+Keep credentials, private media, database backups and runtime artifacts outside Git. Preserve coordinated backups and rollback paths. Never execute arbitrary model-authored code or fetch arbitrary model-supplied assets. The experimental private HOME and external working directory are not a security sandbox.
 
-Use [todo.md](todo.md) as the sole authoritative task tracker. The current
-priorities are:
+FramePilot is intended for trusted single-user local operation. Public hosting, untrusted media ingestion, packaged redistribution and blanket commercial licensing clearance are not established.
 
-- Migrate the approved model roster without losing qualified generation,
-  independent episode recovery, accounting or regression coverage.
-- Improve visual direction, illustration and motion through two distinct
-  automatically generated reference videos and full editorial review.
-- Complete narration-first music/SFX, thumbnails and short-form adaptation.
-- Qualify the current modular production release under its separate
-  activation gate, then demonstrate publishable long-form videos and
-  cross-video channel consistency.
-- Scale batch production only after actual quality and cost are verified.
-  Multilingual expansion is deferred.
-
-Do not repeat completed infrastructure milestones or obsolete model trials.
-Historical acceptance records remain available through the tracker and Git
-history; they are not current execution instructions.
+The repository uses the [MIT License](LICENSE). Third-party software, model weights, voices, fonts, artwork and media retain their own terms. Review [Remotion licensing](https://www.remotion.dev/license), [HyperFrames](https://github.com/heygen-com/hyperframes), [GSAP](https://gsap.com/standard-license/) and actual asset rights before use or distribution.
 
 ## Documentation
 
-- [Current implementation tracker](todo.md)
-- [Provider architecture and model policy](docs/ai-providers.md)
-- [Modular documentary generation](docs/documentary-generation.md)
-- [Semantic visual planning](docs/semantic-visual-planning.md)
-- [Local operation](docs/local-operation.md)
-- [Editorial publication review](docs/editorial-review.md)
-- [Test strategy](docs/test-strategy.md)
-
-## License
-
-FramePilot's repository code and documentation are licensed under the
-[MIT License](LICENSE). Third-party software, model weights, voices,
-artwork and media retain their own licensing terms. Review
-[Remotion's licensing terms](https://www.remotion.dev/license) and
-the rights associated with the actual production assets before commercial
-use or distribution.
-
-**FramePilot — From idea to motion.**
+- [Active implementation tracker](todo.md)
+- [HyperFrames experiment](experiments/hyperframes/README.md)
+- [Local operation](docs/local-operation.md) and [container deployment](docs/container-deployment.md)
+- [AI providers](docs/ai-providers.md) and [documentary generation](docs/documentary-generation.md)
+- [Existing semantic visual planning](docs/semantic-visual-planning.md)
+- [Editorial review](docs/editorial-review.md) and [test strategy](docs/test-strategy.md)
+- [Security](docs/security-review.md), [dependency security](docs/dependency-security.md) and [data lifecycle](docs/data-lifecycle.md)
+- [Licensing](docs/licensing-review.md) and [distribution compliance](docs/distribution-compliance.md)
