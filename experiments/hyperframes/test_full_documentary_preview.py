@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 import wave
 
-from full_documentary_preview import CHAPTERS, SCENES, chapter_speech, composition, illustration, reuse_speech
+from full_documentary_preview import CHAPTERS, SCENES, chapter_speech, composition, illustration, reuse_speech, corrective_filter, loudness_pass
 from aws_narrated_preview import MODEL_SHA, VOICES_SHA, assemble
 from local_ai_architecture import write_json
 from render_adapter import ROOT, RenderSpec, sha
@@ -21,6 +21,20 @@ def fixture():
 
 
 class FullDocumentaryTests(unittest.TestCase):
+    def test_peak_constrained_master_repair_keeps_acceptance_gate(self):
+        self.assertFalse(loudness_pass({"input_i":"-16.41","input_tp":"-1.29"}))
+        self.assertTrue(loudness_pass({"input_i":"-15.33","input_tp":"-1.72"}))
+        self.assertFalse(loudness_pass({"input_i":"-14","input_tp":"-0.8"}))
+        self.assertFalse(loudness_pass({"input_i":"nan","input_tp":"-1.5"}))
+        text=corrective_filter(4955,2.8)
+        self.assertIn("volume=2.80dB",text)
+        self.assertIn("aresample=192000",text)
+        self.assertIn("atrim=end_sample=7928000,asetpts=N/SR/TB",text)
+        with self.assertRaises(RuntimeError):
+            corrective_filter(4955,5)
+        with self.assertRaises(RuntimeError):
+            corrective_filter(0,2.8)
+
     def test_all_chapters_have_exact_narration_splits(self):
         plan=fixture()
         for chapter in CHAPTERS:
