@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from index_official_assets import family_key, group_records, gallery
+from index_official_assets import family_key, group_records, gallery, reference_shortlist
 from import_official_assets import source_packs
 
 
@@ -45,6 +45,22 @@ class OfficialIndexTests(unittest.TestCase):
         b = record("git:b", "Git_64.svg", pack="git")
         self.assertNotEqual(family_key(a), family_key(b))
         self.assertEqual(len(group_records([a, b])), 2)
+
+    def test_reference_shortlist_does_not_guess_or_approve(self):
+        items = [
+            record("a", "Compute/64/Arch_AWS-Lambda_64.svg"),
+            record("b", "Compute/64/Arch_Amazon-EC2_64.svg"),
+            record("c", "Other/64/Arch_Amazon-EC2_64.svg"),
+            record("d", "Storage/64/Res_Amazon-Simple-Storage-Service_Bucket_64.svg"),
+        ]
+        for item in items:
+            item["sha256"] = "a" * 64
+        result = reference_shortlist(group_records(items), items)
+        self.assertEqual(result["aws:lambda"]["matchStatus"], "exact-name-candidate")
+        self.assertEqual(result["aws:lambda"]["candidates"][0]["assetId"], "a")
+        self.assertEqual(result["aws:ec2"]["matchStatus"], "ambiguous")
+        self.assertEqual(result["aws:s3"]["matchStatus"], "missing")
+        self.assertTrue(all(entry["selectionStatus"] == "HOLD" for entry in result.values()))
 
     def test_gallery_escapes_source_names_and_shows_quarantine(self):
         with tempfile.TemporaryDirectory() as name:
