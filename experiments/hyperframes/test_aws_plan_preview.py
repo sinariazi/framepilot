@@ -1,8 +1,10 @@
 """Offline structured plan contracts; real D2 and HyperFrames execution is separate."""
 import copy
+from pathlib import Path
+import tempfile
 import unittest
 
-from aws_plan_preview import FIXTURE, d2_source, document, validate_plan
+from aws_plan_preview import FIXTURE, d2_source, document, route_overlay, validate_plan
 from render_adapter import RenderSpec, read_json
 
 
@@ -68,6 +70,44 @@ class AwsPlanTests(unittest.TestCase):
         plan["beats"][2]["caption"] = "Lambda reads an object from Amazon S3."
         self.assertIn("icon: ./icons/aws-s3.svg", d2_source(plan, "right", "query"))
         self.assertNotIn("aws-dynamodb.svg", d2_source(plan, "right", "query"))
+
+    def test_overlay_follows_exact_highlighted_path_and_viewport(self):
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1245 441">
+        <svg x="10" y="20" width="1000" height="400" viewBox="-20 -10 1000 400">
+        <g transform="translate(4 5)"><path class="connection" stroke="#007E87"
+        d="M 20 30 C 40 30 40 80 100 80" marker-end="url(#arrow)"/>
+        <path class="connection" stroke="#A8B6C5" d="M 0 0 L 10 10"/></g>
+        </svg></svg>"""
+        with tempfile.TemporaryDirectory() as name:
+            path = Path(name) / "stage.svg"
+            path.write_text(svg, encoding="utf-8")
+            overlay = route_overlay(path, 2)
+            self.assertIn('viewBox="0 0 1245 441"', overlay)
+            self.assertIn('viewBox="-20 -10 1000 400"', overlay)
+            self.assertIn('transform="translate(4 5)"', overlay)
+            self.assertIn('id="route-2" d="M 20 30 C 40 30 40 80 100 80"', overlay)
+            self.assertIn('id="packet-2"', overlay)
+            self.assertNotIn("marker-end", overlay)
+            self.assertNotIn("M 0 0 L 10 10", overlay)
+            for changed in (
+                svg.replace("#007E87", "#A8B6C5"),
+                svg.replace("#A8B6C5", "#007E87"),
+                svg.replace("M 20 30 C 40 30 40 80 100 80", "invalid"),
+            ):
+                path.write_text(changed, encoding="utf-8")
+                with self.assertRaises(RuntimeError):
+                    route_overlay(path, 2)
+
+    def test_motion_template_uses_route_geometry_not_hardcoded_positions(self):
+        overlays = [f'<svg><path id="route-{i}"/><circle id="packet-{i}"/></svg>' for i in range(4)]
+        output = document(self.plan, RenderSpec(1080, 1920, 480), overlays)
+        self.assertIn("getTotalLength()", output)
+        self.assertIn("getPointAtLength(cursor.distance)", output)
+        self.assertIn('marker.setAttribute("cx",p.x)', output)
+        self.assertIn('marker.setAttribute("cy",p.y)', output)
+        self.assertIn('id="packet-3"', output)
+        with self.assertRaises(RuntimeError):
+            document(self.plan, RenderSpec(1080, 1920, 480), overlays[:1])
 
     def test_progress_has_empty_initial_width_and_no_transform_conflict(self):
         for spec in (RenderSpec(1920, 1080, 480), RenderSpec(1080, 1920, 480)):
