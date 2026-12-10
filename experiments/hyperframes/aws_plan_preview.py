@@ -258,21 +258,34 @@ def validate_editorial(plan, shots):
     return [shot["visualMode"] for shot in shots]
 
 
+def route_stage_plan(plan, beat):
+    """Derive a single-edge close-up from the validated full graph."""
+    validate_plan(plan)
+    edge = next(edge for edge in plan["edges"] if edge["id"] == beat["edge"])
+    nodes = [node for node in plan["nodes"] if node["id"] in (edge["from"], edge["to"])]
+    return validate_plan({**plan, "nodes": nodes, "edges": [edge], "beats": [beat]})
+
+
 def editorial_stage(plan, beat, index, mode, motion):
     nodes = {node["id"]: node["concept"] for node in plan["nodes"]}
     edge = next(edge for edge in plan["edges"] if edge["id"] == beat["edge"])
     def tile(concept):
-        return f'<div class="service-tile"><img src="./icons/{concept.replace(":", "-")}.svg" alt=""><strong>{html.escape(LABELS[concept])}</strong></div>'
-    diagram = f'<div class="diagram"><img src="./stage-{index}.svg" alt="">{motion if mode == "route-flow" else ""}</div>'
-    if mode == "route-flow":
-        return diagram
-    if mode == "overview":
-        return '<div class="editorial-kicker">THE PROBLEM</div>' + diagram
+        # Static artwork belongs to the layout, not HyperFrames timed media.
+        # The source bytes and asset receipts remain identical.
+        return f'<div class="service-tile"><div class="service-art" style="background-image:url(./icons/{concept.replace(":", "-")}.svg)" aria-hidden="true"></div><strong>{html.escape(LABELS[concept])}</strong></div>'
+    heading = plan["title"] if mode == "overview" else "How the pieces fit together" if mode == "summary" else edge["relation"]
+    label = {"overview": "THE PROBLEM", "route-flow": "DATA FLOW", "service-focus": "SERVICE FOCUS", "summary": "THE SYSTEM AT A GLANCE"}[mode]
+    intro = f'<div class="scene-heading"><div class="editorial-kicker">{index+1:02d} / {len(plan["beats"]):02d} · {label}</div><h2>{html.escape(heading)}</h2></div>'
+    filename = f"route-{index}.svg" if mode == "route-flow" else f"stage-{index}.svg"
+    diagram = f'<div class="diagram"><img src="./{filename}" alt="">{motion if mode == "route-flow" else ""}</div>'
+    if mode in ("route-flow", "overview"):
+        return intro + diagram
     if mode == "service-focus":
-        return ('<div class="focus-panel"><div class="editorial-kicker">SERVICE FOCUS</div>'
-                + tile(nodes[edge["from"]]) + '<div class="focus-relation">'
-                + html.escape(edge["relation"]) + ' →</div>' + tile(nodes[edge["to"]]) + '</div>')
-    return '<div class="recap-panel"><div class="editorial-kicker">THE SYSTEM AT A GLANCE</div><div class="recap-grid">' + "".join(tile(node["concept"]) for node in plan["nodes"]) + '</div></div>'
+        return (intro + '<div class="focus-panel">'
+                + tile(nodes[edge["from"]]) + '<div class="focus-relation"><span>'
+                + html.escape(edge["relation"]) + '</span><div class="focus-track"><div class="focus-packet"></div></div></div>'
+                + tile(nodes[edge["to"]]) + '</div>')
+    return intro + '<div class="recap-panel"><div class="recap-grid">' + "".join(tile(node["concept"]) for node in plan["nodes"]) + '</div></div>'
 
 
 def document(plan, spec, overlays=None, editorial=None):
@@ -290,6 +303,8 @@ def document(plan, spec, overlays=None, editorial=None):
     frames = json.dumps([beat["frames"] for beat in plan["beats"]])
     title = html.escape(plan["title"])
     narrated = " narrated" if plan["version"] == 2 else ""
+    if modes:
+        narrated += " editorial"
     width, height, seconds = spec.width, spec.height, spec.seconds
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width={width}, height={height}">
@@ -313,13 +328,40 @@ h1{{font-size:62px;line-height:1.08;margin:12px 0 0;max-width:98%}}
 .focus-panel,.recap-panel{{position:absolute;inset:2% 5% 29%;background:#e8f0f3;border-radius:28px;padding:26px;display:flex;align-items:center;justify-content:center;gap:30px}}
 .focus-panel .editorial-kicker,.recap-panel .editorial-kicker{{position:absolute;top:5%;left:0;right:0}}
 .service-tile{{display:flex;flex-direction:column;align-items:center;gap:22px;min-width:0;text-align:center}}
-.service-tile img{{width:190px;height:190px;object-fit:contain}}
+.service-art{{width:190px;height:190px;background-position:center;background-repeat:no-repeat;background-size:contain}}
 .service-tile strong{{font-size:34px}}
 .focus-relation{{font-size:34px;font-weight:bold;color:#007E87;text-align:center}}
 .recap-grid{{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:48px;padding-top:45px}}
-.recap-grid .service-tile img{{width:135px;height:135px}}
+.recap-grid .service-tile .service-art{{width:135px;height:135px}}
 .recap-grid .service-tile strong{{font-size:29px}}
-@media(max-aspect-ratio:1/1){{.focus-panel{{flex-direction:column;gap:35px;bottom:23%;padding-top:90px}}.focus-panel .service-tile img{{width:240px;height:240px}}.focus-relation{{font-size:40px}}.recap-panel{{bottom:23%}}.recap-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:50px 35px}}.recap-grid .service-tile img{{width:180px;height:180px}}}}
+@media(max-aspect-ratio:1/1){{.focus-panel{{flex-direction:column;gap:35px;bottom:23%;padding-top:90px}}.focus-panel .service-tile .service-art{{width:240px;height:240px}}.focus-relation{{font-size:40px}}.recap-panel{{bottom:23%}}.recap-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:50px 35px}}.recap-grid .service-tile .service-art{{width:180px;height:180px}}}}
+.editorial header h1{{display:none}}
+.editorial .stage{{inset:10% 3% 8%}}
+.scene-heading{{position:absolute;top:0;left:4%;right:4%;text-align:left}}
+.scene-heading .editorial-kicker{{position:static;text-align:left;font-size:26px}}
+.scene-heading h2{{font-size:62px;line-height:1.04;margin:12px 0 0}}
+.editorial .diagram{{top:20%;bottom:22%}}
+.editorial .mode-overview .diagram{{top:24%;bottom:22%}}
+.editorial .focus-panel,.editorial .recap-panel{{inset:22% 5% 22%;padding:24px;gap:48px}}
+.editorial .focus-panel .service-art{{width:230px;height:230px}}
+.editorial .focus-relation{{display:flex;flex-direction:column;align-items:center;gap:18px}}
+.focus-track{{position:relative;width:170px;height:7px;background:#a5b8c2;border-radius:4px}}
+.focus-track::after{{content:"";position:absolute;right:-5px;top:-7px;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:15px solid #007E87}}
+.focus-packet{{position:absolute;width:18px;height:18px;top:-5px;left:0;background:#007E87;border:2px solid white;border-radius:50%;opacity:0}}
+.editorial .recap-grid{{padding-top:0}}
+.editorial .recap-grid .service-art{{width:165px;height:165px}}
+@media(max-aspect-ratio:1/1){{
+.editorial .stage{{inset:9% 3% 8%}}
+.scene-heading h2{{font-size:66px}}
+.editorial .diagram{{top:19%;bottom:20%}}
+.editorial .mode-overview .diagram{{top:24%;bottom:20%}}
+.editorial .focus-panel,.editorial .recap-panel{{inset:20% 5% 20%;gap:24px;padding:22px}}
+.editorial .focus-panel .service-art{{width:220px;height:220px}}
+.focus-track{{height:120px;width:7px}}
+.focus-track::after{{right:-7px;top:auto;bottom:-5px;border-top:15px solid #007E87;border-bottom:0;border-left:10px solid transparent;border-right:10px solid transparent}}
+.focus-packet{{left:-5px;top:0}}
+.editorial .recap-grid .service-art{{width:200px;height:200px}}
+}}
 .hidden-stage{{opacity:0}}
 .track{{position:absolute;bottom:4%;left:6%;width:88%;height:8px;background:#d9e3eb;border-radius:4px;overflow:hidden}}
 #progress{{width:0%;height:100%;background:#007E87}}
@@ -339,6 +381,15 @@ frames.forEach((count,i)=>{{
   if(i>0){{
     timeline.set("#stage-"+(i-1),{{opacity:0}},elapsed/30);
     timeline.set("#stage-"+i,{{opacity:1}},elapsed/30);
+  }}
+  if(modes[i]==="service-focus"){{
+    const marker=document.querySelector("#stage-"+i+" .focus-packet");
+    if(!marker) throw new Error("Missing focus marker");
+    const vertical={str(spec.height > spec.width).lower()};
+    const prop=vertical?"top":"left";
+    timeline.set(marker,{{opacity:1}},elapsed/30+0.15);
+    timeline.fromTo(marker,{{[prop]:"0%"}},{{[prop]:"90%",duration:count/30-0.5,ease:"none",immediateRender:false}},elapsed/30+0.15);
+    timeline.set(marker,{{opacity:0}},(elapsed+count)/30-0.1);
   }}
   const path=document.getElementById("route-"+i);
   const marker=document.getElementById("packet-"+i);
@@ -366,8 +417,7 @@ window.__timelines=window.__timelines||{{}};window.__timelines.main=timeline;
 
 
 def render(plan, source, tools, narration=None, editorial=None):
-    if editorial is not None:
-        validate_editorial(plan, editorial)
+    modes = validate_editorial(plan, editorial) if editorial is not None else None
     manifest = validate_import(source)
     require(ROOT != tools and ROOT not in tools.parents, "External tools required")
     require(Path(os.environ.get("HOME", "")).resolve() == (tools / "home").resolve(), "Private tool HOME required")
@@ -403,8 +453,17 @@ def render(plan, source, tools, narration=None, editorial=None):
             run([d2, "--layout=elk", "--bundle=true", d2file, svg], cwd=directory, timeout=120)
             diagrams.append({"sourceSha256": sha(d2file), "svgSha256": sha(svg), "viewBox": check_compiled_svg(svg)})
             overlay = route_overlay(svg, i)
-            overlays.append(overlay)
             diagrams[-1]["motionOverlaySha256"] = hashlib.sha256(overlay.encode("utf-8")).hexdigest()
+            if modes and modes[i] == "route-flow":
+                closeup = route_stage_plan(plan, beat)
+                route_source, route_svg = directory / f"route-{i}.d2", directory / f"route-{i}.svg"
+                route_source.write_text(d2_source(closeup, direction, beat["edge"]), encoding="utf-8")
+                run([d2, "--layout=elk", "--bundle=true", route_source, route_svg], cwd=directory, timeout=120)
+                overlay = route_overlay(route_svg, i)
+                diagrams[-1]["closeup"] = {"sourceSha256": sha(route_source), "svgSha256": sha(route_svg),
+                                            "viewBox": check_compiled_svg(route_svg),
+                                            "motionOverlaySha256": hashlib.sha256(overlay.encode("utf-8")).hexdigest()}
+            overlays.append(overlay)
         require(len({item["viewBox"] for item in diagrams}) == 1, "Diagram extents changed across beats")
         (directory / "index.html").write_text(document(plan, spec, overlays, editorial), encoding="utf-8")
         shutil.copyfile(gsap, directory / "gsap.min.js")
@@ -445,7 +504,7 @@ def render(plan, source, tools, narration=None, editorial=None):
         "planSha256": sha(target / "plan.json"), "d2Version": version, "toolVersions": versions,
         "toolLockSha256": sha(tools / "package-lock.json"), "newHostedModelRequests": 0,
         "automaticAIGeneration": False, "editorialPlanSha256": sha(target / "editorial-plan.json") if editorial is not None else None,
-        "motionMode": "d2-route-marker", "editorialApproval": False, "rightsApproval": False,
+        "motionMode": "d2-route-closeup-and-focus-marker" if modes else "d2-route-marker", "editorialApproval": False, "rightsApproval": False,
         "studies": reports,
     }, indent=2) + "\n", encoding="utf-8")
     print(f"FP-060 AWS STRUCTURED PLAN PREVIEW: {target}", flush=True)
