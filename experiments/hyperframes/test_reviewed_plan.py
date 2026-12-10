@@ -87,7 +87,9 @@ class ReviewedPlanTests(unittest.TestCase):
 
     def test_handoff_preserves_exact_bytes_and_holds_publication(self):
         with tempfile.TemporaryDirectory() as name:
-            root = Path(name)
+            # Match the CLI boundary, which resolves both paths before prepare().
+            # On macOS TMPDIR may be under /var, an alias of /private/var.
+            root = Path(name).resolve(strict=True)
             tmp = root / "tmp"
             tmp.mkdir()
             directory, source, concepts, assets, _ = fixture(tmp)
