@@ -276,6 +276,7 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     tools = args.tools.resolve()
+    require(tools != ROOT and ROOT not in tools.parents, "Tooling must be outside FramePilot")
     modules = tools / "node_modules"
     cli = modules / ".bin" / "hyperframes"
     gsap = modules / "gsap" / "dist" / "gsap.min.js"
@@ -306,8 +307,13 @@ def main():
         }, indent=2) + "\n",
         encoding="utf-8",
     )
+    # Keep upstream CLI working directories outside the workspace as well.
+    # Copy completed, verified evidence back without touching the old baseline.
+    staging = Path(tempfile.mkdtemp(prefix="render-", dir=tools))
+    print(f"Private render staging: {staging}", flush=True)
     for orientation, source in sources.items():
-        benchmark(orientation, source, target / orientation, cli, gsap)
+        benchmark(orientation, source, staging / orientation, cli, gsap)
+        shutil.copytree(staging / orientation, target / orientation)
     print(f"FP-060 HYPERFRAMES AUTHORED COMPARISON RENDERED: {target}")
     print("Technical evidence only; editorial approval and automatic authoring NOT established.")
 
