@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "sourceReviewDate": "2026-12-10",
+  "packs": [
+    {
+      "id": "aws",
+      "name": "AWS architecture icons",
+      "purpose": "architecture",
+      "source": "https://aws.amazon.com/architecture/icons/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "reference": "https://aws.amazon.com/architecture/",
+      "usage": "AWS architecture kit terms; review actual use",
+      "downloads": [
+        {
+          "file": "aws-20260731.zip",
+          "url": "https://d1.awsstatic.com/onedam/marketing-channels/website/public/shared/architecture-icon-release/Icon-package_07312026.5846e92413caa21490223536cc97f1269e44fa92.zip"
+        }
+      ]
+    },
+    {
+      "id": "azure",
+      "name": "Azure architecture icons",
+      "purpose": "architecture",
+      "source": "https://learn.microsoft.com/en-us/azure/architecture/icons/",
+      "terms": "https://learn.microsoft.com/en-us/azure/architecture/icons/#icon-terms",
+      "reference": "https://learn.microsoft.com/azure/architecture/browse/",
+      "usage": "Architecture/training/documentation only; accept terms at source before downloading",
+      "downloads": []
+    },
+    {
+      "id": "gcp",
+      "name": "Google Cloud product icons",
+      "purpose": "architecture",
+      "source": "https://cloud.google.com/icons",
+      "terms": "https://about.google/brand-resource-center/",
+      "reference": "https://docs.cloud.google.com/architecture/",
+      "usage": "Review current product-icon guidance and usage rights",
+      "downloads": [
+        {
+          "file": "core-products-icons.zip",
+          "url": "https://services.google.com/fh/files/misc/core-products-icons.zip"
+        },
+        {
+          "file": "category-icons.zip",
+          "url": "https://services.google.com/fh/files/misc/category-icons.zip"
+        }
+      ]
+    },
+    {
+      "id": "kubernetes",
+      "name": "Kubernetes resource and component icons",
+      "purpose": "architecture",
+      "source": "https://github.com/kubernetes/community/tree/main/icons",
+      "terms": "https://github.com/kubernetes/community/blob/main/icons/README.md#license",
+      "reference": "https://kubernetes.io/docs/concepts/architecture/",
+      "usage": "Apache-2.0 or CC BY 4.0 for icon set; trademarks separate",
+      "downloads": []
+    },
+    {
+      "id": "kubernetes-brand",
+      "name": "Kubernetes logo",
+      "purpose": "brand-reference",
+      "source": "https://github.com/cncf/artwork/tree/main/projects/kubernetes",
+      "terms": "https://www.linuxfoundation.org/trademark-usage",
+      "reference": "https://kubernetes.io/docs/",
+      "usage": "Trademark guidelines; no endorsement",
+      "downloads": []
+    },
+    {
+      "id": "docker",
+      "name": "Docker brand kit",
+      "purpose": "brand-reference",
+      "source": "https://www.docker.com/company/newsroom/media-resources/",
+      "terms": "https://www.docker.com/company/newsroom/media-resources/",
+      "reference": "https://docs.docker.com/",
+      "usage": "Use official variants and preserve proportions, colors and spacing",
+      "downloads": []
+    },
+    {
+      "id": "git",
+      "name": "Git logos",
+      "purpose": "brand-reference",
+      "source": "https://git-scm.com/community/logos",
+      "terms": "https://git-scm.com/about/trademark",
+      "reference": "https://git-scm.com/doc",
+      "usage": "CC BY 3.0, Jason Long; trademark policy also applies",
+      "downloads": [
+        {
+          "file": "Git-Logo-2Color.svg",
+          "url": "https://git-scm.com/images/logos/downloads/Git-Logo-2Color.svg"
+        },
+        {
+          "file": "Git-Icon-1788C.svg",
+          "url": "https://git-scm.com/images/logos/downloads/Git-Icon-1788C.svg"
+        }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI brand kit",
+      "purpose": "brand-reference",
+      "source": "https://openai.com/brand/",
+      "terms": "https://openai.com/brand/",
+      "reference": "https://platform.openai.com/docs/",
+      "usage": "Review and accept marks terms on official page; no implied affiliation",
+      "downloads": []
+    },
+    {
+      "id": "anthropic",
+      "name": "Claude and Anthropic press kit",
+      "purpose": "brand-reference",
+      "source": "https://www.anthropic.com/news",
+      "terms": "https://www.anthropic.com/legal",
+      "reference": "https://platform.claude.com/docs/",
+      "usage": "Trademark guidelines; retain only actual logo files, not unrelated press photos",
+      "downloads": []
+    },
+    {
+      "id": "kafka",
+      "name": "Apache Kafka logos",
+      "purpose": "brand-reference",
+      "source": "https://kafka.apache.org/community/trademark/",
+      "terms": "https://www.apache.org/foundation/marks/",
+      "reference": "https://kafka.apache.org/documentation/",
+      "usage": "Apache trademark guidelines; factual identification only",
+      "downloads": [
+        {
+          "file": "kafka_highres.png",
+          "url": "https://apache.org/logos/res/kafka/kafka_highres.png"
+        }
+      ]
+    },
+    {
+      "id": "aws-brand",
+      "name": "AWS corporate marks",
+      "purpose": "brand-reference",
+      "source": "https://aws.amazon.com/trademark-guidelines/",
+      "terms": "https://aws.amazon.com/trademark-guidelines/",
+      "reference": "https://aws.amazon.com/architecture/",
+      "usage": "Separate permission/eligibility review; do not infer partnership",
+      "downloads": []
+    },
+    {
+      "id": "microsoft-brand",
+      "name": "Microsoft corporate marks",
+      "purpose": "brand-reference",
+      "source": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks",
+      "terms": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks",
+      "reference": "https://learn.microsoft.com/",
+      "usage": "Separate logo permission review",
+      "downloads": []
+    },
+    {
+      "id": "google-brand",
+      "name": "Google and Google Cloud corporate marks",
+      "purpose": "brand-reference",
+      "source": "https://about.google/brand-resource-center/",
+      "terms": "https://about.google/brand-resource-center/guidance/",
+      "reference": "https://cloud.google.com/",
+      "usage": "Separate brand permission review",
+      "downloads": []
+    }
+  ]
+}
