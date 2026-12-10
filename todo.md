@@ -20,7 +20,7 @@ This is the active execution queue. The immutable earlier tracker retains all pr
 | Visual quality | HOLD; near-static frame samples 93.6% vs earlier 86.3%; provenance improved, motion regressed |
 | Last pre-refactor regression | 111/111 Python tests and formatting, before Gemma migration and extraction |
 | Latest real catalog proposal | Rejected after 63.719 s: identical treatments and missing endpoint focus; retained raw report, no new speech/render |
-| Manim 0.22.1 / CairoSVG 2.9.1 | Installed; first real benchmark at `c00e614` failed in shot 2 after nine partial animations (2D/3D coordinate mismatch). All six invalid literal positions corrected in `678e86d`; offline AST regression added in `486a7d6`. Real rerender and visual acceptance pending. |
+| Manim 0.22.1 / CairoSVG 2.9.1 | Installed; first real benchmark at `c00e614` failed in shot 2 after nine partial animations (2D/3D coordinate mismatch). All six invalid literal positions corrected in `678e86d`; offline AST regression added in `486a7d6`. Owner rerun at `8d0ee2c`: coordinate regression passed, all 122 Python tests and formatting passed; Manim rendered 27 animations and created a silent MP4, but strict `verify_video` rejected the stream metadata (exact property unknown). Inspect retained MP4 and partial frame counts before changing timing or codec. Visual acceptance pending. |
 | Local model | Gemma-only source policy committed. Local inventory at `c00e614` confirms Gemma 4 12B and historical Qwen 3 4B both installed; Qwen removal and deployed configuration not confirmed. No new Qwen inference authorized. |
 | Package consolidation and new schema | CI confirmed 8 maintained + 113 historical Python tests, format, lint and typecheck. Initial full Vitest found 118 failures in six stale Qwen-active mock files; migrated to Gemma, rerun pending. |
 | Publication | Not approved; authentic artwork rights still HOLD. |
@@ -65,6 +65,7 @@ No new production code imports an experimental module. Historical runners may us
 | Qualified finalized baseline | `tmp/fp060-full-documentary-5o3c_6q0` |
 | Source-backed full comparison | `tmp/fp060-source-backed-documentary-w11961s4`, video `607627dbe609d0cf64da72d3610ed4cf3affc2d215dfbce4222af01dac6ef6ee` |
 | Rejected Gemma v1 catalog story | `tmp/fp060-catalog-story-a5fre1yx`, raw response `a9e9ef1ea98a62ace8ed702325bd31a01d685bf8d3fd8307f7864428232fa15e` |
+| Manim rerun (render complete, media validation failed) | `tmp/fp060-manim-motion-0ut4c7pi` |
 | Failed Manim benchmark (preserve partial evidence) | `tmp/fp060-manim-motion-txbvf7ro` |
 | Manim environment | `$HOME/.local/share/framepilot/manim-0.22.1` |
 | HyperFrames environment | `$HOME/.local/share/framepilot/hyperframes-0.10.25` |
