@@ -140,11 +140,11 @@ def d2_source(plan, direction, active):
         concept = node["concept"]
         filename = concept.replace(":", "-") + ".svg"
         lines.extend([f'{name}: "{LABELS[concept]}" {{', "  shape: image",
-                      f"  icon: ./icons/{filename}", "  width: 84", "  height: 84", "}"])
+                      f"  icon: ./icons/{filename}", "  width: 112", "  height: 112", "  style.font-size: 24", "}"])
     for edge in plan["edges"]:
         stroke = "#007E87" if edge["id"] == active else "#A8B6C5"
         lines.extend([f'{names[edge["from"]]} -> {names[edge["to"]]}: "{edge["relation"]}" {{',
-                      f'  style.stroke: "{stroke}"', "  style.stroke-width: 4", "}"])
+                      f'  style.stroke: "{stroke}"', "  style.stroke-width: 4", "  style.font-size: 21", "}"])
     return "\n".join(lines) + "\n"
 
 
@@ -166,12 +166,88 @@ def check_compiled_svg(path):
     return viewbox
 
 
-def document(plan, spec):
+SVG = "{http://www.w3.org/2000/svg}"
+NUMBER_LIST = re.compile(r"[0-9eE+.,%\s-]{1,160}")
+PATH_DATA = re.compile(r"[MmLlHhVvCcSsQqTtAaZz0-9eE+.,\s-]{1,24000}")
+TRANSFORM = re.compile(r"(?:\s*(?:translate|scale|matrix|rotate|skewX|skewY)\([0-9eE+.,\s-]+\)\s*){1,12}")
+
+
+def route_overlay(svg_file, index):
+    """Build a passive overlay from the single highlighted D2 connection.
+
+    Never inject original SVG markup, classes, styles, or arbitrary attributes.
+    Preserve the coordinate system of its ancestor groups and SVG viewports.
+    The original D2 SVG remains a separate image.
+    """
+    check_compiled_svg(svg_file)
+    root = ET.fromstring(svg_file.read_bytes())
+    parents = {child: parent for parent in root.iter() for child in parent}
+    matches = []
+    for path in root.iter(SVG + "path"):
+        if "connection" not in path.get("class", "").split():
+            continue
+        style = dict((k.strip().lower(), v.strip().lower()) for item in path.get("style", "").split(";")
+                     if ":" in item for k, v in [item.split(":", 1)])
+        stroke = style.get("stroke", path.get("stroke", "")).lower()
+        if stroke == "#007e87":
+            matches.append(path)
+    require(len(matches) == 1, "Expected exactly one highlighted D2 connection")
+    path = matches[0]
+    data = path.get("d", "")
+    require(PATH_DATA.fullmatch(data) is not None, "Unsupported D2 route geometry")
+    ancestors = []
+    node = parents[path]
+    while node is not root:
+        require(node.tag in (SVG + "g", SVG + "svg"), "Unsupported D2 route ancestor")
+        ancestors.append(node)
+        node = parents[node]
+
+    def attr(name, value, pattern):
+        require(pattern.fullmatch(value) is not None, "Unsupported D2 coordinate attribute: " + name)
+        return f' {name}="{html.escape(value, quote=True)}"'
+
+    def coordinate_attributes(node, nested_svg=False):
+        result = ""
+        if nested_svg:
+            for name in ("x", "y", "width", "height", "viewBox"):
+                if name in node.attrib:
+                    result += attr(name, node.attrib[name], NUMBER_LIST)
+            if "preserveAspectRatio" in node.attrib:
+                result += attr("preserveAspectRatio", node.attrib["preserveAspectRatio"],
+                               re.compile(r"(?:none|x(?:Min|Mid|Max)Y(?:Min|Mid|Max)(?:\s+(?:meet|slice))?)"))
+        if "transform" in node.attrib:
+            result += attr("transform", node.attrib["transform"], TRANSFORM)
+        return result
+
+    root_view = attr("viewBox", root.get("viewBox", ""), NUMBER_LIST)
+    start = f'<svg class="motion" aria-hidden="true"{root_view}>'
+    end = "</svg>"
+    # The outer viewport has the same meet behavior as the separate image.
+    if "transform" in root.attrib:
+        start += "<g" + coordinate_attributes(root) + ">"
+        end = "</g>" + end
+    for node in reversed(ancestors):
+        tag = node.tag.rsplit("}", 1)[-1]
+        start += "<" + tag + coordinate_attributes(node, tag == "svg") + ">"
+        end = "</" + tag + ">" + end
+    if "transform" in path.attrib:
+        start += "<g" + coordinate_attributes(path) + ">"
+        end = "</g>" + end
+    start += (
+        f'<path id="route-{index}" d="{html.escape(data, quote=True)}" fill="none" stroke="none"/>'
+        f'<circle id="packet-{index}" class="packet" r="7" fill="#007E87" stroke="#FFFFFF" stroke-width="2"/>'
+    )
+    return start + end
+
+
+def document(plan, spec, overlays=None):
     validate_plan(plan)
     stages = []
+    require(overlays is None or len(overlays) == len(plan["beats"]), "Motion overlay count mismatch")
     for i, beat in enumerate(plan["beats"]):
         hidden = " hidden-stage" if i else ""
-        stages.append(f'<section class="stage{hidden}" id="stage-{i}"><img src="./stage-{i}.svg" alt=""><p>{html.escape(beat["caption"])}</p></section>')
+        motion = overlays[i] if overlays is not None else ""
+        stages.append(f'<section class="stage{hidden}" id="stage-{i}"><div class="diagram"><img src="./stage-{i}.svg" alt="">{motion}</div><p>{html.escape(beat["caption"])}</p></section>')
     frames = json.dumps([beat["frames"] for beat in plan["beats"]])
     title = html.escape(plan["title"])
     width, height, seconds = spec.width, spec.height, spec.seconds
@@ -181,15 +257,18 @@ def document(plan, spec):
 <style>
 *{{box-sizing:border-box}}body{{margin:0;overflow:hidden;font-family:Arial,sans-serif}}
 #root{{position:relative;width:{width}px;height:{height}px;background:#f8fafc;color:#15283a;overflow:hidden}}
-header{{position:absolute;top:6%;left:7%;right:7%}}small{{font-size:28px;letter-spacing:3px;color:#007E87;font-weight:bold}}
-h1{{font-size:64px;line-height:1.08;margin:18px 0 0;max-width:95%}}
-.stage{{position:absolute;inset:23% 6% 14%;display:flex;flex-direction:column;align-items:center}}
-.stage img{{width:100%;height:78%;object-fit:contain;min-height:0}}
-.stage p{{font-size:38px;line-height:1.2;font-weight:600;text-align:center;margin:2.5% 0 0;max-width:94%}}
+header{{position:absolute;top:4%;left:6%;right:6%}}small{{font-size:25px;letter-spacing:3px;color:#007E87;font-weight:bold}}
+h1{{font-size:62px;line-height:1.08;margin:12px 0 0;max-width:98%}}
+.stage{{position:absolute;inset:16% 3% 8%}}
+.diagram{{position:absolute;inset:0 0 19%}}
+.diagram img,.motion{{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}}
+.motion{{pointer-events:none}}
+.packet{{opacity:0}}
+.stage p{{position:absolute;left:4%;right:4%;bottom:3%;font-size:43px;line-height:1.2;font-weight:600;text-align:center;margin:0}}
 .hidden-stage{{opacity:0}}
-.track{{position:absolute;bottom:7%;left:7%;width:86%;height:8px;background:#d9e3eb;border-radius:4px;overflow:hidden}}
+.track{{position:absolute;bottom:4%;left:6%;width:88%;height:8px;background:#d9e3eb;border-radius:4px;overflow:hidden}}
 #progress{{width:0%;height:100%;background:#007E87}}
-@media(max-aspect-ratio:1/1){{h1{{font-size:76px}}.stage{{inset:24% 5% 12%}}.stage p{{font-size:46px}}}}
+@media(max-aspect-ratio:1/1){{h1{{font-size:68px}}.stage{{inset:16% 3% 7%}}.diagram{{bottom:15%}}.stage p{{font-size:48px;bottom:2%}}}}
 </style></head><body>
 <main id="root" data-composition-id="main" data-start="0" data-duration="{seconds}" data-width="{width}" data-height="{height}">
 <header><small>SYSTEMS OF TOMORROW / PRIVATE STUDY</small><h1>{title}</h1></header>
@@ -202,7 +281,24 @@ let elapsed=0;
 frames.forEach((count,i)=>{{
   if(i>0){{
     timeline.set("#stage-"+(i-1),{{opacity:0}},elapsed/30);
-    timeline.fromTo("#stage-"+i,{{opacity:0}},{{opacity:1,duration:0.22,immediateRender:false}},elapsed/30);
+    timeline.set("#stage-"+i,{{opacity:1}},elapsed/30);
+  }}
+  const path=document.getElementById("route-"+i);
+  const marker=document.getElementById("packet-"+i);
+  if(path && marker){{
+    const length=path.getTotalLength();
+    if(!(length>0)) throw new Error("Empty D2 motion route");
+    const cursor={{distance:0}};
+    function move(){{
+      const p=path.getPointAtLength(cursor.distance);
+      marker.setAttribute("cx",p.x);
+      marker.setAttribute("cy",p.y);
+    }}
+    move();
+    timeline.set(marker,{{opacity:1}},elapsed/30+0.15);
+    timeline.fromTo(cursor,{{distance:0}},{{distance:length,duration:count/30-0.5,
+      ease:"none",immediateRender:false,onUpdate:move}},elapsed/30+0.15);
+    timeline.set(marker,{{opacity:0}},(elapsed+count)/30-0.1);
   }}
   elapsed+=count;
 }});
@@ -235,13 +331,15 @@ def render(plan, source, tools):
         receipts = stage_assets(plan, directory, source, manifest)
         spec = RenderSpec(width, height, sum(b["frames"] for b in plan["beats"]))
         diagrams = []
+        overlays = []
         for i, beat in enumerate(plan["beats"]):
             d2file, svg = directory / f"stage-{i}.d2", directory / f"stage-{i}.svg"
             d2file.write_text(d2_source(plan, direction, beat["edge"]), encoding="utf-8")
             run([d2, "--layout=elk", "--bundle=true", d2file, svg], cwd=directory, timeout=120)
             diagrams.append({"sourceSha256": sha(d2file), "svgSha256": sha(svg), "viewBox": check_compiled_svg(svg)})
+            overlays.append(route_overlay(svg, i))
         require(len({item["viewBox"] for item in diagrams}) == 1, "Diagram extents changed across beats")
-        (directory / "index.html").write_text(document(plan, spec), encoding="utf-8")
+        (directory / "index.html").write_text(document(plan, spec, overlays), encoding="utf-8")
         shutil.copyfile(gsap, directory / "gsap.min.js")
         rendered = render_reviewed_silent(directory, cli, spec)
         final = directory / "aws-plan-preview.mp4"
