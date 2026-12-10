@@ -191,7 +191,7 @@ def fixed_request_body(concepts):
             "options": {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 2048}}
 
 
-def compile_fixed_proposal(raw, concepts):
+def compile_fixed_proposal(raw, concepts, *, short_diagnostic=False):
     require(type(raw) is dict and set(raw) == {"title", "shots"}, "Unexpected fixed proposal fields")
     shots = raw["shots"]
     require(type(shots) is dict and set(shots) == {s[0] for s in FIXED_SLOTS}, "Unexpected or missing shot slots")
@@ -203,10 +203,10 @@ def compile_fixed_proposal(raw, concepts):
         require(type(shot["visualMode"]) is str and shot["visualMode"] in modes, "Unsupported mode for slot: " + slot)
         beats.append({"edge": edge, "caption": shot["caption"], "visualMode": shot["visualMode"]})
     return compile_proposal({"title": raw["title"], "nodes": pattern["nodes"],
-                             "edges": pattern["edges"], "beats": beats}, concepts)
+                             "edges": pattern["edges"], "beats": beats}, concepts, minimum_words=80 if short_diagnostic else 130)
 
 
-def compile_proposal(raw, concepts):
+def compile_proposal(raw, concepts, *, minimum_words=130):
     require(type(raw) is dict and set(raw) == {"title", "nodes", "edges", "beats"}, "Unexpected proposal fields")
     require(type(raw["title"]) is str and 0 < len(raw["title"]) <= 90, "Invalid proposal title")
     require(type(raw["nodes"]) is list and 4 <= len(raw["nodes"]) <= 5, "Invalid proposal nodes")
@@ -235,7 +235,7 @@ def compile_proposal(raw, concepts):
     require(modes[0] == "overview" and modes[-1] == "summary" and "service-focus" in modes[1:-1]
             and modes[1:-1].count("route-flow") >= 2, "Insufficient visual diversity")
     words = sum(len(beat["caption"].split()) for beat in beats)
-    require(130 <= words <= 180, "Narration word budget outside bounds")
+    require(minimum_words in (80, 130) and minimum_words <= words <= 180, "Narration word budget outside bounds")
     return plan, shots
 
 
