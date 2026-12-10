@@ -22,7 +22,7 @@
       svg {
         display: block;
       }
-      .node rect {
+      .node > rect {
         fill: #142b3b;
         stroke: #64889a;
         stroke-width: 3;
@@ -91,13 +91,13 @@
       const timeline = gsap.timeline({ paused: true });
       timeline.set("#caption-b, #caption-c", { opacity: 0 }, 0);
       function route(id, at, duration) {
-        timeline.set(id, { opacity: 1, attr: { "stroke-dashoffset": 1 } }, at);
-        timeline.to(id, { attr: { "stroke-dashoffset": 0 }, duration, ease: "none" }, at);
+        timeline.set(id, { opacity: 1, strokeDashoffset: 1 }, at);
+        timeline.to(id, { strokeDashoffset: 0, duration, ease: "none" }, at);
         timeline.to(id, { opacity: 0, duration: 0.35 }, at + duration + 0.15);
       }
       function highlight(id, at) {
-        timeline.to(id + " rect", { stroke: "#a3f4e3", duration: 0.2 }, at);
-        timeline.to(id + " rect", { stroke: "#64889a", duration: 0.35 }, at + 0.65);
+        timeline.to(id + " > rect", { stroke: "#a3f4e3", duration: 0.2 }, at);
+        timeline.to(id + " > rect", { stroke: "#64889a", duration: 0.35 }, at + 0.65);
       }
       function caption(before, after, at) {
         timeline.to(before, { opacity: 0, duration: 0.18 }, at);
