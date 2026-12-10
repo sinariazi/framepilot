@@ -15,7 +15,7 @@ import tempfile
 from architecture_patterns import authored_proposal, pattern_by_id
 from local_ai_architecture import MODEL, DIGEST_PREFIX, strict_json, write_json
 from pattern_ai_director import CREATIVE_CANDIDATE, compile_editorial, pattern_request, preflight
-from render_adapter import ROOT, require, sha
+from render_adapter import ROOT, require, sha, checked_json, MAX_BYTES
 
 FILES = {
     "architecture-pattern.json": "architecturePatternSha256",
@@ -25,20 +25,6 @@ FILES = {
     "plan.json": "planSha256",
     "editorial-plan.json": "editorialPlanSha256",
 }
-MAX_BYTES = 2 * 1024 * 1024
-
-
-def checked_json(directory, name, digest):
-    require(type(digest) is str and re.fullmatch(r"[a-f0-9]{64}", digest), "Invalid evidence digest: " + name)
-    path = directory / name
-    require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= MAX_BYTES,
-            "Missing or invalid evidence: " + name)
-    # Parse the same bytes whose digest was checked.
-    import hashlib
-    data = path.read_bytes()
-    require(len(data) <= MAX_BYTES and hashlib.sha256(data).hexdigest() == digest,
-            "Evidence digest mismatch: " + name)
-    return strict_json(data), data
 
 
 def load_proposal(directory, expected_report_sha):

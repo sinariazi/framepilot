@@ -11,7 +11,7 @@ import time
 
 from aws_plan_preview import validate_plan
 from index_official_assets import group_records, reference_shortlist, validate_import
-from render_adapter import ROOT, require, run, sha, write_json
+from render_adapter import ROOT, require, run, sha, strict_json, write_json
 
 MODEL = "qwen3:4b"
 DIGEST_PREFIX = "359d7dd4bcda"
@@ -32,18 +32,6 @@ MODES = ("overview", "route-flow", "service-focus", "summary")
 MAX_RESPONSE = 262144
 
 
-def strict_json(data):
-    def pairs(items):
-        result = {}
-        for key, value in items:
-            require(key not in result, "Duplicate JSON key")
-            result[key] = value
-        return result
-
-    def reject_constant(value):
-        raise RuntimeError("Invalid JSON number")
-
-    return json.loads(data, object_pairs_hook=pairs, parse_constant=reject_constant)
 
 
 def request_local(path, body=None, timeout=30):

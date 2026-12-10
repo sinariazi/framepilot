@@ -369,9 +369,7 @@ window.__timelines=window.__timelines||{{}};window.__timelines.main=timeline;
 </script></body></html>"""
 
 
-def render(plan, source, tools, narration=None, editorial=None):
-    modes = validate_editorial(plan, editorial) if editorial is not None else None
-    manifest = validate_import(source)
+def preflight_tools(tools):
     require(ROOT != tools and ROOT not in tools.parents, "External tools required")
     require(Path(os.environ.get("HOME", "")).resolve() == (tools / "home").resolve(), "Private tool HOME required")
     modules = tools / "node_modules"
@@ -383,6 +381,15 @@ def render(plan, source, tools, narration=None, editorial=None):
     require(d2 is not None, "D2 unavailable")
     version = run([d2, "--version"], cwd=tools, capture=True, timeout=30).decode().strip()
     require(version == "v0.11.0", "Unexpected D2 version")
+    require(cli.is_file() and gsap.is_file(), "Missing pinned render tools")
+    return cli, gsap, versions, d2, version
+
+
+def render(plan, source, tools, narration=None, editorial=None):
+    validate_plan(plan)
+    modes = validate_editorial(plan, editorial) if editorial is not None else None
+    manifest = validate_import(source)
+    cli, gsap, versions, d2, version = preflight_tools(tools)
     prefix = "fp060-aws-narrated-preview-" if narration else "fp060-aws-plan-preview-"
     target = Path(tempfile.mkdtemp(prefix=prefix, dir=(ROOT / "tmp").resolve(strict=True)))
     if narration:

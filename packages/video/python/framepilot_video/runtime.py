@@ -9,6 +9,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import subprocess
@@ -220,3 +221,33 @@ def write_json(path, data):
     with path.open("x", encoding="utf-8") as file:
         json.dump(data, file, indent=2, ensure_ascii=False)
         file.write("\n")
+
+
+def strict_json(data):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "Duplicate JSON key")
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise RuntimeError("Invalid JSON number")
+
+    return json.loads(data, object_pairs_hook=pairs, parse_constant=reject_constant)
+
+
+MAX_BYTES = 2 * 1024 * 1024
+
+
+def checked_json(directory, name, digest):
+    require(type(digest) is str and re.fullmatch(r"[a-f0-9]{64}", digest), "Invalid evidence digest: " + name)
+    path = directory / name
+    require(path.is_file() and not path.is_symlink() and 0 < path.stat().st_size <= MAX_BYTES,
+            "Missing or invalid evidence: " + name)
+    # Parse the same bytes whose digest was checked.
+    import hashlib
+    data = path.read_bytes()
+    require(len(data) <= MAX_BYTES and hashlib.sha256(data).hexdigest() == digest,
+            "Evidence digest mismatch: " + name)
+    return strict_json(data), data

@@ -13,6 +13,8 @@
     "typecheck": "pnpm -r typecheck && pnpm typecheck:e2e",
     "lint": "pnpm -r lint && pnpm lint:e2e",
     "test": "vitest run",
+    "test:video:python": "python3 -B -m unittest discover -s packages/video/python/tests -p 'test_*.py' && python3 -B -m unittest discover -s experiments/hyperframes -p 'test_*.py'",
+    "video:local": "python3 -B scripts/framepilot-video.py",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "framepilot": "pnpm --filter @framepilot/cli cli",
