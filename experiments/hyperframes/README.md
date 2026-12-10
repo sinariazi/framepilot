@@ -63,12 +63,12 @@ Use a reviewed asset library before automatic composition. The AI should select 
 The new `assets/fluent-color-objects-v1.json` manifest pins 15 original Microsoft Fluent Color SVGs and the upstream MIT license by exact revision and Git blob fingerprints. They are full-color **illustrative insert candidates**, not architecture symbols or approved channel artwork. Prepare a local review catalog explicitly:
 
 ```bash
-python3 experiments/hyperframes/prepare_object_library.py --download-pinned-artwork
+python3 experiments/hyperframes/prepare_object_library.py --prepare-local-artwork
 ```
 
-This downloads only pinned upstream files, verifies fingerprints and passive SVG constraints, and writes a private gallery, license notice, and SHA-256 asset manifest under `tmp/fp060-object-library-*`. Review the actual artwork in `index.html`. The rendering path must use reviewed local files, not download arbitrary URLs. Local qualification remains pending.
+All original SVG bytes and the original MIT license are now bundled in two checked-in JSON files. Preparation reads only those local bundles, verifies upstream fingerprints and passive SVG constraints, and writes a private gallery, license notice, and SHA-256 asset manifest under `tmp/fp060-object-library-*`. Review the actual artwork in `index.html`. The rendering path must use reviewed local files, not download arbitrary URLs. The previous Python TLS failure is avoided entirely; certificate verification has not been disabled. Local qualification remains pending.
 
-Use D2's existing free ELK layout engine rather than writing another layout algorithm. On macOS, if D2 is not already available, install it with Homebrew (`brew install d2`). Then run:
+Use D2's existing free ELK layout engine rather than writing another layout algorithm. On macOS, if D2 is not already available, install it with Homebrew (`brew install d2`). Owner installation of v0.11.0 succeeded; the actual SVG evaluation remains pending. Then run:
 
 ```bash
 python3 experiments/hyperframes/prepare_d2_diagrams.py
