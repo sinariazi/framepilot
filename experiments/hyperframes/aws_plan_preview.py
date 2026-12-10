@@ -44,6 +44,9 @@ RELATIONS = {
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_]{0,23}")
 # Captions are text only, not D2 source or JavaScript.
 TEXT = re.compile(r"[A-Za-z0-9 .,!?()/:'-]{1,180}")
+# Ordinary semicolons are valid in escaped display text and speech requests.
+# Retain the title and identifier contracts; do not allow markup or code delimiters.
+CAPTION_TEXT = re.compile(r"[A-Za-z0-9 .,!?()/:;'-]{1,180}")
 FIXTURE = Path(__file__).with_name("studies") / "aws-serverless-plan.json"
 
 
@@ -95,7 +98,7 @@ def validate_plan(plan):
         fields(beat, ("edge", "frames", "caption"))
         require(type(beat["edge"]) is str and beat["edge"] in edge_ids, "Unknown beat edge")
         require(type(beat["frames"]) is int and 75 <= beat["frames"] <= max_frames, "Beat duration outside bounds")
-        require(type(beat["caption"]) is str and len(beat["caption"]) <= max_text and TEXT.fullmatch(beat["caption"]), "Invalid caption")
+        require(type(beat["caption"]) is str and len(beat["caption"]) <= max_text and CAPTION_TEXT.fullmatch(beat["caption"]), "Invalid caption")
     require({beat["edge"] for beat in beats} == edge_ids, "Unexplained edge")
     require(sum(beat["frames"] for beat in beats) <= max_total, "Plan too long")
     return plan
