@@ -202,7 +202,15 @@ def host(prepared, prior, revise_opening=False, full=False):
         safe_copy(prior/"job"/name,job/name)
     for rel,d in UPSTREAM_BLOBS.items():
         need(blob(job/rel)==d,"Upstream source differs from pinned revision: "+rel)
-    shutil.copyfile(launcher,target/"run-isolated.sh")
+    if full:
+        # Extend only the output round roster in the copied launcher.
+        # All existing Docker arguments, deadlines and limits remain intact.
+        old='case $round in 1|2|3) ;; *) printf \'Round must be 1, 2 or 3\\n\' >&2; exit 64 ;; esac'
+        new=old.replace("1|2|3)", "1|2|3|4)").replace("1, 2 or 3", "1, 2, 3 or 4")
+        need(launch.count(old)==1,"Unexpected retained launcher round contract")
+        (target/"run-isolated.sh").write_text(launch.replace(old,new),encoding="utf-8")
+    else:
+        shutil.copyfile(launcher,target/"run-isolated.sh")
     shutil.copyfile(prior/"atelier-image.id",target/"atelier-image.id")
     scripts=job/"scripts"
     scripts.mkdir()
