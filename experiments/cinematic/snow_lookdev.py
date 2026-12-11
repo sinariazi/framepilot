@@ -170,19 +170,20 @@ def build(scene, rig, out):
     stage = bpy.data.collections.new("FP | The unfinished report")
     scene.collection.children.link(stage)
 
-    def move_to_stage(obj):
-        for coll in list(obj.users_collection):
-            coll.objects.unlink(obj)
-        stage.objects.link(obj)
-        return obj
-
     def box(name, x, y, z, dims, mat, bevel=.015):
-        bpy.ops.mesh.primitive_cube_add(size=1, location=point(x, y, z))
-        obj = move_to_stage(bpy.context.object)
-        obj.name = "FP | " + name
+        # Direct mesh construction avoids edit/pose-mode and selection context.
+        hx, hy, hz = (d * scale / 2 for d in dims)
+        verts = [(-hx,-hy,-hz),(hx,-hy,-hz),(hx,hy,-hz),(-hx,hy,-hz),
+                 (-hx,-hy,hz),(hx,-hy,hz),(hx,hy,hz),(-hx,hy,hz)]
+        faces = [(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),
+                 (2,3,7,6),(3,0,4,7)]
+        mesh = bpy.data.meshes.new("FP | " + name)
+        mesh.from_pydata(verts, [], faces)
+        mesh.update()
+        obj = bpy.data.objects.new(mesh.name, mesh)
+        stage.objects.link(obj)
+        obj.location = point(x, y, z)
         obj.rotation_euler.z = angle
-        obj.scale = tuple(d * scale for d in dims)
-        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         obj.data.materials.append(mat)
         if bevel:
             mod = obj.modifiers.new("Soft manufactured edges", "BEVEL")
@@ -254,6 +255,10 @@ def build(scene, rig, out):
     box("phone body", .29, .57, .814, (.076, .152, .014), dark, .008)
     box("phone display", .29, .57, .823, (.066, .137, .003), screen, .006)
     box("pencil", -.43, .65, .811, (.009, .155, .009), amber, .003)
+    box("desk lamp base", -.65, .98, .82, (.19, .17, .044), dark, .016)
+    box("desk lamp post", -.65, 1.0, 1.04, (.026, .026, .42), dark, .006)
+    box("desk lamp arm", -.55, 1.0, 1.25, (.22, .026, .026), dark, .006)
+    box("desk lamp shade", -.45, 1.0, 1.20, (.21, .19, .11), moss, .025)
 
     def area(name, xyz, aim, power, color, size, size_y=None):
         data = bpy.data.lights.new("FP | " + name, "AREA")
@@ -278,6 +283,8 @@ def build(scene, rig, out):
          340, (1, .78, .50), 1.15, 1.3)
     area("shelf pool", (1.2, -.55, 2.45), (1.0, -1.3, 1.35),
          55, (1, .66, .35), .65)
+    area("desk lamp practical", (-.45, 1.0, 1.135), (-.25, .65, .79),
+         12, (1, .66, .35), .13)
     world = bpy.data.worlds.new("FP | cool ambient sky")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (.20, .29, .42, 1)
