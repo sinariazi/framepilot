@@ -181,14 +181,16 @@ class FragmentRoot(HTMLParser):
         self.source = source
         self.roots = []
         self.templates = 0
+        self.template_count = 0
 
     def handle_starttag(self, tag, attrs):
         if tag == "template":
             self.templates += 1
+            self.template_count += 1
         if any(key == "data-composition-id" and value == "free-s01" for key,value in attrs):
             line, col = self.getpos()
             start = sum(len(s) for s in self.source.splitlines(keepends=True)[:line-1]) + col
-            self.roots.append((tag, attrs, start, self.get_starttag_text()))
+            self.roots.append((tag, attrs, start, self.get_starttag_text(), self.templates))
 
     def handle_endtag(self, tag):
         if tag == "template":
@@ -199,8 +201,10 @@ def normalize_fragment(html):
     parser = FragmentRoot(html)
     parser.feed(html)
     parser.close()
-    require(len(parser.roots) == 1, "Expected exactly one free-s01 composition root")
-    tag, attrs, offset, raw = parser.roots[0]
+    require(len(parser.roots) == 1 and parser.template_count == 1 and parser.templates == 0,
+            "Expected one template and one free-s01 composition root")
+    tag, attrs, offset, raw, depth = parser.roots[0]
+    require(depth == 1, "Composition root must be inside the template")
     require(tag in ("main","div","section") and raw.endswith(">") and not raw.endswith("/>")
             and len({key for key,_ in attrs}) == len(attrs), "Invalid composition root")
     versions = [v for k,v in attrs if k == "data-rf-fragment-version"]
