@@ -24,6 +24,15 @@ def assemble(target, clips, reports):
     run(["ffmpeg","-nostdin","-v","error","-xerror","-n",*inputs,"-filter_complex",";".join(filters),
          "-map","[v]","-map","[a]","-c:v","libx264","-preset","fast","-crf","18","-pix_fmt","yuv420p",
          "-r","30","-c:a","aac","-b:a","160k","-ar","24000","-ac","1","-movflags","+faststart",base],timeout=1800)
+    return normalize_master(target,base,reports)
+
+
+def normalize_master(target,base,reports):
+    """Master an already assembled measured video without re-encoding its picture."""
+    frames=sum(r["frames"] for r in reports)
+    from .runtime import RenderSpec, verify_video
+    verify_video(base,RenderSpec(1920,1080,frames),True)
+    original_video=video_stream_hash(base)
     # Two-pass measured loudness normalization. Resample explicitly for output.
     import subprocess
     first=subprocess.run(["ffmpeg","-nostdin","-hide_banner","-i",str(base),"-vn","-af",
@@ -37,7 +46,9 @@ def assemble(target, clips, reports):
     final=target/"documentary.mp4"
     run(["ffmpeg","-nostdin","-v","error","-xerror","-n","-i",base,"-map","0:v:0","-map","0:a:0",
          "-c:v","copy","-af",filter_text,"-c:a","aac","-b:a","160k","-ar","48000","-ac","1","-movflags","+faststart",final],timeout=600)
-    return finish_master(target,final,reports,stats)
+    result=finish_master(target,final,reports,stats)
+    require(video_stream_hash(result[0])==original_video,"Picture changed during mastering")
+    return result
 
 
 def measure_loudness(path):
