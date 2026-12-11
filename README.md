@@ -16,13 +16,14 @@ The [maintained technical-video core](packages/video/python/framepilot_video/REA
 | Qualification | Latest verified result |
 | --- | --- |
 | TypeScript unit regression | 1,884 passed, 2 skipped, 176 files; lint, typecheck and formatting passed at `f21416a` |
-| Python regression | 131 passed (16 maintained, 115 research) at `4fa7984`, including v3 and retained narration recovery |
+| Python regression | 134 passed (16 maintained, 118 research) at `0baf5f7`, including completed-prefix recovery and contrast |
 | Native Manim graph preview | 306 exact frames at 30 FPS, 7/7 action segments, 10.2 s; post-cleanup render 3.856 s and identical original MP4 SHA-256 |
 | Source-backed HyperFrames documentary | 165.167 s, 15 scenes, original mastered narration retained |
 | Build and existing Remotion visuals | Workspace build passed with two tracing warnings; all 18 platform reference frames matched exactly; five visual comparator tests passed |
 | Studio browser fixtures | Standard 52 passed/4 skipped; modular 52 passed/4 skipped; focused 10/10 at `8b8c2b5`. No failures; explicit Gemma test model isolation resolved the prior regression. Four opt-in real-media cases subsequently passed at `8be6b36` (all 56 distinct browser cases passed across runs). The two conditional PostgreSQL cases subsequently passed in the focused 8/8 modular route suite at `522d5e0` |
 | Isolated real database integration | At `522d5e0`: modular route 8/8, including both conditional PostgreSQL tests; compiled channel browser 2/2; migrations 1–23 and persisted records verified, zero external inference, zero unintended channel jobs. Existing compiled Studio output reused; disposable database removed |
-| Remaining gates | Gemma v3 AWS proposal (eight shots, 196 words, 55.781 s) independently hash-verified and reviewed for private preview; five treatments, maximum repetition 2/8, three focused interior contexts. Narrated preview pending; initial storage blocker resolved, then global Node 22.15.1 blocked HyperFrames lint after opening speech. Private Node v22.22.2 and opening reuse verified; first three shots rendered (1,033 frames). Fourth shot speech ready; code-demo contrast failure identified (2.77:1), corrected to calculated 5.85:1. Verified completed-prefix recovery implemented; local tests and browser replay pending. Typography and static-motion warnings remain. V2 editorial HOLD preserved. Independent native graph reuse, narrated and portrait motion, Worker integration and isolated release qualification remain open |
+| AWS v3 private audiovisual baseline | Verified at `0baf5f7`: 89.1 s, 2,673 frames, eight browser passes; three clips/eight speech chunks reused, exact uploaded video/plan/asset receipts, 1080p30, matched audio duration, zero new LLM requests. Visual quality HOLD: 86.07% near-static adjacent samples at 5 fps, 320×180, mean RGB difference below 0.25; repeated cards, small typography and limited semantic motion. |
+| Remaining gates | Native retained catalog graph bridge implemented; local regression and exact narrated AWS shot comparison pending. Semantic choreography, overview/code/payload modes, portrait, Worker integration and isolated release qualification remain open. Rights and publication HOLD. |
 
 The authored Manim comparison is archived in [Git history](https://github.com/sinariazi/framepilot/tree/17cab2e1a7054fa282fb0e07a4a2df585d1ba554/experiments/hyperframes). The current native graph preview is accepted for private technical review only. **Publication is not approved.** No deployment changed.
 
@@ -101,7 +102,7 @@ pnpm video:local --help
 pnpm test:video:python
 ```
 
-Commands: `verify-catalog`, `stage-catalog`, `render-architecture`, `render-graph-motion`. The optional native Manim graph backend consumes a reviewed graph scene and two fingerprint-bound measured narration cues. It produces a silent private preview with per-action frame evidence; its first real native run passed at `17cab2e`. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
+Commands: `verify-catalog`, `stage-catalog`, `render-architecture`, `render-graph-motion`, `render-catalog-graph`. The optional native Manim graph backend consumes a reviewed graph scene and two fingerprint-bound measured narration cues. It produces a silent private preview with per-action frame evidence; its first real native run passed at `17cab2e`. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
 
 ## Getting started
 
