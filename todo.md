@@ -6,6 +6,14 @@
 
 This is the active execution queue. The immutable earlier tracker retains all previous tests, receipts, failed candidates, acceptance criteria, deployment history and task dependencies. Do not rerun superseded commands or rewrite history. New work belongs in the maintained packages and focused test/evidence documents, not in another duplicate implementation.
 
+## Current priority — adopt before rebuilding
+
+- Cleanup: seven superseded authored HyperFrames files removed (1,325 lines) after checking against archive branch `archive/fp060-before-external-evaluation` at `6211ef9`; prior evidence, compatibility code and production routes preserved. Local regression pending.
+- External visual intelligence: [pinned evaluation plan](docs/external-visual-evaluation.md). Source inspection prioritizes ReelForge (Apache-2.0, motion grammar and direction QA) and TeachMe (MIT, measured narrator/animator/vision critic); neither has an independently qualified all-local creative run. OpenMontage AGPL reference only pending license/provider review; Anything2Explainer noncommercial, no commercial incorporation; Math-To-Manim reserved for STEM evaluation.
+- `95ae5a7`: fixed-input benchmark preparation and media-only comparison importer. Use exact retained 300-frame AWS scene and unchanged narration; compare human-reviewed visual meaning, legibility, motion, cost and timing. No provider requests or generated source execution by this helper. Local qualification pending.
+- Qualify isolation before running any upstream or generated code. Do not mount production files, database, Docker socket or credentials. Do not authorize paid inference or use hosted fallback. Compare actual independent outputs before deciding whether to reuse upstream or extend the internal semantic director.
+- Pause long-form expansion and additional internal animation architecture until the first external creative benchmark result is reviewed. Existing technical and publication HOLD statuses remain unchanged.
+
 ## Current focus — FP-060
 
 **Deliver high-quality, authentic, automatically producible technical video.** The current blocker is motion design and editorial variety, not long-form assembly or video encoding. Preserve the existing Remotion route and private evidence. Consolidate only qualified reusable capabilities, then qualify the new package boundary and the better motion engine before activating any new Studio/Worker backend.
