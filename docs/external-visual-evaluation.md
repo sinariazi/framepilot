@@ -1,0 +1,67 @@
+# FP-060 external visual-direction evaluation
+
+Status: source review and fixed-input comparison preparation. No external pipeline has been executed or accepted. No new paid inference, TTS, deployment, publication, or third-party dependency is authorized.
+
+## Pinned candidates
+
+| Candidate | Reviewed revision | License and disposition |
+| --- | --- | --- |
+| [ReelForge](https://github.com/gongnyang/reelforge/tree/740bf70dc1f068734e054e922c0a602e50f69ebd) | `740bf70dc1f068734e054e922c0a602e50f69ebd` | Apache-2.0; first technical candidate. Retain notices and audit all assets separately |
+| [TeachMe](https://github.com/wanxinwanxin/teach-me/tree/a09cee613ab2540d7be7494b3b3c404cf831f9b1) | `a09cee613ab2540d7be7494b3b3c404cf831f9b1` | MIT; second candidate for animator/critic workflow. Default LLM backend is Claude CLI, not an offline local model |
+| [OpenMontage](https://github.com/OpenMontageInc/OpenMontage/tree/d56b9ab8d55af571f53b13f74257dd8e2929bc74) | `d56b9ab8d55af571f53b13f74257dd8e2929bc74` | AGPL-3.0; separate evaluation only, no source incorporation before license review |
+| [Anything2Explainer](https://github.com/Vincentwei1021/anything2explainer/tree/0c118b3ca2e00985d07a78a68cf0d1da9123e357) | `0c118b3ca2e00985d07a78a68cf0d1da9123e357` | PolyForm Noncommercial 1.0.0; no incorporation for the intended commercial channels without permission |
+| [Math-To-Manim](https://github.com/HarleyCoops/Math-To-Manim/tree/89d483ef644a268737802e37eb5c71e636bf7af8) | `89d483ef644a268737802e37eb5c71e636bf7af8` | Reserve STEM comparison; audit license and providers before use |
+
+### Source findings
+
+ReelForge's reviewed README, routing guide, direction lint, compiler contract and package manifest provide a concrete alternative to repetitive card reveals: direction-first planning, intensity/intent routing, a gallery of 31 claimed render-verified techniques, a single-scene pilot, frame-strip checks and targeted revisions. It pins HyperFrames 0.7.26, whereas FramePilot uses 0.10.25. Its local mock pipeline is not autonomous creative generation, and free/keyless tooling does not establish zero-cost agent inference. Evaluate a separate checkout; never downgrade FramePilot's renderer. Its short promotional showcase is not evidence of documentary quality.
+
+TeachMe's README, default configuration, package manifest and MIT license were inspected at the pinned revision. Its typed role pipeline connects research, storyboard, measured narration, generated animation code, sampled-frame criticism and bounded revision. The pinned config selects Claude Opus/Sonnet roles and local Kokoro TTS (the README describes an older macOS speech default). It has a pluggable backend interface, but no verified local Gemma adapter in the reviewed config. Generated Python requires execution isolation; do not install or run the default pipeline on the host.
+
+OpenMontage's provider and agent guides show instruction-driven external coding-agent orchestration and multiple paid/free media routes. Its README lists local LLM support as forthcoming; no all-local production run is established. Keep as reference until an isolated, cost-bounded execution route is established. Anything2Explainer's current noncommercial license blocks direct commercial adoption. No upstream code has been copied into FramePilot.
+
+## Fixed benchmark
+
+Use the retained AWS invoke scene (`tmp/framepilot-catalog-motion-atml4r1a`), exactly 300 frames, 1920x1080, 30 fps. The summary SHA-256 is `88118aa8510dca696923fee473304bdbd4b55a41d826f35e2a558ab4b69aafcb`. Existing Manim and HyperFrames videos are the frozen baseline. Two original measured narration cues and original audio are retained.
+
+Prepare the comparison packet:
+
+```bash
+python3 -B scripts/fp060-external-benchmark.py \
+  --baseline-dir tmp/framepilot-catalog-motion-atml4r1a \
+  --private-review-preview prepare
+```
+
+This verifies exact source hashes and both videos, extracts the original audio without re-encoding, writes a fixed brief, and measures baseline motion. It makes no generation calls. It does not install or run upstream software.
+
+After a candidate is authored/rendered in a qualified isolated environment, ingest its silent MP4 (exact frame count and format, no audio):
+
+```bash
+python3 -B scripts/fp060-external-benchmark.py \
+  --baseline-dir tmp/framepilot-catalog-motion-atml4r1a \
+  --private-review-preview compare \
+  --name reelforge --candidate /absolute/path/to/silent.mp4
+```
+
+The importer verifies media and attaches original narration; no external source code is executed. Motion metrics are diagnostic only. A candidate label is operator-supplied, not proof of provenance. Require the exact upstream revision, generation inputs, generated source, provider/model, usage/cost and review evidence before attributing a result to an upstream tool. Unknown cost is not zero.
+
+## Acceptance and execution boundary
+
+Use the same factual objective, speech and frame budget for every candidate. Review the rendered result for:
+
+- All narrated actions are visibly communicated, with correct sequencing and no invented facts.
+- Text is legible, safe margins are maintained and the focal point is clear.
+- Motion explains the mechanism, rather than simply moving decorative elements.
+- Visual design and continuity improve materially on the frozen baseline.
+- Cost, latency and source rights are documented. Do not equate no API key with no inference cost.
+- At most two creative revision attempts per candidate for the pilot; no implicit cloud fallback.
+
+A human reviewer must accept the creative result before broader integration. Test a second topic (psychology) after the technical pilot. Do not adopt a tool solely on the basis of its showcase or motion percentage.
+
+External code and generated Python/HTML/JS are untrusted. Source acquisition and inspection are separate from execution. Before execution, qualify a disposable environment with no secrets or host project/database mounts, no Docker socket, no network during rendering, non-root execution, resource/time limits, read-only reviewed inputs and a bounded output directory. A separate HOME, a local checkout, and browser lint alone are not a security sandbox. No default third-party install/run command or remote LLM is authorized here.
+
+## Cleanup
+
+The archive branch [archive/fp060-before-external-evaluation](https://github.com/sinariazi/framepilot/tree/archive/fp060-before-external-evaluation) points to `6211ef959e8051502932477b3b107ea3113b86a9`. Seven obsolete authored study files were retired from main (1,325 lines), with archive fingerprints checked. Retain architecture-study dependencies, catalog director, compatibility tests, both maintained rendering routes, existing artwork, database and all local media evidence. Do not remove the Qwen installation while an active deployed container still references it. No broad cache/image/volume cleanup is needed for this work.
+
+The next gate is a real ReelForge-style candidate produced with its pinned external tooling, followed by TeachMe's animator/critic comparison, both under explicit isolation and provider constraints. If a candidate cannot run under the budget, record the blocker rather than claiming success or replacing it with a hand-authored result.
