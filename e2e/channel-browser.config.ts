@@ -48,7 +48,7 @@ export default defineConfig({
     env: {
       DATABASE_URL: db.toString(),
       OLLAMA_BASE_URL: "http://127.0.0.1:1",
-      OLLAMA_MODEL: "qwen3:4b",
+      OLLAMA_MODEL: "gemma4:12b",
       FRAMEPILOT_DATA_DIR: resolve(output, "data"),
       FRAMEPILOT_ALLOW_REMOTE_OLLAMA: "0",
       FRAMEPILOT_ALLOW_HOST_OLLAMA: "0",
