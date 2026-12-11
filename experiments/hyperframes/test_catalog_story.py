@@ -1,13 +1,16 @@
 """Offline contracts for the catalog story compiler; no AI/cloud/browser calls."""
 import copy
 import io
+import json
 import unittest
 from unittest.mock import Mock
 
 from architecture_patterns import S3_ID, KUBERNETES_ID, pattern_by_id
 from catalog_story import (DEMOS, READ_CODE, RESPONSE_CODE, compile_story,
                            composition, proxy_response, request_body, request_body_v2,
-                           compile_story_v2, allowed_treatments, context_choices)
+                           compile_story_v2, allowed_treatments, context_choices,
+                           compile_story_v3, request_body_v3, v3_choices,
+                           request_for_schema, compile_for_schema)
 from render_adapter import RenderSpec
 
 
@@ -144,6 +147,54 @@ class CatalogStoryTests(unittest.TestCase):
                 mutation(changed)
                 with self.assertRaises(RuntimeError):
                     compile_story_v2(identifier,changed,receipts)
+
+
+    def test_v3_preserves_historical_contract_and_rejects_repeated_views(self):
+        for identifier in (S3_ID, KUBERNETES_ID):
+            legacy, receipts = fixture(identifier)
+            pattern = pattern_by_id(identifier)
+            proposal = {"title": legacy["title"], "shots": {}}
+            for slot in pattern["slots"]:
+                name = slot["slot"]
+                value = legacy["shots"][name]
+                treatments, contexts = v3_choices(identifier, slot)
+                treatment = treatments[0]
+                if name in ("invoke", "traffic", "object", "response"):
+                    treatment = "overview-route"
+                if name == "object":
+                    treatment = "focus-overview"
+                proposal["shots"][name] = {
+                    "lead": value["lead"], "detail": value["detail"],
+                    "treatment": treatment, "context": contexts[0],
+                }
+            # Kubernetes has two adjacent focused slots; vary one.
+            if identifier == KUBERNETES_ID:
+                proposal["shots"]["select"]["treatment"] = "focus-overview"
+            plan = compile_story_v3(identifier, proposal, receipts)
+            self.assertEqual(plan, compile_for_schema(identifier, proposal, receipts, 3))
+            self.assertEqual(request_for_schema(identifier, receipts, 2), request_body_v2(identifier, receipts))
+            self.assertEqual(request_for_schema(identifier, receipts, 3), request_body_v3(identifier, receipts))
+            body = request_body_v3(identifier, receipts)
+            self.assertEqual(body["format"], json.loads(body["prompt"].rsplit("\nSchema:\n", 1)[-1]))
+            for slot in pattern["slots"]:
+                name = slot["slot"]
+                fields = body["format"]["properties"]["shots"]["properties"][name]["properties"]
+                self.assertEqual(fields["context"]["enum"], v3_choices(identifier, slot)[1])
+                self.assertEqual(fields["treatment"]["enum"], v3_choices(identifier, slot)[0])
+            repetitive = copy.deepcopy(proposal)
+            for slot in pattern["slots"]:
+                name = slot["slot"]
+                repetitive["shots"][name]["context"] = "architecture"
+                repetitive["shots"][name]["treatment"] = allowed_treatments(identifier, slot)[0]
+            # Previously accepted v2 direction remains readable, but new v3 rejects it.
+            compile_story_v2(identifier, repetitive, receipts)
+            with self.assertRaises(RuntimeError):
+                compile_story_v3(identifier, repetitive, receipts)
+            short = copy.deepcopy(proposal)
+            short["shots"]["request"]["lead"] = "This clause has five words."
+            with self.assertRaisesRegex(RuntimeError, "Invalid v3 narration length"):
+                compile_story_v3(identifier, short, receipts)
+
 
 
 if __name__=="__main__":
