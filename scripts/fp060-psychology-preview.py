@@ -37,6 +37,8 @@ PREPARED_HASHES = {
     "speech/opening.m4a": "9f740de3716990e8feb53dbdbb92e782a55981c9b93b019d87d1d3404d5581f0",
 }
 BROWSER = "/usr/lib/chromium/chromium-headless-shell"
+OPENING_REVISION_BLOB = "02a843ec4acf2b10c0210105186ec4f6a49af53c"
+PREPARATION_SHA = "3e2792a7fe089e64b0e64031d5b7ef2d97e8fa73f49e0fd68ebac3ba537dbf43"
 
 
 def need(condition, reason):
@@ -155,11 +157,12 @@ def extract(archive,dest,expected):
         need(seen==expected,"Incomplete output roster")
 
 
-def host(prepared, prior):
+def host(prepared, prior, revise_opening=False):
     sys.path.insert(0,str(ROOT/"packages/video/python"))
     from framepilot_video.runtime import checked_json, sha
     core=runpy.run_path(str(ROOT/"scripts/fp060-psychology-atelier.py"))
     receipt_sha=sha(prepared/"preparation.json")
+    need(receipt_sha==PREPARATION_SHA,"Unexpected retained preparation receipt")
     receipt,_=checked_json(prepared,"preparation.json",receipt_sha)
     need(receipt["scope"]=="private authored psychology Atelier pilot"
          and receipt["frames"]==2100 and receipt["openingFrames"]==239
@@ -205,6 +208,14 @@ def host(prepared, prior):
         (project/sub).mkdir()
     for name in ("Composition.tsx","art-direction.md","story.json"):
         shutil.copyfile(prepared/"project"/name,project/name)
+    original_composition_sha=sha(project/"Composition.tsx")
+    if revise_opening:
+        revision=ROOT/"experiments/atelier/psychology/Composition.tsx"
+        need(revision.is_file() and not revision.is_symlink() and blob(revision)==OPENING_REVISION_BLOB,
+             "Unexpected opening revision source")
+        shutil.copyfile(revision,project/"Composition.tsx")
+        need(blob(project/"Composition.tsx")==OPENING_REVISION_BLOB,"Revision copy mismatch")
+    composition_sha=sha(project/"Composition.tsx")
     artifacts=project/"artifacts"
     for name in ("props.json","opening-props.json","cues.json","captions.srt","research_brief.json","asset-receipts.json","narration.txt"):
         shutil.copyfile(prepared/"project/artifacts"/name,artifacts/name)
@@ -236,7 +247,8 @@ def host(prepared, prior):
         'export const Root=()=> <Composition id="PsychologyAtelier" component={Scene} '
         'durationInFrames={239} fps={30} width={1920} height={1080} '
         'defaultProps={{frames:239,fps:30,cues:[]} as SceneProps} calculateMetadata={calculateMetadata}/>;\n')
-    for phase in ("canary","snapshots","render"):
+    phases=("canary","render") if revise_opening else ("canary","snapshots","render")
+    for phase in phases:
         print("Atelier phase:",phase,flush=True)
         cmd=["bash",str(target/"run-isolated.sh"),phase]
         if phase!="canary":
@@ -256,14 +268,16 @@ def host(prepared, prior):
             extract(target/"round-1/render.tar",target/"opening",
                     {"opening-silent.mp4","upstream-tool-result.json"})
     review_dir=core["review"](prepared,receipt_sha,target/"opening/opening-silent.mp4",True)
-    write(target/"preview-report.json",{"scope":"private opening and representative stills",
+    write(target/"preview-report.json",{"scope":"private revised opening" if revise_opening else "private opening and representative stills",
+          "originalCompositionSha256":original_composition_sha,"renderedCompositionSha256":composition_sha,
+          "openingRevision":revise_opening,"openingRevisionBlob":OPENING_REVISION_BLOB if revise_opening else None,
           "preparationSha256":receipt_sha,"imageId":IMAGE,"upstreamBlobs":UPSTREAM_BLOBS,
           "frames":239,"fullDocumentaryFrames":2100,"newSpeechRequests":0,
           "newLocalLLMRequests":0,"hostedModelRequests":0,"creativeApproval":False,
           "rightsApproval":False,"publicationAllowed":False,
           "fullRenderAllowed":False,"status":"OPENING_TECHNICAL_PASS_CREATIVE_HOLD",
           "reviewDirectory":str(review_dir),"reviewSha256":sha(review_dir/"review.json"),
-          "artifacts":{str(p.relative_to(target)):sha(p) for sub in ("snapshots","opening")
+          "artifacts":{str(p.relative_to(target)):sha(p) for sub in (("opening",) if revise_opening else ("snapshots","opening"))
                        for p in (target/sub).iterdir() if p.is_file()}})
     print("FP-060 PSYCHOLOGY OPENING PREVIEW COMPLETE:",target,flush=True)
 
@@ -274,13 +288,14 @@ def main():
     parser.add_argument("--prepared",type=Path)
     parser.add_argument("--prior-atelier",type=Path)
     parser.add_argument("--private-review-preview",action="store_true")
+    parser.add_argument("--revise-opening",action="store_true",help="Render only the pinned reviewed-source revision; reuse exact speech")
     args=parser.parse_args()
     os.umask(0o077)
     if args.worker:
         worker(args.worker)
     else:
         need(args.private_review_preview and args.prepared and args.prior_atelier,"Explicit private review inputs required")
-        host(args.prepared.resolve(strict=True),args.prior_atelier.resolve(strict=True))
+        host(args.prepared.resolve(strict=True),args.prior_atelier.resolve(strict=True),args.revise_opening)
 
 
 if __name__=="__main__":
