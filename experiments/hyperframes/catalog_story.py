@@ -21,7 +21,7 @@ load("architecture")
 from framepilot_video.architecture import CAPTION_TEXT, TEXT, LABELS, stage_assets, validate_plan
 from framepilot_video.narration import synthesize
 from documentary_director import MODEL_DIGEST
-from full_documentary_preview import preflight as tool_preflight
+from full_documentary_preview import preflight as tool_preflight, reuse_speech
 from framepilot_video.mastering import assemble
 from framepilot_video.official_index import validate_import
 from local_ai_architecture import object_schema, request_local, strict_json, write_json
@@ -511,7 +511,9 @@ window.__timelines=window.__timelines||{};window.__timelines.main=tl;
 </script></body></html>"""
 
 
-def render_proposal(directory, source, tools, expected):
+def render_proposal(directory, source, tools, expected, *, reuse_opening_dir=None, reuse_opening_sha=None):
+    require((reuse_opening_dir is None) == (reuse_opening_sha is None),
+            "Opening reuse requires both the retained render directory and speech report digest")
     require(directory.parent==(ROOT/"tmp").resolve(strict=True)
             and directory.name.startswith("fp060-catalog-story-"),"Invalid proposal directory")
     report,_=checked_json(directory,"report.json",expected)
@@ -539,14 +541,38 @@ def render_proposal(directory, source, tools, expected):
     require(plan==retained,"Compiled plan changed")
     write_json(target/"plan.json",plan)
     write_json(target/"asset-receipts.json",receipts)
+    retained_opening = None
+    if reuse_opening_dir is not None:
+        previous = reuse_opening_dir.resolve(strict=True)
+        require(previous.parent == (ROOT/"tmp").resolve(strict=True)
+                and previous.name.startswith("fp060-catalog-render-")
+                and not reuse_opening_dir.is_symlink(), "Invalid retained catalog render directory")
+        previous_plan,_ = checked_json(previous,"plan.json",report["planSha256"])
+        previous_assets,_ = checked_json(previous,"asset-receipts.json",report["assetReceiptsSha256"])
+        require(previous_plan == plan and previous_assets == receipts, "Retained catalog inputs changed")
+        retained_opening = previous/"shot-01"
+        require(retained_opening.is_dir() and not retained_opening.is_symlink()
+                and (retained_opening/"narration").is_dir()
+                and not (retained_opening/"narration").is_symlink(), "Missing retained opening narration")
+        checked_json(retained_opening/"narration","speech-report.json",reuse_opening_sha)
     clips=[]; reports=[]
+    new_speech_chunks = 0
+    reused_speech_chunks = 0
     import shutil
     for i,shot in enumerate(plan["shots"]):
         tool_preflight(tools)
         dest=target/f"shot-{i+1:02d}"
         dest.mkdir(mode=0o700)
         write_json(dest/"speech-plan.json",shot["speechPlan"])
-        measured,narration=synthesize(shot["speechPlan"],tools,dest/"speech-plan.json")
+        reusing = i == 0 and retained_opening is not None
+        if reusing:
+            measured,narration=reuse_speech(retained_opening,dest,shot["speechPlan"])
+            require(sha(dest/"narration"/"speech-report.json") == reuse_opening_sha,
+                    "Reused speech report changed")
+            reused_speech_chunks += len(shot["speechPlan"]["beats"])
+        else:
+            measured,narration=synthesize(shot["speechPlan"],tools,dest/"speech-plan.json")
+            new_speech_chunks += len(shot["speechPlan"]["beats"])
         write_json(dest/"measured-speech-plan.json",measured)
         spec=RenderSpec(1920,1080,narration["frames"])
         stage=Path(tempfile.mkdtemp(prefix="catalog-shot-",dir=tools))
@@ -555,7 +581,8 @@ def render_proposal(directory, source, tools, expected):
             require(sha(stage/"icons"/(r["concept"].replace(":","-")+".svg"))==r["sha256"],"Staged artwork changed")
         shutil.copyfile(modules/"gsap"/"dist"/"gsap.min.js",stage/"gsap.min.js")
         (stage/"index.html").write_text(composition(spec,plan["title"],shot,narration["beats"]),encoding="utf-8")
-        shutil.copytree(narration["directory"],dest/"narration")
+        if not reusing:
+            shutil.copytree(narration["directory"],dest/"narration")
         try:
             rendered=render_reviewed_silent(stage,modules/".bin"/"hyperframes",spec,require_browser_pass=True)
         finally:
@@ -580,7 +607,9 @@ def render_proposal(directory, source, tools, expected):
                "assetReceiptsSha256":sha(target/"asset-receipts.json"),"videoSha256":sha(final),
                "captionsSha256":sha(target/"captions.srt"),"frames":frames,"durationSeconds":frames/30,
                "shotCount":len(clips),"newLocalLLMRequests":0,"hostedModelRequests":0,
-               "newSpeechChunks":len(clips)*2,"newShotRenders":len(clips),"media":media,"loudness":loudness,
+               "newSpeechChunks":new_speech_chunks,"reusedSpeechChunks":reused_speech_chunks,
+               "reusedOpeningSpeechReportSha256":reuse_opening_sha,
+               "newShotRenders":len(clips),"media":media,"loudness":loudness,
                "toolVersions":versions,"generatedObjectArtwork":False,"liveCloudRequests":0,
                "editorialApproval":False,"rightsApproval":False,"publicationAllowed":False})
     print("FP-060 CATALOG VIDEO:",target,flush=True)
@@ -597,6 +626,8 @@ def main():
     render.add_argument("--proposal-dir",required=True,type=Path)
     render.add_argument("--report-sha256",required=True)
     render.add_argument("--tools",required=True,type=Path)
+    render.add_argument("--reuse-opening-dir",type=Path)
+    render.add_argument("--reuse-opening-report-sha256")
     render.add_argument("--private-review-preview",action="store_true",required=True)
     args=parser.parse_args()
     os.umask(0o077)
@@ -604,7 +635,8 @@ def main():
     if args.action=="propose":
         generate(args.pattern,source)
     else:
-        render_proposal(args.proposal_dir.resolve(strict=True),source,args.tools.resolve(strict=True),args.report_sha256)
+        render_proposal(args.proposal_dir.resolve(strict=True),source,args.tools.resolve(strict=True),args.report_sha256,
+                        reuse_opening_dir=args.reuse_opening_dir,reuse_opening_sha=args.reuse_opening_report_sha256)
 
 
 if __name__=="__main__":
