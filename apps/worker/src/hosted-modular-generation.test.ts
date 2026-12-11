@@ -9,6 +9,7 @@ import {
 } from "@framepilot/ai";
 import { parseRuntimeConfig } from "@framepilot/runtime";
 import {
+  APPROVED_LOCAL_MODEL,
   CreativeBriefSchema,
   DOCUMENTARY_PACING_PROFILE_ID,
   MODULAR_DOCUMENTARY_ENGINE,
@@ -178,8 +179,8 @@ it.skipIf(!databaseUrl).each([false, true])(
     const root = await mkdtemp(join(tmpdir(), "fp-modular-route-db-"));
     vi.stubEnv("FRAMEPILOT_DATA_DIR", root);
     vi.stubEnv("DATABASE_URL", testDatabaseUrl(databaseUrl!));
-    vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:11434");
-    vi.stubEnv("OLLAMA_MODEL", "qwen3:4b");
+    vi.stubEnv("OLLAMA_BASE_URL", "http://127.0.0.1:1");
+    vi.stubEnv("OLLAMA_MODEL", APPROVED_LOCAL_MODEL);
     try {
       const db = await pool.query<{ name: string }>(
         "SELECT current_database() AS name",
