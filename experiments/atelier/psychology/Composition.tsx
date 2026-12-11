@@ -299,6 +299,7 @@ function Phone({
   light = 1,
   down = false,
   scroll = 0,
+  awake = 1,
 }: {
   x: number;
   y: number;
@@ -306,6 +307,7 @@ function Phone({
   light?: number;
   down?: boolean;
   scroll?: number;
+  awake?: number;
 }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${scale})`}>
@@ -317,12 +319,12 @@ function Phone({
         width="84"
         height="175"
         rx="12"
-        fill={down ? blue : white}
+        fill={down ? blue : awake > 0 ? white : "#415856"}
       />
       {down ? (
         <circle cx="23" cy="27" r="8" fill={ink} />
       ) : (
-        <>
+        <g opacity={awake}>
           <rect
             x="15"
             y="21"
@@ -352,7 +354,7 @@ function Phone({
               />
             </g>
           ))}
-        </>
+        </g>
       )}
     </g>
   );
@@ -456,6 +458,45 @@ function Cup({ x, y }: { x: number; y: number }) {
   );
 }
 
+// A deliberately different camera distance, not an autonomous slide of the phone.
+function ScrollingInsert({ p }: { p: number }) {
+  const swipe = ramp(p, 0.77, 0.94);
+  const offset = 112 * swipe;
+  return (
+    <>
+      <rect y="138" width="1920" height="754" fill="#D6C1A3" />
+      <Page x={1240} y={290} w={410} h={470} rotation={8} />
+      <Word x={1480} y={825} anchor="middle" size={40}>Still unfinished</Word>
+      <path d="M0 755 Q220 624 408 532 L755 492 Q829 477 861 537 L882 721 Q830 799 721 795 L414 876 H0Z" fill={moss} stroke={ink} strokeWidth="6" />
+      <path d="M646 553 Q742 448 838 469 L897 522 L883 740 Q798 794 739 724 L677 667Z" fill={clay} stroke={ink} strokeWidth="5" />
+      <g transform="translate(800 205)">
+        <rect width="322" height="580" rx="43" fill={ink} />
+        <rect x="17" y="21" width="288" height="538" rx="29" fill={white} />
+        <defs>
+          <clipPath id="opening-feed-clip"><rect x="29" y="86" width="264" height="430" rx="14" /></clipPath>
+        </defs>
+        <Word x={161} y={66} size={29} anchor="middle">Feed</Word>
+        <g clipPath="url(#opening-feed-clip)">
+          {[0, 1, 2, 3, 4].map((n) => (
+            <g key={n} transform={`translate(31 ${91 + n * 126 - offset})`}>
+              <rect width="260" height="112" rx="14" fill={n % 2 ? "#D5E4D9" : "#E8D8C0"} />
+              <circle cx="45" cy="40" r="22" fill={n % 2 ? moss : clay} />
+              <path d="M81 31 H229 M81 49 H191 M22 82 H230" stroke={ink} strokeWidth="7" strokeLinecap="round" opacity=".55" />
+            </g>
+          ))}
+        </g>
+        <path d="M117 541 H205" stroke={ink} strokeWidth="7" strokeLinecap="round" />
+      </g>
+      <g transform={`translate(0 ${-100 * swipe})`}>
+        <path d="M690 665 Q739 607 791 601 L849 578 Q872 568 882 586 Q894 608 868 623 L808 654 Q775 699 735 711Z" fill={clay} stroke={ink} strokeWidth="5" strokeLinejoin="round" />
+        <path d="M852 584 Q867 580 873 591" stroke="#E8A48A" strokeWidth="7" strokeLinecap="round" fill="none" />
+      </g>
+      <Clock x={320} y={313} r={86} minute={60} />
+      <Word x={320} y={436} anchor="middle" size={36}>Ten minutes later</Word>
+    </>
+  );
+}
+
 function Room({
   morning = false,
   p = 0,
@@ -465,7 +506,10 @@ function Room({
   p?: number;
   returning?: boolean;
 }) {
-  const arrival = returning ? 1 : ramp(p, 0, 0.4);
+  const arrival = returning ? 1 : ramp(p, 0, 0.18);
+  const notice = ramp(p, 0.23, 0.46);
+  const touch = ramp(p, 0.49, 0.71);
+  if (!returning && p >= 0.72) return <ScrollingInsert p={p} />;
   return (
     <>
       <path d="M0 700 H1920 V895 H0Z" fill="#E4D5BE" />
@@ -497,15 +541,15 @@ function Room({
         strokeLinecap="round"
       />
       <path d="M1180 162 V571 H1110 V162Z" fill={clay} opacity=".22" />
-      <Clock x={320} y={290} r={83} minute={returning ? 45 : lerp(0, 60, p)} />
-      <g transform={`translate(${-70 * (1 - arrival)} 0)`}>
+      <Clock x={320} y={290} r={83} minute={returning ? 45 : 60 * ramp(p, 0.5, 0.71)} />
+      <g transform={`translate(${-55 * (1 - arrival)} ${-30 * (1 - arrival)})`}>
         <Person
           x={650}
           y={460}
           scale={1.12}
-          mood={returning ? -0.65 : 0.5 * arrival}
-          reach={returning ? 0.92 : ramp(p, 0.3, 0.8)}
-          look={returning ? 0 : 1}
+          mood={returning ? -0.65 : 0.22 * notice - 0.5 * touch}
+          reach={returning ? 0.92 : 0.9 * touch}
+          look={returning ? 0 : -0.25 + 1.25 * notice}
         />
       </g>
       <path
@@ -522,7 +566,7 @@ function Room({
         strokeLinecap="round"
       />
       <Page
-        x={976}
+        x={returning ? 976 : 1070}
         y={455}
         w={293}
         h={214}
@@ -530,16 +574,17 @@ function Room({
         rotation={-5}
       />
       <Phone
-        x={returning ? 1490 : 1380 - 470 * ramp(p, 0.34, 0.78)}
-        y={returning ? 569 : 453 + 94 * ramp(p, 0.34, 0.78)}
+        x={returning ? 1490 : 897}
+        y={returning ? 569 : 514}
         scale={returning ? 0.48 : 0.73}
         down={returning}
-        scroll={p * 6}
+        scroll={returning ? 0 : 2 * touch}
+        awake={returning ? 1 : notice}
       />
       {!returning && (
-        <g opacity={Math.sin(Math.PI * ramp(p, 0.12, 0.51))}>
+        <g opacity={Math.sin(Math.PI * ramp(p, 0.22, 0.48))}>
           <path
-            d="M1475 430 l30 -39 M1500 463 l44 -13 M1456 415 l5 -44"
+            d="M977 497 l26 -34 M996 527 l38 -9 M945 493 l4 -37"
             stroke={amber}
             strokeWidth="12"
             strokeLinecap="round"
