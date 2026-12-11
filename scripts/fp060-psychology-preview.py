@@ -255,13 +255,14 @@ def host(prepared, prior):
         if phase=="render":
             extract(target/"round-1/render.tar",target/"opening",
                     {"opening-silent.mp4","upstream-tool-result.json"})
-    core["review"](prepared,receipt_sha,target/"opening/opening-silent.mp4",True)
+    review_dir=core["review"](prepared,receipt_sha,target/"opening/opening-silent.mp4",True)
     write(target/"preview-report.json",{"scope":"private opening and representative stills",
           "preparationSha256":receipt_sha,"imageId":IMAGE,"upstreamBlobs":UPSTREAM_BLOBS,
           "frames":239,"fullDocumentaryFrames":2100,"newSpeechRequests":0,
           "newLocalLLMRequests":0,"hostedModelRequests":0,"creativeApproval":False,
           "rightsApproval":False,"publicationAllowed":False,
           "fullRenderAllowed":False,"status":"OPENING_TECHNICAL_PASS_CREATIVE_HOLD",
+          "reviewDirectory":str(review_dir),"reviewSha256":sha(review_dir/"review.json"),
           "artifacts":{str(p.relative_to(target)):sha(p) for sub in ("snapshots","opening")
                        for p in (target/sub).iterdir() if p.is_file()}})
     print("FP-060 PSYCHOLOGY OPENING PREVIEW COMPLETE:",target,flush=True)
