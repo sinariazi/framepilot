@@ -16,7 +16,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "packages/video/python"))
 from framepilot_video.narration import synthesize_captions
-from framepilot_video.mastering import measure_loudness
+from framepilot_video.mastering import measure_loudness, normalize_master, video_stream_hash
 from framepilot_video.runtime import (
     RenderSpec, checked_json, decoded_audio_sha, probe, require, run, sha, verify_video, write_json,
 )
@@ -168,6 +168,57 @@ def review(directory, receipt_sha, silent, opening):
     return target
 
 
+def master(directory, receipt_sha, reviewed, review_sha):
+    """Master exact retained speech/video from a technically verified private review."""
+    preparation,_ = checked_json(directory,"preparation.json",receipt_sha)
+    report,_ = checked_json(reviewed,"review.json",review_sha)
+    require(preparation["scope"]=="private authored psychology Atelier pilot"
+            and report["preparationSha256"]==receipt_sha
+            and report["status"]=="TECHNICAL_PASS_CREATIVE_HOLD"
+            and report["publicationAllowed"] is False
+            and preparation["publicationAllowed"] is False,"Unexpected private review")
+    for name,digest in preparation["artifacts"].items():
+        path=directory/name
+        require(path.resolve().is_relative_to(directory) and path.is_file()
+                and not path.is_symlink() and sha(path)==digest,"Preparation artifact changed: "+name)
+    plan=json.loads((directory/"project/story.json").read_text())
+    cues=json.loads((directory/"speech/timing.json").read_text())
+    frames=validate_cues(cues,plan)
+    require(frames==preparation["frames"],"Preparation frame count differs")
+    opening=report["scope"]=="private psychology opening"
+    require(opening or report["scope"]=="private psychology documentary","Invalid review scope")
+    if opening:
+        frames=cues[1]["endFrame"]
+        cues=cues[:2]
+    base=reviewed/"candidate.mp4"
+    caption_file=reviewed/"captions.srt"
+    require(base.is_file() and not base.is_symlink() and sha(base)==report["videoSha256"]
+            and caption_file.is_file() and not caption_file.is_symlink()
+            and sha(caption_file)==report["captionsSha256"],"Review artifact mismatch")
+    verify_video(base,RenderSpec(1920,1080,frames),True)
+    audio=directory/"speech"/("opening.m4a" if opening else "narration.m4a")
+    require(decoded_audio_sha(base)==decoded_audio_sha(audio)==report["decodedAudioSha256"],
+            "Retained narration mismatch")
+    target=Path(tempfile.mkdtemp(prefix="fp060-psychology-master-",dir=ROOT/"tmp"))
+    print("FP-060 PSYCHOLOGY MASTER EVIDENCE:",target,flush=True)
+    final,media,actual_frames,loudness=normalize_master(target,base,[{
+        "frames":frames,"narration":{"beats":cues}
+    }])
+    require(actual_frames==frames and sha(target/"captions.srt")==sha(caption_file),
+            "Master changed caption timing")
+    write_json(target/"master-report.json",{
+        "scope":report["scope"]+" audio master","sourceReviewSha256":review_sha,
+        "preparationSha256":receipt_sha,"sourceVideoSha256":sha(base),
+        "videoSha256":sha(final),"videoStreamHash":video_stream_hash(final),
+        "captionsSha256":sha(target/"captions.srt"),"media":media,"loudness":loudness,
+        "newSpeechRequests":0,"newLocalLLMRequests":0,"hostedModelRequests":0,
+        "creativeApproval":False,"rightsApproval":False,"publicationAllowed":False,
+        "status":"MASTERED_PRIVATE_REVIEW_HOLD"
+    })
+    print("FP-060 PSYCHOLOGY MASTER COMPLETE:",target,flush=True)
+    return target
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--private-review-preview",action="store_true",required=True)
@@ -178,12 +229,20 @@ def main():
     verify.add_argument("--preparation-sha256",required=True)
     verify.add_argument("--silent",type=Path,required=True)
     verify.add_argument("--opening",action="store_true")
+    mastering=sub.add_parser("master")
+    mastering.add_argument("--directory",type=Path,required=True)
+    mastering.add_argument("--preparation-sha256",required=True)
+    mastering.add_argument("--reviewed",type=Path,required=True)
+    mastering.add_argument("--review-sha256",required=True)
     args=parser.parse_args()
     os.umask(0o077)
     if args.action=="prepare":
         prepare()
-    else:
+    elif args.action=="review":
         review(args.directory.resolve(strict=True),args.preparation_sha256,args.silent,args.opening)
+    else:
+        master(args.directory.resolve(strict=True),args.preparation_sha256,
+               args.reviewed.resolve(strict=True),args.review_sha256)
 
 
 if __name__=="__main__":
