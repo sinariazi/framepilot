@@ -43,7 +43,7 @@ def timestamp(frame):
     return f"{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}"
 
 
-def assemble_timed_cues(beats, wavs, directory):
+def assemble_timed_cues(beats, wavs, directory, *, validate_measured=None):
     """Domain-neutral measured speech assembly; retain legacy edge keys when supplied."""
     require(1 <= len(beats) == len(wavs) <= 24, "Speech roster mismatch")
     measured = copy.deepcopy(beats)
@@ -62,6 +62,8 @@ def assemble_timed_cues(beats, wavs, directory):
                      "speechEndSample": offset * SAMPLES_PER_FRAME + LEAD + samples,
                      "speechSamples": samples, "wavSha256": sha(wav), "caption": beat["caption"]})
         offset += frames
+    if validate_measured is not None:
+        validate_measured(measured)
     require(len(pcm) == offset * SAMPLES_PER_FRAME * 2, "PCM timing mismatch")
     wavfile = directory / "narration.wav"
     with wave.open(str(wavfile), "wb") as stream:
@@ -79,8 +81,12 @@ def assemble(plan, wavs, directory):
     validate_plan(plan)
     require(plan["version"] == 2 and len(wavs) == len(plan["beats"]), "Narrated plan or speech roster mismatch")
     measured = copy.deepcopy(plan)
-    measured["beats"], wavfile, cues = assemble_timed_cues(plan["beats"], wavs, directory)
-    validate_plan(measured)
+    def check(beats):
+        measured["beats"] = beats
+        validate_plan(measured)
+    measured["beats"], wavfile, cues = assemble_timed_cues(
+        plan["beats"], wavs, directory, validate_measured=check
+    )
     return measured, wavfile, cues
 
 
@@ -134,6 +140,8 @@ def encode_speech(directory, wavfile, cues, plan_source, wrapper, script):
 
 
 def synthesize(plan, tools, plan_source):
+    validate_plan(plan)
+    require(plan["version"] == 2, "Narrated plan must use version 2")
     directory = Path(tempfile.mkdtemp(prefix="fp060-aws-local-speech-", dir=(ROOT / "tmp").resolve(strict=True)))
     wavs, wrapper, script = synthesize_wavs(plan["beats"], tools, directory)
     measured, wavfile, cues = assemble(plan, wavs, directory)
