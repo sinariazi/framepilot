@@ -147,6 +147,9 @@ def render(dest):
                    "--security-opt","no-new-privileges","--memory","4g","--cpus","2",
                    "--pids-limit","256","--shm-size","512m","--init","--user","node",
                    "--env","PRODUCER_MAX_WORKERS=1","--env","PRODUCER_LOW_MEMORY_MODE=false",
+                   *[arg for key in ("HTTP_PROXY","HTTPS_PROXY","ALL_PROXY","FTP_PROXY","NO_PROXY",
+                                    "http_proxy","https_proxy","all_proxy","ftp_proxy","no_proxy")
+                     for arg in ("--env",key+"=")],
                    image,"bash","-c",RENDER],capture=True).decode().strip()
     try:
         inspection = json.loads(command(["docker","inspect",cid],capture=True))[0]
@@ -155,7 +158,15 @@ def render(dest):
                 and not inspection["Mounts"] and inspection["Config"]["User"]=="node",
                 "Container isolation mismatch")
         write_json(dest/"container.json",inspection)
-        command(["docker","cp",dest/"generated.html",cid+":/tmp/fp060-generated.html"])
+        # docker cp defaults to root ownership in the container. A mode-0600
+        # input would be unreadable by the non-root node user. The host parent
+        # remains private (0700); restore the file mode after copying.
+        generated = dest/"generated.html"
+        generated.chmod(0o644)
+        try:
+            command(["docker","cp",generated,cid+":/tmp/fp060-generated.html"])
+        finally:
+            generated.chmod(0o600)
         with (dest/"render.log").open("w") as log:
             try:
                 subprocess.run(["docker","start","-a",cid],check=True,stdout=log,
@@ -189,6 +200,7 @@ def main():
             "rightsApproval":False,"publicationAllowed":False,"status":"HOLD"}
     try:
         generate(source,baseline,dest)
+        report["localGenerationAttempts"]=1
         render(dest)
         result=BENCH["compare"](baseline,dest/"silent.mp4","reelforge")
         report.update(status="TECHNICAL_PASS_CREATIVE_HOLD",comparisonDirectory=str(result),
