@@ -74,6 +74,15 @@ def parser():
     motion.add_argument("--cues", type=Path, required=True)
     motion.add_argument("--cues-sha256", required=True)
     motion.add_argument("--private-review-preview", action="store_true", required=True)
+    catalog_motion = sub.add_parser("render-catalog-graph", help="Compare native focused motion to one retained narrated catalog shot")
+    catalog_options(catalog_motion)
+    catalog_motion.add_argument("--render-dir", type=Path, required=True)
+    catalog_motion.add_argument("--summary-sha256", required=True)
+    catalog_motion.add_argument("--shot", type=int, required=True)
+    catalog_motion.add_argument("--shot-report-sha256", required=True)
+    catalog_motion.add_argument("--speech-report-sha256", required=True)
+    catalog_motion.add_argument("--browser-report-sha256", required=True)
+    catalog_motion.add_argument("--private-review-preview", action="store_true", required=True)
     return p
 
 
@@ -106,6 +115,15 @@ def main(argv=None):
                                      manifest_sha=args.manifest_sha256,
                                      scene_sha=args.scene_sha256, cues_sha=args.cues_sha256)
         print("FRAMEPILOT PRIVATE GRAPH MOTION:", target)
+        return
+    if args.action == "render-catalog-graph":
+        from .catalog_motion import render_catalog_graph
+        target = render_catalog_graph(args.render_dir, source, manifest,
+                                      manifest_sha=args.manifest_sha256, summary_sha=args.summary_sha256,
+                                      shot_number=args.shot, shot_report_sha=args.shot_report_sha256,
+                                      speech_report_sha=args.speech_report_sha256,
+                                      browser_report_sha=args.browser_report_sha256)
+        print("FRAMEPILOT PRIVATE CATALOG GRAPH COMPARISON:", target)
         return
     plan = exact_plan(args.plan, args.plan_sha256)
     editorial = None
