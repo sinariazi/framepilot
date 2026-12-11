@@ -29,6 +29,12 @@ export default defineConfig({
       // merges explicit process environment values over workspace .env.
       DATABASE_URL: "",
       OLLAMA_BASE_URL: "http://127.0.0.1:1",
+      // Explicit test-only model identity; never inherit a retired workspace model.
+      OLLAMA_MODEL: "gemma4:12b",
+      FRAMEPILOT_ALLOW_REMOTE_OLLAMA: "0",
+      FRAMEPILOT_ALLOW_HOST_OLLAMA: "0",
+      FRAMEPILOT_ENABLE_CHANNEL_AUTHORING: "0",
+      FRAMEPILOT_CONTAINER_STUDIO: "0",
       FRAMEPILOT_DATA_DIR: "tmp/playwright-data",
       NEXT_TELEMETRY_DISABLED: "1",
       // Explicitly isolate optional provider flags from the workspace .env.
