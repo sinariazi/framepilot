@@ -81,7 +81,36 @@ def git_text(source, path):
     return command(["git", "-C", source, "show", f"{REV}:{path}"], capture=True).decode("utf-8")
 
 
-def generate(source, baseline, dest):
+def response_metadata(response):
+    require(type(response) is dict, "Invalid local response object")
+    return {
+        "model": response.get("model"),
+        "done": response.get("done"),
+        "doneReason": response.get("done_reason"),
+        "remoteHostPresent": bool(response.get("remote_host")),
+        "remoteModelPresent": bool(response.get("remote_model")),
+        "promptEvalCount": response.get("prompt_eval_count"),
+        "evalCount": response.get("eval_count"),
+        "responseChars": len(response.get("response") or ""),
+        "thinkingChars": len(response.get("thinking") or ""),
+    }
+
+
+def validate_response(response, dest):
+    metadata = response_metadata(response)
+    write_json(dest/"response-metadata.json", metadata)
+    print("Local response metadata:", json.dumps(metadata), flush=True)
+    require(metadata["model"] == MODEL, "Unexpected local response model")
+    require(not metadata["remoteHostPresent"] and not metadata["remoteModelPresent"],
+            "Remote response rejected")
+    require(metadata["done"] is True, "Local response incomplete")
+    require(metadata["doneReason"] == "stop",
+            "Local response did not stop normally: " + str(metadata["doneReason"]))
+    require(type(response.get("response")) is str and response["response"].strip(),
+            "Missing local response content")
+
+
+def generate(source, baseline, dest, report):
     require(command(["git", "-C", source, "rev-parse", "HEAD"], capture=True).decode().strip() == REV,
             "Unexpected upstream revision")
     report, _ = BENCH["check_baseline"](baseline)
@@ -101,6 +130,7 @@ def generate(source, baseline, dest):
         "Avoid generic cards, huge decorative headlines, faint lines, strobe effects and gratuitous movement. "
         "Adapt the upstream connector and trace/fill animation vocabulary; do not copy the baseline. "
         "This 10s scene is outside normal gallery duration ranges: it is sketch-authored, not gallery-certified. "
+        "Keep the HTML compact: aim for 2500-4500 output tokens, reuse CSS classes and simple SVG shapes. "
         "Return a JSON object with direction (short explanation of events and timings) and html "
         "(complete document, body containing one template with style, main and script). "
         "Use data-composition-id='free-s01', one synchronous gsap.timeline({paused:true}), "
@@ -114,18 +144,17 @@ def generate(source, baseline, dest):
         "\nReviewed upstream authoring references (examples, not new requirements):\n" +
         "\n".join(f"--- {p} ---\n{v}" for p,v in refs.items())
     )
-    body = {"model":MODEL, "prompt":prompt, "stream":False, "keep_alive":0,
+    body = {"model":MODEL, "prompt":prompt, "stream":False, "think":False, "keep_alive":0,
             "format":{"type":"object","properties":{"direction":{"type":"string"},"html":{"type":"string"}},
                       "required":["direction","html"],"additionalProperties":False},
             "options":{"temperature":0.3,"seed":42,"num_ctx":24576,"num_predict":8192}}
     write_json(dest/"request.json",body)
     candidate_digest(request_local("/api/tags"),DIGEST)
+    report["localGenerationAttempts"]=1
     response = request_local("/api/generate",body,timeout=900)
     write_json(dest/"response.json",response)
     candidate_digest(request_local("/api/tags"),DIGEST)
-    require(response.get("model")==MODEL and response.get("done") is True
-            and response.get("done_reason")=="stop" and not response.get("remote_host")
-            and not response.get("remote_model"),"Invalid local generation response")
+    validate_response(response, dest)
     proposal = strict_json(response["response"])
     require(type(proposal) is dict and set(proposal)=={"direction","html"}
             and all(type(v) is str and v.strip() for v in proposal.values()),"Invalid proposal")
@@ -196,11 +225,10 @@ def main():
     start=time.monotonic()
     report={"scope":"private ReelForge-guided local agent adapter pilot",
             "upstreamRevision":REV,"imageId":IMAGE,"model":MODEL,"modelDigest":DIGEST,
-            "hostedModelRequests":0,"newSpeechChunks":0,"creativeApproval":False,
+            "localGenerationAttempts":0,"hostedModelRequests":0,"newSpeechChunks":0,"creativeApproval":False,
             "rightsApproval":False,"publicationAllowed":False,"status":"HOLD"}
     try:
-        generate(source,baseline,dest)
-        report["localGenerationAttempts"]=1
+        generate(source,baseline,dest,report)
         render(dest)
         result=BENCH["compare"](baseline,dest/"silent.mp4","reelforge")
         report.update(status="TECHNICAL_PASS_CREATIVE_HOLD",comparisonDirectory=str(result),
