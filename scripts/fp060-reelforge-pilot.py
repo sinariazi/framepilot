@@ -114,10 +114,10 @@ def generate(source, baseline, dest):
         "\nReviewed upstream authoring references (examples, not new requirements):\n" +
         "\n".join(f"--- {p} ---\n{v}" for p,v in refs.items())
     )
-    body = {"model":MODEL, "prompt":prompt, "stream":False,
+    body = {"model":MODEL, "prompt":prompt, "stream":False, "keep_alive":0,
             "format":{"type":"object","properties":{"direction":{"type":"string"},"html":{"type":"string"}},
                       "required":["direction","html"],"additionalProperties":False},
-            "options":{"temperature":0.3,"seed":42,"num_ctx":32768,"num_predict":8192}}
+            "options":{"temperature":0.3,"seed":42,"num_ctx":24576,"num_predict":8192}}
     write_json(dest/"request.json",body)
     candidate_digest(request_local("/api/tags"),DIGEST)
     response = request_local("/api/generate",body,timeout=900)
