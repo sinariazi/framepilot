@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""One local, ReelForge-guided free-scene authoring pilot; offline rendering only.
+
+This is a custom local agent adapter, not execution of the full D1-D5/Swarm
+workflow. Generated HTML is untrusted and is never executed on the host.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "experiments/hyperframes"))
+sys.path.insert(0, str(ROOT / "packages/video/python"))
+from framepilot_video.runtime import checked_json, require, sha, strict_json, write_json
+from local_ai_architecture import request_local
+from pattern_ai_director import candidate_digest
+
+BENCH = runpy.run_path(str(ROOT / "scripts/fp060-external-benchmark.py"))
+REV = "740bf70dc1f068734e054e922c0a602e50f69ebd"
+IMAGE = "sha256:84b659f9ac29981088a588dfd84be9341945de403643263f9bf42418012f0522"
+MODEL = "gemma4:12b"
+DIGEST = "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+REFERENCE_FILES = (
+    "skills/reelforge/references/scene-authoring.md",
+    "skills/reelforge/references/gallery/fragments/object/connector-tree-cascade.html",
+    "skills/reelforge/references/gallery/fragments/object/trace-then-fill.html",
+)
+
+# Only this trusted shell is passed to the container's command interpreter.
+# Model output enters solely as a file, and runs only inside the isolated browser.
+RENDER = r'''set -euo pipefail
+cd /work
+export PATH="/work/node_modules/.bin:$PATH"
+mkdir -p tmp/fp060-local-pilot
+cp -R fixtures/gallery-harness/project/. tmp/fp060-local-pilot/
+p=/work/tmp/fp060-local-pilot
+cp /tmp/fp060-generated.html "$p/scenes-src/s01-free.html"
+node - "$p" <<'JS'
+const fs = require("node:fs");
+const path = require("node:path");
+const p = process.argv[2];
+const specPath = path.join(p, "scene_specs.json");
+const spec = JSON.parse(fs.readFileSync(specPath, "utf8"));
+spec.projectId = "fp060-local-pilot";
+spec.scenes[0].headline = "From request to execution";
+spec.scenes[0].altText = "Illustrative API Gateway request, integration event transfer and Lambda processing.";
+spec.scenes[0].source = "FramePilot private fixed-input local model pilot";
+fs.writeFileSync(specPath, JSON.stringify(spec, null, 2));
+const audioPath = path.join(p, "audio_meta.json");
+const audio = JSON.parse(fs.readFileSync(audioPath, "utf8"));
+audio.scenes[0].audioDurationSec = 10;
+fs.writeFileSync(audioPath, JSON.stringify(audio, null, 2));
+JS
+ffmpeg -nostdin -v error -y -f lavfi -i anullsrc=r=24000:cl=mono -t 10 -q:a 9 "$p/assets/audio/s01.mock.mp3"
+node bin/vf compile "$p" --preset fixtures/presets/linear.json --fps 30 --format 16:9 --json | tee "$p/compile.json"
+test -s "$p/build/blocks/free/s01.html"
+if grep -E 'free-missing-source|free-missing|free-invalid' "$p/compile.json"; then
+  echo "Free scene degraded; refusing fallback" >&2
+  exit 1
+fi
+hyperframes render "$p/build" --quality draft --output "$p/raw.mp4" --workers 1 --no-low-memory-mode
+ffmpeg -nostdin -v error -xerror -n -i "$p/raw.mp4" -map 0:v:0 -an -c:v copy "$p/silent.mp4"
+ffprobe -v error -count_frames -show_streams -show_format -of json "$p/silent.mp4"
+'''
+
+
+def command(args, *, capture=False, timeout=60):
+    return subprocess.run([str(x) for x in args], check=True, timeout=timeout,
+                          stdout=subprocess.PIPE if capture else None,
+                          stdin=subprocess.DEVNULL).stdout
+
+
+def git_text(source, path):
+    return command(["git", "-C", source, "show", f"{REV}:{path}"], capture=True).decode("utf-8")
+
+
+def generate(source, baseline, dest):
+    require(command(["git", "-C", source, "rev-parse", "HEAD"], capture=True).decode().strip() == REV,
+            "Unexpected upstream revision")
+    report, _ = BENCH["check_baseline"](baseline)
+    cues, _ = checked_json(baseline, "cues.json", report["cuesSha256"])
+    refs = {p: git_text(source, p) for p in REFERENCE_FILES}
+    write_json(dest / "references.json", {p: hashlib.sha256(v.encode()).hexdigest() for p,v in refs.items()})
+    prompt = (
+        "You are the director and animator for an educational technical film. "
+        "Create a single 10-second 1920x1080 ReelForge free-scene HTML document. "
+        "Use the supplied exact narration cues as timing authority, never rewrite speech. "
+        "Visualize the incoming request, API Gateway receiving and preparing an illustrative "
+        "integration event, its transfer to Lambda, and function processing. "
+        "This is a configured illustrative integration, not live telemetry. No invented outcomes, "
+        "services, credentials, security guarantees or actual API calls. "
+        "Direction before copy: one dominant visual mechanism, intentional spatial continuity, "
+        "meaningful state changes, large readable labels (at least 36 px), clear hierarchy. "
+        "Avoid generic cards, huge decorative headlines, faint lines, strobe effects and gratuitous movement. "
+        "Adapt the upstream connector and trace/fill animation vocabulary; do not copy the baseline. "
+        "This 10s scene is outside normal gallery duration ranges: it is sketch-authored, not gallery-certified. "
+        "Return a JSON object with direction (short explanation of events and timings) and html "
+        "(complete document, body containing one template with style, main and script). "
+        "Use data-composition-id='free-s01', one synchronous gsap.timeline({paused:true}), "
+        "register window.__timelines['free-s01'], finish with tl.seek(0). "
+        "Timeline duration must reach exactly 10s; use deterministic timed tweens with absolute positions. "
+        "Keep all elements in safe margins, reserve bottom 160px for captions; show no new narration. "
+        "Only inline SVG, HTML, CSS and GSAP already supplied by ReelForge. No external resources, "
+        "network, storage, media, dynamic evaluation, iframes or browser APIs unrelated to animation. "
+        "No dependency on real time. Code is executed only in a disposable offline container. "
+        "Timing cues (frames at 30 fps):\n" + json.dumps(cues, ensure_ascii=False) +
+        "\nReviewed upstream authoring references (examples, not new requirements):\n" +
+        "\n".join(f"--- {p} ---\n{v}" for p,v in refs.items())
+    )
+    body = {"model":MODEL, "prompt":prompt, "stream":False,
+            "format":{"type":"object","properties":{"direction":{"type":"string"},"html":{"type":"string"}},
+                      "required":["direction","html"],"additionalProperties":False},
+            "options":{"temperature":0.3,"seed":42,"num_ctx":32768,"num_predict":8192}}
+    write_json(dest/"request.json",body)
+    candidate_digest(request_local("/api/tags"),DIGEST)
+    response = request_local("/api/generate",body,timeout=900)
+    write_json(dest/"response.json",response)
+    candidate_digest(request_local("/api/tags"),DIGEST)
+    require(response.get("model")==MODEL and response.get("done") is True
+            and response.get("done_reason")=="stop" and not response.get("remote_host")
+            and not response.get("remote_model"),"Invalid local generation response")
+    proposal = strict_json(response["response"])
+    require(type(proposal) is dict and set(proposal)=={"direction","html"}
+            and all(type(v) is str and v.strip() for v in proposal.values()),"Invalid proposal")
+    html = proposal["html"]
+    require(0 < len(html.encode()) <= 65536 and len(proposal["direction"]) <= 4000,
+            "Model output exceeds budget")
+    require("<template" in html and "free-s01" in html and "gsap.timeline" in html,
+            "Missing free-scene contract")
+    write_json(dest/"proposal.json",proposal)
+    (dest/"generated.html").write_text(html,encoding="utf-8")
+    print("Local authored scene retained:",dest/"generated.html",flush=True)
+
+
+def render(dest):
+    image = command(["docker","image","inspect","framepilot-eval-reelforge:740bf70-headless",
+                     "--format","{{.Id}}"],capture=True).decode().strip()
+    require(image==IMAGE,"Unexpected qualified image identity")
+    cid = command(["docker","create","--network","none","--cap-drop","ALL",
+                   "--security-opt","no-new-privileges","--memory","4g","--cpus","2",
+                   "--pids-limit","256","--shm-size","512m","--init","--user","node",
+                   "--env","PRODUCER_MAX_WORKERS=1","--env","PRODUCER_LOW_MEMORY_MODE=false",
+                   image,"bash","-c",RENDER],capture=True).decode().strip()
+    try:
+        inspection = json.loads(command(["docker","inspect",cid],capture=True))[0]
+        require(inspection["HostConfig"]["NetworkMode"]=="none"
+                and not inspection["HostConfig"]["Privileged"]
+                and not inspection["Mounts"] and inspection["Config"]["User"]=="node",
+                "Container isolation mismatch")
+        write_json(dest/"container.json",inspection)
+        command(["docker","cp",dest/"generated.html",cid+":/tmp/fp060-generated.html"])
+        with (dest/"render.log").open("w") as log:
+            try:
+                subprocess.run(["docker","start","-a",cid],check=True,stdout=log,
+                               stderr=subprocess.STDOUT,timeout=720)
+            finally:
+                print((dest/"render.log").read_text(errors="replace"),flush=True)
+        for name in ("silent.mp4","compile.json"):
+            command(["docker","cp",cid+":/work/tmp/fp060-local-pilot/"+name,dest/name])
+    finally:
+        subprocess.run(["docker","rm","-f",cid],stdout=subprocess.DEVNULL,timeout=60,check=False)
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source",type=Path,required=True)
+    parser.add_argument("--baseline-dir",type=Path,required=True)
+    parser.add_argument("--private-review-preview",action="store_true",required=True)
+    args=parser.parse_args()
+    os.umask(0o077)
+    source=args.source.resolve(strict=True)
+    baseline=args.baseline_dir.resolve(strict=True)
+    # Verify the runtime before any model request.
+    require(command(["docker","image","inspect","framepilot-eval-reelforge:740bf70-headless",
+                     "--format","{{.Id}}"],capture=True).decode().strip()==IMAGE,"Unexpected image")
+    dest=Path(tempfile.mkdtemp(prefix="fp060-reelforge-local-pilot-",dir=ROOT/"tmp"))
+    print("FP-060 REELFORGE PILOT EVIDENCE:",dest,flush=True)
+    start=time.monotonic()
+    report={"scope":"private ReelForge-guided local agent adapter pilot",
+            "upstreamRevision":REV,"imageId":IMAGE,"model":MODEL,"modelDigest":DIGEST,
+            "hostedModelRequests":0,"newSpeechChunks":0,"creativeApproval":False,
+            "rightsApproval":False,"publicationAllowed":False,"status":"HOLD"}
+    try:
+        generate(source,baseline,dest)
+        render(dest)
+        result=BENCH["compare"](baseline,dest/"silent.mp4","reelforge")
+        report.update(status="TECHNICAL_PASS_CREATIVE_HOLD",comparisonDirectory=str(result),
+                      comparisonSha256=sha(result/"comparison.json"))
+        print("FP-060 REELFORGE COMPARISON:",result,flush=True)
+    except Exception as error:
+        report.update(status="BLOCKED",reason=str(error)[:500])
+        raise
+    finally:
+        report["elapsedSeconds"]=round(time.monotonic()-start,3)
+        report["artifacts"]={p.name:sha(p) for p in dest.iterdir() if p.is_file()}
+        write_json(dest/"pilot-report.json",report)
+
+
+if __name__=="__main__":
+    main()
