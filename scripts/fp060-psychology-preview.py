@@ -38,6 +38,7 @@ PREPARED_HASHES = {
 }
 BROWSER = "/usr/lib/chromium/chromium-headless-shell"
 OPENING_REVISION_BLOB = "02a843ec4acf2b10c0210105186ec4f6a49af53c"
+FULL_REVISION_BLOB = "b22190ca9c5faf1922e5275bb091b71e709c54a4"
 PREPARATION_SHA = "3e2792a7fe089e64b0e64031d5b7ef2d97e8fa73f49e0fd68ebac3ba537dbf43"
 
 
@@ -107,6 +108,15 @@ def worker(phase):
         write(results/"snapshots.json",{"scope":"private representative stills",
               "frames":frames,"creativeApproval":False,"publicationAllowed":False})
     elif phase=="render":
+        if (artifacts/"segment-props.json").exists():
+            segment=read(artifacts/"segment-props.json")
+            offset=segment["frameOffset"]
+            end=offset+segment["frames"]
+            boundaries=[props["cues"][i]["startFrame"] for i in range(0,16,4)]+[2100]
+            need(any((offset,end)==pair for pair in zip(boundaries,boundaries[1:]))
+                 and segment["cues"]==props["cues"] and segment["fps"]==30
+                 and edit["bespoke"]["props_path"]==str(artifacts/"segment-props.json"),
+                 "Segment range or measured props mismatch")
         raw=project/"renders"/"opening-raw.mp4"
         result=compose.execute({"operation":"render","edit_decisions":edit,
                                 "output_path":str(raw),"remotion_browser_executable":BROWSER})
@@ -157,7 +167,7 @@ def extract(archive,dest,expected):
         need(seen==expected,"Incomplete output roster")
 
 
-def host(prepared, prior, revise_opening=False):
+def host(prepared, prior, revise_opening=False, full=False):
     sys.path.insert(0,str(ROOT/"packages/video/python"))
     from framepilot_video.runtime import checked_json, sha
     core=runpy.run_path(str(ROOT/"scripts/fp060-psychology-atelier.py"))
@@ -209,17 +219,18 @@ def host(prepared, prior, revise_opening=False):
     for name in ("Composition.tsx","art-direction.md","story.json"):
         shutil.copyfile(prepared/"project"/name,project/name)
     original_composition_sha=sha(project/"Composition.tsx")
-    if revise_opening:
+    if revise_opening or full:
+        expected_blob=FULL_REVISION_BLOB if full else OPENING_REVISION_BLOB
         revision=ROOT/"experiments/atelier/psychology/Composition.tsx"
-        need(revision.is_file() and not revision.is_symlink() and blob(revision)==OPENING_REVISION_BLOB,
+        need(revision.is_file() and not revision.is_symlink() and blob(revision)==expected_blob,
              "Unexpected opening revision source")
         shutil.copyfile(revision,project/"Composition.tsx")
-        need(blob(project/"Composition.tsx")==OPENING_REVISION_BLOB,"Revision copy mismatch")
+        need(blob(project/"Composition.tsx")==expected_blob,"Revision copy mismatch")
     composition_sha=sha(project/"Composition.tsx")
     artifacts=project/"artifacts"
     for name in ("props.json","opening-props.json","cues.json","captions.srt","research_brief.json","asset-receipts.json","narration.txt"):
         shutil.copyfile(prepared/"project/artifacts"/name,artifacts/name)
-    if revise_opening:
+    if revise_opening or full:
         receipts=read(artifacts/"asset-receipts.json")
         need(len(receipts)==1 and receipts[0]["sha256"]==original_composition_sha,
              "Unexpected original artwork receipt")
@@ -254,6 +265,9 @@ def host(prepared, prior, revise_opening=False):
         'export const Root=()=> <Composition id="PsychologyAtelier" component={Scene} '
         'durationInFrames={239} fps={30} width={1920} height={1080} '
         'defaultProps={{frames:239,fps:30,cues:[]} as SceneProps} calculateMetadata={calculateMetadata}/>;\n')
+    if full:
+        render_full(target,prepared,receipt_sha,props,edit,artifacts,composition_sha,core)
+        return
     phases=("canary","render") if revise_opening else ("canary","snapshots","render")
     for phase in phases:
         print("Atelier phase:",phase,flush=True)
@@ -290,12 +304,86 @@ def host(prepared, prior, revise_opening=False):
     print("FP-060 PSYCHOLOGY OPENING PREVIEW COMPLETE:",target,flush=True)
 
 
+def render_full(target,prepared,receipt_sha,props,edit,artifacts,composition_sha,core):
+    """Render four consecutive two-scene ranges with the same global frame clock.
+
+    Reuse the qualified 240-second per-job execution limit, no extra privileges.
+    Persist each segment receipt before starting the next. No implicit retries.
+    """
+    from framepilot_video.runtime import RenderSpec, verify_video, run, sha
+    boundaries=[props["cues"][i]["startFrame"] for i in range(0,16,4)]+[2100]
+    need(boundaries[0]==0 and all(0<b-a<=720 for a,b in zip(boundaries,boundaries[1:])),
+         "Unexpected segment partition")
+    subprocess.run(["bash",str(target/"run-isolated.sh"),"canary"],check=True,timeout=310)
+    segments=[]
+    for i,(start,end) in enumerate(zip(boundaries,boundaries[1:]),1):
+        segment={"frames":end-start,"fps":30,"cues":props["cues"],"frameOffset":start}
+        (artifacts/"segment-props.json").write_text(json.dumps(segment,indent=2)+"\n",encoding="utf-8")
+        edit["cuts"][0].update(id=f"segment-{i}",in_seconds=0,out_seconds=(end-start)/30)
+        edit["bespoke"]["props_path"]=f"/work/projects/{SLUG}/artifacts/segment-props.json"
+        edit["metadata"]["target_duration_seconds"]=(end-start)/30
+        (artifacts/"edit_decisions.json").write_text(json.dumps(edit,indent=2)+"\n",encoding="utf-8")
+        print(f"Atelier segment {i}/4: frames {start}..{end-1}",flush=True)
+        try:
+            subprocess.run(["bash",str(target/"run-isolated.sh"),"render",str(i)],
+                           check=True,timeout=310)
+        except Exception:
+            log=target/f"round-{i}/render.log"
+            if log.is_file():
+                print(log.read_text(errors="replace")[-12000:],file=sys.stderr)
+            raise
+        folder=target/f"segment-{i:02d}"
+        extract(target/f"round-{i}/render.tar",folder,{"opening-silent.mp4","upstream-tool-result.json"})
+        video=folder/"opening-silent.mp4"
+        media=verify_video(video,RenderSpec(1920,1080,end-start),False)
+        shutil.copyfile(artifacts/"segment-props.json",folder/"props.json")
+        shutil.copyfile(artifacts/"edit_decisions.json",folder/"edit_decisions.json")
+        record={"startFrame":start,"endFrame":end,"frames":end-start,"media":media,
+                "videoSha256":sha(video),"propsSha256":sha(folder/"props.json"),
+                "editSha256":sha(folder/"edit_decisions.json"),
+                "upstreamResultSha256":sha(folder/"upstream-tool-result.json")}
+        write(folder/"segment-report.json",record)
+        segments.append((video,record))
+        print(f"Segment {i}: {end-start} exact frames verified",flush=True)
+    # Decode each range once and join in frame order. Force timestamps from the
+    # integer frame index, not MP4 duration rounding at segment boundaries.
+    silent=target/"documentary-silent.mp4"
+    inputs=[]
+    filters=[]
+    for i,(video,record) in enumerate(segments):
+        need(sha(video)==record["videoSha256"],"Segment changed before assembly")
+        inputs.extend(["-i",video])
+        filters.append(f"[{i}:v]trim=end_frame={record['frames']},setpts=PTS-STARTPTS[v{i}]")
+    filters.append("".join(f"[v{i}]" for i in range(len(segments)))+
+                   f"concat=n={len(segments)}:v=1:a=0,settb=1/30,setpts=N[out]")
+    run(["ffmpeg","-nostdin","-v","error","-xerror","-n",*inputs,
+         "-filter_complex",";".join(filters),"-map","[out]","-an","-c:v","libx264",
+         "-preset","fast","-crf","18","-pix_fmt","yuv420p","-r","30",
+         "-fps_mode","cfr","-video_track_timescale","15360",silent],timeout=600)
+    verify_video(silent,RenderSpec(1920,1080,2100),False)
+    reviewed=core["review"](prepared,receipt_sha,silent,False)
+    mastered=core["master"](prepared,receipt_sha,reviewed,sha(reviewed/"review.json"))
+    write(target/"full-report.json",{
+        "scope":"private authored psychology documentary","preparationSha256":receipt_sha,
+        "compositionBlob":FULL_REVISION_BLOB,"compositionSha256":composition_sha,
+        "assetReceiptsSha256":sha(artifacts/"asset-receipts.json"),
+        "imageId":IMAGE,"upstreamBlobs":UPSTREAM_BLOBS,"frames":2100,"durationSeconds":70,
+        "segments":[r for _,r in segments],"silentSha256":sha(silent),
+        "reviewDirectory":str(reviewed),"reviewSha256":sha(reviewed/"review.json"),
+        "masterDirectory":str(mastered),"masterReportSha256":sha(mastered/"master-report.json"),
+        "newSpeechRequests":0,"newLocalLLMRequests":0,"hostedModelRequests":0,
+        "creativeApproval":False,"rightsApproval":False,"publicationAllowed":False,
+        "status":"MASTERED_PRIVATE_REVIEW_HOLD"})
+    print("FP-060 PSYCHOLOGY FULL PRIVATE REVIEW:",target,flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker",choices=("snapshots","render"))
     parser.add_argument("--prepared",type=Path)
     parser.add_argument("--prior-atelier",type=Path)
     parser.add_argument("--private-review-preview",action="store_true")
+    parser.add_argument("--full-private-render",action="store_true")
     parser.add_argument("--revise-opening",action="store_true",help="Render only the pinned reviewed-source revision; reuse exact speech")
     args=parser.parse_args()
     os.umask(0o077)
@@ -303,7 +391,8 @@ def main():
         worker(args.worker)
     else:
         need(args.private_review_preview and args.prepared and args.prior_atelier,"Explicit private review inputs required")
-        host(args.prepared.resolve(strict=True),args.prior_atelier.resolve(strict=True),args.revise_opening)
+        need(not (args.revise_opening and args.full_private_render),"Choose one rendering mode")
+        host(args.prepared.resolve(strict=True),args.prior_atelier.resolve(strict=True),args.revise_opening,args.full_private_render)
 
 
 if __name__=="__main__":
