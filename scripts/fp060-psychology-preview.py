@@ -219,6 +219,13 @@ def host(prepared, prior, revise_opening=False):
     artifacts=project/"artifacts"
     for name in ("props.json","opening-props.json","cues.json","captions.srt","research_brief.json","asset-receipts.json","narration.txt"):
         shutil.copyfile(prepared/"project/artifacts"/name,artifacts/name)
+    if revise_opening:
+        receipts=read(artifacts/"asset-receipts.json")
+        need(len(receipts)==1 and receipts[0]["sha256"]==original_composition_sha,
+             "Unexpected original artwork receipt")
+        receipts[0]["originalSha256"]=original_composition_sha
+        receipts[0]["sha256"]=composition_sha
+        (artifacts/"asset-receipts.json").write_text(json.dumps(receipts,indent=2)+"\n",encoding="utf-8")
     plan=read(project/"story.json")
     props=read(artifacts/"props.json")
     core["validate_cues"](props["cues"],plan)
@@ -271,6 +278,7 @@ def host(prepared, prior, revise_opening=False):
     write(target/"preview-report.json",{"scope":"private revised opening" if revise_opening else "private opening and representative stills",
           "originalCompositionSha256":original_composition_sha,"renderedCompositionSha256":composition_sha,
           "openingRevision":revise_opening,"openingRevisionBlob":OPENING_REVISION_BLOB if revise_opening else None,
+          "stagedAssetReceiptsSha256":sha(artifacts/"asset-receipts.json"),
           "preparationSha256":receipt_sha,"imageId":IMAGE,"upstreamBlobs":UPSTREAM_BLOBS,
           "frames":239,"fullDocumentaryFrames":2100,"newSpeechRequests":0,
           "newLocalLLMRequests":0,"hostedModelRequests":0,"creativeApproval":False,
