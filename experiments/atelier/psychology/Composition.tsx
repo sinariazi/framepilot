@@ -9,7 +9,7 @@ type Cue = {
   speechStartSample: number;
   speechEndSample: number;
 };
-export type SceneProps = { frames: number; fps: number; cues: Cue[] };
+export type SceneProps = { frames: number; fps: number; cues: Cue[]; frameOffset?: number };
 
 const ink = "#263B3A";
 const paper = "#F6ECDD";
@@ -465,8 +465,8 @@ function ScrollingInsert({ p }: { p: number }) {
   return (
     <>
       <rect y="138" width="1920" height="754" fill="#D6C1A3" />
-      <Page x={1240} y={290} w={410} h={470} rotation={8} />
-      <Word x={1480} y={825} anchor="middle" size={40}>Still unfinished</Word>
+      <Page x={1270} y={255} w={380} h={435} rotation={5} />
+      <Word x={1450} y={795} anchor="middle" size={40}>Still unfinished</Word>
       <path d="M0 755 Q220 624 408 532 L755 492 Q829 477 861 537 L882 721 Q830 799 721 795 L414 876 H0Z" fill={moss} stroke={ink} strokeWidth="6" />
       <path d="M646 553 Q742 448 838 469 L897 522 L883 740 Q798 794 739 724 L677 667Z" fill={clay} stroke={ink} strokeWidth="5" />
       <g transform="translate(800 205)">
@@ -605,21 +605,21 @@ function Discomfort({ p }: { p: number }) {
         transform={`translate(${lerp(1350, 1240, p)} 235) rotate(${lerp(7, -3, p)})`}
       >
         <Page x={-190} y={0} w={380} h={500} />
-        <Word x={190} y={423} anchor="middle" size={80} fill={clay}>
+        <Word x={0} y={423} anchor="middle" size={80} fill={clay}>
           ?
         </Word>
       </g>
       <Person
         x={510}
-        y={490}
-        scale={1.45}
+        y={430}
+        scale={1.0}
         mood={ramp(p, 0.05, 0.7)}
         reach={0.12}
         look={1}
         seated={false}
       />
       <Thread x={899} y={545} scale={1.08} opacity={ramp(p, 0.28, 0.8)} />
-      <Word x={120} y={800} size={36} fill={clay}>
+      <Word x={1260} y={835} anchor="middle" size={36} fill={ink}>
         An uncomfortable beginning
       </Word>
     </>
@@ -634,20 +634,20 @@ function Relief({ p }: { p: number }) {
       <circle cx="772" cy="476" r={310 + 25 * ramp(p, 0, 0.6)} fill="#F8E1A9" />
       <Person
         x={590}
-        y={520}
-        scale={1.35}
+        y={450}
+        scale={1.05}
         mood={-ramp(p, 0.1, 0.6)}
         reach={0.65}
         look={1}
       />
-      <Phone x={875} y={455} scale={1.25} scroll={p * 8} />
+      <Phone x={820} y={410} scale={1.25} scroll={p * 8} />
       <g opacity={lerp(0.75, 0.95, ramp(p, 0.45, 0.95))}>
         <Page x={1370} y={340} w={280} h={355} rotation={8} />
         <Word x={1520} y={780} anchor="middle" size={39}>
           Still unfinished
         </Word>
       </g>
-      <Word x={765} y={830} anchor="middle" size={43} fill="#77522D">
+      <Word x={735} y={850} anchor="middle" size={43} fill="#77522D">
         A moment of relief
       </Word>
     </>
@@ -692,12 +692,12 @@ function Future({ p }: { p: number }) {
         x={1470}
         y={482}
         scale={0.9}
-        mood={ramp(p, 0.4, 0.9)}
+        mood={0.3 + 0.7 * ramp(p, 0.35, 0.85)}
         reach={0.2}
         seated={false}
         look={-1}
       />
-      <Clock x={1570} y={374} r={64} minute={lerp(15, 100, p)} dark />
+      <Clock x={1735} y={350} r={64} minute={lerp(15, 100, p)} dark />
       <Page
         x={lerp(560, 1190, move)}
         y={lerp(430, 440, move) - 150 * Math.sin(Math.PI * move)}
@@ -708,7 +708,7 @@ function Future({ p }: { p: number }) {
       <g opacity={ramp(p, 0.58, 0.9)}>
         <Page x={1220} y={650} w={140} h={174} rotation={-12} />
         <Page x={1295} y={680} w={140} h={174} rotation={8} />
-        <Word x={1520} y={842} size={32} anchor="middle">
+        <Word x={1480} y={290} size={32} anchor="middle">
           Less time, same work
         </Word>
       </g>
@@ -755,8 +755,8 @@ function Loop({ p }: { p: number }) {
       />
       <Person
         x={960}
-        y={497}
-        scale={0.55}
+        y={477}
+        scale={0.32}
         mood={0.55}
         reach={0.05}
         seated={false}
@@ -906,7 +906,7 @@ function Plan({ p }: { p: number }) {
       </Word>
       <Person
         x={1275}
-        y={485}
+        y={435}
         scale={0.85}
         mood={-0.5}
         reach={0.85 * move}
@@ -920,7 +920,7 @@ function Plan({ p }: { p: number }) {
         lines={ramp(p, 0.66, 1)}
         rotation={-5}
       />
-      <Word x={1465} y={825} size={46} anchor="middle">
+      <Word x={1465} y={850} size={46} anchor="middle">
         Write one sentence
       </Word>
     </>
@@ -951,8 +951,8 @@ const titles = [
   "Return without judgment",
 ];
 
-export const Scene: React.FC<SceneProps> = ({ frames, cues }) => {
-  const frame = useCurrentFrame();
+export const Scene: React.FC<SceneProps> = ({ frames, cues, frameOffset = 0 }) => {
+  const frame = useCurrentFrame() + frameOffset;
   if (!cues || cues.length !== 16 || !frames)
     return <AbsoluteFill style={{ background: paper }} />;
   const i = cues.findIndex((c) => frame >= c.startFrame && frame < c.endFrame);
