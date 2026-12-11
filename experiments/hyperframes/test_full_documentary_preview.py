@@ -76,6 +76,14 @@ class FullDocumentaryTests(unittest.TestCase):
     def assert_retained_speech_reuses_exact_pcm(self,count):
         speech,_=chapter_speech(fixture(),"mechanism")
         speech["beats"]=speech["beats"][:count]
+        # A two-beat catalog shot explains only its own edge and endpoints.
+        # Keep the six-beat chapter fixture unchanged, and do not weaken validation.
+        edge_ids = {beat["edge"] for beat in speech["beats"]}
+        speech["edges"] = [edge for edge in speech["edges"] if edge["id"] in edge_ids]
+        node_ids = {edge[key] for edge in speech["edges"] for key in ("from", "to")}
+        speech["nodes"] = [node for node in speech["nodes"] if node["id"] in node_ids]
+        self.assertEqual(len(speech["edges"]), 1 if count == 2 else 2)
+        self.assertEqual(len(speech["nodes"]), 2 if count == 2 else 3)
         with tempfile.TemporaryDirectory() as name:
             root=Path(name)
             source=root/"source"
