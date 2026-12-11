@@ -12,7 +12,8 @@ from .runtime import (ROOT, RenderSpec, normalize_exact_video_timestamps,
                       probe, require, run, sha, write_json)
 
 
-def render_graph_motion(scene, cues, source, manifest, *, manifest_sha, scene_sha, cues_sha):
+def render_graph_motion(scene, cues, source, manifest, *, manifest_sha, scene_sha, cues_sha,
+                        expected_receipts=None):
     compile_graph_motion(scene, cues, set(LABELS))
     require(importlib.metadata.version("manim") == "0.22.1"
             and importlib.metadata.version("cairosvg") == "2.9.1",
@@ -27,6 +28,8 @@ def render_graph_motion(scene, cues, source, manifest, *, manifest_sha, scene_sh
     receipts = stage_assets(scene, target, source, manifest)
     require(all(r["selectionStatus"] == "HOLD" and r["rightsApproval"] is False
                 for r in receipts), "Unexpected artwork approval")
+    if expected_receipts is not None:
+        require(receipts == expected_receipts, "Native artwork differs from retained catalog receipts")
     plan = compile_graph_motion(scene, cues, {r["concept"] for r in receipts})
     require(sha(source / "manifest.json") == manifest_sha, "Catalog changed")
     write_json(target / "asset-receipts.json", receipts)
