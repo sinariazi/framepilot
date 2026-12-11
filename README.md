@@ -16,14 +16,15 @@ The [maintained technical-video core](packages/video/python/framepilot_video/REA
 | Qualification | Latest verified result |
 | --- | --- |
 | TypeScript unit regression | 1,884 passed, 2 skipped, 176 files; lint, typecheck and formatting passed at `f21416a` |
-| Python regression | 134 passed (16 maintained, 118 research) at `0baf5f7`, including completed-prefix recovery and contrast |
+| Python regression | 137 passed (19 maintained, 118 research) at `790b7cc`, including native catalog bridge |
 | Native Manim graph preview | 306 exact frames at 30 FPS, 7/7 action segments, 10.2 s; post-cleanup render 3.856 s and identical original MP4 SHA-256 |
 | Source-backed HyperFrames documentary | 165.167 s, 15 scenes, original mastered narration retained |
 | Build and existing Remotion visuals | Workspace build passed with two tracing warnings; all 18 platform reference frames matched exactly; five visual comparator tests passed |
 | Studio browser fixtures | Standard 52 passed/4 skipped; modular 52 passed/4 skipped; focused 10/10 at `8b8c2b5`. No failures; explicit Gemma test model isolation resolved the prior regression. Four opt-in real-media cases subsequently passed at `8be6b36` (all 56 distinct browser cases passed across runs). The two conditional PostgreSQL cases subsequently passed in the focused 8/8 modular route suite at `522d5e0` |
 | Isolated real database integration | At `522d5e0`: modular route 8/8, including both conditional PostgreSQL tests; compiled channel browser 2/2; migrations 1–23 and persisted records verified, zero external inference, zero unintended channel jobs. Existing compiled Studio output reused; disposable database removed |
 | AWS v3 private audiovisual baseline | Verified at `0baf5f7`: 89.1 s, 2,673 frames, eight browser passes; three clips/eight speech chunks reused, exact uploaded video/plan/asset receipts, 1080p30, matched audio duration, zero new LLM requests. Visual quality HOLD: 86.07% near-static adjacent samples at 5 fps, 320×180, mean RGB difference below 0.25; repeated cards, small typography and limited semantic motion. |
-| Remaining gates | Native retained catalog graph bridge implemented; local regression and exact narrated AWS shot comparison pending. Semantic choreography, overview/code/payload modes, portrait, Worker integration and isolated release qualification remain open. Rights and publication HOLD. |
+| Native narrated AWS comparison | Qualified at `790b7cc`: 300 frames, six exact segments, 4.389 s native rendering, matching original 24 kHz narration, nine uploaded fingerprints independently matched. Full-frame near-static intervals: HyperFrames 42/49 (85.7%), Manim 36/49 (73.5%); central crop 42/49 and 30/49 (61.2%). Both visual treatments remain on quality HOLD. |
+| Remaining gates | Primary quality bottleneck: semantic visual direction and choreography. The graph compiler spends 154/300 frames revealing two cards and one edge, and 53/300 on one unlabeled packet. Develop a timed semantic action contract, richer reusable visual primitives, persistent layouts and shot-level creative review before full-length or Worker expansion. Rights and publication HOLD. |
 
 The authored Manim comparison is archived in [Git history](https://github.com/sinariazi/framepilot/tree/17cab2e1a7054fa282fb0e07a4a2df585d1ba554/experiments/hyperframes). The current native graph preview is accepted for private technical review only. **Publication is not approved.** No deployment changed.
 
