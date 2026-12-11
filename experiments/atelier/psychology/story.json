@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "title": "Why We Procrastinate — The Psychology of Avoidance",
+  "language": "en-US",
+  "sources": [
+    {
+      "id": "steel",
+      "citation": "Steel, P. (2007). The nature of procrastination: A meta-analytic and theoretical review. Psychological Bulletin 133(1), 65–94.",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/17201571/",
+      "supports": "Task aversiveness and other self-regulation predictors; not a single universal cause."
+    },
+    {
+      "id": "mood",
+      "citation": "Sirois, F. M., & Pychyl, T. A. (2013). Procrastination and the priority of short-term mood regulation: Consequences for future self. Social and Personality Psychology Compass 7, 115–127.",
+      "url": "https://doi.org/10.1111/spc3.12011",
+      "supports": "Short-term mood repair and consequences for future self; proposed avoidance mechanism, not universal causation."
+    },
+    {
+      "id": "intentions",
+      "citation": "Gollwitzer, P. M., & Sheeran, P. (2006). Implementation intentions and goal achievement: A meta-analysis of effects and processes.",
+      "url": "https://doi.org/10.1016/S0065-2601(06)38002-1",
+      "supports": "If-then planning can support goal attainment; no guaranteed procrastination cure."
+    },
+    {
+      "id": "compassion",
+      "citation": "Sirois, F. M. (2014). Procrastination and stress: Exploring the role of self-compassion. Self and Identity.",
+      "url": "https://eprints.whiterose.ac.uk/id/eprint/91791/",
+      "supports": "Association of procrastination, lower self-compassion and stress; not proof that self-compassion alone causes improvement."
+    }
+  ],
+  "scenes": [
+    {
+      "id": "arrival",
+      "title": "The unfinished report",
+      "visual": "A desk in late afternoon. One character reaches for the report; a luminous phone pulls their gaze. The second cue changes hand position and leaves the report visibly blank.",
+      "captions": [
+        "You sit down to finish a report, but your phone lights up.",
+        "Ten minutes later, the report is still waiting, and you are scrolling."
+      ],
+      "sources": []
+    },
+    {
+      "id": "discomfort",
+      "title": "The weight of starting",
+      "visual": "Close-up of the same character facing a looming unfinished page. A loose red thread tangles into a knot as the character hesitates.",
+      "captions": [
+        "Procrastination is not always a simple failure to manage your time.",
+        "An unclear or unpleasant task can make starting feel uncomfortable."
+      ],
+      "sources": [
+        "steel",
+        "mood"
+      ]
+    },
+    {
+      "id": "relief",
+      "title": "Relief now",
+      "visual": "The phone becomes a warm pool of light; the same character relaxes, while the unfinished page remains in shadow. No invented measurements.",
+      "captions": [
+        "Avoiding that task can offer relief right now.",
+        "The relief is real, but the task has not disappeared."
+      ],
+      "sources": [
+        "mood"
+      ]
+    },
+    {
+      "id": "future",
+      "title": "The cost moves forward",
+      "visual": "Two versions of the same character stand on opposite sides of a time bridge. A page travels into tomorrow, where the clock and stack signal pressure. Metaphor, not a literal process.",
+      "captions": [
+        "The cost moves forward to a future version of yourself.",
+        "Tomorrow, the same work may come with less time and more pressure."
+      ],
+      "sources": [
+        "mood"
+      ]
+    },
+    {
+      "id": "loop",
+      "title": "The avoidance loop",
+      "visual": "Four illustrated objects form a circular causal metaphor: tangled thread, turned-away chair, glowing phone, clock and pages. Directional trace illuminates the sequence, then returns to the knot.",
+      "captions": [
+        "That creates a possible loop: discomfort, delay, relief, and renewed pressure.",
+        "The more threatening the task feels, the harder starting can become."
+      ],
+      "sources": [
+        "mood",
+        "steel"
+      ]
+    },
+    {
+      "id": "small",
+      "title": "Make starting smaller",
+      "visual": "Macro shot of the same report. An oversized completed-report outline recedes, leaving a single blank line. The character's hand writes a visibly rough first sentence.",
+      "captions": [
+        "Instead of demanding a finished report, choose one concrete first action.",
+        "Open the document and write a rough sentence, not a perfect one."
+      ],
+      "sources": []
+    },
+    {
+      "id": "plan",
+      "title": "Link cue to action",
+      "visual": "Morning light and a breakfast cup at the same desk; a simple if-then connection between the time cue and the first line. Character returns and starts.",
+      "captions": [
+        "An if-then plan links a specific situation to that action.",
+        "If I sit at my desk after breakfast, I will write one sentence."
+      ],
+      "sources": [
+        "intentions"
+      ]
+    },
+    {
+      "id": "return",
+      "title": "Return without judgment",
+      "visual": "Return to the opening composition, phone face down, same character in an open posture, one line on the report. The red thread is now loose rather than knotted.",
+      "captions": [
+        "Research links lower self-compassion with more procrastination-related stress.",
+        "Acknowledge the discomfort, then return to the next manageable step."
+      ],
+      "sources": [
+        "compassion"
+      ]
+    }
+  ],
+  "editorialApproval": false,
+  "rightsApproval": false,
+  "publicationAllowed": false
+}
