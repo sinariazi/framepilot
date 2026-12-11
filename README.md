@@ -15,11 +15,12 @@ The [maintained technical-video core](packages/video/python/framepilot_video/REA
 
 | Qualification | Latest verified result |
 | --- | --- |
-| TypeScript unit regression | 1,884 passed, 2 skipped, 176 files; lint, typecheck and formatting passed at `0be35b1` |
-| Python regression | 131 passed (15 maintained, 116 research) at `17cab2e` before cleanup |
-| Native Manim graph preview | 306 exact frames at 30 FPS, 7/7 action segments, 10.2 s, 3.684 s render; source-backed assets verified |
+| TypeScript unit regression | 1,884 passed, 2 skipped, 176 files; lint, typecheck and formatting passed at `f21416a` |
+| Python regression | 129 passed (16 maintained, 113 research) at `f21416a` after cleanup |
+| Native Manim graph preview | 306 exact frames at 30 FPS, 7/7 action segments, 10.2 s; post-cleanup render 3.856 s and identical original MP4 SHA-256 |
 | Source-backed HyperFrames documentary | 165.167 s, 15 scenes, original mastered narration retained |
-| Remaining gates | Post-cleanup regression, build/browser E2E, autonomous AI direction, narrated and portrait motion, editorial/rights review and Worker integration |
+| Build and existing Remotion visuals | Workspace build passed with two tracing warnings; all 18 platform reference frames matched exactly; five visual comparator tests passed |
+| Remaining gates | Browser E2E remediation (45 standard and 46 modular failures; test model configuration isolated, rerun pending), editorial review of validated Gemma v2 AWS proposal, narrated and portrait motion, Worker integration |
 
 The authored Manim comparison is archived in [Git history](https://github.com/sinariazi/framepilot/tree/17cab2e1a7054fa282fb0e07a4a2df585d1ba554/experiments/hyperframes). The current native graph preview is accepted for private technical review only. **Publication is not approved.** No deployment changed.
 
