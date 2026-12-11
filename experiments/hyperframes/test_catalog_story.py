@@ -3,15 +3,19 @@ import copy
 import io
 import json
 import unittest
-from unittest.mock import Mock
+import tempfile
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 from architecture_patterns import S3_ID, KUBERNETES_ID, pattern_by_id
 from catalog_story import (DEMOS, READ_CODE, RESPONSE_CODE, compile_story,
                            composition, proxy_response, request_body, request_body_v2,
                            compile_story_v2, allowed_treatments, context_choices,
                            compile_story_v3, request_body_v3, v3_choices,
-                           request_for_schema, compile_for_schema)
-from render_adapter import RenderSpec
+                           request_for_schema, compile_for_schema, parse_reuse_prefix,
+                           reuse_completed_shot)
+from render_adapter import RenderSpec, sha
+from local_ai_architecture import write_json
 
 
 def fixture(identifier):
@@ -194,6 +198,96 @@ class CatalogStoryTests(unittest.TestCase):
             short["shots"]["request"]["lead"] = "This clause has five words."
             with self.assertRaisesRegex(RuntimeError, "Invalid v3 narration length"):
                 compile_story_v3(identifier, short, receipts)
+
+
+    def test_highlighted_line_number_contrast(self):
+        proposal,receipts=fixture(S3_ID)
+        plan=compile_story(S3_ID,proposal,receipts)
+        cues=[{"startFrame":i*150,"endFrame":(i+1)*150,
+               "speechStartSample":i*150*800+4800,"caption":"Narration"} for i in range(2)]
+        for shot in plan["shots"]:
+            page=composition(RenderSpec(1920,1080,300),plan["title"],shot,cues)
+            if shot["detailView"] in ("code","payload"):
+                self.assertIn('class="code-line active"><span style="color:#c4d9e8">',page)
+                self.assertIn('background:#285168',page)
+            else:
+                self.assertNotIn('style="color:#c4d9e8"',page)
+
+        def luminance(rgb):
+            values=[int(rgb[i:i+2],16)/255 for i in (0,2,4)]
+            linear=[v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4 for v in values]
+            return sum(w*v for w,v in zip((.2126,.7152,.0722),linear))
+        self.assertGreater((luminance("c4d9e8")+.05)/(luminance("285168")+.05),4.5)
+
+    def test_prefix_roster_is_contiguous_and_explicit(self):
+        a,b,c="a"*64,"b"*64,"c"*64
+        complete=f"{a}:{b}:{c}"
+        pending=f"{a}:-:-"
+        self.assertEqual(parse_reuse_prefix([complete,pending],8),[(a,b,c),(a,None,None)])
+        self.assertEqual(parse_reuse_prefix([complete],1),[(a,b,c)])
+        for entries,count in (([],8),([pending,complete],8),([complete]*9,8),
+                              ([f"{a}:{b}:-"],8),([f"{a}:-:{c}"],8),
+                              (["wrong:-:-"],8),([complete+":extra"],8)):
+            with self.subTest(entries=entries),self.assertRaises(RuntimeError):
+                parse_reuse_prefix(entries,count)
+
+    def test_completed_shot_reuse_checks_browser_composition_media_and_audio(self):
+        proposal,receipts=fixture(S3_ID)
+        plan=compile_story(S3_ID,proposal,receipts)
+        shot=plan["shots"][0]
+        spec=RenderSpec(1920,1080,300)
+        cues=[{"startFrame":i*150,"endFrame":(i+1)*150,
+               "speechStartSample":i*150*800+4800,"caption":b["caption"]}
+              for i,b in enumerate(shot["speechPlan"]["beats"])]
+        narration={"frames":300,"beats":cues,"decodedAudioSha256":"mock-pcm"}
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            source=root/"source"
+            source.mkdir()
+            (source/"index.html").write_text(composition(spec,plan["title"],shot,cues))
+            (source/"gsap.min.js").write_bytes(b"fixture gsap")
+            (source/"shot.mp4").write_bytes(b"fixture video")
+            record={"slot":shot["slot"],"frames":300,"browserCheckExitCode":0,
+                    "compositionSha256":sha(source/"index.html"),
+                    "videoSha256":sha(source/"shot.mp4"),"narration":narration}
+            audit={"ok":True,"browserSkipped":False,
+                   **{k:{"ok":True} for k in ("lint","runtime","layout","contrast")}}
+            write_json(source/"shot-report.json",record)
+            write_json(source/"browser-check.log",audit)
+            report_sha=sha(source/"shot-report.json")
+            audit_sha=sha(source/"browser-check.log")
+            dest=root/"dest"
+            dest.mkdir()
+            def reuse(output,expected_report=report_sha,expected_audit=audit_sha):
+                return reuse_completed_shot(source,output,shot,plan["title"],narration,spec,
+                                            source/"gsap.min.js",expected_report,expected_audit)
+            with patch("catalog_story.verify_video") as verify, \
+                 patch("catalog_story.decoded_audio_sha",return_value="mock-pcm") as decode:
+                clip,actual=reuse(dest)
+                verify.assert_called_once_with(source/"shot.mp4",spec,True)
+                self.assertEqual(actual,record)
+                self.assertEqual(sha(clip),record["videoSha256"])
+                other=root/"other"
+                other.mkdir()
+                decode.return_value="different-pcm"
+                with self.assertRaisesRegex(RuntimeError,"video narration differs"):
+                    reuse(other)
+                decode.return_value="mock-pcm"
+                with self.assertRaisesRegex(RuntimeError,"Evidence digest mismatch"):
+                    reuse(other,expected_audit="0"*64)
+                audit["contrast"]["ok"]=False
+                (source/"browser-check.log").write_text(json.dumps(audit))
+                with self.assertRaisesRegex(RuntimeError,"browser check did not pass"):
+                    reuse(other,expected_audit=sha(source/"browser-check.log"))
+                audit["contrast"]["ok"]=True
+                (source/"browser-check.log").write_text(json.dumps(audit))
+                (source/"index.html").write_text("different composition")
+                record["compositionSha256"]=sha(source/"index.html")
+                (source/"shot-report.json").write_text(json.dumps(record))
+                with self.assertRaisesRegex(RuntimeError,"composition differs"):
+                    reuse(other,sha(source/"shot-report.json"),sha(source/"browser-check.log"))
+                self.assertEqual(list(other.iterdir()),[])
+
 
 
 
