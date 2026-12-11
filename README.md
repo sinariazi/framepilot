@@ -20,7 +20,8 @@ The [maintained technical-video core](packages/video/python/framepilot_video/REA
 | Native Manim graph preview | 306 exact frames at 30 FPS, 7/7 action segments, 10.2 s; post-cleanup render 3.856 s and identical original MP4 SHA-256 |
 | Source-backed HyperFrames documentary | 165.167 s, 15 scenes, original mastered narration retained |
 | Build and existing Remotion visuals | Workspace build passed with two tracing warnings; all 18 platform reference frames matched exactly; five visual comparator tests passed |
-| Remaining gates | Browser E2E remediation (45 standard and 46 modular failures; test model configuration isolated, rerun pending), editorial review of validated Gemma v2 AWS proposal, narrated and portrait motion, Worker integration |
+| Studio browser fixtures | Standard 52 passed/4 skipped; modular 52 passed/4 skipped; focused 10/10 at `8b8c2b5`. No failures; explicit Gemma test model isolation resolved the prior regression. Four opt-in real-media cases and two isolated PostgreSQL unit-suite cases are outside this run |
+| Remaining gates | Editorial review of validated Gemma v2 AWS proposal (eight shots, 208 words), independent native graph reuse, narrated and portrait motion, Worker integration, isolated release qualification |
 
 The authored Manim comparison is archived in [Git history](https://github.com/sinariazi/framepilot/tree/17cab2e1a7054fa282fb0e07a4a2df585d1ba554/experiments/hyperframes). The current native graph preview is accepted for private technical review only. **Publication is not approved.** No deployment changed.
 
