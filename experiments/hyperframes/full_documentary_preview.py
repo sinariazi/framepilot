@@ -179,11 +179,19 @@ window.__timelines=window.__timelines||{};window.__timelines.main=tl;
 </script></body></html>"""
 
 
+def validate_node_version(version):
+    import re
+    match = re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)", version)
+    require(match is not None and tuple(map(int, match.groups())) >= (22, 19, 0),
+            "HyperFrames requires Node.js >= 22.19; prepend the qualified tools/node_modules/node/bin to PATH")
+
+
 def preflight(tools):
     require(ROOT != tools and ROOT not in tools.parents, "External tools required")
     require(Path(os.environ.get("HOME","")).resolve() == (tools/"home").resolve(), "Private tool HOME required")
     for volume in (ROOT/"tmp",tools,Path(tempfile.gettempdir())):
         require(shutil.disk_usage(volume).free >= MIN_FREE,"At least 10 GiB free required on render volumes")
+    validate_node_version(run(["node", "--version"], cwd=tools, capture=True, timeout=30).decode().strip())
     modules=tools/"node_modules"
     versions={n:read_json(modules/n/"package.json")["version"] for n in ("hyperframes","gsap")}
     require(versions=={"hyperframes":"0.10.25","gsap":"3.14.2"},"Unexpected tooling versions")
@@ -224,7 +232,7 @@ def reuse_speech(source, target, speech):
             and report["voice"]=="af_sarah" and report["speed"]==1.0, "Retained speech identity changed")
     dest=target/"narration"
     dest.mkdir(mode=0o700)
-    require(len(report["beats"])==len(speech["beats"])==6,"Retained speech roster mismatch")
+    require(len(report["beats"])==len(speech["beats"]) and len(speech["beats"]) in (2,6),"Retained speech roster mismatch")
     wavs=[]
     for i,beat in enumerate(speech["beats"]):
         request=f"beat-{i:02}.json"
