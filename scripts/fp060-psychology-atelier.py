@@ -165,6 +165,7 @@ def review(directory, receipt_sha, silent, opening):
         "rightsApproval":False,"publicationAllowed":False,"status":"TECHNICAL_PASS_CREATIVE_HOLD"
     })
     print("FP-060 PSYCHOLOGY REVIEW:",target,flush=True)
+    return target
 
 
 def main():
