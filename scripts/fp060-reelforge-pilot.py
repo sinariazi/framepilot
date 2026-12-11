@@ -6,6 +6,7 @@ workflow. Generated HTML is untrusted and is never executed on the host.
 """
 import argparse
 import hashlib
+from html.parser import HTMLParser
 import json
 import os
 from pathlib import Path
@@ -113,8 +114,8 @@ def validate_response(response, dest):
 def generate(source, baseline, dest, report):
     require(command(["git", "-C", source, "rev-parse", "HEAD"], capture=True).decode().strip() == REV,
             "Unexpected upstream revision")
-    report, _ = BENCH["check_baseline"](baseline)
-    cues, _ = checked_json(baseline, "cues.json", report["cuesSha256"])
+    baseline_report, _ = BENCH["check_baseline"](baseline)
+    cues, _ = checked_json(baseline, "cues.json", baseline_report["cuesSha256"])
     refs = {p: git_text(source, p) for p in REFERENCE_FILES}
     write_json(dest / "references.json", {p: hashlib.sha256(v.encode()).hexdigest() for p,v in refs.items()})
     prompt = (
@@ -133,7 +134,8 @@ def generate(source, baseline, dest, report):
         "Keep the HTML compact: aim for 2500-4500 output tokens, reuse CSS classes and simple SVG shapes. "
         "Return a JSON object with direction (short explanation of events and timings) and html "
         "(complete document, body containing one template with style, main and script). "
-        "Use data-composition-id='free-s01', one synchronous gsap.timeline({paused:true}), "
+        "The main root must declare data-rf-fragment-version='1.0' and data-composition-id='free-s01'. "
+        "Use one synchronous gsap.timeline({paused:true}), "
         "register window.__timelines['free-s01'], finish with tl.seek(0). "
         "Timeline duration must reach exactly 10s; use deterministic timed tweens with absolute positions. "
         "Keep all elements in safe margins, reserve bottom 160px for captions; show no new narration. "
@@ -155,6 +157,10 @@ def generate(source, baseline, dest, report):
     write_json(dest/"response.json",response)
     candidate_digest(request_local("/api/tags"),DIGEST)
     validate_response(response, dest)
+    retain_proposal(response, dest)
+
+
+def retain_proposal(response, dest):
     proposal = strict_json(response["response"])
     require(type(proposal) is dict and set(proposal)=={"direction","html"}
             and all(type(v) is str and v.strip() for v in proposal.values()),"Invalid proposal")
@@ -166,6 +172,89 @@ def generate(source, baseline, dest, report):
     write_json(dest/"proposal.json",proposal)
     (dest/"generated.html").write_text(html,encoding="utf-8")
     print("Local authored scene retained:",dest/"generated.html",flush=True)
+
+
+class FragmentRoot(HTMLParser):
+    """Locate only the actual composition start tag, never text or JS strings."""
+    def __init__(self, source):
+        super().__init__(convert_charrefs=False)
+        self.source = source
+        self.roots = []
+        self.templates = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "template":
+            self.templates += 1
+        if any(key == "data-composition-id" and value == "free-s01" for key,value in attrs):
+            line, col = self.getpos()
+            start = sum(len(s) for s in self.source.splitlines(keepends=True)[:line-1]) + col
+            self.roots.append((tag, attrs, start, self.get_starttag_text()))
+
+    def handle_endtag(self, tag):
+        if tag == "template":
+            self.templates -= 1
+
+
+def normalize_fragment(html):
+    parser = FragmentRoot(html)
+    parser.feed(html)
+    parser.close()
+    require(len(parser.roots) == 1, "Expected exactly one free-s01 composition root")
+    tag, attrs, offset, raw = parser.roots[0]
+    require(tag in ("main","div","section") and raw.endswith(">") and not raw.endswith("/>")
+            and len({key for key,_ in attrs}) == len(attrs), "Invalid composition root")
+    versions = [v for k,v in attrs if k == "data-rf-fragment-version"]
+    if versions:
+        require(versions == ["1.0"], "Unsupported fragment version")
+        return html, False
+    require(html[offset:offset+len(raw)] == raw, "Root source offset mismatch")
+    end = offset + len(raw) - 1
+    return html[:end] + ' data-rf-fragment-version="1.0"' + html[end:], True
+
+
+def stage_fragment(dest):
+    original = (dest/"generated.html").read_bytes()
+    html, repaired = normalize_fragment(original.decode("utf-8"))
+    (dest/"staged.html").write_bytes(html.encode("utf-8"))
+    write_json(dest/"fragment-repair.json", {
+        "sourceSha256": hashlib.sha256(original).hexdigest(),
+        "stagedSha256": sha(dest/"staged.html"),
+        "addedFragmentVersion": repaired,
+        "visualOrTimelineChanges": False,
+    })
+
+
+def reuse_proposal(previous, source, baseline, dest, report, expected_sha):
+    require(previous.parent == (ROOT/"tmp").resolve() and
+            previous.name.startswith("fp060-reelforge-local-pilot-"), "Unexpected retained pilot path")
+    old, _ = checked_json(previous,"pilot-report.json",expected_sha)
+    require(old["scope"] == report["scope"] and old["upstreamRevision"] == REV
+            and old["imageId"] == IMAGE and old["model"] == MODEL and old["modelDigest"] == DIGEST
+            and old["status"] == "BLOCKED" and old["hostedModelRequests"] == 0
+            and old["publicationAllowed"] is False, "Unexpected retained pilot report")
+    require(command(["git","-C",source,"rev-parse","HEAD"],capture=True).decode().strip() == REV,
+            "Unexpected upstream revision")
+    baseline_report, _ = BENCH["check_baseline"](baseline)
+    cues, _ = checked_json(baseline,"cues.json",baseline_report["cuesSha256"])
+    refs, _ = checked_json(previous,"references.json",old["artifacts"]["references.json"])
+    require(refs == {p:hashlib.sha256(git_text(source,p).encode()).hexdigest() for p in REFERENCE_FILES},
+            "Upstream references changed")
+    request, _ = checked_json(previous,"request.json",old["artifacts"]["request.json"])
+    require(request["model"] == MODEL and request["think"] is False
+            and json.dumps(cues,ensure_ascii=False) in request["prompt"], "Retained request mismatch")
+    response, _ = checked_json(previous,"response.json",old["artifacts"]["response.json"])
+    validate_response(response,dest)
+    proposal, _ = checked_json(previous,"proposal.json",old["artifacts"]["proposal.json"])
+    require(strict_json(response["response"]) == proposal,"Retained proposal changed")
+    original = previous/"generated.html"
+    require(original.is_file() and not original.is_symlink() and
+            sha(original) == old["artifacts"]["generated.html"] and
+            original.read_bytes() == proposal["html"].encode("utf-8"),"Retained generated HTML changed")
+    for name in ("request.json","response.json","references.json","proposal.json","generated.html"):
+        (dest/name).write_bytes((previous/name).read_bytes())
+        require(sha(dest/name) == old["artifacts"][name],"Retained copy mismatch")
+    report.update(reusedLocalGeneration=True, sourcePilotReportSha256=expected_sha,
+                  historicalLocalGenerationAttempts=1)
 
 
 def render(dest):
@@ -190,7 +279,7 @@ def render(dest):
         # docker cp defaults to root ownership in the container. A mode-0600
         # input would be unreadable by the non-root node user. The host parent
         # remains private (0700); restore the file mode after copying.
-        generated = dest/"generated.html"
+        generated = dest/"staged.html"
         generated.chmod(0o644)
         try:
             command(["docker","cp",generated,cid+":/tmp/fp060-generated.html"])
@@ -213,7 +302,10 @@ def main():
     parser.add_argument("--source",type=Path,required=True)
     parser.add_argument("--baseline-dir",type=Path,required=True)
     parser.add_argument("--private-review-preview",action="store_true",required=True)
+    parser.add_argument("--reuse-pilot",type=Path)
+    parser.add_argument("--reuse-report-sha256")
     args=parser.parse_args()
+    require(bool(args.reuse_pilot) == bool(args.reuse_report_sha256),"Reuse requires both path and report SHA")
     os.umask(0o077)
     source=args.source.resolve(strict=True)
     baseline=args.baseline_dir.resolve(strict=True)
@@ -228,7 +320,12 @@ def main():
             "localGenerationAttempts":0,"hostedModelRequests":0,"newSpeechChunks":0,"creativeApproval":False,
             "rightsApproval":False,"publicationAllowed":False,"status":"HOLD"}
     try:
-        generate(source,baseline,dest,report)
+        if args.reuse_pilot:
+            require(not args.reuse_pilot.is_symlink(),"Invalid retained pilot symlink")
+            reuse_proposal(args.reuse_pilot.resolve(strict=True),source,baseline,dest,report,args.reuse_report_sha256)
+        else:
+            generate(source,baseline,dest,report)
+        stage_fragment(dest)
         render(dest)
         result=BENCH["compare"](baseline,dest/"silent.mp4","reelforge")
         report.update(status="TECHNICAL_PASS_CREATIVE_HOLD",comparisonDirectory=str(result),
