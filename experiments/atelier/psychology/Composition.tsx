@@ -125,13 +125,13 @@ function Room({ morning = false, p = 0, returning = false }: {morning?:boolean;p
     <path d="M1180 162 V571 H1110 V162Z" fill={clay} opacity=".22"/>
     <Clock x={320} y={290} r={83} minute={returning?45:lerp(0,60,p)}/>
     <g transform={`translate(${-70*(1-arrival)} 0)`}>
-      <Person x={580} y={500} scale={1.18} mood={returning?-.65:.5*arrival} reach={returning?.92:ramp(p,.30,.8)} look={returning?0:1}/>
+      <Person x={650} y={460} scale={1.12} mood={returning ? -.65 : .5*arrival} reach={returning ? .92 : ramp(p,.30,.8)} look={returning?0:1}/>
     </g>
     <path d="M760 613 H1710 L1810 668 H690Z" fill="#C5A47D" stroke={ink} strokeWidth="5"/>
     <path d="M690 668 H1810 V706 H690Z" fill="#937252"/>
     <path d="M760 706 V868 M1740 706 V868" stroke={ink} strokeWidth="24" strokeLinecap="round"/>
-    <Page x={985} y={455} w={293} h={214} lines={returning?ramp(p,.12,.65):0} rotation={-5}/>
-    <Phone x={returning?1490:1380-200*ramp(p,.34,.78)} y={returning?569:453-33*ramp(p,.34,.78)} scale={returning?.48:.73} down={returning} scroll={p*6}/>
+    <Page x={976} y={455} w={293} h={214} lines={returning?ramp(p,.12,.65):0} rotation={-5}/>
+    <Phone x={returning?1490:1380-470*ramp(p,.34,.78)} y={returning?569:453+94*ramp(p,.34,.78)} scale={returning ? .48 : .73} down={returning} scroll={p*6}/>
     {!returning && <g opacity={Math.sin(Math.PI*ramp(p,.12,.51))}>
       <path d="M1475 430 l30 -39 M1500 463 l44 -13 M1456 415 l5 -44" stroke={amber} strokeWidth="12" strokeLinecap="round"/>
     </g>}
@@ -191,12 +191,12 @@ function Future({p}: {p:number}) {
 }
 
 function Loop({p}: {p:number}) {
-  const positions=[[960,250],[1430,510],[960,790],[490,510]];
+  const positions=[[960,303],[1430,510],[960,730],[490,510]];
   const labels=["Discomfort","Delay","Relief","Renewed pressure"];
   const active=Math.min(3,Math.floor(p*4));
   return <>
-    <ellipse cx="960" cy="510" rx="470" ry="260" fill="none" stroke="#DBCCB8" strokeWidth="15" strokeDasharray="9 17"/>
-    <path d="M960 250 C1220 250 1430 361 1430 510 C1430 659 1220 770 960 770 C700 770 490 659 490 510 C490 361 700 250 960 250" pathLength="1" stroke={clay} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${Math.max(.025,p)} 1`} fill="none"/>
+    <ellipse cx="960" cy="510" rx="470" ry="220" fill="none" stroke="#DBCCB8" strokeWidth="15" strokeDasharray="9 17"/>
+    <path d="M960 303 C1220 303 1430 361 1430 510 C1430 659 1220 730 960 730 C700 730 490 659 490 510 C490 361 700 303 960 303" pathLength="1" stroke={clay} strokeWidth="11" strokeLinecap="round" strokeDasharray={`${Math.max(.025,p)} 1`} fill="none"/>
     <Person x={960} y={497} scale={.55} mood={.55} reach={.05} seated={false}/>
     {positions.map(([x,y],i) => <g key={i} transform={`translate(${x} ${y})`}>
       <circle r="106" fill={i===active ? "#EBD0A3" : white} stroke={i===active?clay:shadow} strokeWidth="5"/>
