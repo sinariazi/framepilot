@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 import wave
 
-from full_documentary_preview import CHAPTERS, SCENES, chapter_speech, composition, illustration, reuse_speech, corrective_filter, loudness_pass
+from full_documentary_preview import CHAPTERS, SCENES, chapter_speech, composition, illustration, reuse_speech, corrective_filter, loudness_pass, validate_node_version
 from aws_narrated_preview import MODEL_SHA, VOICES_SHA, assemble
 from local_ai_architecture import write_json
 from render_adapter import ROOT, RenderSpec, sha
@@ -69,7 +69,13 @@ class FullDocumentaryTests(unittest.TestCase):
                 chapter_speech(plan,"takeaway")
 
     def test_retained_speech_reconstructs_exact_pcm_without_synthesis(self):
+        for count in (2,6):
+            with self.subTest(beats=count):
+                self.assert_retained_speech_reuses_exact_pcm(count)
+
+    def assert_retained_speech_reuses_exact_pcm(self,count):
         speech,_=chapter_speech(fixture(),"mechanism")
+        speech["beats"]=speech["beats"][:count]
         with tempfile.TemporaryDirectory() as name:
             root=Path(name)
             source=root/"source"
@@ -119,6 +125,13 @@ class FullDocumentaryTests(unittest.TestCase):
             write_json(other/"speech-plan.json",speech)
             with self.assertRaisesRegex(RuntimeError,"Retained fingerprint mismatch"):
                 reuse_speech(source,other,speech)
+
+    def test_node_preflight_rejects_incompatible_runtime(self):
+        for version in ("v22.19.0","v22.19.1","v22.22.0","v24.0.0"):
+            validate_node_version(version)
+        for version in ("v22.15.1","v22.18.9","v20.99.0","22.19.0","v22.19.0-beta",""):
+            with self.subTest(version=version), self.assertRaisesRegex(RuntimeError,"Node.js >= 22.19"):
+                validate_node_version(version)
 
     def test_all_chapter_compositions_use_local_trusted_assets(self):
         shots=[{"start":i*10,"end":(i+1)*10,"cue":i*10+5} for i in range(3)]
