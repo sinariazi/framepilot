@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 import sys
 import time
+import subprocess
 from array import array
 
 import bpy
@@ -46,6 +47,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cycles-hero", action="store_true")
+    parser.add_argument("--motion-preview", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     out = args.out.resolve(strict=True)
     require(not any(out.iterdir()), "Output must be an empty directory")
@@ -80,6 +82,10 @@ def main():
     for s in ("L","R"):
         active_names += [f"{n}.{s}" for n in ("IK-Wrist","IK-Foot","POLE-UpperArm","POLE-Thigh",
             "MSTR-Eyebrow","MSTR-Eyelid_Upper","MSTR-Eyelid_Lower","ACT-Lips_Corner")]
+    fingers = ("Index","Middle","Ring","Pinky")
+    for s in ("L","R"):
+        active_names += [f"FK-Finger_{digit}{joint}.{s}" for digit in fingers
+                         for joint in range(1,4)]
     for n in active_names:
         require(bones.get(n) is not None and not bones[n].bone.use_deform, "Missing control "+n)
     if rig.animation_data:
@@ -117,11 +123,55 @@ def main():
     wrist_base = {s:world("IK-Wrist."+s).copy() for s in ("L","R")}
     foot_base = {s:world("IK-Foot."+s).copy() for s in ("L","R")}
     torso_base=world("TORSO-Spine").translation.copy()
+    arm_length={s:sum((rig.matrix_world @ bones[n+"."+s].tail -
+                       rig.matrix_world @ bones[n+"."+s].head).length
+                      for n in ("UpperArm","Forearm")) for s in ("L","R")}
+    def wrist_target(s, target):
+        shoulder=rig.matrix_world @ bones["UpperArm."+s].head
+        delta=target-shoulder
+        limit=arm_length[s]*.88
+        if delta.length>limit:
+            target=shoulder+delta.normalized()*limit
+        position("IK-Wrist."+s,target)
+    def tip(s, digit="Index"):
+        return rig.matrix_world @ bones[f"Finger_{digit}3.{s}"].tail
+    def align_tip(s,target):
+        # Correct the wrist from the evaluated fingertip, not from an
+        # unreachable assumed wrist offset. Keep elbow flexion and limb length.
+        for _ in range(8):
+            error=target-tip(s)
+            if error.length<.002:
+                break
+            wrist_target(s,world("IK-Wrist."+s).translation+error*.85)
+        return (tip(s)-target).length
+
+    # Move the actual desk and all of its props toward the actor. Preserve
+    # their relative placement, the original workspace, and fixed phone.
+    desk_shift=-.20
+    desk_prefixes=("desk", "report", "phone", "pencil")
+    stage=bpy.data.collections["FP | The unfinished report"]
+    for obj in stage.objects:
+        label=obj.name.removeprefix("FP | ")
+        if label.startswith(desk_prefixes):
+            obj.location += forward*(desk_shift*scale)
+        elif label.startswith("chair"):
+            obj.location += forward*(.13*scale)
+    bpy.context.view_layer.update()
 
     # Build an original readable phone feed, no external artwork. Generated
     # coordinates are valid for the retained procedural display mesh (no UV map).
     phone=bpy.data.objects["FP | phone display"]
+    # Bring the phone slightly closer still; keep it flat and stationary.
+    for obj in stage.objects:
+        if obj.name.startswith(("FP | phone body","FP | phone display")):
+            obj.location += forward*(-.025*scale)
+    bpy.context.view_layer.update()
     screen_z=max((phone.matrix_world@Vector(v)).z for v in phone.bound_box)
+    tabletop=bpy.data.objects["FP | desk top"]
+    desk_z=max((tabletop.matrix_world@Vector(v)).z for v in tabletop.bound_box)
+    desk_wood=tabletop.data.materials[0]
+    wood_bsdf=desk_wood.node_tree.nodes.get("Principled BSDF")
+    wood_bsdf.inputs["Roughness"].default_value=.60
     phone_center=phone.matrix_world.translation.copy()
     report=bpy.data.objects["FP | report page"].matrix_world.translation.copy()
     image=bpy.data.images.new("FP | original feed",width=144,height=288,alpha=False)
@@ -160,10 +210,10 @@ def main():
 
     # A more directional look: retain the warm window edge, restrain frontal
     # fill, deepen the room and let the desk practical illuminate the report.
-    bpy.data.lights["FP | warm window key"].energy *= .70
-    bpy.data.lights["FP | cool bounce"].energy *= .48
+    bpy.data.lights["FP | warm window key"].energy *= .54
+    bpy.data.lights["FP | cool bounce"].energy *= .38
     bpy.data.lights["FP | window edge"].energy *= 1.35
-    bpy.data.lights["FP | desk lamp practical"].energy *= 1.7
+    bpy.data.lights["FP | desk lamp practical"].energy *= .9
     scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value=.18
     try:
         scene.view_settings.look="AgX - Medium High Contrast"
@@ -208,9 +258,9 @@ def main():
         d.dof.aperture_blades=8
         return o
 
-    wide=camera("01 | seated at report",(1.06,2.60,1.52),(0,.22,1.02),46,4.0,(0,.02,1.27))
-    close=camera("02 | distraction",(.95,1.85,1.45),(.08,.15,1.12),50,4.0,(.02,.04,1.27))
-    insert=camera("03 | phone and unfinished report",(.70,.40,1.69),(.04,.60,.81),42,5.6,(.25,.57,.82))
+    wide=camera("01 | seated at report",(1.20,2.35,1.48),(0,.14,1.02),43,4.0,(0,.12,1.22))
+    close=camera("02 | distraction",(.95,1.95,1.47),(.06,.13,1.09),44,4.0,(.02,.12,1.22))
+    insert=camera("03 | phone and unfinished report",(.38,.09,1.76),(.025,.40,.81),43,5.6,(.27,.35,.82))
     scene.timeline_markers.clear()
     for f,cam in ((1,wide),(115,close),(181,insert)):
         marker=scene.timeline_markers.new(cam.name,frame=f)
@@ -221,36 +271,55 @@ def main():
     # Start already settling into the chair; a full sit-down and a picked-up
     # handset are not implied. The phone stays on the desk in this blocking.
     beats=[
-        # frame, settle, attention (0 report, 1 phone), reach, blink, screen, scroll
-        (1, .0, 0, 0, 0, 0, 0),
-        (24,1,0,0,0,0,0),
-        (37,1,0,0,0,0,0),
-        (40,1,0,0,1,0,0),
-        (44,1,0,0,0,0,0),
-        (60,1,0,0,0,0,0),
-        (65,1,0,0,0,1,0),
-        (73,1,1,0,0,1,0),
-        (91,1,1,.25,0,1,0),
-        (114,1,1,.70,0,1,0),
-        (133,1,1,1,0,1,0),
-        (151,1,1,1,0,1,.14),
-        (172,1,1,.70,0,1,.14),
-        (188,1,1,1,0,1,.14),
-        (213,1,1,1,0,1,.30),
-        (239,1,1,1,0,1,.30),
+        # frame, settle, eye attention, head attention, reach, blink,
+        # screen on, scroll offset, swipe progress, contact (0 hover, 1 touch)
+        (1,.0,0,0,0,0,0,0,0,0),
+        (16,.75,0,0,0,0,0,0,0,0),
+        (24,1,0,0,0,0,0,0,0,0),
+        (37,1,0,0,0,0,0,0,0,0),
+        (40,1,0,0,0,1,0,0,0,0),
+        (44,1,0,0,0,0,0,0,0,0),
+        (60,1,0,0,0,0,0,0,0,0),
+        (64,1,0,0,0,0,1,0,0,0),
+        (70,1,1,0,0,0,1,0,0,0),
+        (80,1,1,.65,0,0,1,0,0,0),
+        (91,1,1,1,.15,0,1,0,0,0),
+        (114,1,1,1,.70,0,1,0,0,0),
+        (126,1,1,1,1,0,1,0,0,0),
+        (133,1,1,1,1,0,1,0,0,1),
+        (140,1,1,1,1,0,1,0,0,1),
+        (155,1,1,1,1,0,1,.18,1,1),
+        (161,1,1,1,1,0,1,.18,1,0),
+        (174,1,1,1,1,0,1,.18,0,0),
+        (186,1,1,1,1,0,1,.18,0,1),
+        (191,1,1,1,1,0,1,.18,0,1),
+        (209,1,1,1,1,0,1,.38,1,1),
+        (216,1,1,1,1,0,1,.38,1,0),
+        (228,1,1,.87,.62,0,1,.38,0,0),
+        (239,1,1,.87,.62,0,1,.38,0,0),
     ]
     records=[]
-    for f,settle,attention,reach,blink,awake,scroll in beats:
+    for f,settle,attention,head_attention,reach,blink,awake,scroll,swipe,contact in beats:
         scene.frame_set(f)
         for n,m in base.items():
             bones[n].matrix_basis=m.copy()
         bpy.context.view_layer.update()
-        # Sit joint height approximately .58 m; retain original bone lengths.
-        position("TORSO-Spine",torso_base+scale*(-forward*.065-up*(.215+.05*settle)))
-        turn("FK-OS-Chest",right,6+3*settle)
-        turn("FK-Neck",right,7+2*attention)
-        turn("FK-Head",right,12+4*attention)
-        turn("FK-Head",up,5*attention)
+        # Torso closer to the desk, with asymmetric weight and small lean.
+        position("TORSO-Spine",torso_base+scale*(forward*(.035+.035*reach)-up*(.245+.045*settle)))
+        turn("FK-OS-Chest",right,6+3*settle+3*reach)
+        turn("FK-OS-Chest",forward,-2*reach)
+        turn("FK-Neck",right,5+2*head_attention)
+        turn("FK-Head",right,9+4*head_attention)
+        turn("FK-Head",up,7*head_attention-4*(1-head_attention))
+        # Two separate near-surface targets; the idle hand no longer mirrors
+        # the active arm. These are bone-tip targets, not skin-contact claims.
+        right_target=report-forward*(.165*scale)+right*(.035*scale)
+        right_target.z=desk_z+.012
+        left_rest=phone_center-forward*(.085*scale)+right*(.025*scale)
+        left_rest.z=desk_z+.016
+        left_touch=phone_center+forward*((-.038+.076*swipe)*scale)
+        left_touch.z=screen_z+.009+(.038 if not contact else 0)
+        left_target=left_rest.lerp(left_touch,reach)
         for s,sign in (("L",1),("R",-1)):
             n="IK-Foot."+s
             m=foot_base[s].copy()
@@ -258,40 +327,43 @@ def main():
             assign(n,m)
             position(n,m.translation)
             position("POLE-Thigh."+s,point(sign*.18,.95,.50))
-            position("POLE-UpperArm."+s,point(sign*.54,-.03,.59))
+            position("POLE-UpperArm."+s,point(sign*.47,-.16,.65))
             n="IK-Wrist."+s
             m=Matrix.Rotation(math.radians(-sign*84),4,up) @ wrist_base[s]
-            # Wrist remains near the front edge of the desk.
-            rest=point(sign*.25,.31,.867)
-            dest=point(.34,.39,.855) if s=="L" else point(-.25,.34,.865)
-            m.translation=rest.lerp(dest,reach if s=="L" else settle*.65)
+            # Raise the knuckles for a differentiated index gesture.
+            m=Matrix.Rotation(math.radians(8+24*reach if s=="L" else 8),4,right) @ m
+            m.translation=point(sign*.25,.13,.86)
             assign(n,m)
-            position(n,m.translation)
-        # Aim the actual eye target, not camera-facing eyeball geometry.
+            wrist_target(s,m.translation)
+            # Independent phalange rotations, using each evaluated bone's
+            # direction rather than guessing a local rotation-axis sign.
+            for digit in fingers:
+                curl=5 if digit=="Index" else (10+18*reach if s=="L" else 10)
+                for j,weight in ((1,1.0),(2,.75),(3,.40)):
+                    name=f"FK-Finger_{digit}{j}.{s}"
+                    direction=(rig.matrix_world @ bones[name].tail -
+                               rig.matrix_world @ bones[name].head).normalized()
+                    axis=direction.cross(-up)
+                    if axis.length>.05:
+                        turn(name,axis.normalized(),curl*weight)
+            align_tip(s,left_target if s=="L" else right_target)
         gaze=report.lerp(phone_center,attention)
         gaze.z+=.02
-        position("TGT-Eyes",gaze)
+        # Aim farther along the same sight ray to avoid excessive convergence
+        # and a near-target singularity in the eye rig.
+        center=world("CEN-Eyes").translation
+        direction=(gaze-center).normalized()
+        position("TGT-Eyes",center+direction*1.0)
         for s,sign in (("L",1),("R",-1)):
             n="MSTR-Eyebrow."+s
-            position(n,world(n).translation+up*(.004*attention)+right*(-sign*.002*(1-attention)))
-            n="MSTR-Eyelid_Upper."+s
-            position(n,world(n).translation-up*(.018*blink+.003*(1-attention)))
-            n="MSTR-Eyelid_Lower."+s
-            position(n,world(n).translation+up*(.006*blink))
+            position(n,world(n).translation+up*(.003*attention)+right*(-sign*.001*(1-attention)))
+            # The inventory specifies local Y translation for these controls.
+            bones["MSTR-Eyelid_Upper."+s].location.y-=.019*blink+.001*(1-attention)
+            bones["MSTR-Eyelid_Lower."+s].location.y+=.004*blink
             n="ACT-Lips_Corner."+s
-            position(n,world(n).translation-up*(.002*(1-attention)))
-        # A near-contact pose is calculated from the actual evaluated index
-        # bone tip. Keep the phone immobile. Contact remains visually unapproved.
-        fingertip=rig.matrix_world @ bones["Finger_Index3.L"].tail
-        if reach >= .95:
-            desired=phone_center+forward*(.035-.05*scroll)
-            desired.z=screen_z+.009
-            correction=desired-fingertip
-            if correction.length>.09:
-                correction=correction.normalized()*.09
-            position("IK-Wrist.L",world("IK-Wrist.L").translation+correction)
+            position(n,world(n).translation-up*(.001*(1-attention)))
         bpy.context.view_layer.update()
-        fingertip=rig.matrix_world @ bones["Finger_Index3.L"].tail
+        fingertip=tip("L")
         for n in active_names:
             b=bones[n]
             b.keyframe_insert("location",frame=f,group=n)
@@ -305,11 +377,40 @@ def main():
         mapping.inputs["Location"].default_value=(0,scroll,0)
         mapping.inputs["Location"].keyframe_insert("default_value",frame=f)
         records.append({"frame":f,"cue":1 if f<=114 else 2,"indexTip":vec(fingertip),
+            "contactRequested":bool(contact),"swipe":swipe,"feedOffset":scroll,
+            "leftTipTargetError":round((fingertip-left_target).length,5),
+            "rightTipTargetError":round((tip("R")-right_target).length,5),
+            "leftOtherTipHeightsAboveDesk":{d:round(tip("L",d).z-desk_z,5) for d in fingers[1:]},
             "indexTipHeightAboveScreen":round(float(fingertip.z-screen_z),5),
             "leftWristTargetError":round((world("IK-Wrist.L").translation-(rig.matrix_world@bones["Wrist.L"].head)).length,5),
             "rightWristTargetError":round((world("IK-Wrist.R").translation-(rig.matrix_world@bones["Wrist.R"].head)).length,5),
             "leftFootTargetError":round((world("IK-Foot.L").translation-(rig.matrix_world@bones["Foot.L"].head)).length,5),
             "rightFootTargetError":round((world("IK-Foot.R").translation-(rig.matrix_world@bones["Foot.R"].head)).length,5)})
+    # Check the evaluated saved animation at every frame, including interpolation.
+    # This gate measures only skeleton geometry, never skin or final acting.
+    max_wrist=0.0
+    worst_other=1.0
+    contact_errors=[]
+    for f in range(1,240):
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        for s in ("L","R"):
+            max_wrist=max(max_wrist,(world("IK-Wrist."+s).translation-
+                           (rig.matrix_world@bones["Wrist."+s].head)).length)
+            worst_other=min(worst_other,*(tip(s,d).z-desk_z for d in fingers))
+        if 133<=f<=155 or 186<=f<=209:
+            relative=tip("L")-phone_center
+            contact_errors.append({"frame":f,"height":round(tip("L").z-screen_z,5),
+                                   "x":round(relative.dot(right),5),
+                                   "y":round(relative.dot(forward),5)})
+    contact_proxy_pass=all(-.004<=r["height"]<=.022 and abs(r["x"])<=.034 and
+                           abs(r["y"])<=.069 for r in contact_errors)
+    geometry_pass=max_wrist<=.025 and contact_proxy_pass and worst_other>=-.015
+    geometry={"maxWristError":max_wrist,"lowestFingerTipAboveDesk":worst_other,
+              "contactFrames":contact_errors,"contactProxyPass":contact_proxy_pass,
+              "pass":geometry_pass,"physicalContactQualified":False}
+    write(out/"geometry-review.json",geometry)
+    print("Skeletal geometry proxy:", "PASS" if geometry_pass else "HOLD",flush=True)
     scene.frame_start=1
     scene.frame_end=239
     scene.render.fps=30
@@ -369,10 +470,35 @@ def main():
         require(path.is_file(),"Missing Cycles hero")
         images.append({"frame":91,"file":path.name,"sha256":sha(path),"engine":"CYCLES",
                        "renderSeconds":round(time.monotonic()-start,3)})
+    preview=None
+    if args.motion_preview and geometry_pass:
+        scene.render.engine="BLENDER_EEVEE"
+        scene.render.resolution_percentage=50
+        frames=out/"preview-frames"
+        frames.mkdir()
+        scene.render.filepath=str(frames/"frame-")
+        scene.frame_set(1)
+        scene.camera=wide
+        scene.render.use_file_extension=True
+        scene.render.use_overwrite=False
+        scene.render.use_placeholder=False
+        bpy.ops.render.render(animation=True)
+        expected=[frames/f"frame-{f:04d}.png" for f in range(1,240)]
+        require(all(p.is_file() and p.stat().st_size>10000 for p in expected),
+                "Missing preview frame")
+        video=out/"opening-preview-silent.mp4"
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-xerror","-n","-framerate","30",
+                        "-start_number","1","-i",str(frames/"frame-%04d.png"),
+                        "-frames:v","239","-an","-c:v","libx264","-crf","17",
+                        "-pix_fmt","yuv420p",str(video)],check=True)
+        preview={"file":video.name,"sha256":sha(video),"frames":239,
+                 "width":960,"height":540,"fps":30,"engine":"BLENDER_EEVEE"}
     require(sha(source)==SCENE_SHA,"Original workspace changed")
     write(out/"blocking-report.json",{"sourceSha256":SCENE_SHA,"sceneSha256":sha(saved),
           "posesSha256":sha(out/"blocking-poses.json"),"frames":239,"keyPoseCount":len(beats),
-          "images":images,"embeddedScriptsExecuted":False,"creativeApproval":False,
+          "images":images,"geometrySha256":sha(out/"geometry-review.json"),
+          "skeletalGeometryProxyPass":geometry_pass,"motionPreview":preview,
+          "embeddedScriptsExecuted":False,"creativeApproval":False,
           "physicalContactQualified":False,"motionQualified":False,"publicationAllowed":False,
           "rightsApproval":False,"credit":CREDIT})
     print("FP-060 SNOW OPENING BLOCKING:",out,flush=True)
