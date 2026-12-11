@@ -14,4 +14,4 @@ A quiet illustrated editorial film about an everyday moment of avoidance, not a 
 - Anti-patterns: generic cards, charts with fabricated numbers, diagnostic labels, neurotransmitter claims, guilt, static slides, repetitive pan-and-zoom, stock assets without receipts.
 - Acceptance: same identifiable character, each spoken proposition visibly illustrated, captions exact and legible, no overlapping text, no contradictory claims, no inferred actual user mental-health details. Review midpoint stills and opening pilot before authorizing full private render.
 
-All visual art is original vector geometry authored specifically for this project; no externally sourced images, music, icons or third-party creative components. Final review and publication rights remain on hold. Research references are in story.json. 
+All visual art is original vector geometry authored specifically for this project; no externally sourced images, music, icons or third-party creative components. Final review and publication rights remain on hold. Research references are in story.json.

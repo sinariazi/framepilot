@@ -47,10 +47,7 @@
         "Procrastination is not always a simple failure to manage your time.",
         "An unclear or unpleasant task can make starting feel uncomfortable."
       ],
-      "sources": [
-        "steel",
-        "mood"
-      ]
+      "sources": ["steel", "mood"]
     },
     {
       "id": "relief",
@@ -60,9 +57,7 @@
         "Avoiding that task can offer relief right now.",
         "The relief is real, but the task has not disappeared."
       ],
-      "sources": [
-        "mood"
-      ]
+      "sources": ["mood"]
     },
     {
       "id": "future",
@@ -72,9 +67,7 @@
         "The cost moves forward to a future version of yourself.",
         "Tomorrow, the same work may come with less time and more pressure."
       ],
-      "sources": [
-        "mood"
-      ]
+      "sources": ["mood"]
     },
     {
       "id": "loop",
@@ -84,10 +77,7 @@
         "That creates a possible loop: discomfort, delay, relief, and renewed pressure.",
         "The more threatening the task feels, the harder starting can become."
       ],
-      "sources": [
-        "mood",
-        "steel"
-      ]
+      "sources": ["mood", "steel"]
     },
     {
       "id": "small",
@@ -107,9 +97,7 @@
         "An if-then plan links a specific situation to that action.",
         "If I sit at my desk after breakfast, I will write one sentence."
       ],
-      "sources": [
-        "intentions"
-      ]
+      "sources": ["intentions"]
     },
     {
       "id": "return",
@@ -119,9 +107,7 @@
         "Research links lower self-compassion with more procrastination-related stress.",
         "Acknowledge the discomfort, then return to the next manageable step."
       ],
-      "sources": [
-        "compassion"
-      ]
+      "sources": ["compassion"]
     }
   ],
   "editorialApproval": false,
