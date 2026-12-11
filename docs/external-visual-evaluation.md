@@ -4,13 +4,13 @@ Status: source review and fixed-input comparison preparation. No external pipeli
 
 ## Pinned candidates
 
-| Candidate | Reviewed revision | License and disposition |
-| --- | --- | --- |
-| [ReelForge](https://github.com/gongnyang/reelforge/tree/740bf70dc1f068734e054e922c0a602e50f69ebd) | `740bf70dc1f068734e054e922c0a602e50f69ebd` | Apache-2.0; first technical candidate. Retain notices and audit all assets separately |
-| [TeachMe](https://github.com/wanxinwanxin/teach-me/tree/a09cee613ab2540d7be7494b3b3c404cf831f9b1) | `a09cee613ab2540d7be7494b3b3c404cf831f9b1` | MIT; second candidate for animator/critic workflow. Default LLM backend is Claude CLI, not an offline local model |
-| [OpenMontage](https://github.com/OpenMontageInc/OpenMontage/tree/d56b9ab8d55af571f53b13f74257dd8e2929bc74) | `d56b9ab8d55af571f53b13f74257dd8e2929bc74` | AGPL-3.0; separate evaluation only, no source incorporation before license review |
-| [Anything2Explainer](https://github.com/Vincentwei1021/anything2explainer/tree/0c118b3ca2e00985d07a78a68cf0d1da9123e357) | `0c118b3ca2e00985d07a78a68cf0d1da9123e357` | PolyForm Noncommercial 1.0.0; no incorporation for the intended commercial channels without permission |
-| [Math-To-Manim](https://github.com/HarleyCoops/Math-To-Manim/tree/89d483ef644a268737802e37eb5c71e636bf7af8) | `89d483ef644a268737802e37eb5c71e636bf7af8` | Reserve STEM comparison; audit license and providers before use |
+| Candidate                                                                                                                | Reviewed revision                          | License and disposition                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| [ReelForge](https://github.com/gongnyang/reelforge/tree/740bf70dc1f068734e054e922c0a602e50f69ebd)                        | `740bf70dc1f068734e054e922c0a602e50f69ebd` | Apache-2.0; first technical candidate. Retain notices and audit all assets separately                             |
+| [TeachMe](https://github.com/wanxinwanxin/teach-me/tree/a09cee613ab2540d7be7494b3b3c404cf831f9b1)                        | `a09cee613ab2540d7be7494b3b3c404cf831f9b1` | MIT; second candidate for animator/critic workflow. Default LLM backend is Claude CLI, not an offline local model |
+| [OpenMontage](https://github.com/OpenMontageInc/OpenMontage/tree/d56b9ab8d55af571f53b13f74257dd8e2929bc74)               | `d56b9ab8d55af571f53b13f74257dd8e2929bc74` | AGPL-3.0; separate evaluation only, no source incorporation before license review                                 |
+| [Anything2Explainer](https://github.com/Vincentwei1021/anything2explainer/tree/0c118b3ca2e00985d07a78a68cf0d1da9123e357) | `0c118b3ca2e00985d07a78a68cf0d1da9123e357` | PolyForm Noncommercial 1.0.0; no incorporation for the intended commercial channels without permission            |
+| [Math-To-Manim](https://github.com/HarleyCoops/Math-To-Manim/tree/89d483ef644a268737802e37eb5c71e636bf7af8)              | `89d483ef644a268737802e37eb5c71e636bf7af8` | Reserve STEM comparison; audit license and providers before use                                                   |
 
 ### Source findings
 
