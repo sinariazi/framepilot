@@ -16,12 +16,13 @@ The [maintained technical-video core](packages/video/python/framepilot_video/REA
 | Qualification | Latest verified result |
 | --- | --- |
 | TypeScript unit regression | 1,884 passed, 2 skipped, 176 files; lint, typecheck and formatting passed at `f21416a` |
-| Python regression | 129 passed (16 maintained, 113 research) at `f21416a` after cleanup |
+| Python regression | 130 passed (16 maintained, 114 research) at `522d5e0`, including v3 regression |
 | Native Manim graph preview | 306 exact frames at 30 FPS, 7/7 action segments, 10.2 s; post-cleanup render 3.856 s and identical original MP4 SHA-256 |
 | Source-backed HyperFrames documentary | 165.167 s, 15 scenes, original mastered narration retained |
 | Build and existing Remotion visuals | Workspace build passed with two tracing warnings; all 18 platform reference frames matched exactly; five visual comparator tests passed |
-| Studio browser fixtures | Standard 52 passed/4 skipped; modular 52 passed/4 skipped; focused 10/10 at `8b8c2b5`. No failures; explicit Gemma test model isolation resolved the prior regression. Four opt-in real-media cases subsequently passed at `8be6b36` (all 56 distinct browser cases passed across runs). Two isolated PostgreSQL unit-suite cases remain pending |
-| Remaining gates | Gemma v2 AWS proposal technically validated but editorially held (repetition, authorization and response wording); stricter v3 implemented, offline and real proposal qualification pending, independent native graph reuse, narrated and portrait motion, Worker integration, isolated release qualification |
+| Studio browser fixtures | Standard 52 passed/4 skipped; modular 52 passed/4 skipped; focused 10/10 at `8b8c2b5`. No failures; explicit Gemma test model isolation resolved the prior regression. Four opt-in real-media cases subsequently passed at `8be6b36` (all 56 distinct browser cases passed across runs). The two conditional PostgreSQL cases subsequently passed in the focused 8/8 modular route suite at `522d5e0` |
+| Isolated real database integration | At `522d5e0`: modular route 8/8, including both conditional PostgreSQL tests; compiled channel browser 2/2; migrations 1–23 and persisted records verified, zero external inference, zero unintended channel jobs. Existing compiled Studio output reused; disposable database removed |
+| Remaining gates | Gemma v3 AWS proposal structurally validated (eight shots, 196 words, 55.781 s); exact artifact and editorial review pending. V2 editorial HOLD preserved. Independent native graph reuse, narrated and portrait motion, Worker integration and isolated release qualification remain open |
 
 The authored Manim comparison is archived in [Git history](https://github.com/sinariazi/framepilot/tree/17cab2e1a7054fa282fb0e07a4a2df585d1ba554/experiments/hyperframes). The current native graph preview is accepted for private technical review only. **Publication is not approved.** No deployment changed.
 
