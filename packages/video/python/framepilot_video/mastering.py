@@ -29,9 +29,8 @@ def assemble(target, clips, reports):
 
 def normalize_master(target,base,reports):
     """Master an already assembled measured video without re-encoding its picture."""
-    frames=sum(r["frames"] for r in reports)
-    from .runtime import RenderSpec, verify_video
-    verify_video(base,RenderSpec(1920,1080,frames),True)
+    # The full-film path can exceed the short-scene RenderSpec frame limit.
+    # finish_master verifies the exact complete-film frame count.
     original_video=video_stream_hash(base)
     # Two-pass measured loudness normalization. Resample explicitly for output.
     import subprocess
