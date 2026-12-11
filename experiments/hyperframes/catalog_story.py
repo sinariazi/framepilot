@@ -229,13 +229,104 @@ def compile_story_v2(identifier, proposal, receipts):
     return compile_story(identifier, normalized, receipts)
 
 
+def v3_choices(identifier, slot):
+    """Prefer meaningful local focus while allowing varied editorial choices."""
+    options = allowed_treatments(identifier, slot)
+    name = slot["slot"]
+    if name in ("hook", "recap"):
+        return options, ["architecture"]
+    if name in ("request", "read", "select", "result", "change"):
+        # Concrete operations should have focused views, not repeated system maps.
+        return [t for t in options if t.startswith("focus-")], ["edge"]
+    return options, ["edge", "architecture"]
+
+
+def request_body_v3(identifier, receipts):
+    # Keep historical v2 request generation exactly reproducible.
+    body = request_body_v2(identifier, receipts)
+    pattern = pattern_by_id(identifier)
+    slots = body["format"]["properties"]["shots"]["properties"]
+    facts = []
+    for slot in pattern["slots"]:
+        treatments, contexts = v3_choices(identifier, slot)
+        name = slot["slot"]
+        slots[name]["properties"]["treatment"]["enum"] = treatments
+        slots[name]["properties"]["context"]["enum"] = contexts
+        facts.append({"slot": name, "edge": slot["edge"], "fact": slot["fact"],
+                      "treatments": treatments, "context": contexts})
+    prefix, remainder = body["prompt"].split("\nOrdered facts and choices:\n", 1)
+    _, artwork = remainder.split("\nVerified artwork:\n", 1)
+    artwork, _ = artwork.rsplit("\nSchema:\n", 1)
+    guidance = (
+        "Vary visual direction across the whole story. At least half the interior "
+        "shots must use edge context, at least one must use focus-route, and no "
+        "single treatment may occur in more than half of all shots. "
+        "Do not repeat a treatment three times consecutively. "
+        "Use concrete mechanisms and consequences rather than generic benefit claims. "
+    )
+    if identifier == S3_ID:
+        guidance += (
+            "The request shot must explicitly describe client authorization or "
+            "authentication and access policy; HTTPS is not authorization. "
+            "The read shot must explain the configured Lambda execution role and "
+            "S3 permissions. In the result shot, distinguish the response envelope "
+            "statusCode field from the body field containing text; statusCode is "
+            "not inside body. The object shot must identify a possible failure "
+            "such as a denied or missing object, without claiming it is handled "
+            "by the illustrative code. Avoid promising secure delivery; recap "
+            "the separate responsibilities and the need for configured access control. "
+        )
+    else:
+        guidance += (
+            "Distinguish logical Service addressing from the actual network "
+            "implementation and do not promise uninterrupted connections. "
+        )
+    body["prompt"] = (prefix + "\nEditorial constraints:\n" + guidance
+                      + "\nOrdered facts and choices:\n" + json.dumps(facts, separators=(",",":"))
+                      + "\nVerified artwork:\n" + artwork
+                      + "\nSchema:\n" + json.dumps(body["format"], separators=(",",":")))
+    return body
+
+
+def compile_story_v3(identifier, proposal, receipts):
+    # Validate canonical structure first; no silent substitutions or repairs.
+    plan = compile_story_v2(identifier, proposal, receipts)
+    pattern = pattern_by_id(identifier)
+    treatments = []
+    contexts = []
+    for slot in pattern["slots"]:
+        name = slot["slot"]
+        value = proposal["shots"][name]
+        allowed, context = v3_choices(identifier, slot)
+        require(value["treatment"] in allowed and value["context"] in context,
+                "Invalid v3 direction for slot: " + name)
+        require(all(7 <= len(value[key].split()) <= 20 for key in ("lead", "detail")),
+                "Invalid v3 narration length: " + name)
+        treatments.append(value["treatment"])
+        contexts.append(value["context"])
+    interior = contexts[1:-1]
+    require(interior.count("edge") * 2 >= len(interior), "Insufficient edge context")
+    require("focus-route" in treatments[1:-1], "Missing focused route demonstration")
+    require(all(treatments.count(t) * 2 <= len(treatments) for t in set(treatments)),
+            "Excessive repeated treatment")
+    require(not any(a == b == c for a,b,c in zip(treatments,treatments[1:],treatments[2:])),
+            "Three consecutive identical treatments")
+    # These are deterministic direction/length checks, not factual certification.
+    # Semantic security, explanation and visual quality still require review.
+    return plan
+
+
 def request_for_schema(identifier, receipts, version):
-    require(type(version) is int and version in (1,2), "Unknown catalog proposal schema")
+    require(type(version) is int and version in (1,2,3), "Unknown catalog proposal schema")
+    if version == 3:
+        return request_body_v3(identifier, receipts)
     return request_body_v2(identifier,receipts) if version==2 else request_body(identifier,receipts)
 
 
 def compile_for_schema(identifier, proposal, receipts, version):
-    require(type(version) is int and version in (1,2), "Unknown catalog proposal schema")
+    require(type(version) is int and version in (1,2,3), "Unknown catalog proposal schema")
+    if version == 3:
+        return compile_story_v3(identifier, proposal, receipts)
     return compile_story_v2(identifier,proposal,receipts) if version==2 else compile_story(identifier,proposal,receipts)
 
 
@@ -297,7 +388,7 @@ def generate(identifier, source):
     print("Catalog story evidence:",target,flush=True)
     receipts=catalog_for(identifier,source,target)
     write_json(target/"asset-receipts.json",receipts)
-    schema_version=2
+    schema_version=3
     body=request_for_schema(identifier,receipts,schema_version)
     write_json(target/"request.json",body)
     candidate_digest(request_local("/api/tags"),MODEL_DIGEST)
