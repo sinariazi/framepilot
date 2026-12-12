@@ -87,15 +87,23 @@ export function compileNarrationChoreography(
 export async function proposeNarrationChoreography(
   provider: AiProvider,
   input: NarrationChoreographyInput,
-  options: { model?: string; signal?: AbortSignal; timeoutMs?: number } = {},
+  options: {
+    model?: string;
+    signal?: AbortSignal;
+    timeoutMs?: number;
+    compactLocal?: boolean;
+  } = {},
 ) {
   const ctx = context(input);
   // Match FP-057: flow diagrams need a directed packet sequence rather
   // than the full mixed-action grammar. Keep the general editor/compiler.
   const architecture = !!ctx.entry.architectureArtwork;
-  const promptVersion = architecture
-    ? "narration-choreography-1.3.0-artwork"
-    : NARRATION_CHOREOGRAPHY_PROMPT_VERSION;
+  const compact = options.compactLocal === true;
+  const promptVersion =
+    (architecture
+      ? "narration-choreography-1.3.0-artwork"
+      : NARRATION_CHOREOGRAPHY_PROMPT_VERSION) +
+    (compact ? "/compact-local-v1" : "");
   const flow =
     !architecture && ctx.diagram.animation === "flow" && ctx.edges.size > 0;
   const captionId = z.enum(ctx.captions.map((caption) => caption.id));
@@ -135,23 +143,23 @@ export async function proposeNarrationChoreography(
       const result = await provider.generate<unknown>({
         model: options.model,
         signal: options.signal,
-        timeoutMs: options.timeoutMs,
+        timeoutMs: compact ? (options.timeoutMs ?? 240000) : options.timeoutMs,
         jsonSchema,
         validator,
-        maxTokens: architecture
+        maxTokens: compact || architecture
           ? attempt === 2
             ? 1536
             : 1024
           : flow && attempt === 2
             ? 8192
             : 4096,
-        ...(architecture
+        ...(compact || architecture
           ? { contextTokens: 8192 }
           : flow
             ? { contextTokens: 12288 }
             : {}),
         temperature: 0.2,
-        think: !architecture,
+        think: !compact && !architecture,
         maxAttempts: 1,
         keepAlive: 0,
         messages: [
@@ -226,7 +234,7 @@ export async function proposeNarrationChoreography(
         attempt === 1 &&
         error instanceof AiError &&
         (["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code) ||
-          ((flow || architecture) && error.completionReason === "length"))
+          ((compact || flow || architecture) && error.completionReason === "length"))
       )
         continue;
       throw error;
