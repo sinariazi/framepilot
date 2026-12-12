@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -146,7 +147,7 @@ def main():
         require(not run("git", "status", "--porcelain"), "Source changed during regression")
         phase = "resource-preflight"
         save(out / "resources-before.json", b.resources(25))
-        require(run("docker", "buildx", "inspect", "--format", "{{.Driver}}") == "docker",
+        require(re.search(r"(?m)^Driver:\s+docker\s*$", run("docker", "buildx", "inspect")),
                 "Local-image build requires the Docker driver")
         context = out / "context"
         context.mkdir()
