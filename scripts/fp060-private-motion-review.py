@@ -157,6 +157,33 @@ def main():
     (data / "assets").mkdir()
     shutil.copyfile(DIAGNOSTIC / "project.json", inputs / "project.json")
     shutil.copyfile(PROBE, inputs / "motion-result.json")
+    # The current deployed image predates the stable catalog path. Provision
+    # the exact retained catalog and expose it read-only at that image's
+    # legacy location, without overriding its code or mounting the host tmp.
+    provision = subprocess.check_output(
+        [sys.executable, "-B", str(ROOT / "scripts/framepilot-provision-standard-architecture.py"),
+         "--provision-private"], text=True, timeout=300)
+    catalog = json.loads(provision)
+    stable = ROOT / "local-assets" / "standard-architecture-v1"
+    d.require(catalog["passed"] and Path(catalog["catalog"]) == stable
+              and not catalog["rightsApproval"] and not catalog["publicationAllowed"],
+              "Unexpected private catalog receipt")
+    (target / "catalog-provision.json").write_text(provision)
+    print("Pinned architecture catalog verified:", catalog["assetCount"], "assets", flush=True)
+    concepts = sorted({node["assetId"] for scene in probe["scenes"]
+                       for node in (scene.get("architectureArtwork") or {}).get("nodes", [])})
+    d.require(bool(concepts), "Missing retained architecture concept roster")
+    staging = target / "artwork-preflight"
+    staging.mkdir()
+    receipt = json.loads(subprocess.check_output(
+        [sys.executable, "-B", str(ROOT / "scripts/framepilot-stage-architecture.py"),
+         str(staging), json.dumps(concepts)], text=True, timeout=120))
+    d.require(receipt["catalogSha256"] == catalog["catalogSha256"]
+              and not receipt["publicationAllowed"]
+              and sorted(a["concept"] for a in receipt["assets"]) == concepts,
+              "Stable catalog staging failed")
+    (target / "artwork-preflight.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print("Stable-path source artwork preflight: PASSED", flush=True)
     fingerprints = {}
     for row in retained["checkpoints"]:
         asset = row["speech"]["asset"]
@@ -183,6 +210,7 @@ def main():
                "--pull=never", "--network", "none", "--workdir", "/app/apps/worker",
                "--mount", "type=bind,src=" + str(inputs) + ",dst=/evidence,readonly",
                "--mount", "type=bind,src=" + str(data) + ",dst=/app/data",
+               "--mount", "type=bind,src=" + str(stable) + ",dst=/app/tmp/fp060-official-assets-3ck8o2xe,readonly",
                "--env", "FRAMEPILOT_DATA_DIR=/app/data",
                "--env", "FRAMEPILOT_RENDER_CONCURRENCY=1",
                "--env", "FRAMEPILOT_ALLOW_REMOTE_OLLAMA=0",
@@ -201,6 +229,10 @@ def main():
                 proc.kill()
                 proc.communicate()
                 raise RuntimeError("Private review render exceeded bounded timeout")
+        if proc.returncode != 0:
+            with (target / "render.log").open("rb") as stream:
+                stream.seek(max(0, (target / "render.log").stat().st_size - 12000))
+                print(stream.read().decode("utf-8", errors="replace"), flush=True)
         d.require(proc.returncode == 0, "Review render failed; inspect render.log")
         report = json.loads((data / "preview-report.json").read_text())
         d.require(report["passed"] and report["frames"] == 1750
