@@ -94,7 +94,7 @@ export async function proposeNarrationChoreography(
   // than the full mixed-action grammar. Keep the general editor/compiler.
   const architecture = !!ctx.entry.architectureArtwork;
   const promptVersion = architecture
-    ? "narration-choreography-1.2.0-artwork"
+    ? "narration-choreography-1.3.0-artwork"
     : NARRATION_CHOREOGRAPHY_PROMPT_VERSION;
   const flow =
     !architecture && ctx.diagram.animation === "flow" && ctx.edges.size > 0;
