@@ -4,7 +4,11 @@ import { basename, dirname, resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const root = realpathSync(process.cwd());
-assert.equal(process.env.FP060_LIVE_UI, "1", "Explicit private live UI test required");
+assert.equal(
+  process.env.FP060_LIVE_UI,
+  "1",
+  "Explicit private live UI test required",
+);
 const target = realpathSync(process.env.FP060_LIVE_TARGET ?? "");
 assert.equal(dirname(target), realpathSync(resolve(root, "tmp")));
 assert.match(basename(target), /^fp060-studio-live-[a-zA-Z0-9_-]+$/);
@@ -13,9 +17,10 @@ const executablePath = process.env.FP060_BROWSER_EXECUTABLE;
 
 export default defineConfig({
   testDir: ".",
-  testMatch: process.env.FP060_LIVE_AUTO === "1"
-    ? "fp060-automatic-production.live.ts"
-    : "fp060-production.live.ts",
+  testMatch:
+    process.env.FP060_LIVE_AUTO === "1"
+      ? "fp060-automatic-production.live.ts"
+      : "fp060-production.live.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,

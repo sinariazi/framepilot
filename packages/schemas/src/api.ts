@@ -228,7 +228,10 @@ export const CreateProjectRequestSchema = z
     automaticPrivateExport: z.literal(true).optional(),
   })
   .superRefine(({ brief, theme, automaticPrivateExport }, ctx) => {
-    if (automaticPrivateExport && (brief.targetDurationSec < 30 || brief.targetDurationSec > 90))
+    if (
+      automaticPrivateExport &&
+      (brief.targetDurationSec < 30 || brief.targetDurationSec > 90)
+    )
       ctx.addIssue({
         code: "custom",
         path: ["automaticPrivateExport"],

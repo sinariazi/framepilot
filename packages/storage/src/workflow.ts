@@ -386,8 +386,13 @@ export class WorkflowService {
       throw new WorkflowError(
         "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       );
-    if (automaticPrivateExport && (brief.targetDurationSec < 30 || brief.targetDurationSec > 90))
-      throw new WorkflowError("Automatic private export supports 30–90 seconds.");
+    if (
+      automaticPrivateExport &&
+      (brief.targetDurationSec < 30 || brief.targetDurationSec > 90)
+    )
+      throw new WorkflowError(
+        "Automatic private export supports 30–90 seconds.",
+      );
     return transaction(this.pool, async (client) => {
       const created = await this.createDraft(client, title, brief, theme);
       if (automaticPrivateExport) {

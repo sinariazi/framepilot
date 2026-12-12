@@ -252,7 +252,8 @@ export const JobInputSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["automaticPrivateExport"],
-        message: "Automatic private export requires a local English short draft (30–90s).",
+        message:
+          "Automatic private export requires a local English short draft (30–90s).",
       });
     if (
       input.kind === "generate-storyboard" &&

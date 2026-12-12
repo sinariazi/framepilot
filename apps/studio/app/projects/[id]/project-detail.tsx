@@ -334,7 +334,10 @@ export function ProjectDetail({
     ? [...data.revisions].sort((a, b) => b.revisionNumber - a.revisionNumber)
     : [];
   const brief = selected?.revision.brief;
-  if (selected?.automaticPrivateExport && manualRevision !== selected.revision.id)
+  if (
+    selected?.automaticPrivateExport &&
+    manualRevision !== selected.revision.id
+  )
     return (
       <AutomaticProductionPanel
         key={selected.revision.id}

@@ -3,7 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { RevisionDetailResponse } from "@framepilot/schemas";
 import { automaticProductionState } from "../../../lib/automatic-production";
-import { cancelGeneration, getRevision, exportFileUrl, errorMessage } from "../../../lib/studio-client";
+import {
+  cancelGeneration,
+  getRevision,
+  exportFileUrl,
+  errorMessage,
+} from "../../../lib/studio-client";
 
 export function AutomaticProductionPanel({
   initial,
@@ -32,7 +37,8 @@ export function AutomaticProductionPanel({
       } catch (error) {
         if (!controller.signal.aborted) setPollError(errorMessage(error));
       } finally {
-        if (!controller.signal.aborted) timer = setTimeout(() => void poll(), 2500);
+        if (!controller.signal.aborted)
+          timer = setTimeout(() => void poll(), 2500);
       }
     }
     void poll();
@@ -52,7 +58,9 @@ export function AutomaticProductionPanel({
       const job = automaticProductionState(current).active?.job;
       if (job && !job.cancelRequestedAt) await cancelGeneration(job.id);
     } catch (error) {
-      setActionError("Cancellation could not be confirmed. " + errorMessage(error));
+      setActionError(
+        "Cancellation could not be confirmed. " + errorMessage(error),
+      );
     } finally {
       lock.current = false;
       setCancelling(false);
@@ -63,31 +71,68 @@ export function AutomaticProductionPanel({
     <section className="panel" aria-labelledby="automatic-production-title">
       <p className="eyebrow">Automatic local production</p>
       <h1 id="automatic-production-title">{state.revision.brief.topic}</h1>
-      <p>Private video · {state.revision.brief.targetDurationSec}s target · Ollama · no paid inference</p>
-      <p className="muted small">The worker advances the saved stages even when this page is closed. No external publication is performed.</p>
+      <p>
+        Private video · {state.revision.brief.targetDurationSec}s target ·
+        Ollama · no paid inference
+      </p>
+      <p className="muted small">
+        The worker advances the saved stages even when this page is closed. No
+        external publication is performed.
+      </p>
       <ol className="revision-list">
         {progress.stages.map(({ label, job }) => (
           <li key={label}>
-            <strong>{label}</strong>{" · "}{job?.status ?? "Waiting"}
+            <strong>{label}</strong>
+            {" · "}
+            {job?.status ?? "Waiting"}
             {job && (
               <>
-                <progress aria-label={label + " progress"} max={100} value={job.progress} />
+                <progress
+                  aria-label={label + " progress"}
+                  max={100}
+                  value={job.progress}
+                />
                 <span> {job.progress}%</span>
-                {job.errorCode && <p className="notice error">{job.errorCode}</p>}
+                {job.errorCode && (
+                  <p className="notice error">{job.errorCode}</p>
+                )}
               </>
             )}
           </li>
         ))}
       </ol>
       {progress.active && (
-        <button type="button" className="button secondary" onClick={() => void cancel()}
-          disabled={cancelling || !!pollError || !!progress.active.job?.cancelRequestedAt}>
-          {progress.active.job?.cancelRequestedAt ? "Cancellation requested" : "Cancel production"}
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => void cancel()}
+          disabled={
+            cancelling ||
+            !!pollError ||
+            !!progress.active.job?.cancelRequestedAt
+          }
+        >
+          {progress.active.job?.cancelRequestedAt
+            ? "Cancellation requested"
+            : "Cancel production"}
         </button>
       )}
-      {pollError && <p className="notice error" role="alert">{pollError} Status checks will retry.</p>}
-      {actionError && <p className="notice error" role="alert">{actionError}</p>}
-      {progress.failed && <p className="notice error" role="alert">Production stopped at {progress.failed.label}. No later automatic stage was submitted.</p>}
+      {pollError && (
+        <p className="notice error" role="alert">
+          {pollError} Status checks will retry.
+        </p>
+      )}
+      {actionError && (
+        <p className="notice error" role="alert">
+          {actionError}
+        </p>
+      )}
+      {progress.failed && (
+        <p className="notice error" role="alert">
+          Production stopped at {progress.failed.label}. No later automatic
+          stage was submitted.
+        </p>
+      )}
       {progress.blocked && (
         <p className="notice error" role="alert">
           {state.media?.status === "completed"
@@ -98,18 +143,45 @@ export function AutomaticProductionPanel({
       {progress.completed && state.exportId && (
         <div className="generation-status">
           <h2>Private video ready</h2>
-          <p>Technical export completed. Editorial accuracy and professional audiovisual quality still require review before publication.</p>
-          <video aria-label="Rendered video" controls preload="metadata" width="100%" src={exportFileUrl(state.exportId, "video.mp4")} />
+          <p>
+            Technical export completed. Editorial accuracy and professional
+            audiovisual quality still require review before publication.
+          </p>
+          <video
+            aria-label="Rendered video"
+            controls
+            preload="metadata"
+            width="100%"
+            src={exportFileUrl(state.exportId, "video.mp4")}
+          />
           <div className="form-actions">
-            <a className="button primary" href={exportFileUrl(state.exportId, "video.mp4")} download>Download video</a>
-            <a href={exportFileUrl(state.exportId, "captions.srt")} download>Download SRT</a>
-            <a href={exportFileUrl(state.exportId, "captions.vtt")} download>Download VTT</a>
+            <a
+              className="button primary"
+              href={exportFileUrl(state.exportId, "video.mp4")}
+              download
+            >
+              Download video
+            </a>
+            <a href={exportFileUrl(state.exportId, "captions.srt")} download>
+              Download SRT
+            </a>
+            <a href={exportFileUrl(state.exportId, "captions.vtt")} download>
+              Download VTT
+            </a>
           </div>
         </div>
       )}
-      {!progress.active && (progress.completed || progress.failed || progress.blocked) && !pollError && (
-        <button type="button" className="button secondary" onClick={onOpenWorkspace}>Open editing workspace</button>
-      )}
+      {!progress.active &&
+        (progress.completed || progress.failed || progress.blocked) &&
+        !pollError && (
+          <button
+            type="button"
+            className="button secondary"
+            onClick={onOpenWorkspace}
+          >
+            Open editing workspace
+          </button>
+        )}
     </section>
   );
 }

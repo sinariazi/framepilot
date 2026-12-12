@@ -12,7 +12,13 @@ import {
   type JobInput,
   type Storyboard,
 } from "@framepilot/schemas";
-import { createPool, testDatabaseUrl, migrate, WorkflowService, leaseFor } from "./index.ts";
+import {
+  createPool,
+  testDatabaseUrl,
+  migrate,
+  WorkflowService,
+  leaseFor,
+} from "./index.ts";
 
 // Database transition test only: no LLM, speech, rendered files, or real export.
 // All fixture metadata is written only to framepilot_test.
@@ -22,20 +28,40 @@ async function main() {
   const pool = createPool(testDatabaseUrl(url));
   const service = new WorkflowService(pool);
   try {
-    assert.equal((await pool.query("SELECT current_database() AS name")).rows[0]?.name, "framepilot_test");
+    assert.equal(
+      (await pool.query("SELECT current_database() AS name")).rows[0]?.name,
+      "framepilot_test",
+    );
     await migrate(pool);
-    assert.equal((await pool.query("SELECT count(*) AS count FROM jobs WHERE queue_managed AND status='running'")).rows[0]?.count, "0");
+    assert.equal(
+      (
+        await pool.query(
+          "SELECT count(*) AS count FROM jobs WHERE queue_managed AND status='running'",
+        )
+      ).rows[0]?.count,
+      "0",
+    );
     const root = findWorkspaceRoot();
-    const read = async (name: string) => JSON.parse(await readFile(resolve(root, "examples", name), "utf8")) as unknown;
+    const read = async (name: string) =>
+      JSON.parse(
+        await readFile(resolve(root, "examples", name), "utf8"),
+      ) as unknown;
     const brief = CreativeBriefSchema.parse(await read("creative-brief.json"));
     const theme = ThemeSchema.parse(await read("theme.json"));
     const original = StoryboardSchema.parse(await read("storyboard.json"));
     const board = StoryboardSchema.parse({
       ...original,
-      scenes: original.scenes.slice(0, 3).map((scene) => ({ ...scene, estimatedDurationSec: 10 })),
+      scenes: original.scenes
+        .slice(0, 3)
+        .map((scene) => ({ ...scene, estimatedDurationSec: 10 })),
     });
     async function create() {
-      const result = await service.create("TEST ONLY — automatic private export", brief, theme, true);
+      const result = await service.create(
+        "TEST ONLY — automatic private export",
+        brief,
+        theme,
+        true,
+      );
       const state = await service.get(result.revisionId);
       assert.equal(state.automaticPrivateExport, true);
       assert.equal(state.generation?.status, "queued");
@@ -44,34 +70,59 @@ async function main() {
       return result;
     }
     async function claim(projectId: string, kind: JobInput["kind"]) {
-      const job = await service.queue.claim({ workerId: "automatic-private-export-smoke", projectId, kinds: [kind], workflowOnly: true });
+      const job = await service.queue.claim({
+        workerId: "automatic-private-export-smoke",
+        projectId,
+        kinds: [kind],
+        workflowOnly: true,
+      });
       assert(job, "Expected queued " + kind);
       assert.equal(job.input.kind, kind);
-      assert.equal("automaticPrivateExport" in job.input && job.input.automaticPrivateExport, true);
+      assert.equal(
+        "automaticPrivateExport" in job.input &&
+          job.input.automaticPrivateExport,
+        true,
+      );
       return job;
     }
-    async function generate(result: Awaited<ReturnType<typeof create>>, value: Storyboard) {
+    async function generate(
+      result: Awaited<ReturnType<typeof create>>,
+      value: Storyboard,
+    ) {
       const job = await claim(result.projectId, "generate-storyboard");
-      await service.queue.complete(leaseFor(job), service.generationCompletion(job, value, {
-        model: "fixture-only",
-        promptVersion: "fixture-only",
-      }, { fixture: true }));
+      await service.queue.complete(
+        leaseFor(job),
+        service.generationCompletion(
+          job,
+          value,
+          {
+            model: "fixture-only",
+            promptVersion: "fixture-only",
+          },
+          { fixture: true },
+        ),
+      );
       return service.get(result.revisionId);
     }
-    async function media(result: Awaited<ReturnType<typeof create>>, audioDurationMs: number) {
+    async function media(
+      result: Awaited<ReturnType<typeof create>>,
+      audioDurationMs: number,
+    ) {
       const job = await claim(result.projectId, "prepare-media");
-      const frames = audioDurationMs * 30 / 1000;
-      const assets = board.scenes.map(() => AssetSchema.parse({
-        schemaVersion: 1,
-        id: randomUUID(),
-        kind: "audio",
-        mimeType: "audio/wav",
-        durationMs: audioDurationMs,
-        sizeBytes: 1000,
-        sha256: "a".repeat(64),
-        createdAt: new Date().toISOString(),
-        provenance: { source: "generated", provider: "test-fixture" },
-      }));
+      const frames = (audioDurationMs * 30) / 1000;
+      const assets = board.scenes.map(() =>
+        AssetSchema.parse({
+          schemaVersion: 1,
+          id: randomUUID(),
+          kind: "audio",
+          mimeType: "audio/wav",
+          durationMs: audioDurationMs,
+          sizeBytes: 1000,
+          sha256: "a".repeat(64),
+          createdAt: new Date().toISOString(),
+          provenance: { source: "generated", provider: "test-fixture" },
+        }),
+      );
       const manifest = VideoManifestSchema.parse({
         schemaVersion: 1,
         id: randomUUID(),
@@ -90,14 +141,30 @@ async function main() {
           audioAssetId: assets[i]!.id,
           audioDurationMs,
           assetIds: [],
-          captions: [{ id: "cue", startMs: 0, endMs: audioDurationMs, text: scene.narration }],
+          captions: [
+            {
+              id: "cue",
+              startMs: 0,
+              endMs: audioDurationMs,
+              text: scene.narration,
+            },
+          ],
           transition: { type: "cut" },
         })),
       });
       for (const [i, entry] of manifest.scenes.entries()) {
-        await service.checkpoint(job, entry.scene.id, { fixture: true }, { fixture: true }, assets[i]!);
+        await service.checkpoint(
+          job,
+          entry.scene.id,
+          { fixture: true },
+          { fixture: true },
+          assets[i]!,
+        );
       }
-      await service.queue.complete(leaseFor(job), service.mediaCompletion(job, manifest));
+      await service.queue.complete(
+        leaseFor(job),
+        service.mediaCompletion(job, manifest),
+      );
       return service.get(result.revisionId);
     }
 
@@ -138,31 +205,46 @@ async function main() {
     const cancelled = await create();
     const job = await claim(cancelled.projectId, "generate-storyboard");
     await service.queue.requestCancel(job.id);
-    await assert.rejects(service.queue.complete(leaseFor(job), service.generationCompletion(job, board, {}, { fixture: true })));
+    await assert.rejects(
+      service.queue.complete(
+        leaseFor(job),
+        service.generationCompletion(job, board, {}, { fixture: true }),
+      ),
+    );
     await service.queue.acknowledgeCancellation(leaseFor(job));
     const stopped = await service.get(cancelled.revisionId);
     assert.equal(stopped.generation?.status, "cancelled");
     assert.equal(stopped.media, null);
     assert.equal(stopped.revision.storyboard, undefined);
-    console.log(JSON.stringify({
-      passed: true,
-      testDatabase: "framepilot_test",
-      generationToMedia: true,
-      mediaToRender: true,
-      qualityStop: true,
-      durationStop: true,
-      cancellationFence: true,
-      duplicateStageRejected: true,
-      newInferenceRequests: 0,
-      renderedFiles: 0,
-      productionChanges: false,
-      fixtureOnly: true,
-    }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          passed: true,
+          testDatabase: "framepilot_test",
+          generationToMedia: true,
+          mediaToRender: true,
+          qualityStop: true,
+          durationStop: true,
+          cancellationFence: true,
+          duplicateStageRejected: true,
+          newInferenceRequests: 0,
+          renderedFiles: 0,
+          productionChanges: false,
+          fixtureOnly: true,
+        },
+        null,
+        2,
+      ),
+    );
   } finally {
     await pool.end();
   }
 }
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : "Automatic production database test failed");
+  console.error(
+    error instanceof Error
+      ? error.message
+      : "Automatic production database test failed",
+  );
   process.exitCode = 1;
 });

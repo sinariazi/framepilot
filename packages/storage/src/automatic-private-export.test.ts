@@ -26,24 +26,45 @@ describe("automatic private export policy", () => {
     for (const change of [
       { generationSelection: undefined },
       { generationSelection: { provider: "vercel-ai-gateway" } },
-      { generationSelection: { provider: "ollama", documentaryEngine: "micro-documentary-v1" } },
+      {
+        generationSelection: {
+          provider: "ollama",
+          documentaryEngine: "micro-documentary-v1",
+        },
+      },
       { brief: { ...brief, targetDurationSec: 900 } },
     ])
-      expect(JobInputSchema.safeParse({ ...generation, ...change }).success).toBe(false);
+      expect(
+        JobInputSchema.safeParse({ ...generation, ...change }).success,
+      ).toBe(false);
   });
 
   it("blocks unsourced charts and text-only drafts but permits explanatory visuals", () => {
-    expect(automaticStoryboardIssues(board)).toContain("Chart values require human review");
-    expect(automaticStoryboardIssues({ ...board, scenes: board.scenes.slice(0, 1) })).toContain("No explanatory visual");
-    expect(automaticStoryboardIssues({ ...board, scenes: board.scenes.slice(0, 3) })).toEqual([]);
+    expect(automaticStoryboardIssues(board)).toContain(
+      "Chart values require human review",
+    );
+    expect(
+      automaticStoryboardIssues({ ...board, scenes: board.scenes.slice(0, 1) }),
+    ).toContain("No explanatory visual");
+    expect(
+      automaticStoryboardIssues({ ...board, scenes: board.scenes.slice(0, 3) }),
+    ).toEqual([]);
   });
 
   it("requires the actual timeline to be within the existing ten percent tolerance", () => {
     const format = board.format;
-    expect(automaticDurationWithin(60, { format, durationInFrames: 1620 })).toBe(true);
-    expect(automaticDurationWithin(60, { format, durationInFrames: 1980 })).toBe(true);
-    expect(automaticDurationWithin(60, { format, durationInFrames: 1619 })).toBe(false);
-    expect(automaticDurationWithin(60, { format, durationInFrames: 1981 })).toBe(false);
+    expect(
+      automaticDurationWithin(60, { format, durationInFrames: 1620 }),
+    ).toBe(true);
+    expect(
+      automaticDurationWithin(60, { format, durationInFrames: 1980 }),
+    ).toBe(true);
+    expect(
+      automaticDurationWithin(60, { format, durationInFrames: 1619 }),
+    ).toBe(false);
+    expect(
+      automaticDurationWithin(60, { format, durationInFrames: 1981 }),
+    ).toBe(false);
   });
 
   it("inserts one generation job and binds it without replacing an existing pointer", async () => {
@@ -54,10 +75,22 @@ describe("automatic private export policy", () => {
     const input = JobInputSchema.parse(generation);
     const id = await enqueueAutomaticStage(client, input);
     expect(query).toHaveBeenCalledTimes(3);
-    expect(query.mock.calls[0]?.[1]).toEqual([id, "project", "revision", "generate-storyboard", JSON.stringify(input), 1]);
+    expect(query.mock.calls[0]?.[1]).toEqual([
+      id,
+      "project",
+      "revision",
+      "generate-storyboard",
+      JSON.stringify(input),
+      1,
+    ]);
     expect(query.mock.calls[2]?.[0]).toContain("generation_job_id IS NULL");
     expect(query.mock.calls[2]?.[1]).toEqual(["revision", id]);
-    query.mockResolvedValueOnce({ rowCount: 1 }).mockResolvedValueOnce({ rowCount: 1 }).mockResolvedValueOnce({ rowCount: 0 });
-    await expect(enqueueAutomaticStage(client, input)).rejects.toThrow("Automatic stage already exists");
+    query
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({ rowCount: 1 })
+      .mockResolvedValueOnce({ rowCount: 0 });
+    await expect(enqueueAutomaticStage(client, input)).rejects.toThrow(
+      "Automatic stage already exists",
+    );
   });
 });

@@ -37,10 +37,17 @@ export function NewProjectForm() {
     if (locked.current) return;
     const result = buildProjectRequest(
       automatic
-        ? { ...values, title: values.title.trim() || values.topic.trim().slice(0, 160), audience: values.audience.trim() || "Curious adult learners" }
+        ? {
+            ...values,
+            title: values.title.trim() || values.topic.trim().slice(0, 160),
+            audience: values.audience.trim() || "Curious adult learners",
+          }
         : values,
     );
-    if (automatic && (Number(values.duration) < 30 || Number(values.duration) > 90)) {
+    if (
+      automatic &&
+      (Number(values.duration) < 30 || Number(values.duration) > 90)
+    ) {
       setError("Automatic private videos support 30–90 seconds.");
       return;
     }
@@ -79,17 +86,28 @@ export function NewProjectForm() {
         </p>
         <fieldset disabled={pending || uncertain}>
           <label>
-            <input type="checkbox" checked={automatic} onChange={(e) => {
-              const enabled = e.target.checked;
-              setAutomatic(enabled);
-              if (enabled && (Number(values.duration) < 30 || Number(values.duration) > 90))
-                update("duration", "60");
-            }} />
+            <input
+              type="checkbox"
+              checked={automatic}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                setAutomatic(enabled);
+                if (
+                  enabled &&
+                  (Number(values.duration) < 30 || Number(values.duration) > 90)
+                )
+                  update("duration", "60");
+              }}
+            />
             Create a private video automatically (local AI)
           </label>
           {automatic && (
             <p className="notice small">
-              Enter a topic; the project name and audience have defaults. Authorize the generated snapshot for private rendering without a manual approval step. The worker stops at validation or quality-screen failures. No paid inference or external publishing. Final editorial review is still required.
+              Enter a topic; the project name and audience have defaults.
+              Authorize the generated snapshot for private rendering without a
+              manual approval step. The worker stops at validation or
+              quality-screen failures. No paid inference or external publishing.
+              Final editorial review is still required.
             </p>
           )}
           <label className="field">
@@ -161,7 +179,9 @@ export function NewProjectForm() {
                 onChange={(e) => update("duration", e.target.value)}
               />
               <span className="muted small">
-                {automatic ? "Automatic private videos: 30–90 seconds." : "Short videos: 5–120 seconds. Documentaries: 900–1200 seconds."}
+                {automatic
+                  ? "Automatic private videos: 30–90 seconds."
+                  : "Short videos: 5–120 seconds. Documentaries: 900–1200 seconds."}
               </span>
             </label>
           </div>
@@ -242,7 +262,11 @@ export function NewProjectForm() {
             type="submit"
             disabled={pending || uncertain}
           >
-            {pending ? "Creating…" : automatic ? "Create video" : "Create project"}
+            {pending
+              ? "Creating…"
+              : automatic
+                ? "Create video"
+                : "Create project"}
           </button>
         </div>
         {pending && (
