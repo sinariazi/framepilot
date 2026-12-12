@@ -7,7 +7,10 @@ import {
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
-import { planMeasuredChoreography } from "./measured-choreography.ts";
+import {
+  planMeasuredChoreography,
+  UnsupportedArchitectureArtworkError,
+} from "./measured-choreography.ts";
 import { runSupervised } from "./process-supervisor.ts";
 import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
 import {
@@ -97,6 +100,7 @@ const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 function classify(error: unknown): never {
   if (
     error instanceof WorkflowError ||
+    error instanceof UnsupportedArchitectureArtworkError ||
     error instanceof TimelineError ||
     ((error instanceof AiError || error instanceof DraftGenerationError) &&
       error.code === "INVALID_REQUEST") ||
@@ -869,11 +873,21 @@ export function productionHandlers(service: WorkflowService): Handlers {
                     ? "timeline"
                     : error instanceof WorkflowError
                       ? "workflow"
-                      : "unexpected",
+                      : error instanceof UnsupportedArchitectureArtworkError
+                        ? "artwork"
+                        : error instanceof AiError
+                          ? "ai"
+                          : "unexpected",
             code:
-              error instanceof SpeechError || error instanceof CaptionError
+              error instanceof SpeechError ||
+              error instanceof CaptionError ||
+              error instanceof AiError ||
+              error instanceof UnsupportedArchitectureArtworkError
                 ? error.code
                 : undefined,
+            ...(error instanceof UnsupportedArchitectureArtworkError
+              ? { sceneId: error.sceneId }
+              : {}),
             aborted: signal.aborted,
           }),
         );
