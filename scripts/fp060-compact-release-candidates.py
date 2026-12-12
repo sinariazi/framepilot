@@ -182,8 +182,21 @@ def main():
                     "Unexpected retained qualification report")
             old_before = json.loads((PREVIOUS / "production-before.json").read_text())
             old_after = json.loads((PREVIOUS / "production-after.json").read_text())
-            require(old_before == old_after == before,
-                    "Production identity changed since retained regression")
+            # A machine/Docker restart may change StartedAt without replacing
+            # any container or mount. The retained regression is source-bound.
+            # Require the original run was nonmutating and the same exact
+            # containers, images and mounts are active now.
+            def identity(snapshot):
+                return {service: {k: v for k, v in state.items() if k != "startedAt"}
+                        for service, state in snapshot.items()}
+
+            require(old_before == old_after and identity(old_after) == identity(before),
+                    "Production container, image or mount identity changed since retained regression")
+            save(out / "retained-runtime-comparison.json", {
+                "original": old_after, "current": before,
+                "sameContainerImageAndMountIdentity": True,
+                "startTimesChanged": old_after != before,
+            })
             require(json.loads((PREVIOUS / "retained-evidence-before.json").read_text()) == retained,
                     "Original diagnostic evidence changed")
             previous_log = PREVIOUS / "full-regression.log"
