@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { proposeNarrationChoreography, type AiProvider } from "@framepilot/ai";
-import { bindChoreography, type VideoManifest } from "@framepilot/schemas";
+import { architectureArtworkForDiagram, bindArchitectureArtwork, bindChoreography, type VideoManifest } from "@framepilot/schemas";
 
 export function automaticallyChoreograph(
   entry: VideoManifest["scenes"][number],
@@ -9,8 +9,8 @@ export function automaticallyChoreograph(
   return (
     scene.type === "diagram" &&
     "objectVersion" in scene.props &&
-    scene.props.animation === "flow" &&
-    scene.props.edges.length > 0 &&
+    ((scene.props.animation === "flow" && scene.props.edges.length > 0) ||
+      architectureArtworkForDiagram(scene.props) !== undefined) &&
     !scene.objectAnimation &&
     !entry.choreography
   );
@@ -31,6 +31,10 @@ export async function planMeasuredChoreography(
       selected ? entry.scene.id !== selected : !automaticallyChoreograph(entry)
     )
       continue;
+    const scene = entry.scene;
+    if (scene.type === "diagram" && "objectVersion" in scene.props &&
+        architectureArtworkForDiagram(scene.props))
+      next = bindArchitectureArtwork(next, scene.id);
     const result = await proposeNarrationChoreography(
       provider,
       { manifest: next, sceneId: entry.scene.id },

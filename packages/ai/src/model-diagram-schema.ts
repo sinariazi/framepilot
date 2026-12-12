@@ -14,6 +14,7 @@ const label = z.string().min(1).max(DIAGRAM_OBJECT_LIMITS.maxLabelChars);
 
 export const ModelObjectDiagramPropsSchema = ObjectDiagramPropsWireSchema.omit({
   transportPresentation: true,
+  artworkPresentation: true,
 }).extend({
   title: z.string().min(1).max(DIAGRAM_OBJECT_LIMITS.maxTitleChars),
   nodes: z

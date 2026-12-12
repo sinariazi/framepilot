@@ -16,6 +16,7 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
+import { ArchitectureArtworkBindingSchema, architectureArtworkForDiagram } from "./diagram-objects.ts";
 
 export const TransitionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("cut") }),
@@ -51,6 +52,7 @@ export const ResolvedSceneSchema = z.strictObject({
   assetIds: z.array(IdSchema).max(30),
   illustration: IllustrationBindingSchema.optional(),
   choreography: ChoreographyBindingSchema.optional(),
+  architectureArtwork: ArchitectureArtworkBindingSchema.optional(),
   captions: z.array(CaptionSchema).max(LIMITS.maxCaptionsPerScene),
   transition: TransitionSchema,
 });
@@ -167,6 +169,11 @@ export const VideoManifestSchema = z
             "Audio must fit within the scene.",
           );
       }
+      if (entry.architectureArtwork &&
+          (entry.scene.type !== "diagram" ||
+            !("objectVersion" in entry.scene.props) ||
+            JSON.stringify(entry.architectureArtwork) !== JSON.stringify(architectureArtworkForDiagram(entry.scene.props))))
+        issue([...path, "architectureArtwork"], "Invalid or stale architecture artwork binding.");
       if (entry.choreography) {
         const audio = assets.get(entry.audioAssetId ?? "");
         if (
@@ -223,10 +230,32 @@ export type VideoManifest = z.infer<typeof VideoManifestSchema>;
 
 // Render-only projection; never use this to replace an approved storyboard.
 export function effectiveScene(entry: ResolvedScene): Scene {
-  return entry.choreography
+  const scene = entry.choreography
     ? SceneSchema.parse({
         ...entry.scene,
         objectAnimation: entry.choreography.objectAnimation,
       })
     : entry.scene;
+  if (!entry.architectureArtwork) return scene;
+  if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+    throw new Error("Architecture artwork requires a semantic diagram.");
+  return SceneSchema.parse({
+    ...scene,
+    props: { ...scene.props, artworkPresentation: entry.architectureArtwork },
+  });
+}
+
+// Bind only a supported exact role roster. Preserve approved scene and audio.
+export function bindArchitectureArtwork(manifest: VideoManifest, sceneId: string): VideoManifest {
+  const entry = manifest.scenes.find(item => item.scene.id === sceneId);
+  if (!entry || entry.scene.type !== "diagram" || !("objectVersion" in entry.scene.props))
+    throw new Error("Semantic architecture scene required.");
+  const artwork = architectureArtworkForDiagram(entry.scene.props);
+  if (!artwork) throw new Error("Architecture artwork HOLD: unsupported or ambiguous role.");
+  return VideoManifestSchema.parse({
+    ...manifest,
+    scenes: manifest.scenes.map(item => item.scene.id === sceneId
+      ? { ...item, architectureArtwork: artwork }
+      : item),
+  });
 }

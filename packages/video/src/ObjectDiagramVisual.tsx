@@ -15,6 +15,9 @@ import {
   type DiagramRect,
 } from "./object-diagram-layout.ts";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
+import { CinematicProp } from "./CinematicProp.tsx";
+import { IllustratedAssetV1 } from "./IllustratedAssetV1.tsx";
+import tabler from "../python/framepilot_video/assets/tabler-architecture-v1.json" with { type: "json" };
 import { SceneCanvas } from "./SceneCanvas.tsx";
 import { compileObjectAnimation } from "./object-animation-engine.ts";
 
@@ -395,13 +398,21 @@ export function ObjectDiagramVisual({
           const state = animated?.nodes[index];
           const r = state?.rect ?? node.rect;
           const emphasis = state?.emphasis ?? 0;
-          const size = Math.min(r.width * 0.4, r.height * 0.46);
+          const artwork = props.artworkPresentation?.nodes.find(item => item.nodeId === node.id);
+          const size = artwork
+            ? Math.min(r.width * 0.72, r.height * 0.68)
+            : Math.min(r.width * 0.4, r.height * 0.46);
+          const asset = artwork && tabler.assets.find(item => item.id === artwork.assetId);
+          if (artwork?.assetId.startsWith("tabler:") && !asset)
+            throw new Error("Pinned Tabler artwork missing.");
 
           return (
             <g
               key={node.id}
               data-diagram-node={node.id}
               data-node-kind={node.kind}
+              data-architecture-artwork={artwork?.assetId}
+              data-artwork-source-blob={asset?.gitBlobSha}
               data-group-id={node.groupId}
               opacity={state?.opacity ?? progress.nodes[index]}
               data-object-emphasis={state?.emphasis}
@@ -412,7 +423,7 @@ export function ObjectDiagramVisual({
                 {...r}
                 rx={9 * scale}
                 fill={tokens.background}
-                stroke={tokens.accent}
+                stroke={artwork ? "none" : tokens.accent}
                 strokeWidth={strokeWidth}
               />
               {emphasis > 0 ? (
@@ -427,19 +438,38 @@ export function ObjectDiagramVisual({
                   strokeWidth={strokeWidth * (1 + emphasis)}
                 />
               ) : null}
-              <DiagramObjectGlyph
-                kind={node.kind}
-                x={r.x + (r.width - size) / 2}
-                y={r.y + r.height * 0.065}
-                size={size}
-                color={tokens.accent}
-              />
+              {artwork ? (
+                <g transform={`translate(${r.x + r.width / 2} ${r.y + size / 2})`}>
+                  {asset ? (
+                    <image
+                      x={-size / 2} y={-size / 2} width={size} height={size}
+                      href={"data:image/svg+xml," + encodeURIComponent(asset.svg.replaceAll("currentColor", tokens.foreground))}
+                    />
+                  ) : artwork.assetId === "framepilot:gateway-v1" ? (
+                    <g transform={`scale(${size / 264})`}>
+                      <CinematicProp kind="gateway" background={tokens.background} foreground={tokens.foreground} accent={tokens.accent} />
+                    </g>
+                  ) : (
+                    <g transform={`scale(${size / 224})`}>
+                      <IllustratedAssetV1 kind="browser" background={tokens.background} foreground={tokens.foreground} accent={tokens.accent} />
+                    </g>
+                  )}
+                </g>
+              ) : (
+                <DiagramObjectGlyph
+                  kind={node.kind}
+                  x={r.x + (r.width - size) / 2}
+                  y={r.y + r.height * 0.065}
+                  size={size}
+                  color={tokens.accent}
+                />
+              )}
               <DiagramLabel
                 rect={{
                   x: r.x + r.width * 0.07,
-                  y: r.y + r.height * 0.56,
+                  y: r.y + r.height * (artwork ? 0.68 : 0.56),
                   width: r.width * 0.86,
-                  height: r.height * 0.37,
+                  height: r.height * (artwork ? 0.24 : 0.37),
                 }}
                 label={node.label}
                 maximum={21 * scale}
