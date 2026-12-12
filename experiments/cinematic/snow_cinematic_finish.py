@@ -241,7 +241,9 @@ def prepare(out):
         data.size=size
         obj=bpy.data.objects.new(data.name,data)
         stage.objects.link(obj)
-        obj.location=center+Vector((offset[0],offset[1],top-center.z+.0005))
+        # Orient the report toward the seated reader, not the camera.
+        obj.location=center+Vector((-offset[0],-offset[1],top-center.z+.0005))
+        obj.rotation_euler.z=math.pi
         data.materials.append(textmat)
 
     # A wall clock, shown briefly to visually express "ten minutes later".
