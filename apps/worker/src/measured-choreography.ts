@@ -8,6 +8,15 @@ import {
   type VideoManifest,
 } from "@framepilot/schemas";
 
+// Only controlled error codes and validated scene identifiers are logged.
+export class UnsupportedArchitectureArtworkError extends Error {
+  readonly code = "UNSUPPORTED_ARCHITECTURE_ARTWORK";
+  constructor(readonly sceneId: string) {
+    super("Architecture artwork HOLD: unsupported or ambiguous role.");
+    this.name = "UnsupportedArchitectureArtworkError";
+  }
+}
+
 export function automaticallyChoreograph(
   entry: VideoManifest["scenes"][number],
 ) {
@@ -44,8 +53,11 @@ export async function planMeasuredChoreography(
       "objectVersion" in scene.props &&
       (requiresArchitectureArtwork(scene.props) ||
         architectureArtworkForDiagram(scene.props, 2))
-    )
+    ) {
+      if (!architectureArtworkForDiagram(scene.props, 2))
+        throw new UnsupportedArchitectureArtworkError(scene.id);
       next = bindArchitectureArtwork(next, scene.id, 2);
+    }
     const result = await proposeNarrationChoreography(
       provider,
       { manifest: next, sceneId: entry.scene.id },
