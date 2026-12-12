@@ -48,6 +48,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--cycles-hero", action="store_true")
     parser.add_argument("--motion-preview", action="store_true")
+    parser.add_argument("--face-review", action="store_true")
     args = parser.parse_args(sys.argv[sys.argv.index("--")+1:])
     out = args.out.resolve(strict=True)
     require(not any(out.iterdir()), "Output must be an empty directory")
@@ -259,8 +260,8 @@ def main():
         return o
 
     wide=camera("01 | seated at report",(1.20,2.35,1.48),(0,.14,1.02),43,4.0,(0,.12,1.22))
-    close=camera("02 | distraction",(.95,1.95,1.47),(.06,.13,1.09),44,4.0,(.02,.12,1.22))
-    insert=camera("03 | phone and unfinished report",(.38,.09,1.76),(.025,.40,.81),43,5.6,(.27,.35,.82))
+    close=camera("02 | distraction",(.92,2.12,1.43),(.05,.13,1.13),43,4.0,(.02,.12,1.22))
+    insert=camera("03 | phone and unfinished report",(.30,.73,1.83),(.07,.38,.81),44,5.6,(.27,.35,.82))
     scene.timeline_markers.clear()
     for f,cam in ((1,wide),(115,close),(181,insert)):
         marker=scene.timeline_markers.new(cam.name,frame=f)
@@ -309,8 +310,10 @@ def main():
         turn("FK-OS-Chest",right,6+3*settle+3*reach)
         turn("FK-OS-Chest",forward,-2*reach)
         turn("FK-Neck",right,5+2*head_attention)
-        turn("FK-Head",right,9+4*head_attention)
-        turn("FK-Head",up,7*head_attention-4*(1-head_attention))
+        # Let the head carry the downward look instead of demanding a
+        # large ocular rotation. Small asymmetrical changes preserve acting.
+        turn("FK-Head",right,15+5*head_attention+2*reach)
+        turn("FK-Head",up,9*head_attention-6*(1-head_attention))
         # Two separate near-surface targets; the idle hand no longer mirrors
         # the active arm. These are bone-tip targets, not skin-contact claims.
         right_target=report-forward*(.165*scale)+right*(.035*scale)
@@ -349,16 +352,25 @@ def main():
             align_tip(s,left_target if s=="L" else right_target)
         gaze=report.lerp(phone_center,attention)
         gaze.z+=.02
-        # Aim farther along the same sight ray to avoid excessive convergence
-        # and a near-target singularity in the eye rig.
+        # The source rig's CEN-Eyes +Y axis points along the neutral
+        # sight ray. Bound ocular rotation relative to this evaluated
+        # head-space direction, not global horizontal. This is intentionally
+        # a readable gaze cheat, not exact optical fixation on the desk.
         center=world("CEN-Eyes").translation
-        direction=(gaze-center).normalized()
-        position("TGT-Eyes",center+direction*1.0)
+        neutral=(rig.matrix_world @ bones["CEN-Eyes"].tail-center).normalized()
+        desired=(gaze-center).normalized()
+        angle=neutral.angle(desired)
+        limit=math.radians(9)
+        direction=neutral.slerp(desired,min(1.0,limit/max(angle,1e-8)))
+        position("TGT-Eyes",center+direction*.940329)
+        eye_angles=[math.degrees(neutral.angle(
+            (rig.matrix_world@bones["AIM-Eye."+s].tail-
+             rig.matrix_world@bones["AIM-Eye."+s].head).normalized())) for s in ("L","R")]
         for s,sign in (("L",1),("R",-1)):
             n="MSTR-Eyebrow."+s
             position(n,world(n).translation+up*(.003*attention)+right*(-sign*.001*(1-attention)))
             # The inventory specifies local Y translation for these controls.
-            bones["MSTR-Eyelid_Upper."+s].location.y-=.019*blink+.001*(1-attention)
+            bones["MSTR-Eyelid_Upper."+s].location.y-=.019*blink
             bones["MSTR-Eyelid_Lower."+s].location.y+=.004*blink
             n="ACT-Lips_Corner."+s
             position(n,world(n).translation-up*(.001*(1-attention)))
@@ -378,6 +390,7 @@ def main():
         mapping.inputs["Location"].keyframe_insert("default_value",frame=f)
         records.append({"frame":f,"cue":1 if f<=114 else 2,"indexTip":vec(fingertip),
             "contactRequested":bool(contact),"swipe":swipe,"feedOffset":scroll,
+            "eyeAimDegreesFromNeutral":eye_angles,
             "leftTipTargetError":round((fingertip-left_target).length,5),
             "rightTipTargetError":round((tip("R")-right_target).length,5),
             "leftOtherTipHeightsAboveDesk":{d:round(tip("L",d).z-desk_z,5) for d in fingers[1:]},
@@ -451,6 +464,20 @@ def main():
         require(path.is_file() and path.stat().st_size>10000,"Missing shot image")
         images.append({"frame":f,"file":path.name,"sha256":sha(path),"engine":scene.render.engine,
                        "renderSeconds":round(time.monotonic()-start,3)})
+    if args.face_review:
+        # Direct cropped face check at two expressive poses and blink peak.
+        # Avoid committing a whole sequence before eyes are visually readable.
+        face_cam=camera("face review",(.44,1.48,1.43),(0,.12,1.31),70,5.6,(0,.12,1.31))
+        for f in (24,40,91,151):
+            scene.frame_set(f)
+            scene.camera=face_cam
+            path=out/f"face-{f:03d}.png"
+            scene.render.filepath=str(path)
+            start=time.monotonic()
+            bpy.ops.render.render(write_still=True)
+            require(path.is_file() and path.stat().st_size>10000,"Missing face review")
+            images.append({"frame":f,"file":path.name,"sha256":sha(path),
+                           "engine":scene.render.engine,"renderSeconds":round(time.monotonic()-start,3)})
     if args.cycles_hero:
         scene.frame_set(91)
         scene.camera=wide
