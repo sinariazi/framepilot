@@ -65,15 +65,23 @@ function checkedRun(
 }
 
 async function main() {
-  const [sourcePath, hash, start, output, requiredActions, retainedReview, exactWav] =
-    process.argv.slice(2);
+  const [
+    sourcePath,
+    hash,
+    start,
+    output,
+    requiredActions,
+    retainedReview,
+    exactWav,
+  ] = process.argv.slice(2);
   require(sourcePath &&
     hash &&
     /^[a-f0-9]{64}$/.test(hash) &&
     start &&
     /^\d+$/.test(start) &&
     output &&
-    requiredActions && retainedReview, "Usage: architecture-review <manifest> <sha256> <start-frame> <output> <required-actions> <retained-review-dir> [exact-wav]");
+    requiredActions &&
+    retainedReview, "Usage: architecture-review <manifest> <sha256> <start-frame> <output> <required-actions> <retained-review-dir> [exact-wav]");
   const root = findWorkspaceRoot();
   const out = resolve(output);
   require(dirname(out) === resolve(root, "tmp") &&
@@ -228,21 +236,36 @@ async function main() {
   // Reuse the exact compiled AI choreography from the prior review. Its
   // manifest schema validates the original scene, audio, captions and timing.
   const retainedPath = resolve(retainedReview, "render-props.json");
-  const saved = VideoManifestSchema.parse(JSON.parse(await readFile(retainedPath, "utf8")).manifest);
+  const saved = VideoManifestSchema.parse(
+    JSON.parse(await readFile(retainedPath, "utf8")).manifest,
+  );
   const old = saved.scenes[0];
   const binding = old?.choreography;
-  require(saved.scenes.length === 1 && binding?.origin === "ai" && binding.model && binding.promptVersion &&
+  require(saved.scenes.length === 1 &&
+    binding?.origin === "ai" &&
+    binding.model &&
+    binding.promptVersion &&
     old?.scene.id === entry.scene.id &&
     JSON.stringify(old.scene) === JSON.stringify(entry.scene) &&
     JSON.stringify(old.captions) === JSON.stringify(entry.captions) &&
-    old.audioAssetId === asset.id && old.durationInFrames === entry.durationInFrames &&
+    old.audioAssetId === asset.id &&
+    old.durationInFrames === entry.durationInFrames &&
     saved.revisionId === full.revisionId &&
-    saved.assets.length === 1 && saved.assets[0]?.sha256 === asset.sha256,
-    "Retained choreography does not match the measured source");
-  const manifest = bindChoreography(source, entry.scene.id, { cues: binding.cues }, {
-    origin: "ai", model: binding.model, promptVersion: binding.promptVersion,
-  });
-  require(JSON.stringify(manifest.scenes[0]!.choreography!.objectAnimation) === JSON.stringify(binding.objectAnimation), "Retained choreography changed");
+    saved.assets.length === 1 &&
+    saved.assets[0]?.sha256 ===
+      asset.sha256, "Retained choreography does not match the measured source");
+  const manifest = bindChoreography(
+    source,
+    entry.scene.id,
+    { cues: binding.cues },
+    {
+      origin: "ai",
+      model: binding.model,
+      promptVersion: binding.promptVersion,
+    },
+  );
+  require(JSON.stringify(manifest.scenes[0]!.choreography!.objectAnimation) ===
+    JSON.stringify(binding.objectAnimation), "Retained choreography changed");
   const plan = manifest.scenes[0]!.choreography!.objectAnimation.plan;
   await json(resolve(out, "choreography.json"), {
     sourceManifestSha256: hash,
@@ -300,7 +323,11 @@ async function main() {
     flag: "wx",
     mode: 0o600,
   });
-  const provenance = await stageStandardArchitecture(root, checked, resolve(out, "public"));
+  const provenance = await stageStandardArchitecture(
+    root,
+    checked,
+    resolve(out, "public"),
+  );
   require(provenance, "Standard source artwork did not stage");
   await json(resolve(out, "architecture-artwork.json"), provenance);
   const props = resolve(out, "render-props.json");

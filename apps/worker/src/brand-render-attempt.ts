@@ -93,7 +93,11 @@ export async function prepareBrandExport(
       recursive: true,
       mode: 0o700,
     });
-    const artworkReceipt = await stageStandardArchitecture(root, plan.content, staging);
+    const artworkReceipt = await stageStandardArchitecture(
+      root,
+      plan.content,
+      staging,
+    );
     let stagedBytes = 0;
     for (const asset of narration.assets) {
       signal.throwIfAborted();

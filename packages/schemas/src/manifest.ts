@@ -177,7 +177,12 @@ export const VideoManifestSchema = z
         (entry.scene.type !== "diagram" ||
           !("objectVersion" in entry.scene.props) ||
           JSON.stringify(entry.architectureArtwork) !==
-            JSON.stringify(architectureArtworkForDiagram(entry.scene.props, entry.architectureArtwork.version)))
+            JSON.stringify(
+              architectureArtworkForDiagram(
+                entry.scene.props,
+                entry.architectureArtwork.version,
+              ),
+            ))
       )
         issue(
           [...path, "architectureArtwork"],

@@ -23,7 +23,10 @@ import {
   type VideoManifest,
 } from "@framepilot/schemas";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
-import { standardArchitectureConcepts, verifyStandardArchitectureReceipt } from "./stage-standard-architecture.ts";
+import {
+  standardArchitectureConcepts,
+  verifyStandardArchitectureReceipt,
+} from "./stage-standard-architecture.ts";
 import {
   renderNarrated,
   verifyNarratedProbe,
@@ -289,7 +292,21 @@ export async function renderModularNarrated(
         "video.mp4",
       );
       const standardArchitecture = standardArchitectureConcepts(child).length
-        ? verifyStandardArchitectureReceipt(child, (JSON.parse(await readFile(resolve(exportsDir, episode.hash + "-burned-in", "approval.json"), "utf8")) as Record<string, unknown>).standardArchitecture)
+        ? verifyStandardArchitectureReceipt(
+            child,
+            (
+              JSON.parse(
+                await readFile(
+                  resolve(
+                    exportsDir,
+                    episode.hash + "-burned-in",
+                    "approval.json",
+                  ),
+                  "utf8",
+                ),
+              ) as Record<string, unknown>
+            ).standardArchitecture,
+          )
         : undefined;
       const videoSha256 = await fingerprint(output);
       const measured = probe(output, config, work, child);
@@ -454,7 +471,13 @@ export async function renderModularNarrated(
         captionMode: "burned-in",
         episodeManifestSha256: episodes.map((item) => item.hash),
         episodeVideoSha256: evidence.map((item) => item.videoSha256),
-        ...(standardArchitectureConcepts(manifest).length ? { episodeStandardArchitecture: evidence.map(item => item.standardArchitecture ?? null) } : {}),
+        ...(standardArchitectureConcepts(manifest).length
+          ? {
+              episodeStandardArchitecture: evidence.map(
+                (item) => item.standardArchitecture ?? null,
+              ),
+            }
+          : {}),
         samples,
         sampleRate: rate,
         videoSha256,

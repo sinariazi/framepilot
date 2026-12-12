@@ -28,7 +28,10 @@ import {
   videoCaptions,
 } from "../../cli/src/narrated-render.ts";
 import { partitionModularManifest } from "../../cli/src/modular-render.ts";
-import { standardArchitectureConcepts, verifyStandardArchitectureReceipt } from "../../cli/src/stage-standard-architecture.ts";
+import {
+  standardArchitectureConcepts,
+  verifyStandardArchitectureReceipt,
+} from "../../cli/src/stage-standard-architecture.ts";
 import { runSupervised } from "./process-supervisor.ts";
 
 const run = promisify(execFile);
@@ -266,7 +269,10 @@ export async function verifyExport(
   )
     throw new Error("Export snapshot mismatch.");
   if (mode === "standard" && standardArchitectureConcepts(manifest).length) {
-    const approval = capturedJson(metadata, "approval.json") as Record<string, unknown> | null;
+    const approval = capturedJson(metadata, "approval.json") as Record<
+      string,
+      unknown
+    > | null;
     verifyStandardArchitectureReceipt(manifest, approval?.standardArchitecture);
   }
   if (mode === "modular") {
@@ -298,8 +304,11 @@ export async function verifyExport(
       throw new Error("Modular export approval mismatch.");
     if (standardArchitectureConcepts(manifest).length) {
       const receipts = approval.episodeStandardArchitecture;
-      if (!Array.isArray(receipts) || receipts.length !== episodes.length) throw Error("Missing modular standard artwork receipts");
-      episodes.forEach((episode, index) => verifyStandardArchitectureReceipt(episode.manifest, receipts[index]));
+      if (!Array.isArray(receipts) || receipts.length !== episodes.length)
+        throw Error("Missing modular standard artwork receipts");
+      episodes.forEach((episode, index) =>
+        verifyStandardArchitectureReceipt(episode.manifest, receipts[index]),
+      );
     }
     if (
       artifactHash(capturedJson(metadata, "render-props.json")) !==
@@ -386,7 +395,10 @@ export async function verifyBrandExport(
   )
     throw new Error("Brand render props mismatch.");
   const approval = capturedJson(metadata, "approval.json");
-  const standardArchitecture = verifyStandardArchitectureReceipt(plan.content, (approval as Record<string, unknown> | null)?.standardArchitecture);
+  const standardArchitecture = verifyStandardArchitectureReceipt(
+    plan.content,
+    (approval as Record<string, unknown> | null)?.standardArchitecture,
+  );
   if (
     artifactHash(approval) !==
     artifactHash({

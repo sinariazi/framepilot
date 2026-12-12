@@ -156,8 +156,18 @@ function buildTree(
             {
               node,
               order,
-              width: props.artworkPresentation?.version === 2 ? 260 : props.artworkPresentation ? 210 : NODE_WIDTH,
-              height: props.artworkPresentation?.version === 2 ? 228 : props.artworkPresentation ? 178 : NODE_HEIGHT,
+              width:
+                props.artworkPresentation?.version === 2
+                  ? 260
+                  : props.artworkPresentation
+                    ? 210
+                    : NODE_WIDTH,
+              height:
+                props.artworkPresentation?.version === 2
+                  ? 228
+                  : props.artworkPresentation
+                    ? 178
+                    : NODE_HEIGHT,
               children: [],
             },
           ]

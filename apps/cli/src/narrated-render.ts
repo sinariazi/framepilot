@@ -243,7 +243,11 @@ export async function renderNarrated(
       recursive: true,
       mode: 0o700,
     });
-    const artworkReceipt = await stageStandardArchitecture(root, manifest, staging);
+    const artworkReceipt = await stageStandardArchitecture(
+      root,
+      manifest,
+      staging,
+    );
     let stagedBytes = 0;
     for (const asset of narration.assets) {
       const loaded = await store.read(asset.id);
