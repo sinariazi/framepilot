@@ -99,10 +99,11 @@ export function AutomaticProductionPanel({
         <div className="generation-status">
           <h2>Private video ready</h2>
           <p>Technical export completed. Editorial accuracy and professional audiovisual quality still require review before publication.</p>
-          <video controls preload="metadata" width="100%" src={exportFileUrl(state.exportId, "video.mp4")} />
+          <video aria-label="Rendered video" controls preload="metadata" width="100%" src={exportFileUrl(state.exportId, "video.mp4")} />
           <div className="form-actions">
             <a className="button primary" href={exportFileUrl(state.exportId, "video.mp4")} download>Download video</a>
-            <a href={exportFileUrl(state.exportId, "captions.srt")} download>Download subtitles</a>
+            <a href={exportFileUrl(state.exportId, "captions.srt")} download>Download SRT</a>
+            <a href={exportFileUrl(state.exportId, "captions.vtt")} download>Download VTT</a>
           </div>
         </div>
       )}
