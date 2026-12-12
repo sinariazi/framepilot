@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,6 +31,9 @@ PARENTS = {
 BUILD = ROOT / "tmp/fp060-auto-docker-candidates-aM3tkQ3z"
 QUALIFICATION = ROOT / "tmp/fp060-auto-narration-qualification-ezRNJ1la"
 ORIGINAL = ROOT / "tmp/fp060-auto-media-diagnostic-ve2yc72t"
+PREVIOUS = ROOT / "tmp/fp060-auto-corrected-candidates-m3bx0bgn"
+RETAINED_STUDIO_TAG = "framepilot-studio:fp060-measured-f95e15796bd5-m3bx0bgn"
+RETAINED_STUDIO_ID = "sha256:742e7240f02ec4c94f998464a394a04b17d85c79b8e93d138bf11a02baacb7d4"
 FILES = {
     "apps/worker/src/automatic-narration-preparation.ts",
     "apps/worker/src/automatic-narration-recovery.test.ts",
@@ -107,7 +111,9 @@ def logged(args, path, timeout):
 
 
 def main():
-    require(sys.argv[1:] == ["--build-only"], "Explicit build-only option required")
+    require(sys.argv[1:] in (["--build-only"], ["--resume-build-only"]),
+            "Explicit build-only option required")
+    resume = sys.argv[1:] == ["--resume-build-only"]
     require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
     require(run("git", "branch", "--show-current") == BRANCH
             and not run("git", "status", "--porcelain")
@@ -141,9 +147,39 @@ def main():
     failure = None
     phase = "full-regression"
     try:
-        # Complete source regression, not another repetition of the 166 focused tests.
-        print("=== Full workspace regression ===", flush=True)
-        logged(["pnpm", "exec", "vitest", "run"], out / "full-regression.log", 900)
+        if resume:
+            prior = json.loads((PREVIOUS / "candidate-report.json").read_text())
+            require(prior["qualifiedSource"] == SOURCE and not prior["passed"]
+                    and prior["phase"] == "studio-verification"
+                    and prior["failure"] == "Qualification failed: studio-regression.log"
+                    and prior["candidates"] == {}
+                    and not prior["productionDeploymentPerformed"],
+                    "Unexpected retained failure report")
+            require(json.loads((PREVIOUS / "production-before.json").read_text())
+                    == json.loads((PREVIOUS / "production-after.json").read_text())
+                    == before, "Production runtime changed since retained build")
+            require(json.loads((PREVIOUS / "retained-evidence-before.json").read_text())
+                    == retained, "Original diagnostic evidence changed")
+            previous_log = PREVIOUS / "full-regression.log"
+            log = re.sub(r"\x1b\[[0-9;]*m", "", previous_log.read_text())
+            require(re.search(r"Test Files\s+179 passed \(179\)", log)
+                    and re.search(r"Tests\s+1933 passed\s*\|\s*2 skipped \(1935\)", log),
+                    "Retained full regression result missing")
+            require("exec /usr/local/bin/pnpm: exec format error"
+                    in (PREVIOUS / "studio-regression.log").read_text(),
+                    "Unexpected retained launcher error")
+            require(b.inspect(RETAINED_STUDIO_TAG)["Id"] == RETAINED_STUDIO_ID,
+                    "Retained Studio candidate identity changed")
+            shutil.copyfile(previous_log, out / "full-regression.log")
+            save(out / "retained-regression.json", {
+                "sourceCommit": SOURCE, "priorEvidence": str(PREVIOUS),
+                "sha256": hashlib.sha256(previous_log.read_bytes()).hexdigest(),
+                "passedTests": 1933, "skippedTests": 2, "passedFiles": 179,
+            })
+            print("Retained full regression: VERIFIED (1933 passed, 2 skipped)", flush=True)
+        else:
+            print("=== Full workspace regression ===", flush=True)
+            logged(["pnpm", "exec", "vitest", "run"], out / "full-regression.log", 900)
         require(not run("git", "status", "--porcelain"), "Source changed during regression")
         phase = "resource-preflight"
         save(out / "resources-before.json", b.resources(25))
@@ -178,20 +214,30 @@ def main():
                     "Exact parent image missing")
             parent_probe = b.probe(parent_tag, old_hashes)
             tag = "framepilot-" + service + ":fp060-measured-" + SOURCE[:12] + "-" + out.name.split("-")[-1]
-            (context / "Dockerfile").write_text(
-                "FROM " + parent_tag + "\n"
-                "WORKDIR /app\n"
-                "COPY --chown=node:node overlay/ /app/\n"
-                + ("RUN rm -rf /app/apps/studio/.next && pnpm --filter @framepilot/studio build\n"
-                   if service == "studio" else
-                   "WORKDIR /app/apps/worker\n"))
-            print("=== Build source-only", service, "candidate ===", flush=True)
-            logged(["docker", "buildx", "build", "--platform", "linux/arm64",
-                    "--load", "--pull=false", "--network=none", "--progress=plain",
-                    "--provenance=false", "--sbom=false",
-                    "--metadata-file", str(out / (service + "-build-metadata.json")),
-                    "--label", "org.opencontainers.image.revision=" + SOURCE,
-                    "--tag", tag, str(context)], out / (service + "-build.log"), 900)
+            if resume and service == "studio":
+                tag = RETAINED_STUDIO_TAG
+                require(b.inspect(tag)["Id"] == RETAINED_STUDIO_ID,
+                        "Retained Studio candidate identity changed")
+                require(hashes == json.loads((PREVIOUS / "overlay-fingerprints.json").read_text()),
+                        "Retained overlay differs from exact source")
+                for name in ("studio-build.log", "studio-build-metadata.json"):
+                    shutil.copyfile(PREVIOUS / name, out / name)
+                print("Reusing exact previously built Studio candidate:", tag, flush=True)
+            else:
+                (context / "Dockerfile").write_text(
+                    "FROM " + parent_tag + "\n"
+                    "WORKDIR /app\n"
+                    "COPY --chown=node:node overlay/ /app/\n"
+                    + ("RUN rm -rf /app/apps/studio/.next && pnpm --filter @framepilot/studio build\n"
+                       if service == "studio" else
+                       "WORKDIR /app/apps/worker\n"))
+                print("=== Build source-only", service, "candidate ===", flush=True)
+                logged(["docker", "buildx", "build", "--platform", "linux/arm64",
+                        "--load", "--pull=false", "--network=none", "--progress=plain",
+                        "--provenance=false", "--sbom=false",
+                        "--metadata-file", str(out / (service + "-build-metadata.json")),
+                        "--label", "org.opencontainers.image.revision=" + SOURCE,
+                        "--tag", tag, str(context)], out / (service + "-build.log"), 900)
             candidate = b.inspect(tag)
             require(candidate["Id"] != parent["Id"]
                     and candidate["RootFS"]["Layers"][:len(parent["RootFS"]["Layers"])]
@@ -211,8 +257,8 @@ def main():
             save(out / (service + "-parent-inventory.json"), parent_probe)
             save(out / (service + "-candidate-inventory.json"), current)
             logged(["docker", "run", "--rm", "--pull=never", "--network", "none",
-                    "--memory", "2g", "--workdir", "/app", "--entrypoint", "pnpm",
-                    candidate["Id"], "exec", "vitest", "run", *TESTS],
+                    "--memory", "2g", "--workdir", "/app", "--entrypoint", "/bin/sh",
+                    candidate["Id"], "-ec", 'pnpm exec vitest run "$@"', "fp060-tests", *TESTS],
                    out / (service + "-regression.log"), 180)
             candidates[service] = {
                 "tag": tag, "imageId": candidate["Id"], "parentId": parent["Id"],
@@ -240,7 +286,9 @@ def main():
         report = {
             "passed": failure is None and len(candidates) == 2,
             "phase": phase, "failure": failure, "qualifiedSource": SOURCE,
-            "candidates": candidates, "newDependenciesInstalled": False,
+            "candidates": candidates, "reusedFullRegression": resume,
+            "reusedStudioImage": resume and "studio" in candidates,
+            "newDependenciesInstalled": False,
             "newMigrations": False, "productionDeploymentPerformed": False,
             "newInferenceRequests": 0, "realVideoProductionTested": False,
             "newImageSecurityRiskAccepted": False, "editorialApproval": False,
