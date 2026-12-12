@@ -140,6 +140,7 @@ def security_scan(out):
         records = {}
         for variant, filters in (
             ("high-critical", ["--only-severity", "critical,high"]),
+            ("critical", ["--only-severity", "critical"]),
             ("fixable-high-critical", ["--only-severity", "critical,high", "--only-fixed"]),
         ):
             target = out / (service + "-" + variant + ".sarif")
@@ -158,6 +159,7 @@ def security_scan(out):
             records[variant] = {
                 "totalRecords": len(findings),
                 "ruleIds": sorted({item.get("ruleId", "") for item in findings}),
+                "cveIds": sorted(set(re.findall(r"CVE-\d{4}-\d{4,}", json.dumps(findings)))),
                 "sha256": digest(target),
             }
         require(json.loads(run("docker", "image", "inspect", TAGS[service]))[0]["Id"] == image,
@@ -182,7 +184,8 @@ def main():
                     "tsconfig.json", "tsconfig.e2e.json", "vitest.config.ts", "playwright.config.ts"),
             "Qualified runtime source changed")
     require(run("docker", "context", "show") == "desktop-linux"
-            and not os.environ.get("DOCKER_HOST"), "Expected local Docker Desktop")
+            and not os.environ.get("DOCKER_HOST") and not os.environ.get("DOCKER_CONTEXT"),
+            "Expected local Docker Desktop")
     r.build.resources(25)
     for service, image in CANDIDATES.items():
         tag = TAGS[service]
