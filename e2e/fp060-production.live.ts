@@ -71,6 +71,7 @@ test("fresh topic through actual Studio and Worker, no fixture or manual creativ
   const start = Date.now();
   const steps: { phase: string; elapsedMs: number }[] = [];
   const browserErrors: string[] = [];
+  const snapshotConnectionErrors: { revisionId: string; attempt: number; elapsedMs: number }[] = [];
   const blockedOrigins = new Set<string>();
   const jobs: Record<string, string> = {};
   let phase = "preflight";
@@ -90,9 +91,22 @@ test("fresh topic through actual Studio and Worker, no fixture or manual creativ
     fullPage: false,
   });
   async function snapshot(id: string) {
-    const response = await page.request.get("/api/v1/revisions/" + id, { timeout: 20_000 });
-    expect(response.status()).toBe(200);
-    return RevisionDetailResponseSchema.parse(await response.json());
+    // Retry only transient connection resets on this read-only request, never a job submission.
+    for (let attempt = 1; ; attempt++) {
+      const response = await page.request.get("/api/v1/revisions/" + id, { timeout: 20_000 }).catch((error: unknown) => {
+        if (!(error instanceof Error) || !/\bECONNRESET\b/.test(error.message)) throw error;
+        snapshotConnectionErrors.push({ revisionId: id, attempt, elapsedMs: Date.now() - start });
+        console.warn("FP060 UI: revision GET ECONNRESET, attempt " + attempt);
+        if (attempt >= 3) throw error;
+        return null;
+      });
+      if (!response) {
+        await new Promise<void>(done => setTimeout(done, attempt * 1_000));
+        continue;
+      }
+      expect(response.status()).toBe(200);
+      return RevisionDetailResponseSchema.parse(await response.json());
+    }
   }
   async function waitForJob(id: string, field: "generation" | "media" | "render", jobId: string, timeout: number) {
     const deadline = Date.now() + timeout;
@@ -323,7 +337,7 @@ test("fresh topic through actual Studio and Worker, no fixture or manual creativ
     }
     await save("ui-outcome.json", {
       passed, phase, topic, targetDurationSec: duration, projectId, revisionId, exportId,
-      jobs, steps, elapsedMs: Date.now() - start, browserErrors,
+      jobs, steps, elapsedMs: Date.now() - start, browserErrors, snapshotConnectionErrors,
       blockedOrigins: [...blockedOrigins], configuredModel: model,
       runtime: "existing deployed Studio/Worker", mockedResponses: false,
       manualCreativeEdits: false, privateTestApprovalOnly: true,
