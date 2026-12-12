@@ -83,11 +83,15 @@ export async function prepareAutomaticNarration(
   await onProgress(50);
   const recovered = await recoverAutomaticNarration(draft.brief, draft.storyboard, {
     measure,
-    rewrite: (board, scene, measuredAudioMs, targetWords) =>
-      proposeNarrationRewrite(provider, {
+    rewrite: async (board, scene, measuredAudioMs, targetWords) => {
+      const proposal = await proposeNarrationRewrite(provider, {
         brief: draft.brief, storyboard: board, sceneId: scene.id,
         measuredAudioMs, targetWords,
-      }, { model: config.ollamaModel, signal }),
+      }, { model: config.ollamaModel, signal });
+      if (proposal.model !== config.ollamaModel)
+        throw new WorkflowError("Automatic narration model identity changed.");
+      return proposal;
+    },
     signal,
   });
   // Verify that the speech environment did not change mid-production.
