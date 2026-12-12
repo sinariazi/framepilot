@@ -250,6 +250,26 @@ export function architectureArtworkForDiagram(
         continue;
       }
     }
+    // Version 2 uses the existing vendor-neutral application/server artwork.
+    // These are exact functional role labels, not guessed vendor products.
+    // Preserve the historical version-1 resolver and existing display labels.
+    if (version === 2) {
+      if (
+        ["api", "generic"].includes(node.kind) &&
+        ["load balancer", "load balancing gateway"].includes(label)
+      ) {
+        nodes.push({ nodeId: node.id, assetId: "generic:application" });
+        continue;
+      }
+      if (
+        node.kind === "server" &&
+        (/^(?:server|backend server|backend) [1-9][0-9]?$/.test(label) ||
+          ["healthy server", "unhealthy server", "failed server", "recovering server", "healthy backend", "unhealthy backend"].includes(label))
+      ) {
+        nodes.push({ nodeId: node.id, assetId: "generic:server" });
+        continue;
+      }
+    }
     let assetId: ArchitectureConcept | undefined;
     if (
       ["api", "generic"].includes(node.kind) &&
