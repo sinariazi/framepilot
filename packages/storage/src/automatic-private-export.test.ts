@@ -47,7 +47,9 @@ describe("automatic private export policy", () => {
   });
 
   it("inserts one generation job and binds it without replacing an existing pointer", async () => {
-    const query = vi.fn(async (_sql: string, _values?: unknown[]) => ({ rowCount: 1 }));
+    const query = vi
+      .fn<(sql: string, values?: unknown[]) => Promise<{ rowCount: number }>>()
+      .mockResolvedValue({ rowCount: 1 });
     const client = { query } as unknown as PoolClient;
     const input = JobInputSchema.parse(generation);
     const id = await enqueueAutomaticStage(client, input);
