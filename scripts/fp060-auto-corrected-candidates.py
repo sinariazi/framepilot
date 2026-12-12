@@ -33,7 +33,11 @@ QUALIFICATION = ROOT / "tmp/fp060-auto-narration-qualification-ezRNJ1la"
 ORIGINAL = ROOT / "tmp/fp060-auto-media-diagnostic-ve2yc72t"
 PREVIOUS = ROOT / "tmp/fp060-auto-corrected-candidates-m3bx0bgn"
 RETAINED_STUDIO_TAG = "framepilot-studio:fp060-measured-f95e15796bd5-m3bx0bgn"
-RETAINED_STUDIO_ID = "sha256:742e7240f02ec4c94f998464a394a04b17d85c79b8e93d138bf11a02baacb7d4"
+# BuildKit exported two distinct content-addressed objects. Docker's
+# image store may expose the manifest digest instead of the config digest
+# as image inspect .Id. Never treat an arbitrary moved tag as acceptable.
+RETAINED_STUDIO_MANIFEST = "sha256:85699dab8c3c918cd15df1fe4b5feafd4da4645fec8d6581dd8de218e68b11f5"
+RETAINED_STUDIO_CONFIG = "sha256:742e7240f02ec4c94f998464a394a04b17d85c79b8e93d138bf11a02baacb7d4"
 FILES = {
     "apps/worker/src/automatic-narration-preparation.ts",
     "apps/worker/src/automatic-narration-recovery.test.ts",
@@ -110,6 +114,32 @@ def logged(args, path, timeout):
     require(proc.returncode == 0, "Qualification failed: " + path.name)
 
 
+def retained_studio(out):
+    metadata = json.loads((PREVIOUS / "studio-build-metadata.json").read_text())
+    actual = b.inspect(RETAINED_STUDIO_TAG)
+    evidence = {
+        "tag": RETAINED_STUDIO_TAG,
+        "actualImageId": actual["Id"],
+        "expectedManifestDigest": RETAINED_STUDIO_MANIFEST,
+        "expectedConfigDigest": RETAINED_STUDIO_CONFIG,
+        "metadataManifestDigest": metadata.get("containerimage.digest"),
+        "metadataConfigDigest": metadata.get("containerimage.config.digest"),
+        "architecture": actual.get("Architecture"),
+        "sourceRevision": actual["Config"]["Labels"].get("org.opencontainers.image.revision"),
+    }
+    save(out / "retained-studio-identity.json", evidence)
+    print("Retained Studio identity:", json.dumps(evidence, indent=2), flush=True)
+    require(evidence["metadataManifestDigest"] == RETAINED_STUDIO_MANIFEST
+            and evidence["metadataConfigDigest"] == RETAINED_STUDIO_CONFIG,
+            "Retained Studio build metadata differs from original export")
+    require(actual["Id"] in (RETAINED_STUDIO_MANIFEST, RETAINED_STUDIO_CONFIG)
+            and actual["Architecture"] == "arm64"
+            and actual["Os"] == "linux"
+            and evidence["sourceRevision"] == SOURCE,
+            "Retained Studio image identity differs from both exact exported digests")
+    return actual["Id"]
+
+
 def main():
     require(sys.argv[1:] in (["--build-only"], ["--resume-build-only"]),
             "Explicit build-only option required")
@@ -146,6 +176,9 @@ def main():
     candidates = {}
     failure = None
     phase = "full-regression"
+    reused_regression = False
+    reused_studio = False
+    retained_studio_id = None
     try:
         if resume:
             prior = json.loads((PREVIOUS / "candidate-report.json").read_text())
@@ -168,15 +201,16 @@ def main():
             require("exec /usr/local/bin/pnpm: exec format error"
                     in (PREVIOUS / "studio-regression.log").read_text(),
                     "Unexpected retained launcher error")
-            require(b.inspect(RETAINED_STUDIO_TAG)["Id"] == RETAINED_STUDIO_ID,
-                    "Retained Studio candidate identity changed")
             shutil.copyfile(previous_log, out / "full-regression.log")
             save(out / "retained-regression.json", {
                 "sourceCommit": SOURCE, "priorEvidence": str(PREVIOUS),
                 "sha256": hashlib.sha256(previous_log.read_bytes()).hexdigest(),
                 "passedTests": 1933, "skippedTests": 2, "passedFiles": 179,
             })
+            reused_regression = True
             print("Retained full regression: VERIFIED (1933 passed, 2 skipped)", flush=True)
+            phase = "retained-studio-identity"
+            retained_studio_id = retained_studio(out)
         else:
             print("=== Full workspace regression ===", flush=True)
             logged(["pnpm", "exec", "vitest", "run"], out / "full-regression.log", 900)
@@ -216,8 +250,8 @@ def main():
             tag = "framepilot-" + service + ":fp060-measured-" + SOURCE[:12] + "-" + out.name.split("-")[-1]
             if resume and service == "studio":
                 tag = RETAINED_STUDIO_TAG
-                require(b.inspect(tag)["Id"] == RETAINED_STUDIO_ID,
-                        "Retained Studio candidate identity changed")
+                require(b.inspect(tag)["Id"] == retained_studio_id,
+                        "Retained Studio candidate identity changed after preflight")
                 require(hashes == json.loads((PREVIOUS / "overlay-fingerprints.json").read_text()),
                         "Retained overlay differs from exact source")
                 for name in ("studio-build.log", "studio-build-metadata.json"):
@@ -254,6 +288,11 @@ def main():
             if service == "studio":
                 require(current["studioBuildId"] and current["studioBuildId"] != parent_probe["studioBuildId"],
                         "Studio compilation missing or unchanged")
+                if resume:
+                    require(current == json.loads((PREVIOUS / "studio-candidate-inventory.json").read_text())
+                            and parent_probe == json.loads((PREVIOUS / "studio-parent-inventory.json").read_text()),
+                            "Retained Studio compilation or runtime fingerprint differs from original probe")
+                    reused_studio = True
             save(out / (service + "-parent-inventory.json"), parent_probe)
             save(out / (service + "-candidate-inventory.json"), current)
             logged(["docker", "run", "--rm", "--pull=never", "--network", "none",
@@ -286,8 +325,8 @@ def main():
         report = {
             "passed": failure is None and len(candidates) == 2,
             "phase": phase, "failure": failure, "qualifiedSource": SOURCE,
-            "candidates": candidates, "reusedFullRegression": resume,
-            "reusedStudioImage": resume and "studio" in candidates,
+            "candidates": candidates, "reusedFullRegression": reused_regression,
+            "reusedStudioImage": reused_studio,
             "newDependenciesInstalled": False,
             "newMigrations": False, "productionDeploymentPerformed": False,
             "newInferenceRequests": 0, "realVideoProductionTested": False,
