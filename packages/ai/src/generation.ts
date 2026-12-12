@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   CreativeBriefSchema,
+  architectureArtworkForDiagram,
+  requiresArchitectureArtwork,
   ScriptSchema,
   ScriptWireSchema,
   SceneWireSchema,
@@ -102,6 +104,8 @@ export interface DraftAttemptRejection {
 
 export interface DraftOptions {
   narrationPlanning?: NarrationPlanning;
+  // Opt-in only for the local automatic 30–90 second path.
+  automaticPrivateProduction?: boolean;
   model?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -208,21 +212,38 @@ function checkScript(value: unknown, brief: CreativeBrief): Script {
   return script;
 }
 
+// Provisional short-video planning rate from the first measured af_sarah
+// output (102 words / 41.607 seconds). This is not a calibrated guarantee.
+// Measured audio and the existing +/-10% export gate remain authoritative.
+export function automaticShortNarrationBudget(seconds: number, sceneCount: number) {
+  const targetWords = Math.max(1, Math.round(
+    (seconds - Math.max(0, sceneCount - 1) * 0.25) * 147 / 60,
+  ));
+  return {
+    targetWords,
+    minWords: Math.max(1, Math.ceil(targetWords * 0.93)),
+    maxWords: Math.max(targetWords, Math.floor(targetWords * 1.07)),
+  };
+}
+
 function scriptQuality(
   script: Script,
   brief: CreativeBrief,
   planning?: NarrationPlanning,
+  automatic = false,
 ) {
   const total = script.segments.reduce(
     (sum, segment) => sum + wordCount(segment.narration, brief.language),
     0,
   );
-  const budget = productionNarrationBudget(
-    brief.targetDurationSec,
-    brief.language,
-    script.segments.length,
-    planning,
-  );
+  const budget = automatic
+    ? automaticShortNarrationBudget(brief.targetDurationSec, script.segments.length)
+    : productionNarrationBudget(
+        brief.targetDurationSec,
+        brief.language,
+        script.segments.length,
+        planning,
+      );
   return {
     distance: Math.max(0, budget.minWords - total, total - budget.maxWords),
     feedback:
@@ -420,22 +441,30 @@ export async function generateScript(
     segments: ScriptWireSchema.shape.segments.length(count),
   });
   const schema = z.toJSONSchema(wire, { target: "draft-2020-12" });
-  return runStage(
+  const automatic = options.automaticPrivateProduction === true;
+  if (automatic && (options.narrationPlanning ||
+      !["en", "en-us"].includes(brief.language.toLowerCase()) ||
+      brief.targetDurationSec < 30 || brief.targetDurationSec > 90))
+    throw new AiError("INVALID_REQUEST", "Automatic short narration requires English and 30–90 seconds.");
+  const accepted = await runStage(
     provider,
     "script",
-    options,
+    automatic ? { ...options, finalScriptReasoningRepair: true } : options,
     (repair): GenerationRequest<Script> => ({
       messages: scriptMessages(
         brief,
         count,
-        productionNarrationBudget(
-          brief.targetDurationSec,
-          brief.language,
-          count,
-          options.narrationPlanning,
-        ),
+        automatic
+          ? automaticShortNarrationBudget(brief.targetDurationSec, count)
+          : productionNarrationBudget(
+              brief.targetDurationSec,
+              brief.language,
+              count,
+              options.narrationPlanning,
+            ),
         schema,
         repair,
+        automatic,
       ),
       jsonSchema: schema,
       validator: ScriptSchema,
@@ -447,8 +476,17 @@ export async function generateScript(
       options.validateScript?.(script);
       return script;
     },
-    (data) => scriptQuality(data, brief, options.narrationPlanning),
+    (data) => scriptQuality(data, brief, options.narrationPlanning, automatic),
   );
+  // Review drafts may keep the closest candidate; automatic rendering must
+  // not continue with a known out-of-budget script after bounded repair.
+  if (automatic) {
+    const quality = scriptQuality(accepted.data, brief, undefined, true);
+    if (quality.distance !== 0)
+      throw new DraftGenerationError("script", accepted.attempts, "SCHEMA_INVALID",
+        "Automatic narration budget not satisfied. " + quality.feedback);
+  }
+  return accepted;
 }
 
 function validateSemanticVisuals(
@@ -755,6 +793,16 @@ export async function generateStoryboard(
       );
       if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
         validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
+      if (options.automaticPrivateProduction) {
+        for (const [index, scene] of storyboard.scenes.entries()) {
+          if (scene.type === "diagram" && "objectVersion" in scene.props &&
+              requiresArchitectureArtwork(scene.props) &&
+              !architectureArtworkForDiagram(scene.props, 2))
+            throw new AiError("SCHEMA_INVALID",
+              "Unsupported or ambiguous architecture artwork at scene " + (index + 1) +
+              ". Use accurate supported role labels such as Load Balancer, Server 1, Healthy Server, Browser, API Gateway, or Database when they actually describe the nodes. Otherwise choose a truthful alternative visual without inventing identities.");
+        }
+      }
       return storyboard;
     },
     visualQuality,
@@ -875,19 +923,26 @@ export async function generateDraft(
       shortDraftVisuals: true,
     });
   return {
-    promptVersion: SHORT_DRAFT_PROMPT_VERSION,
+    promptVersion: options.automaticPrivateProduction
+      ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
+      : SHORT_DRAFT_PROMPT_VERSION,
     status: "review",
     brief,
     script,
     storyboard,
-    estimatedNarrationSec: estimateNarrationSeconds(
-      script.segments.reduce(
-        (sum, segment) => sum + wordCount(segment.narration, brief.language),
-        0,
-      ),
-      brief.language,
-      options.narrationPlanning,
-    ),
+    estimatedNarrationSec: options.automaticPrivateProduction
+      ? script.segments.reduce(
+          (sum, segment) => sum + wordCount(segment.narration, brief.language),
+          0,
+        ) / (147 / 60)
+      : estimateNarrationSeconds(
+          script.segments.reduce(
+            (sum, segment) => sum + wordCount(segment.narration, brief.language),
+            0,
+          ),
+          brief.language,
+          options.narrationPlanning,
+        ),
     generation: { script: scriptGeneration, storyboard: storyboardGeneration },
   };
 }
