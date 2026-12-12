@@ -27,7 +27,7 @@ The [maintained technical-video core](packages/video/python/framepilot_video/REA
 | External ReelForge hybrid benchmark | Qualified rendering at `72e8846`: 300 frames, 10 s, 37.812 s render, matching narration across all three videos. Near-static intervals 11/49 (22.4%) versus HyperFrames 42/49 and Manim 36/49; creative FAIL due to sparse labels/line, absent visible captions and official artwork, unclear event and processing. Full upstream agent workflow not tested. |
 | External OpenMontage Atelier benchmark | Pinned `d56b9ab`; Codex-directed bespoke Atelier workflow, upstream render and frame review, one targeted revision. Reviewed frames show request receipt, route selection, event formation and transfer, and Lambda reading the same fields. Independent uploaded-media review confirms material improvement over the three matched candidates; exact SHA, frame count, decoded audio and motion measurements independently verified. Comparative creative PASS for one scene only. 300 frames, 1080p30, 10.000 s, original narration copied unchanged; zero additional provider spending. |
 | Psychology Atelier pilot | Original eight-scene character-driven composition, 171-word research-grounded script, shared measured narration and media verification implemented in `experiments/atelier/psychology` and `scripts/fp060-psychology-atelier.py`. At `8082ff5`, 140 Python tests and syntax passed; measured narration 70.000 s / 2,100 frames, 16 cues, 239-frame opening. Isolated storyboard and opening technically qualified; independent review found unnatural phone motion and quiet narration. Revised opening independently verified and comparatively accepted for private pilot; audio-only mastering smoke passed. Full 70-second film rendered at `f89d64b`: four verified segments, 140 Python tests, exact 2,100 frames, original 16 cues, final -15.31 LUFS/-1.91 dBTP. Independent uploaded-media verification and sampled frame review pass for an authored private educational pilot; premium quality and autonomous generation remain unqualified. |
-| Remaining gates | [Cinematic quality first](docs/cinematic-quality-plan.md): professional Blender character acting, lighting, camera direction, environments and sound design, then one owner-accepted complete reference film. Autonomous generation and Studio/Worker integration deferred. Rights and publication HOLD. |
+| Remaining gates | [Active roadmap](todo.md): storage recovery, repeatable automatic video quality, audio/packaging, owner review and controlled activation. Blender experiments retired. |
 
 Seven obsolete one-off HyperFrames study files (1,325 lines) were retired from main; the exact pre-cleanup tree is preserved on [the archive branch](https://github.com/sinariazi/framepilot/tree/archive/fp060-before-external-evaluation). Local post-cleanup regression passed 137/137.
 
@@ -154,9 +154,9 @@ pnpm dev
 
 Open [Studio](http://127.0.0.1:3000) and check `/api/health`. Do not run native processes alongside their container replacements or expose local services to an untrusted network. A source commit is not deployment authorization.
 
-## Roadmap
+## Roadmap and disk space
 
-The [active implementation tracker](todo.md) is authoritative. Stop repeated full-documentary experiments until the 30–45-second quality gate is met. The matched motion benchmark and first reusable graph render passed. Use the maintained backend instead of authored benchmark scripts. Qualify distinct source-backed graphs, AI-directed choreography, camera focus, narrated and portrait rendering, additional scene modes and visual review, and deliver an accepted 3–5-minute technical pilot with an independently edited vertical excerpt, audio finishing, thumbnail and source/rights package. Then connect the qualified path to the existing durable Studio/Worker workflow and qualify distinct automatically generated topics. No automatic publication.
+The [active implementation tracker](todo.md) is the sole execution queue. First recover local disk space using [storage cleanup and retention](docs/storage-cleanup.md). Then produce two automatically directed 60–90-second reference videos on fresh topics using existing reusable assets, measured narration and the existing Remotion path (optional maintained technical components only when useful). Finish audio/packaging, prove repeatability and obtain owner approval before activating a new runtime or publishing. Do not introduce new engines or video-generation APIs. Blender/Snow cinematic work is retired; [prior source and evidence](https://github.com/sinariazi/framepilot/blob/0a99e29a1a5ca57c6c8e0271a1c6b6b7e62a8a21/docs/cinematic-quality-plan.md) are historical, not instructions. Preserve live data, required rollback and accepted media. No automatic publication.
 
 ## Security and licensing
 
@@ -169,8 +169,9 @@ The repository uses the [MIT License](LICENSE). Third-party software, model weig
 ## Documentation
 
 - [Active implementation tracker](todo.md)
+- [Storage cleanup and retention](docs/storage-cleanup.md)
 - [Maintained technical-video core](packages/video/python/framepilot_video/README.md)
-- [Historical benchmarks and new experiments](experiments/hyperframes/README.md)
+- [Historical benchmarks (reference only)](experiments/hyperframes/README.md)
 - [Local operation](docs/local-operation.md) and [container deployment](docs/container-deployment.md)
 - [AI providers](docs/ai-providers.md) and [documentary generation](docs/documentary-generation.md)
 - [Existing semantic visual planning](docs/semantic-visual-planning.md)
