@@ -12,6 +12,7 @@ import {
   UnsupportedArchitectureArtworkError,
 } from "./measured-choreography.ts";
 import { runSupervised } from "./process-supervisor.ts";
+import { prepareAutomaticNarration } from "./automatic-narration-preparation.ts";
 import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
 import {
   attemptPaths,
@@ -52,7 +53,11 @@ import {
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { brandCompositionInputs } from "@framepilot/video/brand-composition-contracts";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { WorkflowService, WorkflowError } from "@framepilot/storage";
+import {
+  WorkflowService,
+  WorkflowError,
+  automaticStoryboardIssues,
+} from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import { classifyShortDraftFailure } from "./short-draft-failure.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
@@ -417,6 +422,29 @@ export function productionHandlers(service: WorkflowService): Handlers {
             ? undefined
             : resume;
         shortDraft = !isDocumentaryDuration(job.input.brief.targetDurationSec);
+        if (job.input.automaticPrivateExport) {
+          const draft = await generateDraft(provider, job.input.brief, {
+            ...options,
+            automaticPrivateProduction: true,
+            onAttemptRejected: (rejection) => console.error(JSON.stringify({
+              event: "generation.attempt.rejected", jobId: job.id,
+              jobAttempt: job.attempt, ...rejection,
+            })),
+          });
+          signal.throwIfAborted();
+          const prepared = automaticStoryboardIssues(draft.storyboard).length === 0
+            ? await prepareAutomaticNarration(service, job, provider, draft, config, signal, progress)
+            : undefined;
+          signal.throwIfAborted();
+          await progress(90);
+          return service.generationCompletion(
+            job,
+            prepared?.storyboard ?? draft.storyboard,
+            { model: draft.generation.storyboard.model, promptVersion: draft.promptVersion },
+            prepared?.result ?? draft,
+            prepared?.preparation,
+          );
+        }
         const draft = !shortDraft
           ? await generateDocumentaryDraft(provider, job.input.brief, {
               ...options,
@@ -453,9 +481,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             })
           : await generateDraft(provider, job.input.brief, {
               ...options,
-              automaticPrivateProduction:
-                job.input.automaticPrivateExport === true,
-              onAttemptRejected: (rejection) => {
+               onAttemptRejected: (rejection) => {
                 console.error(
                   JSON.stringify({
                     event: "generation.attempt.rejected",
