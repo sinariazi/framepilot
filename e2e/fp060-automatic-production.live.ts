@@ -1,0 +1,191 @@
+import { createHash } from "node:crypto";
+import { readFile, statfs, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { expect, test } from "@playwright/test";
+import {
+  CreateProjectResponseSchema,
+  ExportDetailResponseSchema,
+  FrozenManifestResponseSchema,
+  RevisionDetailResponseSchema,
+} from "../packages/schemas/src/index";
+
+const target = process.env.FP060_LIVE_TARGET!;
+const origin = "http://127.0.0.1:3000";
+const topic = process.env.FP060_TOPIC ?? "How a load balancer handles an unhealthy backend";
+const duration = Number(process.env.FP060_DURATION ?? "60");
+const execute = promisify(execFile);
+const digest = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+async function save(name: string, value: unknown) {
+  await writeFile(resolve(target, name), JSON.stringify(value, null, 2) + "\n", {
+    flag: "wx", mode: 0o600,
+  });
+}
+
+test("one Studio creation request automatically produces a private local video", async ({ page }) => {
+  expect(Number.isInteger(duration) && duration >= 30 && duration <= 90).toBe(true);
+  expect(topic.trim().length > 0 && topic.length <= 500).toBe(true);
+  const fs = await statfs(process.cwd());
+  expect(fs.bavail * fs.bsize / 1024 ** 3).toBeGreaterThanOrEqual(25);
+  const mutations: string[] = [];
+  const browserErrors: string[] = [];
+  const blockedOrigins = new Set<string>();
+  const jobs: Record<string, string> = {};
+  const started = Date.now();
+  let projectId: string | undefined;
+  let revisionId: string | undefined;
+  let exportId: string | undefined;
+  let passed = false;
+  let last: ReturnType<typeof RevisionDetailResponseSchema.parse> | undefined;
+  page.on("pageerror", error => browserErrors.push(error.message.slice(0, 500)));
+  await page.route("**/*", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== origin && url.protocol !== "data:" && url.protocol !== "blob:") {
+      blockedOrigins.add(url.origin);
+      await route.abort();
+      return;
+    }
+    if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method())) {
+      mutations.push(request.method() + " " + url.pathname);
+      if (request.method() !== "POST" || url.pathname !== "/api/v1/projects" || mutations.length !== 1) {
+        await route.abort();
+        return;
+      }
+    }
+    await route.continue();
+  });
+  async function snapshot(id: string) {
+    for (let attempt = 1; ; attempt++) {
+      const response = await page.request.get("/api/v1/revisions/" + id, { timeout: 20_000 })
+        .catch((error: unknown) => {
+          if (!(error instanceof Error) || !/\bECONNRESET\b/.test(error.message) || attempt >= 3) throw error;
+          return null;
+        });
+      if (!response) {
+        await new Promise<void>(done => setTimeout(done, attempt * 1000));
+        continue;
+      }
+      expect(response.status()).toBe(200);
+      return RevisionDetailResponseSchema.parse(await response.json());
+    }
+  }
+  try {
+    await page.goto("/projects/new");
+    await page.getByRole("checkbox", { name: "Create a private video automatically (local AI)" }).check();
+    await page.getByLabel("Video topic").fill(topic);
+    await page.getByLabel("Target duration (seconds)").fill(String(duration));
+    await page.getByLabel("Visual theme").selectOption("midnight");
+    const creation = page.waitForResponse(item =>
+      item.request().method() === "POST" && new URL(item.url()).pathname === "/api/v1/projects",
+    );
+    await page.getByRole("button", { name: "Create video", exact: true }).click();
+    const response = await creation;
+    expect(response.status()).toBe(201);
+    expect(response.request().postDataJSON()).toMatchObject({ automaticPrivateExport: true, brief: { topic } });
+    const created = CreateProjectResponseSchema.parse(await response.json());
+    ({ projectId, revisionId } = created);
+    await save("project.json", created);
+    await expect(page).toHaveURL(origin + "/projects/" + projectId);
+    await expect(page.getByRole("heading", { name: topic, exact: true })).toBeVisible();
+
+    // Leave the production view entirely. Only the server may advance stages.
+    await page.goto("/projects");
+    const deadline = Date.now() + 40 * 60_000;
+    let previous = "";
+    while (Date.now() < deadline) {
+      last = await snapshot(revisionId);
+      expect(last.automaticPrivateExport).toBe(true);
+      expect(last.generationSelection?.provider).toBe("ollama");
+      for (const stage of ["generation", "media", "render"] as const) {
+        const job = last[stage];
+        if (!job) continue;
+        if (jobs[stage]) expect(job.id).toBe(jobs[stage]);
+        jobs[stage] = job.id;
+        if (job.status === "failed" || job.status === "cancelled")
+          throw Error(stage + " " + job.status + ": " + (job.errorCode ?? "no error code"));
+      }
+      const status = [last.generation, last.media, last.render].map(job => job ? job.status + ":" + job.progress : "waiting").join(" / ");
+      if (status !== previous) console.log(status);
+      previous = status;
+      if (last.render?.status === "completed" && last.exportId) break;
+      // The GET is a multi-query read; confirm a stopped boundary on a second read.
+      if ((last.generation?.status === "completed" && !last.media) || (last.media?.status === "completed" && !last.render)) {
+        await new Promise<void>(done => setTimeout(done, 2500));
+        last = await snapshot(revisionId);
+        if ((last.generation?.status === "completed" && !last.media) || (last.media?.status === "completed" && !last.render))
+          throw Error("Automatic production stopped at a quality or duration screen.");
+      }
+      await new Promise<void>(done => setTimeout(done, 2500));
+    }
+    expect(last?.render?.status).toBe("completed");
+    expect(last?.provenance.model).toBe("gemma4:12b");
+    expect(last?.revision.status).toBe("approved");
+    exportId = last?.exportId ?? undefined;
+    if (!exportId || !last?.manifestId || !last.revision.storyboard) throw Error("Missing automatic export binding");
+    const manifestResponse = await page.request.get("/api/v1/revisions/" + revisionId + "/manifest");
+    expect(manifestResponse.status()).toBe(200);
+    const frozen = FrozenManifestResponseSchema.parse(await manifestResponse.json());
+    expect(frozen.manifest.id).toBe(last.manifestId);
+    expect(frozen.manifest.scenes.map(entry => entry.scene)).toEqual(last.revision.storyboard.scenes);
+    expect(Math.abs(frozen.manifest.durationInFrames / frozen.manifest.format.fps - duration)).toBeLessThanOrEqual(Math.max(2, duration * 0.1));
+    expect(frozen.manifest.scenes.every(entry => !!entry.audioAssetId && entry.captions.length > 0)).toBe(true);
+    await save("prepared-manifest.json", frozen);
+    const detailResponse = await page.request.get("/api/v1/exports/" + exportId);
+    expect(detailResponse.status()).toBe(200);
+    const detail = ExportDetailResponseSchema.parse(await detailResponse.json());
+    expect(detail.jobId).toBe(jobs.render);
+    expect(detail.manifest).toEqual(frozen.manifest);
+    if (!detail.artifacts) throw Error("Missing export verification");
+    await save("export-details.json", detail);
+    await page.goto("/projects/" + projectId);
+    await expect(page.getByRole("heading", { name: "Private video ready" })).toBeVisible();
+    await expect.poll(() => page.getByLabel("Rendered video").evaluate((node: HTMLVideoElement) => node.videoWidth)).toBe(1920);
+    for (const [label, name] of [
+      ["Download video", "video.mp4"],
+      ["Download SRT", "captions.srt"],
+      ["Download VTT", "captions.vtt"],
+    ] as const) {
+      const pending = page.waitForEvent("download");
+      await page.getByRole("link", { name: label, exact: true }).click();
+      const download = await pending;
+      const path = resolve(target, name);
+      await download.saveAs(path);
+      const bytes = await readFile(path);
+      expect(bytes.length).toBe(detail.artifacts.files[name].sizeBytes);
+      expect(digest(bytes)).toBe(detail.artifacts.files[name].sha256);
+    }
+    for (const name of ["approval.json", "manifest.json", "render-props.json", "verification.json", "ffprobe.json"] as const) {
+      const artifact = await page.request.get("/api/v1/exports/" + exportId + "/files/" + name);
+      expect(artifact.status()).toBe(200);
+      const bytes = await artifact.body();
+      expect(bytes.length).toBe(detail.artifacts.files[name].sizeBytes);
+      expect(digest(bytes)).toBe(detail.artifacts.files[name].sha256);
+      await writeFile(resolve(target, name), bytes, { flag: "wx", mode: 0o600 });
+    }
+    const video = resolve(target, "video.mp4");
+    const probe = await execute("ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", video], { timeout: 120_000 });
+    expect(Number(JSON.parse(probe.stdout).streams[0]?.nb_read_frames)).toBe(frozen.manifest.durationInFrames);
+    await execute("ffmpeg", ["-nostdin", "-v", "error", "-xerror", "-i", video, "-f", "null", "-"], { timeout: 120_000 });
+    await page.screenshot({ path: resolve(target, "automatic-export.png") });
+    expect(mutations).toEqual(["POST /api/v1/projects"]);
+    expect(browserErrors).toEqual([]);
+    expect(blockedOrigins.size).toBe(0);
+    passed = true;
+  } finally {
+    if (!passed) {
+      if (revisionId) {
+        try { last = await snapshot(revisionId); } catch { /* retain last state */ }
+      }
+      await page.screenshot({ path: resolve(target, "failure.png") }).catch(() => undefined);
+    }
+    if (last) await save("last-revision-state.json", last);
+    await save("ui-outcome.json", {
+      passed, projectId, revisionId, exportId, topic, targetDurationSec: duration,
+      jobs, mutations, browserErrors, blockedOrigins: [...blockedOrigins],
+      elapsedMs: Date.now() - started, mockedResponses: false, manualCreativeEdits: false,
+      editorialApproval: false, publicationAllowed: false,
+    });
+  }
+});
