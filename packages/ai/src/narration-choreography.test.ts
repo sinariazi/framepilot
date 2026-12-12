@@ -664,3 +664,26 @@ describe("retained standard architecture concepts", () => {
     ).toThrow("HOLD");
   });
 });
+
+describe("automatic compact local choreography", () => {
+  it("uses the live-qualified non-thinking budget and leaves legacy requests unchanged", async () => {
+    const { provider, fetchImpl } = setup(candidate);
+    const result = await proposeNarrationChoreography(provider, input(), { compactLocal: true });
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.think).toBe(false);
+    expect(body.options.num_ctx).toBe(8192);
+    expect(body.options.num_predict).toBe(1024);
+    expect(body.keep_alive).toBe(0);
+    expect(result.promptVersion).toBe("narration-choreography-1.1.0/compact-local-v1");
+    expect(result.objectAnimation).toEqual(compileNarrationChoreography(input(), candidate).objectAnimation);
+  });
+  it("allows one compact repair, without expanding to the legacy reasoning budget", async () => {
+    const { provider, fetchImpl } = setup({ cues: [response, request] }, candidate);
+    const result = await proposeNarrationChoreography(provider, input(), { compactLocal: true });
+    expect(result.attempts).toBe(2);
+    expect(fetchImpl.mock.calls.map(call => {
+      const body = JSON.parse(String(call[1]?.body));
+      return [body.think, body.options.num_ctx, body.options.num_predict];
+    })).toEqual([[false, 8192, 1024], [false, 8192, 1536]]);
+  });
+});
