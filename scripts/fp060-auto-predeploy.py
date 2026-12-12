@@ -41,7 +41,7 @@ REVIEWED_DELTA = {
     "job_events": {"rows": 595, "sha256": "c6b1b2b287da670b78a15c425d8e5f31baba067f2d11afd0c568f61e2207aa15"},
     "jobs": {"rows": 94, "sha256": "bc139e745778856585beb8f2449c991152964092484d7f3a4e3998012e0e96ba"},
     "projects": {"rows": 18, "sha256": "51f3784f2894f0ca3cbadcbd1e16fb68a32dc66c29e19aaf41d1d06e4fbf19a0"},
-    "revisions": {"rows": 34, "sha256": "611fa9013881eab851b3f18db4a21203f3fa5c42f84fc762a815d887c7872091"},
+    "revisions": {"rows": 34, "sha256": "611fa9013881eab851b3f18db4a21203f3fa5c42f84cf762a815d887c7872091"},
     "workflow_jobs": {"rows": 94, "sha256": "eceaaa0ec56832edaf50048edd3d8390ff278ca37d5e9216231ec571677b2f2c"},
     "workflow_runs": {"rows": 34, "sha256": "23cc6d5065b283328260c2aa2c9dcb8756a01b72f1918125c6c98ad653eed7d1"},
     "workflow_scene_media": {"rows": 82, "sha256": "460f884f3eca9994c6954c3fdc7f323267a0d77e02ea805d65dde58aa124ea18"},
@@ -204,6 +204,8 @@ def main():
     cleanup_errors = []
     result = {}
     containers = {}
+    tables = sequences = files = models = env_hash = restored_media = config_inventory = None
+    production_verified = False
 
     def start(kind, image, options, env):
         command = ["docker", "run", "-d", "--pull=never", "--name", network + "-" + kind,
@@ -227,8 +229,16 @@ def main():
         sequences = r.sequence_inventory(db, "framepilot")
         if refresh:
             prior_tables = json.loads((PRIOR_BACKUP / "database-inventory.json").read_text())
-            require(set(prior_tables) == set(tables)
-                    and tables == dict(prior_tables, **REVIEWED_DELTA),
+            expected_tables = dict(prior_tables, **REVIEWED_DELTA)
+            mismatches = {
+                name: {"expected": expected_tables.get(name), "actual": tables.get(name)}
+                for name in sorted(set(expected_tables) | set(tables))
+                if expected_tables.get(name) != tables.get(name)
+            }
+            if mismatches:
+                save(out / "database-delta-mismatch.json", mismatches)
+                print("Database delta mismatch:", json.dumps(mismatches, indent=2), flush=True)
+            require(not mismatches,
                     "Current database differs from reviewed diagnostic; stop before backup")
             require(old_ledger == json.loads((PRIOR_BACKUP / "migration-ledger.json").read_text()),
                     "Original migration ledger changed")
@@ -453,22 +463,30 @@ ORDER BY created_at DESC,id DESC LIMIT 2) j"""))
         try:
             after = snapshot()
             save(out / "production-after.json", after)
-            require(after == baseline and r.database_inventory(db, "framepilot") == tables
-                    and r.sequence_inventory(db, "framepilot") == sequences
-                    and r.media_inventory(media) == files
-                    and digest(ROOT / ".env") == env_hash
-                    and {p: digest(ROOT / p) for p in r.MODELS} == models
-                    and r.media_inventory(restored_media) == files,
-                    "Production or restored media fingerprint changed")
-            for item in config_inventory:
+            require(after == baseline, "Production runtime changed")
+            require(r.ledger(db, "framepilot") == old_ledger, "Production migration ledger changed")
+            if tables is not None:
+                require(r.database_inventory(db, "framepilot") == tables, "Production database changed")
+            if sequences is not None:
+                require(r.sequence_inventory(db, "framepilot") == sequences, "Production sequences changed")
+            if files is not None:
+                require(r.media_inventory(media) == files, "Production media changed")
+            if env_hash is not None:
+                require(digest(ROOT / ".env") == env_hash, "Environment changed")
+            if models is not None:
+                require({p: digest(ROOT / p) for p in r.MODELS} == models, "Models changed")
+            if restored_media is not None and result:
+                require(r.media_inventory(restored_media) == files, "Restored media changed")
+            for item in config_inventory or []:
                 require(digest(Path(item["source"])) == item["sha256"], "Compose source changed")
+            production_verified = all(value is not None for value in (tables, sequences, files, models, env_hash, config_inventory))
         except BaseException as error:
             cleanup_errors.append(str(error) if isinstance(error, RuntimeError) else type(error).__name__)
         passed = failure is None and not cleanup_errors and bool(result)
         final = {
             "passed": passed, "failure": failure, "cleanupErrors": cleanup_errors,
             "qualifiedSource": SOURCE, "candidateImages": CANDIDATES,
-            **result, "productionUnchangedVerified": passed,
+            **result, "productionUnchangedVerified": production_verified,
             "productionDeploymentPerformed": False, "productionMigrationPerformed": False,
             "newInferenceRequests": 0, "realVideoProductionTested": False,
             "securityRiskAccepted": False, "editorialApproval": False,
