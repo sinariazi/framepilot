@@ -94,6 +94,10 @@ pnpm test:video:python
 
 Commands: `verify-catalog`, `stage-catalog`, `render-architecture`, `render-graph-motion`, `render-catalog-graph`. The optional native Manim graph backend consumes a reviewed graph scene and two fingerprint-bound measured narration cues. It produces a silent private preview with per-action frame evidence; its first real native run passed at `17cab2e`. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
 
+## Private live UI acceptance test
+
+The opt-in `e2e/fp060-production.config.ts` runs one fresh topic through the already running Studio and Worker on localhost:3000. It uses the real project form, local generation, unchanged private-test draft approval, media preparation, preview and export. It saves the generated storyboard, measured manifest, screenshots, downloaded MP4/SRT/VTT and export evidence for human review. No fixture responses, automatic deployment or publication. The default `pnpm test:e2e` stays isolated. Set `FP060_LIVE_UI=1` and `FP060_LIVE_TARGET` to a new `tmp/fp060-studio-live-*` directory before running the live config; preflight the local model, idle queue and storage first. Use `FP060_TOPIC` and `FP060_DURATION` (30–90 seconds) to vary the brief. The currently running images determine the code tested; a Git pull alone does not activate a new runtime. Live execution and visual acceptance pending.
+
 ## Getting started
 
 ### Source development

@@ -1,0 +1,333 @@
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { mkdir, stat, statfs, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  CreateProjectResponseSchema,
+  ExportDetailResponseSchema,
+  FrozenManifestResponseSchema,
+  RevisionDetailResponseSchema,
+  SubmitJobResponseSchema,
+} from "../packages/schemas/src/index";
+
+const origin = "http://127.0.0.1:3000";
+const model = "gemma4:12b";
+const execute = promisify(execFile);
+const GiB = 1024 ** 3;
+const target = process.env.FP060_LIVE_TARGET!;
+const topic = process.env.FP060_TOPIC ?? "How a load balancer handles an unhealthy backend";
+const duration = Number(process.env.FP060_DURATION ?? "60");
+const title = "Private UI review — " + topic.slice(0, 100) + " — " + new Date().toISOString();
+
+async function save(name: string, value: unknown) {
+  await writeFile(resolve(target, name), JSON.stringify(value, null, 2) + "\n", {
+    flag: "wx", mode: 0o600,
+  });
+}
+async function fingerprint(path: string) {
+  const sha = createHash("sha256");
+  for await (const chunk of createReadStream(path)) sha.update(chunk);
+  return sha.digest("hex");
+}
+async function storage(scratchGiB: number) {
+  const result = [];
+  for (const path of new Set([process.cwd(), tmpdir()])) {
+    const fs = await statfs(path);
+    const freeGiB = fs.bavail * fs.bsize / GiB;
+    expect(freeGiB, "Physical free-space floor after scratch: " + path).toBeGreaterThanOrEqual(20 + scratchGiB);
+    result.push({ path, freeGiB, scratchGiB });
+  }
+  return result;
+}
+async function submit(page: Page, button: Locator, revisionId: string, kind: string) {
+  await expect(button).toBeEnabled();
+  const response = page.waitForResponse(item =>
+    item.request().method() === "POST" &&
+    new URL(item.url()).pathname === "/api/v1/revisions/" + revisionId + "/jobs",
+    { timeout: 60_000 },
+  );
+  await button.click();
+  const submitted = await response;
+  expect(submitted.status(), kind + " submission").toBe(202);
+  const body: unknown = submitted.request().postDataJSON();
+  if (kind === "generate-storyboard") {
+    expect(body).toMatchObject({ kind, generationSelection: { provider: "ollama" } });
+  } else {
+    expect(body).toMatchObject({ kind });
+  }
+  const job = SubmitJobResponseSchema.parse(await submitted.json());
+  expect(job.revisionId).toBe(revisionId);
+  expect(job.kind).toBe(kind);
+  return job.jobId;
+}
+
+test("fresh topic through actual Studio and Worker, no fixture or manual creative edits", async ({ page }) => {
+  expect(Number.isInteger(duration) && duration >= 30 && duration <= 90).toBe(true);
+  expect(topic.length > 0 && topic.length <= 500).toBe(true);
+  const start = Date.now();
+  const steps: { phase: string; elapsedMs: number }[] = [];
+  const browserErrors: string[] = [];
+  const blockedOrigins = new Set<string>();
+  const jobs: Record<string, string> = {};
+  let phase = "preflight";
+  let projectId: string | undefined;
+  let revisionId: string | undefined;
+  let exportId: string | undefined;
+  let passed = false;
+  const before = await storage(5);
+  await mkdir(resolve(target, "screenshots"), { mode: 0o700 });
+  const mark = (next: string) => {
+    phase = next;
+    steps.push({ phase, elapsedMs: Date.now() - start });
+    console.log("FP060 UI:", next);
+  };
+  const screenshot = (name: string) => page.screenshot({
+    path: resolve(target, "screenshots", name + ".png"),
+    fullPage: false,
+  });
+  async function snapshot(id: string) {
+    const response = await page.request.get("/api/v1/revisions/" + id, { timeout: 20_000 });
+    expect(response.status()).toBe(200);
+    return RevisionDetailResponseSchema.parse(await response.json());
+  }
+  async function waitForJob(id: string, field: "generation" | "media" | "render", jobId: string, timeout: number) {
+    const deadline = Date.now() + timeout;
+    let lastStatus = "";
+    while (Date.now() < deadline) {
+      const current = await snapshot(id);
+      const job = current[field];
+      expect(job?.id, field + " job identity").toBe(jobId);
+      if (!job) throw Error("Missing " + field + " job");
+      const status = job.status + ":" + job.progress;
+      if (lastStatus !== status) console.log(field + ": " + status);
+      lastStatus = status;
+      if (job.status === "failed" || job.status === "cancelled") {
+        await save(field + "-failed.json", current);
+        throw Error(field + " " + job.status + " — " + (job.errorCode ?? "no error code"));
+      }
+      if (job.status === "completed") return current;
+      await new Promise<void>(done => setTimeout(done, 2_000));
+    }
+    throw Error(field + " did not complete within the test budget. Do not retry automatically.");
+  }
+  page.on("pageerror", error => browserErrors.push(error.message.slice(0, 500)));
+  // Never fulfill a request with fixture data; only deny nonlocal browser HTTP.
+  await page.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === origin || url.protocol === "data:" || url.protocol === "blob:") {
+      await route.continue();
+    } else {
+      blockedOrigins.add(url.origin);
+      await route.abort();
+    }
+  });
+  try {
+    mark("create project");
+    await page.goto("/projects/new");
+    await page.getByLabel("Project name").fill(title);
+    await page.getByLabel("Video topic").fill(topic);
+    await page.getByLabel("Target audience").fill("Software developers and curious technology learners");
+    await page.getByLabel("Tone").selectOption("educational");
+    await page.getByLabel("Target duration (seconds)").fill(String(duration));
+    await page.getByLabel("Aspect ratio").selectOption("landscape");
+    await page.getByLabel("Visual theme").selectOption("midnight");
+    await screenshot("01-brief");
+    const creation = page.waitForResponse(item => item.request().method() === "POST" &&
+      new URL(item.url()).pathname === "/api/v1/projects");
+    await page.getByRole("button", { name: "Create project", exact: true }).click();
+    const response = await creation;
+    expect(response.status()).toBe(201);
+    const created = CreateProjectResponseSchema.parse(await response.json());
+    projectId = created.projectId;
+    revisionId = created.revisionId;
+    await save("project.json", { ...created, title, topic, duration });
+    await expect(page).toHaveURL(origin + "/projects/" + projectId);
+    expect((await snapshot(revisionId)).revision.brief.topic).toBe(topic);
+
+    mark("real local storyboard generation");
+    const generation = page.getByRole("region", { name: "Creative generation" });
+    const provider = generation.getByLabel("Generation provider");
+    await provider.selectOption("ollama");
+    await expect(provider.locator("option:checked")).toContainText(model);
+    jobs.generation = await submit(page, generation.getByRole("button", {
+      name: "Generate storyboard", exact: true,
+    }), revisionId, "generate-storyboard");
+    const generated = await waitForJob(revisionId, "generation", jobs.generation, 10 * 60_000);
+    expect(generated.generationSelection?.provider).toBe("ollama");
+    expect(generated.provenance.model).toBe(model);
+    const board = generated.revision.storyboard;
+    expect(board).toBeDefined();
+    if (!board) throw Error("No generated storyboard");
+    await save("generated-storyboard.json", generated);
+    const editor = page.getByRole("region", { name: "Storyboard editor" });
+    await expect(editor.getByLabel("Storyboard title")).toHaveValue(board.title);
+    await screenshot("02-generated-storyboard");
+
+    mark("approve unchanged private test draft");
+    await editor.getByRole("checkbox", { name: /I have reviewed this saved storyboard/ }).check();
+    const approve = editor.getByRole("button", { name: /^Approve saved version/ });
+    await expect(approve).toBeEnabled();
+    page.once("dialog", dialog => {
+      if (dialog.type() === "confirm" && /^Approve saved version /.test(dialog.message())) void dialog.accept();
+      else void dialog.dismiss();
+    });
+    await approve.click();
+    const media = page.getByRole("region", { name: "Media preparation" });
+    const prepare = media.getByRole("button", { name: "Prepare narration and captions", exact: true });
+    await expect(prepare).toBeEnabled();
+    const approved = await snapshot(revisionId);
+    expect(approved.revision.status).toBe("approved");
+    expect(approved.revision.storyboard).toEqual(board);
+    await save("approved-storyboard.json", approved);
+
+    mark("real narration, captions and measured choreography");
+    await storage(5);
+    jobs.media = await submit(page, prepare, revisionId, "prepare-media");
+    const prepared = await waitForJob(revisionId, "media", jobs.media, 15 * 60_000);
+    const manifestResponse = await page.request.get("/api/v1/revisions/" + revisionId + "/manifest");
+    expect(manifestResponse.status()).toBe(200);
+    const frozen = FrozenManifestResponseSchema.parse(await manifestResponse.json());
+    const manifest = frozen.manifest;
+    expect(manifest.id).toBe(prepared.manifestId);
+    expect(manifest.revisionId).toBe(revisionId);
+    expect(manifest.projectId).toBe(projectId);
+    expect(manifest.scenes.map(entry => entry.scene)).toEqual(board.scenes);
+    expect(manifest.format).toEqual({ width: 1920, height: 1080, fps: 30 });
+    for (const entry of manifest.scenes) {
+      const asset = manifest.assets.find(item => item.id === entry.audioAssetId);
+      expect(asset?.kind).toBe("audio");
+      expect(asset?.provenance.source).toBe("generated");
+      expect(entry.captions.length).toBeGreaterThan(0);
+    }
+    await save("prepared-manifest.json", frozen);
+    await expect(media.getByRole("heading", { name: "Prepared scene media" })).toBeVisible();
+    await screenshot("03-prepared-media");
+
+    mark("actual Studio preview");
+    const stages = page.getByRole("navigation", { name: "Production stages" });
+    await stages.getByRole("button", { name: /^preview/i }).click();
+    const preview = page.getByRole("region", { name: "Video preview" });
+    const position = preview.getByRole("slider", { name: "Timeline position", exact: true });
+    await expect(position).toBeVisible();
+    const stage = preview.locator(".video-preview-stage");
+    await expect(stage).toBeVisible();
+    for (const [index, entry] of manifest.scenes.entries()) {
+      const frame = entry.startFrame + Math.floor(entry.durationInFrames / 2);
+      await position.fill(String(frame));
+      await expect(position).toHaveValue(String(frame));
+      await expect(preview.getByRole("alert")).toHaveCount(0);
+      await stage.screenshot({ path: resolve(target, "screenshots", "preview-" + String(index + 1).padStart(2, "0") + ".png") });
+    }
+    await position.fill("0");
+    await expect(position).toHaveValue("0");
+    await preview.locator(".generation-actions").getByRole("button", { name: "Play", exact: true }).click();
+    await expect.poll(async () => Number(await position.inputValue())).toBeGreaterThan(0);
+    await preview.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(position).toHaveValue("0");
+    await expect(preview.getByRole("alert")).toHaveCount(0);
+
+    mark("real Worker render from frozen snapshot");
+    await storage(5);
+    await stages.getByRole("button", { name: /^export/i }).click();
+    const render = page.getByRole("button", { name: "Render MP4", exact: true });
+    await expect(render).toBeEnabled();
+    page.once("dialog", dialog => {
+      if (dialog.type() === "confirm" && /^Render this frozen snapshot/.test(dialog.message())) void dialog.accept();
+      else void dialog.dismiss();
+    });
+    jobs.render = await submit(page, render, revisionId, "render");
+    const finished = await waitForJob(revisionId, "render", jobs.render, 15 * 60_000);
+    expect(finished.manifestId).toBe(manifest.id);
+    expect(finished.exportId).toBeTruthy();
+    exportId = finished.exportId ?? undefined;
+    if (!exportId) throw Error("Missing export");
+    await page.getByRole("button", { name: "Refresh export status" }).click();
+    await expect(page.getByRole("heading", { name: "Verified output" })).toBeVisible();
+    const video = page.getByLabel("Rendered video", { exact: true });
+    await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.videoWidth)).toBe(1920);
+    const detailResponse = await page.request.get("/api/v1/exports/" + exportId);
+    expect(detailResponse.status()).toBe(200);
+    const detail = ExportDetailResponseSchema.parse(await detailResponse.json());
+    expect(detail.jobId).toBe(jobs.render);
+    expect(detail.manifest).toEqual(manifest);
+    expect(detail.artifacts).not.toBeNull();
+    if (!detail.artifacts) throw Error("Missing export metadata");
+    const files = detail.artifacts.files;
+    await save("export-details.json", detail);
+    mark("download original exported media");
+    for (const [label, name] of [
+      ["Download MP4", "video.mp4"],
+      ["Download SRT", "captions.srt"],
+      ["Download VTT", "captions.vtt"],
+    ] as const) {
+      const pending = page.waitForEvent("download");
+      await page.getByRole("link", { name: label, exact: true }).click();
+      const download = await pending;
+      const path = resolve(target, name);
+      await download.saveAs(path);
+      expect((await stat(path)).size).toBe(files[name].sizeBytes);
+      expect(await fingerprint(path)).toBe(files[name].sha256);
+    }
+    for (const name of ["approval.json", "manifest.json", "render-props.json", "verification.json", "ffprobe.json"] as const) {
+      const artifact = await page.request.get("/api/v1/exports/" + exportId + "/files/" + name);
+      expect(artifact.status()).toBe(200);
+      const bytes = await artifact.body();
+      expect(bytes.length).toBe(files[name].sizeBytes);
+      expect(createHash("sha256").update(bytes).digest("hex")).toBe(files[name].sha256);
+      await writeFile(resolve(target, name), bytes, { flag: "wx", mode: 0o600 });
+    }
+    await screenshot("04-export");
+    mark("verify original export");
+    const path = resolve(target, "video.mp4");
+    const probe = await execute("ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "json", path], { timeout: 120_000 });
+    const result = JSON.parse(probe.stdout) as { streams: { nb_read_frames: string }[] };
+    expect(Number(result.streams[0]?.nb_read_frames)).toBe(manifest.durationInFrames);
+    await execute("ffmpeg", ["-nostdin", "-v", "error", "-xerror", "-i", path, "-f", "null", "-"], { timeout: 120_000 });
+    const after = await storage(0);
+    await save("media-review.json", {
+      actualDurationSec: manifest.durationInFrames / manifest.format.fps,
+      format: manifest.format,
+      frames: manifest.durationInFrames,
+      videoSha256: await fingerprint(path),
+      sceneRoster: manifest.scenes.map(entry => ({
+        id: entry.scene.id, type: entry.scene.type, frames: entry.durationInFrames,
+        artwork: entry.architectureArtwork ?? null,
+        choreography: entry.choreography ?? null,
+        captions: entry.captions.length,
+        audio: manifest.assets.find(asset => asset.id === entry.audioAssetId)?.provenance,
+      })),
+      before, after, renderElapsedMs: detail.artifacts.renderElapsedMs,
+      technicalDecodePassed: true, visualApproval: false, publicationAllowed: false,
+    });
+    // Preserve job attempts (a server retry is not equivalent to first-attempt success).
+    await save("job-outcomes.json", {
+      generation: generated.generation, media: prepared.media, render: finished.render,
+    });
+    expect(browserErrors).toEqual([]);
+    expect(blockedOrigins.size).toBe(0);
+    passed = true;
+    mark("private review export complete");
+  } finally {
+    if (!passed) {
+      if (revisionId) {
+        try {
+          await save("last-revision-state.json", await snapshot(revisionId));
+        } catch { /* Preserve original test error. */ }
+      }
+      await screenshot("failure").catch(() => undefined);
+    }
+    await save("ui-outcome.json", {
+      passed, phase, topic, targetDurationSec: duration, projectId, revisionId, exportId,
+      jobs, steps, elapsedMs: Date.now() - start, browserErrors,
+      blockedOrigins: [...blockedOrigins], configuredModel: model,
+      runtime: "existing deployed Studio/Worker", mockedResponses: false,
+      manualCreativeEdits: false, privateTestApprovalOnly: true,
+      creativeApproval: false, rightsApproval: false, publicationAllowed: false,
+      automaticDeployment: false,
+    });
+  }
+});
