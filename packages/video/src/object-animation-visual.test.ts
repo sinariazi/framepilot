@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  architectureArtworkForDiagram,
   ObjectAnimationPlanSchema,
   ObjectDiagramPropsSchema,
   ThemeSchema,
@@ -267,5 +268,50 @@ describe("explicit object animation renderer", () => {
     expect(() =>
       render(formats[0]!, 0, { ...plan, durationInFrames: 91 }),
     ).toThrow("does not match resolved scene duration");
+  });
+});
+
+describe("source-backed stateful architecture treatment", () => {
+  const base = ObjectDiagramPropsSchema.parse({
+    ...diagram,
+    nodes: [{ id: "gate", label: "API gateway", kind: "api" },
+      { id: "service", label: "Backend service", kind: "server" }],
+    groups: [],
+    edges: [{ from: "gate", to: "service" }],
+  });
+  const source = ObjectDiagramPropsSchema.parse({
+    ...base, artworkPresentation: architectureArtworkForDiagram(base),
+  });
+  const events = [
+    { id: "blocked", type: "state", nodeId: "gate", status: "blocked", startFrame: 0, endFrame: 5 },
+    { id: "reject", type: "reject", nodeId: "gate", startFrame: 5, endFrame: 30 },
+    { id: "trial", type: "state", nodeId: "gate", status: "trial", startFrame: 30, endFrame: 40 },
+    { id: "probe", type: "probe", from: "gate", to: "service", startFrame: 40, endFrame: 65 },
+    { id: "ready", type: "state", nodeId: "gate", status: "succeeded", startFrame: 65, endFrame: 70 },
+  ];
+  const animationPlan = ObjectAnimationPlanSchema.parse({ animationVersion: 1, durationInFrames: 90, events });
+  for (const format of formats) {
+    it("renders source artwork and distinct states at " + format.width + "px", () => {
+      const renderAt = (frame: number) => renderToStaticMarkup(createElement(ObjectDiagramVisual, {
+        diagram: source, theme, format, durationInFrames: 90, frame, animationPlan,
+      }));
+      const blocked = renderAt(20);
+      expect(blocked).toContain('data-architecture-artwork="framepilot:gateway-v1"');
+      expect(blocked).toContain('data-architecture-artwork="tabler:server"');
+      expect(blocked).toContain('data-artwork-source-blob="a209cf7fbeef01661e1a84c33dff2478be717e45"');
+      expect(blocked).toContain('data-object-status="blocked"');
+      expect(blocked).toContain('data-request-rejected="true"');
+      expect(blocked).toContain('data-route-blocked="true"');
+      expect(blocked).not.toContain('data-object-packet');
+      expect(renderAt(50)).toContain('data-packet-kind="probe"');
+      expect(renderAt(89)).toContain('data-object-status="succeeded"');
+    });
+  }
+  it("rejects traffic from a blocked object and probes without trial", () => {
+    const bad = { ...events[3]!, type: "packet", startFrame: 10, endFrame: 20 };
+    expect(() => compileObjectAnimation({ diagram: source,
+      plan: { ...animationPlan, events: [events[0], bad] } }, formats[0]!, 90)).toThrow();
+    expect(() => compileObjectAnimation({ diagram: source,
+      plan: { ...animationPlan, events: [events[3]] } }, formats[0]!, 90)).toThrow();
   });
 });

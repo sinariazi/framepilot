@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   replaceSceneCaptions,
   ObjectDiagramPropsSchema,
+  ObjectStatusSchema,
   MAX_CHOREOGRAPHY_CUES,
   type ChoreographyBinding,
   FrozenManifestResponseSchema,
@@ -312,7 +313,7 @@ export function CaptionEditor({
                     value={action.type}
                     onChange={(event) => {
                       const type = event.target.value;
-                      if (type === "packet" || type === "draw") {
+                      if (type === "packet" || type === "draw" || type === "probe") {
                         const edge = diagram.edges[0];
                         if (edge)
                           update({
@@ -320,6 +321,8 @@ export function CaptionEditor({
                             type,
                             edge: edge.from + ":" + edge.to,
                           });
+                      } else if (type === "state") {
+                        update({ ...anchors, type, nodeId: diagram.nodes[0]!.id, status: "neutral" });
                       } else if (type === "move") {
                         update({
                           ...anchors,
@@ -331,7 +334,7 @@ export function CaptionEditor({
                         type === "enter" ||
                         type === "exit" ||
                         type === "highlight" ||
-                        type === "pulse"
+                        type === "pulse" || type === "reject"
                       ) {
                         update({
                           ...anchors,
@@ -349,13 +352,16 @@ export function CaptionEditor({
                       "move",
                       "draw",
                       "packet",
+                      "probe",
+                      "reject",
+                      "state",
                     ].map((type) => (
                       <option
                         key={type}
                         value={type}
                         disabled={
                           !diagram.edges.length &&
-                          (type === "draw" || type === "packet")
+                          (type === "draw" || type === "packet" || type === "probe")
                         }
                       >
                         {type}
@@ -404,6 +410,17 @@ export function CaptionEditor({
                     </select>
                   )}
                 </label>
+                {action.type === "state" && (
+                  <label className="field">
+                    Status
+                    <select value={action.status} onChange={(e) => {
+                      const status = ObjectStatusSchema.safeParse(e.target.value);
+                      if (status.success) update({ ...action, status: status.data });
+                    }}>
+                      {ObjectStatusSchema.options.map(status => <option key={status}>{status}</option>)}
+                    </select>
+                  </label>
+                )}
                 {action.type === "move" && (
                   <label className="field">
                     Direction

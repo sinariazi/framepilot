@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  bindArchitectureArtwork,
   bindChoreography,
   effectiveScene,
   replaceSceneCaptions,
@@ -505,5 +506,43 @@ describe("frozen measured choreography", () => {
         "new-manifest",
       ),
     ).toThrow("snapshot conflict");
+  });
+});
+
+describe("source artwork measured planning", () => {
+  it("binds without changing the approved scene and requests a bounded non-thinking plan", async () => {
+    const source = input();
+    const before = structuredClone(source.manifest);
+    const manifest = bindArchitectureArtwork(source.manifest, source.sceneId);
+    expect(source.manifest).toEqual(before);
+    expect(manifest.scenes[0]!.scene).toEqual(before.scenes[0]!.scene);
+    expect(manifest.scenes[0]!.architectureArtwork?.nodes.map(node => node.assetId)).toEqual([
+      "framepilot:browser-v1", "tabler:api",
+    ]);
+    const cues = [
+      { type: "state", nodeId: "api", status: "blocked", startCaptionId: "cue-1", endCaptionId: "cue-1" },
+      { type: "reject", nodeId: "api", startCaptionId: "cue-2", endCaptionId: "cue-2" },
+    ];
+    const { provider, fetchImpl } = setup({ cues });
+    const result = await proposeNarrationChoreography(provider, { manifest, sceneId: source.sceneId });
+    expect(result.objectAnimation.plan.events.map(event => event.type)).toEqual(["state", "reject"]);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.think).toBe(false);
+    expect(body.options.num_predict).toBe(1024);
+    expect(body.options.num_ctx).toBe(8192);
+    const bound = bindChoreography(manifest, source.sceneId, { cues: result.cues }, {
+      origin: "ai", model: result.model, promptVersion: result.promptVersion,
+    });
+    expect(bound.scenes[0]!.scene).toEqual(before.scenes[0]!.scene);
+    expect(effectiveScene(bound.scenes[0]!).props).toMatchObject({
+      artworkPresentation: bound.scenes[0]!.architectureArtwork,
+    });
+  });
+  it("holds unknown named products instead of assigning a generic icon", () => {
+    const source = input();
+    const scene = source.manifest.scenes[0]!.scene;
+    if (scene.type !== "diagram" || !("objectVersion" in scene.props)) throw Error("Unexpected fixture");
+    scene.props.nodes[1]!.label = "Amazon API Gateway";
+    expect(() => bindArchitectureArtwork(source.manifest, source.sceneId)).toThrow("HOLD");
   });
 });

@@ -73,6 +73,13 @@ export type ArchitectureArtworkBinding = z.infer<typeof ArchitectureArtworkBindi
 
 // Exact, vendor-neutral semantic aliases only. Unknown names (including
 // named cloud products) must not be assigned a generic or unrelated logo.
+export function requiresArchitectureArtwork(diagram: ObjectDiagramProps): boolean {
+  return !diagram.groups.length && !diagram.transportPresentation &&
+    diagram.nodes.length >= 2 && diagram.nodes.length <= 4 &&
+    diagram.nodes.some(node => ["api", "server", "cloud", "database"].includes(node.kind)) &&
+    diagram.nodes.every(node => ["generic", "api", "server", "cloud", "database", "computer", "browser"].includes(node.kind));
+}
+
 export function architectureArtworkForDiagram(diagram: {
   nodes: readonly z.infer<typeof DiagramObjectNodeSchema>[];
   groups: readonly unknown[];

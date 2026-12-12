@@ -366,7 +366,7 @@ export function ObjectDiagramVisual({
 
         {/* Explicit active paths sit above inactive paths, below the cards. */}
         {animated?.edges.map((edge) => {
-          if (!activeEdges.has(edge.id)) return null;
+          if (!activeEdges.has(edge.id) || edge.blocked) return null;
           const visible = visibleObjectRoute(edge.points, edge.progress);
           const points = visible.map((p) => `${p.x},${p.y}`).join(" ");
           const arrow = objectRouteArrow(visible, 11 * scale);
@@ -496,11 +496,20 @@ export function ObjectDiagramVisual({
                 </g>
               ) : null}
               {state?.rejection !== undefined ? (
+                <g>
+                  {/* A request marker stays inside its local object, not on
+                      a fabricated directed edge to the downstream actor. */}
+                  <circle
+                    cx={r.x + r.width * (0.12 + 0.18 * Math.sin(Math.PI * Math.min(1, state.rejection)))}
+                    cy={r.y + r.height * 0.30} r={8 * scale}
+                    fill="#b93442" stroke={tokens.background} strokeWidth={2 * scale}
+                  />
                 <g transform={`translate(${r.x + r.width * 0.80} ${r.y + r.height * 0.24})`}>
                   <circle r={15 * scale} fill="#b93442" stroke={tokens.background} strokeWidth={2 * scale} />
                   <path d={`M${-6 * scale},${-6 * scale} L${6 * scale},${6 * scale} M${6 * scale},${-6 * scale} L${-6 * scale},${6 * scale}`} stroke="white" strokeWidth={3 * scale} strokeLinecap="round" />
                   <DiagramLabel rect={{x: -37 * scale, y: 17 * scale, width: 74 * scale, height: 23 * scale}}
                     label="Rejected locally" maximum={12 * scale} color={tokens.foreground} fontFamily={tokens.fontFamily} weight={700} />
+                </g>
                 </g>
               ) : null}
             </g>
