@@ -139,8 +139,7 @@ def retained_studio(out):
     require(set(logged_manifests) == {RETAINED_STUDIO_MANIFEST}
             and set(logged_configs) == {RETAINED_STUDIO_CONFIG},
             "Retained Studio build log export digests differ")
-    require("containerimage.config.digest" not in metadata
-            or metadata["containerimage.config.digest"] == RETAINED_STUDIO_CONFIG,
+    require(evidence["metadataConfigDigest"] in (None, RETAINED_STUDIO_CONFIG),
             "Retained Studio metadata config digest conflicts with original export")
     # The latest actual inspection established that this store uses the
     # manifest digest. Require that exact ID, not merely a matching tag.
