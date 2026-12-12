@@ -10,6 +10,7 @@ import { replaceRegeneratedScene } from "./regenerated-scene.ts";
 import {
   planMeasuredChoreography,
   UnsupportedArchitectureArtworkError,
+  AutomaticChoreographyError,
 } from "./measured-choreography.ts";
 import { runSupervised } from "./process-supervisor.ts";
 import { prepareAutomaticNarration } from "./automatic-narration-preparation.ts";
@@ -877,6 +878,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "burned-in",
         );
         phase = "choreography";
+        const compactLocal = job.input.kind === "prepare-media" &&
+          job.input.automaticPrivateExport === true;
         const resolved = await planMeasuredChoreography(
           new OllamaProvider({
             baseUrl: config.ollamaBaseUrl,
@@ -886,6 +889,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           }),
           manifest,
           signal,
+          undefined,
+          {
+            compactLocal,
+            ...(compactLocal ? {
+              onScene: (event) => console.log(JSON.stringify({
+                event: "media.choreography.scene", jobId: job.id,
+                revisionId: job.input.revisionId, attempt: job.attempt, ...event,
+              })),
+            } : {}),
+          },
         );
         signal.throwIfAborted();
         phase = "pacing-profile-final";
@@ -930,12 +943,15 @@ export function productionHandlers(service: WorkflowService): Handlers {
               error instanceof UnsupportedArchitectureArtworkError
                 ? error.code
                 : undefined,
-            ...(error instanceof UnsupportedArchitectureArtworkError
+            ...(error instanceof UnsupportedArchitectureArtworkError ||
+                error instanceof AutomaticChoreographyError
               ? { sceneId: error.sceneId }
               : {}),
             aborted: signal.aborted,
           }),
         );
+        if (error instanceof AutomaticChoreographyError)
+          throw new PermanentJobError("Automatic choreography stopped: " + error.code);
         classify(error);
       }
     },
