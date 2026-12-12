@@ -13,7 +13,9 @@ const executablePath = process.env.FP060_BROWSER_EXECUTABLE;
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "fp060-production.live.ts",
+  testMatch: process.env.FP060_LIVE_AUTO === "1"
+    ? "fp060-automatic-production.live.ts"
+    : "fp060-production.live.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,
