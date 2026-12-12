@@ -1,6 +1,6 @@
 # Storage recovery and retention — current procedure
 
-The owner reports that roughly 90 GB free before FramePilot has fallen to a limited amount. The repository's current tracked files total about 10 MB before Git overhead; actual reclaimable space is on the Mac and has not been measured. Large local media, scratch renders, Python/Node caches, model weights, Docker images/build cache and backups are candidates, not an inventory. Git history does not preserve ignored local media or model files.
+The owner reported roughly 90 GB free before FramePilot. The repository's tracked files account for about 10 MB before Git overhead. Use the Mac's allocated size and free space to measure local media, scratch renders, caches, model weights, Docker storage and backups. Git history does not preserve ignored local media or model files.
 
 ## 1. Read-only inventory, then choose exact targets
 
@@ -76,4 +76,4 @@ Codex on the Mac should derive the exact path/ID list from the read-only invento
 - Aim for 35–40 GiB or more free where safe; provisional hard preflight floor 20 GiB **after estimated scratch peak**, not just before starting. If safe recovery is insufficient, report the remaining largest categories and stop heavy work; external storage or a separate owner decision may be necessary.
 - New disposable experiments must have a bounded output size and retention owner. Use short preview samples first; render one accepted revision, reuse audio and unchanged scenes, and avoid duplicate PNG/MP4/backup copies. Clean verified disposable intermediates after each job. Retain compact reports and only necessary media; no automatic deletion of registered assets. Never generate huge benchmark datasets solely to prove an existing result.
 
-Status: procedure defined on 2026-12-12. Host inventory and cleanup execution are **pending**; no local files, images, models, volumes or backups have been removed from this chat. No recovery-space amount is claimed.
+The [active roadmap progress log](../todo.md#progress-log) records the measured host recovery, verification, and remaining storage considerations.
