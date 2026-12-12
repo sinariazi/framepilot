@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,10 @@ TAGS = {
     "worker": "framepilot-worker:fp060-measured-f95e15796bd5-v32pod1e",
 }
 QUALIFICATION = ROOT / "tmp/fp060-compact-motion-qualification-eqp3DIYB"
+PREVIOUS = ROOT / "tmp/fp060-compact-release-candidates-lo97d625"
+# Host deployment/build-context controls are validated in the source delta,
+# not copied into runtime image layers or assumed present in parent images.
+HOST_FILES = {".dockerignore", ".gitignore", "compose.yaml"}
 REVIEW = ROOT / "tmp/fp060-private-motion-review-hqhcapcy"
 ORIGINAL = ROOT / "tmp/fp060-second-live-diagnostic-_fdmkz0x"
 CATALOG = ROOT / "local-assets/standard-architecture-v1"
@@ -110,7 +115,9 @@ def logged(args, path, timeout):
 
 
 def main():
-    require(sys.argv[1:] == ["--build-only"], "Explicit build-only option required")
+    require(sys.argv[1:] in (["--build-only"], ["--resume-build-only"]),
+            "Explicit build-only option required")
+    resume = sys.argv[1:] == ["--resume-build-only"]
     require(run("uname", "-m") == "arm64", "Expected Apple Silicon")
     require(run("git", "branch", "--show-current") == BRANCH
             and not run("git", "status", "--porcelain")
@@ -160,9 +167,42 @@ def main():
     candidates = {}
     failure = None
     phase = "full-regression"
+    reused_regression = False
     try:
-        print("=== Full workspace regression ===", flush=True)
-        logged(["pnpm", "exec", "vitest", "run"], out / "full-regression.log", 900)
+        if resume:
+            prior = json.loads((PREVIOUS / "candidate-report.json").read_text())
+            require(prior["qualifiedSource"] == SOURCE and not prior["passed"]
+                    and prior["phase"] == "resource-preflight"
+                    and prior["failure"] == "Build resource gate failed"
+                    and prior["candidates"] == {}
+                    and prior["priorPrivateRenderVerified"]
+                    and prior["stableArtworkCatalogVerified"]
+                    and not prior["productionDeploymentPerformed"]
+                    and prior["newInferenceRequests"] == 0,
+                    "Unexpected retained qualification report")
+            old_before = json.loads((PREVIOUS / "production-before.json").read_text())
+            old_after = json.loads((PREVIOUS / "production-after.json").read_text())
+            require(old_before == old_after == before,
+                    "Production identity changed since retained regression")
+            require(json.loads((PREVIOUS / "retained-evidence-before.json").read_text()) == retained,
+                    "Original diagnostic evidence changed")
+            previous_log = PREVIOUS / "full-regression.log"
+            raw = previous_log.read_bytes()
+            clean = re.sub(r"\x1b\[[0-9;]*m", "", raw.decode())
+            require(re.search(r"Test Files\s+179 passed \(179\)", clean)
+                    and re.search(r"Tests\s+1937 passed\s*\|\s*2 skipped \(1939\)", clean),
+                    "Retained successful full regression not found")
+            shutil.copyfile(previous_log, out / "full-regression.log")
+            save(out / "retained-regression.json", {
+                "sourceCommit": SOURCE, "priorEvidence": str(PREVIOUS),
+                "sha256": hashlib.sha256(raw).hexdigest(),
+                "passedTests": 1937, "skippedTests": 2, "passedFiles": 179,
+            })
+            reused_regression = True
+            print("Retained full regression: VERIFIED (1937 passed, 2 skipped)", flush=True)
+        else:
+            print("=== Full workspace regression ===", flush=True)
+            logged(["pnpm", "exec", "vitest", "run"], out / "full-regression.log", 900)
         require(not run("git", "status", "--porcelain"), "Source changed during regression")
         phase = "resource-preflight"
         save(out / "resources-before.json", b.resources(25))
@@ -172,11 +212,16 @@ def main():
         context.mkdir()
         hashes = {}
         old_hashes = {}
+        host_hashes = {}
         for line in delta:
             status, name = line.split("\t", 1)
             tree = run("git", "ls-tree", SOURCE, "--", name)
             require(tree.startswith("100644 blob "), "Nonregular source file")
             data = run("git", "show", SOURCE + ":" + name, binary=True)
+            if name in HOST_FILES:
+                require((ROOT / name).read_bytes() == data, "Host deployment file changed: " + name)
+                host_hashes[name] = hashlib.sha256(data).hexdigest()
+                continue
             dest = context / "overlay" / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
@@ -184,6 +229,9 @@ def main():
             if status == "M":
                 old_hashes[name] = hashlib.sha256(
                     run("git", "show", PARENT_SOURCE + ":" + name, binary=True)).hexdigest()
+        require(set(host_hashes) == HOST_FILES and set(hashes) == FILES - HOST_FILES,
+                "Unexpected host/runtime overlay split")
+        save(out / "host-config-fingerprints.json", host_hashes)
         save(out / "overlay-fingerprints.json", hashes)
         for service in ("studio", "worker"):
             phase = service + "-build"
@@ -274,6 +322,7 @@ def main():
             "passed": failure is None and len(candidates) == 2,
             "phase": phase, "failure": failure, "qualifiedSource": SOURCE,
             "candidates": candidates, "priorPrivateRenderVerified": True,
+            "reusedFullRegression": reused_regression,
             "stableArtworkCatalogVerified": True,
             "newDependenciesInstalled": False,
             "newMigrations": False, "productionDeploymentPerformed": False,
