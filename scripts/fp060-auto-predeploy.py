@@ -32,6 +32,20 @@ DUMP_SHA = "3ce0ee7afb088b3e81a96138f5692aedb7ebdf1344b49f130abcd924c77ae296"
 REHEARSAL = ROOT / "tmp/fp060-auto-migration-resume-7rhAUZ94"
 BUILD = ROOT / "tmp/fp060-auto-docker-candidates-aM3tkQ3z"
 LABEL = "framepilot.fp060.auto-predeploy"
+PRIOR_BACKUP = ROOT / "backups/fp060-auto-predeploy-f1y_4sfh"
+# Exact stable diagnostic fingerprints; refuse further unreviewed changes.
+REVIEWED_DELTA = {
+    "artifact_cache": {"rows": 137, "sha256": "5807255d91cc36815f71ba84b10bff376def2bbfa78d530af7866c1926b8c899"},
+    "assets": {"rows": 78, "sha256": "5f4b8543dab44e41a386572e83832dffbde62bcc55678cdfae98cf9f34c29ad4"},
+    "frozen_manifests": {"rows": 41, "sha256": "05088c0950e09832534f80b3a2166b6254ad6e308a14a964e4268132333f2a1b"},
+    "job_events": {"rows": 595, "sha256": "c6b1b2b287da670b78a15c425d8e5f31baba067f2d11afd0c568f61e2207aa15"},
+    "jobs": {"rows": 94, "sha256": "bc139e745778856585beb8f2449c991152964092484d7f3a4e3998012e0e96ba"},
+    "projects": {"rows": 18, "sha256": "51f3784f2894f0ca3cbadcbd1e16fb68a32dc66c29e19aaf41d1d06e4fbf19a0"},
+    "revisions": {"rows": 34, "sha256": "611fa9013881eab851b3f18db4a21203f3fa5c42f84fc762a815d887c7872091"},
+    "workflow_jobs": {"rows": 94, "sha256": "eceaaa0ec56832edaf50048edd3d8390ff278ca37d5e9216231ec571677b2f2c"},
+    "workflow_runs": {"rows": 34, "sha256": "23cc6d5065b283328260c2aa2c9dcb8756a01b72f1918125c6c98ad653eed7d1"},
+    "workflow_scene_media": {"rows": 82, "sha256": "460f884f3eca9994c6954c3fdc7f323267a0d77e02ea805d65dde58aa124ea18"},
+}
 
 
 def load_helpers():
@@ -127,8 +141,9 @@ console.log(JSON.stringify(out));
 
 
 def main():
-    require(sys.argv[1:] == ["--read-only-backup-and-runtime"],
+    require(sys.argv[1:] in (["--read-only-backup-and-runtime"], ["--refresh-backup-and-runtime"]),
             "Explicit read-only rehearsal option required")
+    refresh = sys.argv[1:] == ["--refresh-backup-and-runtime"]
     require(run("git", "branch", "--show-current") == BRANCH
             and not run("git", "status", "--porcelain")
             and run("git", "rev-parse", "HEAD") == run("git", "rev-parse", "origin/" + BRANCH),
@@ -153,6 +168,14 @@ def main():
     require(DUMP.is_file() and not DUMP.is_symlink() and digest(DUMP) == DUMP_SHA,
             "Retained database dump changed")
     baseline = snapshot()
+    if refresh:
+        previous = json.loads((PRIOR_BACKUP / "predeploy-report.json").read_text())
+        require(previous["passed"] and previous["qualifiedSource"] == SOURCE
+                and previous["candidateImages"] == CANDIDATES
+                and not previous["productionDeploymentPerformed"], "Prior qualification not accepted")
+        require(baseline == json.loads((PRIOR_BACKUP / "production-before.json").read_text())
+                == json.loads((PRIOR_BACKUP / "production-after.json").read_text()),
+                "Original runtime changed since qualification")
     db = baseline["db"]["id"]
     media = ROOT / "data"
     for service in ("studio", "worker"):
@@ -202,6 +225,25 @@ def main():
     try:
         tables = r.database_inventory(db, "framepilot")
         sequences = r.sequence_inventory(db, "framepilot")
+        if refresh:
+            prior_tables = json.loads((PRIOR_BACKUP / "database-inventory.json").read_text())
+            require(set(prior_tables) == set(tables)
+                    and tables == dict(prior_tables, **REVIEWED_DELTA),
+                    "Current database differs from reviewed diagnostic; stop before backup")
+            require(old_ledger == json.loads((PRIOR_BACKUP / "migration-ledger.json").read_text()),
+                    "Original migration ledger changed")
+            recent = json.loads(r.sql(db, "framepilot", """SELECT coalesce(json_agg(row_to_json(j)),'[]'::json)
+FROM (SELECT id,project_id,revision_id,kind,status,created_at,updated_at,
+input->'generationSelection'->>'provider' AS provider FROM jobs
+ORDER BY created_at DESC,id DESC LIMIT 2) j"""))
+            require(len(recent) == 2 and all(j["status"] in ("completed", "failed", "cancelled") for j in recent),
+                    "Recent jobs not terminal")
+            save(out / "refresh-delta.json", {"priorBackup": str(PRIOR_BACKUP),
+                 "reviewedTables": REVIEWED_DELTA, "recentJobs": recent,
+                 "previousSequences": json.loads((PRIOR_BACKUP / "sequence-inventory.json").read_text()),
+                 "currentSequences": sequences})
+            print("PASS: Exact reviewed ten-table delta; recent jobs:",
+                  [(j["kind"], j["status"], j["provider"]) for j in recent], flush=True)
         ids = r.inventory_ids(db, "framepilot")
         files = r.media_inventory(media)
         media_bytes = sum(item.get("sizeBytes", 0) for item in files.values())
@@ -218,11 +260,18 @@ def main():
         history = r.historical("http://127.0.0.1:3000", ids, media)
         save(out / "historical-before.json", history)
 
-        # Preserve the already-qualified dump; verify it against today's
-        # complete row and sequence inventory on isolated restore.
+        # Refresh captures the newer snapshot; isolated restore must match it.
         archive = out / "database.dump"
-        shutil.copyfile(DUMP, archive)
-        require(digest(archive) == DUMP_SHA, "Backup copy hash mismatch")
+        if refresh:
+            with archive.open("xb") as stream:
+                subprocess.run(["docker", "exec", db, "pg_dump", "--format=custom",
+                                "--no-owner", "--no-privileges", "--no-password",
+                                "-U", "framepilot", "-d", "framepilot"], stdout=stream,
+                               stdin=subprocess.DEVNULL, check=True, timeout=300)
+            require(archive.stat().st_size > 0, "Empty refreshed database dump")
+        else:
+            shutil.copyfile(DUMP, archive)
+            require(digest(archive) == DUMP_SHA, "Backup copy hash mismatch")
         with archive.open("rb") as stream:
             listing = subprocess.run(["docker", "exec", "-i", db, "pg_restore", "--list"],
                                      stdin=stream, capture_output=True, check=True, timeout=90).stdout
@@ -363,6 +412,8 @@ def main():
         print("PASS: Exact candidate Worker started on isolated migrated database", flush=True)
         result = {
             "backupRestorePassed": True, "mediaBackupPassed": True,
+            "backupRefreshed": refresh, "backupFingerprints": {f.name: digest(f) for f in (archive, tar)},
+            "reviewedDeltaVerified": refresh, "priorBackup": str(PRIOR_BACKUP) if refresh else None,
             "historicalTables": len(tables) - 1, "sequencesVerified": len(sequences),
             "mediaFilesVerified": sum(not item.get("directory") for item in files.values()),
             "migrationsApplied": list(range(18,24)),
