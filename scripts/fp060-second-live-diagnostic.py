@@ -19,10 +19,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   architectureArtworkForDiagram, requiresArchitectureArtwork,
-  validateNarratedManifest,
 } from "@framepilot/schemas";
 import { compileAudioTimeline } from "@framepilot/timeline";
-import { COMPONENT_VERSION } from "@framepilot/video/contracts";
+import { COMPONENT_VERSION, validateNarratedManifest } from "@framepilot/video/contracts";
 import {
   automaticallyChoreograph, planMeasuredChoreography,
 } from "./src/measured-choreography.ts";
@@ -52,6 +51,15 @@ try {
     }
   ), "burned-in");
   report.durationInFrames = manifest.durationInFrames;
+  const measured = data.workflow.generation_result?.automaticMeasuredNarration;
+  report.preapprovalFrames = measured?.finalFrames ?? null;
+  report.preapprovalMatchesTimeline = measured?.finalFrames === manifest.durationInFrames;
+  report.preapprovalSpeechMatchesCheckpoints = Array.isArray(measured?.finalSpeech) &&
+    measured.finalSpeech.length === rows.length &&
+    measured.finalSpeech.every(s => rows.some(r =>
+      r.scene_id === s.sceneId && r.speech?.asset?.id === s.assetId &&
+      r.speech.asset.sha256 === s.audioSha256 &&
+      r.speech.asset.durationMs === s.durationMs));
   report.durationSec = manifest.durationInFrames / manifest.format.fps;
   report.targetDurationSec = data.revision.brief.targetDurationSec;
   report.withinTarget = Math.abs(report.durationSec - report.targetDurationSec) <=
