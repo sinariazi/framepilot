@@ -48,7 +48,7 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
   check();
   const fps = board.format.fps;
   const targetFrames = brief.targetDurationSec * fps;
-  const toleranceFrames = Math.max(2, brief.targetDurationSec * 0.1) * fps;
+  const withinTarget = (value: number) => Math.abs(value / fps - brief.targetDurationSec) <= Math.max(2, brief.targetDurationSec * 0.1);
   const frames = (items: readonly T[]) => {
     const ranges = allocateAudioFrameRanges(
       items.map((item, index) => ({
@@ -72,7 +72,7 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
     promptVersion?: string;
     rewriteAttempts?: number;
   }[] = [];
-  while (Math.abs(currentFrames - targetFrames) > toleranceFrames) {
+  while (!withinTarget(currentFrames)) {
     check();
     const missingMs = (targetFrames - currentFrames) * 1000 / fps;
     const candidates = board.scenes.flatMap((scene, index) => {
@@ -139,7 +139,7 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
       finalFrames: currentFrames,
       targetFrames,
       fps,
-      withinTarget: Math.abs(currentFrames - targetFrames) <= toleranceFrames,
+      withinTarget: withinTarget(currentFrames),
       attempts,
     },
   };
