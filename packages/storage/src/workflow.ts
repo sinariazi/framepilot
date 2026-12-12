@@ -81,6 +81,11 @@ import {
   FrozenBrandPlanRepository,
 } from "./frozen-brand-plans.ts";
 import { matchBrandMediaCheckpoints } from "./brand-media.ts";
+import {
+  automaticStoryboardIssues,
+  automaticDurationWithin,
+  enqueueAutomaticStage,
+} from "./automatic-private-export.ts";
 
 export class WorkflowError extends Error {
   constructor(message: string) {
@@ -363,7 +368,12 @@ export class WorkflowService {
     this.queue = new DurableJobQueue(pool);
     this.renderAttempts = new RenderAttemptRegistry(pool, this.queue);
   }
-  async create(title: string, briefInput: CreativeBrief, themeInput: Theme) {
+  async create(
+    title: string,
+    briefInput: CreativeBrief,
+    themeInput: Theme,
+    automaticPrivateExport?: true,
+  ) {
     const brief = CreativeBriefSchema.parse(briefInput),
       theme = ThemeSchema.parse(themeInput);
     if (
@@ -376,9 +386,26 @@ export class WorkflowService {
       throw new WorkflowError(
         "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       );
-    return transaction(this.pool, (client) =>
-      this.createDraft(client, title, brief, theme),
-    );
+    if (automaticPrivateExport && (brief.targetDurationSec < 30 || brief.targetDurationSec > 90))
+      throw new WorkflowError("Automatic private export supports 30–90 seconds.");
+    return transaction(this.pool, async (client) => {
+      const created = await this.createDraft(client, title, brief, theme);
+      if (automaticPrivateExport) {
+        await client.query(
+          "UPDATE workflow_runs SET generation_version=(SELECT edit_version FROM revisions WHERE id=$1) WHERE revision_id=$1",
+          [created.revisionId],
+        );
+        await enqueueAutomaticStage(client, {
+          schemaVersion: 1,
+          ...created,
+          kind: "generate-storyboard",
+          brief,
+          generationSelection: { provider: "ollama" },
+          automaticPrivateExport: true,
+        });
+      }
+      return created;
+    });
   }
 
   private async createDraft(
@@ -631,6 +658,10 @@ export class WorkflowService {
       ...state,
       sourceRevisionId: run.source_revision_id,
       generation: safe[0],
+      automaticPrivateExport:
+        jobs[0]?.input.kind === "generate-storyboard"
+          ? jobs[0].input.automaticPrivateExport
+          : undefined,
       generationSelection:
         jobs[0]?.input.kind === "generate-storyboard"
           ? jobs[0].input.generationSelection
@@ -2287,6 +2318,40 @@ export class WorkflowService {
         "UPDATE workflow_runs SET generation_result=$2,updated_at=now() WHERE revision_id=$1",
         [run.revision_id, JSON.stringify(result)],
       );
+      if (
+        job.input.automaticPrivateExport &&
+        automaticStoryboardIssues(board).length === 0
+      ) {
+        // The owner opted into private rendering when creating this exact
+        // draft. This is snapshot authorization, not editorial acceptance.
+        if (
+          run.source_revision_id ||
+          run.media_job_id ||
+          (await readBrandBinding(client, run.revision_id)) ||
+          (await readChannelBinding(client, run.revision_id))
+        )
+          throw new WorkflowError("Automatic private export binding changed.");
+        const pointer = await client.query(
+          "UPDATE projects SET current_draft_revision_id=NULL,updated_at=now() WHERE id=$1 AND current_draft_revision_id=$2",
+          [run.project_id, run.revision_id],
+        );
+        if (pointer.rowCount !== 1)
+          throw new WorkflowError("Automatic private draft changed.");
+        const approved = await client.query(
+          "UPDATE revisions SET status='approved',approved_at=now() WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' RETURNING id",
+          [run.revision_id, run.project_id, run.generation_version],
+        );
+        if (approved.rowCount !== 1)
+          throw new WorkflowError("Automatic private draft version changed.");
+        await enqueueAutomaticStage(client, {
+          schemaVersion: 1,
+          projectId: run.project_id,
+          revisionId: run.revision_id,
+          kind: "prepare-media",
+          narrationSettings: DEFAULT_NARRATION_SETTINGS,
+          automaticPrivateExport: true,
+        });
+      }
     };
   }
   async mediaRecord(
@@ -2479,6 +2544,18 @@ export class WorkflowService {
         "UPDATE workflow_runs SET manifest_id=$2,updated_at=now() WHERE revision_id=$1",
         [run.revision_id, manifest.id],
       );
+      if (job.input.automaticPrivateExport) {
+        const revision = required(await repo.revisions.get(run.revision_id));
+        if (automaticDurationWithin(revision.brief.targetDurationSec, manifest))
+          await enqueueAutomaticStage(client, {
+            schemaVersion: 1,
+            projectId: run.project_id,
+            revisionId: run.revision_id,
+            kind: "render",
+            manifestId: manifest.id,
+            automaticPrivateExport: true,
+          });
+      }
     };
   }
   renderCompletion(
