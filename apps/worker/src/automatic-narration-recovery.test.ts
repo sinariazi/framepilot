@@ -55,8 +55,8 @@ describe("automatic measured narration recovery", () => {
     expect(changed.length).toBeLessThan(6);
     expect(deps.measure).toHaveBeenCalledTimes(6 + changed.length);
     expect(deps.rewrite).toHaveBeenCalledTimes(changed.length);
-    expect(result.board.scenes.map(({ narration: _n, ...scene }) => scene)).toEqual(
-      before.scenes.map(({ narration: _n, ...scene }) => scene),
+    expect(result.board.scenes.map((scene) => ({ ...scene, narration: "" }))).toEqual(
+      before.scenes.map((scene) => ({ ...scene, narration: "" })),
     );
     expect(board).toEqual(before);
   });
