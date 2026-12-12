@@ -2298,8 +2298,8 @@ export class WorkflowService {
         await repositories(client).revisions.get(run.revision_id),
       );
       ProjectRevisionSchema.parse({ ...rev, storyboard: board });
-      const r = await client.query(
-        "UPDATE revisions SET storyboard=$4,model=$5,prompt_version=$6 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' AND storyboard IS NULL RETURNING id",
+      const r = await client.query<{ edit_version: number }>(
+        "UPDATE revisions SET storyboard=$4,model=$5,prompt_version=$6 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' AND storyboard IS NULL RETURNING id,edit_version",
         [
           run.revision_id,
           run.project_id,
@@ -2339,7 +2339,7 @@ export class WorkflowService {
           throw new WorkflowError("Automatic private draft changed.");
         const approved = await client.query(
           "UPDATE revisions SET status='approved',approved_at=now() WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' RETURNING id",
-          [run.revision_id, run.project_id, run.generation_version],
+          [run.revision_id, run.project_id, required(r.rows[0]).edit_version],
         );
         if (approved.rowCount !== 1)
           throw new WorkflowError("Automatic private draft version changed.");
