@@ -658,10 +658,10 @@ export class WorkflowService {
       ...state,
       sourceRevisionId: run.source_revision_id,
       generation: safe[0],
-      automaticPrivateExport:
-        jobs[0]?.input.kind === "generate-storyboard"
-          ? jobs[0].input.automaticPrivateExport
-          : undefined,
+      ...(jobs[0]?.input.kind === "generate-storyboard" &&
+      jobs[0].input.automaticPrivateExport
+        ? { automaticPrivateExport: true as const }
+        : {}),
       generationSelection:
         jobs[0]?.input.kind === "generate-storyboard"
           ? jobs[0].input.generationSelection
