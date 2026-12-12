@@ -425,7 +425,19 @@ export function productionHandlers(service: WorkflowService): Handlers {
                 );
               },
             })
-          : await generateDraft(provider, job.input.brief, options);
+          : await generateDraft(provider, job.input.brief, {
+              ...options,
+              onAttemptRejected: (rejection) => {
+                console.error(
+                  JSON.stringify({
+                    event: "generation.attempt.rejected",
+                    jobId: job.id,
+                    jobAttempt: job.attempt,
+                    ...rejection,
+                  }),
+                );
+              },
+            });
         signal.throwIfAborted();
         await progress(90);
         return service.generationCompletion(
