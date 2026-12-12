@@ -85,6 +85,9 @@ import {
   automaticStoryboardIssues,
   automaticDurationWithin,
   enqueueAutomaticStage,
+  validateAutomaticPreparation,
+  persistAutomaticPreparation,
+  type AutomaticNarrationPreparation,
 } from "./automatic-private-export.ts";
 
 export class WorkflowError extends Error {
@@ -2276,6 +2279,7 @@ export class WorkflowService {
     storyboardInput: Storyboard,
     provenance: { model?: string; promptVersion?: string },
     result: unknown,
+    automaticPreparation?: AutomaticNarrationPreparation,
   ): QueueCompletion {
     if (
       job.input.kind === "generate-storyboard" &&
@@ -2287,6 +2291,11 @@ export class WorkflowService {
       );
     const board = StoryboardSchema.parse(storyboardInput),
       source = validateProvenance(provenance);
+    if (automaticPreparation) {
+      if (job.input.kind !== "generate-storyboard" || !job.input.automaticPrivateExport)
+        throw new WorkflowError("Unexpected automatic speech preparation.");
+      validateAutomaticPreparation(board, job.input.brief, automaticPreparation);
+    }
     return async (client, completed) => {
       if (completed.id !== job.id)
         throw new WorkflowError("Publication job mismatch.");
@@ -2323,8 +2332,13 @@ export class WorkflowService {
         "UPDATE workflow_runs SET generation_result=$2,updated_at=now() WHERE revision_id=$1",
         [run.revision_id, JSON.stringify(result)],
       );
+      if (automaticPreparation) {
+        validateAutomaticPreparation(board, job.input.brief, automaticPreparation);
+        await persistAutomaticPreparation(client, run.project_id, automaticPreparation);
+      }
       if (
         job.input.automaticPrivateExport &&
+        (automaticPreparation === undefined || automaticPreparation.withinTarget) &&
         automaticStoryboardIssues(board).length === 0
       ) {
         // The owner opted into private rendering when creating this exact
