@@ -5,6 +5,7 @@ import {
   LIMITS,
   OBJECT_ANIMATION_LIMITS,
   SceneSchema,
+  ObjectStatusSchema,
   type ObjectAnimationEvent,
   type ObjectDiagramProps,
   type VideoFormat,
@@ -30,6 +31,9 @@ const labels: Record<AnimationKind, string> = {
   move: "Movement",
   draw: "Connection drawing",
   packet: "Data packet",
+  probe: "Recovery probe",
+  reject: "Local rejection",
+  state: "Persistent state",
 };
 
 function FrameField({
@@ -133,6 +137,17 @@ function EventFields({
           </select>
         </label>
       )}
+      {event.type === "state" && (
+        <label className="field">
+          {name} status
+          <select value={event.status} onChange={(change) => {
+            const status = ObjectStatusSchema.safeParse(change.target.value);
+            if (status.success) onChange({ ...event, status: status.data });
+          }}>
+            {ObjectStatusSchema.options.map(status => <option key={status}>{status}</option>)}
+          </select>
+        </label>
+      )}
       {event.type === "move" && (
         <label className="field">
           {name} direction
@@ -224,7 +239,7 @@ export function ObjectAnimationEditor({
   const canAdd =
     validDuration &&
     animation.plan.events.length < OBJECT_ANIMATION_LIMITS.maxEvents &&
-    (kind === "packet" || kind === "draw"
+    (kind === "packet" || kind === "draw" || kind === "probe"
       ? diagram.edges.length > 0
       : diagram.nodes.length > 0);
 

@@ -3,6 +3,7 @@ import {
   LIMITS,
   validateObjectAnimationBinding,
   type ObjectAnimationEvent,
+  type ObjectStatus,
   type VideoFormat,
 } from "@framepilot/schemas";
 import {
@@ -125,6 +126,8 @@ export type AnimatedObjectState = {
   opacity: number;
   emphasis: number;
   offset: DiagramPoint;
+  status?: ObjectStatus;
+  rejection?: number;
 };
 
 export type AnimatedEdgeState = {
@@ -132,7 +135,8 @@ export type AnimatedEdgeState = {
   points: DiagramPoint[];
   progress: number;
   opacity: number;
-  packet: { eventId: string; position: DiagramPoint; progress: number } | null;
+  blocked?: boolean;
+  packet: { eventId: string; position: DiagramPoint; progress: number; kind?: "probe" } | null;
 };
 
 export function compileObjectAnimation(
@@ -197,6 +201,8 @@ export function compileObjectAnimation(
         if (move.direction === "down") offset.y = distance;
       }
       const opacity = visibility(visibilityEvents.get(node.id)!, frame);
+      const status = list.filter(event => event.type === "state" && event.startFrame <= frame).at(-1);
+      const rejection = list.find(event => event.type === "reject" && active(event, frame));
       return {
         id: node.id,
         rect: {
@@ -206,6 +212,8 @@ export function compileObjectAnimation(
         },
         opacity,
         offset,
+        ...(status?.type === "state" ? { status: status.status } : {}),
+        ...(rejection ? { rejection: progress(rejection, frame) } : {}),
         emphasis: emphasis
           ? emphasis.type === "highlight"
             ? 1
@@ -225,7 +233,7 @@ export function compileObjectAnimation(
         layout.scale,
       );
       const packet = list.find(
-        (event) => event.type === "packet" && active(event, frame),
+        (event) => (event.type === "packet" || event.type === "probe") && active(event, frame),
       );
       const draw = edgeProgress(list, frame);
       const packetProgress = packet
@@ -239,9 +247,11 @@ export function compileObjectAnimation(
         points,
         progress: draw,
         opacity: draw === 0 ? 0 : Math.min(from.opacity, to.opacity),
+        ...(from.status === "blocked" ? { blocked: true } : {}),
         packet: packet
           ? {
               eventId: packet.id,
+              ...(packet.type === "probe" ? { kind: "probe" as const } : {}),
               progress: packetProgress,
               position: sampleObjectRoute(points, packetProgress),
             }

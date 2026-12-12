@@ -16,6 +16,11 @@ const common = {
 const node = { ...common, nodeId: IdSchema };
 const edge = { ...common, from: IdSchema, to: IdSchema };
 
+export const ObjectStatusSchema = z.enum([
+  "neutral", "ready", "blocked", "trial", "succeeded", "failed",
+]);
+export type ObjectStatus = z.infer<typeof ObjectStatusSchema>;
+
 // All ranges are scene-local and half-open: [startFrame, endFrame).
 // Presets are renderer-owned; no arbitrary transforms, CSS or executable code.
 export const ObjectAnimationEventSchema = z.discriminatedUnion("type", [
@@ -30,6 +35,9 @@ export const ObjectAnimationEventSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ ...edge, type: z.literal("draw") }),
   z.strictObject({ ...edge, type: z.literal("packet") }),
+  z.strictObject({ ...edge, type: z.literal("probe") }),
+  z.strictObject({ ...node, type: z.literal("reject") }),
+  z.strictObject({ ...node, type: z.literal("state"), status: ObjectStatusSchema }),
 ]);
 
 export type ObjectAnimationEvent = z.infer<typeof ObjectAnimationEventSchema>;
@@ -41,7 +49,9 @@ function channel(event: ObjectAnimationEvent): string {
       ? "visibility"
       : event.type === "move"
         ? "movement"
-        : "emphasis";
+        : event.type === "state" || event.type === "reject"
+          ? event.type
+          : "emphasis";
   return "node:" + event.nodeId + ":" + property;
 }
 
@@ -174,6 +184,26 @@ export const ObjectAnimationBindingSchema = z
           issue(event, "Entrance and exit events must alternate.");
       });
     }
+    // State is persistent from its start frame, not a transient highlight.
+    // A blocked sender cannot forward traffic, and a local rejection
+    // cannot simultaneously be presented as a delivered outgoing packet.
+    const states = (id: string, at: number) => ordered.filter(
+      (event) => event.type === "state" && event.nodeId === id && event.startFrame <= at,
+    ).at(-1);
+    for (const event of ordered) {
+      if (event.type !== "packet" && event.type !== "probe") continue;
+      const initial = states(event.from, event.startFrame);
+      if (initial?.type === "state" && initial.status === "blocked")
+        issue(event, "Blocked objects cannot forward traffic.");
+      if (event.type === "probe" && !(initial?.type === "state" && initial.status === "trial"))
+        issue(event, "A recovery probe requires an explicit trial state.");
+      if (ordered.some(other =>
+        ((other.type === "state" && other.status === "blocked" &&
+          other.nodeId === event.from && other.startFrame > event.startFrame && other.startFrame < event.endFrame) ||
+         (other.type === "reject" && other.nodeId === event.from &&
+          other.startFrame < event.endFrame && event.startFrame < other.endFrame))))
+        issue(event, "Forwarded traffic conflicts with a blocked or rejected request.");
+    }
     for (const edge of diagram.edges) {
       const list = ordered.filter(
         (event) =>
@@ -202,7 +232,7 @@ export const ObjectAnimationBindingSchema = z
             issue(event, "Animated edges require visible endpoint objects.");
         }
         if (
-          event.type === "packet" &&
+          (event.type === "packet" || event.type === "probe") &&
           draws[0] &&
           event.startFrame < draws[0].endFrame
         )

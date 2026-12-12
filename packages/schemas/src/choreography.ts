@@ -9,7 +9,7 @@ import {
 } from "./primitives.ts";
 import { SceneSchema, type Scene } from "./scenes.ts";
 import { ObjectDiagramPropsSchema } from "./diagram-objects.ts";
-import { SceneObjectAnimationSchema } from "./object-animations.ts";
+import { ObjectStatusSchema, SceneObjectAnimationSchema } from "./object-animations.ts";
 
 export const MAX_CHOREOGRAPHY_CUES = 12;
 const anchors = { startCaptionId: IdSchema, endCaptionId: IdSchema };
@@ -19,8 +19,14 @@ export const ChoreographyCuesSchema = z.strictObject({
       z.union([
         z.strictObject({
           ...anchors,
-          type: z.enum(["enter", "exit", "highlight", "pulse"]),
+          type: z.enum(["enter", "exit", "highlight", "pulse", "reject"]),
           nodeId: IdSchema,
+        }),
+        z.strictObject({
+          ...anchors,
+          type: z.literal("state"),
+          nodeId: IdSchema,
+          status: ObjectStatusSchema,
         }),
         z.strictObject({
           ...anchors,
@@ -30,7 +36,7 @@ export const ChoreographyCuesSchema = z.strictObject({
         }),
         z.strictObject({
           ...anchors,
-          type: z.enum(["draw", "packet"]),
+          type: z.enum(["draw", "packet", "probe"]),
           edge: z
             .string()
             .regex(
@@ -94,8 +100,14 @@ export function choreographyCueContext(
   const nodeId = z.enum(diagram.nodes.map((node) => node.id));
   const nodeAction = z.strictObject({
     ...common,
-    type: z.enum(["enter", "exit", "highlight", "pulse"]),
+    type: z.enum(["enter", "exit", "highlight", "pulse", "reject"]),
     nodeId,
+  });
+  const stateAction = z.strictObject({
+    ...common,
+    type: z.literal("state"),
+    nodeId,
+    status: ObjectStatusSchema,
   });
   const moveAction = z.strictObject({
     ...common,
@@ -105,15 +117,15 @@ export function choreographyCueContext(
   });
   const edgeAction = z.strictObject({
     ...common,
-    type: z.enum(["draw", "packet"]),
+    type: z.enum(["draw", "packet", "probe"]),
     edge: z.enum([...edges.keys()]),
   });
   const wire = z.strictObject({
     cues: z
       .array(
         edges.size
-          ? z.union([nodeAction, moveAction, edgeAction])
-          : z.union([nodeAction, moveAction]),
+          ? z.union([nodeAction, stateAction, moveAction, edgeAction])
+          : z.union([nodeAction, stateAction, moveAction]),
       )
       .min(1)
       .max(MAX_CHOREOGRAPHY_CUES),
@@ -177,6 +189,10 @@ export function compileChoreographyCues(
           type: action.type,
           from: edge.from,
           to: edge.to,
+        });
+      } else if (action.type === "state") {
+        events.push({
+          ...timing, type: action.type, nodeId: action.nodeId, status: action.status,
         });
       } else if (action.type === "move") {
         events.push({

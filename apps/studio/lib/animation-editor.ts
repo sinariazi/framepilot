@@ -20,6 +20,9 @@ export const animationKinds = [
   "move",
   "draw",
   "packet",
+  "probe",
+  "reject",
+  "state",
 ] as const satisfies readonly AnimationKind[];
 
 // This is a nominal single-scene estimate, not the resolved audio duration
@@ -82,7 +85,7 @@ export function addAnimationEvent(
     endFrame: Math.min(animation.fps, plan.durationInFrames),
   };
   let event: ObjectAnimationEvent;
-  if (type === "draw" || type === "packet") {
+  if (type === "draw" || type === "packet" || type === "probe") {
     const edge = diagram.edges[0];
     if (!edge) return animation;
     event = { ...common, ...edge, type };
@@ -92,7 +95,9 @@ export function addAnimationEvent(
     event =
       type === "move"
         ? { ...common, type, nodeId, direction: "right" }
-        : { ...common, type, nodeId };
+        : type === "state"
+          ? { ...common, type, nodeId, status: "neutral" }
+          : { ...common, type, nodeId };
   }
   // Draft edits may temporarily conflict. The shared scene/board validators
   // block saving until the creator resolves all invalid ranges and targets.

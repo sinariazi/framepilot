@@ -329,7 +329,7 @@ export function ObjectDiagramVisual({
             value,
           );
 
-          const arrow = objectRouteArrow(visible, 11 * scale);
+          const arrow = state?.blocked ? null : objectRouteArrow(visible, 11 * scale);
 
           return (
             <g
@@ -339,13 +339,15 @@ export function ObjectDiagramVisual({
               data-to={edge.to}
               data-progress={value}
               data-route-muted={muted ? "true" : undefined}
+              data-route-blocked={state?.blocked ? "true" : undefined}
               opacity={state?.opacity ?? (value === 0 ? 0 : 1)}
             >
               <polyline
                 points={visible.map((p) => `${p.x},${p.y}`).join(" ")}
                 fill="none"
                 stroke={tokens.accent}
-                strokeOpacity={muted ? 0.35 : undefined}
+                strokeOpacity={state?.blocked ? 0.28 : muted ? 0.35 : undefined}
+                strokeDasharray={state?.blocked ? `${6 * scale} ${5 * scale}` : undefined}
                 strokeWidth={strokeWidth}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -398,9 +400,11 @@ export function ObjectDiagramVisual({
           const state = animated?.nodes[index];
           const r = state?.rect ?? node.rect;
           const emphasis = state?.emphasis ?? 0;
+          const status = state?.status;
+          const statusColor = status === "blocked" || status === "failed" ? "#dc5656" : status === "trial" ? "#e5a84c" : "#329c80";
           const artwork = props.artworkPresentation?.nodes.find(item => item.nodeId === node.id);
           const size = artwork
-            ? Math.min(r.width * 0.72, r.height * 0.68)
+            ? Math.min(r.width * 0.72, r.height * 0.60)
             : Math.min(r.width * 0.4, r.height * 0.46);
           const asset = artwork && tabler.assets.find(item => item.id === artwork.assetId);
           if (artwork?.assetId.startsWith("tabler:") && !asset)
@@ -412,6 +416,8 @@ export function ObjectDiagramVisual({
               data-diagram-node={node.id}
               data-node-kind={node.kind}
               data-architecture-artwork={artwork?.assetId}
+              data-object-status={status}
+              data-request-rejected={state?.rejection !== undefined ? "true" : undefined}
               data-artwork-source-blob={asset?.gitBlobSha}
               data-group-id={node.groupId}
               opacity={state?.opacity ?? progress.nodes[index]}
@@ -467,9 +473,9 @@ export function ObjectDiagramVisual({
               <DiagramLabel
                 rect={{
                   x: r.x + r.width * 0.07,
-                  y: r.y + r.height * (artwork ? 0.68 : 0.56),
+                  y: r.y + r.height * (artwork ? 0.61 : 0.56),
                   width: r.width * 0.86,
-                  height: r.height * (artwork ? 0.24 : 0.37),
+                  height: r.height * (status ? 0.19 : artwork ? 0.28 : 0.37),
                 }}
                 label={node.label}
                 maximum={21 * scale}
@@ -477,6 +483,26 @@ export function ObjectDiagramVisual({
                 fontFamily={tokens.fontFamily}
                 weight={600}
               />
+              {status && status !== "neutral" ? (
+                <g>
+                  <rect x={r.x + r.width * 0.15} y={r.y + r.height * 0.81}
+                    width={r.width * 0.7} height={r.height * 0.18} rx={8 * scale}
+                    fill={statusColor} fillOpacity={0.14} stroke={statusColor} strokeWidth={scale} />
+                  <DiagramLabel
+                    rect={{x: r.x + r.width * 0.17, y: r.y + r.height * 0.81, width: r.width * 0.66, height: r.height * 0.18}}
+                    label={status === "trial" ? "Recovery trial" : status === "succeeded" ? "Success" : status === "blocked" ? "Blocked" : status === "failed" ? "Failed" : "Ready"}
+                    maximum={14 * scale} color={tokens.foreground} fontFamily={tokens.fontFamily} weight={700}
+                  />
+                </g>
+              ) : null}
+              {state?.rejection !== undefined ? (
+                <g transform={`translate(${r.x + r.width * 0.80} ${r.y + r.height * 0.24})`}>
+                  <circle r={15 * scale} fill="#b93442" stroke={tokens.background} strokeWidth={2 * scale} />
+                  <path d={`M${-6 * scale},${-6 * scale} L${6 * scale},${6 * scale} M${6 * scale},${-6 * scale} L${-6 * scale},${6 * scale}`} stroke="white" strokeWidth={3 * scale} strokeLinecap="round" />
+                  <DiagramLabel rect={{x: -37 * scale, y: 17 * scale, width: 74 * scale, height: 23 * scale}}
+                    label="Rejected locally" maximum={12 * scale} color={tokens.foreground} fontFamily={tokens.fontFamily} weight={700} />
+                </g>
+              ) : null}
             </g>
           );
         })}
@@ -491,13 +517,14 @@ export function ObjectDiagramVisual({
               data-object-packet={packet.eventId}
               data-packet-edge={edge.id}
               data-packet-progress={packet.progress}
+              data-packet-kind={packet.kind}
               opacity={edge.opacity}
             >
               <circle
                 cx={packet.position.x}
                 cy={packet.position.y}
-                r={8 * scale}
-                fill={tokens.accent}
+                r={(packet.kind === "probe" ? 11 : 8) * scale}
+                fill={packet.kind === "probe" ? "#e5a84c" : tokens.accent}
                 stroke={tokens.background}
                 strokeWidth={Math.max(1, 2 * scale)}
               />
