@@ -129,6 +129,46 @@ console.log(JSON.stringify(out));
 """
 
 
+def security_scan(out):
+    # Scan only exact locally present image tags. Advisory lookup is not
+    # inference. No --exit-code: collect findings rather than hide them.
+    scanner = run("docker", "scout", "version", timeout=60)
+    summaries = {}
+    for service, image in CANDIDATES.items():
+        require(json.loads(run("docker", "image", "inspect", TAGS[service]))[0]["Id"] == image,
+                "Candidate moved before security scan")
+        records = {}
+        for variant, filters in (
+            ("high-critical", ["--only-severity", "critical,high"]),
+            ("fixable-high-critical", ["--only-severity", "critical,high", "--only-fixed"]),
+        ):
+            target = out / (service + "-" + variant + ".sarif")
+            with (out / (service + "-" + variant + ".log")).open("w") as log:
+                proc = subprocess.run(
+                    ["docker", "scout", "cves", "--format", "sarif", "--output", str(target),
+                     *filters, "local://" + TAGS[service]],
+                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                    timeout=600)
+            require(proc.returncode == 0 and target.is_file(),
+                    "Scout evidence collection failed: " + service + " " + variant)
+            data = json.loads(target.read_text())
+            require(data.get("version") == "2.1.0" and isinstance(data.get("runs"), list)
+                    and bool(data["runs"]), "Invalid Scout SARIF")
+            findings = [item for entry in data["runs"] for item in entry.get("results", [])]
+            records[variant] = {
+                "totalRecords": len(findings),
+                "ruleIds": sorted({item.get("ruleId", "") for item in findings}),
+                "sha256": digest(target),
+            }
+        require(json.loads(run("docker", "image", "inspect", TAGS[service]))[0]["Id"] == image,
+                "Candidate moved during security scan")
+        summaries[service] = {"imageId": image, **records}
+    result = {"scanner": scanner, "candidates": summaries, "riskAccepted": False}
+    save(out / "security-summary.json", result)
+    print("Exact candidate security evidence:", json.dumps(result, indent=2), flush=True)
+    return result
+
+
 def main():
     require(sys.argv[1:] == ["--qualify-only"],
             "Explicit qualification-only option required")
@@ -232,6 +272,7 @@ def main():
         return cid
 
     try:
+        security = security_scan(out)
         tables = r.database_inventory(db, "framepilot")
         sequences = r.sequence_inventory(db, "framepilot")
         ids = r.inventory_ids(db, "framepilot")
