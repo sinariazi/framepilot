@@ -17,6 +17,7 @@ import {
   errorMessage,
 } from "../../../lib/studio-client";
 import { GenerationPanel } from "./generation-panel";
+import { AutomaticProductionPanel } from "./automatic-production-panel";
 import { BrandBinding } from "./brand-binding";
 import { BrandProductionPanel } from "./brand-production-panel";
 import { getBinding, type StoredBrand } from "../../../lib/brand-client";
@@ -42,6 +43,7 @@ export function ProjectDetail({
   hostedEnabled?: boolean;
 }) {
   const [data, setData] = useState<ProjectDetailResponse | null>(null);
+  const [manualRevision, setManualRevision] = useState<string | null>(null);
   const [revision, setRevision] = useState<RevisionDetailResponse | null>(null);
   const [revisionId, setRevisionId] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
@@ -332,6 +334,17 @@ export function ProjectDetail({
     ? [...data.revisions].sort((a, b) => b.revisionNumber - a.revisionNumber)
     : [];
   const brief = selected?.revision.brief;
+  if (selected?.automaticPrivateExport && manualRevision !== selected.revision.id)
+    return (
+      <AutomaticProductionPanel
+        key={selected.revision.id}
+        initial={selected}
+        onOpenWorkspace={() => {
+          setManualRevision(selected.revision.id);
+          reload();
+        }}
+      />
+    );
   return (
     <div className="project-workspace" data-workspace-stage={stage}>
       <div className="page-heading">
