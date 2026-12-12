@@ -67,7 +67,8 @@ async function main() {
   const externalArtwork = boundIds.filter(id => id.startsWith("tabler:"));
   require(externalArtwork.every(id => audit.assets.some(asset => asset.id === id) &&
     !audit.rejectedIds.includes(id)), "Source artwork HOLD: missing or explicitly rejected asset");
-  const provenance = audit.assets.filter(asset => externalArtwork.includes(asset.id));
+  const sourceIds = new Set<string>(externalArtwork);
+  const provenance = audit.assets.filter(asset => sourceIds.has(asset.id));
 
   // The retained CLI may have assigned a different asset ID to identical
   // checkpoint bytes. Accept an explicitly supplied local WAV or a verified

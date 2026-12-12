@@ -546,3 +546,40 @@ describe("source artwork measured planning", () => {
     expect(() => bindArchitectureArtwork(source.manifest, source.sceneId)).toThrow("HOLD");
   });
 });
+
+describe("vendor-neutral application services", () => {
+  it.each(["Inventory Service", "Payment Service", "Order Service (failed)"])(
+    "binds %s without rewriting the approved label or adding an edge",
+    (label) => {
+      const source = input();
+      const scene = source.manifest.scenes[0]!.scene;
+      if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+        throw Error("Unexpected fixture");
+      scene.props.nodes = [
+        { id: "browser", label: "API Gateway", kind: "api" },
+        { id: "api", label, kind: "server" },
+      ];
+      scene.props.edges = [];
+      scene.props.animation = "reveal";
+      const before = structuredClone(scene);
+      const bound = bindArchitectureArtwork(source.manifest, source.sceneId);
+      expect(bound.scenes[0]!.scene).toEqual(before);
+      expect(bound.scenes[0]!.architectureArtwork?.nodes).toEqual([
+        { nodeId: "browser", assetId: "framepilot:gateway-v1" },
+        { nodeId: "api", assetId: "tabler:server" },
+      ]);
+    },
+  );
+
+  it.each(["Amazon Inventory Service", "Azure App Service", "Unknown Service"])(
+    "holds an unrecognized or branded server label: %s",
+    (label) => {
+      const source = input();
+      const scene = source.manifest.scenes[0]!.scene;
+      if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+        throw Error("Unexpected fixture");
+      scene.props.nodes[1] = { id: "api", label, kind: "server" };
+      expect(() => bindArchitectureArtwork(source.manifest, source.sceneId)).toThrow("HOLD");
+    },
+  );
+});

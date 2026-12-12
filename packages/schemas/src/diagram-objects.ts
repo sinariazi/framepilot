@@ -71,6 +71,12 @@ export const ArchitectureArtworkBindingSchema = z.strictObject({
 });
 export type ArchitectureArtworkBinding = z.infer<typeof ArchitectureArtworkBindingSchema>;
 
+// A bounded vocabulary of ordinary application-domain roles, not product
+// names. The semantic server category must also agree. Keep the original
+// display label; only the choice of generic server artwork is normalized.
+const applicationServiceRole =
+  /^(?:inventory|catalog|order|payment|billing|shipping|delivery|checkout|cart|customer|account|identity|authentication|authorization|notification|search|pricing|booking|reporting|profile|session|user|product|recommendation|storage) service$/;
+
 // Exact, vendor-neutral semantic aliases only. Unknown names (including
 // named cloud products) must not be assigned a generic or unrelated logo.
 export function requiresArchitectureArtwork(diagram: ObjectDiagramProps): boolean {
@@ -96,7 +102,8 @@ export function architectureArtworkForDiagram(diagram: {
         ["gateway", "api gateway", "request gateway", "circuit breaker", "circuit breaker gateway", "gateway (circuit breaker)", "api gateway (circuit breaker)"].includes(label))
       assetId = "framepilot:gateway-v1";
     else if (["server", "generic"].includes(node.kind) &&
-        ["server", "service", "backend", "backend service", "remote service", "downstream service", "external service", "upstream service", "target service", "protected service", "failing service", "healthy service"].includes(label))
+        (["server", "service", "backend", "backend service", "remote service", "downstream service", "external service", "upstream service", "target service", "protected service", "failing service", "healthy service"].includes(label) ||
+          (node.kind === "server" && applicationServiceRole.test(label))))
       assetId = "tabler:server";
     else if (node.kind === "browser" && ["browser", "web browser"].includes(label))
       assetId = "framepilot:browser-v1";
