@@ -390,13 +390,26 @@ describe("automatic compact motion integration", () => {
     const before = structuredClone(manifest);
     const { ai, fetchImpl } = provider();
     const onScene = vi.fn();
-    const next = await planMeasuredChoreography(ai, manifest, new AbortController().signal, undefined, { compactLocal: true, onScene });
+    const next = await planMeasuredChoreography(
+      ai,
+      manifest,
+      new AbortController().signal,
+      undefined,
+      { compactLocal: true, onScene },
+    );
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
     expect(body.think).toBe(false);
     expect(body.options.num_predict).toBe(1024);
     expect(body.options.num_ctx).toBe(8192);
-    expect(next.scenes[0]!.choreography?.promptVersion).toContain("/compact-local-v1");
-    expect(onScene.mock.calls.map(([event]) => [event.sceneId, event.status])).toEqual([["agent", "started"], ["agent", "completed"]]);
+    expect(next.scenes[0]!.choreography?.promptVersion).toContain(
+      "/compact-local-v1",
+    );
+    expect(
+      onScene.mock.calls.map(([event]) => [event.sceneId, event.status]),
+    ).toEqual([
+      ["agent", "started"],
+      ["agent", "completed"],
+    ]);
     expect(manifest).toEqual(before);
   });
   it("preserves the scene and error code without retrying an unknown inference completion", async () => {
@@ -404,8 +417,19 @@ describe("automatic compact motion integration", () => {
     const before = structuredClone(manifest);
     const { ai, fetchImpl } = provider();
     fetchImpl.mockImplementation(async () => new Response("", { status: 500 }));
-    await expect(planMeasuredChoreography(ai, manifest, new AbortController().signal, undefined, { compactLocal: true }))
-      .rejects.toMatchObject({ name: "AutomaticChoreographyError", code: "HTTP_ERROR", sceneId: "agent" });
+    await expect(
+      planMeasuredChoreography(
+        ai,
+        manifest,
+        new AbortController().signal,
+        undefined,
+        { compactLocal: true },
+      ),
+    ).rejects.toMatchObject({
+      name: "AutomaticChoreographyError",
+      code: "HTTP_ERROR",
+      sceneId: "agent",
+    });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(manifest).toEqual(before);
   });

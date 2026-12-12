@@ -295,21 +295,42 @@ async function main() {
     const failedMedia = await claim(resumed.projectId, "prepare-media");
     const retainedScene = board.scenes[0]!;
     const retainedAsset = AssetSchema.parse({
-      schemaVersion: 1, id: randomUUID(), kind: "audio", mimeType: "audio/wav",
-      durationMs: 10000, sizeBytes: 1000, sha256: "a".repeat(64),
-      createdAt: new Date().toISOString(), provenance: { source: "generated", provider: "test-fixture" },
+      schemaVersion: 1,
+      id: randomUUID(),
+      kind: "audio",
+      mimeType: "audio/wav",
+      durationMs: 10000,
+      sizeBytes: 1000,
+      sha256: "a".repeat(64),
+      createdAt: new Date().toISOString(),
+      provenance: { source: "generated", provider: "test-fixture" },
     });
-    await service.checkpoint(failedMedia, retainedScene.id, { fixture: "speech" }, { fixture: "captions" }, retainedAsset);
+    await service.checkpoint(
+      failedMedia,
+      retainedScene.id,
+      { fixture: "speech" },
+      { fixture: "captions" },
+      retainedAsset,
+    );
     await service.queue.fail(leaseFor(failedMedia), "PERMANENT_FAILURE", false);
-    const retainedCheckpoint = await service.mediaRecord(resumed.revisionId, retainedScene.id);
+    const retainedCheckpoint = await service.mediaRecord(
+      resumed.revisionId,
+      retainedScene.id,
+    );
     assert(retainedCheckpoint);
     const retry = await service.submit(resumed.revisionId, "prepare-media");
     assert.notEqual(retry.jobId, failedMedia.id);
     assert.equal((await service.queue.get(failedMedia.id))?.status, "failed");
     const retryJob = await service.queue.get(retry.jobId);
-    assert(retryJob?.input.kind === "prepare-media" && retryJob.input.automaticPrivateExport);
+    assert(
+      retryJob?.input.kind === "prepare-media" &&
+        retryJob.input.automaticPrivateExport,
+    );
     assert.equal(retryJob.maxAttempts, 1);
-    assert.deepEqual(await service.mediaRecord(resumed.revisionId, retainedScene.id), retainedCheckpoint);
+    assert.deepEqual(
+      await service.mediaRecord(resumed.revisionId, retainedScene.id),
+      retainedCheckpoint,
+    );
     const resumedMedia = await media(resumed, 10000);
     assert.equal(resumedMedia.render?.status, "queued");
     assert(resumedMedia.render);

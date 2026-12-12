@@ -924,7 +924,9 @@ export class WorkflowService {
             generated?.input.kind === "generate-storyboard" &&
             generated.input.automaticPrivateExport === true &&
             isDeepStrictEqual(narration, saved) &&
-            !run.manifest_id && !run.render_job_id && !run.export_id;
+            !run.manifest_id &&
+            !run.render_job_id &&
+            !run.export_id;
           if (resumeAutomatic) maxAttempts = 1;
           input =
             kind === "prepare-brand-media"
@@ -937,8 +939,12 @@ export class WorkflowService {
                   narrationSettings: narration,
                 }
               : {
-                  ...base, kind, narrationSettings: narration,
-                  ...(resumeAutomatic ? { automaticPrivateExport: true as const } : {}),
+                  ...base,
+                  kind,
+                  narrationSettings: narration,
+                  ...(resumeAutomatic
+                    ? { automaticPrivateExport: true as const }
+                    : {}),
                 };
           if (!resumeAutomatic)
             await client.query(

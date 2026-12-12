@@ -1,5 +1,9 @@
 import { isDeepStrictEqual } from "node:util";
-import { AiError, proposeNarrationChoreography, type AiProvider } from "@framepilot/ai";
+import {
+  AiError,
+  proposeNarrationChoreography,
+  type AiProvider,
+} from "@framepilot/ai";
 import {
   architectureArtworkForDiagram,
   requiresArchitectureArtwork,
@@ -20,8 +24,16 @@ export class UnsupportedArchitectureArtworkError extends Error {
 // An automatic scene already has bounded provider-level repair. Do not retry
 // the whole media job after that budget or an unknown inference completion.
 export class AutomaticChoreographyError extends AiError {
-  constructor(readonly sceneId: string, error: AiError) {
-    super(error.code, "Automatic motion planning stopped.", error.status, error.completionReason);
+  constructor(
+    readonly sceneId: string,
+    error: AiError,
+  ) {
+    super(
+      error.code,
+      "Automatic motion planning stopped.",
+      error.status,
+      error.completionReason,
+    );
     this.name = "AutomaticChoreographyError";
   }
 }
@@ -112,8 +124,10 @@ export async function planMeasuredChoreography(
       throw new Error("Choreography compiler result changed.");
     next = bound;
     options.onScene?.({
-      sceneId: scene.id, status: "completed",
-      elapsedMs: Math.round(performance.now() - started), attempts: result.attempts,
+      sceneId: scene.id,
+      status: "completed",
+      elapsedMs: Math.round(performance.now() - started),
+      attempts: result.attempts,
     });
   }
   signal.throwIfAborted();

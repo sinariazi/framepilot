@@ -146,13 +146,14 @@ export async function proposeNarrationChoreography(
         timeoutMs: compact ? (options.timeoutMs ?? 240000) : options.timeoutMs,
         jsonSchema,
         validator,
-        maxTokens: compact || architecture
-          ? attempt === 2
-            ? 1536
-            : 1024
-          : flow && attempt === 2
-            ? 8192
-            : 4096,
+        maxTokens:
+          compact || architecture
+            ? attempt === 2
+              ? 1536
+              : 1024
+            : flow && attempt === 2
+              ? 8192
+              : 4096,
         ...(compact || architecture
           ? { contextTokens: 8192 }
           : flow
@@ -234,7 +235,8 @@ export async function proposeNarrationChoreography(
         attempt === 1 &&
         error instanceof AiError &&
         (["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code) ||
-          ((compact || flow || architecture) && error.completionReason === "length"))
+          ((compact || flow || architecture) &&
+            error.completionReason === "length"))
       )
         continue;
       throw error;
