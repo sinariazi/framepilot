@@ -94,7 +94,6 @@ export async function prepareBrandExport(
       mode: 0o700,
     });
     const artworkReceipt = await stageStandardArchitecture(root, plan.content, staging);
-    if (artworkReceipt) await writeFile(resolve(directory, "architecture-artwork.json"), json(artworkReceipt), { flag: "wx", mode: 0o600 });
     let stagedBytes = 0;
     for (const asset of narration.assets) {
       signal.throwIfAborted();
@@ -134,6 +133,7 @@ export async function prepareBrandExport(
         manifestSha256: digest(manifest),
         propsSha256: digest(props),
         captionMode,
+        ...(artworkReceipt ? { standardArchitecture: artworkReceipt } : {}),
       }),
     );
     const captions = brandVideoCaptions(plan);

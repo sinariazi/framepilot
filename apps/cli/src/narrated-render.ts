@@ -244,7 +244,6 @@ export async function renderNarrated(
       mode: 0o700,
     });
     const artworkReceipt = await stageStandardArchitecture(root, manifest, staging);
-    if (artworkReceipt) await writeFile(resolve(temporary, "architecture-artwork.json"), JSON.stringify(artworkReceipt, null, 2) + "\n", { flag: "wx", mode: 0o600 });
     let stagedBytes = 0;
     for (const asset of narration.assets) {
       const loaded = await store.read(asset.id);
@@ -287,6 +286,7 @@ export async function renderNarrated(
           manifestSha256: hash,
           propsSha256: sha256(props),
           captionMode,
+          ...(artworkReceipt ? { standardArchitecture: artworkReceipt } : {}),
           method: expected
             ? "approved-workflow-snapshot"
             : "explicit-cli-approve",

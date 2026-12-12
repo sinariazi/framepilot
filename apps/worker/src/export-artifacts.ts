@@ -28,6 +28,7 @@ import {
   videoCaptions,
 } from "../../cli/src/narrated-render.ts";
 import { partitionModularManifest } from "../../cli/src/modular-render.ts";
+import { standardArchitectureConcepts, verifyStandardArchitectureReceipt } from "../../cli/src/stage-standard-architecture.ts";
 import { runSupervised } from "./process-supervisor.ts";
 
 const run = promisify(execFile);
@@ -253,7 +254,7 @@ export async function verifyExport(
     signal,
     mode === "modular"
       ? EXPORT_FILES.filter((name) => name !== "video.mp4")
-      : ["manifest.json", "verification.json"],
+      : ["manifest.json", "verification.json", "approval.json"],
   );
   const { metadata } = inspected;
   const stored = VideoManifestSchema.parse(
@@ -264,6 +265,10 @@ export async function verifyExport(
     manifestHash(manifest) !== expectedHash
   )
     throw new Error("Export snapshot mismatch.");
+  if (mode === "standard" && standardArchitectureConcepts(manifest).length) {
+    const approval = capturedJson(metadata, "approval.json") as Record<string, unknown> | null;
+    verifyStandardArchitectureReceipt(manifest, approval?.standardArchitecture);
+  }
   if (mode === "modular") {
     const { files } = inspected;
     const { episodes } = partitionModularManifest(manifest);
@@ -291,6 +296,11 @@ export async function verifyExport(
         (manifest.durationInFrames * 24000) / manifest.format.fps
     )
       throw new Error("Modular export approval mismatch.");
+    if (standardArchitectureConcepts(manifest).length) {
+      const receipts = approval.episodeStandardArchitecture;
+      if (!Array.isArray(receipts) || receipts.length !== episodes.length) throw Error("Missing modular standard artwork receipts");
+      episodes.forEach((episode, index) => verifyStandardArchitectureReceipt(episode.manifest, receipts[index]));
+    }
     if (
       artifactHash(capturedJson(metadata, "render-props.json")) !==
       artifactHash({ manifest, captionMode: "burned-in" })
@@ -376,6 +386,7 @@ export async function verifyBrandExport(
   )
     throw new Error("Brand render props mismatch.");
   const approval = capturedJson(metadata, "approval.json");
+  const standardArchitecture = verifyStandardArchitectureReceipt(plan.content, (approval as Record<string, unknown> | null)?.standardArchitecture);
   if (
     artifactHash(approval) !==
     artifactHash({
@@ -384,6 +395,7 @@ export async function verifyBrandExport(
       manifestSha256: files["manifest.json"]!.sha256,
       propsSha256: files["render-props.json"]!.sha256,
       captionMode,
+      ...(standardArchitecture ? { standardArchitecture } : {}),
     })
   )
     throw new Error("Brand export approval mismatch.");
