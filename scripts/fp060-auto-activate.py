@@ -43,10 +43,10 @@ def env(obj):
     return result
 
 
-def compose(command, *args, timeout=180):
+def compose(command, *args, timeout=180, environment=None):
     # Compose diagnostics can contain interpolated credentials; never echo them.
     proc = subprocess.run([*command, *args], cwd=ROOT, stdin=subprocess.DEVNULL,
-                          capture_output=True, timeout=timeout)
+                          capture_output=True, timeout=timeout, env=environment)
     require(proc.returncode == 0, "Compose operation failed: " + args[0])
     return proc.stdout.decode().strip()
 
@@ -143,7 +143,7 @@ def main():
                 and set(obj["NetworkSettings"]["Networks"]) == network_names
                 and obj["Config"]["User"] == "node" and obj["HostConfig"]["Init"]
                 and not obj["HostConfig"]["Privileged"], "Unsafe application runtime")
-        require(obj["HostConfig"]["PortBindings"] ==
+        require((obj["HostConfig"]["PortBindings"] or {}) ==
                 ({"3000/tcp": [{"HostIp": "127.0.0.1", "HostPort": "3000"}]} if s == "studio" else {}),
                 "Unexpected application port bindings")
         e = originals[s]
@@ -230,7 +230,14 @@ def main():
     require(r.historical(ORIGIN, ids, media) == history, "Historical API changed since backup")
     health_before = health()
     # Read effective Compose settings in memory. No secrets in evidence files.
-    config = json.loads(compose(base, "config", "--format", "json"))["services"]
+    # Historical hosted overlay requires interpolation even though the final
+    # overlay disables it. Resolve only in this subprocess; do not persist or
+    # expose the credential. The new containers receive an empty key.
+    compose_env = dict(os.environ)
+    if originals["worker"].get("AI_GATEWAY_API_KEY"):
+        compose_env["AI_GATEWAY_API_KEY"] = originals["worker"]["AI_GATEWAY_API_KEY"]
+    config = json.loads(compose(base, "config", "--format", "json",
+                                environment=compose_env))["services"]
     require(set(config) == {"db", *SERVICES}, "Unexpected Compose services")
     for s in SERVICES:
         require(all(originals[s].get(k) == str(v) for k,v in config[s]["environment"].items()),
@@ -259,7 +266,8 @@ def main():
         json.dump(overlay_data, stream, indent=2)
         stream.write("\n")
     command = base + ["-f", str(overlay)]
-    cfg = json.loads(compose(command, "config", "--format", "json"))["services"]
+    cfg = json.loads(compose(command, "config", "--format", "json",
+                             environment=compose_env))["services"]
     for s in SERVICES:
         want = dict(originals[s], **LOCAL)
         require(cfg[s]["image"] == tags[s]
@@ -336,7 +344,7 @@ def main():
         save(out / "production-migrated-ledger.json", verify_data(True))
         checkpoint("activating-qualified-images")
         compose(command, "up", "-d", "--no-deps", "--no-build", "--pull", "never",
-                "--force-recreate", "studio", "worker")
+                "--force-recreate", "studio", "worker", environment=compose_env)
         deployed = {}
         for s in SERVICES:
             obj = p.inspect("framepilot-" + s + "-1")
