@@ -51,6 +51,7 @@ import { brandCompositionInputs } from "@framepilot/video/brand-composition-cont
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import { WorkflowService, WorkflowError } from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
+import { classifyShortDraftFailure } from "./short-draft-failure.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
 import { hostedModularGeneration } from "./hosted-modular-generation.ts";
 import { workflowRenderMode } from "./modular-render-route.ts";
@@ -285,6 +286,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
       return service.voicePreviewCompletion(job, asset, key);
     },
     "generate-storyboard": async ({ job, signal, progress }) => {
+      let shortDraft = false;
       try {
         // Recovery publication jobs must never enter a fresh inference handler.
         if (
@@ -391,7 +393,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           resume.hostedIdentity !== undefined
             ? undefined
             : resume;
-        const draft = isDocumentaryDuration(job.input.brief.targetDurationSec)
+        shortDraft = !isDocumentaryDuration(job.input.brief.targetDurationSec);
+        const draft = !shortDraft
           ? await generateDocumentaryDraft(provider, job.input.brief, {
               ...options,
               resume: localResume,
@@ -485,6 +488,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
             }),
           );
         }
+        if (
+          shortDraft &&
+          error instanceof DraftGenerationError &&
+          ["SCHEMA_INVALID", "INVALID_JSON"].includes(error.code)
+        )
+          classifyShortDraftFailure(error);
         classify(error);
       }
     },
