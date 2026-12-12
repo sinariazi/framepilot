@@ -76,6 +76,17 @@ import {
   checkedCaption,
 } from "./artifact-cache.ts";
 
+function assertAutomaticLocalInference(config: ReturnType<typeof loadRuntimeConfig>) {
+  const origin = new URL(config.ollamaBaseUrl);
+  if (
+    config.ollamaAccess.allowRemote ||
+    origin.protocol !== "http:" ||
+    !["127.0.0.1", "localhost", "[::1]", "host.docker.internal"].includes(origin.hostname) ||
+    origin.port !== "11434"
+  )
+    throw new PermanentJobError("Automatic private export requires the configured local Ollama endpoint.");
+}
+
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 function classify(error: unknown): never {
   if (
@@ -308,6 +319,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         )
           throw new WorkflowError("Draft differs from generation input.");
         const config = loadRuntimeConfig();
+        if (job.input.automaticPrivateExport) assertAutomaticLocalInference(config);
         await progress(5);
         if (
           job.input.generationSelection?.documentaryEngine ===
@@ -616,6 +628,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           speed: 1,
         };
         const { state, theme, run } = await service.context(job);
+        if (job.input.kind === "prepare-media" && job.input.automaticPrivateExport)
+          assertAutomaticLocalInference(loadRuntimeConfig());
         const binding = await service.getBrandPreset(job.input.revisionId);
         if (
           job.input.kind === "prepare-brand-media"
@@ -860,6 +874,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
       let directory: string | undefined;
       try {
         const { state, run } = await service.context(job);
+        if (job.input.kind === "render" && job.input.automaticPrivateExport)
+          assertAutomaticLocalInference(loadRuntimeConfig());
         const snapshot = await service.lifecycle.manifestForJob(job.id);
         const { manifest } = selectNarratedRender(
           snapshot.manifest,
