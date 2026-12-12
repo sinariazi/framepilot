@@ -453,6 +453,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             })
           : await generateDraft(provider, job.input.brief, {
               ...options,
+              automaticPrivateProduction: job.input.automaticPrivateExport === true,
               onAttemptRejected: (rejection) => {
                 console.error(
                   JSON.stringify({
