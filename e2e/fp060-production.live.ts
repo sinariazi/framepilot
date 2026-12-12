@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, stat, statfs, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, statfs, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { execFile } from "node:child_process";
@@ -21,6 +21,7 @@ const GiB = 1024 ** 3;
 const target = process.env.FP060_LIVE_TARGET!;
 const topic = process.env.FP060_TOPIC ?? "How a load balancer handles an unhealthy backend";
 const duration = Number(process.env.FP060_DURATION ?? "60");
+const resumeReceipt = process.env.FP060_LIVE_RESUME;
 const title = "Private UI review — " + topic.slice(0, 100) + " — " + new Date().toISOString();
 
 async function save(name: string, value: unknown) {
@@ -65,7 +66,7 @@ async function submit(page: Page, button: Locator, revisionId: string, kind: str
   return job.jobId;
 }
 
-test("fresh topic through actual Studio and Worker, no fixture or manual creative edits", async ({ page }) => {
+test("actual Studio and Worker, no fixture or manual creative edits", async ({ page }) => {
   expect(Number.isInteger(duration) && duration >= 30 && duration <= 90).toBe(true);
   expect(topic.length > 0 && topic.length <= 500).toBe(true);
   const start = Date.now();
@@ -140,38 +141,75 @@ test("fresh topic through actual Studio and Worker, no fixture or manual creativ
     }
   });
   try {
-    mark("create project");
-    await page.goto("/projects/new");
-    await page.getByLabel("Project name").fill(title);
-    await page.getByLabel("Video topic").fill(topic);
-    await page.getByLabel("Target audience").fill("Software developers and curious technology learners");
-    await page.getByLabel("Tone").selectOption("educational");
-    await page.getByLabel("Target duration (seconds)").fill(String(duration));
-    await page.getByLabel("Aspect ratio").selectOption("landscape");
-    await page.getByLabel("Visual theme").selectOption("midnight");
-    await screenshot("01-brief");
-    const creation = page.waitForResponse(item => item.request().method() === "POST" &&
-      new URL(item.url()).pathname === "/api/v1/projects");
-    await page.getByRole("button", { name: "Create project", exact: true }).click();
-    const response = await creation;
-    expect(response.status()).toBe(201);
-    const created = CreateProjectResponseSchema.parse(await response.json());
-    projectId = created.projectId;
-    revisionId = created.revisionId;
-    await save("project.json", { ...created, title, topic, duration });
-    await expect(page).toHaveURL(origin + "/projects/" + projectId);
-    expect((await snapshot(revisionId)).revision.brief.topic).toBe(topic);
+    if (resumeReceipt) {
+      mark("recover existing generation without resubmission");
+      const prior = JSON.parse(await readFile(resumeReceipt, "utf8")) as {
+        passed: boolean; phase: string; projectId: string; revisionId: string;
+        topic: string; targetDurationSec: number; jobs: Record<string, string>;
+      };
+      expect(prior.passed).toBe(false);
+      expect(prior.phase).toBe("real local storyboard generation");
+      expect(prior.topic).toBe(topic);
+      expect(prior.targetDurationSec).toBe(duration);
+      expect(Object.keys(prior.jobs)).toEqual(["generation"]);
+      for (const id of [prior.projectId, prior.revisionId, prior.jobs.generation]) {
+        expect(id).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);
+      }
+      projectId = prior.projectId;
+      revisionId = prior.revisionId;
+      jobs.generation = prior.jobs.generation!;
+      const recovered = await snapshot(revisionId);
+      expect(recovered.revision.projectId).toBe(projectId);
+      expect(recovered.revision.id).toBe(revisionId);
+      expect(recovered.revision.status).toBe("draft");
+      expect(recovered.revision.brief.topic).toBe(topic);
+      expect(recovered.revision.brief.targetDurationSec).toBe(duration);
+      expect(recovered.generation?.id).toBe(jobs.generation);
+      expect(recovered.generationSelection?.provider).toBe("ollama");
+      expect(recovered.media).toBeNull();
+      expect(recovered.render).toBeNull();
+      expect(recovered.manifestId).toBeNull();
+      expect(recovered.exportId).toBeNull();
+      await save("resume-source.json", prior);
+      await save("recovered-generation.json", recovered);
+    } else {
+      mark("create project");
+      await page.goto("/projects/new");
+      await page.getByLabel("Project name").fill(title);
+      await page.getByLabel("Video topic").fill(topic);
+      await page.getByLabel("Target audience").fill("Software developers and curious technology learners");
+      await page.getByLabel("Tone").selectOption("educational");
+      await page.getByLabel("Target duration (seconds)").fill(String(duration));
+      await page.getByLabel("Aspect ratio").selectOption("landscape");
+      await page.getByLabel("Visual theme").selectOption("midnight");
+      await screenshot("01-brief");
+      const creation = page.waitForResponse(item => item.request().method() === "POST" &&
+        new URL(item.url()).pathname === "/api/v1/projects");
+      await page.getByRole("button", { name: "Create project", exact: true }).click();
+      const response = await creation;
+      expect(response.status()).toBe(201);
+      const created = CreateProjectResponseSchema.parse(await response.json());
+      projectId = created.projectId;
+      revisionId = created.revisionId;
+      await save("project.json", { ...created, title, topic, duration });
+      await expect(page).toHaveURL(origin + "/projects/" + projectId);
+      expect((await snapshot(revisionId)).revision.brief.topic).toBe(topic);
 
-    mark("real local storyboard generation");
-    const generation = page.getByRole("region", { name: "Creative generation" });
-    const provider = generation.getByLabel("Generation provider");
-    await provider.selectOption("ollama");
-    // Deployed Studio may display a generic provider label; model identity is verified by provenance.
-    await expect(provider).toHaveValue("ollama");
-    jobs.generation = await submit(page, generation.getByRole("button", {
-      name: "Generate storyboard", exact: true,
-    }), revisionId, "generate-storyboard");
+      mark("real local storyboard generation");
+      const generation = page.getByRole("region", { name: "Creative generation" });
+      const provider = generation.getByLabel("Generation provider");
+      await provider.selectOption("ollama");
+      // Deployed Studio may display a generic provider label; model identity is verified by provenance.
+      await expect(provider).toHaveValue("ollama");
+      jobs.generation = await submit(page, generation.getByRole("button", {
+        name: "Generate storyboard", exact: true,
+      }), revisionId, "generate-storyboard");
+    }
     const generated = await waitForJob(revisionId, "generation", jobs.generation, 10 * 60_000);
+    if (resumeReceipt) {
+      await page.goto("/projects/" + projectId);
+      await expect(page).toHaveURL(origin + "/projects/" + projectId);
+    }
     expect(generated.generationSelection?.provider).toBe("ollama");
     expect(generated.provenance.model).toBe(model);
     const board = generated.revision.storyboard;
@@ -337,6 +375,8 @@ test("fresh topic through actual Studio and Worker, no fixture or manual creativ
     }
     await save("ui-outcome.json", {
       passed, phase, topic, targetDurationSec: duration, projectId, revisionId, exportId,
+      executionMode: resumeReceipt ? "resumed-existing-generation" : "fresh-project",
+      resumeReceipt: resumeReceipt ?? null,
       jobs, steps, elapsedMs: Date.now() - start, browserErrors, snapshotConnectionErrors,
       blockedOrigins: [...blockedOrigins], configuredModel: model,
       runtime: "existing deployed Studio/Worker", mockedResponses: false,
