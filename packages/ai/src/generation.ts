@@ -17,7 +17,12 @@ import {
   type GenerationRequest,
   type GenerationResult,
 } from "./types.ts";
-import { PROMPT_VERSION, scriptMessages, visualMessages } from "./prompts.ts";
+import {
+  PROMPT_VERSION,
+  SHORT_DRAFT_PROMPT_VERSION,
+  scriptMessages,
+  visualMessages,
+} from "./prompts.ts";
 import { schemaIssueSummary } from "./ollama.ts";
 import { hostedOutputLimit } from "./gateway.ts";
 import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
@@ -106,6 +111,7 @@ export interface DraftOptions {
   documentaryVisualPlanning?: boolean;
   finalScriptReasoningRepair?: boolean;
   finalStoryboardReasoningRepair?: boolean;
+  shortDraftVisuals?: boolean;
   onScriptAccepted?: (result: StageResult<Script>) => void;
   onTechnicalVisualAccepted?: (
     index: number,
@@ -727,7 +733,13 @@ export async function generateStoryboard(
               ". For stick-figure props.pose, choose exactly one of: " +
               figureVisual.shape.props.shape.pose.options.join(", ") +
               ". Actions such as reading and computer-work are actions, not poses. If no supported pose depicts the narration, choose a meaningful supported diagram, comparison, whiteboard or typography scene instead. Preserve every script ID."
-          : repair,
+          : options.shortDraftVisuals &&
+              repair &&
+              /props\.(groups|nodes\.\d+\.groupId)\b/.test(repair)
+            ? repair +
+              ". For the affected diagram, use groups: [] and omit groupId and parentId if grouping is unnecessary; otherwise assign every group at least one descendant node through groupId. A parentId must reference another group, never a node. Preserve the narrated relationships and every script ID."
+            : repair,
+        options.shortDraftVisuals,
       ),
       jsonSchema: schema,
       validator: wire,
@@ -858,9 +870,12 @@ export async function generateDraft(
   const { data: script, ...scriptGeneration } = acceptedScript;
   options.onScriptAccepted?.(structuredClone(acceptedScript));
   const { data: storyboard, ...storyboardGeneration } =
-    await generateStoryboard(provider, brief, script, options);
+    await generateStoryboard(provider, brief, script, {
+      ...options,
+      shortDraftVisuals: true,
+    });
   return {
-    promptVersion: PROMPT_VERSION,
+    promptVersion: SHORT_DRAFT_PROMPT_VERSION,
     status: "review",
     brief,
     script,
