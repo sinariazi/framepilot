@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
-import { proposeNarrationChoreography, type AiProvider } from "@framepilot/ai";
+import { AiError, proposeNarrationChoreography, type AiProvider } from "@framepilot/ai";
 import {
   architectureArtworkForDiagram,
   requiresArchitectureArtwork,
@@ -15,6 +15,25 @@ export class UnsupportedArchitectureArtworkError extends Error {
     super("Architecture artwork HOLD: unsupported or ambiguous role.");
     this.name = "UnsupportedArchitectureArtworkError";
   }
+}
+
+// An automatic scene already has bounded provider-level repair. Do not retry
+// the whole media job after that budget or an unknown inference completion.
+export class AutomaticChoreographyError extends AiError {
+  constructor(readonly sceneId: string, error: AiError) {
+    super(error.code, "Automatic motion planning stopped.", error.status, error.completionReason);
+    this.name = "AutomaticChoreographyError";
+  }
+}
+
+export interface MeasuredChoreographyOptions {
+  compactLocal?: boolean;
+  onScene?: (event: {
+    sceneId: string;
+    status: "started" | "completed";
+    elapsedMs?: number;
+    attempts?: number;
+  }) => void;
 }
 
 export function automaticallyChoreograph(
@@ -39,6 +58,7 @@ export async function planMeasuredChoreography(
   manifest: VideoManifest,
   signal: AbortSignal,
   selected?: string,
+  options: MeasuredChoreographyOptions = {},
 ): Promise<VideoManifest> {
   let next = manifest;
   for (const entry of manifest.scenes) {
@@ -58,11 +78,17 @@ export async function planMeasuredChoreography(
         throw new UnsupportedArchitectureArtworkError(scene.id);
       next = bindArchitectureArtwork(next, scene.id, 2);
     }
+    options.onScene?.({ sceneId: scene.id, status: "started" });
+    const started = performance.now();
     const result = await proposeNarrationChoreography(
       provider,
       { manifest: next, sceneId: entry.scene.id },
-      { signal },
-    );
+      { signal, compactLocal: options.compactLocal },
+    ).catch((error: unknown) => {
+      if (options.compactLocal && error instanceof AiError && !signal.aborted)
+        throw new AutomaticChoreographyError(scene.id, error);
+      throw error;
+    });
     signal.throwIfAborted();
     const bound = bindChoreography(
       next,
@@ -85,6 +111,10 @@ export async function planMeasuredChoreography(
     )
       throw new Error("Choreography compiler result changed.");
     next = bound;
+    options.onScene?.({
+      sceneId: scene.id, status: "completed",
+      elapsedMs: Math.round(performance.now() - started), attempts: result.attempts,
+    });
   }
   signal.throwIfAborted();
   return next;
