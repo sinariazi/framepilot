@@ -310,19 +310,55 @@ describe("deterministic object animation frame evaluation", () => {
 describe("caption-bound state reveal", () => {
   it("reveals and persists state without inventing outgoing traffic", () => {
     const engine = compile([
-      {id:"blocked", type:"state", nodeId:"client", status:"blocked", startFrame:0,endFrame:30},
-      {id:"local-reject", type:"reject", nodeId:"client", startFrame:30,endFrame:60},
-      {id:"trial", type:"state", nodeId:"client", status:"trial", startFrame:60,endFrame:70},
-      {id:"trial-request", type:"probe", from:"client",to:"api",startFrame:70,endFrame:80},
-      {id:"success",type:"state",nodeId:"client",status:"succeeded",startFrame:80,endFrame:90},
+      {
+        id: "blocked",
+        type: "state",
+        nodeId: "client",
+        status: "blocked",
+        startFrame: 0,
+        endFrame: 30,
+      },
+      {
+        id: "local-reject",
+        type: "reject",
+        nodeId: "client",
+        startFrame: 30,
+        endFrame: 60,
+      },
+      {
+        id: "trial",
+        type: "state",
+        nodeId: "client",
+        status: "trial",
+        startFrame: 60,
+        endFrame: 70,
+      },
+      {
+        id: "trial-request",
+        type: "probe",
+        from: "client",
+        to: "api",
+        startFrame: 70,
+        endFrame: 80,
+      },
+      {
+        id: "success",
+        type: "state",
+        nodeId: "client",
+        status: "succeeded",
+        startFrame: 80,
+        endFrame: 90,
+      },
     ]);
-    const node = (frame:number) => engine.at(frame).nodes[0]!;
-    expect(node(0).stateProgress).toBeCloseTo(1/30);
+    const node = (frame: number) => engine.at(frame).nodes[0]!;
+    expect(node(0).stateProgress).toBeCloseTo(1 / 30);
     expect(node(14).stateProgress).toBeCloseTo(0.5);
     expect(node(29).stateProgress).toBe(1);
     expect(node(45).stateProgress).toBe(1);
-    expect(node(45).rejection).toBeCloseTo(16/30);
-    expect(engine.at(45).edges.every(edge => edge.packet === null)).toBe(true);
+    expect(node(45).rejection).toBeCloseTo(16 / 30);
+    expect(engine.at(45).edges.every((edge) => edge.packet === null)).toBe(
+      true,
+    );
     expect(node(60).status).toBe("trial");
     expect(node(60).stateProgress).toBeCloseTo(0.1);
     expect(engine.at(75).edges[0]!.packet?.kind).toBe("probe");

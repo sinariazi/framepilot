@@ -767,7 +767,11 @@ export function layoutObjectDiagram(
       ? refineRoutes(originalEdges, nodes, groups, logical)
       : originalEdges;
 
-  const scale = Math.min(width / logical.width, height / logical.height, props.artworkPresentation?.version === 2 ? 3 : 2);
+  const scale = Math.min(
+    width / logical.width,
+    height / logical.height,
+    props.artworkPresentation?.version === 2 ? 3 : 2,
+  );
 
   const offsetX = (width - logical.width * scale) / 2;
   const offsetY = (height - logical.height * scale) / 2;
