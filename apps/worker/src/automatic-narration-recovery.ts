@@ -68,6 +68,9 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
     outcome: "accepted" | "not-improved" | "rejected";
     beforeFrames: number;
     candidateFrames?: number;
+    model?: string;
+    promptVersion?: string;
+    rewriteAttempts?: number;
   }[] = [];
   while (Math.abs(currentFrames - targetFrames) > toleranceFrames) {
     check();
@@ -100,6 +103,7 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
       continue;
     }
     check();
+    const provenance = { model: proposal.model, promptVersion: proposal.promptVersion, rewriteAttempts: proposal.attempts };
     const words = wordCount(scene.narration, brief.language);
     const proposedWords = wordCount(proposal.proposed.narration, brief.language);
     const bounds = narrationCorrectionBounds(words);
@@ -107,7 +111,7 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
         proposedWords < bounds.minWords || proposedWords > bounds.maxWords ||
         Math.sign(proposedWords - words) !== Math.sign(next.target - words) ||
         documentaryRewriteAnchorIssues(scene.narration, proposal.proposed.narration).length) {
-      attempts.push({ ...event, outcome: "rejected" });
+      attempts.push({ ...event, ...provenance, outcome: "rejected" });
       continue;
     }
     const candidateBoard = applyNarrationRewrite(board, scene, proposal.proposed);
@@ -117,10 +121,10 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
     replacement[next.index] = candidateAudio;
     const candidateFrames = frames(replacement);
     if (Math.abs(candidateFrames - targetFrames) >= Math.abs(currentFrames - targetFrames)) {
-      attempts.push({ ...event, outcome: "not-improved", candidateFrames });
+      attempts.push({ ...event, ...provenance, outcome: "not-improved", candidateFrames });
       continue;
     }
-    attempts.push({ ...event, outcome: "accepted", candidateFrames });
+    attempts.push({ ...event, ...provenance, outcome: "accepted", candidateFrames });
     board = candidateBoard;
     measured[next.index] = candidateAudio;
     currentFrames = candidateFrames;
