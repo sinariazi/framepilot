@@ -122,7 +122,6 @@ async function main() {
   };
   require(/^[a-f0-9]{64}$/.test(audit.registrySha256) &&
     audit.assets.length === 30, "Retained artwork audit required");
-  require(audit.assets.length === 30, "Retained audit incomplete");
 
   // The retained CLI may have assigned a different asset ID to identical
   // checkpoint bytes. Accept an explicitly supplied local WAV or a verified
