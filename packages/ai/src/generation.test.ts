@@ -18,7 +18,7 @@ import {
   segmentCount,
 } from "./index.ts";
 
-import { VisualPlanSchema } from "./generation.ts";
+import { automaticShortNarrationBudget, VisualPlanSchema } from "./generation.ts";
 
 const brief = CreativeBriefSchema.parse({
   schemaVersion: 1,
@@ -1300,5 +1300,75 @@ describe("documentary property-only intent routing", () => {
     expect(system).toContain('"animation":"reveal"');
     expect(system).toContain("No explicit affirmative transfer cue");
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("automatic private production preflight", () => {
+  const options = { automaticPrivateProduction: true };
+  it("uses a provisional measured short narration budget, not the legacy 120 wpm budget", () => {
+    expect(automaticShortNarrationBudget(60, 6)).toEqual({
+      targetWords: 144,
+      minWords: 134,
+      maxWords: 154,
+    });
+  });
+  it("repairs short narration before asking for visuals", async () => {
+    const paced = {
+      ...script,
+      segments: script.segments.map((segment) => ({
+        ...segment,
+        narration: Array.from({ length: 24 }, () => "word").join(" "),
+      })),
+    };
+    const { provider, fetchMock } = setup(reply(script), reply(paced), reply(plan));
+    const draft = await generateDraft(provider, brief, options);
+    expect(draft.script).toEqual(paced);
+    expect(draft.generation.script.attempts).toBe(2);
+    expect(draft.promptVersion).toBe("short-draft-1.13.2/automatic-short-pacing-v1");
+    expect(bodyAt(fetchMock, 0).messages[1].content).toContain("67–77");
+    expect(bodyAt(fetchMock, 0).messages[1].content).toContain("avoid promising error-free outcomes");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+  it("refuses a known out-of-budget automatic script after bounded repair", async () => {
+    const { provider, fetchMock } = setup(reply(script), reply(script), reply(script));
+    await expect(generateDraft(provider, brief, options)).rejects.toMatchObject({
+      stage: "script",
+      code: "SCHEMA_INVALID",
+      attempts: 3,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+  it("repairs unsupported artwork before approving a storyboard", async () => {
+    const supported = {
+      ...semanticScene,
+      props: {
+        ...semanticScene.props,
+        nodes: [
+          { id: "lb", label: "Load Balancer", kind: "api" },
+          { id: "srv", label: "Server 1", kind: "server" },
+        ],
+        groups: [],
+        edges: [{ from: "lb", to: "srv" }],
+      },
+    };
+    const unsupported = {
+      ...supported,
+      props: {
+        ...supported.props,
+        nodes: [
+          { id: "lb", label: "Unknown vendor load balancer", kind: "api" },
+          supported.props.nodes[1]!,
+        ],
+      },
+    };
+    const { provider, fetchMock } = setup(
+      reply({ scenes: [...plan.scenes.slice(0, 2), unsupported] }),
+      reply({ scenes: [...plan.scenes.slice(0, 2), supported] }),
+    );
+    const result = await generateStoryboard(provider, brief, script, options);
+    expect(result.attempts).toBe(2);
+    expect(result.data.scenes[2]!.props).toEqual(supported.props);
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Unsupported or ambiguous architecture artwork");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
