@@ -127,7 +127,10 @@ def read_regular(path, max_bytes):
               and path.resolve() == path and 0 < info.st_size <= max_bytes,
               "Unsafe or unexpectedly large review input: " + path.name)
     raw = path.read_bytes()
-    d.require(len(raw) == info.st_size and path.lstat() == info, "Review input changed")
+    after = path.lstat()
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    d.require(len(raw) == info.st_size and all(getattr(info, key) == getattr(after, key) for key in fields),
+              "Review input changed")
     return raw
 
 
