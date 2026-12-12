@@ -59,7 +59,7 @@ export const DiagramObjectEdgeSchema = z.strictObject({
 
 // Renderer-owned binding into the retained artwork packs, not a second catalog.
 export const ArchitectureArtworkBindingSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.union([z.literal(1), z.literal(2)]),
   nodes: z
     .array(
       z.strictObject({
@@ -72,6 +72,22 @@ export const ArchitectureArtworkBindingSchema = z.strictObject({
           "tabler:cloud",
           "tabler:api",
           "tabler:device-desktop",
+          "generic:application",
+          "generic:server",
+          "generic:desktop",
+          "generic:database",
+          "aws:api-gateway",
+          "aws:lambda",
+          "aws:dynamodb",
+          "aws:s3",
+          "aws:ec2",
+          "aws:cloudwatch",
+          "aws:sqs",
+          "aws:sns",
+          "aws:eks",
+          "aws:ecs",
+          "kubernetes:service",
+          "kubernetes:pod",
         ]),
       }),
     )
@@ -115,11 +131,44 @@ export function requiresArchitectureArtwork(
   );
 }
 
+type ArchitectureConcept = ArchitectureArtworkBinding["nodes"][number]["assetId"];
+
+// These are semantic aliases for the existing Python artwork concepts,
+// not file names, URLs or a new source catalog. Version 2 uses exact retained
+// vendor/general source bytes; version 1 stays readable for historical exports.
+const namedArchitectureRoles: readonly {
+  labels: readonly string[];
+  kinds: readonly DiagramObjectKind[];
+  concept: ArchitectureConcept;
+}[] = [
+  {labels: ["amazon api gateway", "aws api gateway"], kinds: ["api", "generic"], concept: "aws:api-gateway"},
+  {labels: ["aws lambda", "amazon lambda"], kinds: ["server", "generic"], concept: "aws:lambda"},
+  {labels: ["amazon dynamodb", "aws dynamodb"], kinds: ["database", "generic"], concept: "aws:dynamodb"},
+  {labels: ["amazon s3", "aws s3", "amazon simple storage service"], kinds: ["database", "generic"], concept: "aws:s3"},
+  {labels: ["amazon ec2", "aws ec2"], kinds: ["server", "generic"], concept: "aws:ec2"},
+  {labels: ["amazon cloudwatch", "aws cloudwatch"], kinds: ["generic", "tool"], concept: "aws:cloudwatch"},
+  {labels: ["amazon sqs", "aws sqs", "amazon simple queue service"], kinds: ["queue", "generic"], concept: "aws:sqs"},
+  {labels: ["amazon sns", "aws sns", "amazon simple notification service"], kinds: ["queue", "generic"], concept: "aws:sns"},
+  {labels: ["amazon eks", "aws eks"], kinds: ["generic", "cloud"], concept: "aws:eks"},
+  {labels: ["amazon ecs", "aws ecs"], kinds: ["generic", "cloud"], concept: "aws:ecs"},
+  {labels: ["kubernetes service"], kinds: ["server", "generic"], concept: "kubernetes:service"},
+  {labels: ["kubernetes pod"], kinds: ["server", "generic"], concept: "kubernetes:pod"},
+];
+
+const standardGenericRoles: Partial<Record<ArchitectureConcept, ArchitectureConcept>> = {
+  "framepilot:gateway-v1": "generic:application",
+  "tabler:api": "generic:application",
+  "tabler:server": "generic:server",
+  "framepilot:browser-v1": "generic:desktop",
+  "tabler:device-desktop": "generic:desktop",
+  "tabler:database": "generic:database",
+};
+
 export function architectureArtworkForDiagram(diagram: {
   nodes: readonly z.infer<typeof DiagramObjectNodeSchema>[];
   groups: readonly unknown[];
   transportPresentation?: unknown;
-}): ArchitectureArtworkBinding | undefined {
+}, version: 1 | 2 = 1): ArchitectureArtworkBinding | undefined {
   if (
     diagram.groups.length ||
     diagram.transportPresentation ||
@@ -137,8 +186,15 @@ export function architectureArtworkForDiagram(diagram: {
         / \((?:open|closed|half-open|blocked|healthy|unhealthy|failed|ready|trial|recovering)\)$/,
         "",
       );
-    let assetId:
-      ArchitectureArtworkBinding["nodes"][number]["assetId"] | undefined;
+    if (version === 2) {
+      const named = namedArchitectureRoles.find(role => role.labels.includes(label));
+      if (named) {
+        if (!named.kinds.includes(node.kind)) return undefined;
+        nodes.push({ nodeId: node.id, assetId: named.concept });
+        continue;
+      }
+    }
+    let assetId: ArchitectureConcept | undefined;
     if (
       ["api", "generic"].includes(node.kind) &&
       [
@@ -192,10 +248,11 @@ export function architectureArtworkForDiagram(diagram: {
     )
       assetId = "tabler:cloud";
     else if (node.kind === "api" && label === "api") assetId = "tabler:api";
+    if (version === 2 && assetId) assetId = standardGenericRoles[assetId];
     if (!assetId) return undefined;
     nodes.push({ nodeId: node.id, assetId });
   }
-  return { version: 1, nodes };
+  return { version, nodes };
 }
 
 // Explicit versioned contract. Legacy diagram props remain a separate
@@ -345,7 +402,7 @@ export const ObjectDiagramPropsSchema =
     if (
       value.artworkPresentation &&
       JSON.stringify(value.artworkPresentation) !==
-        JSON.stringify(architectureArtworkForDiagram(value))
+        JSON.stringify(architectureArtworkForDiagram(value, value.artworkPresentation.version))
     )
       issue(
         ["artworkPresentation"],

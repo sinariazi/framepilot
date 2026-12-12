@@ -13,7 +13,7 @@ import {
 import { constants } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { tmpdir } from "node:os";
-import { OllamaProvider, proposeNarrationChoreography } from "@framepilot/ai";
+import { stageStandardArchitecture } from "./stage-standard-architecture.ts";
 import {
   bindArchitectureArtwork,
   bindChoreography,
@@ -65,7 +65,7 @@ function checkedRun(
 }
 
 async function main() {
-  const [sourcePath, hash, start, output, requiredActions, exactWav] =
+  const [sourcePath, hash, start, output, requiredActions, retainedReview, exactWav] =
     process.argv.slice(2);
   require(sourcePath &&
     hash &&
@@ -73,7 +73,7 @@ async function main() {
     start &&
     /^\d+$/.test(start) &&
     output &&
-    requiredActions, "Usage: architecture-review <manifest> <sha256> <start-frame> <output> <required-actions> [exact-wav]");
+    requiredActions && retainedReview, "Usage: architecture-review <manifest> <sha256> <start-frame> <output> <required-actions> <retained-review-dir> [exact-wav]");
   const root = findWorkspaceRoot();
   const out = resolve(output);
   require(dirname(out) === resolve(root, "tmp") &&
@@ -110,6 +110,7 @@ async function main() {
       assets: [asset],
     }),
     entry.scene.id,
+    2,
   );
 
   const audit = JSON.parse(
@@ -121,17 +122,7 @@ async function main() {
   };
   require(/^[a-f0-9]{64}$/.test(audit.registrySha256) &&
     audit.assets.length === 30, "Retained artwork audit required");
-  const boundIds = source.scenes[0]!.architectureArtwork!.nodes.map(
-    (node) => node.assetId,
-  );
-  const externalArtwork = boundIds.filter((id) => id.startsWith("tabler:"));
-  require(externalArtwork.every(
-    (id) =>
-      audit.assets.some((asset) => asset.id === id) &&
-      !audit.rejectedIds.includes(id),
-  ), "Source artwork HOLD: missing or explicitly rejected asset");
-  const sourceIds = new Set<string>(externalArtwork);
-  const provenance = audit.assets.filter((asset) => sourceIds.has(asset.id));
+  require(audit.assets.length === 30, "Retained audit incomplete");
 
   // The retained CLI may have assigned a different asset ID to identical
   // checkpoint bytes. Accept an explicitly supplied local WAV or a verified
@@ -235,28 +226,24 @@ async function main() {
     pcm.peak > 0 &&
     pcm.durationMs === asset.durationMs, "Retained WAV timing mismatch");
 
-  const provider = new OllamaProvider({
-    baseUrl: "http://127.0.0.1:11434",
-    model: "gemma4:12b",
-    timeoutMs: 120_000,
+  // Reuse the exact compiled AI choreography from the prior review. Its
+  // manifest schema validates the original scene, audio, captions and timing.
+  const retainedPath = resolve(retainedReview, "render-props.json");
+  const saved = VideoManifestSchema.parse(JSON.parse(await readFile(retainedPath, "utf8")).manifest);
+  const old = saved.scenes[0];
+  const binding = old?.choreography;
+  require(saved.scenes.length === 1 && binding?.origin === "ai" && binding.model && binding.promptVersion &&
+    old?.scene.id === entry.scene.id &&
+    JSON.stringify(old.scene) === JSON.stringify(entry.scene) &&
+    JSON.stringify(old.captions) === JSON.stringify(entry.captions) &&
+    old.audioAssetId === asset.id && old.durationInFrames === entry.durationInFrames &&
+    saved.revisionId === full.revisionId &&
+    saved.assets.length === 1 && saved.assets[0]?.sha256 === asset.sha256,
+    "Retained choreography does not match the measured source");
+  const manifest = bindChoreography(source, entry.scene.id, { cues: binding.cues }, {
+    origin: "ai", model: binding.model, promptVersion: binding.promptVersion,
   });
-  const t = performance.now();
-  const result = await proposeNarrationChoreography(
-    provider,
-    { manifest: source, sceneId: entry.scene.id },
-    { timeoutMs: 120_000 },
-  );
-  const elapsedMs = Math.round(performance.now() - t);
-  const manifest = bindChoreography(
-    source,
-    entry.scene.id,
-    { cues: result.cues },
-    {
-      origin: "ai",
-      model: result.model,
-      promptVersion: result.promptVersion,
-    },
-  );
+  require(JSON.stringify(manifest.scenes[0]!.choreography!.objectAnimation) === JSON.stringify(binding.objectAnimation), "Retained choreography changed");
   const plan = manifest.scenes[0]!.choreography!.objectAnimation.plan;
   await json(resolve(out, "choreography.json"), {
     sourceManifestSha256: hash,
@@ -265,12 +252,12 @@ async function main() {
     audioSha256: asset.sha256,
     originalCaptions: entry.captions,
     artwork: manifest.scenes[0]!.architectureArtwork,
-    elapsedMs,
-    attempts: result.attempts,
-    metrics: result.metrics,
-    model: result.model,
-    promptVersion: result.promptVersion,
-    cues: result.cues,
+    reusedChoreography: true,
+    retainedPropsSha256: digest(await readFile(retainedPath)),
+    newModelRequests: 0,
+    model: binding.model,
+    promptVersion: binding.promptVersion,
+    cues: binding.cues,
     plan,
     publicationAllowed: false,
   });
@@ -314,6 +301,9 @@ async function main() {
     flag: "wx",
     mode: 0o600,
   });
+  const provenance = await stageStandardArchitecture(root, checked, resolve(out, "public"));
+  require(provenance, "Standard source artwork did not stage");
+  await json(resolve(out, "architecture-artwork.json"), provenance);
   const props = resolve(out, "render-props.json");
   await json(props, { manifest: checked, captionMode: "burned-in" });
   const captions = videoCaptions(checked);
@@ -378,6 +368,8 @@ async function main() {
     audioSha256: asset.sha256,
     registrySha256: audit.registrySha256,
     artworkProvenance: provenance,
+    reusedChoreography: true,
+    newModelRequests: 0,
     media,
     renderElapsedMs: Math.round(performance.now() - renderStarted),
     freeBefore,

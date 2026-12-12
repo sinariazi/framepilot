@@ -613,3 +613,30 @@ describe("vendor-neutral application services", () => {
     },
   );
 });
+
+describe("retained standard architecture concepts", () => {
+  it.each([
+    ["API Gateway", "Inventory Service", "generic:application", "generic:server"],
+    ["Amazon API Gateway", "AWS Lambda", "aws:api-gateway", "aws:lambda"],
+  ])("binds exact source concepts without rewriting labels", (gateway, service, a, b) => {
+    const source = input();
+    const scene = source.manifest.scenes[0]!.scene;
+    if (scene.type !== "diagram" || !("objectVersion" in scene.props)) throw Error("Unexpected fixture");
+    scene.props.nodes = [
+      {id:"browser",label:gateway,kind:"api"},
+      {id:"api",label:service,kind:"server"},
+    ];
+    const before = structuredClone(scene);
+    const bound = bindArchitectureArtwork(source.manifest, source.sceneId, 2);
+    expect(bound.scenes[0]!.scene).toEqual(before);
+    expect(bound.scenes[0]!.architectureArtwork).toEqual({version:2,nodes:[{nodeId:"browser",assetId:a},{nodeId:"api",assetId:b}]});
+    expect(effectiveScene(bound.scenes[0]!).props).toMatchObject({artworkPresentation:bound.scenes[0]!.architectureArtwork});
+  });
+  it("does not map unknown branded services to generic server art", () => {
+    const source = input();
+    const scene = source.manifest.scenes[0]!.scene;
+    if (scene.type !== "diagram" || !("objectVersion" in scene.props)) throw Error("Unexpected fixture");
+    scene.props.nodes[1] = {id:"api",label:"Azure App Service",kind:"server"};
+    expect(() => bindArchitectureArtwork(source.manifest, source.sceneId, 2)).toThrow("HOLD");
+  });
+});

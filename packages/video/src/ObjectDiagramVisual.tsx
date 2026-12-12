@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Img, staticFile } from "remotion";
 import {
   ObjectDiagramPropsSchema,
   type ObjectDiagramProps,
@@ -414,8 +415,9 @@ export function ObjectDiagramVisual({
           const artwork = props.artworkPresentation?.nodes.find(
             (item) => item.nodeId === node.id,
           );
+          const standard = props.artworkPresentation?.version === 2 && artwork;
           const size = artwork
-            ? Math.min(r.width * 0.72, r.height * 0.6)
+            ? Math.min(r.width * (standard ? 0.70 : 0.72), r.height * (standard ? 0.57 : 0.6))
             : Math.min(r.width * 0.4, r.height * 0.46);
           const asset =
             artwork &&
@@ -434,6 +436,7 @@ export function ObjectDiagramVisual({
                 state?.rejection !== undefined ? "true" : undefined
               }
               data-artwork-source-blob={asset?.gitBlobSha}
+              data-artwork-version={props.artworkPresentation?.version}
               data-group-id={node.groupId}
               opacity={state?.opacity ?? progress.nodes[index]}
               data-object-emphasis={state?.emphasis}
@@ -463,7 +466,21 @@ export function ObjectDiagramVisual({
                 <g
                   transform={`translate(${r.x + r.width / 2} ${r.y + size / 2})`}
                 >
-                  {asset ? (
+                  {standard ? (
+                    <g>
+                      {standard.assetId.startsWith("generic:") ? (
+                        <rect x={-size / 2} y={-size / 2} width={size} height={size} rx={size * 0.12}
+                          fill={node.kind === "api" ? "#50428b" : node.kind === "database" ? "#305c72" : "#274c65"} />
+                      ) : null}
+                      <foreignObject x={-size / 2} y={-size / 2} width={size} height={size}>
+                        <Img
+                          src={staticFile("icons/" + standard.assetId.replace(":", "-") + ".svg")}
+                          alt=""
+                          style={{ width: "100%", height: "100%", boxSizing: "border-box", padding: standard.assetId.startsWith("generic:") ? "17%" : 0, objectFit: "contain" }}
+                        />
+                      </foreignObject>
+                    </g>
+                  ) : asset ? (
                     <image
                       x={-size / 2}
                       y={-size / 2}
@@ -516,7 +533,7 @@ export function ObjectDiagramVisual({
                   height: r.height * (status ? 0.19 : artwork ? 0.28 : 0.37),
                 }}
                 label={node.label}
-                maximum={21 * scale}
+                maximum={(standard ? 23 : 21) * scale}
                 color={tokens.foreground}
                 fontFamily={tokens.fontFamily}
                 weight={600}
@@ -552,14 +569,26 @@ export function ObjectDiagramVisual({
                               ? "Failed"
                               : "Ready"
                     }
-                    maximum={14 * scale}
+                    maximum={(standard ? 18 : 14) * scale}
                     color={tokens.foreground}
                     fontFamily={tokens.fontFamily}
                     weight={700}
                   />
                 </g>
               ) : null}
-              {state?.rejection !== undefined ? (
+              {standard && state?.rejection !== undefined ? (
+                <g data-local-rejection-motion="true">
+                  {/* Local approach and rejection, without inventing a graph edge. */}
+                  <rect x={r.x + r.width * 0.08} y={r.y + r.height * 0.04} width={r.width * 0.84} height={r.height * 0.50} rx={12 * scale}
+                    fill="none" stroke="#dc5656" strokeWidth={3 * scale} strokeOpacity={0.75} />
+                  <g transform={`translate(${r.x + r.width * (0.10 + 0.18 * Math.sin(Math.PI * Math.min(1, state.rejection)))} ${r.y + r.height * 0.30})`}>
+                    <circle r={12 * scale} fill="#b93442" stroke="#fff" strokeWidth={2 * scale}/>
+                    <path d={`M${-5 * scale},${-5 * scale} L${5 * scale},${5 * scale} M${5 * scale},${-5 * scale} L${-5 * scale},${5 * scale}`} stroke="white" strokeWidth={2.5 * scale} strokeLinecap="round" />
+                  </g>
+                  <rect x={r.x + r.width * 0.08} y={r.y + r.height * 0.49} width={r.width * 0.84} height={r.height * 0.13} rx={8 * scale} fill="#b93442" />
+                  <DiagramLabel rect={{x:r.x+r.width*0.09,y:r.y+r.height*0.49,width:r.width*0.82,height:r.height*0.13}} label="Request rejected locally" maximum={16 * scale} color="#fff" fontFamily={tokens.fontFamily} weight={700} />
+                </g>
+              ) : state?.rejection !== undefined ? (
                 <g>
                   {/* A request marker stays inside its local object, not on
                       a fabricated directed edge to the downstream actor. */}

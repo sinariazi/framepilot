@@ -27,6 +27,7 @@ import {
   type CaptionMode,
 } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
+import { stageStandardArchitecture } from "./stage-standard-architecture.ts";
 import { CliError, sha256, verifyProbe } from "./workflow.ts";
 
 export function parseNarratedArgs(args: readonly string[]) {
@@ -242,6 +243,8 @@ export async function renderNarrated(
       recursive: true,
       mode: 0o700,
     });
+    const artworkReceipt = await stageStandardArchitecture(root, manifest, staging);
+    if (artworkReceipt) await writeFile(resolve(temporary, "architecture-artwork.json"), JSON.stringify(artworkReceipt, null, 2) + "\n", { flag: "wx", mode: 0o600 });
     let stagedBytes = 0;
     for (const asset of narration.assets) {
       const loaded = await store.read(asset.id);

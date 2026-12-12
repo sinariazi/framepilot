@@ -17,7 +17,7 @@ export function automaticallyChoreograph(
     "objectVersion" in scene.props &&
     ((scene.props.animation === "flow" && scene.props.edges.length > 0) ||
       requiresArchitectureArtwork(scene.props) ||
-      architectureArtworkForDiagram(scene.props) !== undefined) &&
+      architectureArtworkForDiagram(scene.props, 2) !== undefined) &&
     !scene.objectAnimation &&
     !entry.choreography
   );
@@ -43,9 +43,9 @@ export async function planMeasuredChoreography(
       scene.type === "diagram" &&
       "objectVersion" in scene.props &&
       (requiresArchitectureArtwork(scene.props) ||
-        architectureArtworkForDiagram(scene.props))
+        architectureArtworkForDiagram(scene.props, 2))
     )
-      next = bindArchitectureArtwork(next, scene.id);
+      next = bindArchitectureArtwork(next, scene.id, 2);
     const result = await proposeNarrationChoreography(
       provider,
       { manifest: next, sceneId: entry.scene.id },

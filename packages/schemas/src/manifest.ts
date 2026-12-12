@@ -177,7 +177,7 @@ export const VideoManifestSchema = z
         (entry.scene.type !== "diagram" ||
           !("objectVersion" in entry.scene.props) ||
           JSON.stringify(entry.architectureArtwork) !==
-            JSON.stringify(architectureArtworkForDiagram(entry.scene.props)))
+            JSON.stringify(architectureArtworkForDiagram(entry.scene.props, entry.architectureArtwork.version)))
       )
         issue(
           [...path, "architectureArtwork"],
@@ -258,6 +258,7 @@ export function effectiveScene(entry: ResolvedScene): Scene {
 export function bindArchitectureArtwork(
   manifest: VideoManifest,
   sceneId: string,
+  version: 1 | 2 = 1,
 ): VideoManifest {
   const entry = manifest.scenes.find((item) => item.scene.id === sceneId);
   if (
@@ -266,7 +267,7 @@ export function bindArchitectureArtwork(
     !("objectVersion" in entry.scene.props)
   )
     throw new Error("Semantic architecture scene required.");
-  const artwork = architectureArtworkForDiagram(entry.scene.props);
+  const artwork = architectureArtworkForDiagram(entry.scene.props, version);
   if (!artwork)
     throw new Error(
       "Architecture artwork HOLD: unsupported or ambiguous role.",
