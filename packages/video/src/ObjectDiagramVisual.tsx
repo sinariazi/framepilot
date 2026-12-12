@@ -416,10 +416,15 @@ export function ObjectDiagramVisual({
             (item) => item.nodeId === node.id,
           );
           const standard = props.artworkPresentation?.version === 2 && artwork;
+          const stateProgress = state?.stateProgress ?? 1;
+          const stateReveal = Math.min(1, stateProgress * 1.5);
+          const showState = standard && status && status !== "neutral";
+          const rejection = standard ? state?.rejection : undefined;
+          const focus = standard && status && status !== "neutral" ? 0.45 + 0.55 * stateReveal : 0;
           const size = artwork
             ? Math.min(
-                r.width * (standard ? 0.7 : 0.72),
-                r.height * (standard ? 0.57 : 0.6),
+                r.width * (standard ? 0.75 : 0.72),
+                r.height * (standard ? 0.43 : 0.6),
               )
             : Math.min(r.width * 0.4, r.height * 0.46);
           const asset =
@@ -449,10 +454,17 @@ export function ObjectDiagramVisual({
               <rect
                 {...r}
                 rx={9 * scale}
-                fill={tokens.background}
-                stroke={artwork ? "none" : tokens.accent}
-                strokeWidth={strokeWidth}
+                fill={standard ? "#182e43" : tokens.background}
+                stroke={standard ? (showState ? statusColor : "#3e5a72") : artwork ? "none" : tokens.accent}
+                strokeOpacity={standard ? (showState ? focus : 0.65) : undefined}
+                strokeWidth={standard ? (showState ? 3 : 1.3) * scale : strokeWidth}
               />
+              {showState ? (
+                <g data-state-reveal={stateReveal}>
+                  <rect x={r.x+ r.width*0.06} y={r.y+r.height*0.05} width={r.width*0.88} height={r.height*0.025} rx={2*scale} fill={statusColor} opacity={0.18}/>
+                  <rect x={r.x+ r.width*0.06} y={r.y+r.height*0.05} width={r.width*0.88*stateReveal} height={r.height*0.025} rx={2*scale} fill={statusColor}/>
+                </g>
+              ) : null}
               {emphasis > 0 ? (
                 <rect
                   {...r}
@@ -467,7 +479,7 @@ export function ObjectDiagramVisual({
               ) : null}
               {artwork ? (
                 <g
-                  transform={`translate(${r.x + r.width / 2} ${r.y + size / 2})`}
+                  transform={`translate(${r.x + r.width / 2} ${r.y + size / 2 + (standard ? r.height * 0.09 : 0)})`}
                 >
                   {standard ? (
                     <g>
@@ -560,9 +572,9 @@ export function ObjectDiagramVisual({
               <DiagramLabel
                 rect={{
                   x: r.x + r.width * 0.07,
-                  y: r.y + r.height * (artwork ? 0.61 : 0.56),
+                  y: r.y + r.height * (standard ? 0.53 : artwork ? 0.61 : 0.56),
                   width: r.width * 0.86,
-                  height: r.height * (status ? 0.19 : artwork ? 0.28 : 0.37),
+                  height: r.height * (standard ? 0.17 : status ? 0.19 : artwork ? 0.28 : 0.37),
                 }}
                 label={node.label}
                 maximum={(standard ? 23 : 21) * scale}
@@ -570,7 +582,12 @@ export function ObjectDiagramVisual({
                 fontFamily={tokens.fontFamily}
                 weight={600}
               />
-              {status && status !== "neutral" ? (
+              {showState && rejection === undefined ? (
+                <g opacity={Math.min(1, 0.25 + stateReveal)}>
+                  <rect x={r.x+r.width*0.07} y={r.y+r.height*0.75} width={r.width*0.86} height={r.height*0.19} rx={8*scale} fill={statusColor} fillOpacity={0.18 + 0.35*stateReveal} stroke={statusColor} strokeWidth={1.5*scale}/>
+                  <DiagramLabel rect={{x:r.x+r.width*0.09,y:r.y+r.height*0.75,width:r.width*0.82,height:r.height*0.19}} label={status === "trial" ? "Recovery trial" : status === "succeeded" ? "Success" : status === "blocked" ? "Blocked" : status === "failed" ? "Failed" : "Ready"} maximum={21*scale} color={tokens.foreground} fontFamily={tokens.fontFamily} weight={700}/>
+                </g>
+              ) : !standard && status && status !== "neutral" ? (
                 <g>
                   <rect
                     x={r.x + r.width * 0.15}
@@ -608,57 +625,25 @@ export function ObjectDiagramVisual({
                   />
                 </g>
               ) : null}
-              {standard && state?.rejection !== undefined ? (
-                <g data-local-rejection-motion="true">
-                  {/* Local approach and rejection, without inventing a graph edge. */}
-                  <rect
-                    x={r.x + r.width * 0.08}
-                    y={r.y + r.height * 0.04}
-                    width={r.width * 0.84}
-                    height={r.height * 0.5}
-                    rx={12 * scale}
-                    fill="none"
-                    stroke="#dc5656"
-                    strokeWidth={3 * scale}
-                    strokeOpacity={0.75}
-                  />
-                  <g
-                    transform={`translate(${r.x + r.width * (0.1 + 0.18 * Math.sin(Math.PI * Math.min(1, state.rejection)))} ${r.y + r.height * 0.3})`}
-                  >
-                    <circle
-                      r={12 * scale}
-                      fill="#b93442"
-                      stroke="#fff"
-                      strokeWidth={2 * scale}
-                    />
-                    <path
-                      d={`M${-5 * scale},${-5 * scale} L${5 * scale},${5 * scale} M${5 * scale},${-5 * scale} L${-5 * scale},${5 * scale}`}
-                      stroke="white"
-                      strokeWidth={2.5 * scale}
-                      strokeLinecap="round"
-                    />
+              {rejection !== undefined ? (
+                <g data-local-rejection-motion="true" data-rejection-progress={rejection}>
+                  {/* Show a request arriving and returning at the local boundary.
+                      This is a symbolic request, not an invented downstream edge. */}
+                  <rect x={r.x+r.width*0.04} y={r.y+r.height*0.69} width={r.width*0.92} height={r.height*0.16} rx={8*scale} fill={tokens.background} stroke={statusColor} strokeWidth={1.5*scale}/>
+                  <path d={`M${r.x+r.width*0.13} ${r.y+r.height*0.77} H${r.x+r.width*0.70}`} stroke={tokens.foreground} strokeOpacity={0.35} strokeWidth={2*scale} strokeDasharray={`${5*scale} ${4*scale}`}/>
+                  <rect x={r.x+r.width*0.72} y={r.y+r.height*0.70} width={r.width*0.035} height={r.height*0.14} rx={3*scale} fill={statusColor}/>
+                  <g transform={`translate(${r.x+r.width*(0.19+0.40*(rejection<0.44?rejection/0.44:Math.max(0,1-(rejection-0.44)/0.42)))} ${r.y+r.height*0.77})`}>
+                    <rect x={-r.width*0.11} y={-r.height*0.07} width={r.width*0.22} height={r.height*0.14} rx={5*scale} fill={rejection<0.44?tokens.accent:statusColor}/>
+                    <DiagramLabel rect={{x:-r.width*0.11,y:-r.height*0.07,width:r.width*0.22,height:r.height*0.14}} label={rejection<0.44?"REQ":"REJECT"} maximum={13*scale} color="#101E30" fontFamily={tokens.fontFamily} weight={700}/>
                   </g>
-                  <rect
-                    x={r.x + r.width * 0.08}
-                    y={r.y + r.height * 0.49}
-                    width={r.width * 0.84}
-                    height={r.height * 0.13}
-                    rx={8 * scale}
-                    fill="#b93442"
-                  />
-                  <DiagramLabel
-                    rect={{
-                      x: r.x + r.width * 0.09,
-                      y: r.y + r.height * 0.49,
-                      width: r.width * 0.82,
-                      height: r.height * 0.13,
-                    }}
-                    label="Request rejected locally"
-                    maximum={16 * scale}
-                    color="#fff"
-                    fontFamily={tokens.fontFamily}
-                    weight={700}
-                  />
+                  {rejection>=0.44 ? (
+                    <g transform={`translate(${r.x+r.width*0.83} ${r.y+r.height*0.77})`}>
+                      <circle r={15*scale} fill={statusColor}/>
+                      <path d={`M${-6*scale} ${-6*scale} L${6*scale} ${6*scale} M${6*scale} ${-6*scale} L${-6*scale} ${6*scale}`} stroke="#fff" strokeWidth={3*scale} strokeLinecap="round"/>
+                    </g>
+                  ):null}
+                  <rect x={r.x+r.width*0.07} y={r.y+r.height*0.86} width={r.width*0.86} height={r.height*0.12} rx={5*scale} fill={statusColor}/>
+                  <DiagramLabel rect={{x:r.x+r.width*0.09,y:r.y+r.height*0.86,width:r.width*0.82,height:r.height*0.12}} label={rejection<0.44?"Incoming request":"Rejected locally"} maximum={18*scale} color="#101E30" fontFamily={tokens.fontFamily} weight={700}/>
                 </g>
               ) : state?.rejection !== undefined ? (
                 <g>

@@ -127,6 +127,7 @@ export type AnimatedObjectState = {
   emphasis: number;
   offset: DiagramPoint;
   status?: ObjectStatus;
+  stateProgress?: number;
   rejection?: number;
 };
 
@@ -221,7 +222,7 @@ export function compileObjectAnimation(
         },
         opacity,
         offset,
-        ...(status?.type === "state" ? { status: status.status } : {}),
+        ...(status?.type === "state" ? { status: status.status, stateProgress: Math.min(1, progress(status, frame)) } : {}),
         ...(rejection ? { rejection: progress(rejection, frame) } : {}),
         emphasis: emphasis
           ? emphasis.type === "highlight"

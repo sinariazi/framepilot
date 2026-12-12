@@ -161,7 +161,7 @@ export async function proposeNarrationChoreography(
               ? [
                   "Plan a short measured technical sequence. Return only JSON cues, using exact existing node and edge IDs.",
                   "Use inclusive caption IDs. Windows must be chronological, disjoint or identical; actions sharing a window run sequentially.",
-                  "State cues persist until replaced: neutral, ready, blocked, trial, succeeded, failed. Use state with nodeId and status.",
+                  "State cues persist until replaced: neutral, ready, blocked, trial, succeeded, failed. Use state with nodeId and status. Choose the caption containing the change itself; a state cue visually reveals that state over its caption. Do not assign success before a trial result. Prefer a meaningful state change or transfer over decorative motion.",
                   "Use reject with nodeId for a locally rejected request; it must never travel to the downstream object.",
                   "For an explicitly narrated limited recovery trial set the sender state to trial before one probe on an allowed directed edge. A probe does not imply success.",
                   "Use packet only for actually narrated forwarding. A blocked sender cannot send packets. Mark success and failure separately only if narrated; never turn alternatives into repeated retries.",
