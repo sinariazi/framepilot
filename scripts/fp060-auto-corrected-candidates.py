@@ -33,9 +33,9 @@ QUALIFICATION = ROOT / "tmp/fp060-auto-narration-qualification-ezRNJ1la"
 ORIGINAL = ROOT / "tmp/fp060-auto-media-diagnostic-ve2yc72t"
 PREVIOUS = ROOT / "tmp/fp060-auto-corrected-candidates-m3bx0bgn"
 RETAINED_STUDIO_TAG = "framepilot-studio:fp060-measured-f95e15796bd5-m3bx0bgn"
-# BuildKit exported two distinct content-addressed objects. Docker's
-# image store may expose the manifest digest instead of the config digest
-# as image inspect .Id. Never treat an arbitrary moved tag as acceptable.
+# The retained Docker Desktop image store exposes the manifest digest as
+# image inspect .Id. BuildKit logs both digests but its metadata JSON may
+# omit the config digest. Never accept an arbitrary moved tag.
 RETAINED_STUDIO_MANIFEST = "sha256:85699dab8c3c918cd15df1fe4b5feafd4da4645fec8d6581dd8de218e68b11f5"
 RETAINED_STUDIO_CONFIG = "sha256:742e7240f02ec4c94f998464a394a04b17d85c79b8e93d138bf11a02baacb7d4"
 FILES = {
@@ -116,6 +116,9 @@ def logged(args, path, timeout):
 
 def retained_studio(out):
     metadata = json.loads((PREVIOUS / "studio-build-metadata.json").read_text())
+    build_log = (PREVIOUS / "studio-build.log").read_text()
+    logged_manifests = re.findall(r"exporting manifest (sha256:[a-f0-9]{64})", build_log)
+    logged_configs = re.findall(r"exporting config (sha256:[a-f0-9]{64})", build_log)
     actual = b.inspect(RETAINED_STUDIO_TAG)
     evidence = {
         "tag": RETAINED_STUDIO_TAG,
@@ -124,19 +127,28 @@ def retained_studio(out):
         "expectedConfigDigest": RETAINED_STUDIO_CONFIG,
         "metadataManifestDigest": metadata.get("containerimage.digest"),
         "metadataConfigDigest": metadata.get("containerimage.config.digest"),
+        "loggedManifestDigests": logged_manifests,
+        "loggedConfigDigests": logged_configs,
         "architecture": actual.get("Architecture"),
         "sourceRevision": actual["Config"]["Labels"].get("org.opencontainers.image.revision"),
     }
     save(out / "retained-studio-identity.json", evidence)
     print("Retained Studio identity:", json.dumps(evidence, indent=2), flush=True)
-    require(evidence["metadataManifestDigest"] == RETAINED_STUDIO_MANIFEST
-            and evidence["metadataConfigDigest"] == RETAINED_STUDIO_CONFIG,
-            "Retained Studio build metadata differs from original export")
-    require(actual["Id"] in (RETAINED_STUDIO_MANIFEST, RETAINED_STUDIO_CONFIG)
+    require(evidence["metadataManifestDigest"] == RETAINED_STUDIO_MANIFEST,
+            "Retained Studio metadata manifest differs from original export")
+    require(set(logged_manifests) == {RETAINED_STUDIO_MANIFEST}
+            and set(logged_configs) == {RETAINED_STUDIO_CONFIG},
+            "Retained Studio build log export digests differ")
+    require("containerimage.config.digest" not in metadata
+            or metadata["containerimage.config.digest"] == RETAINED_STUDIO_CONFIG,
+            "Retained Studio metadata config digest conflicts with original export")
+    # The latest actual inspection established that this store uses the
+    # manifest digest. Require that exact ID, not merely a matching tag.
+    require(actual["Id"] == RETAINED_STUDIO_MANIFEST
             and actual["Architecture"] == "arm64"
             and actual["Os"] == "linux"
             and evidence["sourceRevision"] == SOURCE,
-            "Retained Studio image identity differs from both exact exported digests")
+            "Retained Studio image identity differs from exact exported manifest")
     return actual["Id"]
 
 
