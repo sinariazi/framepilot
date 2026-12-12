@@ -2292,9 +2292,16 @@ export class WorkflowService {
     const board = StoryboardSchema.parse(storyboardInput),
       source = validateProvenance(provenance);
     if (automaticPreparation) {
-      if (job.input.kind !== "generate-storyboard" || !job.input.automaticPrivateExport)
+      if (
+        job.input.kind !== "generate-storyboard" ||
+        !job.input.automaticPrivateExport
+      )
         throw new WorkflowError("Unexpected automatic speech preparation.");
-      validateAutomaticPreparation(board, job.input.brief, automaticPreparation);
+      validateAutomaticPreparation(
+        board,
+        job.input.brief,
+        automaticPreparation,
+      );
     }
     return async (client, completed) => {
       if (completed.id !== job.id)
@@ -2333,12 +2340,21 @@ export class WorkflowService {
         [run.revision_id, JSON.stringify(result)],
       );
       if (automaticPreparation) {
-        validateAutomaticPreparation(board, job.input.brief, automaticPreparation);
-        await persistAutomaticPreparation(client, run.project_id, automaticPreparation);
+        validateAutomaticPreparation(
+          board,
+          job.input.brief,
+          automaticPreparation,
+        );
+        await persistAutomaticPreparation(
+          client,
+          run.project_id,
+          automaticPreparation,
+        );
       }
       if (
         job.input.automaticPrivateExport &&
-        (automaticPreparation === undefined || automaticPreparation.withinTarget) &&
+        (automaticPreparation === undefined ||
+          automaticPreparation.withinTarget) &&
         automaticStoryboardIssues(board).length === 0
       ) {
         // The owner opted into private rendering when creating this exact

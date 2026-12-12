@@ -208,24 +208,52 @@ async function main() {
 
     // Measured preapproval records are synthetic here; live Kokoro bytes
     // are qualified separately. Exercise the real publication transaction.
-    function preparation(durationMs: number, withinTarget: boolean): AutomaticNarrationPreparation {
-      const provider = "kokoro-onnx-v1.0", language = brief.language;
-      const voiceId = "af_sarah", speed = 1, fingerprint = "b".repeat(64);
+    function preparation(
+      durationMs: number,
+      withinTarget: boolean,
+    ): AutomaticNarrationPreparation {
+      const provider = "kokoro-onnx-v1.0",
+        language = brief.language;
+      const voiceId = "af_sarah",
+        speed = 1,
+        fingerprint = "b".repeat(64);
       return {
-        finalFrames: Math.ceil((durationMs * 3 + 500) * 30 / 1000),
+        finalFrames: Math.ceil(((durationMs * 3 + 500) * 30) / 1000),
         withinTarget,
-        speech: board.scenes.map(scene => ({
+        speech: board.scenes.map((scene) => ({
           fingerprint,
-          key: artifactHash({ version: 1, kind: "speech", sceneId: scene.id, narration: scene.narration,
-            provider, language, voiceId, speed, fingerprint }),
+          key: artifactHash({
+            version: 1,
+            kind: "speech",
+            sceneId: scene.id,
+            narration: scene.narration,
+            provider,
+            language,
+            voiceId,
+            speed,
+            fingerprint,
+          }),
           record: {
-            schemaVersion: 1, sceneId: scene.id,
-            narrationHash: createHash("sha256").update(scene.narration).digest("hex"),
-            provider, language, voiceId, speed, elapsedMs: 200,
+            schemaVersion: 1,
+            sceneId: scene.id,
+            narrationHash: createHash("sha256")
+              .update(scene.narration)
+              .digest("hex"),
+            provider,
+            language,
+            voiceId,
+            speed,
+            elapsedMs: 200,
             asset: {
-              schemaVersion: 1, id: randomUUID(), kind: "audio", mimeType: "audio/wav",
-              durationMs, sizeBytes: 1000, sha256: "a".repeat(64),
-              createdAt: new Date().toISOString(), provenance: { source: "generated", provider },
+              schemaVersion: 1,
+              id: randomUUID(),
+              kind: "audio",
+              mimeType: "audio/wav",
+              durationMs,
+              sizeBytes: 1000,
+              sha256: "a".repeat(64),
+              createdAt: new Date().toISOString(),
+              provenance: { source: "generated", provider },
             },
           },
         })),
@@ -237,8 +265,14 @@ async function main() {
     assert.equal(measuredApproved.revision.status, "approved");
     assert.equal(measuredApproved.media?.status, "queued");
     for (const entry of acceptedAudio.speech) {
-      assert.deepEqual(await service.cached(measuredGood.projectId, "speech", entry.key), entry.record);
-      assert.equal(await service.matchesRegisteredAsset(entry.record.asset), true);
+      assert.deepEqual(
+        await service.cached(measuredGood.projectId, "speech", entry.key),
+        entry.record,
+      );
+      assert.equal(
+        await service.matchesRegisteredAsset(entry.record.asset),
+        true,
+      );
     }
     await service.queue.cancelQueued(measuredApproved.media!.id);
 
@@ -251,7 +285,10 @@ async function main() {
     assert.equal(measuredStopped.media, null);
     assert.equal(measuredStopped.render, null);
     for (const entry of retainedAudio.speech)
-      assert.deepEqual(await service.cached(measuredShort.projectId, "speech", entry.key), entry.record);
+      assert.deepEqual(
+        await service.cached(measuredShort.projectId, "speech", entry.key),
+        entry.record,
+      );
 
     const cancelled = await create();
     const job = await claim(cancelled.projectId, "generate-storyboard");

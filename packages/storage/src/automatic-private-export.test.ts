@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { artifactHash } from "./cache.ts";
 import type { PoolClient } from "pg";
-import { StoryboardSchema, JobInputSchema, CreativeBriefSchema } from "@framepilot/schemas";
+import {
+  StoryboardSchema,
+  JobInputSchema,
+  CreativeBriefSchema,
+} from "@framepilot/schemas";
 import storyboard from "../../../examples/storyboard.json" with { type: "json" };
 import brief from "../../../examples/creative-brief.json" with { type: "json" };
 import {
@@ -101,7 +105,10 @@ describe("automatic private export policy", () => {
 
 describe("automatic measured speech publication fence", () => {
   const b = StoryboardSchema.parse({
-    ...board, scenes: board.scenes.slice(0, 3).map((scene) => ({ ...scene, estimatedDurationSec: 10 })),
+    ...board,
+    scenes: board.scenes
+      .slice(0, 3)
+      .map((scene) => ({ ...scene, estimatedDurationSec: 10 })),
   });
   const input = CreativeBriefSchema.parse(brief);
   function preparation(): AutomaticNarrationPreparation {
@@ -117,17 +124,36 @@ describe("automatic measured speech publication fence", () => {
         return {
           fingerprint,
           key: artifactHash({
-            version: 1, kind: "speech", sceneId: scene.id, narration: scene.narration,
-            provider, voiceId, language, speed, fingerprint,
+            version: 1,
+            kind: "speech",
+            sceneId: scene.id,
+            narration: scene.narration,
+            provider,
+            voiceId,
+            language,
+            speed,
+            fingerprint,
           }),
           record: {
-            schemaVersion: 1, sceneId: scene.id,
-            narrationHash: createHash("sha256").update(scene.narration).digest("hex"),
-            provider, voiceId, language, speed, elapsedMs: 200,
+            schemaVersion: 1,
+            sceneId: scene.id,
+            narrationHash: createHash("sha256")
+              .update(scene.narration)
+              .digest("hex"),
+            provider,
+            voiceId,
+            language,
+            speed,
+            elapsedMs: 200,
             asset: {
-              schemaVersion: 1, id: "audio-" + index, kind: "audio",
-              mimeType: "audio/wav", durationMs: 10000, sizeBytes: 1000,
-              sha256: "a".repeat(64), createdAt: "2026-12-12T00:00:00.000Z",
+              schemaVersion: 1,
+              id: "audio-" + index,
+              kind: "audio",
+              mimeType: "audio/wav",
+              durationMs: 10000,
+              sizeBytes: 1000,
+              sha256: "a".repeat(64),
+              createdAt: "2026-12-12T00:00:00.000Z",
               provenance: { source: "generated", provider },
             },
           },
@@ -136,7 +162,9 @@ describe("automatic measured speech publication fence", () => {
     };
   }
   it("binds exact narration, speech settings, cache key and independently measured frames", () => {
-    expect(() => validateAutomaticPreparation(b, input, preparation())).not.toThrow();
+    expect(() =>
+      validateAutomaticPreparation(b, input, preparation()),
+    ).not.toThrow();
   });
   it("rejects forged duration, stale narration and invalid cache keys", () => {
     const p = preparation();
@@ -144,9 +172,25 @@ describe("automatic measured speech publication fence", () => {
       { ...p, finalFrames: 914 },
       { ...p, withinTarget: false },
       { ...p, speech: p.speech.slice(1) },
-      { ...p, speech: p.speech.map((entry) => ({ ...entry, key: "f".repeat(64) })) },
-      { ...p, speech: p.speech.map((entry) => ({ ...entry, record: { ...entry.record, speed: 0.9 } })) },
-      { ...p, speech: p.speech.map((entry) => ({ ...entry, record: { ...entry.record, narrationHash: "0".repeat(64) } })) },
-    ]) expect(() => validateAutomaticPreparation(b, input, changed)).toThrow();
+      {
+        ...p,
+        speech: p.speech.map((entry) => ({ ...entry, key: "f".repeat(64) })),
+      },
+      {
+        ...p,
+        speech: p.speech.map((entry) => ({
+          ...entry,
+          record: { ...entry.record, speed: 0.9 },
+        })),
+      },
+      {
+        ...p,
+        speech: p.speech.map((entry) => ({
+          ...entry,
+          record: { ...entry.record, narrationHash: "0".repeat(64) },
+        })),
+      },
+    ])
+      expect(() => validateAutomaticPreparation(b, input, changed)).toThrow();
   });
 });

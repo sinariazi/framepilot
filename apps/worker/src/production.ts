@@ -426,21 +426,38 @@ export function productionHandlers(service: WorkflowService): Handlers {
           const draft = await generateDraft(provider, job.input.brief, {
             ...options,
             automaticPrivateProduction: true,
-            onAttemptRejected: (rejection) => console.error(JSON.stringify({
-              event: "generation.attempt.rejected", jobId: job.id,
-              jobAttempt: job.attempt, ...rejection,
-            })),
+            onAttemptRejected: (rejection) =>
+              console.error(
+                JSON.stringify({
+                  event: "generation.attempt.rejected",
+                  jobId: job.id,
+                  jobAttempt: job.attempt,
+                  ...rejection,
+                }),
+              ),
           });
           signal.throwIfAborted();
-          const prepared = automaticStoryboardIssues(draft.storyboard).length === 0
-            ? await prepareAutomaticNarration(service, job, provider, draft, config, signal, progress)
-            : undefined;
+          const prepared =
+            automaticStoryboardIssues(draft.storyboard).length === 0
+              ? await prepareAutomaticNarration(
+                  service,
+                  job,
+                  provider,
+                  draft,
+                  config,
+                  signal,
+                  progress,
+                )
+              : undefined;
           signal.throwIfAborted();
           await progress(90);
           return service.generationCompletion(
             job,
             prepared?.storyboard ?? draft.storyboard,
-            { model: draft.generation.storyboard.model, promptVersion: draft.promptVersion },
+            {
+              model: draft.generation.storyboard.model,
+              promptVersion: draft.promptVersion,
+            },
             prepared?.result ?? draft,
             prepared?.preparation,
           );
@@ -481,7 +498,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             })
           : await generateDraft(provider, job.input.brief, {
               ...options,
-               onAttemptRejected: (rejection) => {
+              onAttemptRejected: (rejection) => {
                 console.error(
                   JSON.stringify({
                     event: "generation.attempt.rejected",

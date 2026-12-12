@@ -137,29 +137,58 @@ export function validateAutomaticPreparation(
     const entry = preparation.speech[index]!;
     const record = entry.record;
     const asset = AssetSchema.parse(record.asset);
-    const narrationHash = createHash("sha256").update(scene.narration).digest("hex");
-    if (asset.kind !== "audio" || asset.mimeType !== "audio/wav" ||
-        asset.provenance.source !== "generated" || asset.provenance.provider !== record.provider ||
-        record.provider !== "kokoro-onnx-v1.0" || record.schemaVersion !== 1 ||
-        record.sceneId !== scene.id || record.narrationHash !== narrationHash ||
-        record.language !== brief.language || record.voiceId !== DEFAULT_NARRATION_SETTINGS.voiceId ||
-        record.speed !== DEFAULT_NARRATION_SETTINGS.speed ||
-        !Number.isSafeInteger(record.elapsedMs) || record.elapsedMs < 0 ||
-        !/^[a-f0-9]{64}$/.test(entry.fingerprint) ||
-        checkedCacheKey(entry.key) !== artifactHash({
-          version: 1, kind: "speech", sceneId: scene.id, narration: scene.narration,
-          language: record.language, voiceId: record.voiceId, speed: record.speed,
-          provider: record.provider, fingerprint: entry.fingerprint,
-        }))
+    const narrationHash = createHash("sha256")
+      .update(scene.narration)
+      .digest("hex");
+    if (
+      asset.kind !== "audio" ||
+      asset.mimeType !== "audio/wav" ||
+      asset.provenance.source !== "generated" ||
+      asset.provenance.provider !== record.provider ||
+      record.provider !== "kokoro-onnx-v1.0" ||
+      record.schemaVersion !== 1 ||
+      record.sceneId !== scene.id ||
+      record.narrationHash !== narrationHash ||
+      record.language !== brief.language ||
+      record.voiceId !== DEFAULT_NARRATION_SETTINGS.voiceId ||
+      record.speed !== DEFAULT_NARRATION_SETTINGS.speed ||
+      !Number.isSafeInteger(record.elapsedMs) ||
+      record.elapsedMs < 0 ||
+      !/^[a-f0-9]{64}$/.test(entry.fingerprint) ||
+      checkedCacheKey(entry.key) !==
+        artifactHash({
+          version: 1,
+          kind: "speech",
+          sceneId: scene.id,
+          narration: scene.narration,
+          language: record.language,
+          voiceId: record.voiceId,
+          speed: record.speed,
+          provider: record.provider,
+          fingerprint: entry.fingerprint,
+        })
+    )
       throw Error("Automatic speech binding differs");
     const fps = board.format.fps;
-    const total = asset.durationMs + (index === board.scenes.length - 1 ? 0 : 250);
+    const total =
+      asset.durationMs + (index === board.scenes.length - 1 ? 0 : 250);
     idealMs += total;
-    frames = Math.max(frames + Math.max(Math.ceil(asset.durationMs * fps / 1000),
-      Math.floor(total * fps / 1000)), Math.ceil(idealMs * fps / 1000));
+    frames = Math.max(
+      frames +
+        Math.max(
+          Math.ceil((asset.durationMs * fps) / 1000),
+          Math.floor((total * fps) / 1000),
+        ),
+      Math.ceil((idealMs * fps) / 1000),
+    );
   }
-  if (frames !== preparation.finalFrames ||
-      automaticDurationWithin(brief.targetDurationSec, { format: board.format, durationInFrames: frames }) !== preparation.withinTarget)
+  if (
+    frames !== preparation.finalFrames ||
+    automaticDurationWithin(brief.targetDurationSec, {
+      format: board.format,
+      durationInFrames: frames,
+    }) !== preparation.withinTarget
+  )
     throw Error("Automatic measured duration binding differs");
 }
 
