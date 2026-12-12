@@ -251,6 +251,13 @@ ORDER BY created_at DESC,id DESC LIMIT 2) j"""))
                 "Insufficient physical disk for archive and verified extraction")
         models = {p: digest(ROOT / p) for p in r.MODELS}
         env_hash = digest(ROOT / ".env")
+        if refresh:
+            require(models == json.loads((PRIOR_BACKUP / "model-fingerprints.json").read_text())
+                    and env_hash == json.loads((PRIOR_BACKUP / "environment-fingerprint.json").read_text())["sha256"],
+                    "Model or configuration changed since qualification")
+            for name, sha in json.loads((PRIOR_BACKUP / "backup-fingerprints.json").read_text()).items():
+                require(name in ("database.dump", "media.tar.gz")
+                        and digest(PRIOR_BACKUP / name) == sha, "Original backup changed")
         save(out / "database-inventory.json", tables)
         save(out / "sequence-inventory.json", sequences)
         save(out / "media-inventory.json", files)
@@ -301,6 +308,9 @@ ORDER BY created_at DESC,id DESC LIMIT 2) j"""))
             destination.chmod(0o600)
             config_inventory.append({"source": str(path), "backup": destination.name,
                                      "sha256": digest(destination)})
+        if refresh:
+            require(config_inventory == json.loads((PRIOR_BACKUP / "compose-inventory.json").read_text()),
+                    "Original Compose source changed")
         save(out / "compose-inventory.json", config_inventory)
         save(out / "backup-fingerprints.json", {p.name: digest(p) for p in (archive, tar)})
         require(r.database_inventory(db, "framepilot") == tables
