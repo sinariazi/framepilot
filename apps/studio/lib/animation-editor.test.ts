@@ -70,7 +70,7 @@ describe("draft animation editing", () => {
       expect(estimatedAnimationFrames(seconds, 30)).toBeUndefined();
   });
 
-  it.each(animationKinds)(
+  it.each(animationKinds.filter((kind) => kind !== "probe"))(
     "adds a valid %s event with stable identity",
     (kind) => {
       const next = addAnimationEvent(diagram, initial, kind, "event");
@@ -86,6 +86,41 @@ describe("draft animation editing", () => {
       expect(initial.plan.events).toEqual([]);
     },
   );
+
+  it("retains a probe draft but blocks saving until its sender is in trial", () => {
+    const next = addAnimationEvent(diagram, initial, "probe", "event");
+    expect(next.plan.events).toEqual([
+      { id: "event", type: "probe", from: "client", to: "api", startFrame: 0, endFrame: 30 },
+    ]);
+    const draft = { ...scene, objectAnimation: next };
+    const checked = SceneSchema.safeParse(draft);
+    expect(checked.success).toBe(false);
+    if (checked.success) throw Error("Expected missing trial state");
+    expect(checked.error.issues.map((issue) => issue.message)).toContain(
+      "A recovery probe requires an explicit trial state.",
+    );
+    expect(approvalIssues({ ...board, scenes: [draft] }).length).toBeGreaterThan(0);
+    expect(initial.plan.events).toEqual([]);
+  });
+
+  it("accepts a probe after the creator explicitly sets its sender to trial", () => {
+    const state = addAnimationEvent(diagram, initial, "state", "trial-state");
+    const event = state.plan.events[0]!;
+    if (event.type !== "state") throw Error("Expected state event");
+    const trial = replaceAnimationEvent(state, { ...event, status: "trial" });
+    const next = addAnimationEvent(diagram, trial, "probe", "event");
+    expect(next.plan.events[1]).toMatchObject({
+      id: "event",
+      type: "probe",
+      from: "client",
+      to: "api",
+      startFrame: 0,
+      endFrame: 30,
+    });
+    expect(SceneSchema.safeParse({ ...scene, objectAnimation: next }).success).toBe(true);
+    expect(state.plan.events[0]).toMatchObject({ status: "neutral" });
+    expect(trial.plan.events).toHaveLength(1);
+  });
 
   it("does not invent a connection or reuse an event ID", () => {
     expect(
