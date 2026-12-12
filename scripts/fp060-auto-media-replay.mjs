@@ -16,8 +16,7 @@ const directory = process.env.FP060_EVIDENCE;
 const mode = process.env.FP060_EXPECT;
 assert.ok(directory);
 assert.ok(mode === "deployed" || mode === "corrected");
-const read = (name) =>
-  JSON.parse(readFileSync(directory + "/" + name, "utf8"));
+const read = (name) => JSON.parse(readFileSync(directory + "/" + name, "utf8"));
 
 const revisions = read("original-storyboard.json");
 assert.equal(revisions.length, 1);
@@ -45,8 +44,14 @@ const sources = board.scenes.map((scene, i) => {
   assert.ok(checkpoint?.captions?.cues.length);
   assert.equal(checkpoint.speech.asset.sha256, checkpoint.captions.audioSha256);
   assert.equal(checkpoint.speech.asset.id, checkpoint.captions.audioAssetId);
-  assert.equal(checkpoint.speech.asset.durationMs, checkpoint.captions.audioDurationMs);
-  assert.equal(checkpoint.speech.narrationHash, checkpoint.captions.narrationHash);
+  assert.equal(
+    checkpoint.speech.asset.durationMs,
+    checkpoint.captions.audioDurationMs,
+  );
+  assert.equal(
+    checkpoint.speech.narrationHash,
+    checkpoint.captions.narrationHash,
+  );
   return {
     sceneId: scene.id,
     asset: checkpoint.speech.asset,
@@ -54,7 +59,10 @@ const sources = board.scenes.map((scene, i) => {
     pauseAfterMs: i === board.scenes.length - 1 ? 0 : 250,
   };
 });
-assert.equal(sources.reduce((sum, item) => sum + item.asset.durationMs, 0), 41607);
+assert.equal(
+  sources.reduce((sum, item) => sum + item.asset.durationMs, 0),
+  41607,
+);
 const manifest = compileAudioTimeline(board, theme, sources, {
   manifestId: "offline-diagnostic-manifest",
   projectId: "514a3f3f-0621-495f-9c4c-b37596230c27",
@@ -66,12 +74,13 @@ assert.equal(manifest.durationInFrames, 1287);
 const duration = manifest.durationInFrames / manifest.format.fps;
 assert.ok(Math.abs(duration - 60) > 6);
 const diagrams = manifest.scenes.filter(
-  (entry) => entry.scene.type === "diagram" && "objectVersion" in entry.scene.props,
+  (entry) =>
+    entry.scene.type === "diagram" && "objectVersion" in entry.scene.props,
 );
-assert.deepEqual(diagrams.map((entry) => entry.scene.id), [
-  "health_checks",
-  "failure_detection",
-]);
+assert.deepEqual(
+  diagrams.map((entry) => entry.scene.id),
+  ["health_checks", "failure_detection"],
+);
 
 let inferenceCalls = 0;
 const forbiddenProvider = {
@@ -88,11 +97,17 @@ for (const entry of diagrams) {
   const props = entry.scene.props;
   assert.equal(requiresArchitectureArtwork(props), true);
   const artwork = architectureArtworkForDiagram(props, 2);
-  console.log(JSON.stringify({
-    sceneId: entry.scene.id,
-    labels: props.nodes.map((node) => node.label),
-    artwork: artwork ?? null,
-  }, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        sceneId: entry.scene.id,
+        labels: props.nodes.map((node) => node.label),
+        artwork: artwork ?? null,
+      },
+      null,
+      2,
+    ),
+  );
   if (mode === "deployed") {
     assert.equal(artwork, undefined);
   } else {
@@ -108,7 +123,11 @@ for (const entry of diagrams) {
 const before = structuredClone(manifest);
 if (mode === "deployed") {
   await assert.rejects(
-    planMeasuredChoreography(forbiddenProvider, manifest, new AbortController().signal),
+    planMeasuredChoreography(
+      forbiddenProvider,
+      manifest,
+      new AbortController().signal,
+    ),
     /Architecture artwork HOLD/,
   );
   console.log("Original choreography exception: REPRODUCED");
@@ -127,12 +146,18 @@ if (mode === "deployed") {
 }
 assert.deepEqual(manifest, before);
 assert.equal(inferenceCalls, 0);
-console.log(JSON.stringify({
-  mode,
-  originalStoryAndAudioMetadataPreserved: true,
-  measuredDurationSec: duration,
-  targetDurationSec: 60,
-  measuredDurationGatePassed: false,
-  newInferenceCalls: inferenceCalls,
-  offlineReplayPassed: true,
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      mode,
+      originalStoryAndAudioMetadataPreserved: true,
+      measuredDurationSec: duration,
+      targetDurationSec: 60,
+      measuredDurationGatePassed: false,
+      newInferenceCalls: inferenceCalls,
+      offlineReplayPassed: true,
+    },
+    null,
+    2,
+  ),
+);

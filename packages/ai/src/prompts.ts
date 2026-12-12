@@ -28,9 +28,10 @@ export function scriptMessages(
     {
       role: "user",
       content: [
-        "Prompt version: " + (automaticPrivateProduction
-          ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
-          : PROMPT_VERSION),
+        "Prompt version: " +
+          (automaticPrivateProduction
+            ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
+            : PROMPT_VERSION),
         "Create exactly " +
           count +
           " segments, approximately " +

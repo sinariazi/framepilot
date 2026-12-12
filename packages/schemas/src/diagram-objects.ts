@@ -264,7 +264,14 @@ export function architectureArtworkForDiagram(
       if (
         node.kind === "server" &&
         (/^(?:server|backend server|backend) [1-9][0-9]?$/.test(label) ||
-          ["healthy server", "unhealthy server", "failed server", "recovering server", "healthy backend", "unhealthy backend"].includes(label))
+          [
+            "healthy server",
+            "unhealthy server",
+            "failed server",
+            "recovering server",
+            "healthy backend",
+            "unhealthy backend",
+          ].includes(label))
       ) {
         nodes.push({ nodeId: node.id, assetId: "generic:server" });
         continue;

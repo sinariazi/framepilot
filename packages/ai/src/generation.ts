@@ -215,10 +215,14 @@ function checkScript(value: unknown, brief: CreativeBrief): Script {
 // Provisional short-video planning rate from the first measured af_sarah
 // output (102 words / 41.607 seconds). This is not a calibrated guarantee.
 // Measured audio and the existing +/-10% export gate remain authoritative.
-export function automaticShortNarrationBudget(seconds: number, sceneCount: number) {
-  const targetWords = Math.max(1, Math.round(
-    (seconds - Math.max(0, sceneCount - 1) * 0.25) * 147 / 60,
-  ));
+export function automaticShortNarrationBudget(
+  seconds: number,
+  sceneCount: number,
+) {
+  const targetWords = Math.max(
+    1,
+    Math.round(((seconds - Math.max(0, sceneCount - 1) * 0.25) * 147) / 60),
+  );
   return {
     targetWords,
     minWords: Math.max(1, Math.ceil(targetWords * 0.93)),
@@ -237,7 +241,10 @@ function scriptQuality(
     0,
   );
   const budget = automatic
-    ? automaticShortNarrationBudget(brief.targetDurationSec, script.segments.length)
+    ? automaticShortNarrationBudget(
+        brief.targetDurationSec,
+        script.segments.length,
+      )
     : productionNarrationBudget(
         brief.targetDurationSec,
         brief.language,
@@ -442,10 +449,17 @@ export async function generateScript(
   });
   const schema = z.toJSONSchema(wire, { target: "draft-2020-12" });
   const automatic = options.automaticPrivateProduction === true;
-  if (automatic && (options.narrationPlanning ||
+  if (
+    automatic &&
+    (options.narrationPlanning ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
-      brief.targetDurationSec < 30 || brief.targetDurationSec > 90))
-    throw new AiError("INVALID_REQUEST", "Automatic short narration requires English and 30–90 seconds.");
+      brief.targetDurationSec < 30 ||
+      brief.targetDurationSec > 90)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Automatic short narration requires English and 30–90 seconds.",
+    );
   const accepted = await runStage(
     provider,
     "script",
@@ -483,8 +497,12 @@ export async function generateScript(
   if (automatic) {
     const quality = scriptQuality(accepted.data, brief, undefined, true);
     if (quality.distance !== 0)
-      throw new DraftGenerationError("script", accepted.attempts, "SCHEMA_INVALID",
-        "Automatic narration budget not satisfied. " + quality.feedback);
+      throw new DraftGenerationError(
+        "script",
+        accepted.attempts,
+        "SCHEMA_INVALID",
+        "Automatic narration budget not satisfied. " + quality.feedback,
+      );
   }
   return accepted;
 }
@@ -795,12 +813,18 @@ export async function generateStoryboard(
         validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
       if (options.automaticPrivateProduction) {
         for (const [index, scene] of storyboard.scenes.entries()) {
-          if (scene.type === "diagram" && "objectVersion" in scene.props &&
-              requiresArchitectureArtwork(scene.props) &&
-              !architectureArtworkForDiagram(scene.props, 2))
-            throw new AiError("SCHEMA_INVALID",
-              "Unsupported or ambiguous architecture artwork at scene " + (index + 1) +
-              ". Use accurate supported role labels such as Load Balancer, Server 1, Healthy Server, Browser, API Gateway, or Database when they actually describe the nodes. Otherwise choose a truthful alternative visual without inventing identities.");
+          if (
+            scene.type === "diagram" &&
+            "objectVersion" in scene.props &&
+            requiresArchitectureArtwork(scene.props) &&
+            !architectureArtworkForDiagram(scene.props, 2)
+          )
+            throw new AiError(
+              "SCHEMA_INVALID",
+              "Unsupported or ambiguous architecture artwork at scene " +
+                (index + 1) +
+                ". Use accurate supported role labels such as Load Balancer, Server 1, Healthy Server, Browser, API Gateway, or Database when they actually describe the nodes. Otherwise choose a truthful alternative visual without inventing identities.",
+            );
         }
       }
       return storyboard;
@@ -934,10 +958,12 @@ export async function generateDraft(
       ? script.segments.reduce(
           (sum, segment) => sum + wordCount(segment.narration, brief.language),
           0,
-        ) / (147 / 60)
+        ) /
+        (147 / 60)
       : estimateNarrationSeconds(
           script.segments.reduce(
-            (sum, segment) => sum + wordCount(segment.narration, brief.language),
+            (sum, segment) =>
+              sum + wordCount(segment.narration, brief.language),
             0,
           ),
           brief.language,

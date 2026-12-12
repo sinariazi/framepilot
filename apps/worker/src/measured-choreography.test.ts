@@ -241,87 +241,104 @@ describe("standard architecture artwork automatic route", () => {
 
 describe("FP-060 live load balancer role regression", () => {
   it.each([
-    { labels: ["Server 1", "Server 2", "Server 3"], animation: "flow" as const },
-    { labels: ["Unhealthy Server", "Healthy Server"], animation: "reveal" as const },
-  ])("binds observed generated backend roles: $labels", async ({ labels, animation }) => {
-    const { manifest } = fixture();
-    const scene = manifest.scenes[0]!.scene;
-    if (scene.type !== "diagram" || !("objectVersion" in scene.props))
-      throw Error("Unexpected fixture");
-    scene.props = {
-      objectVersion: 1,
-      title: "Load balancer",
-      layout: "vertical",
-      animation,
-      groups: [],
-      nodes: [
-        { id: "lb_node", label: "Load Balancer", kind: "api" },
-        ...labels.map((label, index) => ({
-          id: "srv_" + (index + 1),
-          label,
-          kind: "server" as const,
+    {
+      labels: ["Server 1", "Server 2", "Server 3"],
+      animation: "flow" as const,
+    },
+    {
+      labels: ["Unhealthy Server", "Healthy Server"],
+      animation: "reveal" as const,
+    },
+  ])(
+    "binds observed generated backend roles: $labels",
+    async ({ labels, animation }) => {
+      const { manifest } = fixture();
+      const scene = manifest.scenes[0]!.scene;
+      if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+        throw Error("Unexpected fixture");
+      scene.props = {
+        objectVersion: 1,
+        title: "Load balancer",
+        layout: "vertical",
+        animation,
+        groups: [],
+        nodes: [
+          { id: "lb_node", label: "Load Balancer", kind: "api" },
+          ...labels.map((label, index) => ({
+            id: "srv_" + (index + 1),
+            label,
+            kind: "server" as const,
+          })),
+        ],
+        edges: labels.map((_, index) => ({
+          from: "lb_node",
+          to: "srv_" + (index + 1),
         })),
-      ],
-      edges: labels.map((_, index) => ({
-        from: "lb_node",
-        to: "srv_" + (index + 1),
-      })),
-    };
-    scene.narration = animation === "flow"
-      ? "The load balancer sends a health check to Server 1."
-      : "Mark the unhealthy server as failed.";
-    manifest.scenes[0]!.captions[0]!.text = scene.narration;
-    expect(requiresArchitectureArtwork(scene.props)).toBe(true);
-    expect(architectureArtworkForDiagram(scene.props, 1)).toBeUndefined();
-    const before = structuredClone(manifest);
-    const { ai, fetchImpl } = provider();
-    fetchImpl.mockImplementation(async () =>
-      new Response(JSON.stringify({
-        model: "gemma4:12b",
-        done: true,
-        done_reason: "stop",
-        message: {
-          role: "assistant",
-          content: JSON.stringify({
-            cues: [animation === "flow" ? {
-              type: "packet",
-              edge: "lb_node:srv_1",
-              startCaptionId: "cue-1",
-              endCaptionId: "cue-1",
-            } : {
-              type: "state",
-              nodeId: "srv_1",
-              status: "failed",
-              startCaptionId: "cue-1",
-              endCaptionId: "cue-1",
-            }],
-          }),
-        },
-      })),
-    );
-    const next = await planMeasuredChoreography(
-      ai,
-      manifest,
-      new AbortController().signal,
-    );
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(next.scenes[0]!.architectureArtwork).toEqual({
-      version: 2,
-      nodes: [
-        { nodeId: "lb_node", assetId: "generic:application" },
-        ...labels.map((_, index) => ({
-          nodeId: "srv_" + (index + 1),
-          assetId: "generic:server",
-        })),
-      ],
-    });
-    expect(next.scenes[0]!.choreography).toBeDefined();
-    expect(next.scenes.map((entry) => entry.scene)).toEqual(
-      before.scenes.map((entry) => entry.scene),
-    );
-    expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
-    expect(manifest).toEqual(before);
-  });
+      };
+      scene.narration =
+        animation === "flow"
+          ? "The load balancer sends a health check to Server 1."
+          : "Mark the unhealthy server as failed.";
+      manifest.scenes[0]!.captions[0]!.text = scene.narration;
+      expect(requiresArchitectureArtwork(scene.props)).toBe(true);
+      expect(architectureArtworkForDiagram(scene.props, 1)).toBeUndefined();
+      const before = structuredClone(manifest);
+      const { ai, fetchImpl } = provider();
+      fetchImpl.mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              model: "gemma4:12b",
+              done: true,
+              done_reason: "stop",
+              message: {
+                role: "assistant",
+                content: JSON.stringify({
+                  cues: [
+                    animation === "flow"
+                      ? {
+                          type: "packet",
+                          edge: "lb_node:srv_1",
+                          startCaptionId: "cue-1",
+                          endCaptionId: "cue-1",
+                        }
+                      : {
+                          type: "state",
+                          nodeId: "srv_1",
+                          status: "failed",
+                          startCaptionId: "cue-1",
+                          endCaptionId: "cue-1",
+                        },
+                  ],
+                }),
+              },
+            }),
+          ),
+      );
+      const next = await planMeasuredChoreography(
+        ai,
+        manifest,
+        new AbortController().signal,
+      );
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(next.scenes[0]!.architectureArtwork).toEqual({
+        version: 2,
+        nodes: [
+          { nodeId: "lb_node", assetId: "generic:application" },
+          ...labels.map((_, index) => ({
+            nodeId: "srv_" + (index + 1),
+            assetId: "generic:server",
+          })),
+        ],
+      });
+      expect(next.scenes[0]!.choreography).toBeDefined();
+      expect(next.scenes.map((entry) => entry.scene)).toEqual(
+        before.scenes.map((entry) => entry.scene),
+      );
+      expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
+      expect(manifest).toEqual(before);
+    },
+  );
 
   it("does not invent artwork for unsupported vendor or mismatched role", async () => {
     const { manifest } = fixture();
@@ -332,7 +349,11 @@ describe("FP-060 live load balancer role regression", () => {
       ...scene.props,
       groups: [],
       nodes: [
-        { id: "lb", label: "Unknown vendor load balancer", kind: "api" as const },
+        {
+          id: "lb",
+          label: "Unknown vendor load balancer",
+          kind: "api" as const,
+        },
         { id: "srv", label: "Server 1", kind: "server" as const },
       ],
       edges: [{ from: "lb", to: "srv" }],
@@ -340,13 +361,25 @@ describe("FP-060 live load balancer role regression", () => {
     expect(architectureArtworkForDiagram(props, 2)).toBeUndefined();
     scene.props = props;
     const { ai, fetchImpl } = provider();
-    await expect(planMeasuredChoreography(ai, manifest, new AbortController().signal))
-      .rejects.toMatchObject({ code: "UNSUPPORTED_ARCHITECTURE_ARTWORK", sceneId: scene.id });
+    await expect(
+      planMeasuredChoreography(ai, manifest, new AbortController().signal),
+    ).rejects.toMatchObject({
+      code: "UNSUPPORTED_ARCHITECTURE_ARTWORK",
+      sceneId: scene.id,
+    });
     expect(fetchImpl).not.toHaveBeenCalled();
     props.nodes[0] = { id: "lb", label: "Load Balancer", kind: "api" };
-    expect(architectureArtworkForDiagram({
-      ...props,
-      nodes: [props.nodes[0]!, { id: "srv", label: "Server 1", kind: "database" }],
-    }, 2)).toBeUndefined();
+    expect(
+      architectureArtworkForDiagram(
+        {
+          ...props,
+          nodes: [
+            props.nodes[0]!,
+            { id: "srv", label: "Server 1", kind: "database" },
+          ],
+        },
+        2,
+      ),
+    ).toBeUndefined();
   });
 });

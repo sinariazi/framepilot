@@ -18,7 +18,10 @@ import {
   segmentCount,
 } from "./index.ts";
 
-import { automaticShortNarrationBudget, VisualPlanSchema } from "./generation.ts";
+import {
+  automaticShortNarrationBudget,
+  VisualPlanSchema,
+} from "./generation.ts";
 
 const brief = CreativeBriefSchema.parse({
   schemaVersion: 1,
@@ -1320,22 +1323,36 @@ describe("automatic private production preflight", () => {
         narration: Array.from({ length: 24 }, () => "word").join(" "),
       })),
     };
-    const { provider, fetchMock } = setup(reply(script), reply(paced), reply(plan));
+    const { provider, fetchMock } = setup(
+      reply(script),
+      reply(paced),
+      reply(plan),
+    );
     const draft = await generateDraft(provider, brief, options);
     expect(draft.script).toEqual(paced);
     expect(draft.generation.script.attempts).toBe(2);
-    expect(draft.promptVersion).toBe("short-draft-1.13.2/automatic-short-pacing-v1");
+    expect(draft.promptVersion).toBe(
+      "short-draft-1.13.2/automatic-short-pacing-v1",
+    );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain("67–77");
-    expect(bodyAt(fetchMock, 0).messages[1].content).toContain("avoid promising error-free outcomes");
+    expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
+      "avoid promising error-free outcomes",
+    );
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
   it("refuses a known out-of-budget automatic script after bounded repair", async () => {
-    const { provider, fetchMock } = setup(reply(script), reply(script), reply(script));
-    await expect(generateDraft(provider, brief, options)).rejects.toMatchObject({
-      stage: "script",
-      code: "SCHEMA_INVALID",
-      attempts: 3,
-    });
+    const { provider, fetchMock } = setup(
+      reply(script),
+      reply(script),
+      reply(script),
+    );
+    await expect(generateDraft(provider, brief, options)).rejects.toMatchObject(
+      {
+        stage: "script",
+        code: "SCHEMA_INVALID",
+        attempts: 3,
+      },
+    );
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
   it("repairs unsupported artwork before approving a storyboard", async () => {
@@ -1368,7 +1385,9 @@ describe("automatic private production preflight", () => {
     const result = await generateStoryboard(provider, brief, script, options);
     expect(result.attempts).toBe(2);
     expect(result.data.scenes[2]!.props).toEqual(supported.props);
-    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Unsupported or ambiguous architecture artwork");
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+      "Unsupported or ambiguous architecture artwork",
+    );
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
