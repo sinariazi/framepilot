@@ -140,11 +140,16 @@ function EventFields({
       {event.type === "state" && (
         <label className="field">
           {name} status
-          <select value={event.status} onChange={(change) => {
-            const status = ObjectStatusSchema.safeParse(change.target.value);
-            if (status.success) onChange({ ...event, status: status.data });
-          }}>
-            {ObjectStatusSchema.options.map(status => <option key={status}>{status}</option>)}
+          <select
+            value={event.status}
+            onChange={(change) => {
+              const status = ObjectStatusSchema.safeParse(change.target.value);
+              if (status.success) onChange({ ...event, status: status.data });
+            }}
+          >
+            {ObjectStatusSchema.options.map((status) => (
+              <option key={status}>{status}</option>
+            ))}
           </select>
         </label>
       )}

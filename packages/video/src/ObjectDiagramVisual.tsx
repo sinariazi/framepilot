@@ -329,7 +329,9 @@ export function ObjectDiagramVisual({
             value,
           );
 
-          const arrow = state?.blocked ? null : objectRouteArrow(visible, 11 * scale);
+          const arrow = state?.blocked
+            ? null
+            : objectRouteArrow(visible, 11 * scale);
 
           return (
             <g
@@ -347,7 +349,9 @@ export function ObjectDiagramVisual({
                 fill="none"
                 stroke={tokens.accent}
                 strokeOpacity={state?.blocked ? 0.28 : muted ? 0.35 : undefined}
-                strokeDasharray={state?.blocked ? `${6 * scale} ${5 * scale}` : undefined}
+                strokeDasharray={
+                  state?.blocked ? `${6 * scale} ${5 * scale}` : undefined
+                }
                 strokeWidth={strokeWidth}
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -401,12 +405,21 @@ export function ObjectDiagramVisual({
           const r = state?.rect ?? node.rect;
           const emphasis = state?.emphasis ?? 0;
           const status = state?.status;
-          const statusColor = status === "blocked" || status === "failed" ? "#dc5656" : status === "trial" ? "#e5a84c" : "#329c80";
-          const artwork = props.artworkPresentation?.nodes.find(item => item.nodeId === node.id);
+          const statusColor =
+            status === "blocked" || status === "failed"
+              ? "#dc5656"
+              : status === "trial"
+                ? "#e5a84c"
+                : "#329c80";
+          const artwork = props.artworkPresentation?.nodes.find(
+            (item) => item.nodeId === node.id,
+          );
           const size = artwork
-            ? Math.min(r.width * 0.72, r.height * 0.60)
+            ? Math.min(r.width * 0.72, r.height * 0.6)
             : Math.min(r.width * 0.4, r.height * 0.46);
-          const asset = artwork && tabler.assets.find(item => item.id === artwork.assetId);
+          const asset =
+            artwork &&
+            tabler.assets.find((item) => item.id === artwork.assetId);
           if (artwork?.assetId.startsWith("tabler:") && !asset)
             throw new Error("Pinned Tabler artwork missing.");
 
@@ -417,7 +430,9 @@ export function ObjectDiagramVisual({
               data-node-kind={node.kind}
               data-architecture-artwork={artwork?.assetId}
               data-object-status={status}
-              data-request-rejected={state?.rejection !== undefined ? "true" : undefined}
+              data-request-rejected={
+                state?.rejection !== undefined ? "true" : undefined
+              }
               data-artwork-source-blob={asset?.gitBlobSha}
               data-group-id={node.groupId}
               opacity={state?.opacity ?? progress.nodes[index]}
@@ -445,19 +460,42 @@ export function ObjectDiagramVisual({
                 />
               ) : null}
               {artwork ? (
-                <g transform={`translate(${r.x + r.width / 2} ${r.y + size / 2})`}>
+                <g
+                  transform={`translate(${r.x + r.width / 2} ${r.y + size / 2})`}
+                >
                   {asset ? (
                     <image
-                      x={-size / 2} y={-size / 2} width={size} height={size}
-                      href={"data:image/svg+xml," + encodeURIComponent(asset.svg.replaceAll("currentColor", tokens.foreground))}
+                      x={-size / 2}
+                      y={-size / 2}
+                      width={size}
+                      height={size}
+                      href={
+                        "data:image/svg+xml," +
+                        encodeURIComponent(
+                          asset.svg.replaceAll(
+                            "currentColor",
+                            tokens.foreground,
+                          ),
+                        )
+                      }
                     />
                   ) : artwork.assetId === "framepilot:gateway-v1" ? (
                     <g transform={`scale(${size / 264})`}>
-                      <CinematicProp kind="gateway" background={tokens.background} foreground={tokens.foreground} accent={tokens.accent} />
+                      <CinematicProp
+                        kind="gateway"
+                        background={tokens.background}
+                        foreground={tokens.foreground}
+                        accent={tokens.accent}
+                      />
                     </g>
                   ) : (
                     <g transform={`scale(${size / 224})`}>
-                      <IllustratedAssetV1 kind="browser" background={tokens.background} foreground={tokens.foreground} accent={tokens.accent} />
+                      <IllustratedAssetV1
+                        kind="browser"
+                        background={tokens.background}
+                        foreground={tokens.foreground}
+                        accent={tokens.accent}
+                      />
                     </g>
                   )}
                 </g>
@@ -485,13 +523,39 @@ export function ObjectDiagramVisual({
               />
               {status && status !== "neutral" ? (
                 <g>
-                  <rect x={r.x + r.width * 0.15} y={r.y + r.height * 0.81}
-                    width={r.width * 0.7} height={r.height * 0.18} rx={8 * scale}
-                    fill={statusColor} fillOpacity={0.14} stroke={statusColor} strokeWidth={scale} />
+                  <rect
+                    x={r.x + r.width * 0.15}
+                    y={r.y + r.height * 0.81}
+                    width={r.width * 0.7}
+                    height={r.height * 0.18}
+                    rx={8 * scale}
+                    fill={statusColor}
+                    fillOpacity={0.14}
+                    stroke={statusColor}
+                    strokeWidth={scale}
+                  />
                   <DiagramLabel
-                    rect={{x: r.x + r.width * 0.17, y: r.y + r.height * 0.81, width: r.width * 0.66, height: r.height * 0.18}}
-                    label={status === "trial" ? "Recovery trial" : status === "succeeded" ? "Success" : status === "blocked" ? "Blocked" : status === "failed" ? "Failed" : "Ready"}
-                    maximum={14 * scale} color={tokens.foreground} fontFamily={tokens.fontFamily} weight={700}
+                    rect={{
+                      x: r.x + r.width * 0.17,
+                      y: r.y + r.height * 0.81,
+                      width: r.width * 0.66,
+                      height: r.height * 0.18,
+                    }}
+                    label={
+                      status === "trial"
+                        ? "Recovery trial"
+                        : status === "succeeded"
+                          ? "Success"
+                          : status === "blocked"
+                            ? "Blocked"
+                            : status === "failed"
+                              ? "Failed"
+                              : "Ready"
+                    }
+                    maximum={14 * scale}
+                    color={tokens.foreground}
+                    fontFamily={tokens.fontFamily}
+                    weight={700}
                   />
                 </g>
               ) : null}
@@ -500,16 +564,48 @@ export function ObjectDiagramVisual({
                   {/* A request marker stays inside its local object, not on
                       a fabricated directed edge to the downstream actor. */}
                   <circle
-                    cx={r.x + r.width * (0.12 + 0.18 * Math.sin(Math.PI * Math.min(1, state.rejection)))}
-                    cy={r.y + r.height * 0.30} r={8 * scale}
-                    fill="#b93442" stroke={tokens.background} strokeWidth={2 * scale}
+                    cx={
+                      r.x +
+                      r.width *
+                        (0.12 +
+                          0.18 *
+                            Math.sin(Math.PI * Math.min(1, state.rejection)))
+                    }
+                    cy={r.y + r.height * 0.3}
+                    r={8 * scale}
+                    fill="#b93442"
+                    stroke={tokens.background}
+                    strokeWidth={2 * scale}
                   />
-                <g transform={`translate(${r.x + r.width * 0.80} ${r.y + r.height * 0.24})`}>
-                  <circle r={15 * scale} fill="#b93442" stroke={tokens.background} strokeWidth={2 * scale} />
-                  <path d={`M${-6 * scale},${-6 * scale} L${6 * scale},${6 * scale} M${6 * scale},${-6 * scale} L${-6 * scale},${6 * scale}`} stroke="white" strokeWidth={3 * scale} strokeLinecap="round" />
-                  <DiagramLabel rect={{x: -37 * scale, y: 17 * scale, width: 74 * scale, height: 23 * scale}}
-                    label="Rejected locally" maximum={12 * scale} color={tokens.foreground} fontFamily={tokens.fontFamily} weight={700} />
-                </g>
+                  <g
+                    transform={`translate(${r.x + r.width * 0.8} ${r.y + r.height * 0.24})`}
+                  >
+                    <circle
+                      r={15 * scale}
+                      fill="#b93442"
+                      stroke={tokens.background}
+                      strokeWidth={2 * scale}
+                    />
+                    <path
+                      d={`M${-6 * scale},${-6 * scale} L${6 * scale},${6 * scale} M${6 * scale},${-6 * scale} L${-6 * scale},${6 * scale}`}
+                      stroke="white"
+                      strokeWidth={3 * scale}
+                      strokeLinecap="round"
+                    />
+                    <DiagramLabel
+                      rect={{
+                        x: -37 * scale,
+                        y: 17 * scale,
+                        width: 74 * scale,
+                        height: 23 * scale,
+                      }}
+                      label="Rejected locally"
+                      maximum={12 * scale}
+                      color={tokens.foreground}
+                      fontFamily={tokens.fontFamily}
+                      weight={700}
+                    />
+                  </g>
                 </g>
               ) : null}
             </g>

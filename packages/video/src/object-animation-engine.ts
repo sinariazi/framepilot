@@ -136,7 +136,12 @@ export type AnimatedEdgeState = {
   progress: number;
   opacity: number;
   blocked?: boolean;
-  packet: { eventId: string; position: DiagramPoint; progress: number; kind?: "probe" } | null;
+  packet: {
+    eventId: string;
+    position: DiagramPoint;
+    progress: number;
+    kind?: "probe";
+  } | null;
 };
 
 export function compileObjectAnimation(
@@ -201,8 +206,12 @@ export function compileObjectAnimation(
         if (move.direction === "down") offset.y = distance;
       }
       const opacity = visibility(visibilityEvents.get(node.id)!, frame);
-      const status = list.filter(event => event.type === "state" && event.startFrame <= frame).at(-1);
-      const rejection = list.find(event => event.type === "reject" && active(event, frame));
+      const status = list
+        .filter((event) => event.type === "state" && event.startFrame <= frame)
+        .at(-1);
+      const rejection = list.find(
+        (event) => event.type === "reject" && active(event, frame),
+      );
       return {
         id: node.id,
         rect: {
@@ -233,7 +242,9 @@ export function compileObjectAnimation(
         layout.scale,
       );
       const packet = list.find(
-        (event) => (event.type === "packet" || event.type === "probe") && active(event, frame),
+        (event) =>
+          (event.type === "packet" || event.type === "probe") &&
+          active(event, frame),
       );
       const draw = edgeProgress(list, frame);
       const packetProgress = packet

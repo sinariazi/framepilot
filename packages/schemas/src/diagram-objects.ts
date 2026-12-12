@@ -60,16 +60,27 @@ export const DiagramObjectEdgeSchema = z.strictObject({
 // Renderer-owned binding into the retained artwork packs, not a second catalog.
 export const ArchitectureArtworkBindingSchema = z.strictObject({
   version: z.literal(1),
-  nodes: z.array(z.strictObject({
-    nodeId: IdSchema,
-    assetId: z.enum([
-      "framepilot:gateway-v1", "framepilot:browser-v1",
-      "tabler:server", "tabler:database", "tabler:cloud",
-      "tabler:api", "tabler:device-desktop",
-    ]),
-  })).min(2).max(4),
+  nodes: z
+    .array(
+      z.strictObject({
+        nodeId: IdSchema,
+        assetId: z.enum([
+          "framepilot:gateway-v1",
+          "framepilot:browser-v1",
+          "tabler:server",
+          "tabler:database",
+          "tabler:cloud",
+          "tabler:api",
+          "tabler:device-desktop",
+        ]),
+      }),
+    )
+    .min(2)
+    .max(4),
 });
-export type ArchitectureArtworkBinding = z.infer<typeof ArchitectureArtworkBindingSchema>;
+export type ArchitectureArtworkBinding = z.infer<
+  typeof ArchitectureArtworkBindingSchema
+>;
 
 // A bounded vocabulary of ordinary application-domain roles, not product
 // names. The semantic server category must also agree. Keep the original
@@ -79,11 +90,29 @@ const applicationServiceRole =
 
 // Exact, vendor-neutral semantic aliases only. Unknown names (including
 // named cloud products) must not be assigned a generic or unrelated logo.
-export function requiresArchitectureArtwork(diagram: ObjectDiagramProps): boolean {
-  return !diagram.groups.length && !diagram.transportPresentation &&
-    diagram.nodes.length >= 2 && diagram.nodes.length <= 4 &&
-    diagram.nodes.some(node => ["api", "server", "cloud", "database"].includes(node.kind)) &&
-    diagram.nodes.every(node => ["generic", "api", "server", "cloud", "database", "computer", "browser"].includes(node.kind));
+export function requiresArchitectureArtwork(
+  diagram: ObjectDiagramProps,
+): boolean {
+  return (
+    !diagram.groups.length &&
+    !diagram.transportPresentation &&
+    diagram.nodes.length >= 2 &&
+    diagram.nodes.length <= 4 &&
+    diagram.nodes.some((node) =>
+      ["api", "server", "cloud", "database"].includes(node.kind),
+    ) &&
+    diagram.nodes.every((node) =>
+      [
+        "generic",
+        "api",
+        "server",
+        "cloud",
+        "database",
+        "computer",
+        "browser",
+      ].includes(node.kind),
+    )
+  );
 }
 
 export function architectureArtworkForDiagram(diagram: {
@@ -91,30 +120,78 @@ export function architectureArtworkForDiagram(diagram: {
   groups: readonly unknown[];
   transportPresentation?: unknown;
 }): ArchitectureArtworkBinding | undefined {
-  if (diagram.groups.length || diagram.transportPresentation ||
-      diagram.nodes.length < 2 || diagram.nodes.length > 4) return undefined;
+  if (
+    diagram.groups.length ||
+    diagram.transportPresentation ||
+    diagram.nodes.length < 2 ||
+    diagram.nodes.length > 4
+  )
+    return undefined;
   const nodes: ArchitectureArtworkBinding["nodes"] = [];
   for (const node of diagram.nodes) {
-    const label = node.label.trim().toLowerCase().replace(/\s+/g, " ")
-      .replace(/ \((?:open|closed|half-open|blocked|healthy|unhealthy|failed|ready|trial|recovering)\)$/, "");
-    let assetId: ArchitectureArtworkBinding["nodes"][number]["assetId"] | undefined;
-    if (["api", "generic"].includes(node.kind) &&
-        ["gateway", "api gateway", "request gateway", "circuit breaker", "circuit breaker gateway", "gateway (circuit breaker)", "api gateway (circuit breaker)"].includes(label))
+    const label = node.label
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .replace(
+        / \((?:open|closed|half-open|blocked|healthy|unhealthy|failed|ready|trial|recovering)\)$/,
+        "",
+      );
+    let assetId:
+      ArchitectureArtworkBinding["nodes"][number]["assetId"] | undefined;
+    if (
+      ["api", "generic"].includes(node.kind) &&
+      [
+        "gateway",
+        "api gateway",
+        "request gateway",
+        "circuit breaker",
+        "circuit breaker gateway",
+        "gateway (circuit breaker)",
+        "api gateway (circuit breaker)",
+      ].includes(label)
+    )
       assetId = "framepilot:gateway-v1";
-    else if (["server", "generic"].includes(node.kind) &&
-        (["server", "service", "backend", "backend service", "remote service", "downstream service", "external service", "upstream service", "target service", "protected service", "failing service", "healthy service"].includes(label) ||
-          (node.kind === "server" && applicationServiceRole.test(label))))
+    else if (
+      ["server", "generic"].includes(node.kind) &&
+      ([
+        "server",
+        "service",
+        "backend",
+        "backend service",
+        "remote service",
+        "downstream service",
+        "external service",
+        "upstream service",
+        "target service",
+        "protected service",
+        "failing service",
+        "healthy service",
+      ].includes(label) ||
+        (node.kind === "server" && applicationServiceRole.test(label)))
+    )
       assetId = "tabler:server";
-    else if (node.kind === "browser" && ["browser", "web browser"].includes(label))
+    else if (
+      node.kind === "browser" &&
+      ["browser", "web browser"].includes(label)
+    )
       assetId = "framepilot:browser-v1";
-    else if (node.kind === "computer" && ["computer", "desktop", "desktop client", "client"].includes(label))
+    else if (
+      node.kind === "computer" &&
+      ["computer", "desktop", "desktop client", "client"].includes(label)
+    )
       assetId = "tabler:device-desktop";
-    else if (node.kind === "database" && ["database", "data store"].includes(label))
+    else if (
+      node.kind === "database" &&
+      ["database", "data store"].includes(label)
+    )
       assetId = "tabler:database";
-    else if (node.kind === "cloud" && ["cloud", "cloud environment"].includes(label))
+    else if (
+      node.kind === "cloud" &&
+      ["cloud", "cloud environment"].includes(label)
+    )
       assetId = "tabler:cloud";
-    else if (node.kind === "api" && label === "api")
-      assetId = "tabler:api";
+    else if (node.kind === "api" && label === "api") assetId = "tabler:api";
     if (!assetId) return undefined;
     nodes.push({ nodeId: node.id, assetId });
   }
@@ -265,9 +342,15 @@ export const ObjectDiagramPropsSchema =
 
       seenEdges.add(key);
     });
-    if (value.artworkPresentation &&
-        JSON.stringify(value.artworkPresentation) !== JSON.stringify(architectureArtworkForDiagram(value)))
-      issue(["artworkPresentation"], "Artwork must match the exact supported semantic roles.");
+    if (
+      value.artworkPresentation &&
+      JSON.stringify(value.artworkPresentation) !==
+        JSON.stringify(architectureArtworkForDiagram(value))
+    )
+      issue(
+        ["artworkPresentation"],
+        "Artwork must match the exact supported semantic roles.",
+      );
     if (value.transportPresentation) {
       if (
         value.nodes.length !== 2 ||
@@ -297,7 +380,10 @@ export type ObjectDiagramProps = z.infer<typeof ObjectDiagramPropsSchema>;
 
 export function getObjectDiagramJsonSchema() {
   return z.toJSONSchema(
-    ObjectDiagramPropsWireSchema.omit({ transportPresentation: true, artworkPresentation: true }),
+    ObjectDiagramPropsWireSchema.omit({
+      transportPresentation: true,
+      artworkPresentation: true,
+    }),
     {
       target: "draft-2020-12",
     },

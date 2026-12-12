@@ -313,7 +313,11 @@ export function CaptionEditor({
                     value={action.type}
                     onChange={(event) => {
                       const type = event.target.value;
-                      if (type === "packet" || type === "draw" || type === "probe") {
+                      if (
+                        type === "packet" ||
+                        type === "draw" ||
+                        type === "probe"
+                      ) {
                         const edge = diagram.edges[0];
                         if (edge)
                           update({
@@ -322,7 +326,12 @@ export function CaptionEditor({
                             edge: edge.from + ":" + edge.to,
                           });
                       } else if (type === "state") {
-                        update({ ...anchors, type, nodeId: diagram.nodes[0]!.id, status: "neutral" });
+                        update({
+                          ...anchors,
+                          type,
+                          nodeId: diagram.nodes[0]!.id,
+                          status: "neutral",
+                        });
                       } else if (type === "move") {
                         update({
                           ...anchors,
@@ -334,7 +343,8 @@ export function CaptionEditor({
                         type === "enter" ||
                         type === "exit" ||
                         type === "highlight" ||
-                        type === "pulse" || type === "reject"
+                        type === "pulse" ||
+                        type === "reject"
                       ) {
                         update({
                           ...anchors,
@@ -361,7 +371,9 @@ export function CaptionEditor({
                         value={type}
                         disabled={
                           !diagram.edges.length &&
-                          (type === "draw" || type === "packet" || type === "probe")
+                          (type === "draw" ||
+                            type === "packet" ||
+                            type === "probe")
                         }
                       >
                         {type}
@@ -413,11 +425,19 @@ export function CaptionEditor({
                 {action.type === "state" && (
                   <label className="field">
                     Status
-                    <select value={action.status} onChange={(e) => {
-                      const status = ObjectStatusSchema.safeParse(e.target.value);
-                      if (status.success) update({ ...action, status: status.data });
-                    }}>
-                      {ObjectStatusSchema.options.map(status => <option key={status}>{status}</option>)}
+                    <select
+                      value={action.status}
+                      onChange={(e) => {
+                        const status = ObjectStatusSchema.safeParse(
+                          e.target.value,
+                        );
+                        if (status.success)
+                          update({ ...action, status: status.data });
+                      }}
+                    >
+                      {ObjectStatusSchema.options.map((status) => (
+                        <option key={status}>{status}</option>
+                      ))}
                     </select>
                   </label>
                 )}

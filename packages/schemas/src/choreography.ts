@@ -9,7 +9,10 @@ import {
 } from "./primitives.ts";
 import { SceneSchema, type Scene } from "./scenes.ts";
 import { ObjectDiagramPropsSchema } from "./diagram-objects.ts";
-import { ObjectStatusSchema, SceneObjectAnimationSchema } from "./object-animations.ts";
+import {
+  ObjectStatusSchema,
+  SceneObjectAnimationSchema,
+} from "./object-animations.ts";
 
 export const MAX_CHOREOGRAPHY_CUES = 12;
 const anchors = { startCaptionId: IdSchema, endCaptionId: IdSchema };
@@ -192,7 +195,10 @@ export function compileChoreographyCues(
         });
       } else if (action.type === "state") {
         events.push({
-          ...timing, type: action.type, nodeId: action.nodeId, status: action.status,
+          ...timing,
+          type: action.type,
+          nodeId: action.nodeId,
+          status: action.status,
         });
       } else if (action.type === "move") {
         events.push({

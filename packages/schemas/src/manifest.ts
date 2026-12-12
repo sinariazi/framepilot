@@ -16,7 +16,10 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
-import { ArchitectureArtworkBindingSchema, architectureArtworkForDiagram } from "./diagram-objects.ts";
+import {
+  ArchitectureArtworkBindingSchema,
+  architectureArtworkForDiagram,
+} from "./diagram-objects.ts";
 
 export const TransitionSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("cut") }),
@@ -169,11 +172,17 @@ export const VideoManifestSchema = z
             "Audio must fit within the scene.",
           );
       }
-      if (entry.architectureArtwork &&
-          (entry.scene.type !== "diagram" ||
-            !("objectVersion" in entry.scene.props) ||
-            JSON.stringify(entry.architectureArtwork) !== JSON.stringify(architectureArtworkForDiagram(entry.scene.props))))
-        issue([...path, "architectureArtwork"], "Invalid or stale architecture artwork binding.");
+      if (
+        entry.architectureArtwork &&
+        (entry.scene.type !== "diagram" ||
+          !("objectVersion" in entry.scene.props) ||
+          JSON.stringify(entry.architectureArtwork) !==
+            JSON.stringify(architectureArtworkForDiagram(entry.scene.props)))
+      )
+        issue(
+          [...path, "architectureArtwork"],
+          "Invalid or stale architecture artwork binding.",
+        );
       if (entry.choreography) {
         const audio = assets.get(entry.audioAssetId ?? "");
         if (
@@ -246,16 +255,28 @@ export function effectiveScene(entry: ResolvedScene): Scene {
 }
 
 // Bind only a supported exact role roster. Preserve approved scene and audio.
-export function bindArchitectureArtwork(manifest: VideoManifest, sceneId: string): VideoManifest {
-  const entry = manifest.scenes.find(item => item.scene.id === sceneId);
-  if (!entry || entry.scene.type !== "diagram" || !("objectVersion" in entry.scene.props))
+export function bindArchitectureArtwork(
+  manifest: VideoManifest,
+  sceneId: string,
+): VideoManifest {
+  const entry = manifest.scenes.find((item) => item.scene.id === sceneId);
+  if (
+    !entry ||
+    entry.scene.type !== "diagram" ||
+    !("objectVersion" in entry.scene.props)
+  )
     throw new Error("Semantic architecture scene required.");
   const artwork = architectureArtworkForDiagram(entry.scene.props);
-  if (!artwork) throw new Error("Architecture artwork HOLD: unsupported or ambiguous role.");
+  if (!artwork)
+    throw new Error(
+      "Architecture artwork HOLD: unsupported or ambiguous role.",
+    );
   return VideoManifestSchema.parse({
     ...manifest,
-    scenes: manifest.scenes.map(item => item.scene.id === sceneId
-      ? { ...item, architectureArtwork: artwork }
-      : item),
+    scenes: manifest.scenes.map((item) =>
+      item.scene.id === sceneId
+        ? { ...item, architectureArtwork: artwork }
+        : item,
+    ),
   });
 }
