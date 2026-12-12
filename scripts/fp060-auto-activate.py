@@ -18,7 +18,7 @@ spec = importlib.util.spec_from_file_location("pre", ROOT / "scripts/fp060-auto-
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 r, run, require, save, digest = p.r, p.run, p.require, p.save, p.digest
-BACKUP = ROOT / "backups/fp060-auto-predeploy-f1y_4sfh"
+ORIGINAL_BACKUP = ROOT / "backups/fp060-auto-predeploy-f1y_4sfh"
 SECURITY = ROOT / "tmp/fp060-auto-migration-rehearsal-kXZ9sP2Y/residual-security.json"
 SERVICES = ("studio", "worker")
 ORIGIN = "http://127.0.0.1:3000"
@@ -67,7 +67,13 @@ def health():
 
 
 def main():
-    require(sys.argv[1:] == [FLAG], "Explicit activation authorization required")
+    require(len(sys.argv) == 4 and sys.argv[1:3] == [FLAG, "--backup"],
+            "Explicit activation authorization and refreshed backup path required")
+    supplied = Path(sys.argv[3])
+    BACKUP = supplied.resolve()
+    require(BACKUP.parent == ROOT / "backups" and BACKUP.name.startswith("fp060-auto-predeploy-")
+            and BACKUP != ORIGINAL_BACKUP and not supplied.is_symlink(),
+            "Use a newly qualified private backup, not the original stale snapshot")
     require(date.today() < date(2027, 1, 5), "Security review required before activation")
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux"
             and not any(os.environ.get(k) for k in (
@@ -91,7 +97,9 @@ def main():
             and report["compiledStudioReadbackPassed"] and report["idleWorkerStartupPassed"]
             and report["backupRestorePassed"] and report["mediaBackupPassed"]
             and report["productionUnchangedVerified"] and report["historicalTables"] == 23
-            and report["mediaFilesVerified"] == 1211 and report["sequencesVerified"] == 1
+            and report["mediaFilesVerified"] >= 1211 and report["sequencesVerified"] == 1
+            and report["backupRefreshed"] and report["reviewedDeltaVerified"]
+            and report["priorBackup"] == str(ORIGINAL_BACKUP)
             and report["verifiedExportFiles"] == report["verifiedExportRanges"] == 120
             and report["migrationsApplied"] == list(range(18,24))
             and not report["productionDeploymentPerformed"], "Predeployment evidence differs")
@@ -106,7 +114,7 @@ def main():
             sec["worker"]["candidate"]["highCriticalFindings"], "Residual risk sets differ")
     archives = read(BACKUP / "backup-fingerprints.json")
     require(set(archives) == {"database.dump", "media.tar.gz"}
-            and archives["database.dump"] == p.DUMP_SHA, "Backup identity differs")
+            and archives == report["backupFingerprints"], "Backup identity differs")
     for name, sha in archives.items():
         path = BACKUP / name
         require(path.is_file() and not path.is_symlink() and digest(path) == sha,
@@ -181,7 +189,13 @@ def main():
             and [entry["version"] for entry in migrated_ledger] == list(range(1,24))
             and migrated_ledger[:17] == ledger, "Unexpected migration evidence")
     media = ROOT / "data"
-    require(r.media_inventory(BACKUP / "restored-media") == files, "Restored media changed")
+    require(r.media_inventory(BACKUP / "restored-media") == files
+            and report["mediaFilesVerified"] == sum(not item.get("directory") for item in files.values()),
+            "Restored media changed")
+    prior_tables = read(ORIGINAL_BACKUP / "database-inventory.json")
+    require(tables == dict(prior_tables, **p.REVIEWED_DELTA)
+            and read(BACKUP / "refresh-delta.json")["reviewedTables"] == p.REVIEWED_DELTA,
+            "Refreshed database does not match reviewed delta")
     require(digest(BACKUP / "private-config/.env") == env_hash, "Backup configuration changed")
     for item in config_files:
         require(digest(Path(item["source"])) == item["sha256"]
