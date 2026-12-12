@@ -130,8 +130,30 @@ def reference_shortlist(groups, records):
     return result
 
 
+STANDARD_CATALOG = ROOT / "local-assets" / "standard-architecture-v1"
+STANDARD_CATALOG_SHA = "bfa787e8cad9f5605057e331b387044dc29e2c5654776e5b7ca589a6ecd767cd"
+
+
 def validate_import(directory):
     require(directory.parent == (ROOT / "tmp").resolve() and directory.name.startswith("fp060-official-assets-"), "Expected retained private import")
+    return _validate_catalog_records(directory)
+
+
+def validate_standard_catalog():
+    # The runtime location is fixed, separate from experimental imports and
+    # not supplied by an AI response or a user-controlled render parameter.
+    directory = STANDARD_CATALOG
+    require(directory.is_dir() and directory.resolve() == directory
+            and not directory.is_symlink() and not directory.parent.is_symlink(),
+            "Standard architecture catalog HOLD: provision local-assets/standard-architecture-v1")
+    manifest_path = directory / "manifest.json"
+    require(manifest_path.is_file() and not manifest_path.is_symlink()
+            and sha(manifest_path) == STANDARD_CATALOG_SHA,
+            "Standard architecture catalog HOLD: pinned manifest missing or changed")
+    return _validate_catalog_records(directory)
+
+
+def _validate_catalog_records(directory):
     manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
     require(manifest["version"] == 1 and manifest["approvedAssetCount"] == 0, "Unsupported or approved import")
     packs = {pack["id"] for pack in source_packs()}
