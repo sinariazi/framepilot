@@ -57,6 +57,18 @@ async function main() {
     scenes: [{ ...entry, startFrame: 0 }], assets: [asset],
   }), entry.scene.id);
 
+  const audit = JSON.parse(await readFile(resolve(out, "artwork-audit.json"), "utf8")) as {
+    registrySha256: string;
+    assets: { id: string; sha256: string; gitBlobSha: string }[];
+    rejectedIds: string[];
+  };
+  require(/^[a-f0-9]{64}$/.test(audit.registrySha256) && audit.assets.length === 30, "Retained artwork audit required");
+  const boundIds = source.scenes[0]!.architectureArtwork!.nodes.map(node => node.assetId);
+  const externalArtwork = boundIds.filter(id => id.startsWith("tabler:"));
+  require(externalArtwork.every(id => audit.assets.some(asset => asset.id === id) &&
+    !audit.rejectedIds.includes(id)), "Source artwork HOLD: missing or explicitly rejected asset");
+  const provenance = audit.assets.filter(asset => externalArtwork.includes(asset.id));
+
   // The retained CLI may have assigned a different asset ID to identical
   // checkpoint bytes. Accept an explicitly supplied local WAV or a verified
   // registered checkpoint identified by the original SHA in its retained receipt.
@@ -119,7 +131,17 @@ async function main() {
   });
   const plan = manifest.scenes[0]!.choreography!.objectAnimation.plan;
   await json(resolve(out, "choreography.json"), { sourceManifestSha256: hash, originalSceneId: entry.scene.id, originalStartFrame: entry.startFrame, audioSha256: asset.sha256, originalCaptions: entry.captions, artwork: manifest.scenes[0]!.architectureArtwork, elapsedMs, attempts: result.attempts, metrics: result.metrics, model: result.model, promptVersion: result.promptVersion, cues: result.cues, plan, publicationAllowed: false });
-  require(requiredActions.split(",").every(action => plan.events.some(event => event.type === action)), "Creative action HOLD: required event absent; inspect choreography.json");
+  require(requiredActions.split(",").every(action => plan.events.some(event =>
+    action.startsWith("state:") ? event.type === "state" && event.status === action.slice(6) :
+      event.type === action)), "Creative action HOLD: required event absent; inspect choreography.json");
+  if (requiredActions.split(",").includes("state:blocked") && requiredActions.split(",").includes("reject")) {
+    const ordered = [...plan.events].sort((a, b) => a.startFrame - b.startFrame);
+    require(ordered.some(event => {
+      if (event.type !== "reject") return false;
+      const prior = ordered.filter(item => item.type === "state" && item.nodeId === event.nodeId && item.startFrame <= event.startFrame).at(-1);
+      return prior?.type === "state" && prior.status === "blocked";
+    }), "Creative action HOLD: rejection is not bound to a blocked object");
+  }
   const checked = validateNarratedManifest(manifest, "burned-in");
   await disk(root, 5);
   await disk(tmpdir(), 5);
@@ -140,7 +162,7 @@ async function main() {
   const freeAfter = await disk(root, 0);
   await disk(tmpdir(), 0);
   require(digest(await readFile(sourcePath)) === hash, "Retained source modified");
-  await json(resolve(out, "review-report.json"), { status: "PRIVATE_VISUAL_REVIEW_HOLD", sourceManifestSha256: hash, videoSha256: digest(await readFile(video)), originalStartFrame: entry.startFrame, audioSha256: asset.sha256, media, renderElapsedMs: Math.round(performance.now() - renderStarted), freeBefore, freeAfter, newSpeechRequests: 0, hostedRequests: 0, creativeApproval: false, publicationAllowed: false });
+  await json(resolve(out, "review-report.json"), { status: "PRIVATE_VISUAL_REVIEW_HOLD", sourceManifestSha256: hash, videoSha256: digest(await readFile(video)), originalStartFrame: entry.startFrame, audioSha256: asset.sha256, registrySha256: audit.registrySha256, artworkProvenance: provenance, media, renderElapsedMs: Math.round(performance.now() - renderStarted), freeBefore, freeAfter, newSpeechRequests: 0, hostedRequests: 0, creativeApproval: false, publicationAllowed: false });
   console.log("FP-060 PRIVATE ARCHITECTURE REVIEW:", video);
 }
 

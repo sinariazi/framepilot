@@ -89,10 +89,11 @@ export function architectureArtworkForDiagram(diagram: {
       diagram.nodes.length < 2 || diagram.nodes.length > 4) return undefined;
   const nodes: ArchitectureArtworkBinding["nodes"] = [];
   for (const node of diagram.nodes) {
-    const label = node.label.trim().toLowerCase().replace(/\s+/g, " ");
+    const label = node.label.trim().toLowerCase().replace(/\s+/g, " ")
+      .replace(/ \((?:open|closed|half-open|blocked|healthy|unhealthy|failed|ready|trial|recovering)\)$/, "");
     let assetId: ArchitectureArtworkBinding["nodes"][number]["assetId"] | undefined;
     if (["api", "generic"].includes(node.kind) &&
-        ["gateway", "api gateway", "request gateway", "circuit breaker", "circuit breaker gateway", "gateway (circuit breaker)"].includes(label))
+        ["gateway", "api gateway", "request gateway", "circuit breaker", "circuit breaker gateway", "gateway (circuit breaker)", "api gateway (circuit breaker)"].includes(label))
       assetId = "framepilot:gateway-v1";
     else if (["server", "generic"].includes(node.kind) &&
         ["server", "service", "backend", "backend service", "remote service", "downstream service", "external service", "upstream service", "target service", "protected service", "failing service", "healthy service"].includes(label))
