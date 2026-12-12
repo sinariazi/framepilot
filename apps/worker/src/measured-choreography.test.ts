@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { OllamaProvider } from "@framepilot/ai";
 import {
+  architectureArtworkForDiagram,
   effectiveScene,
+  requiresArchitectureArtwork,
   StoryboardSchema,
   VideoManifestSchema,
 } from "@framepilot/schemas";
@@ -234,5 +236,102 @@ describe("standard architecture artwork automatic route", () => {
     });
     expect(next.scenes[0]!.scene).toEqual(before.scenes[0]!.scene);
     expect(manifest).toEqual(before);
+  });
+});
+
+describe("FP-060 live load balancer role regression", () => {
+  it.each([
+    { labels: ["Server 1", "Server 2", "Server 3"], animation: "flow" as const },
+    { labels: ["Unhealthy Server", "Healthy Server"], animation: "reveal" as const },
+  ])("binds observed generated backend roles: $labels", async ({ labels, animation }) => {
+    const { manifest } = fixture();
+    const scene = manifest.scenes[0]!.scene;
+    if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+      throw Error("Unexpected fixture");
+    scene.props = {
+      objectVersion: 1,
+      title: "Load balancer",
+      layout: "vertical",
+      animation,
+      groups: [],
+      nodes: [
+        { id: "lb_node", label: "Load Balancer", kind: "api" },
+        ...labels.map((label, index) => ({
+          id: "srv_" + (index + 1),
+          label,
+          kind: "server" as const,
+        })),
+      ],
+      edges: labels.map((_, index) => ({
+        from: "lb_node",
+        to: "srv_" + (index + 1),
+      })),
+    };
+    expect(requiresArchitectureArtwork(scene.props)).toBe(true);
+    expect(architectureArtworkForDiagram(scene.props, 1)).toBeUndefined();
+    const before = structuredClone(manifest);
+    const { ai, fetchImpl } = provider();
+    fetchImpl.mockImplementation(async () =>
+      new Response(JSON.stringify({
+        model: "gemma4:12b",
+        done: true,
+        done_reason: "stop",
+        message: {
+          role: "assistant",
+          content: JSON.stringify({
+            cues: [{
+              type: "packet",
+              edge: "lb_node:srv_1",
+              startCaptionId: "cue-1",
+              endCaptionId: "cue-1",
+            }],
+          }),
+        },
+      })),
+    );
+    const next = await planMeasuredChoreography(
+      ai,
+      manifest,
+      new AbortController().signal,
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(next.scenes[0]!.architectureArtwork).toEqual({
+      version: 2,
+      nodes: [
+        { nodeId: "lb_node", assetId: "generic:application" },
+        ...labels.map((_, index) => ({
+          nodeId: "srv_" + (index + 1),
+          assetId: "generic:server",
+        })),
+      ],
+    });
+    expect(next.scenes[0]!.choreography).toBeDefined();
+    expect(next.scenes.map((entry) => entry.scene)).toEqual(
+      before.scenes.map((entry) => entry.scene),
+    );
+    expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
+    expect(manifest).toEqual(before);
+  });
+
+  it("does not invent artwork for unsupported vendor or mismatched role", () => {
+    const { manifest } = fixture();
+    const scene = manifest.scenes[0]!.scene;
+    if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+      throw Error("Unexpected fixture");
+    const props = {
+      ...scene.props,
+      groups: [],
+      nodes: [
+        { id: "lb", label: "Unknown vendor load balancer", kind: "api" as const },
+        { id: "srv", label: "Server 1", kind: "server" as const },
+      ],
+      edges: [{ from: "lb", to: "srv" }],
+    };
+    expect(architectureArtworkForDiagram(props, 2)).toBeUndefined();
+    props.nodes[0] = { id: "lb", label: "Load Balancer", kind: "api" };
+    expect(architectureArtworkForDiagram({
+      ...props,
+      nodes: [props.nodes[0]!, { id: "srv", label: "Server 1", kind: "database" }],
+    }, 2)).toBeUndefined();
   });
 });
