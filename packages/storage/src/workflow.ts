@@ -913,6 +913,19 @@ export class WorkflowService {
             saved ??
             (await inheritedNarrationSettings(client, run)) ??
             DEFAULT_NARRATION_SETTINGS;
+          // A same-settings retry of the original automatic stage is a
+          // continuation of its private-export authorization, not a new
+          // storyboard or a manual render path. Changed voice settings keep
+          // the existing manual behavior and invalidate old checkpoints.
+          const resumeAutomatic =
+            kind === "prepare-media" &&
+            previousInput?.kind === "prepare-media" &&
+            previousInput.automaticPrivateExport === true &&
+            generated?.input.kind === "generate-storyboard" &&
+            generated.input.automaticPrivateExport === true &&
+            isDeepStrictEqual(narration, saved) &&
+            !run.manifest_id && !run.render_job_id && !run.export_id;
+          if (resumeAutomatic) maxAttempts = 1;
           input =
             kind === "prepare-brand-media"
               ? {
@@ -923,13 +936,15 @@ export class WorkflowService {
                   presetSha256: required(binding).sha256,
                   narrationSettings: narration,
                 }
-              : { ...base, kind, narrationSettings: narration };
-          // Checkpoints describe this submission, not a cancelled job with another voice.
-          // The project-scoped validated artifact cache remains available for reuse.
-          await client.query(
-            "DELETE FROM workflow_scene_media WHERE revision_id=$1",
-            [revisionId],
-          );
+              : {
+                  ...base, kind, narrationSettings: narration,
+                  ...(resumeAutomatic ? { automaticPrivateExport: true as const } : {}),
+                };
+          if (!resumeAutomatic)
+            await client.query(
+              "DELETE FROM workflow_scene_media WHERE revision_id=$1",
+              [revisionId],
+            );
         } else {
           await this.requireNoMediaRegeneration(client, revisionId);
           const media = run.media_job_id
