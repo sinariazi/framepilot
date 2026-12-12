@@ -267,6 +267,10 @@ describe("FP-060 live load balancer role regression", () => {
         to: "srv_" + (index + 1),
       })),
     };
+    scene.narration = animation === "flow"
+      ? "The load balancer sends a health check to Server 1."
+      : "Mark the unhealthy server as failed.";
+    manifest.scenes[0]!.captions[0]!.text = scene.narration;
     expect(requiresArchitectureArtwork(scene.props)).toBe(true);
     expect(architectureArtworkForDiagram(scene.props, 1)).toBeUndefined();
     const before = structuredClone(manifest);
@@ -279,9 +283,15 @@ describe("FP-060 live load balancer role regression", () => {
         message: {
           role: "assistant",
           content: JSON.stringify({
-            cues: [{
+            cues: [animation === "flow" ? {
               type: "packet",
               edge: "lb_node:srv_1",
+              startCaptionId: "cue-1",
+              endCaptionId: "cue-1",
+            } : {
+              type: "state",
+              nodeId: "srv_1",
+              status: "failed",
               startCaptionId: "cue-1",
               endCaptionId: "cue-1",
             }],
@@ -313,7 +323,7 @@ describe("FP-060 live load balancer role regression", () => {
     expect(manifest).toEqual(before);
   });
 
-  it("does not invent artwork for unsupported vendor or mismatched role", () => {
+  it("does not invent artwork for unsupported vendor or mismatched role", async () => {
     const { manifest } = fixture();
     const scene = manifest.scenes[0]!.scene;
     if (scene.type !== "diagram" || !("objectVersion" in scene.props))
@@ -328,6 +338,11 @@ describe("FP-060 live load balancer role regression", () => {
       edges: [{ from: "lb", to: "srv" }],
     };
     expect(architectureArtworkForDiagram(props, 2)).toBeUndefined();
+    scene.props = props;
+    const { ai, fetchImpl } = provider();
+    await expect(planMeasuredChoreography(ai, manifest, new AbortController().signal))
+      .rejects.toMatchObject({ code: "UNSUPPORTED_ARCHITECTURE_ARTWORK", sceneId: scene.id });
+    expect(fetchImpl).not.toHaveBeenCalled();
     props.nodes[0] = { id: "lb", label: "Load Balancer", kind: "api" };
     expect(architectureArtworkForDiagram({
       ...props,
