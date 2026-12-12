@@ -190,6 +190,7 @@ export const JobInputSchema = z
       ...job,
       kind: z.literal("generate-storyboard"),
       brief: CreativeBriefSchema,
+      automaticPrivateExport: z.literal(true).optional(),
       generationSelection: GenerationSelectionSchema.optional(),
       pacingProfileId: PacingProfileIdSchema.optional(),
     }),
@@ -201,6 +202,7 @@ export const JobInputSchema = z
     z.strictObject({
       ...job,
       kind: z.literal("prepare-media"),
+      automaticPrivateExport: z.literal(true).optional(),
       narrationSettings: NarrationSettingsSchema.optional(),
     }),
     z.strictObject({
@@ -222,7 +224,12 @@ export const JobInputSchema = z
       presetSha256: z.string().regex(/^[a-f0-9]{64}$/),
       narrationSettings: NarrationSettingsSchema,
     }),
-    z.strictObject({ ...job, kind: z.literal("render"), manifestId: IdSchema }),
+    z.strictObject({
+      ...job,
+      kind: z.literal("render"),
+      manifestId: IdSchema,
+      automaticPrivateExport: z.literal(true).optional(),
+    }),
     z.strictObject({
       ...job,
       kind: z.literal("render-brand"),
@@ -232,6 +239,21 @@ export const JobInputSchema = z
     }),
   ])
   .superRefine((input, ctx) => {
+    if (
+      input.kind === "generate-storyboard" &&
+      input.automaticPrivateExport &&
+      (input.generationSelection?.provider !== "ollama" ||
+        input.generationSelection.documentaryEngine ||
+        input.pacingProfileId ||
+        input.brief.targetDurationSec < 30 ||
+        input.brief.targetDurationSec > 90 ||
+        !["en", "en-us"].includes(input.brief.language.toLowerCase()))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["automaticPrivateExport"],
+        message: "Automatic private export requires a local English short draft (30–90s).",
+      });
     if (
       input.kind === "generate-storyboard" &&
       input.generationSelection?.documentaryEngine ===
