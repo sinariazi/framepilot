@@ -316,6 +316,13 @@ export function ObjectAnimationEditor({
           Add animation event
         </button>
       </div>
+      {kind === "probe" && (
+        <p className="small">
+          A recovery probe requires an explicit trial state on its sending
+          object at the probe start frame. Add or edit a persistent state event
+          and choose trial. Saving remains blocked until the plan is valid.
+        </p>
+      )}
       <p className="small">
         {animation.plan.events.length}/{OBJECT_ANIMATION_LIMITS.maxEvents}{" "}
         events
