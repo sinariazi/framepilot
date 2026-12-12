@@ -219,59 +219,68 @@ describe("creative generation", () => {
   it.each([
     { id: "pool", label: "Backend Pool", parentId: "server-a" },
     { id: "pool", label: "Backend Pool" },
-  ])("rejects invalid group hierarchy %j and requests explicit repair", async (group) => {
-    const invalid = {
-      scenes: [
-        ...plan.scenes.slice(0, 2),
-        {
-          ...semanticScene,
-          props: {
-            ...semanticScene.props,
-            nodes: [
-              { id: "balancer", label: "Load balancer", kind: "api" },
-              { id: "server-a", label: "Server A", kind: "server" },
-              { id: "server-b", label: "Server B", kind: "server" },
-            ],
-            groups: [group],
-            edges: [
-              { from: "balancer", to: "server-a" },
-              { from: "balancer", to: "server-b" },
-            ],
+  ])(
+    "rejects invalid group hierarchy %j and requests explicit repair",
+    async (group) => {
+      const invalid = {
+        scenes: [
+          ...plan.scenes.slice(0, 2),
+          {
+            ...semanticScene,
+            props: {
+              ...semanticScene.props,
+              nodes: [
+                { id: "balancer", label: "Load balancer", kind: "api" },
+                { id: "server-a", label: "Server A", kind: "server" },
+                { id: "server-b", label: "Server B", kind: "server" },
+              ],
+              groups: [group],
+              edges: [
+                { from: "balancer", to: "server-a" },
+                { from: "balancer", to: "server-b" },
+              ],
+            },
           },
-        },
-      ],
-    };
-    const { provider, fetchMock } = setup(reply(invalid), reply(semanticPlan));
-    const onAttemptRejected = vi.fn();
-    const result = await generateStoryboard(provider, brief, script, {
-      shortDraftVisuals: true,
-      onAttemptRejected,
-    });
-    expect(result.attempts).toBe(2);
-    expect(result.data.scenes[2]?.props).toEqual(semanticScene.props);
-    expect(onAttemptRejected).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "SCHEMA_INVALID", stage: "storyboard" }),
-    );
-    expect(bodyAt(fetchMock, 0).messages[0].content).toContain(
-      "A group parentId may reference only another group id, never a node id",
-    );
-    expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
-      "assign every group at least one descendant node through groupId",
-    );
-    expect(bodyAt(fetchMock, 1).format).toEqual(bodyAt(fetchMock, 0).format);
-
-    const repeated = setup(reply(invalid), reply(invalid));
-    await expect(
-      generateStoryboard(repeated.provider, brief, script, {
+        ],
+      };
+      const { provider, fetchMock } = setup(
+        reply(invalid),
+        reply(semanticPlan),
+      );
+      const onAttemptRejected = vi.fn();
+      const result = await generateStoryboard(provider, brief, script, {
         shortDraftVisuals: true,
-      }),
-    ).rejects.toMatchObject({
-      stage: "storyboard",
-      code: "SCHEMA_INVALID",
-      attempts: 2,
-    });
-    expect(repeated.fetchMock).toHaveBeenCalledTimes(2);
-  });
+        onAttemptRejected,
+      });
+      expect(result.attempts).toBe(2);
+      expect(result.data.scenes[2]?.props).toEqual(semanticScene.props);
+      expect(onAttemptRejected).toHaveBeenCalledWith(
+        expect.objectContaining({
+          code: "SCHEMA_INVALID",
+          stage: "storyboard",
+        }),
+      );
+      expect(bodyAt(fetchMock, 0).messages[0].content).toContain(
+        "A group parentId may reference only another group id, never a node id",
+      );
+      expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+        "assign every group at least one descendant node through groupId",
+      );
+      expect(bodyAt(fetchMock, 1).format).toEqual(bodyAt(fetchMock, 0).format);
+
+      const repeated = setup(reply(invalid), reply(invalid));
+      await expect(
+        generateStoryboard(repeated.provider, brief, script, {
+          shortDraftVisuals: true,
+        }),
+      ).rejects.toMatchObject({
+        stage: "storyboard",
+        code: "SCHEMA_INVALID",
+        attempts: 2,
+      });
+      expect(repeated.fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
 
   it("rejects model-supplied SVG after the bounded repair", async () => {
     const invalid = {
