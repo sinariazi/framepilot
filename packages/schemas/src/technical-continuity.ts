@@ -70,7 +70,7 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
       previous = undefined;
       continue;
     }
-    const initial = previous?.key === key ? previous.states : [];
+    const initial = previous && previous.key === key ? previous.states : [];
     const events = entry.choreography.objectAnimation.plan.events;
     const issue = technicalTrafficIssue(events, initial);
     if (issue) issues.push({index, message: issue});
@@ -88,5 +88,5 @@ export function technicalInitialStates(scenes: readonly ResolvedScene[], sceneId
   const key = worldKey(scenes[index]!);
   const {previous, issues} = resolveTechnicalContinuity(scenes.slice(0,index));
   if (issues.length) throw Error("Invalid previous technical world.");
-  return key && previous?.key === key ? previous.states.map(item => ({...item})) : [];
+  return previous && key && previous.key === key ? previous.states.map(item => ({...item})) : [];
 }
