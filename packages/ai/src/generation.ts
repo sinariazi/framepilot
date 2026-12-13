@@ -27,7 +27,10 @@ import {
 } from "./prompts.ts";
 import { schemaIssueSummary } from "./ollama.ts";
 import { hostedOutputLimit } from "./gateway.ts";
-import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
+import {
+  labelGeneratedChart, visualQuality, initialVisualSourceIssue,
+  VISUAL_SOURCE_POLICY_VERSION,
+} from "./visual-policy.ts";
 import {
   hasDirectedTransferCue,
   selectDocumentaryTechnicalTypes,
@@ -809,6 +812,8 @@ export async function generateStoryboard(
         brief,
         options.narrationPlanning,
       );
+      const sourceIssue = initialVisualSourceIssue(storyboard, brief);
+      if (sourceIssue) throw new AiError("SCHEMA_INVALID", sourceIssue);
       if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
         validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
       if (options.automaticPrivateProduction) {
@@ -829,7 +834,9 @@ export async function generateStoryboard(
       }
       return storyboard;
     },
-    visualQuality,
+    brief.visualSources?.length === 1 && brief.visualSources[0] === "typography"
+      ? undefined
+      : visualQuality,
   );
 }
 
@@ -868,6 +875,8 @@ export async function generatePropertiesDraft(
   options: DraftOptions = {},
 ): Promise<CreativeDraft> {
   const brief = checkedBrief(input);
+  if (brief.visualSources)
+    throw new AiError("INVALID_REQUEST", "Explicit visual sources require the local short-draft storyboard route.");
   const accepted = await generateScript(provider, brief, {
     ...options,
     finalScriptReasoningRepair: true,
@@ -947,9 +956,10 @@ export async function generateDraft(
       shortDraftVisuals: true,
     });
   return {
-    promptVersion: options.automaticPrivateProduction
+    promptVersion: (options.automaticPrivateProduction
       ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
-      : SHORT_DRAFT_PROMPT_VERSION,
+      : SHORT_DRAFT_PROMPT_VERSION) +
+      (brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
     status: "review",
     brief,
     script,
