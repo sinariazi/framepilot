@@ -873,7 +873,7 @@ export async function generateStoryboard(
     scenes: z.array(providerScene).length(script.segments.length),
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
-  const request = (repair): GenerationRequest<VisualPlan> => ({
+  const request = (repair?: string): GenerationRequest<VisualPlan> => ({
       messages: visualMessages(
         brief,
         script,
