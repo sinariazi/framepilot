@@ -15,6 +15,8 @@ import type {
 import { illustrationCamera } from "./illustration-camera.ts";
 import { fadeOpacity } from "./animation.ts";
 import { SceneView } from "./registry.tsx";
+import { illustratedContinuity } from "./illustrated-continuity.ts";
+import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 import { fitText, themeTokens } from "./layout.ts";
 import {
   illustrationFileName,
@@ -27,10 +29,12 @@ function IllustratedScene({
   entry,
   manifest,
   measured,
+  initial,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
   measured?: VideoManifest;
+  initial?: readonly IllustratedInitialState[];
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -66,6 +70,7 @@ function IllustratedScene({
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
           illustratedMotion={measured?.scenes.find(item => item.scene.id === entry.scene.id)?.illustratedMotion?.source}
+          illustratedInitialState={initial}
         />
       )}
     </AbsoluteFill>
@@ -207,6 +212,7 @@ export function IllustratedComposition({
   measured?: VideoManifest;
 }) {
   const manifest = useMemo(() => validateIllustratedManifest(input), [input]);
+  const continuity = useMemo(() => measured ? illustratedContinuity(measured) : new Map<string, readonly IllustratedInitialState[]>(), [measured]);
   return (
     <AbsoluteFill style={{ backgroundColor: manifest.theme.background }}>
       {manifest.scenes.map((entry) => (
@@ -215,7 +221,7 @@ export function IllustratedComposition({
           from={entry.startFrame}
           durationInFrames={entry.durationInFrames}
         >
-          <IllustratedScene entry={entry} manifest={manifest} measured={measured} />
+          <IllustratedScene entry={entry} manifest={manifest} measured={measured} initial={continuity.get(entry.scene.id)} />
         </Sequence>
       ))}
     </AbsoluteFill>
