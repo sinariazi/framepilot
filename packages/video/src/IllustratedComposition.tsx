@@ -26,9 +26,11 @@ import {
 function IllustratedScene({
   entry,
   manifest,
+  measured,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
+  measured?: VideoManifest;
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -63,6 +65,7 @@ function IllustratedScene({
           format={format}
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
+          illustratedMotion={measured?.scenes.find(item => item.scene.id === entry.scene.id)?.illustratedMotion?.source}
         />
       )}
     </AbsoluteFill>
@@ -198,8 +201,10 @@ function IllustrationVisual({
 
 export function IllustratedComposition({
   manifest: input,
+  measured,
 }: {
   manifest: VideoManifest;
+  measured?: VideoManifest;
 }) {
   const manifest = useMemo(() => validateIllustratedManifest(input), [input]);
   return (
@@ -210,7 +215,7 @@ export function IllustratedComposition({
           from={entry.startFrame}
           durationInFrames={entry.durationInFrames}
         >
-          <IllustratedScene entry={entry} manifest={manifest} />
+          <IllustratedScene entry={entry} manifest={manifest} measured={measured} />
         </Sequence>
       ))}
     </AbsoluteFill>
