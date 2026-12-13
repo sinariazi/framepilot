@@ -56,6 +56,8 @@ export function technicalTrafficIssue(
     return "Persistent architecture requires fixed visible nodes and routes; use state and traffic actions.";
   if (entranceTargets !== undefined) {
     const required = new Set(entranceTargets);
+    if (required.size !== entranceTargets.length || initial.some(item => required.has(item.nodeId)))
+      return "Invalid derived technical entrance targets.";
     const entrances = new Map<string, number>();
     for (const event of events) {
       if (event.type !== "enter") continue;
@@ -216,7 +218,7 @@ export function technicalEntranceTargets(
   const before = previous.scene;
   const after = entry.scene;
   if (before.type !== "diagram" || after.type !== "diagram" ||
-      !("objectVersion" in before.props) || !("objectVersion" in after.props))
+      !("objectVersion" in before.props) || !("objectVersion" in after.props) || before.objectAnimation)
     return [];
   const ids = new Set(before.props.nodes.map(node => node.id));
   return after.props.nodes.filter(node => !ids.has(node.id)).map(node => node.id);
