@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import {
   CreateProjectResponseSchema,
+  SubmitJobResponseSchema,
   recommendedVisualSources,
   productionVisualIssue,
   ExportDetailResponseSchema,
@@ -18,6 +19,7 @@ const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
 const topic =
   process.env.FP060_TOPIC ?? "How a load balancer handles an unhealthy backend";
 const duration = Number(process.env.FP060_DURATION ?? "60");
+const resumeRevision = process.env.FP060_LIVE_RESUME_REVISION;
 const execute = promisify(execFile);
 const digest = (data: Buffer) =>
   createHash("sha256").update(data).digest("hex");
@@ -32,7 +34,7 @@ async function save(name: string, value: unknown) {
   );
 }
 
-test("one Studio creation request automatically produces a private local video", async ({
+test(resumeRevision ? "engineering replay of retained automatic media" : "one Studio creation request automatically produces a private local video", async ({
   page,
 }) => {
   expect(Number.isInteger(duration) && duration >= 30 && duration <= 90).toBe(
@@ -41,6 +43,13 @@ test("one Studio creation request automatically produces a private local video",
   expect(topic.trim().length > 0 && topic.length <= 500).toBe(true);
   const fs = await statfs(process.cwd());
   expect((fs.bavail * fs.bsize) / 1024 ** 3).toBeGreaterThanOrEqual(25);
+  if (resumeRevision) {
+    expect(origin).toBe("http://127.0.0.1:3100");
+    expect(resumeRevision).toMatch(/^[a-f0-9-]{36}$/);
+  }
+  const expectedMutation = resumeRevision
+    ? "POST /api/v1/revisions/" + resumeRevision + "/jobs"
+    : "POST /api/v1/projects";
   const mutations: string[] = [];
   const browserErrors: string[] = [];
   const blockedOrigins = new Set<string>();
@@ -50,6 +59,8 @@ test("one Studio creation request automatically produces a private local video",
   let revisionId: string | undefined;
   let exportId: string | undefined;
   let passed = false;
+  let originalStoryboard: unknown;
+  let previousMediaJobId: string | undefined;
   let last: ReturnType<typeof RevisionDetailResponseSchema.parse> | undefined;
   page.on("pageerror", (error) =>
     browserErrors.push(error.message.slice(0, 500)),
@@ -70,7 +81,7 @@ test("one Studio creation request automatically produces a private local video",
       mutations.push(request.method() + " " + url.pathname);
       if (
         request.method() !== "POST" ||
-        url.pathname !== "/api/v1/projects" ||
+        request.method() + " " + url.pathname !== expectedMutation ||
         mutations.length !== 1
       ) {
         await route.abort();
@@ -101,6 +112,37 @@ test("one Studio creation request automatically produces a private local video",
     }
   }
   try {
+    if (resumeRevision) {
+      revisionId = resumeRevision;
+      last = await snapshot(revisionId);
+      expect(last.automaticPrivateExport).toBe(true);
+      expect(last.generationSelection?.provider).toBe("ollama");
+      expect(last.revision.status).toBe("approved");
+      expect(last.revision.brief.topic).toBe(topic);
+      expect(last.revision.brief.targetDurationSec).toBe(duration);
+      expect(last.generation?.status).toBe("completed");
+      expect(last.media?.status).toBe("failed");
+      expect(last.manifestId).toBeNull();
+      expect(last.render).toBeNull();
+      expect(last.exportId).toBeNull();
+      if (!last.revision.storyboard || !last.generation || !last.media)
+        throw Error("Missing retained automatic media evidence");
+      projectId = last.revision.projectId;
+      originalStoryboard = structuredClone(last.revision.storyboard);
+      previousMediaJobId = last.media.id;
+      jobs.generation = last.generation.id;
+      await save("retained-revision-before-replay.json", last);
+      const endpoint = "/api/v1/revisions/" + revisionId + "/jobs";
+      mutations.push("POST " + endpoint);
+      const resumed = await page.request.post(endpoint, { data: { kind: "prepare-media" } });
+      expect(resumed.status()).toBe(202);
+      const queued = SubmitJobResponseSchema.parse(await resumed.json());
+      expect(queued.revisionId).toBe(revisionId);
+      expect(queued.kind).toBe("prepare-media");
+      expect(queued.jobId).not.toBe(previousMediaJobId);
+      jobs.media = queued.jobId;
+      await save("engineering-media-retry.json", queued);
+    } else {
     await page.goto("/projects/new");
     await page
       .getByRole("checkbox", {
@@ -132,6 +174,7 @@ test("one Studio creation request automatically produces a private local video",
       page.getByRole("heading", { name: topic, exact: true }),
     ).toBeVisible();
 
+    }
     // Leave the production view entirely. Only the server may advance stages.
     await page.goto("/projects");
     const deadline = Date.now() + 40 * 60_000;
@@ -180,6 +223,7 @@ test("one Studio creation request automatically produces a private local video",
     expect(last?.render?.status).toBe("completed");
     expect(last?.provenance.model).toBe("gemma4:12b");
     expect(last?.revision.status).toBe("approved");
+    if (resumeRevision) expect(last?.revision.storyboard).toEqual(originalStoryboard);
     exportId = last?.exportId ?? undefined;
     if (!exportId || !last?.manifestId || !last.revision.storyboard)
       throw Error("Missing automatic export binding");
@@ -293,7 +337,7 @@ test("one Studio creation request automatically produces a private local video",
       { timeout: 120_000 },
     );
     await page.screenshot({ path: resolve(target, "automatic-export.png") });
-    expect(mutations).toEqual(["POST /api/v1/projects"]);
+    expect(mutations).toEqual([expectedMutation]);
     expect(browserErrors).toEqual([]);
     expect(blockedOrigins.size).toBe(0);
     passed = true;
@@ -313,6 +357,9 @@ test("one Studio creation request automatically produces a private local video",
     if (last) await save("last-revision-state.json", last);
     await save("ui-outcome.json", {
       passed,
+      engineeringReplay: Boolean(resumeRevision),
+      oneSubmissionAcceptance: passed && !resumeRevision,
+      previousMediaJobId,
       projectId,
       revisionId,
       exportId,
