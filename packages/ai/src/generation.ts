@@ -467,8 +467,13 @@ async function runStage<T, R>(
         attempt <= maxRepairs &&
         (error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID")
       ) {
-        // Feedback contains only application-controlled messages, never the rejected model payload.
-        repair = error.message;
+        // Feedback contains only application-controlled messages. Automatic
+        // script repair keeps the best domain-valid draft and its pacing
+        // feedback, even if a later attempt drifted outside the subject.
+        const retainedQuality = stage === "script" && options.automaticPrivateProduction && best
+          ? quality?.(best.result.data)
+          : undefined;
+        repair = error.message + (retainedQuality ? "\n" + retainedQuality.feedback : "");
         continue;
       }
       if (
