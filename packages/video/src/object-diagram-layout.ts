@@ -45,6 +45,7 @@ export type ObjectDiagramLayout = {
 export type TechnicalSpatialSlots = {
   template: ObjectDiagramProps;
   slots: readonly number[];
+  entranceTargets?: readonly string[];
 };
 
 const NODE_WIDTH = 180;
