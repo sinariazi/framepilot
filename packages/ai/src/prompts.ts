@@ -50,7 +50,7 @@ export function scriptMessages(
       content: [
         "Prompt version: " +
           (automaticPrivateProduction
-            ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
+            ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v2"
             : PROMPT_VERSION),
         "Create exactly " +
           count +
@@ -62,7 +62,7 @@ export function scriptMessages(
           budget.maxWords +
           " words. Aim for the target, not the upper limit. Keep sentences concise and natural; avoid repeated ideas, filler and unnecessary introductions. Match the brief's language, audience, tone and topic.",
         automaticPrivateProduction
-          ? "Distribute spoken words across segments so the total satisfies the required range. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."
+          ? "Aim for the preferred total across segments, but prioritize natural speech and complete meaning over exact word counts. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."
           : "",
         "Brief data: " + JSON.stringify(brief),
         "JSON Schema: " + JSON.stringify(schema),
