@@ -1143,19 +1143,36 @@ describe("V6 automatic causal recovery", () => {
   });
 });
 
-
 it("rejects an unsupported technical scene before any model request", async () => {
   const { manifest } = fixture();
   const { ai, fetchImpl } = provider();
   const first = manifest.scenes[0]!;
   if (first.scene.type !== "diagram") throw Error("Unexpected fixture");
   first.scene.props = {
-    objectVersion: 1, title: "Architecture", layout: "horizontal", animation: "reveal",
-    nodes: [{ id: "browser", label: "Browser", kind: "browser" }, { id: "api", label: "API Gateway", kind: "api" }],
-    groups: [], edges: [{ from: "browser", to: "api" }],
+    objectVersion: 1,
+    title: "Architecture",
+    layout: "horizontal",
+    animation: "reveal",
+    nodes: [
+      { id: "browser", label: "Browser", kind: "browser" },
+      { id: "api", label: "API Gateway", kind: "api" },
+    ],
+    groups: [],
+    edges: [{ from: "browser", to: "api" }],
   };
   const before = structuredClone(manifest);
-  await expect(planMeasuredChoreography(ai, VideoManifestSchema.parse(manifest), new AbortController().signal, undefined, { requireStandardArtwork: true })).rejects.toMatchObject({ code: "UNSUPPORTED_ARCHITECTURE_ARTWORK", sceneId: "title" });
+  await expect(
+    planMeasuredChoreography(
+      ai,
+      VideoManifestSchema.parse(manifest),
+      new AbortController().signal,
+      undefined,
+      { requireStandardArtwork: true },
+    ),
+  ).rejects.toMatchObject({
+    code: "UNSUPPORTED_ARCHITECTURE_ARTWORK",
+    sceneId: "title",
+  });
   expect(fetchImpl).not.toHaveBeenCalled();
   expect(manifest).toEqual(before);
 });
@@ -1166,18 +1183,42 @@ it("binds real artwork even for reveal scenes under the required catalog policy"
   const second = manifest.scenes[1]!;
   if (first.scene.type !== "diagram") throw Error("Unexpected fixture");
   first.scene.props = {
-    objectVersion: 1, title: "Architecture", layout: "horizontal", animation: "reveal",
-    nodes: [{ id: "browser", label: "Browser", kind: "browser" }, { id: "api", label: "API Gateway", kind: "api" }],
-    groups: [], edges: [{ from: "browser", to: "api" }],
+    objectVersion: 1,
+    title: "Architecture",
+    layout: "horizontal",
+    animation: "reveal",
+    nodes: [
+      { id: "browser", label: "Browser", kind: "browser" },
+      { id: "api", label: "API Gateway", kind: "api" },
+    ],
+    groups: [],
+    edges: [{ from: "browser", to: "api" }],
   };
-  second.scene = { ...first.scene, id: second.scene.id, narration: "The browser sends another request to the API gateway." };
+  second.scene = {
+    ...first.scene,
+    id: second.scene.id,
+    narration: "The browser sends another request to the API gateway.",
+  };
   second.captions[0]!.text = second.scene.narration;
   const source = VideoManifestSchema.parse(manifest);
   const { ai, fetchImpl } = provider();
-  const next = await planMeasuredChoreography(ai, source, new AbortController().signal, undefined, { requireStandardArtwork: true });
+  const next = await planMeasuredChoreography(
+    ai,
+    source,
+    new AbortController().signal,
+    undefined,
+    { requireStandardArtwork: true },
+  );
   expect(fetchImpl).toHaveBeenCalledTimes(2);
-  expect(next.scenes.map(entry => entry.architectureArtwork?.nodes.map(node => node.assetId))).toEqual([
-    ["generic:desktop", "generic:application"], ["generic:desktop", "generic:application"],
+  expect(
+    next.scenes.map((entry) =>
+      entry.architectureArtwork?.nodes.map((node) => node.assetId),
+    ),
+  ).toEqual([
+    ["generic:desktop", "generic:application"],
+    ["generic:desktop", "generic:application"],
   ]);
-  expect(next.scenes.map(entry => entry.scene)).toEqual(source.scenes.map(entry => entry.scene));
+  expect(next.scenes.map((entry) => entry.scene)).toEqual(
+    source.scenes.map((entry) => entry.scene),
+  );
 });

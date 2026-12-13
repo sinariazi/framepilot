@@ -1661,24 +1661,30 @@ describe("explicit reusable illustrated storytelling", () => {
   });
 });
 
-
 describe("topic-aware existing artwork in new short workflows", () => {
-  const technicalBrief = productionVisualBrief(CreativeBriefSchema.parse({
-    ...brief, topic: "How a circuit breaker prevents cascading failures",
-  }));
+  const technicalBrief = productionVisualBrief(
+    CreativeBriefSchema.parse({
+      ...brief,
+      topic: "How a circuit breaker prevents cascading failures",
+    }),
+  );
   const technicalScript = ScriptSchema.parse({
     ...script,
     title: "Circuit breaker in distributed software",
-    segments: script.segments.map(segment => ({
+    segments: script.segments.map((segment) => ({
       ...segment,
-      narration: "The API gateway sends requests to a backend service. The circuit breaker protects the client from repeated failures while the service recovers.",
+      narration:
+        "The API gateway sends requests to a backend service. The circuit breaker protects the client from repeated failures while the service recovers.",
     })),
   });
   const diagram = {
     type: "diagram",
     props: {
-      objectVersion: 1, title: "Software resilience", layout: "horizontal",
-      animation: "flow", groups: [],
+      objectVersion: 1,
+      title: "Software resilience",
+      layout: "horizontal",
+      animation: "flow",
+      groups: [],
       nodes: [
         { id: "gate", label: "Circuit Breaker", kind: "api" },
         { id: "backend", label: "Backend Service", kind: "server" },
@@ -1686,63 +1692,136 @@ describe("topic-aware existing artwork in new short workflows", () => {
       edges: [{ from: "gate", to: "backend" }],
     },
   };
-  const supported = { scenes: technicalScript.segments.map(segment => ({ ...diagram, id: segment.id })) };
-  const primitive = {
-    scenes: supported.scenes.map(scene => ({
-      ...scene,
-      props: { ...scene.props, nodes: [{ id: "gate", label: "Circuit Breaker", kind: "tool" }, scene.props.nodes[1]!] },
+  const supported = {
+    scenes: technicalScript.segments.map((segment) => ({
+      ...diagram,
+      id: segment.id,
     })),
   };
-  it.each([false, true])("requires exact catalog roles instead of wrench glyphs (fast=%s)", async automaticPrivateProduction => {
-    const { provider, fetchMock } = setup(reply(primitive), reply(supported));
-    const result = await generateStoryboard(provider, technicalBrief, technicalScript, { automaticPrivateProduction });
-    expect(result.attempts).toBe(2);
-    expect(productionVisualIssue(technicalBrief, result.data.scenes.map(scene => ({ scene })))).toBeUndefined();
-    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Standard technical artwork required");
-    const grammar = JSON.stringify(bodyAt(fetchMock, 0).format);
-    expect(grammar).not.toContain('"whiteboard"');
-    expect(grammar).not.toContain('"comparison"');
-    expect(grammar).not.toContain('"stick-figure"');
-  });
+  const primitive = {
+    scenes: supported.scenes.map((scene) => ({
+      ...scene,
+      props: {
+        ...scene.props,
+        nodes: [
+          { id: "gate", label: "Circuit Breaker", kind: "tool" },
+          scene.props.nodes[1]!,
+        ],
+      },
+    })),
+  };
+  it.each([false, true])(
+    "requires exact catalog roles instead of wrench glyphs (fast=%s)",
+    async (automaticPrivateProduction) => {
+      const { provider, fetchMock } = setup(reply(primitive), reply(supported));
+      const result = await generateStoryboard(
+        provider,
+        technicalBrief,
+        technicalScript,
+        { automaticPrivateProduction },
+      );
+      expect(result.attempts).toBe(2);
+      expect(
+        productionVisualIssue(
+          technicalBrief,
+          result.data.scenes.map((scene) => ({ scene })),
+        ),
+      ).toBeUndefined();
+      expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+        "Standard technical artwork required",
+      );
+      const grammar = JSON.stringify(bodyAt(fetchMock, 0).format);
+      expect(grammar).not.toContain('"whiteboard"');
+      expect(grammar).not.toContain('"comparison"');
+      expect(grammar).not.toContain('"stick-figure"');
+    },
+  );
   it("uses the frozen narration to recognize an otherwise ambiguous software topic", async () => {
-    const ambiguous = productionVisualBrief(CreativeBriefSchema.parse({
-      ...brief, topic: "How systems remain responsive under pressure",
-    }));
+    const ambiguous = productionVisualBrief(
+      CreativeBriefSchema.parse({
+        ...brief,
+        topic: "How systems remain responsive under pressure",
+      }),
+    );
     const narrative = ScriptSchema.parse({
       ...technicalScript,
-      segments: technicalScript.segments.map(segment => ({
-        ...segment, narration: "In distributed systems, " + segment.narration,
+      segments: technicalScript.segments.map((segment) => ({
+        ...segment,
+        narration: "In distributed systems, " + segment.narration,
       })),
     });
     const { provider, fetchMock } = setup(reply(plan), reply(supported));
     const result = await generateStoryboard(provider, ambiguous, narrative);
     expect(result.attempts).toBe(2);
-    expect(bodyAt(fetchMock, 0).messages[0].content).toContain("MANDATORY standard technical artwork");
-    expect(productionVisualIssue(ambiguous, result.data.scenes.map(scene => ({ scene })))).toBeUndefined();
+    expect(bodyAt(fetchMock, 0).messages[0].content).toContain(
+      "MANDATORY standard technical artwork",
+    );
+    expect(
+      productionVisualIssue(
+        ambiguous,
+        result.data.scenes.map((scene) => ({ scene })),
+      ),
+    ).toBeUndefined();
   });
-  it.each([false, true])("selects existing human illustrations without forcing technical assets (fast=%s)", async automaticPrivateProduction => {
-    const human = productionVisualBrief(CreativeBriefSchema.parse({
-      ...brief, topic: "Why procrastination increases anxiety",
-    }));
-    const visual = {
-      type: "illustrated-composition",
-      props: {
-        version: 1, packVersion: 1, title: "Attention and time", layout: "character-story",
-        objects: [{ id: "person", kind: "person", label: "Person" }, { id: "clock", kind: "clock", label: "Time" }],
-        relationships: [{ from: "person", to: "clock" }],
-      },
-    };
-    const good = { scenes: script.segments.map(segment => ({ id: segment.id, ...visual })) };
-    const bad = { scenes: script.segments.map(segment => ({ id: segment.id, type: "whiteboard", props: {
-      title: "Generic steps", animation: "draw", steps: [{ label: "Observe", symbol: "observe" }, { label: "Act", symbol: "action" }],
-    }})) };
-    const { provider, fetchMock } = setup(reply(bad), reply(good));
-    const result = await generateStoryboard(provider, human, script, { automaticPrivateProduction });
-    expect(result.attempts).toBe(2);
-    expect(result.data.scenes.every(scene => scene.type === "illustrated-composition")).toBe(true);
-    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("is whiteboard");
-    const grammar = JSON.stringify(bodyAt(fetchMock, 0).format);
-    expect(grammar).toContain("illustrated-composition");
-    expect(grammar).not.toContain('"whiteboard"');
-  });
+  it.each([false, true])(
+    "selects existing human illustrations without forcing technical assets (fast=%s)",
+    async (automaticPrivateProduction) => {
+      const human = productionVisualBrief(
+        CreativeBriefSchema.parse({
+          ...brief,
+          topic: "Why procrastination increases anxiety",
+        }),
+      );
+      const visual = {
+        type: "illustrated-composition",
+        props: {
+          version: 1,
+          packVersion: 1,
+          title: "Attention and time",
+          layout: "character-story",
+          objects: [
+            { id: "person", kind: "person", label: "Person" },
+            { id: "clock", kind: "clock", label: "Time" },
+          ],
+          relationships: [{ from: "person", to: "clock" }],
+        },
+      };
+      const good = {
+        scenes: script.segments.map((segment) => ({
+          id: segment.id,
+          ...visual,
+        })),
+      };
+      const bad = {
+        scenes: script.segments.map((segment) => ({
+          id: segment.id,
+          type: "whiteboard",
+          props: {
+            title: "Generic steps",
+            animation: "draw",
+            steps: [
+              { label: "Observe", symbol: "observe" },
+              { label: "Act", symbol: "action" },
+            ],
+          },
+        })),
+      };
+      const { provider, fetchMock } = setup(reply(bad), reply(good));
+      const result = await generateStoryboard(provider, human, script, {
+        automaticPrivateProduction,
+      });
+      expect(result.attempts).toBe(2);
+      expect(
+        result.data.scenes.every(
+          (scene) => scene.type === "illustrated-composition",
+        ),
+      ).toBe(true);
+      expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+        "is whiteboard",
+      );
+      const grammar = JSON.stringify(bodyAt(fetchMock, 0).format);
+      expect(grammar).toContain("illustrated-composition");
+      expect(grammar).not.toContain('"whiteboard"');
+    },
+  );
 });

@@ -3,7 +3,10 @@
 import { useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { softwareArchitectureTopic, recommendedVisualSources } from "@framepilot/schemas";
+import {
+  softwareArchitectureTopic,
+  recommendedVisualSources,
+} from "@framepilot/schemas";
 import {
   buildProjectRequest,
   initialProjectForm,
@@ -32,8 +35,14 @@ export function NewProjectForm() {
   const technicalTopic = short && softwareArchitectureTopic(values.topic);
   const recommended = recommendedVisualSources(values.topic);
   const manual = values.visualSources !== undefined;
-  const selectedSources = technicalTopic ? recommended : values.visualSources ?? recommended;
-  const mandatoryArtwork = short && (technicalTopic || (selectedSources.length === 1 && selectedSources[0] === "technical-artwork"));
+  const selectedSources = technicalTopic
+    ? recommended
+    : (values.visualSources ?? recommended);
+  const mandatoryArtwork =
+    short &&
+    (technicalTopic ||
+      (selectedSources.length === 1 &&
+        selectedSources[0] === "technical-artwork"));
   function update<K extends keyof ProjectFormValues>(
     key: K,
     value: ProjectFormValues[K],
@@ -51,7 +60,9 @@ export function NewProjectForm() {
             title: values.title.trim() || values.topic.trim().slice(0, 160),
             audience: values.audience.trim() || "Curious adult learners",
           }
-        : technicalTopic ? { ...values, visualSources: recommended } : values,
+        : technicalTopic
+          ? { ...values, visualSources: recommended }
+          : values,
     );
     if (
       automatic &&
@@ -256,7 +267,8 @@ export function NewProjectForm() {
               <p className="notice small">
                 Standard technical artwork is mandatory for this technical
                 video. Other visual families cannot replace architecture
-                components. Unsupported roles stop instead of using placeholders.
+                components. Unsupported roles stop instead of using
+                placeholders.
               </p>
             )}
             <p className="muted small">
@@ -282,7 +294,9 @@ export function NewProjectForm() {
                 onChange={() =>
                   update(
                     "visualSources",
-                    technicalTopic ? recommended : visualSourceOptions.map((item) => item.id),
+                    technicalTopic
+                      ? recommended
+                      : visualSourceOptions.map((item) => item.id),
                   )
                 }
               />
@@ -296,7 +310,12 @@ export function NewProjectForm() {
             )}
             {short && !manual && (
               <p className="muted small" aria-live="polite">
-                AI will choose from: {visualSourceOptions.filter(item => recommended.includes(item.id)).map(item => item.label).join(", ")}.
+                AI will choose from:{" "}
+                {visualSourceOptions
+                  .filter((item) => recommended.includes(item.id))
+                  .map((item) => item.label)
+                  .join(", ")}
+                .
               </p>
             )}
             {manual && (
@@ -312,9 +331,7 @@ export function NewProjectForm() {
                     <label>
                       <input
                         type="checkbox"
-                        checked={
-                          selectedSources.includes(source.id)
-                        }
+                        checked={selectedSources.includes(source.id)}
                         disabled={!short || technicalTopic}
                         onChange={(e) => {
                           const selected = selectedSources;
@@ -459,7 +476,8 @@ export function NewProjectForm() {
                 : mandatoryArtwork
                   ? "Mandatory standard technical artwork"
                   : selectedSources.length
-                    ? (manual ? "" : "AI selection: ") + visualSourceOptions
+                    ? (manual ? "" : "AI selection: ") +
+                      visualSourceOptions
                         .filter((item) => selectedSources.includes(item.id))
                         .map((item) => item.label)
                         .join(", ")

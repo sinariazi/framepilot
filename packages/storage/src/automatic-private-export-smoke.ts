@@ -48,7 +48,10 @@ async function main() {
       JSON.parse(
         await readFile(resolve(root, "examples", name), "utf8"),
       ) as unknown;
-    const brief = CreativeBriefSchema.parse({ ...CreativeBriefSchema.parse(await read("creative-brief.json")), visualSources: ["typography", "characters", "diagrams"] });
+    const brief = CreativeBriefSchema.parse({
+      ...CreativeBriefSchema.parse(await read("creative-brief.json")),
+      visualSources: ["typography", "characters", "diagrams"],
+    });
     const theme = ThemeSchema.parse(await read("theme.json"));
     const original = StoryboardSchema.parse(await read("storyboard.json"));
     const board = StoryboardSchema.parse({

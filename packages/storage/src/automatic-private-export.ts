@@ -17,10 +17,16 @@ import {
 
 // This is a conservative structural/editorial screen, not factual verification
 // or a professional audiovisual quality verdict.
-export function automaticStoryboardIssues(board: Storyboard, brief?: CreativeBrief): string[] {
+export function automaticStoryboardIssues(
+  board: Storyboard,
+  brief?: CreativeBrief,
+): string[] {
   const issues: string[] = [];
   if (brief) {
-    const issue = productionVisualIssue(brief, board.scenes.map(scene => ({ scene })));
+    const issue = productionVisualIssue(
+      brief,
+      board.scenes.map((scene) => ({ scene })),
+    );
     if (issue) issues.push(issue);
   }
   if (board.scenes.some((scene) => !scene.narration.trim()))

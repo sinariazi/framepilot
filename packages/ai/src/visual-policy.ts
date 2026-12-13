@@ -78,7 +78,10 @@ const sourceInstructions: Record<VisualSource, string> = {
 
 export function visualSourceInstructions(brief: CreativeBrief): string {
   if (standardTechnicalArtworkRequired(brief))
-    return "MANDATORY standard technical artwork. Every scene, including the opening and closing, must use a flat typed diagram with two to four connected real architecture roles resolved from the existing catalog. No typography-only, whiteboard, comparison, stick figure, generic cube, magnifier, wrench or substitute glyph. Supported exact labels include Browser (browser), Desktop Client (computer), API Gateway or Circuit Breaker or Load Balancer (api), Backend Service or Inventory Service or Server 1 (server), Database (database), Amazon API Gateway (api), AWS Lambda (server), Amazon DynamoDB (database), Amazon S3 (database), Amazon EC2 (server), Amazon SQS (queue), Amazon SNS (queue), Amazon EKS (cloud), Amazon ECS (cloud), Amazon CloudWatch (tool), Kubernetes Service or Kubernetes Pod (server). Use vendor names only when the narration actually specifies that product; otherwise use the correct vendor-neutral role. Reuse object identities across scenes, vary narrated states and traffic, not decorative icons. Never invent or mislabel an asset to force a match. " + sourceInstructions["technical-artwork"];
+    return (
+      "MANDATORY standard technical artwork. Every scene, including the opening and closing, must use a flat typed diagram with two to four connected real architecture roles resolved from the existing catalog. No typography-only, whiteboard, comparison, stick figure, generic cube, magnifier, wrench or substitute glyph. Supported exact labels include Browser (browser), Desktop Client (computer), API Gateway or Circuit Breaker or Load Balancer (api), Backend Service or Inventory Service or Server 1 (server), Database (database), Amazon API Gateway (api), AWS Lambda (server), Amazon DynamoDB (database), Amazon S3 (database), Amazon EC2 (server), Amazon SQS (queue), Amazon SNS (queue), Amazon EKS (cloud), Amazon ECS (cloud), Amazon CloudWatch (tool), Kubernetes Service or Kubernetes Pod (server). Use vendor names only when the narration actually specifies that product; otherwise use the correct vendor-neutral role. Reuse object identities across scenes, vary narrated states and traffic, not decorative icons. Never invent or mislabel an asset to force a match. " +
+      sourceInstructions["technical-artwork"]
+    );
   if (!brief.visualSources) return "";
   return [
     "Explicit visual source selection overrides the default variety and fallback guidance above.",
@@ -94,12 +97,22 @@ export function visualSourceInstructions(brief: CreativeBrief): string {
 // Preserve the existing exported classifier name for callers.
 export const initialVisualSource = visualSourceForScene;
 
-export function initialVisualSourceIssue(board: Storyboard, brief: CreativeBrief): string | undefined {
+export function initialVisualSourceIssue(
+  board: Storyboard,
+  brief: CreativeBrief,
+): string | undefined {
   if (!brief.visualSources && !standardTechnicalArtworkRequired(brief))
-    return board.scenes.some(scene => scene.type === "illustrated-composition")
+    return board.scenes.some(
+      (scene) => scene.type === "illustrated-composition",
+    )
       ? "Illustrated storytelling requires explicit visual source selection. Use the existing supported default visual families."
       : undefined;
-  return productionVisualIssue(brief, board.scenes.map(scene => ({ scene }))) ?? initialContinuityIssue(board);
+  return (
+    productionVisualIssue(
+      brief,
+      board.scenes.map((scene) => ({ scene })),
+    ) ?? initialContinuityIssue(board)
+  );
 }
 
 // A narrow structural guarantee, not a judgment of semantic continuity.

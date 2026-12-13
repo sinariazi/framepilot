@@ -177,7 +177,13 @@ export async function planMeasuredChoreography(
     });
   }
   signal.throwIfAborted();
-  if (options.requireStandardArtwork && standardTechnicalArtworkIssue(next.scenes, true))
-    throw new UnsupportedArchitectureArtworkError(next.scenes.find(entry => standardTechnicalArtworkIssue([entry], true))!.scene.id);
+  if (
+    options.requireStandardArtwork &&
+    standardTechnicalArtworkIssue(next.scenes, true)
+  )
+    throw new UnsupportedArchitectureArtworkError(
+      next.scenes.find((entry) => standardTechnicalArtworkIssue([entry], true))!
+        .scene.id,
+    );
   return next;
 }

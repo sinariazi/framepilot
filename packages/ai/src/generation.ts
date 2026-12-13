@@ -521,8 +521,17 @@ export async function generateScript(
     }),
     (data) => {
       const script = checkScript(data, brief);
-      if (brief.targetDurationSec <= 120 && softwareArchitectureTopic(brief.topic) && !/\b(?:software|distributed|services?|requests?|responses?|servers?|clients?|network|data|database|api|traffic|cloud|containers?|kubernetes|applications?|computing|code|programs?|models?|repositories|commits?)\b/i.test(script.segments.map(segment => segment.narration).join(" ")))
-        throw new AiError("SCHEMA_INVALID", "Stay in the requested software/infrastructure domain. Explain the actual computing components and mechanism, not an unrelated physical device.");
+      if (
+        brief.targetDurationSec <= 120 &&
+        softwareArchitectureTopic(brief.topic) &&
+        !/\b(?:software|distributed|services?|requests?|responses?|servers?|clients?|network|data|database|api|traffic|cloud|containers?|kubernetes|applications?|computing|code|programs?|models?|repositories|commits?)\b/i.test(
+          script.segments.map((segment) => segment.narration).join(" "),
+        )
+      )
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Stay in the requested software/infrastructure domain. Explain the actual computing components and mechanism, not an unrelated physical device.",
+        );
       options.validateScript?.(script);
       return script;
     },
@@ -792,7 +801,10 @@ export async function generateStoryboard(
 ): Promise<StageResult<Storyboard>> {
   const originalBrief = checkedBrief(input);
   const script = checkScript(scriptInput, originalBrief);
-  const brief = storyboardVisualBrief(originalBrief, script.segments.map(segment => segment.narration).join(" "));
+  const brief = storyboardVisualBrief(
+    originalBrief,
+    script.segments.map((segment) => segment.narration).join(" "),
+  );
   const wire = VisualPlanSchema.extend({
     scenes: VisualPlanSchema.shape.scenes.length(script.segments.length),
   });
@@ -816,22 +828,33 @@ export async function generateStoryboard(
   // Narrow the provider grammar as well as validating the actual result.
   // Scene types that share a renderer (diagram, chart, comparison) still
   // receive the existing semantic validation after generation.
-  const allowedTypes = new Set(brief.visualSources?.flatMap(source => {
-    switch (source) {
-      case "technical-artwork":
-      case "diagrams": return ["diagram"];
-      case "characters": return ["stick-figure"];
-      case "illustrated-storytelling": return ["illustrated-composition"];
-      case "charts": return ["line-chart", "bar-chart"];
-      case "whiteboard": return ["whiteboard", "comparison"];
-      case "typography": return ["typography", "quote"];
-    }
-  }));
-  const filtered = allowedModelScene.options.filter(option =>
-    allowedTypes.has(option.shape.type.value));
+  const allowedTypes = new Set(
+    brief.visualSources?.flatMap((source) => {
+      switch (source) {
+        case "technical-artwork":
+        case "diagrams":
+          return ["diagram"];
+        case "characters":
+          return ["stick-figure"];
+        case "illustrated-storytelling":
+          return ["illustrated-composition"];
+        case "charts":
+          return ["line-chart", "bar-chart"];
+        case "whiteboard":
+          return ["whiteboard", "comparison"];
+        case "typography":
+          return ["typography", "quote"];
+      }
+    }),
+  );
+  const filtered = allowedModelScene.options.filter((option) =>
+    allowedTypes.has(option.shape.type.value),
+  );
   const providerScene = standardTechnicalArtworkRequired(brief)
     ? diagramVisual.extend({ props: ModelObjectDiagramPropsSchema })
-    : brief.visualSources ? z.union(filtered) : allowedModelScene;
+    : brief.visualSources
+      ? z.union(filtered)
+      : allowedModelScene;
   const modelWire = VisualPlanSchema.extend({
     scenes: z.array(providerScene).length(script.segments.length),
   });
@@ -1021,7 +1044,14 @@ export async function generateDraft(
       (options.automaticPrivateProduction
         ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
         : SHORT_DRAFT_PROMPT_VERSION) +
-      (standardTechnicalArtworkRequired(brief, script.segments.map(segment => segment.narration).join(" ")) ? "/mandatory-standard-artwork" : brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
+      (standardTechnicalArtworkRequired(
+        brief,
+        script.segments.map((segment) => segment.narration).join(" "),
+      )
+        ? "/mandatory-standard-artwork"
+        : brief.visualSources
+          ? "/" + VISUAL_SOURCE_POLICY_VERSION
+          : ""),
     status: "review",
     brief,
     script,

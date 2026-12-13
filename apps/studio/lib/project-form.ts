@@ -129,6 +129,7 @@ export function buildProjectRequest(values: ProjectFormValues) {
     },
     theme,
   });
-  if (result.success) result.data.brief = productionVisualBrief(result.data.brief);
+  if (result.success)
+    result.data.brief = productionVisualBrief(result.data.brief);
   return result;
 }

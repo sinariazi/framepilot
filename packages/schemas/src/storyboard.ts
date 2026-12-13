@@ -10,7 +10,11 @@ import {
   hasDuplicateIds,
 } from "./primitives.ts";
 import { SceneSchema, SceneWireSchema, type Scene } from "./scenes.ts";
-import { architectureArtworkForDiagram, requiresArchitectureArtwork, type ArchitectureArtworkBinding } from "./diagram-objects.ts";
+import {
+  architectureArtworkForDiagram,
+  requiresArchitectureArtwork,
+  type ArchitectureArtworkBinding,
+} from "./diagram-objects.ts";
 
 export const ThemeSchema = z.strictObject({
   schemaVersion: VersionSchema,
@@ -175,14 +179,20 @@ export type CreativeBrief = z.infer<typeof CreativeBriefSchema>;
 export type Script = z.infer<typeof ScriptSchema>;
 export type Storyboard = z.infer<typeof StoryboardSchema>;
 
-
 // Reuse the saved visual-source contract, not another production mode.
 // Recognize common software architecture subjects even when AI selection or
 // conflicting manual families were supplied. This is a conservative topic
 // heuristic; ambiguous/unrecognized technical topics use the explicit profile.
 export function softwareArchitectureTopic(topic: string): boolean {
-  if (/\b(?:electrical|electricity|wiring|appliances?|magnetic coils?|voltage)\b/i.test(topic)) return false;
-  return /\b(?:circuit breakers?|cascading failures?|load balanc(?:er|ers|ing)|microservices?|distributed systems?|software architecture|system design|cloud computing|cloud architecture|kubernetes|docker|aws|azure|google cloud|api gateways?|apis?|databases?|message queues?|kafka|redis|network protocols?|packet loss|http|tcp|dns|git|ci\/cd|devops|containers?|software engineering|backend|frontend|web servers?|reverse prox(?:y|ies)|rate limit(?:er|ing|s)?|cache(?:s|ing)?|service mesh|event[- ]driven|llms?|large language models?|ai agents?)\b/i.test(topic);
+  if (
+    /\b(?:electrical|electricity|wiring|appliances?|magnetic coils?|voltage)\b/i.test(
+      topic,
+    )
+  )
+    return false;
+  return /\b(?:circuit breakers?|cascading failures?|load balanc(?:er|ers|ing)|microservices?|distributed systems?|software architecture|system design|cloud computing|cloud architecture|kubernetes|docker|aws|azure|google cloud|api gateways?|apis?|databases?|message queues?|kafka|redis|network protocols?|packet loss|http|tcp|dns|git|ci\/cd|devops|containers?|software engineering|backend|frontend|web servers?|reverse prox(?:y|ies)|rate limit(?:er|ing|s)?|cache(?:s|ing)?|service mesh|event[- ]driven|llms?|large language models?|ai agents?)\b/i.test(
+    topic,
+  );
 }
 
 // Default selection is an allowlist of existing visual families, not a
@@ -190,32 +200,56 @@ export function softwareArchitectureTopic(topic: string): boolean {
 // these when the narrated situation warrants it; primitive decorative
 // whiteboard/comparison symbols are opt-in, not an automatic fallback.
 export const DEFAULT_VISUAL_SOURCES: readonly VisualSource[] = [
-  "technical-artwork", "illustrated-storytelling", "characters", "diagrams", "typography",
+  "technical-artwork",
+  "illustrated-storytelling",
+  "characters",
+  "diagrams",
+  "typography",
 ];
 const HUMAN_VISUAL_SOURCES: readonly VisualSource[] = [
-  "illustrated-storytelling", "characters", "diagrams", "typography",
+  "illustrated-storytelling",
+  "characters",
+  "diagrams",
+  "typography",
 ];
-type VisualBrief = Pick<CreativeBrief, "topic" | "visualSources" | "targetDurationSec">;
+type VisualBrief = Pick<
+  CreativeBrief,
+  "topic" | "visualSources" | "targetDurationSec"
+>;
 
 export function recommendedVisualSources(topic: string): VisualSource[] {
   if (softwareArchitectureTopic(topic)) return ["technical-artwork"];
-  if (/\b(?:psychology|procrastination|habits?|emotions?|anxiety|relationships?|motivation|cognitive|memory|mental health|human behavior|human behaviour|decision[- ]making|uncertainty|attention|stress|confidence|social comparison)\b/i.test(topic))
+  if (
+    /\b(?:psychology|procrastination|habits?|emotions?|anxiety|relationships?|motivation|cognitive|memory|mental health|human behavior|human behaviour|decision[- ]making|uncertainty|attention|stress|confidence|social comparison)\b/i.test(
+      topic,
+    )
+  )
     return [...HUMAN_VISUAL_SOURCES];
   return [...DEFAULT_VISUAL_SOURCES];
 }
 
 function usesRecommendedSources(brief: VisualBrief): boolean {
   const sources = recommendedVisualSources(brief.topic);
-  return !brief.visualSources ||
-    (brief.visualSources.length === sources.length && sources.every(source => brief.visualSources!.includes(source)));
+  return (
+    !brief.visualSources ||
+    (brief.visualSources.length === sources.length &&
+      sources.every((source) => brief.visualSources!.includes(source)))
+  );
 }
 
-export function standardTechnicalArtworkRequired(brief: VisualBrief, narrative = ""): boolean {
+export function standardTechnicalArtworkRequired(
+  brief: VisualBrief,
+  narrative = "",
+): boolean {
   if (brief.targetDurationSec > 120) return false;
-  return softwareArchitectureTopic(brief.topic) ||
-    (brief.visualSources?.length === 1 && brief.visualSources[0] === "technical-artwork") ||
-    (usesRecommendedSources(brief) && recommendedVisualSources(brief.topic).includes("technical-artwork") &&
-      softwareArchitectureTopic(brief.topic + " " + narrative));
+  return (
+    softwareArchitectureTopic(brief.topic) ||
+    (brief.visualSources?.length === 1 &&
+      brief.visualSources[0] === "technical-artwork") ||
+    (usesRecommendedSources(brief) &&
+      recommendedVisualSources(brief.topic).includes("technical-artwork") &&
+      softwareArchitectureTopic(brief.topic + " " + narrative))
+  );
 }
 
 // Both new short creation workflows persist the same recommended families.
@@ -226,16 +260,22 @@ export function productionVisualBrief(brief: CreativeBrief): CreativeBrief {
   if (brief.targetDurationSec > 120) return brief;
   const visualSources = standardTechnicalArtworkRequired(brief)
     ? ["technical-artwork"]
-    : brief.visualSources ?? recommendedVisualSources(brief.topic);
+    : (brief.visualSources ?? recommendedVisualSources(brief.topic));
   return CreativeBriefSchema.parse({ ...brief, visualSources });
 }
 
 // Use the actual script as a second domain signal without extra inference.
 // The original saved allowlist remains unchanged; every downstream boundary
 // can derive the same decision from the frozen narration.
-export function storyboardVisualBrief(brief: CreativeBrief, narrative: string): CreativeBrief {
+export function storyboardVisualBrief(
+  brief: CreativeBrief,
+  narrative: string,
+): CreativeBrief {
   return standardTechnicalArtworkRequired(brief, narrative)
-    ? CreativeBriefSchema.parse({ ...brief, visualSources: ["technical-artwork"] })
+    ? CreativeBriefSchema.parse({
+        ...brief,
+        visualSources: ["technical-artwork"],
+      })
     : brief;
 }
 
@@ -243,43 +283,68 @@ export function visualSourceForScene(scene: Scene): VisualSource | undefined {
   switch (scene.type) {
     case "diagram":
       if ("objectVersion" in scene.props) {
-        if (architectureArtworkForDiagram(scene.props, 2)) return "technical-artwork";
+        if (architectureArtworkForDiagram(scene.props, 2))
+          return "technical-artwork";
         if (requiresArchitectureArtwork(scene.props)) return undefined;
       }
       return "diagrams";
-    case "stick-figure": return "characters";
-    case "illustrated-composition": return "illustrated-storytelling";
+    case "stick-figure":
+      return "characters";
+    case "illustrated-composition":
+      return "illustrated-storytelling";
     case "line-chart":
-    case "bar-chart": return "charts";
+    case "bar-chart":
+      return "charts";
     case "whiteboard":
-    case "comparison": return "whiteboard";
+    case "comparison":
+      return "whiteboard";
     case "typography":
-    case "quote": return "typography";
+    case "quote":
+      return "typography";
   }
 }
 
 export function productionVisualIssue(
   brief: VisualBrief,
-  entries: readonly { scene: Scene; architectureArtwork?: ArchitectureArtworkBinding }[],
+  entries: readonly {
+    scene: Scene;
+    architectureArtwork?: ArchitectureArtworkBinding;
+  }[],
   requireBinding = false,
 ): string | undefined {
-  const narrative = entries.map(({scene}) => scene.narration).join(" ");
+  const narrative = entries.map(({ scene }) => scene.narration).join(" ");
   if (standardTechnicalArtworkRequired(brief, narrative))
     return standardTechnicalArtworkIssue(entries, requireBinding);
   if (!brief.visualSources) return undefined;
   for (const [index, entry] of entries.entries()) {
     const source = visualSourceForScene(entry.scene);
     if (!source || !brief.visualSources.includes(source))
-      return "Visual source at scene " + (index + 1) + " is " + (source ?? "unsupported architecture artwork") +
-        ". Allowed visual sources: " + brief.visualSources.join(", ") + ". Regenerate using only these families, keeping every script ID and narration.";
+      return (
+        "Visual source at scene " +
+        (index + 1) +
+        " is " +
+        (source ?? "unsupported architecture artwork") +
+        ". Allowed visual sources: " +
+        brief.visualSources.join(", ") +
+        ". Regenerate using only these families, keeping every script ID and narration."
+      );
     // Default conceptual diagrams may use plain labeled relations, never
     // semantic glyphs masquerading as specific objects.
-    if (usesRecommendedSources(brief) && source === "diagrams" &&
-        entry.scene.type === "diagram" && "objectVersion" in entry.scene.props)
-      return "Unsupported object artwork at scene " + (index + 1) + ". Use a truthful supported illustrated object or a plain conceptual diagram, not a substitute glyph.";
+    if (
+      usesRecommendedSources(brief) &&
+      source === "diagrams" &&
+      entry.scene.type === "diagram" &&
+      "objectVersion" in entry.scene.props
+    )
+      return (
+        "Unsupported object artwork at scene " +
+        (index + 1) +
+        ". Use a truthful supported illustrated object or a plain conceptual diagram, not a substitute glyph."
+      );
     if (requireBinding && source === "technical-artwork") {
       const issue = standardTechnicalArtworkIssue([entry], true);
-      if (issue) return "Missing standard artwork binding at scene " + (index + 1) + ".";
+      if (issue)
+        return "Missing standard artwork binding at scene " + (index + 1) + ".";
     }
   }
   return undefined;
@@ -288,17 +353,28 @@ export function productionVisualIssue(
 // Same fail-closed check for model output, transactional workflow and frozen
 // render inputs. The existing resolver is the sole source of eligible roles.
 export function standardTechnicalArtworkIssue(
-  entries: readonly { scene: Scene; architectureArtwork?: ArchitectureArtworkBinding }[],
+  entries: readonly {
+    scene: Scene;
+    architectureArtwork?: ArchitectureArtworkBinding;
+  }[],
   requireBinding = false,
 ): string | undefined {
   for (const [index, entry] of entries.entries()) {
     const { scene } = entry;
-    const artwork = scene.type === "diagram" && "objectVersion" in scene.props
-      ? architectureArtworkForDiagram(scene.props, 2)
-      : undefined;
-    if (!artwork || (requireBinding && JSON.stringify(entry.architectureArtwork) !== JSON.stringify(artwork)))
-      return "Standard technical artwork required at scene " + (index + 1) +
-        ". Use a flat semantic architecture diagram with two to four exact supported roles and version-2 catalog artwork. No generic glyph, whiteboard, comparison, text-only or unsupported-role fallback.";
+    const artwork =
+      scene.type === "diagram" && "objectVersion" in scene.props
+        ? architectureArtworkForDiagram(scene.props, 2)
+        : undefined;
+    if (
+      !artwork ||
+      (requireBinding &&
+        JSON.stringify(entry.architectureArtwork) !== JSON.stringify(artwork))
+    )
+      return (
+        "Standard technical artwork required at scene " +
+        (index + 1) +
+        ". Use a flat semantic architecture diagram with two to four exact supported roles and version-2 catalog artwork. No generic glyph, whiteboard, comparison, text-only or unsupported-role fallback."
+      );
   }
   return undefined;
 }

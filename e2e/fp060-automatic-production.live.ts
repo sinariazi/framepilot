@@ -191,8 +191,12 @@ test("one Studio creation request automatically produces a private local video",
       await manifestResponse.json(),
     );
     expect(frozen.manifest.id).toBe(last.manifestId);
-    expect(last.revision.brief.visualSources).toEqual(recommendedVisualSources(topic));
-    expect(productionVisualIssue(last.revision.brief, frozen.manifest.scenes, true)).toBeUndefined();
+    expect(last.revision.brief.visualSources).toEqual(
+      recommendedVisualSources(topic),
+    );
+    expect(
+      productionVisualIssue(last.revision.brief, frozen.manifest.scenes, true),
+    ).toBeUndefined();
     expect(frozen.manifest.scenes.map((entry) => entry.scene)).toEqual(
       last.revision.storyboard.scenes,
     );

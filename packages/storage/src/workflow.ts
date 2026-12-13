@@ -2609,8 +2609,10 @@ export class WorkflowService {
       );
       if (job.input.automaticPrivateExport) {
         const revision = required(await repo.revisions.get(run.revision_id));
-        if (automaticDurationWithin(revision.brief.targetDurationSec, manifest) &&
-            !productionVisualIssue(revision.brief, manifest.scenes, true))
+        if (
+          automaticDurationWithin(revision.brief.targetDurationSec, manifest) &&
+          !productionVisualIssue(revision.brief, manifest.scenes, true)
+        )
           await enqueueAutomaticStage(client, {
             schemaVersion: 1,
             projectId: run.project_id,
