@@ -21,6 +21,26 @@ export const ThemeSchema = z.strictObject({
   font: z.enum(["sans", "serif", "mono"]),
 });
 
+// Optional, explicit initial generation allowlist. Absence preserves legacy
+// automatic visual selection and historical brief fingerprints.
+export const VISUAL_SOURCE_IDS = [
+  "technical-artwork",
+  "characters",
+  "diagrams",
+  "charts",
+  "whiteboard",
+  "typography",
+] as const;
+export const VisualSourceSchema = z.enum(VISUAL_SOURCE_IDS);
+export type VisualSource = z.infer<typeof VisualSourceSchema>;
+export const VisualSourcesSchema = z
+  .array(VisualSourceSchema)
+  .min(1)
+  .max(VISUAL_SOURCE_IDS.length)
+  .refine((sources) => new Set(sources).size === sources.length, {
+    message: "Visual sources must be unique.",
+  });
+
 export const CreativeBriefSchema = z.strictObject({
   schemaVersion: VersionSchema,
   topic: z.string().min(1).max(500),
@@ -37,6 +57,14 @@ export const CreativeBriefSchema = z.strictObject({
   format: FormatSchema,
   themeId: IdSchema,
   instructions: z.string().max(2000).optional(),
+  visualSources: VisualSourcesSchema.optional(),
+}).superRefine((brief, ctx) => {
+  if (brief.visualSources && brief.targetDurationSec > 120)
+    ctx.addIssue({
+      code: "custom",
+      path: ["visualSources"],
+      message: "Explicit visual source selection currently supports short videos up to 120 seconds.",
+    });
 });
 
 // The long-form path is deliberately bounded separately from short drafts.
