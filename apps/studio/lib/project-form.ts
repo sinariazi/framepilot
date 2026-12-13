@@ -2,6 +2,7 @@ import {
   CreateProjectRequestSchema,
   type CreativeBrief,
   type Theme,
+  type VisualSource,
 } from "@framepilot/schemas";
 
 export const defaultTheme: Theme = {
@@ -34,6 +35,15 @@ export const themes: readonly Theme[] = [
     font: "serif",
   },
 ];
+export const visualSourceOptions = [
+  { id: "technical-artwork", label: "Standard technical artwork", description: "Supported official and generic architecture icons." },
+  { id: "characters", label: "Characters and everyday objects", description: "Existing stick-figure poses, emotions and supported actions with props." },
+  { id: "diagrams", label: "Programmatic diagrams", description: "Conceptual relationships, processes and mechanisms without standard artwork." },
+  { id: "charts", label: "Charts and graphs", description: "Illustrative data; values require human review." },
+  { id: "whiteboard", label: "Whiteboard and comparisons", description: "Processes and qualitative comparisons." },
+  { id: "typography", label: "Typography and takeaways", description: "Animated titles, statements and original takeaways." },
+] as const satisfies readonly { id: VisualSource; label: string; description: string }[];
+
 export type ProjectFormValues = {
   title: string;
   topic: string;
@@ -44,6 +54,7 @@ export type ProjectFormValues = {
   instructions: string;
   themeId: string;
   language: "en" | "en-US";
+  visualSources?: VisualSource[];
 };
 export const initialProjectForm: ProjectFormValues = {
   title: "",
@@ -72,6 +83,7 @@ export function buildProjectRequest(values: ProjectFormValues) {
           ? { width: 1080, height: 1920, fps: 30 }
           : { width: 1920, height: 1080, fps: 30 },
       themeId: values.themeId,
+      ...(values.visualSources === undefined ? {} : { visualSources: values.visualSources }),
       ...(values.instructions.trim()
         ? { instructions: values.instructions.trim() }
         : {}),
