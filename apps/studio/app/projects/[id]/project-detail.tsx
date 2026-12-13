@@ -16,6 +16,7 @@ import {
   forkRevision,
   errorMessage,
 } from "../../../lib/studio-client";
+import { visualSourceOptions } from "../../../lib/project-form";
 import { GenerationPanel } from "./generation-panel";
 import { AutomaticProductionPanel } from "./automatic-production-panel";
 import { BrandBinding } from "./brand-binding";
@@ -419,6 +420,12 @@ export function ProjectDetail({
                     <div>
                       <dt>Tone</dt>
                       <dd>{brief.tone}</dd>
+                    </div>
+                    <div>
+                      <dt>Visual sources</dt>
+                      <dd>{brief.visualSources
+                        ? brief.visualSources.map((id) => visualSourceOptions.find((source) => source.id === id)?.label ?? id).join(", ")
+                        : "AI selection"}</dd>
                     </div>
                     <div>
                       <dt>Target duration</dt>
