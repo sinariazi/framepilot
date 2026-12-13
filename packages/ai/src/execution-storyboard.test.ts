@@ -7,6 +7,7 @@ import {
   executionStoryboardIssue,
 } from "@framepilot/schemas";
 import { OllamaProvider, generateStoryboard } from "./index.ts";
+import {standardRoutePairs,ModelStandardArtworkSlotPropsSchema,compileStandardRouteSlots} from "./model-diagram-schema.ts";
 
 const brief = CreativeBriefSchema.parse({
   schemaVersion: 1,
@@ -116,6 +117,13 @@ const selectedExample = {
     },
   },
 };
+function slotBoard(input:typeof related){
+  return {scenes:input.scenes.map(({id,type,props:{edges,...props}})=>({
+    id,type,props:{...props,routes:Object.fromEntries(standardRoutePairs.map(([key,from,to])=>[
+      key,edges.some(edge=>edge.from===props.nodes[from]?.id&&edge.to===props.nodes[to]?.id),
+    ]))},
+  }))};
+}
 function setup(...outputs: unknown[]) {
   const fetchMock = vi.fn<typeof fetch>();
   for (const output of outputs)
@@ -154,7 +162,7 @@ describe("execution-ready storyboard preflight", () => {
     );
   });
   it("repairs only the model-selected example before narration and preserves its neighbors", async () => {
-    const { provider, fetchMock } = setup(related, selectedExample);
+    const { provider, fetchMock } = setup(slotBoard(related), selectedExample);
     const result = await generateStoryboard(provider, brief, script, options);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(
@@ -165,6 +173,9 @@ describe("execution-ready storyboard preflight", () => {
       JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).messages[1]
         .content,
     ).toContain("Execution example required");
+    const firstRequest=JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(firstRequest.messages[0].content).toContain("use props.routes, NOT props.edges");
+    expect(firstRequest.options.num_predict).toBe(3072);
     expect(result.data.scenes[0]?.props).toEqual(related.scenes[0]!.props);
     expect(result.data.scenes[2]?.props).toEqual(related.scenes[2]!.props);
     expect(result.attempts).toBe(2);
@@ -175,7 +186,7 @@ describe("execution-ready storyboard preflight", () => {
     expect(executionStoryboardIssue(result.data.scenes)).toBeUndefined();
   });
   it("stops an explicit model decline without regenerating the base board", async () => {
-    const { provider, fetchMock } = setup(related, { example: null });
+    const { provider, fetchMock } = setup(slotBoard(related), { example: null });
     await expect(
       generateStoryboard(provider, brief, script, options),
     ).rejects.toMatchObject({ stage: "storyboard", code: "INVALID_REQUEST" });
@@ -184,7 +195,7 @@ describe("execution-ready storyboard preflight", () => {
   it("repairs an invalid unused actor route without resubmitting the base storyboard", async () => {
     const invalid = structuredClone(selectedExample);
     invalid.example.roles.pop();
-    const { provider, fetchMock } = setup(related, invalid, selectedExample);
+    const { provider, fetchMock } = setup(slotBoard(related), invalid, selectedExample);
     const result = await generateStoryboard(provider, brief, script, options);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(
@@ -197,20 +208,20 @@ describe("execution-ready storyboard preflight", () => {
   it("stops after the bounded repair budget; no whole-board replay", async () => {
     const invalid = structuredClone(selectedExample);
     invalid.example.routes.fourToTwo = false;
-    const { provider, fetchMock } = setup(related, invalid, invalid);
+    const { provider, fetchMock } = setup(slotBoard(related), invalid, invalid);
     await expect(
       generateStoryboard(provider, brief, script, options),
     ).rejects.toMatchObject({ stage: "storyboard", code: "SCHEMA_INVALID" });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
   it("retains a valid base with an eligible example without extra inference", async () => {
-    const { provider, fetchMock } = setup({
+    const { provider, fetchMock } = setup(slotBoard({
       scenes: [
         related.scenes[0]!,
         diagram("example", "example-", true),
         related.scenes[2]!,
       ],
-    });
+    }));
     const result = await generateStoryboard(provider, brief, script, options);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(executionExampleReady(result.data.scenes, 1)).toBe(true);
@@ -226,5 +237,40 @@ describe("execution-ready storyboard preflight", () => {
     const board = (await generateStoryboard(provider, brief, script)).data;
     expect(executionSceneIssue(board.scenes, 1)).toBeUndefined();
     expect(executionExampleReady(board.scenes, 1)).toBe(false);
+  });
+});
+
+describe("constrained technical base graph authoring",()=>{
+  it("compiles each model-selected route exactly once, including distinct return directions",()=>{
+    const props=ModelStandardArtworkSlotPropsSchema.parse(slotBoard({scenes:[diagram("example","example-",true)]}).scenes[0]!.props);
+    const edges=compileStandardRouteSlots(props.nodes,props.routes);
+    expect(edges).toHaveLength(6);
+    expect(new Set(edges.map(edge=>edge.from+":"+edge.to)).size).toBe(6);
+    expect(edges).toContainEqual({from:"example-db",to:"example-service"});
+    expect(edges).not.toContainEqual({from:"example-db",to:"example-cache"});
+  });
+  it("rejects a selected route to an absent fourth actor at the provider contract",()=>{
+    const props=slotBoard({scenes:[diagram("ending","old-",false,false)]}).scenes[0]!.props;
+    expect(ModelStandardArtworkSlotPropsSchema.safeParse({...props,routes:{...props.routes,oneToFour:true}}).success).toBe(false);
+  });
+  it("rejects duplicate node identities rather than silently dropping routes",()=>{
+    const props=ModelStandardArtworkSlotPropsSchema.parse(slotBoard(related).scenes[0]!.props);
+    const nodes=[...props.nodes];
+    nodes[1]={...nodes[1]!,id:nodes[0]!.id};
+    expect(()=>compileStandardRouteSlots(nodes,props.routes)).toThrow("Duplicate architecture node identity");
+  });
+  it("repairs one invalid scene using the same slot contract and preserves valid neighbors",async()=>{
+    const invalid=slotBoard(related);
+    // Duplicate labels are a semantic SceneSchema violation, not a route error.
+    invalid.scenes[1]!.props.nodes=[...invalid.scenes[1]!.props.nodes];
+    invalid.scenes[1]!.props.nodes[2]={...invalid.scenes[1]!.props.nodes[1]!,id:"old-cache"};
+    const fixed=slotBoard({scenes:[diagram("example","example-",true)]});
+    const {provider,fetchMock}=setup(invalid,fixed);
+    const result=await generateStoryboard(provider,brief,script,options);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).messages[0].content).toContain("use props.routes, NOT props.edges");
+    expect(executionExampleReady(result.data.scenes,1)).toBe(true);
+    expect(result.data.scenes[0]?.props).toEqual(related.scenes[0]!.props);
+    expect(result.data.scenes[2]?.props).toEqual(related.scenes[2]!.props);
   });
 });

@@ -129,3 +129,68 @@ export const ModelStandardArtworkDiagramPropsSchema =
     nodes: z.array(z.union(artworkNodes)).min(2).max(4),
     groups: ModelObjectDiagramPropsSchema.shape.groups.max(0),
   });
+
+export const standardRoutePairs = [
+  ["oneToTwo", 0, 1],
+  ["oneToThree", 0, 2],
+  ["oneToFour", 0, 3],
+  ["twoToOne", 1, 0],
+  ["twoToThree", 1, 2],
+  ["twoToFour", 1, 3],
+  ["threeToOne", 2, 0],
+  ["threeToTwo", 2, 1],
+  ["threeToFour", 2, 3],
+  ["fourToOne", 3, 0],
+  ["fourToTwo", 3, 1],
+  ["fourToThree", 3, 2],
+] as const;
+export const StandardRouteSlotSchema = z.strictObject({
+  oneToTwo: z.boolean(),
+  oneToThree: z.boolean(),
+  oneToFour: z.boolean(),
+  twoToOne: z.boolean(),
+  twoToThree: z.boolean(),
+  twoToFour: z.boolean(),
+  threeToOne: z.boolean(),
+  threeToTwo: z.boolean(),
+  threeToFour: z.boolean(),
+  fourToOne: z.boolean(),
+  fourToTwo: z.boolean(),
+  fourToThree: z.boolean(),
+});
+
+type StandardRouteSlots = z.infer<typeof StandardRouteSlotSchema>;
+
+// The model selects each directed relationship, never endpoint strings.
+// Each key occurs exactly once; there is no self-edge key. Absent-slot
+// relationships are rejected, not silently dropped or filled.
+export function compileStandardRouteSlots(
+  nodes: readonly {id:string}[],
+  routes: StandardRouteSlots,
+) {
+  if (new Set(nodes.map(node=>node.id)).size!==nodes.length)
+    throw Error("Duplicate architecture node identity.");
+  if (standardRoutePairs.some(([key,from,to])=>routes[key]&&(from>=nodes.length||to>=nodes.length)))
+    throw Error("A selected route references an unused actor slot.");
+  return standardRoutePairs.filter(([key])=>routes[key]).map(([,from,to])=>({
+    from:nodes[from]!.id,to:nodes[to]!.id,
+  }));
+}
+
+// Separate wire contract; persisted SceneSchema and the ordinary provider
+// grammar remain unchanged. Literal false makes nonexistent actor slots
+// unavailable to the structured-output model.
+const baseSlots=ModelStandardArtworkDiagramPropsSchema.omit({edges:true});
+export const ModelStandardArtworkSlotPropsSchema=z.union([
+  baseSlots.extend({nodes:baseSlots.shape.nodes.length(2),routes:StandardRouteSlotSchema.extend({
+    oneToThree:z.literal(false),oneToFour:z.literal(false),
+    twoToThree:z.literal(false),twoToFour:z.literal(false),
+    threeToOne:z.literal(false),threeToTwo:z.literal(false),threeToFour:z.literal(false),
+    fourToOne:z.literal(false),fourToTwo:z.literal(false),fourToThree:z.literal(false),
+  })}),
+  baseSlots.extend({nodes:baseSlots.shape.nodes.length(3),routes:StandardRouteSlotSchema.extend({
+    oneToFour:z.literal(false),twoToFour:z.literal(false),threeToFour:z.literal(false),
+    fourToOne:z.literal(false),fourToTwo:z.literal(false),fourToThree:z.literal(false),
+  })}),
+  baseSlots.extend({nodes:baseSlots.shape.nodes.length(4),routes:StandardRouteSlotSchema}),
+]);

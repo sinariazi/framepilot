@@ -51,6 +51,10 @@ import {
   ModelObjectDiagramPropsSchema,
   ModelStandardArtworkDiagramPropsSchema,
   ModelStandardArtworkRoleSchema,
+  StandardRouteSlotSchema,
+  standardRoutePairs,
+  ModelStandardArtworkSlotPropsSchema,
+  compileStandardRouteSlots,
 } from "./model-diagram-schema.ts";
 
 import {
@@ -892,7 +896,30 @@ export async function generateStoryboard(
   const modelWire = VisualPlanSchema.extend({
     scenes: z.array(providerScene).length(script.segments.length),
   });
-  const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
+  const slotPlanning=options.executionPlanning===true && standardTechnicalArtworkRequired(brief);
+  function visualContract(count:number){
+    if (!slotPlanning) return {
+      schema:z.toJSONSchema(VisualPlanSchema.extend({scenes:z.array(providerScene).length(count)}),{target:"draft-2020-12"}),
+      validator:VisualPlanSchema.extend({scenes:VisualPlanSchema.shape.scenes.length(count)}),
+    };
+    const raw=z.strictObject({scenes:z.array(diagramVisual.extend({props:ModelStandardArtworkSlotPropsSchema})).length(count)});
+    const validator=raw.transform((data,ctx):VisualPlan=>{
+      try{
+        const scenes=data.scenes.map(({id,type,props:{routes,...props}})=>({
+          id,type,props:{...props,edges:compileStandardRouteSlots(props.nodes,routes)},
+        }));
+        return VisualPlanSchema.parse({scenes});
+      }catch{
+        ctx.addIssue({code:"custom",message:"Invalid architecture identities or route slots. Use unique actor IDs and only existing slots."});
+        return z.NEVER;
+      }
+    });
+    return {schema:z.toJSONSchema(raw,{target:"draft-2020-12"}),validator};
+  }
+  const contract=slotPlanning?visualContract(script.segments.length):{
+    schema:z.toJSONSchema(modelWire,{target:"draft-2020-12"}),validator:wire,
+  };
+  const schema=contract.schema;
   const request = (repair?: string): GenerationRequest<VisualPlan> => ({
     messages: visualMessages(
       brief,
@@ -912,10 +939,12 @@ export async function generateStoryboard(
       options.shortDraftVisuals,
       options.executionPlanning && standardTechnicalArtworkRequired(brief),
       options.requireExecutionExample,
+      slotPlanning,
     ),
     jsonSchema: schema,
-    validator: wire,
-    maxTokens: 2048,
+    validator: contract.validator,
+    maxTokens: slotPlanning ? 3072 : 2048,
+    ...(slotPlanning ? {contextTokens:8192,think:false} : {}),
     temperature: 0.2,
   });
   function validateBoard(
@@ -977,41 +1006,13 @@ export async function generateStoryboard(
       code: "SCHEMA_INVALID",
       detail: reason,
     });
-    const routePairs = [
-      ["oneToTwo", 0, 1],
-      ["oneToThree", 0, 2],
-      ["oneToFour", 0, 3],
-      ["twoToOne", 1, 0],
-      ["twoToThree", 1, 2],
-      ["twoToFour", 1, 3],
-      ["threeToOne", 2, 0],
-      ["threeToTwo", 2, 1],
-      ["threeToFour", 2, 3],
-      ["fourToOne", 3, 0],
-      ["fourToTwo", 3, 1],
-      ["fourToThree", 3, 2],
-    ] as const;
-    const routeWire = z.strictObject({
-      oneToTwo: z.boolean(),
-      oneToThree: z.boolean(),
-      oneToFour: z.boolean(),
-      twoToOne: z.boolean(),
-      twoToThree: z.boolean(),
-      twoToFour: z.boolean(),
-      threeToOne: z.boolean(),
-      threeToTwo: z.boolean(),
-      threeToFour: z.boolean(),
-      fourToOne: z.boolean(),
-      fourToTwo: z.boolean(),
-      fourToThree: z.boolean(),
-    });
     const wire = z.strictObject({
       example: z
         .strictObject({
           sceneId: z.enum(script.segments.map((segment) => segment.id)),
           title: z.string().min(1).max(64),
           roles: z.array(ModelStandardArtworkRoleSchema).min(3).max(4),
-          routes: routeWire,
+          routes: StandardRouteSlotSchema,
         })
         .nullable(),
     });
@@ -1096,7 +1097,7 @@ export async function generateStoryboard(
             "Unknown execution example scene.",
           );
         if (
-          routePairs.some(
+          standardRoutePairs.some(
             ([key, from, to]) =>
               routes[key] && (from >= roles.length || to >= roles.length),
           )
@@ -1112,12 +1113,7 @@ export async function generateStoryboard(
           ...role,
           id: prefix + (slot + 1),
         }));
-        const edges = routePairs
-          .filter(([key]) => routes[key])
-          .map(([, from, to]) => ({
-            from: nodes[from]!.id,
-            to: nodes[to]!.id,
-          }));
+        const edges = compileStandardRouteSlots(nodes, routes);
         const plan = VisualPlanSchema.safeParse({
           scenes: original.scenes.map((scene, i) =>
             i === index
@@ -1284,13 +1280,7 @@ export async function generateStoryboard(
   if (batch?.data.board)
     return ensureExecution({ ...batch, data: batch.data.board });
 
-  const singleWire = VisualPlanSchema.extend({
-    scenes: VisualPlanSchema.shape.scenes.length(1),
-  });
-  const singleSchema = z.toJSONSchema(
-    VisualPlanSchema.extend({ scenes: z.array(providerScene).length(1) }),
-    { target: "draft-2020-12" },
-  );
+  const {validator:singleWire,schema:singleSchema}=visualContract(1);
   const accepted: Visual[] = [];
   const checked: CheckedScene[] = [];
   const stages: StageResult<unknown>[] = batch ? [batch] : [];
@@ -1340,6 +1330,9 @@ export async function generateStoryboard(
             singleSchema,
             undefined,
             options.shortDraftVisuals,
+            options.executionPlanning && standardTechnicalArtworkRequired(brief),
+            false,
+            slotPlanning,
           ),
           {
             role: "user",
@@ -1365,6 +1358,7 @@ export async function generateStoryboard(
         jsonSchema: singleSchema,
         validator: singleWire,
         maxTokens: 2048,
+        ...(slotPlanning ? {contextTokens:8192,think:false} : {}),
         temperature: 0.1,
       }),
       (data) => {
@@ -1545,7 +1539,7 @@ export async function generateDraft(
         : brief.visualSources
           ? "/" + VISUAL_SOURCE_POLICY_VERSION
           : "") +
-      (options.executionPlanning && standardArtwork ? "/exec-v2" : ""),
+      (options.executionPlanning && standardArtwork ? "/exec-v3" : ""),
     status: "review",
     brief,
     script,
