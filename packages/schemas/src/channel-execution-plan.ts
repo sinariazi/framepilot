@@ -2,6 +2,7 @@ import { z } from "zod";
 import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
 import { IdSchema, hasDuplicateIds } from "./primitives.ts";
 import { validateVisualPlanningSourceV1 } from "./visual-plan-v1.ts";
+import { architectureArtworkForDiagram, type DiagramObjectKind } from "./diagram-objects.ts";
 
 const text = (max: number) =>
   z
@@ -66,6 +67,7 @@ export const ChannelExecutionPlanV1Schema = graph.extend({
   version: z.literal(1),
   kind: z.literal("channel-execution"),
   title: text(64),
+  artworkPresentation: z.literal("standard-v2").optional(),
   // Optional presentation-only entrances. Omitted actors are present from
   // frame zero, preserving historical execution plans.
   introductions: z
@@ -449,6 +451,15 @@ export function compileChannelExecutionPlanV1(
 ) {
   const { source } = validateVisualPlanningSourceV1(sourceInput);
   const plan = ChannelExecutionPlanV1Schema.parse(planInput);
+  const artworkKinds: Record<ChannelExecutionPlanV1["actors"][number]["kind"], DiagramObjectKind> = {
+    client: "computer", service: "server", dependency: "server", queue: "queue", worker: "server",
+  };
+  const artwork = plan.artworkPresentation === "standard-v2" ? architectureArtworkForDiagram({
+    nodes: plan.actors.map(a=>({id:a.id,label:a.label,kind:artworkKinds[a.kind]})),
+    groups: [],
+  },2) : undefined;
+  if (plan.artworkPresentation === "standard-v2" && !artwork)
+    throw new Error("Unbound standard execution artwork; exact catalog roles required.");
   const groups = new Map<string, typeof plan.events>();
   const indices = new Map(source.captions.map((c, i) => [c.id, i]));
   let previous = -1;
@@ -531,6 +542,7 @@ export function compileChannelExecutionPlanV1(
     ...compiled,
     source: structuredClone(source),
     plan: structuredClone(plan),
+    artwork: artwork ? structuredClone(artwork) : undefined,
     at(frame: number) {
       const state = compiled.at(frame);
       return {
