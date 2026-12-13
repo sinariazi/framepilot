@@ -55,6 +55,7 @@ export interface MeasuredChoreographyOptions {
     elapsedMs?: number;
     attempts?: number;
     recoveredPackets?: number;
+    recoveredWindows?: number;
   }) => void;
 }
 
@@ -189,6 +190,7 @@ export async function planMeasuredChoreography(
       ...(result.recoveredPackets
         ? { recoveredPackets: result.recoveredPackets }
         : {}),
+      ...(result.recoveredWindows ? { recoveredWindows: result.recoveredWindows } : {}),
     });
   }
   signal.throwIfAborted();
