@@ -25,7 +25,7 @@ Retained exact exported reference `data/cli/sot-queues-reference-20261213-191430
 
 Owner's style reference: [system design explainer](https://www.youtube.com/watch?v=AhPWujejHCs), message-queue chapter at 23:42. Owner supplied a 41.09-second screen recording on 2026-12-13; reviewed sequential sampled frames including the system overview, notification example and timeout. Reference-led observations below; no claim of pixel matching or exact original production technique.
 
-## Active gate — standard artwork in execution-driven scenes
+## Active gate — flexible execution composition and internal state
 
 ### Qualified shared execution and progressive presentation
 
@@ -37,18 +37,22 @@ Progressive presentation at `97da4037b0ff275f0de08beb7dcde61386f4fb09`: 20/20 fo
 
 The `channel-execution` plan now optionally selects `artworkPresentation: "standard-v2"`. Reuse the existing exact `architectureArtworkForDiagram` resolver, actor kinds and display labels; add bounded generic checkout/worker aliases to V2 only. Unknown or incompatible named products fail closed. No new catalog, asset URLs or invented vendor association. The existing `ObjectDiagramVisual` standard-artwork presentation is extracted unchanged into `StandardArchitectureArtwork`, reused by `ChannelExecutionStage`. Unmarked execution plans retain the historical glyph presentation. The channel's existing role allowlist remains enforced. Standard artwork is bounded to the existing exact 2–4-node binding; no claim that all retained catalog products or arbitrary graphs are supported.
 
-Local checks and actual staged render pending. The existing review runner can reuse the qualified progressive plan, both previous MP4s and encoded AAC. Its only authored changes are selecting standard artwork and labeling the explicitly narrated SQS service `Amazon SQS`. The maintained catalog stage supplies exact retained `aws:sqs`, `generic:desktop`, `generic:server` assets in a private public directory; verify catalog and staged file fingerprints, retain provenance receipt with rights/editorial HOLD. No downloads, inference, speech, new audio encoding, Docker build or production changes.
+Standard artwork engineering qualification CLOSED at `8e8f3fc4`: 41/41 focused tests, schema/video typecheck and lint, actual 589-frame render; evidence `tmp/fp060-shared-execution-review-1le2qtyu`, trace SHA-256 `d55051b55e7b66459c5b0d1866e290d3ea2bd4c7dcf8367cc9c0375faa2a2d94`. Identical encoded narration, zero inference/speech/audio re-encoding and no production mutation. Editorial and rights HOLD remain. Do not repeat the render. The existing review runner can reuse the qualified progressive plan, both previous MP4s and encoded AAC. Its only authored changes are selecting standard artwork and labeling the explicitly narrated SQS service `Amazon SQS`. The maintained catalog stage supplies exact retained `aws:sqs`, `generic:desktop`, `generic:server` assets in a private public directory; verify catalog and staged file fingerprints, retain provenance receipt with rights/editorial HOLD. No downloads, inference, speech, new audio encoding, Docker build or production changes.
 
 ```bash
 python3 -B scripts/fp060-queue-motion-review.py --shared-execution \
   --standard-artwork --previous-run tmp/fp060-shared-execution-review-7yig9b9j
 ```
 
-Qualify the changed schema, existing diagram rendering and execution projection only. Review actual new trace and artwork receipt; ensure the correct SQS graphic and generic roles, preserved measured lifecycle and no loss of readability. The new source is not yet locally qualified. Do not treat asset substitution alone as visual acceptance; after this gate, move directly to flexible composition and internal state, not further cosmetic variants of the same four-panel layout.
+Qualify the changed schema, existing diagram rendering and execution projection only. Review actual new trace and artwork receipt; ensure the correct SQS graphic and generic roles, preserved measured lifecycle and no loss of readability. Do not treat asset substitution alone as visual acceptance.
+
+### Architecture-first composition — implemented, local checks pending
+
+Opt-in `composition: "architecture-v1"` uses the same compiled execution timeline, profile, asset eligibility and private preview entry. Stable chain geometry with up to two clients, portrait and landscape, direction-aware routes, internal message slots derived from delivered queue state, active-only pseudocode. Legacy plans remain unchanged. Exact standard artwork stays limited to 2–4 actors; five-actor grouped examples use existing eligible glyphs until the catalog binding contract is widened. Distinct notification example tests exercise concurrent requests, delayed worker introduction, occupancy, seek independence and rejected topology. Actual distinct-topic playback remains pending; no fresh AI generation or production integration claimed. Cache/data-store-specific semantics and more general topology remain open.
 
 ## Next gates (sequential)
 
-1. Complete exact artwork qualification, then extend the same visual system for flexible compositions, stable before/after topology, approved internal object behavior (data/queue/cache), grouped users and portrait layout. Use a distinct technical example to exercise the general capabilities rather than repeating the same order trace. Reuse existing visual components and measured choreography; do not make separate subject-specific renderers.
+1. Qualify the architecture-first source and actual distinct notification example in landscape/portrait; then extend data/cache-specific behavior and any necessary standard-artwork binding/topology support. Reuse existing visual components and measured choreography; do not make separate subject-specific renderers.
 2. Integrate the validated plan into the same AI fast and detailed workflows, enforcing existing source selection, channel assets, exact measured narration/audio/scene/revision binding and immutable manifests. Add bounded model-facing grammar and targeted regressions. Review actual fresh technical and psychology videos after the cohesive change. No publication claims from a private preview.
 3. FP-040/FP-041/FP-060: distinct-topic repeatability, longer modular video, Shorts, caption accuracy, mastering, publication package and editorial approval.
 4. FP-063/FP-043: controlled release, security/backup/rollback gates, separate owner activation and publication approval; inventory and remove only verified superseded images/artifacts.

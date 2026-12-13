@@ -7,6 +7,7 @@ import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
+import { ArchitectureExecutionDiagram } from "./ArchitectureExecutionDiagram.tsx";
 import { subtitleLayout, themeTokens } from "./layout.ts";
 import type { CaptionMode } from "./contracts.ts";
 
@@ -42,18 +43,29 @@ export function compileExecutionPreview(
   const format = FormatSchema.parse(formatInput);
   const g = compiled.graph;
   const first = g.requests[0]!;
+  const architecture = compiled.plan.composition === "architecture-v1";
+  const clients = architecture
+    ? [...new Set(g.requests.map((r) => r.client))]
+    : [first.client];
   const ordered = [
-    first.client,
+    ...clients,
     first.service,
     ...(first.queue ? [first.queue] : []),
     first.target,
   ];
+  const neighbors = (from: string, to: string) =>
+    (clients.includes(from) && to === first.service) ||
+    (clients.includes(to) && from === first.service) ||
+    (!clients.includes(from) &&
+      !clients.includes(to) &&
+      Math.abs(ordered.indexOf(from) - ordered.indexOf(to)) === 1);
   const allowed = new Set<string>([
     ...profile.channel.visual.allowedAssets,
     ...(profile.channel.visual.editorialPack?.allowedAssets ?? []),
   ]);
   if (
-    format.width <= format.height ||
+    (!architecture && format.width <= format.height) ||
+    clients.length > 2 ||
     format.fps !== compiled.source.fps ||
     (captionMode !== "sidecar" && captionMode !== "burned-in") ||
     (captionMode === "burned-in" &&
@@ -64,7 +76,7 @@ export function compileExecutionPreview(
     g.requests.length > 4 ||
     g.requests.some(
       (r) =>
-        r.client !== first.client ||
+        (!architecture && r.client !== first.client) ||
         r.service !== first.service ||
         r.target !== first.target ||
         r.queue !== first.queue ||
@@ -73,9 +85,7 @@ export function compileExecutionPreview(
     g.actors.some(
       (a) => !ordered.includes(a.id) || !allowed.has(artwork[a.kind]),
     ) ||
-    g.routes.some(
-      (r) => Math.abs(ordered.indexOf(r.from) - ordered.indexOf(r.to)) !== 1,
-    )
+    g.routes.some((r) => !neighbors(r.from, r.to))
   )
     throw new Error(
       "Unsupported execution preview topology, assets, format or caption mode.",
@@ -105,6 +115,15 @@ export function ChannelExecutionStage({
 }) {
   const { profile, compiled, format, ordered } = resolved;
   const current = compiled.at(frame);
+  if (compiled.plan.composition === "architecture-v1")
+    return (
+      <ArchitectureExecutionDiagram
+        resolved={resolved}
+        frame={frame}
+        captionMode={captionMode}
+        current={current}
+      />
+    );
   const progressive = compiled.plan.introductions !== undefined;
   const visible = new Set(current.visibleActors);
   const focused = new Set([

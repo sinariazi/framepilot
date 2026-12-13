@@ -71,6 +71,8 @@ export const ChannelExecutionPlanV1Schema = graph.extend({
   kind: z.literal("channel-execution"),
   title: text(64),
   artworkPresentation: z.literal("standard-v2").optional(),
+  // Presentation only; existing unmarked execution plans remain unchanged.
+  composition: z.literal("architecture-v1").optional(),
   // Optional presentation-only entrances. Omitted actors are present from
   // frame zero, preserving historical execution plans.
   introductions: z
