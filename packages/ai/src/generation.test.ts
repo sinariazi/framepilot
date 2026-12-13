@@ -1317,6 +1317,39 @@ describe("automatic private production preflight", () => {
       maxWords: 154,
     });
   });
+  it.each([128, 155])(
+    "accepts the observed %i-word near miss without another inference request",
+    async (total) => {
+      const minuteBrief = CreativeBriefSchema.parse({
+        ...brief,
+        targetDurationSec: 60,
+      });
+      const candidate = {
+        ...script,
+        segments: Array.from({ length: 6 }, (_, index) => ({
+          id: "segment-" + index,
+          heading: "Step " + (index + 1),
+          narration: Array.from(
+            {
+              length:
+                Math.floor(total / 6) + (index < total % 6 ? 1 : 0),
+            },
+            () => "word",
+          ).join(" "),
+        })),
+      };
+      const { provider, fetchMock } = setup(reply(candidate));
+      const onAttemptRejected = vi.fn();
+      const result = await generateScript(provider, minuteBrief, {
+        ...options,
+        onAttemptRejected,
+      });
+      expect(result.data).toEqual(candidate);
+      expect(result.attempts).toBe(1);
+      expect(onAttemptRejected).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    },
+  );
   it("repairs short narration before asking for visuals", async () => {
     const paced = {
       ...script,
@@ -1334,7 +1367,7 @@ describe("automatic private production preflight", () => {
     expect(draft.script).toEqual(paced);
     expect(draft.generation.script.attempts).toBe(2);
     expect(draft.promptVersion).toBe(
-      "short-draft-1.13.2/automatic-short-pacing-v1",
+      "short-draft-1.13.2/automatic-short-pacing-v2",
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain("67–77");
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
