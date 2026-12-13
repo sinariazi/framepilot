@@ -1,7 +1,7 @@
 import {
   bindChoreography,
   standardTechnicalArtworkRequired,
-  standardTechnicalArtworkIssue,
+  productionVisualIssue,
   isDocumentaryDuration,
   MODULAR_DOCUMENTARY_ENGINE,
   narratedRenderDeadlines,
@@ -716,11 +716,9 @@ export function productionHandlers(service: WorkflowService): Handlers {
           board.scenes.some((scene) => !scene.narration.trim())
         )
           throw new WorkflowError("Approved narrated storyboard required.");
-        const requireStandardArtwork = standardTechnicalArtworkRequired(brief);
-        if (requireStandardArtwork) {
-          const issue = standardTechnicalArtworkIssue(board.scenes.map(scene => ({ scene })));
-          if (issue) throw new WorkflowError(issue);
-        }
+        const requireStandardArtwork = standardTechnicalArtworkRequired(brief, board.scenes.map(scene => scene.narration).join(" "));
+        const visualIssue = productionVisualIssue(brief, board.scenes.map(scene => ({ scene })));
+        if (visualIssue) throw new WorkflowError(visualIssue);
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           modelDir = resolve(root, "models", "kokoro");
@@ -991,10 +989,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           snapshot.manifest,
           "burned-in",
         );
-        if (standardTechnicalArtworkRequired(state.revision.brief)) {
-          const issue = standardTechnicalArtworkIssue(manifest.scenes, true);
-          if (issue) throw new WorkflowError(issue);
-        }
+        const visualIssue = productionVisualIssue(state.revision.brief, manifest.scenes, true);
+        if (visualIssue) throw new WorkflowError(visualIssue);
         const mode = workflowRenderMode(
           {
             promptVersion: state.provenance.promptVersion,
