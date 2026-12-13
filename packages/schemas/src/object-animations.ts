@@ -39,6 +39,7 @@ export const ObjectAnimationEventSchema = z.discriminatedUnion("type", [
     direction: z.enum(["left", "right", "up", "down"]),
   }),
   z.strictObject({ ...edge, type: z.literal("draw") }),
+  z.strictObject({ ...edge, type: z.literal("disconnect") }),
   z.strictObject({ ...edge, type: z.literal("packet") }),
   z.strictObject({ ...edge, type: z.literal("probe") }),
   z.strictObject({ ...node, type: z.literal("reject") }),
@@ -242,7 +243,13 @@ export const ObjectAnimationBindingSchema = z
       const draws = list.filter((event) => event.type === "draw");
       for (const event of draws.slice(1))
         issue(event, "An edge may be drawn only once.");
+      const disconnects = list.filter(event => event.type === "disconnect");
+      for (const event of disconnects.slice(1)) issue(event, "An edge may be disconnected only once.");
       for (const event of list) {
+        if (disconnects[0] && event.type !== "disconnect" && event.endFrame > disconnects[0].startFrame)
+          issue(event, "Route actions must finish before disconnection begins.");
+        if (event.type === "disconnect" && draws[0] && event.startFrame < draws[0].endFrame)
+          issue(event, "Disconnection requires a fully drawn edge.");
         for (const id of [edge.from, edge.to]) {
           const transitions = visibility.get(id) ?? [];
           const previous = transitions
