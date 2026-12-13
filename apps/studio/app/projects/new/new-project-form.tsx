@@ -8,6 +8,7 @@ import {
   initialProjectForm,
   defaultTheme,
   themes,
+  visualSourceOptions,
   type ProjectFormValues,
 } from "../../../lib/project-form";
 import {
@@ -49,6 +50,13 @@ export function NewProjectForm() {
       (Number(values.duration) < 30 || Number(values.duration) > 90)
     ) {
       setError("Automatic private videos support 30–90 seconds.");
+      return;
+    }
+    if (values.visualSources !== undefined &&
+        (values.visualSources.length === 0 || Number(values.duration) > 120)) {
+      setError(values.visualSources.length === 0
+        ? "Select at least one visual source, or let AI choose."
+        : "Explicit visual source selection currently supports short videos up to 120 seconds. Choose automatic visual selection for documentaries.");
       return;
     }
     if (!result.success) {
@@ -230,6 +238,87 @@ export function NewProjectForm() {
               </select>
             </label>
           </div>
+          <fieldset>
+            <legend>Visual sources</legend>
+            <p className="muted small">
+              Independent of the production mode and visual theme. Your selection
+              is saved with the brief and constrains initial storyboard generation.
+            </p>
+            <label>
+              <input
+                type="radio"
+                name="visual-source-mode"
+                checked={values.visualSources === undefined}
+                onChange={() => update("visualSources", undefined)}
+              />
+              Let AI choose appropriate visuals
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="visual-source-mode"
+                checked={values.visualSources !== undefined}
+                disabled={Number(values.duration) > 120}
+                onChange={() => update("visualSources", visualSourceOptions.map((item) => item.id))}
+              />
+              Choose visual sources manually
+            </label>
+            {Number(values.duration) > 120 && (
+              <p className="notice small">
+                Documentaries currently use automatic visual selection.
+                Explicit selections are supported for videos up to 120 seconds.
+              </p>
+            )}
+            {values.visualSources !== undefined && (
+              <>
+                <p className="muted small">
+                  Select one or more families. Every generated scene must use an allowed
+                  family, but not every selected family must appear. Captions are independent.
+                  In the detailed workflow you can still edit individual scenes afterward.
+                </p>
+                {visualSourceOptions.map((source) => (
+                  <div key={source.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={values.visualSources?.includes(source.id) ?? false}
+                        disabled={Number(values.duration) > 120}
+                        onChange={(e) => {
+                          const selected = values.visualSources ?? [];
+                          update("visualSources", e.target.checked
+                            ? [...selected, source.id]
+                            : selected.filter((id) => id !== source.id));
+                        }}
+                      />
+                      {source.label}
+                    </label>
+                    <p className="muted small">{source.description}</p>
+                  </div>
+                ))}
+                {automatic && values.visualSources.includes("charts") && (
+                  <p className="notice small">
+                    If charts are generated, automatic production stops for human
+                    review of values. Selecting charts does not waive that gate.
+                  </p>
+                )}
+                {automatic && values.visualSources.length === 1 &&
+                  values.visualSources[0] === "typography" && (
+                  <p className="notice small">
+                    Text-only storyboards require review before automatic export.
+                  </p>
+                )}
+              </>
+            )}
+            <p className="muted small">Additional visual sources — not yet available in this workflow</p>
+            <label>
+              <input type="checkbox" disabled checked={false} readOnly />
+              Advanced illustrated storytelling (extended character and object library)
+            </label>
+            <label>
+              <input type="checkbox" disabled checked={false} readOnly />
+              AI-generated illustrations (experimental, integration pending)
+            </label>
+          </fieldset>
           <label className="field">
             Additional instructions <span className="optional">(optional)</span>
             <textarea
@@ -324,6 +413,14 @@ export function NewProjectForm() {
           <div>
             <dt>Frame rate</dt>
             <dd>30 fps</dd>
+          </div>
+          <div>
+            <dt>Visual sources</dt>
+            <dd>{values.visualSources === undefined
+              ? "AI selection"
+              : values.visualSources.length
+                ? visualSourceOptions.filter((item) => values.visualSources?.includes(item.id)).map((item) => item.label).join(", ")
+                : "No sources selected"}</dd>
           </div>
           <div>
             <dt>Storage</dt>
