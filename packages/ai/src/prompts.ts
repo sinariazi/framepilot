@@ -121,7 +121,9 @@ export function visualMessages(
         (standardTechnicalArtworkRequired(brief) || brief.visualSources
           ? " " + visualSourceInstructions(brief)
           : "") +
-        (routeSlots ? " Wire-format override for this request: use props.routes, NOT props.edges. Keep the approved node array order and exact IDs for related roles. The route object has twelve named boolean fields: oneToTwo means node at position 1 sends to node at position 2; twoToOne means the reverse. All non-narrated relationships and every field referencing an absent position must be false. Do not output an edges array, endpoint strings, or extra route fields. FramePilot compiles the selected slots into the validated canonical graph. All earlier factual and continuity rules still apply." : ""),
+        (routeSlots
+          ? " Wire-format override for this request: use props.routes, NOT props.edges. Keep the approved node array order and exact IDs for related roles. The route object has twelve named boolean fields: oneToTwo means node at position 1 sends to node at position 2; twoToOne means the reverse. All non-narrated relationships and every field referencing an absent position must be false. Do not output an edges array, endpoint strings, or extra route fields. FramePilot compiles the selected slots into the validated canonical graph. All earlier factual and continuity rules still apply."
+          : ""),
     },
     {
       role: "user",
@@ -142,7 +144,9 @@ export function visualMessages(
           : "",
         "Brief data: " + JSON.stringify(brief),
         "Script data: " + JSON.stringify(script),
-        routeSlots ? "Use the supplied route-slot schema for every scene. Node IDs are stable identities only; select routes by position, never by repeating an ID." : "",
+        routeSlots
+          ? "Use the supplied route-slot schema for every scene. Node IDs are stable identities only; select routes by position, never by repeating an ID."
+          : "",
         "JSON Schema: " + JSON.stringify(schema),
         repair
           ? "Previous result needs revision. Regenerate the entire visual plan. " +

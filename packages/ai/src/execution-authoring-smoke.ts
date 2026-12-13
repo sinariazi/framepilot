@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import {createHash} from "node:crypto";
-import {isDeepStrictEqual} from "node:util";
+import { createHash } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import { join, resolve, dirname } from "node:path";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
@@ -62,7 +62,7 @@ async function main() {
         "Approved local model is not installed; no download attempted.",
       );
     save("model.json", model);
-    const options:DraftOptions={
+    const options: DraftOptions = {
       model: APPROVED_LOCAL_MODEL,
       signal: controller.signal,
       automaticPrivateProduction: true,
@@ -76,29 +76,48 @@ async function main() {
       },
     };
     let storyboard;
-    let scriptReplay=false;
-    if(process.argv.length===4 && process.argv[2]==="--resume-script"){
-      const path=resolve(root,process.argv[3]!);
-      const bytes=readFileSync(path);
-      const source=JSON.parse(bytes.toString("utf8"));
-      const priorBrief=CreativeBriefSchema.parse(JSON.parse(readFileSync(join(dirname(path),"brief.json"),"utf8")));
-      if(!isDeepStrictEqual(priorBrief,brief)||source.model!==APPROVED_LOCAL_MODEL)
+    let scriptReplay = false;
+    if (process.argv.length === 4 && process.argv[2] === "--resume-script") {
+      const path = resolve(root, process.argv[3]!);
+      const bytes = readFileSync(path);
+      const source = JSON.parse(bytes.toString("utf8"));
+      const priorBrief = CreativeBriefSchema.parse(
+        JSON.parse(readFileSync(join(dirname(path), "brief.json"), "utf8")),
+      );
+      if (
+        !isDeepStrictEqual(priorBrief, brief) ||
+        source.model !== APPROVED_LOCAL_MODEL
+      )
         throw Error("Retained script brief or model mismatch.");
-      const script=ScriptSchema.parse(source.data);
-      save("script-replay.json",{path,sha256:createHash("sha256").update(bytes).digest("hex"),model:source.model});
-      save("accepted-script.json",source);
-      scriptReplay=true;
-      const result=await generateStoryboard(provider,brief,script,{...options,shortDraftVisuals:true});
-      save("storyboard-result.json",result);
-      if(result.model!==APPROVED_LOCAL_MODEL) throw Error("Storyboard model mismatch.");
-      storyboard=result.data;
-    }else{
-      if(process.argv.length!==2) throw Error("Expected no arguments or --resume-script <accepted-script.json>");
-      const draft=await generateDraft(provider,brief,options);
-      save("draft.json",draft);
-      if(draft.generation.storyboard.model!==APPROVED_LOCAL_MODEL||draft.generation.script.model!==APPROVED_LOCAL_MODEL)
+      const script = ScriptSchema.parse(source.data);
+      save("script-replay.json", {
+        path,
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        model: source.model,
+      });
+      save("accepted-script.json", source);
+      scriptReplay = true;
+      const result = await generateStoryboard(provider, brief, script, {
+        ...options,
+        shortDraftVisuals: true,
+      });
+      save("storyboard-result.json", result);
+      if (result.model !== APPROVED_LOCAL_MODEL)
+        throw Error("Storyboard model mismatch.");
+      storyboard = result.data;
+    } else {
+      if (process.argv.length !== 2)
+        throw Error(
+          "Expected no arguments or --resume-script <accepted-script.json>",
+        );
+      const draft = await generateDraft(provider, brief, options);
+      save("draft.json", draft);
+      if (
+        draft.generation.storyboard.model !== APPROVED_LOCAL_MODEL ||
+        draft.generation.script.model !== APPROVED_LOCAL_MODEL
+      )
         throw Error("Authoring model mismatch.");
-      storyboard=draft.storyboard;
+      storyboard = draft.storyboard;
     }
     const eligibility = storyboard.scenes.map((scene, index) => ({
       sceneId: scene.id,
@@ -106,8 +125,8 @@ async function main() {
       exampleReady: executionExampleReady(storyboard.scenes, index),
     }));
     save("eligibility.json", eligibility);
-    const issue=executionStoryboardIssue(storyboard.scenes);
-    if(issue) throw Error("Authoring acceptance not satisfied.");
+    const issue = executionStoryboardIssue(storyboard.scenes);
+    if (issue) throw Error("Authoring acceptance not satisfied.");
     save("outcome.json", {
       passed: true,
       scope: "authoring-only",

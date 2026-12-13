@@ -896,30 +896,63 @@ export async function generateStoryboard(
   const modelWire = VisualPlanSchema.extend({
     scenes: z.array(providerScene).length(script.segments.length),
   });
-  const slotPlanning=options.executionPlanning===true && standardTechnicalArtworkRequired(brief);
-  function visualContract(count:number){
-    if (!slotPlanning) return {
-      schema:z.toJSONSchema(VisualPlanSchema.extend({scenes:z.array(providerScene).length(count)}),{target:"draft-2020-12"}),
-      validator:VisualPlanSchema.extend({scenes:VisualPlanSchema.shape.scenes.length(count)}),
-    };
-    const raw=z.strictObject({scenes:z.array(diagramVisual.extend({props:ModelStandardArtworkSlotPropsSchema})).length(count)});
-    const validator=raw.transform((data,ctx):VisualPlan=>{
-      try{
-        const scenes=data.scenes.map(({id,type,props:{routes,...props}})=>({
-          id,type,props:{...props,edges:compileStandardRouteSlots(props.nodes,routes)},
-        }));
-        return VisualPlanSchema.parse({scenes});
-      }catch{
-        ctx.addIssue({code:"custom",message:"Invalid architecture identities or route slots. Use unique actor IDs and only existing slots."});
+  const slotPlanning =
+    options.executionPlanning === true &&
+    standardTechnicalArtworkRequired(brief);
+  function visualContract(count: number) {
+    if (!slotPlanning)
+      return {
+        schema: z.toJSONSchema(
+          VisualPlanSchema.extend({
+            scenes: z.array(providerScene).length(count),
+          }),
+          { target: "draft-2020-12" },
+        ),
+        validator: VisualPlanSchema.extend({
+          scenes: VisualPlanSchema.shape.scenes.length(count),
+        }),
+      };
+    const raw = z.strictObject({
+      scenes: z
+        .array(
+          diagramVisual.extend({ props: ModelStandardArtworkSlotPropsSchema }),
+        )
+        .length(count),
+    });
+    const validator = raw.transform((data, ctx): VisualPlan => {
+      try {
+        const scenes = data.scenes.map(
+          ({ id, type, props: { routes, ...props } }) => ({
+            id,
+            type,
+            props: {
+              ...props,
+              edges: compileStandardRouteSlots(props.nodes, routes),
+            },
+          }),
+        );
+        return VisualPlanSchema.parse({ scenes });
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          message:
+            "Invalid architecture identities or route slots. Use unique actor IDs and only existing slots.",
+        });
         return z.NEVER;
       }
     });
-    return {schema:z.toJSONSchema(raw,{target:"draft-2020-12"}),validator};
+    return {
+      schema: z.toJSONSchema(raw, { target: "draft-2020-12" }),
+      validator,
+    };
   }
-  const contract=slotPlanning?visualContract(script.segments.length):{
-    schema:z.toJSONSchema(modelWire,{target:"draft-2020-12"}),validator:wire,
-  };
-  const schema=contract.schema;
+  const contract = slotPlanning
+    ? visualContract(script.segments.length)
+    : {
+        schema: z.toJSONSchema(modelWire, { target: "draft-2020-12" }),
+        validator: wire,
+      };
+  const schema = contract.schema;
   const request = (repair?: string): GenerationRequest<VisualPlan> => ({
     messages: visualMessages(
       brief,
@@ -944,7 +977,7 @@ export async function generateStoryboard(
     jsonSchema: schema,
     validator: contract.validator,
     maxTokens: slotPlanning ? 3072 : 2048,
-    ...(slotPlanning ? {contextTokens:8192,think:false} : {}),
+    ...(slotPlanning ? { contextTokens: 8192, think: false } : {}),
     temperature: 0.2,
   });
   function validateBoard(
@@ -1280,7 +1313,7 @@ export async function generateStoryboard(
   if (batch?.data.board)
     return ensureExecution({ ...batch, data: batch.data.board });
 
-  const {validator:singleWire,schema:singleSchema}=visualContract(1);
+  const { validator: singleWire, schema: singleSchema } = visualContract(1);
   const accepted: Visual[] = [];
   const checked: CheckedScene[] = [];
   const stages: StageResult<unknown>[] = batch ? [batch] : [];
@@ -1330,7 +1363,8 @@ export async function generateStoryboard(
             singleSchema,
             undefined,
             options.shortDraftVisuals,
-            options.executionPlanning && standardTechnicalArtworkRequired(brief),
+            options.executionPlanning &&
+              standardTechnicalArtworkRequired(brief),
             false,
             slotPlanning,
           ),
@@ -1358,7 +1392,7 @@ export async function generateStoryboard(
         jsonSchema: singleSchema,
         validator: singleWire,
         maxTokens: 2048,
-        ...(slotPlanning ? {contextTokens:8192,think:false} : {}),
+        ...(slotPlanning ? { contextTokens: 8192, think: false } : {}),
         temperature: 0.1,
       }),
       (data) => {
