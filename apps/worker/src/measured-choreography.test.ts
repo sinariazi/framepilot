@@ -664,6 +664,7 @@ describe("Measured topology production", () => {
     TECHNICAL_ENTRANCE_VERSION,
     TECHNICAL_LIFECYCLE_VERSION,
     TECHNICAL_DISCONNECT_VERSION,
+    TECHNICAL_CAUSAL_VERSION,
   ])(
     "plans a scale-out in order and preserves the following entrance during regeneration: %s",
     async (policy) => {
@@ -916,7 +917,7 @@ describe("V4 automatic departure lookahead", () => {
   });
 });
 
-describe("V5 automatic directed route disconnection", () => {
+describe("V6 automatic directed route disconnection", () => {
   it("plans a disconnect before the future artwork is bound and preserves it on regeneration", async () => {
     const { manifest } = fixture();
     const first = manifest.scenes[0]!;
