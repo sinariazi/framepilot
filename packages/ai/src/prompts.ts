@@ -30,7 +30,7 @@ export function scriptMessages(
         system +
         " Write a coherent spoken narrative with an opening, development and conclusion. Use natural speech, not production directions. Each segment must have a unique short ID, a heading and narration." +
         (standardTechnicalArtworkRequired(brief) ? " The standard technical artwork profile supports software and IT architecture. Keep the requested subject in its actual domain; explain concrete component roles, request/data flow, and mechanism states that can be represented with supported architecture assets. Do not invent unrelated physical analogies or claim guarantees." : "") +
-        (softwareArchitectureTopic(brief.topic) ? " The topic is a software/infrastructure subject: describe the computing mechanism, not household electrical equipment or a different meaning of an ambiguous term." : "") +
+        (brief.targetDurationSec <= 120 && softwareArchitectureTopic(brief.topic) ? " The topic is a software/infrastructure subject: describe the computing mechanism, not household electrical equipment or a different meaning of an ambiguous term." : "") +
         (brief.visualSources && !standardTechnicalArtworkRequired(brief) ? " Plan a narrative that can be honestly illustrated with the allowed existing assets. Choose relevant human situations, objects or conceptual relationships, never change the topic to fit a graphic." : ""),
     },
     {
