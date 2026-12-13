@@ -1809,6 +1809,7 @@ describe("topic-aware existing artwork in new short workflows", () => {
       expect(body.options).toMatchObject({ num_ctx: 8192, num_predict: 2048 });
     }
     expect(bodyAt(fetchMock, 2).messages[1].content).not.toContain(JSON.stringify(wrongDomain));
+    expect(bodyAt(fetchMock, 2).messages[1].content).toContain("Narration contains 189 words");
   });
 
   it("persists automatic technical recovery provenance within the 80-character storage contract", async () => {
