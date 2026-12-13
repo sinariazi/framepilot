@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ObjectDiagramVisual } from "./ObjectDiagramVisual.tsx";
 import {
   bindArchitectureArtwork,
   bindChoreography,
@@ -875,6 +878,16 @@ describe("causal recovery across technical scenes", () => {
     expect(waiting.nodes.find(node => node.id === "lb")?.status).toBe("trial");
     expect(waiting.edges.find(edge => edge.id === "lb:b")).toMatchObject({ blocked: true, packet: null });
     const probe = engines[1]!.at(59);
+    const entry = manifest.scenes[1]!;
+    const scene = effectiveScene(entry);
+    if (scene.type !== "diagram") throw Error("Unexpected fixture");
+    const markup = (frame: number) => renderToStaticMarkup(createElement(ObjectDiagramVisual, {
+      diagram: scene.props, theme: manifest.theme, format, frame, durationInFrames: entry.durationInFrames,
+      animationPlan: entry.choreography!.objectAnimation.plan, technicalState: states.get(scene.id), technicalSpatial: spatial.get(scene.id),
+    }));
+    expect(markup(29)).not.toContain("data-object-packet");
+    expect(markup(59)).toContain('data-packet-kind="probe"');
+    expect(markup(59)).toContain('data-object-status="failed"');
     expect(probe.edges.find(edge => edge.id === "lb:a")?.packet).toMatchObject({ kind: "probe", progress: 1 });
     expect(probe.nodes.find(node => node.id === "a")?.status).toBe("failed");
     expect(probe.nodes.find(node => node.id === "lb")?.status).toBe("trial");
