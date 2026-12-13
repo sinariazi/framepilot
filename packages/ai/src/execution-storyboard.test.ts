@@ -261,9 +261,10 @@ describe("constrained technical base graph authoring",()=>{
   });
   it("repairs one invalid scene using the same slot contract and preserves valid neighbors",async()=>{
     const invalid=slotBoard(related);
-    // Duplicate labels are a semantic SceneSchema violation, not a route error.
+    // A shared ID changing its kind violates the existing continuity
+    // contract even though its individual route slots are all valid.
     invalid.scenes[1]!.props.nodes=[...invalid.scenes[1]!.props.nodes];
-    invalid.scenes[1]!.props.nodes[2]={...invalid.scenes[1]!.props.nodes[1]!,id:"old-cache"};
+    invalid.scenes[1]!.props.nodes[0]={id:"old-browser",kind:"server",label:"Backend Service"};
     const fixed=slotBoard({scenes:[diagram("example","example-",true)]});
     const {provider,fetchMock}=setup(invalid,fixed);
     const result=await generateStoryboard(provider,brief,script,options);
