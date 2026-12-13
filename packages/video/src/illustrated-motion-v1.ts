@@ -15,7 +15,7 @@ export function compileIllustratedMotionV1(
   initial: readonly IllustratedInitialState[] = [],
 ) {
   const { source, events } = compileIllustratedChoreographyV1(input);
-  const inherited = new Map(initial.map(item => [item.id, item]));
+  const inherited = new Map(initial.map(item => [item.id, structuredClone(item)]));
   if (inherited.size !== initial.length || initial.some(item => {
     const object = source.composition.objects.find(candidate => candidate.id === item.id);
     return !object || (item.appearance !== undefined && item.appearance.kind !== object.kind) ||
