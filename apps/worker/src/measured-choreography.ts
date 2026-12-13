@@ -190,7 +190,9 @@ export async function planMeasuredChoreography(
       ...(result.recoveredPackets
         ? { recoveredPackets: result.recoveredPackets }
         : {}),
-      ...(result.recoveredWindows ? { recoveredWindows: result.recoveredWindows } : {}),
+      ...(result.recoveredWindows
+        ? { recoveredWindows: result.recoveredWindows }
+        : {}),
     });
   }
   signal.throwIfAborted();

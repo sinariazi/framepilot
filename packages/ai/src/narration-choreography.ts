@@ -102,11 +102,15 @@ function scheduleOverlappingCues(
   allowDisconnect: boolean,
 ) {
   const parsed = choreographyCueContext(
-    ctx.entry.scene, ctx.captions, allowDisconnect,
+    ctx.entry.scene,
+    ctx.captions,
+    allowDisconnect,
   ).wire.safeParse(input);
   if (!parsed.success) return undefined;
   const cues = parsed.data.cues;
-  const indices = new Map(ctx.captions.map((caption, index) => [caption.id, index]));
+  const indices = new Map(
+    ctx.captions.map((caption, index) => [caption.id, index]),
+  );
   const windows = cues.map((cue) => ({
     cue,
     start: indices.get(cue.startCaptionId)!,
@@ -128,7 +132,9 @@ function scheduleOverlappingCues(
       captionBoundaryFrame(ctx.captions[end]!.endMs, ctx.fps) -
       captionBoundaryFrame(ctx.captions[start]!.startMs, ctx.fps);
     if (
-      group.every((item) => item.start === first.start && item.end === first.end) &&
+      group.every(
+        (item) => item.start === first.start && item.end === first.end,
+      ) &&
       capacity(first.start, first.end) >= group.length
     ) {
       scheduled.push(...group.map(({ cue }) => cue));
@@ -154,9 +160,10 @@ function scheduleOverlappingCues(
     }
     cursor = limit;
   }
-  const recoveredWindows = scheduled.filter((cue, index) =>
-    cue.startCaptionId !== cues[index]!.startCaptionId ||
-    cue.endCaptionId !== cues[index]!.endCaptionId,
+  const recoveredWindows = scheduled.filter(
+    (cue, index) =>
+      cue.startCaptionId !== cues[index]!.startCaptionId ||
+      cue.endCaptionId !== cues[index]!.endCaptionId,
   ).length;
   return recoveredWindows ? { cues: scheduled, recoveredWindows } : undefined;
 }
@@ -425,12 +432,21 @@ export async function proposeNarrationChoreography(
         compiled = compile(ctx, result.data, allowDisconnect);
       } catch (error) {
         if (
-          !compact || continuity !== TECHNICAL_CAUSAL_VERSION ||
-          !(error instanceof AiError) || error.code !== "SCHEMA_INVALID" ||
-          !["Cue windows must be chronological and disjoint or identical.",
-            "Caption window has insufficient frames for its actions."].includes(error.message)
-        ) throw error;
-        const scheduled = scheduleOverlappingCues(ctx, result.data, allowDisconnect);
+          !compact ||
+          continuity !== TECHNICAL_CAUSAL_VERSION ||
+          !(error instanceof AiError) ||
+          error.code !== "SCHEMA_INVALID" ||
+          ![
+            "Cue windows must be chronological and disjoint or identical.",
+            "Caption window has insufficient frames for its actions.",
+          ].includes(error.message)
+        )
+          throw error;
+        const scheduled = scheduleOverlappingCues(
+          ctx,
+          result.data,
+          allowDisconnect,
+        );
         if (!scheduled) throw error;
         compiled = compile(ctx, { cues: scheduled.cues }, allowDisconnect);
         recoveredWindows = scheduled.recoveredWindows;
@@ -528,10 +544,8 @@ export async function proposeNarrationChoreography(
         }
         if (recoveredWindows && recoveredPackets)
           acceptedVersion += "/safe-cues-v1";
-        else if (recoveredWindows)
-          acceptedVersion += "/safe-window-v1";
-        else if (recoveredPackets)
-          acceptedVersion += "/safe-traffic-v1";
+        else if (recoveredWindows) acceptedVersion += "/safe-window-v1";
+        else if (recoveredPackets) acceptedVersion += "/safe-traffic-v1";
         try {
           bindChoreography(
             ctx.manifest,
