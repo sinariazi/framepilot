@@ -25,33 +25,32 @@ Retained exact exported reference `data/cli/sot-queues-reference-20261213-191430
 
 Owner's style reference: [system design explainer](https://www.youtube.com/watch?v=AhPWujejHCs), message-queue chapter at 23:42. Owner supplied a 41.09-second screen recording on 2026-12-13; reviewed sequential sampled frames including the system overview, notification example and timeout. Reference-led observations below; no claim of pixel matching or exact original production technique.
 
-## Active gate — shared execution preview qualification
+## Active gate — progressive execution presentation
 
-### Closed visual exploration
+### Qualified shared execution foundation
 
-Owner's accepted direction: `6578109aadf481df31b5fa13fde5f46cf64c7346`, 277 frames / 9.23 s, 3/3 tests and video typecheck/lint passed; actual render/decode verified. Evidence `tmp/fp060-execution-trace-review-oo98ywd0`; trace MP4 SHA-256 `f82cb7914eac84fed293728a13a8b2727ca80f3a05a2b96c624706b37a94f710`. Identical comparison AAC; no new inference/speech. Owner confirmed the direction is much better, not publication approval. Dashboard experiments remain closed. Reference recordings and their observed design principles are preserved in [reference analysis](https://github.com/sinariazi/framepilot/blob/f531a49d537558234019a1b4cfb226a3ce21bcc9/todo.md). Do not repeat them.
+Preserve the accepted visual direction `6578109a` (9.23-second synchronous trace, evidence `tmp/fp060-execution-trace-review-oo98ywd0`) and the new shared execution qualification at `d394c5e7af6346555e620c8b469263d35918e470`. Both private proofs use the existing Remotion preview. Dashboard experiments remain closed. Reference analysis: [f531a49d](https://github.com/sinariazi/framepilot/blob/f531a49d537558234019a1b4cfb226a3ce21bcc9/todo.md).
 
-### Implemented in source — qualification pending
+The new shared compiler and original trace adapter passed 21/21 focused tests, schema/video typecheck and lint, and actual asynchronous execution rendering. Evidence: `tmp/fp060-shared-execution-review-d5cozywf`. Both MP4s are 589 frames / 19.63 seconds, 1920×1080 at 30 fps. Uploaded video, props and 471,200-sample narration WAV fingerprints independently matched the receipt. Identical encoded AAC SHA-256 `a1d520e7e82196ae1f574d8b37a375f963fb7fe033751eb4747c576954d132f2`. New trace MP4 SHA-256 `2d221d60d5db052a4d123948595a15d6e8685b716b1c602b4869058847787d4e`. No new creative inference/speech or production mutation.
 
-- `packages/schemas/src/channel-execution-plan.ts`: strict data-only actor/route/request/operation contract, caption anchors, deterministic event scheduling and frame projection. Separate client and work states, explicit send/accept/call/wait/enqueue/acknowledge/request-work/start-work/process/complete/reply/fail/timeout. Validate identities, routes, acting participant and lifecycle; apply delivery on arrival. Queue acknowledgement is not successful work; timeout does not cancel work. Derived counts and elapsed example time, no invented performance measurements. Bound engine to 12 actors / 8 requests / 96 events.
-- Existing `SynchronousTrace` adapts its historical frame-authored private inputs to the same lifecycle compiler; retains prior output projection. No second lifecycle implementation.
-- `ChannelExecutionStage` is an opt-in plan in existing `ChannelSemanticVisualFrame` / `FramePilotChannelSemanticPreview`, with locked profile assets, inert active pseudocode, moving requests, client status, ready-to-receive queue, processing states, counts and timers. Current layout deliberately accepts landscape, one client/service chain and dependency or queue/worker, up to 4 requests / 8 operations. No arbitrary graph layout, progressive topology changes, production manifest or AI planner integration yet. Historical semantic plans and production pipeline remain unchanged.
+Actual sampled playback confirms enqueueing, acknowledgement (client wait timer stops), polling, pickup and continuing background processing with no invented completion. The queue displays available work, not a claim that SQS has deleted the underlying message. Engineering acceptance CLOSED for the shared compiler/projection under tested scope; publication and editorial approval remain pending. The visual review still found uniform actor panels, small labels and all participants exposed from the first frame; generic queue artwork does not identify the narrated SQS provider. Do not repeat the baseline run.
 
-### Immediate acceptance — one short shared-engine proof
+### Implemented next slice — explicit participant entrances
 
-Run focused tests (`packages/schemas/src/channel-execution-plan.test.ts`, `packages/video/src/channel-semantic-visual-frame.test.ts`, `packages/video/src/synchronous-trace.test.ts`), schema/video typecheck and lint, format only intended files, then use the existing runner:
+Extend the existing `channel-execution` contract with optional actor/caption introductions. Unmarked plans retain the old layout and initial visibility. Compile each introduction at the measured caption boundary; reject unknown, duplicate or late participants required by an operation or transfer. The lifecycle, event positions, counts and timers remain unchanged. The existing `ChannelExecutionStage` hides actors, their routes and code until introduced, emphasizes active participants and distinguishes control requests/acknowledgements from work payloads. Stacked state rows improve readability. Stable layout slots remain; this is a bounded progressive presentation, not general graph layout or full production integration.
+
+Local qualification pending for this change: affected schema and semantic frame tests, schema/video typecheck and lint. The existing runner now supports a retained shared comparison:
 
 ```bash
-python3 -B scripts/fp060-queue-motion-review.py --shared-execution
+python3 -B scripts/fp060-queue-motion-review.py --shared-execution \
+  --previous-run tmp/fp060-shared-execution-review-d5cozywf
 ```
 
-Actual retained source is the same fingerprint-locked documentary. Two noncontiguous excerpts: `episode-01-scene-07` frames [1583,1889), `episode-02-scene-03` [2714,2997). Four original caption intervals remapped to the joined timeline. Independently verified source SHA-256, audio cut at 24 kHz mono / 471,200 samples and original video cut at 589 frames / 19.63 s. Illustrative Order A is published, acknowledged, then polled/received by the worker and starts processing. No completion invented. Both comparator MP4s share one newly encoded AAC track from retained audio; trace captions sidecar. Actual new render, local TS tests and editorial review pending. This is a new reusable engine exercise, not another manually animated failure example or an automatic model result. No new LLM/TTS/ASR, Docker build, model, dependency or runtime mutation.
-
-Acceptance: after acknowledgement the client timer freezes while the work remains queued and later runs; no premature completion, no lost/duplicated work; active code and route state reflect the same frame; exact measured timing; readable composition with meaningful visual progression. Review `trace.mp4`, `original.mp4`, `verification.json`. If this gate passes, proceed without another identical render.
+It verifies prior input/output fingerprints and exact baseline props, retains both previous MP4s and encoded AAC, adds the worker introduction at cue 3, and renders only the revised 589-frame visuals. No new speech, creative inference, audio encoding, full documentary render or container build. New source and render remain unqualified. Review `trace.mp4` against retained `previous.mp4`; check worker/code reveal, stable identities, unchanged measured execution and control/data distinctions. Do not reopen lifecycle troubleshooting or create alternate topic-specific renderers. Owner editorial acceptance is still required before release.
 
 ## Next gates (sequential)
 
-1. Extend the accepted execution layout and semantic contract for progressive architecture construction, stable before/after topology, approved internal object behavior (data/queue/cache), grouped users, selective emphasis and portrait layout. Reuse existing visual components and measured choreography; do not make separate subject-specific renderers.
+1. Complete progressive presentation qualification, then extend the same layout for stable before/after topology, approved internal object behavior (data/queue/cache), grouped users, authentic bound artwork and portrait layout. Reuse existing visual components and measured choreography; do not make separate subject-specific renderers.
 2. Integrate the validated plan into the same AI fast and detailed workflows, enforcing existing source selection, channel assets, exact measured narration/audio/scene/revision binding and immutable manifests. Add bounded model-facing grammar and targeted regressions. Review actual fresh technical and psychology videos after the cohesive change. No publication claims from a private preview.
 3. FP-040/FP-041/FP-060: distinct-topic repeatability, longer modular video, Shorts, caption accuracy, mastering, publication package and editorial approval.
 4. FP-063/FP-043: controlled release, security/backup/rollback gates, separate owner activation and publication approval; inventory and remove only verified superseded images/artifacts.
