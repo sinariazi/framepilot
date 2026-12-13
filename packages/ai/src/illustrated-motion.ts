@@ -6,6 +6,7 @@ import {
   VideoManifestSchema,
   compileIllustratedChoreographyV1,
   type VideoManifest,
+  type IllustratedMotionBinding,
 } from "@framepilot/schemas";
 import { AiError, type AiProvider } from "./types.ts";
 
@@ -55,11 +56,11 @@ export async function planIllustratedMotion(
       signal.throwIfAborted();
       if (result.model !== APPROVED_LOCAL_MODEL)
         throw new AiError("INVALID_RESPONSE", "Illustrated motion model changed.");
-      let binding;
+      let binding: IllustratedMotionBinding;
       try {
         const cues = validator.parse(result.data).cues.map((cue, i) => ({...cue, id: "illustrated-" + (i + 1)}));
         const compiled = compileIllustratedChoreographyV1({ ...source, cues });
-        binding = IllustratedMotionBindingSchema.parse({ source: compiled.source, origin: "ai", model: result.model, promptVersion, timingPrecision: "caption-segment" });
+        binding = IllustratedMotionBindingSchema.parse({ source: compiled.source, narration: entry.scene.narration, origin: "ai", model: result.model, promptVersion, timingPrecision: "caption-segment" });
       } catch {
         throw new AiError("SCHEMA_INVALID", "Invalid illustrated motion or caption binding.");
       }
