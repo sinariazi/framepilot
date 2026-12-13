@@ -313,7 +313,7 @@ describe("caption-anchored technical entrances", () => {
     return manifest;
   }
 
-  it.each(formats)("renders new nodes at measured anchors without repositioning survivors at $width px", format => {
+  it.each(formats)("evaluates new nodes at measured anchors without repositioning survivors at $width px", format => {
     const manifest = animatedFixture(format);
     const states = resolveTechnicalContinuity(manifest.scenes).starts;
     const spatial = technicalSpatialLayout(manifest);
@@ -332,7 +332,8 @@ describe("caption-anchored technical entrances", () => {
     const first = engines[0]!.at(59);
     const scaled = engines[1]!;
     expect(scaled.at(0).nodes.find(node => node.id === "c")?.opacity).toBe(0);
-    expect(scaled.at(8).nodes.find(node => node.id === "c")?.opacity).toBe(0);
+    const beforeEntrance = scaled.at(8);
+    expect(beforeEntrance.nodes.find(node => node.id === "c")?.opacity).toBe(0);
     expect(scaled.at(8).edges.find(edge => edge.id === "lb:c")?.opacity).toBe(0);
     expect(scaled.at(9).nodes.find(node => node.id === "c")?.opacity).toBeCloseTo(1 / 51);
     expect(scaled.at(59).nodes.find(node => node.id === "c")?.opacity).toBe(1);
@@ -351,7 +352,7 @@ describe("caption-anchored technical entrances", () => {
     expect(replacement.at(30).nodes.find(node => node.id === "d")?.status).toBeUndefined();
     expect(replacement.at(30).nodes.find(node => node.id === "d")?.rect).toEqual(first.nodes.find(node => node.id === "a")?.rect);
     expect(replacement.at(0).nodes.some(node => node.id === "a")).toBe(false);
-    expect(scaled.at(8)).toEqual(scaled.at(8));
+    expect(scaled.at(8)).toEqual(beforeEntrance);
     const split = splitIllustratedNarration(manifest, "burned-in");
     expect(technicalSpatialLayout(split.narration)).toEqual(spatial);
   });
