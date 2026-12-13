@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Compare a retained narrated chapter with a new visual treatment only.
+
+Uses the existing private Remotion preview entry. No LLM, TTS, production
+database, image build, asset download or mutation of the retained reference.
+"""
+import hashlib
+import json
+import math
+import shutil
+import subprocess
+import tempfile
+import wave
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REFERENCE = (
+    ROOT / "data/cli/sot-queues-reference-20261213-191430/narrated-exports"
+    / "14fb45e31cd0b860630aa87cc343a0e3349110d62e632a9233bd3a6e31329c6f-burned-in"
+)
+MANIFEST_HASH = "14fb45e31cd0b860630aa87cc343a0e3349110d62e632a9233bd3a6e31329c6f"
+VIDEO_HASH = "de81f4a4dd26819da90b266ccf6afc267e12a1e66eaa45a4f9fdf981a434619c"
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def sha(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def run(*args, capture=False):
+    return subprocess.run(
+        [str(arg) for arg in args], cwd=ROOT, stdin=subprocess.DEVNULL,
+        check=True, capture_output=capture, text=True,
+    ).stdout
+
+
+def write(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\n")
+
+
+def audio_hash(path):
+    return run("ffmpeg", "-v", "error", "-i", path, "-map", "0:a:0",
+               "-c", "copy", "-f", "hash", "-hash", "sha256", "-", capture=True).strip()
+
+
+def main():
+    require(not run("git", "status", "--porcelain", capture=True).strip(),
+            "Use a clean checkout after source qualification.")
+    require(shutil.disk_usage(ROOT).free >= 20 * 2**30,
+            "At least 20 GiB free required for private visual review.")
+    require(not run("ollama", "ps", capture=True).splitlines()[1:],
+            "Unload idle Ollama models before rendering; no inference is needed.")
+    manifest_path = REFERENCE / "manifest.json"
+    original = REFERENCE / "video.mp4"
+    require(sha(manifest_path) == MANIFEST_HASH and sha(original) == VIDEO_HASH,
+            "Retained manifest or video fingerprint mismatch.")
+    manifest = json.loads(manifest_path.read_text())
+    require(manifest["format"] == {"width": 1920, "height": 1080, "fps": 30},
+            "Unexpected reference format.")
+    scenes = manifest["scenes"][40:46]
+    require([s["scene"]["id"] for s in scenes] ==
+            [f"episode-06-scene-{i:02}" for i in range(1, 7)],
+            "Unexpected chapter identities.")
+    first = scenes[0]["startFrame"]
+    last = scenes[-1]["startFrame"] + scenes[-1]["durationInFrames"]
+    frames = last - first
+    require(first == 11078 and last == 12724 and frames == 1646,
+            "Unexpected measured chapter range.")
+    durations = [s["durationInFrames"] for s in scenes]
+    captions = []
+    # Keep the original integer caption frame boundaries when moving to the
+    # chapter-local timeline. The renderer uses ceil(ms * fps / 1000).
+    for i, scene in enumerate(scenes):
+        offset = scene["startFrame"] - first
+        for j, cue in enumerate(scene["captions"]):
+            bounds = [offset + math.ceil(cue[k] * 30 / 1000)
+                      for k in ("startMs", "endMs")]
+            captions.append({"id": f"chapter-{i+1}-cue-{j+1}",
+                             "startMs": bounds[0] * 1000 // 30,
+                             "endMs": bounds[1] * 1000 // 30,
+                             "text": cue["text"]})
+    def phase(length, title, focus="queue", rates=None):
+        return {"frames": length, "title": title, "focus": focus, "rates": rates}
+    fill = {"arrivals": 600, "completions": 200, "minutes": 1}
+    accumulation = {**fill, "minutes": 2}
+    drain = {"arrivals": 100, "completions": 400, "minutes": 4}
+    # The 1,200-job result is reached by the end of its first spoken cue.
+    result_frame = math.ceil(scenes[2]["captions"][0]["endMs"] * 30 / 1000)
+    props = {
+        "format": manifest["format"], "theme": manifest["theme"],
+        "captions": captions, "initialBacklog": 0, "jobsPerTile": 100,
+        "phases": [
+            phase(durations[0], "A queue absorbs the difference"),
+            phase(durations[1], "Arrivals exceed capacity", rates=fill),
+            phase(result_frame, "Work keeps accumulating", rates=accumulation),
+            phase(durations[2] - result_frame, "1,200 jobs are still waiting"),
+            phase(durations[3], "Scale the consumers", "workers"),
+            phase(durations[4], "The downstream bottleneck", "database"),
+            phase(durations[5], "Drain the backlog", rates=drain),
+        ],
+    }
+    require(sum(p["frames"] for p in props["phases"]) == frames,
+            "Review phase duration mismatch.")
+    (ROOT / "tmp").mkdir(exist_ok=True)
+    target = Path(tempfile.mkdtemp(prefix="fp060-queue-motion-review-", dir=ROOT / "tmp"))
+    print("Evidence:", target, flush=True)
+    write(target / "props.json", props)
+    # Extract the original decoded narration at exact frame/sample boundaries.
+    # Encode once, then stream-copy the SAME AAC track into both comparisons.
+    wav = target / "narration.wav"
+    audio = target / "narration.m4a"
+    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+        "-map", "0:a:0", "-af",
+        f"atrim=start_sample={first*800}:end_sample={last*800},asetpts=PTS-STARTPTS",
+        "-c:a", "pcm_s16le", wav)
+    with wave.open(str(wav), "rb") as stream:
+        require(stream.getframerate() == 24000 and stream.getnchannels() == 1
+                and stream.getnframes() == frames * 800,
+                "Retained narration sample count mismatch.")
+    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
+        "-c:a", "aac", "-b:a", "128k", audio)
+    run("pnpm", "--filter", "@framepilot/video", "exec", "remotion", "render",
+        "src/channel-semantic-preview-entry.tsx", "FramePilotQueueMechanismReview",
+        target / "new-silent.mp4", f"--props={target / 'props.json'}",
+        "--codec=h264", "--pixel-format=yuv420p", "--concurrency=1",
+        "--disallow-parallel-encoding", "--muted")
+    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+        "-map", "0:v:0", "-an", "-vf",
+        f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+        "-pix_fmt", "yuv420p", target / "old-silent.mp4")
+    evidence = {}
+    for kind in ("old", "new"):
+        output = target / f"{kind}.mp4"
+        run("ffmpeg", "-nostdin", "-v", "error", "-n",
+            "-i", target / f"{kind}-silent.mp4", "-i", audio,
+            "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
+            "-movflags", "+faststart", output)
+        probe = json.loads(run("ffprobe", "-v", "error", "-show_streams",
+                               "-of", "json", output, capture=True))
+        video = next(s for s in probe["streams"] if s["codec_type"] == "video")
+        sound = next(s for s in probe["streams"] if s["codec_type"] == "audio")
+        require(int(video["nb_frames"]) == frames and
+                video["avg_frame_rate"] == "30/1" and video["width"] == 1920
+                and video["height"] == 1080 and
+                abs(float(sound["duration"]) - frames / 30) <= 0.05,
+                "Comparison export timing or format mismatch.")
+        run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", output,
+            "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-")
+        evidence[kind] = {"sha256": sha(output), "audioStreamHash": audio_hash(output),
+                          "frames": frames, "durationSec": frames / 30}
+    require(evidence["old"]["audioStreamHash"] == evidence["new"]["audioStreamHash"],
+            "A/B narration streams differ.")
+    require(sha(original) == VIDEO_HASH and sha(manifest_path) == MANIFEST_HASH,
+            "Retained reference changed.")
+    write(target / "verification.json", {
+        "sourceCommit": run("git", "rev-parse", "HEAD", capture=True).strip(),
+        "sourceManifestSha256": MANIFEST_HASH, "sourceVideoSha256": VIDEO_HASH,
+        "sourceFrames": [first, last], "narrationPcmSha256": sha(wav),
+        "comparisonAudioIdentical": True,
+        "audioReencodedOnceFromOriginal": True, "outputs": evidence,
+        "creativeLlmCalls": 0, "newSpeechRequests": 0,
+        "productionChanges": False, "editorialApproval": False,
+    })
+    print("A/B comparison verified; same narration, different visuals.", flush=True)
+    print("Evidence:", target, flush=True)
+    if shutil.which("open"):
+        run("open", target)
+
+
+if __name__ == "__main__":
+    main()
