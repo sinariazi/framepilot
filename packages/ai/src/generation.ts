@@ -391,7 +391,7 @@ async function runStage<T, R>(
   provider: AiProvider,
   stage: DraftStage,
   options: DraftOptions,
-  request: (repair?: string) => GenerationRequest<T>,
+  request: (repair?: string, bestValidated?: R) => GenerationRequest<T>,
   validate: (data: T) => R,
   quality?: (data: R) => { distance: number; feedback: string },
 ): Promise<StageResult<R>> {
@@ -413,13 +413,15 @@ async function runStage<T, R>(
       );
     try {
       const result = await provider.generate({
-        ...request(repair),
+        ...request(repair, best?.result.data),
         model: options.model,
         signal: options.signal,
         timeoutMs: options.timeoutMs,
         maxAttempts: 1,
         keepAlive: 0,
-        ...(finalReasoningRepair && attempt === 3
+        ...(stage === "script" && options.automaticPrivateProduction
+          ? { think: false, contextTokens: 8192 }
+          : finalReasoningRepair && attempt === 3
           ? {
               think: true,
               maxTokens: hostedOutputLimit(options.model, 8192),
@@ -512,7 +514,7 @@ export async function generateScript(
     provider,
     "script",
     automatic ? { ...options, finalScriptReasoningRepair: true } : options,
-    (repair): GenerationRequest<Script> => ({
+    (repair, bestValidated): GenerationRequest<Script> => ({
       messages: scriptMessages(
         brief,
         count,
@@ -527,6 +529,7 @@ export async function generateScript(
         schema,
         repair,
         automatic,
+        automatic ? bestValidated : undefined,
       ),
       jsonSchema: schema,
       validator: ScriptSchema,
@@ -1289,8 +1292,8 @@ export async function generateDraft(
       SHORT_DRAFT_PROMPT_VERSION +
       (options.automaticPrivateProduction
         ? automaticRecovery
-          ? "/auto-pacing-v2-visual-v1"
-          : "/automatic-short-pacing-v2"
+          ? "/auto-pacing-v3-visual-v1"
+          : "/automatic-short-pacing-v3"
         : "") +
       (standardArtwork
         ? "/mandatory-standard-artwork"
