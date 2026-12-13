@@ -27,6 +27,7 @@ export function scriptMessages(
   schema: Record<string, unknown>,
   repair?: string,
   automaticPrivateProduction = false,
+  previousScript?: Script,
 ): ChatMessage[] {
   return [
     {
@@ -50,7 +51,7 @@ export function scriptMessages(
       content: [
         "Prompt version: " +
           (automaticPrivateProduction
-            ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v2"
+            ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v3"
             : PROMPT_VERSION),
         "Create exactly " +
           count +
@@ -62,14 +63,19 @@ export function scriptMessages(
           budget.maxWords +
           " words. Aim for the target, not the upper limit. Keep sentences concise and natural; avoid repeated ideas, filler and unnecessary introductions. Match the brief's language, audience, tone and topic.",
         automaticPrivateProduction
-          ? "Aim for the preferred total across segments, but prioritize natural speech and complete meaning over exact word counts. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."
+          ? "Aim for about " + Math.round(budget.targetWords / count) + " spoken words per segment; count narration only. Open with a concrete situation and consequence rather than a generic definition. Keep the mechanism in causal order; explicitly signal a reset or alternative example if changing its state. Distinguish testing a possible outcome from an observed result. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."
+          : "",
+        automaticPrivateProduction && softwareArchitectureTopic(brief.topic)
+          ? "Resolved subject domain: software/IT architecture. The words of the original topic refer to the software mechanism, not a physical electrical device."
           : "",
         "Brief data: " + JSON.stringify(brief),
         "JSON Schema: " + JSON.stringify(schema),
         repair
-          ? "Previous result needs revision. Regenerate the entire script. " +
-            repair
+          ? (previousScript
+              ? "Revise the following domain-validated draft, changing only what the feedback requires. Preserve topic, segment IDs, order, and factual meaning. Return the complete revised script. "
+              : "Previous result needs revision. Regenerate the entire script. ") + repair
           : "",
+        previousScript ? "Previous domain-validated draft (creative data): " + JSON.stringify(previousScript) : "",
       ]
         .filter(Boolean)
         .join("\n"),
