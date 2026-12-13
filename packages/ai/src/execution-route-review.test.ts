@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { CreativeBriefSchema, StoryboardSchema } from "@framepilot/schemas";
 import { OllamaProvider } from "./ollama.ts";
 import { reviewExecutionRoutes } from "./execution-route-review.ts";
-import { standardRoutePairs } from "./model-diagram-schema.ts";
 
 const brief = CreativeBriefSchema.parse({
   schemaVersion: 1,
@@ -77,7 +76,8 @@ type MockReview = {
   verdict: string;
   reason: string;
   evidence?: string;
-  routes?: Record<string, boolean>;
+  add?: string[];
+  remove?: string[];
 };
 function output(): { reviews: MockReview[] } {
   return {
@@ -87,12 +87,8 @@ function output(): { reviews: MockReview[] } {
         verdict: "revise",
         reason: "The service, not the browser, reads the database.",
         evidence: "The profile service reads the database",
-        routes: Object.fromEntries(
-          standardRoutePairs.map(([key]) => [
-            key,
-            key === "oneToTwo" || key === "twoToFour",
-          ]),
-        ),
+        add:["twoToFour"],
+        remove:["oneToFour"],
       },
       {
         sceneId: "example",
@@ -194,15 +190,42 @@ describe("retained execution architecture route review", () => {
   });
   it("rejects nominal revise decisions that leave all directed relationships unchanged", async () => {
     const value = output();
-    value.reviews[0]!.routes = Object.fromEntries(
-      standardRoutePairs.map(([key]) => [
-        key,
-        key === "oneToTwo" || key === "oneToFour",
-      ]),
-    );
+    value.reviews[0]!.add=[];
+    value.reviews[0]!.remove=[];
     const { provider } = providerFor(value);
     await expect(
       reviewExecutionRoutes(provider, brief, board, signal),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+  });
+});
+
+describe("explicit route patch diagnostics and evidence",()=>{
+  it("retains the actual model proposal even when an existing route is wrongly added",async()=>{
+    const value=output();value.reviews[0]!.add=["oneToTwo"];
+    const {provider,fetchMock}=providerFor(value);
+    const retain=vi.fn();
+    await expect(reviewExecutionRoutes(provider,brief,board,signal,retain)).rejects.toMatchObject({
+      code:"SCHEMA_INVALID",message:"Scene intro: Added route already exists: oneToTwo",
+    });
+    expect(retain).toHaveBeenCalledTimes(1);
+    expect(retain.mock.calls[0]?.[0]).toMatchObject({model:"gemma4:12b",data:value});
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("rejects removal of an absent route",async()=>{
+    const value=output();value.reviews[0]!.remove=["fourToOne"];
+    const {provider}=providerFor(value);
+    await expect(reviewExecutionRoutes(provider,brief,board,signal)).rejects.toMatchObject({message:"Scene intro: Removed route is absent: fourToOne"});
+  });
+  it("rejects duplicate or conflicting patch entries",async()=>{
+    const value=output();value.reviews[0]!.add=["twoToFour","twoToFour"];
+    const {provider}=providerFor(value);
+    await expect(reviewExecutionRoutes(provider,brief,board,signal)).rejects.toMatchObject({message:"Scene intro: Duplicate or conflicting route patch."});
+  });
+  it("rejects a route to an unused actor slot without silently dropping it",async()=>{
+    const input=graph("intro","The profile service reads the database for every request.",false);
+    input.props.nodes.splice(2,1);
+    const candidate=StoryboardSchema.parse({...board,scenes:[input,board.scenes[1]]});
+    const {provider}=providerFor(output());
+    await expect(reviewExecutionRoutes(provider,brief,candidate,signal)).rejects.toMatchObject({message:"Scene intro: Added route references an unused actor slot: twoToFour"});
   });
 });
