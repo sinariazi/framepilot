@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Reuse verified private candidates and the real one-POST Studio acceptance.
+
+Engineering qualification only: never deploy, publish, mutate production data,
+download models or add a new generation path.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+
+os.umask(0o077)
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location(
+    "candidate_helpers", ROOT / "scripts/fp036-docker-candidates.py")
+b = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(b)
+run, require, save = b.run, b.require, b.save
+
+PRODUCTION = ["framepilot-studio-1", "framepilot-worker-1", "framepilot-db-1"]
+BRANCH = "feat/fp060-private-auto-production"
+NETWORK = "framepilot-review-dwsj0per"
+DB = NETWORK + "-db"
+MEDIA = NETWORK + "-media"
+DATABASE = NETWORK + "-database"
+MODEL = "gemma4:12b"
+KEYS = {
+    "DATABASE_URL", "OLLAMA_BASE_URL", "OLLAMA_MODEL",
+    "FRAMEPILOT_ALLOW_HOST_OLLAMA", "FRAMEPILOT_ALLOW_REMOTE_OLLAMA",
+    "FRAMEPILOT_ENABLE_HOSTED_GENERATION", "FRAMEPILOT_ENABLE_HOSTED_RECOVERY",
+    "FRAMEPILOT_ENABLE_CALIBRATED_PACING", "AI_GATEWAY_API_KEY",
+    "FRAMEPILOT_CONTAINER_STUDIO", "FRAMEPILOT_DATA_DIR",
+    "FRAMEPILOT_RENDER_CONCURRENCY", "FRAMEPILOT_INFERENCE_CONCURRENCY",
+}
+
+
+def snapshot():
+    return run("docker", "inspect", "--format",
+               "{{.Id}} {{.Image}} {{.State.Running}}", *PRODUCTION)
+
+
+def container(name):
+    return json.loads(run("docker", "inspect", name))[0]
+
+
+def execute(args, env=None, timeout=120, check=True, **kwargs):
+    return subprocess.run(
+        args, cwd=ROOT, timeout=timeout, check=check,
+        env={**os.environ, **(env or {})}, **kwargs)
+
+
+def queue_idle(name):
+    return run("docker", "exec", name, "psql", "-X", "-qAt",
+               "-U", "framepilot", "-d", "framepilot", "-c",
+               "SELECT count(*) FROM jobs WHERE queue_managed "
+               "AND status IN ('queued','running')") == "0"
+
+
+def ready(args):
+    for _ in range(60):
+        if execute(args, check=False, stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, timeout=10).returncode == 0:
+            return
+        time.sleep(2)
+    raise RuntimeError("Private service did not become ready")
+
+
+def overlay(parent, source, context):
+    require(not run("git", "diff", "--name-only", parent, source, "--",
+                    "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
+                    ".npmrc", "Dockerfile", "compose.yaml"),
+            "Dependency or deployment change refused")
+    hashes = {}
+    for entry in run("git", "diff", "--name-status", "--no-renames",
+                     parent, source, "--", "apps", "packages").splitlines():
+        status, path = entry.split("\t", 1)
+        require(status in ("A", "M") and path.endswith((".ts", ".tsx"))
+                and re.fullmatch(r"[A-Za-z0-9_./\[\]-]+", path)
+                and ".." not in Path(path).parts
+                and not ({"node_modules", ".next"} & set(Path(path).parts)),
+                "Unexpected source delta: " + entry)
+        require(run("git", "ls-tree", source, "--", path).startswith(
+            ("100644 blob ", "100755 blob ")), "Not regular tracked source")
+        data = run("git", "show", source + ":" + path, binary=True)
+        dest = context / "overlay" / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+        hashes[path] = hashlib.sha256(data).hexdigest()
+    require(hashes, "No changed application source")
+    return hashes
+
+
+def candidates(parent, source, old_ids, context, target, before):
+    hashes = overlay(parent, source, context)
+    save(target / "source-hashes.json", hashes)
+    result = {}
+    for service in ("studio", "worker"):
+        require(snapshot() == before and queue_idle(PRODUCTION[-1]),
+                "Production changed or queue busy")
+        base_tag = f"framepilot-{service}:fp060-review-{parent[:8]}"
+        base = b.inspect(base_tag)
+        require(base["Id"] == old_ids[service], "Parent image mismatch")
+        tag = f"framepilot-{service}:fp060-review-{source[:8]}"
+        if execute(["docker", "image", "inspect", tag], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+            b.resources(25)
+            dockerfile = (
+                f"FROM {base_tag}\nWORKDIR /app\n"
+                "COPY --chown=node:node overlay/ /app/\n")
+            if service == "studio":
+                dockerfile += ("RUN rm -rf /app/apps/studio/.next && "
+                               "pnpm --filter @framepilot/studio build\n")
+            else:
+                dockerfile += "WORKDIR /app/apps/worker\n"
+            (context / "Dockerfile").write_text(dockerfile)
+            print("Building", service, flush=True)
+            with (target / f"{service}-build.log").open("w") as log:
+                built = execute([
+                    "docker", "buildx", "build", "--platform", "linux/arm64",
+                    "--load", "--pull=false", "--network=none",
+                    "--provenance=false", "--sbom=false", "--label",
+                    "org.opencontainers.image.revision=" + source,
+                    "--tag", tag, str(context)],
+                    timeout=900, check=False, stdout=log,
+                    stderr=subprocess.STDOUT)
+            if built.returncode:
+                print((target / f"{service}-build.log").read_text()[-6000:])
+                raise RuntimeError("Candidate build failed")
+        image = b.inspect(tag)
+        require(image["Config"]["Labels"]["org.opencontainers.image.revision"]
+                == source, "Candidate source mismatch")
+        layers = base["RootFS"]["Layers"]
+        require(image["RootFS"]["Layers"][:len(layers)] == layers,
+                "Parent lineage mismatch")
+        require(b.probe(base_tag, {})["inventory"] ==
+                b.probe(tag, hashes)["inventory"], "Runtime inventory changed")
+        result[service] = image["Id"]
+        print(service, "verified:", image["Id"], flush=True)
+    save(target / "candidate-images.json", result)
+    return result
+
+
+def launch(service, old, image, name):
+    env = dict(item.split("=", 1) for item in old["Config"]["Env"]
+               if item.split("=", 1)[0] in KEYS)
+    require("@" + DB + ":5432/framepilot" in env["DATABASE_URL"],
+            "Review database URL mismatch")
+    require(env["OLLAMA_MODEL"] == MODEL
+            and env["OLLAMA_BASE_URL"] == "http://host.docker.internal:11434"
+            and env["FRAMEPILOT_ENABLE_HOSTED_GENERATION"] == "0"
+            and env["FRAMEPILOT_ENABLE_HOSTED_RECOVERY"] == "0"
+            and env.get("FRAMEPILOT_ALLOW_REMOTE_OLLAMA", "0") == "0"
+            and env.get("AI_GATEWAY_API_KEY", "") == "",
+            "Local-only provider policy mismatch")
+    args = ["docker", "run", "-d", "--pull=never", "--init",
+            "--name", name, "--network", NETWORK]
+    for key in env:
+        args += ["--env", key]
+    for mount in old["Mounts"]:
+        if mount["Type"] == "volume":
+            require(mount["Name"] == MEDIA, "Unexpected volume")
+            args += ["--mount",
+                     f"type=volume,source={MEDIA},target={mount['Destination']}"]
+        elif mount["Type"] == "bind":
+            require(not mount["RW"], "Writable host mount refused")
+            args += ["--mount", f"type=bind,src={mount['Source']},"
+                     f"dst={mount['Destination']},readonly"]
+        else:
+            raise RuntimeError("Unexpected mount type")
+    args += (["--memory", "2g", "-p", "127.0.0.1:3100:3000"]
+             if service == "studio" else ["--memory", "6g", "--shm-size", "1g"])
+    execute(args + [image], env)
+
+
+def release_model():
+    require(queue_idle(DB) and queue_idle(PRODUCTION[-1]), "Queue busy")
+    loaded = run("ollama", "ps").splitlines()[1:]
+    if loaded:
+        require(all(line.split()[0] == MODEL for line in loaded),
+                "Unexpected loaded model")
+        execute(["ollama", "stop", MODEL])
+        for _ in range(30):
+            if not run("ollama", "ps").splitlines()[1:]:
+                return
+            time.sleep(2)
+        raise RuntimeError("Model did not unload")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--parent-source", required=True)
+    parser.add_argument("--parent-run", required=True, type=Path)
+    args = parser.parse_args()
+    require(run("git", "branch", "--show-current") == BRANCH
+            and not run("git", "status", "--porcelain"),
+            "Clean feature branch required")
+    source = run("git", "rev-parse", "HEAD")
+    require(source == run("git", "rev-parse", "origin/" + BRANCH),
+            "Source must be pushed")
+    parent = run("git", "rev-parse", args.parent_source)
+    require(execute(["git", "merge-base", "--is-ancestor", parent, source],
+                    check=False).returncode == 0, "Parent not an ancestor")
+    previous = (ROOT / args.parent_run).resolve()
+    require(previous.parent == (ROOT / "tmp").resolve(),
+            "Use retained private review evidence")
+    suffix = previous.name.rsplit("-", 1)[-1]
+    require(re.fullmatch(r"[a-z0-9_]+", suffix), "Invalid review suffix")
+    old_ids = json.loads((previous / "candidate-images.json").read_text())
+    old = {service: container(f"framepilot-review-{suffix}-{service}")
+           for service in ("studio", "worker")}
+    for service, info in old.items():
+        require(not info["State"]["Running"] and info["Image"] == old_ids[service]
+                and NETWORK in info["NetworkSettings"]["Networks"],
+                "Previous private container mismatch")
+    db_info = container(DB)
+    require(not db_info["State"]["Running"]
+            and NETWORK in db_info["NetworkSettings"]["Networks"]
+            and any(m.get("Name") == DATABASE for m in db_info["Mounts"]),
+            "Private database mismatch")
+    require(all(container(name)["State"]["Running"] for name in PRODUCTION),
+            "Production service stopped")
+    mounts = {m["Name"] for name in PRODUCTION
+              for m in container(name)["Mounts"] if m["Type"] == "volume"}
+    require(not ({MEDIA, DATABASE} & mounts), "Production volume overlap")
+    require(run("docker", "context", "show") == "desktop-linux",
+            "Unexpected Docker context")
+    require(queue_idle(PRODUCTION[-1]), "Production queue busy")
+    before = snapshot()
+    b.resources(25)
+    target = Path(tempfile.mkdtemp(prefix="fp060-auto-review-", dir=ROOT / "tmp"))
+    print("Evidence:", target, flush=True)
+    (target / "production-before.txt").write_text(before + "\n")
+    context = target / "build-context"
+    context.mkdir()
+    images = candidates(parent, source, old_ids, context, target, before)
+    b.resources(25)
+    names = {s: f"framepilot-review-{target.name.rsplit('-', 1)[-1]}-{s}"
+             for s in ("studio", "worker")}
+    save(target / "isolated-runtime.json", {
+        **names, "database": DB, "network": NETWORK,
+        "mediaVolume": MEDIA, "databaseVolume": DATABASE,
+    })
+    started = []
+    results = {}
+    try:
+        execute(["docker", "start", DB])
+        started.append(DB)
+        ready(["docker", "exec", DB, "pg_isready", "-h", "127.0.0.1",
+               "-U", "framepilot", "-d", "framepilot"])
+        require(queue_idle(DB), "Review queue busy")
+        for service in ("studio", "worker"):
+            launch(service, old[service], images[service], names[service])
+            started.append(names[service])
+        ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
+        for category, topic in [
+            ("technical", "How a circuit breaker prevents cascading failures"),
+            ("psychology", "Why procrastination increases anxiety"),
+        ]:
+            require(snapshot() == before and queue_idle(PRODUCTION[-1])
+                    and queue_idle(DB), "Unsafe queue or runtime state")
+            if category != "technical":
+                release_model()
+            b.resources(25)
+            output = Path(tempfile.mkdtemp(
+                prefix=f"fp060-studio-live-{category}-", dir=ROOT / "tmp"))
+            print("\nActual", category, "video:", output, flush=True)
+            results[category] = {"output": str(output), "passed": False}
+            save(target / "video-results.json", results)
+            completed = execute([
+                "pnpm", "exec", "playwright", "test",
+                "--config", "e2e/fp060-production.config.ts"],
+                {
+                    "FP060_LIVE_UI": "1", "FP060_LIVE_AUTO": "1",
+                    "FP060_LIVE_ORIGIN": "http://127.0.0.1:3100",
+                    "FP060_LIVE_TARGET": str(output), "FP060_TOPIC": topic,
+                    "FP060_DURATION": "60",
+                }, timeout=3000, check=False)
+            if completed.returncode == 0:
+                require((output / "video.mp4").is_file(), "Missing video")
+                manifest = json.loads(
+                    (output / "prepared-manifest.json").read_text())["manifest"]
+                scenes = manifest["scenes"]
+                bound = sum(bool(entry.get("architectureArtwork")) for entry in scenes)
+                require(category != "technical" or bound == len(scenes),
+                        "Technical artwork binding missing")
+                results[category].update(
+                    passed=True, scenes=len(scenes), standardArtworkBindings=bound)
+                print(category, "export verified:", len(scenes), "scenes;",
+                      bound, "standard artwork bindings", flush=True)
+            else:
+                print(category, "failed; retained evidence:", output, flush=True)
+                # Independent subjects can still be tested when the previous
+                # job is terminal and all resource/queue fences remain safe.
+                require(queue_idle(DB), "Failed review job is still active")
+            save(target / "video-results.json", results)
+            require(snapshot() == before, "Production changed")
+    finally:
+        for name in reversed(started):
+            execute(["docker", "stop", "--timeout", "45", name],
+                    check=False, timeout=75)
+            with (target / f"{name}.log").open("w") as log:
+                execute(["docker", "logs", name], check=False, stdout=log,
+                        stderr=subprocess.STDOUT)
+        after = snapshot()
+        (target / "production-after.txt").write_text(after + "\n")
+        require(after == before, "Production runtime changed")
+        require(all(not container(name)["State"]["Running"] for name in started),
+                "Review service did not stop")
+        worker_log = target / f"{names['worker']}.log"
+        if worker_log.exists():
+            print("\nRecent worker diagnostics:")
+            print("\n".join(worker_log.read_text().splitlines()[-40:]))
+        print("\nProduction runtime: UNCHANGED")
+        print("Evidence:", target, flush=True)
+        execute(["open", str(target)], check=False)
+    require(len(results) == 2 and all(r["passed"] for r in results.values()),
+            "Actual video acceptance failed; see retained evidence")
+    print("BOTH AUTOMATIC PRIVATE EXPORTS VERIFIED")
+    print("Editorial and publication approval: PENDING")
+
+
+if __name__ == "__main__":
+    main()
