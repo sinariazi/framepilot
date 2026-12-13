@@ -1033,3 +1033,75 @@ describe("V6 automatic directed route disconnection", () => {
     expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
   });
 });
+
+
+describe("V6 automatic causal recovery", () => {
+  it("carries a completed attempt into the next scene without implying success", async () => {
+    const { manifest } = fixture();
+    const first = manifest.scenes[0]!;
+    const second = manifest.scenes[1]!;
+    if (first.scene.type !== "diagram" || !("objectVersion" in first.scene.props))
+      throw Error("Unexpected fixture");
+    first.scene.props = {
+      objectVersion: 1,
+      title: "Recovery",
+      layout: "horizontal",
+      animation: "flow",
+      nodes: [
+        { id: "gate", label: "API Gateway", kind: "api" },
+        { id: "service", label: "Inventory Service", kind: "server" },
+      ],
+      edges: [{ from: "gate", to: "service" }],
+      groups: [],
+    };
+    first.scene.narration = "The gateway enters a trial and sends a limited probe.";
+    first.captions[0]!.text = first.scene.narration;
+    second.scene = { ...first.scene, id: second.scene.id, narration: "The trial succeeds. Ordinary traffic resumes." };
+    second.captions[0]!.text = second.scene.narration;
+    const source = VideoManifestSchema.parse(manifest);
+    const before = structuredClone(source);
+    const { ai, fetchImpl } = provider();
+    const anchor = { startCaptionId: "cue-1", endCaptionId: "cue-1" };
+    const trial = { ...anchor, type: "state", nodeId: "gate", status: "trial" };
+    const probe = { ...anchor, type: "probe", edge: "gate:service" };
+    const result = { ...trial, status: "succeeded" };
+    const transfer = { ...anchor, type: "packet", edge: "gate:service" };
+    function reply(cues: unknown[]) {
+      return new Response(JSON.stringify({
+        model: "gemma4:12b",
+        done: true,
+        done_reason: "stop",
+        message: { role: "assistant", content: JSON.stringify({ cues }) },
+      }));
+    }
+    fetchImpl.mockResolvedValueOnce(reply([trial, probe])).mockResolvedValueOnce(reply([result, transfer]));
+    const signal = new AbortController().signal;
+    const bound = await planMeasuredChoreography(ai, source, signal);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(bound.scenes.map(entry => entry.choreography?.continuity)).toEqual([
+      TECHNICAL_CAUSAL_VERSION, TECHNICAL_CAUSAL_VERSION,
+    ]);
+    const proof = [{ nodeId: "gate", status: "trial", probeCompleted: true }];
+    expect(resolveTechnicalContinuity(bound.scenes).starts.get(second.scene.id)).toEqual(proof);
+    const body = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
+    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual(proof);
+    expect(resolveTechnicalContinuity(bound.scenes).previous?.states).toEqual([{ nodeId: "gate", status: "succeeded" }]);
+    expect(source).toEqual(before);
+    const old = bound.assets[0]!;
+    if (old.kind !== "audio") throw Error("Expected audio");
+    const replacement = { ...old, id: "regen-audio", durationMs: 2300, sha256: "b".repeat(64) };
+    const regenerated = replaceRegeneratedScene(
+      bound, first.scene.id, replacement,
+      [{ ...bound.scenes[0]!.captions[0]!, endMs: 2200 }], "regenerated", "narration",
+    );
+    fetchImpl.mockResolvedValueOnce(reply([trial, probe]));
+    const next = await planMeasuredChoreography(ai, regenerated, signal, first.scene.id, {
+      technicalContinuity: TECHNICAL_CAUSAL_VERSION,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    expect(resolveTechnicalContinuity(next.scenes).starts.get(second.scene.id)).toEqual(proof);
+    expect(next.scenes[1]).toEqual({ ...bound.scenes[1], startFrame: 69 });
+    expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
+  });
+});
