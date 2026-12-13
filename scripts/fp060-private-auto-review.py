@@ -196,6 +196,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parent-source", required=True)
     parser.add_argument("--parent-run", required=True, type=Path)
+    parser.add_argument("--category", choices=("both", "technical", "psychology"),
+                        default="both", help="Run an independent subject using the same verified candidate")
     args = parser.parse_args()
     require(run("git", "branch", "--show-current") == BRANCH
             and not run("git", "status", "--porcelain"),
@@ -258,10 +260,13 @@ def main():
             launch(service, old[service], images[service], names[service])
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
-        for category, topic in [
+        subjects = [
             ("technical", "How a circuit breaker prevents cascading failures"),
             ("psychology", "Why procrastination increases anxiety"),
-        ]:
+        ]
+        subjects = [(category, topic) for category, topic in subjects
+                    if args.category in ("both", category)]
+        for category, topic in subjects:
             require(snapshot() == before and queue_idle(PRODUCTION[-1])
                     and queue_idle(DB), "Unsafe queue or runtime state")
             if category != "technical":
@@ -319,9 +324,9 @@ def main():
         print("\nProduction runtime: UNCHANGED")
         print("Evidence:", target, flush=True)
         execute(["open", str(target)], check=False)
-    require(len(results) == 2 and all(r["passed"] for r in results.values()),
+    require(len(results) == len(subjects) and all(r["passed"] for r in results.values()),
             "Actual video acceptance failed; see retained evidence")
-    print("BOTH AUTOMATIC PRIVATE EXPORTS VERIFIED")
+    print("REQUESTED AUTOMATIC PRIVATE EXPORTS VERIFIED:", args.category)
     print("Editorial and publication approval: PENDING")
 
 
