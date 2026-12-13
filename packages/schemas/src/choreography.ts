@@ -66,6 +66,7 @@ export const ChoreographySourceSchema = z.strictObject({
 export const ChoreographyBindingSchema = z.strictObject({
   source: ChoreographySourceSchema,
   timingPrecision: z.literal("caption-segment"),
+  continuity: z.literal("adjacent-architecture-v1").optional(),
   cues: ChoreographyCuesSchema.shape.cues,
   objectAnimation: SceneObjectAnimationSchema,
   origin: z.enum(["ai", "creator"]),
