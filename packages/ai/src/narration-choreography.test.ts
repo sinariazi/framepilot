@@ -8,6 +8,7 @@ import {
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
   TECHNICAL_DISCONNECT_VERSION,
+  TECHNICAL_CAUSAL_VERSION,
   technicalLifecycleTargets,
   technicalEntranceTargets,
   technicalInitialStates,
@@ -1785,5 +1786,84 @@ describe("persistent measured technical architecture", () => {
         .startFrame,
     ).toBe(39);
     expect(updated.scenes[1]).toEqual(bound.scenes[1]);
+  });
+
+
+  const causalProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-causal-v6`,
+    continuity: TECHNICAL_CAUSAL_VERSION,
+  };
+  const trial = { ...failed, nodeId: "browser", status: "trial" };
+  const probe = { ...request, type: "probe", startCaptionId: "cue-2", endCaptionId: "cue-2" };
+  const success = { ...trial, status: "succeeded" };
+  const resumed = { ...request, startCaptionId: "cue-2", endCaptionId: "cue-2" };
+
+  function causalPair() {
+    const source = pair();
+    const [first, second] = source.scenes;
+    first!.scene.narration = "The gateway enters a limited trial. It sends one probe.";
+    first!.captions[0]!.text = "The gateway enters a limited trial.";
+    first!.captions[1]!.text = "It sends one probe.";
+    second!.scene.narration = "The trial succeeds. Ordinary traffic resumes.";
+    second!.captions[0]!.text = "The trial succeeds.";
+    second!.captions[1]!.text = "Ordinary traffic resumes.";
+    return VideoManifestSchema.parse(source);
+  }
+
+  it("carries completed probe evidence without inferring recovery and requires a separate result", () => {
+    const source = causalPair();
+    const first = bindChoreography(source, "request", { cues: [trial, probe] }, causalProvenance);
+    expect(technicalInitialStates(first.scenes, "followup", TECHNICAL_CAUSAL_VERSION)).toEqual([
+      { nodeId: "browser", status: "trial", probeCompleted: true },
+    ]);
+    expect(() => bindChoreography(first, "followup", { cues: [request] }, causalProvenance)).toThrow("Ordinary traffic cannot use an endpoint in a recovery trial");
+    const result = bindChoreography(first, "followup", { cues: [success, resumed] }, causalProvenance);
+    expect(resolveTechnicalContinuity(result.scenes).previous?.states).toEqual([{ nodeId: "browser", status: "succeeded" }]);
+    expect(resolveTechnicalContinuity(result.scenes).issues).toEqual([]);
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(result)))).toEqual(result);
+  });
+
+  it("rejects premature success, ordinary traffic and multiple probes in one trial", () => {
+    const source = causalPair();
+    const laterSuccess = { ...success, startCaptionId: "cue-2", endCaptionId: "cue-2" };
+    expect(() => bindChoreography(source, "request", { cues: [trial, laterSuccess] }, causalProvenance)).toThrow("Recovery success requires a completed limited probe");
+    expect(() => bindChoreography(source, "request", { cues: [trial, resumed] }, causalProvenance)).toThrow("Ordinary traffic cannot use an endpoint in a recovery trial");
+    expect(() => bindChoreography(source, "request", { cues: [trial, probe, probe] }, causalProvenance)).toThrow("only one limited probe");
+    const incomplete = bindChoreography(source, "request", { cues: [trial] }, causalProvenance);
+    expect(() => bindChoreography(incomplete, "followup", { cues: [success] }, causalProvenance)).toThrow("Recovery success requires a completed limited probe");
+  });
+
+  it("allows explicit restart without a trial and preserves V5 historical semantics", () => {
+    const source = causalPair();
+    const failure = { ...trial, status: "failed" };
+    const laterReady = { ...success, status: "ready", startCaptionId: "cue-2", endCaptionId: "cue-2" };
+    expect(resolveTechnicalContinuity(bindChoreography(source, "request", { cues: [failure, laterReady] }, causalProvenance).scenes).issues).toEqual([]);
+    expect(resolveTechnicalContinuity(bindChoreography(source, "request", { cues: [trial, laterReady] }, disconnectProvenance).scenes).issues).toEqual([]);
+  });
+
+  it("supplies causal proof to Gemma and repairs premature ordinary traffic", async () => {
+    const first = bindChoreography(causalPair(), "request", { cues: [trial, probe] }, causalProvenance);
+    const { provider, fetchImpl } = setup({ cues: [request] }, { cues: [success, resumed] });
+    const result = await proposeNarrationChoreography(provider, { manifest: first, sceneId: "followup" }, {
+      compactLocal: true,
+      technicalContinuity: TECHNICAL_CAUSAL_VERSION,
+    });
+    expect(result.attempts).toBe(2);
+    expect(result.promptVersion).toContain("/technical-causal-v6");
+    expect(result.cues).toEqual([success, resumed]);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([{ nodeId: "browser", status: "trial", probeCompleted: true }]);
+  });
+
+  it("recomputes evidence when predecessor captions are edited", () => {
+    const first = bindChoreography(causalPair(), "request", { cues: [trial, probe] }, causalProvenance);
+    const result = bindChoreography(first, "followup", { cues: [success, resumed] }, causalProvenance);
+    const captions = structuredClone(result.scenes[0]!.captions);
+    captions[1]!.startMs += 100;
+    const updated = replaceSceneCaptions(result, { expectedManifestId: result.id, sceneId: "request", captions }, "causal-edit");
+    expect(resolveTechnicalContinuity(updated.scenes).starts.get("followup")).toEqual([{ nodeId: "browser", status: "trial", probeCompleted: true }]);
+    expect(updated.scenes[1]).toEqual(result.scenes[1]);
   });
 });
