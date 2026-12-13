@@ -5,6 +5,8 @@ import {
   technicalInitialStates,
   TECHNICAL_CONTINUITY_VERSION,
   TECHNICAL_TOPOLOGY_VERSION,
+  TECHNICAL_ENTRANCE_VERSION,
+  technicalEntranceTargets,
   type TechnicalContinuityVersion,
   compileChoreographyCues,
   VideoManifestSchema,
@@ -122,12 +124,17 @@ export async function proposeNarrationChoreography(
         continuity,
       )
     : [];
+  const entrances = continuity === TECHNICAL_ENTRANCE_VERSION
+    ? technicalEntranceTargets(ctx.manifest.scenes, ctx.entry.scene.id)
+    : undefined;
   const promptVersion =
     (architecture
       ? "narration-choreography-1.3.0-artwork"
       : NARRATION_CHOREOGRAPHY_PROMPT_VERSION) +
     (compact ? "/compact-local-v1" : "") +
-    (continuity === TECHNICAL_TOPOLOGY_VERSION
+    (continuity === TECHNICAL_ENTRANCE_VERSION
+      ? "/technical-entrance-v3"
+      : continuity === TECHNICAL_TOPOLOGY_VERSION
       ? "/technical-topology-v2"
       : persistent
         ? "/technical-world-v1"
@@ -156,6 +163,7 @@ export async function proposeNarrationChoreography(
   );
   const creative = {
     ...(persistent ? { inheritedStates: initialStates } : {}),
+    ...(entrances !== undefined ? { requiredEntrances: entrances } : {}),
     narration: ctx.entry.scene.narration,
     captions: ctx.captions.map(({ id, text }) => ({ id, text })),
     nodes: ctx.diagram.nodes.map(({ id, label }) => ({ id, label })),
@@ -236,8 +244,11 @@ export async function proposeNarrationChoreography(
                     ]
               ).join(" ") +
               (persistent
-                ? " Maintain the fixed existing graph, artwork, layout and visible nodes. Do not use enter, exit, draw or move. Inherited states apply at frame zero until a narrated state cue changes them. Ordinary delivered packet actions must not use blocked or failed endpoints. A probe requires an explicit trial state for the sender in this scene and may test an unavailable destination; do not imply recovery without a narrated result. Route only actual narrated transfers, and use state neutral only for a narrated reset. Keep the failed backend in place and use a healthy route for redistributed traffic."
-                : ""),
+                ? " Maintain the fixed graph, artwork and layout. Do not use exit, draw or move. Inherited states apply at frame zero until a narrated state cue changes them. Ordinary delivered packet actions must not use blocked or failed endpoints. A probe requires an explicit trial state for the sender in this scene and may test an unavailable destination; do not imply recovery without a narrated result. Route only actual narrated transfers, and use state neutral only for a narrated reset. Keep the failed backend in place and use a healthy route for redistributed traffic."
+                : "") +
+              (entrances !== undefined
+                ? " For each ID in requiredEntrances, emit exactly one enter cue anchored to the caption introducing that component. No other node may enter. Complete its entrance before any state, highlight, rejection, probe or packet involving it. If introduction and transfer share a caption, order enter before the transfer. Never invent an introduction not supported by the narration."
+                : persistent ? " Do not use enter." : ""),
           },
           {
             role: "user",
