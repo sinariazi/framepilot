@@ -4,10 +4,15 @@ import { useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  softwareArchitectureTopic,
+  recommendedVisualSources,
+} from "@framepilot/schemas";
+import {
   buildProjectRequest,
   initialProjectForm,
   defaultTheme,
   themes,
+  visualSourceOptions,
   type ProjectFormValues,
 } from "../../../lib/project-form";
 import {
@@ -18,6 +23,7 @@ import {
 
 export function NewProjectForm() {
   const [values, setValues] = useState(initialProjectForm);
+  const [automatic, setAutomatic] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
@@ -25,6 +31,18 @@ export function NewProjectForm() {
   const router = useRouter();
   const theme =
     themes.find((item) => item.id === values.themeId) ?? defaultTheme;
+  const short = Number(values.duration) <= 120;
+  const technicalTopic = short && softwareArchitectureTopic(values.topic);
+  const recommended = recommendedVisualSources(values.topic);
+  const manual = values.visualSources !== undefined;
+  const selectedSources = technicalTopic
+    ? recommended
+    : (values.visualSources ?? recommended);
+  const mandatoryArtwork =
+    short &&
+    (technicalTopic ||
+      (selectedSources.length === 1 &&
+        selectedSources[0] === "technical-artwork"));
   function update<K extends keyof ProjectFormValues>(
     key: K,
     value: ProjectFormValues[K],
@@ -34,7 +52,36 @@ export function NewProjectForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked.current) return;
-    const result = buildProjectRequest(values);
+    const result = buildProjectRequest(
+      automatic
+        ? {
+            ...values,
+            ...(technicalTopic ? { visualSources: recommended } : {}),
+            title: values.title.trim() || values.topic.trim().slice(0, 160),
+            audience: values.audience.trim() || "Curious adult learners",
+          }
+        : technicalTopic
+          ? { ...values, visualSources: recommended }
+          : values,
+    );
+    if (
+      automatic &&
+      (Number(values.duration) < 30 || Number(values.duration) > 90)
+    ) {
+      setError("Automatic private videos support 30–90 seconds.");
+      return;
+    }
+    if (
+      manual &&
+      ((!technicalTopic && selectedSources.length === 0) || !short)
+    ) {
+      setError(
+        selectedSources.length === 0
+          ? "Select at least one visual source, or let AI choose."
+          : "Explicit visual source selection currently supports short videos up to 120 seconds. Choose automatic visual selection for documentaries.",
+      );
+      return;
+    }
     if (!result.success) {
       setError(
         "Enter a valid title, topic, audience, theme and whole-number duration of 5–120 or 900–1200 seconds.",
@@ -46,7 +93,10 @@ export function NewProjectForm() {
     setError("");
     setUncertain(false);
     try {
-      const created = await createProject(result.data);
+      const created = await createProject({
+        ...result.data,
+        ...(automatic ? { automaticPrivateExport: true as const } : {}),
+      });
       router.push("/projects/" + encodeURIComponent(created.projectId));
     } catch (e) {
       setError(errorMessage(e));
@@ -66,11 +116,36 @@ export function NewProjectForm() {
           the project.
         </p>
         <fieldset disabled={pending || uncertain}>
+          <label>
+            <input
+              type="checkbox"
+              checked={automatic}
+              onChange={(e) => {
+                const enabled = e.target.checked;
+                setAutomatic(enabled);
+                if (
+                  enabled &&
+                  (Number(values.duration) < 30 || Number(values.duration) > 90)
+                )
+                  update("duration", "60");
+              }}
+            />
+            Create a private video automatically (local AI)
+          </label>
+          {automatic && (
+            <p className="notice small">
+              Enter a topic; the project name and audience have defaults.
+              Authorize the generated snapshot for private rendering without a
+              manual approval step. The worker stops at validation or
+              quality-screen failures. No paid inference or external publishing.
+              Final editorial review is still required.
+            </p>
+          )}
           <label className="field">
             Project name
             <input
               name="title"
-              required
+              required={!automatic}
               maxLength={160}
               value={values.title}
               onChange={(e) => update("title", e.target.value)}
@@ -93,7 +168,7 @@ export function NewProjectForm() {
             Target audience
             <input
               name="audience"
-              required
+              required={!automatic}
               maxLength={200}
               value={values.audience}
               onChange={(e) => update("audience", e.target.value)}
@@ -127,15 +202,17 @@ export function NewProjectForm() {
               <input
                 type="number"
                 name="duration"
-                min={5}
-                max={1200}
+                min={automatic ? 30 : 5}
+                max={automatic ? 90 : 1200}
                 step={1}
                 required
                 value={values.duration}
                 onChange={(e) => update("duration", e.target.value)}
               />
               <span className="muted small">
-                Short videos: 5–120 seconds. Documentaries: 900–1200 seconds.
+                {automatic
+                  ? "Automatic private videos: 30–90 seconds."
+                  : "Short videos: 5–120 seconds. Documentaries: 900–1200 seconds."}
               </span>
             </label>
           </div>
@@ -184,6 +261,118 @@ export function NewProjectForm() {
               </select>
             </label>
           </div>
+          <fieldset>
+            <legend>Visual sources</legend>
+            {mandatoryArtwork && (
+              <p className="notice small">
+                Standard technical artwork is mandatory for this technical
+                video. Other visual families cannot replace architecture
+                components. Unsupported roles stop instead of using
+                placeholders.
+              </p>
+            )}
+            <p className="muted small">
+              Independent of the production mode and visual theme. Your
+              selection is saved with the brief and constrains initial
+              storyboard generation.
+            </p>
+            <label>
+              <input
+                type="radio"
+                name="visual-source-mode"
+                checked={!manual}
+                onChange={() => update("visualSources", undefined)}
+              />
+              Let AI choose appropriate visuals
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="visual-source-mode"
+                checked={manual}
+                disabled={Number(values.duration) > 120}
+                onChange={() =>
+                  update(
+                    "visualSources",
+                    technicalTopic
+                      ? recommended
+                      : visualSourceOptions.map((item) => item.id),
+                  )
+                }
+              />
+              Choose visual sources manually
+            </label>
+            {Number(values.duration) > 120 && (
+              <p className="notice small">
+                Documentaries currently use automatic visual selection. Explicit
+                selections are supported for videos up to 120 seconds.
+              </p>
+            )}
+            {short && !manual && (
+              <p className="muted small" aria-live="polite">
+                AI will choose from:{" "}
+                {visualSourceOptions
+                  .filter((item) => recommended.includes(item.id))
+                  .map((item) => item.label)
+                  .join(", ")}
+                .
+              </p>
+            )}
+            {manual && (
+              <>
+                <p className="muted small">
+                  Select one or more families. Every generated scene must use an
+                  allowed family, but not every selected family must appear.
+                  Captions are independent. In the detailed workflow you can
+                  still edit individual scenes afterward.
+                </p>
+                {visualSourceOptions.map((source) => (
+                  <div key={source.id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={selectedSources.includes(source.id)}
+                        disabled={!short || technicalTopic}
+                        onChange={(e) => {
+                          const selected = selectedSources;
+                          update(
+                            "visualSources",
+                            e.target.checked
+                              ? [...selected, source.id]
+                              : selected.filter((id) => id !== source.id),
+                          );
+                        }}
+                      />
+                      {source.label}
+                    </label>
+                    <p className="muted small">{source.description}</p>
+                  </div>
+                ))}
+                {automatic && selectedSources.includes("charts") && (
+                  <p className="notice small">
+                    If charts are generated, automatic production stops for
+                    human review of values. Selecting charts does not waive that
+                    gate.
+                  </p>
+                )}
+                {automatic &&
+                  selectedSources.length === 1 &&
+                  selectedSources[0] === "typography" && (
+                    <p className="notice small">
+                      Text-only storyboards require review before automatic
+                      export.
+                    </p>
+                  )}
+              </>
+            )}
+            <p className="muted small">
+              Additional visual sources — not yet available in this workflow
+            </p>
+            <label>
+              <input type="checkbox" disabled checked={false} readOnly />
+              AI-generated illustrations (experimental, integration pending)
+            </label>
+          </fieldset>
           <label className="field">
             Additional instructions <span className="optional">(optional)</span>
             <textarea
@@ -216,7 +405,11 @@ export function NewProjectForm() {
             type="submit"
             disabled={pending || uncertain}
           >
-            {pending ? "Creating…" : "Create project"}
+            {pending
+              ? "Creating…"
+              : automatic
+                ? "Create video"
+                : "Create project"}
           </button>
         </div>
         {pending && (
@@ -274,6 +467,22 @@ export function NewProjectForm() {
           <div>
             <dt>Frame rate</dt>
             <dd>30 fps</dd>
+          </div>
+          <div>
+            <dt>Visual sources</dt>
+            <dd>
+              {!short
+                ? "Documentary visual selection"
+                : mandatoryArtwork
+                  ? "Mandatory standard technical artwork"
+                  : selectedSources.length
+                    ? (manual ? "" : "AI selection: ") +
+                      visualSourceOptions
+                        .filter((item) => selectedSources.includes(item.id))
+                        .map((item) => item.label)
+                        .join(", ")
+                    : "No sources selected"}
+            </dd>
           </div>
           <div>
             <dt>Storage</dt>

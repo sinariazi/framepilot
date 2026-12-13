@@ -367,3 +367,108 @@ describe("caption-bound state reveal", () => {
     expect(node(14).stateProgress).toBeCloseTo(0.5);
   });
 });
+
+describe("persistent technical architecture frame evaluation", () => {
+  const standardDiagram = {
+    ...diagram,
+    nodes: [
+      { id: "client", label: "API Gateway", kind: "api" },
+      { id: "api", label: "Inventory Service", kind: "server" },
+    ],
+    artworkPresentation: {
+      version: 2,
+      nodes: [
+        { nodeId: "client", assetId: "generic:application" },
+        { nodeId: "api", assetId: "generic:server" },
+      ],
+    },
+  };
+  const failed = [{ nodeId: "api", status: "failed" as const }];
+  const ready = {
+    id: "ready",
+    type: "state",
+    nodeId: "api",
+    status: "ready",
+    startFrame: 10,
+    endFrame: 20,
+  };
+  const trial = { ...ready, id: "trial", nodeId: "client", status: "trial" };
+  function persistent(events: unknown[], format = landscape) {
+    return compileObjectAnimation(
+      {
+        diagram: standardDiagram,
+        plan: { animationVersion: 1, durationInFrames: 90, events },
+      },
+      format,
+      90,
+      failed,
+    );
+  }
+
+  it.each([landscape, portrait])(
+    "retains failed state and stable geometry when seeking in $width output",
+    (format) => {
+      const engine = persistent([ready, packet], format);
+      const initial = engine.at(0);
+      expect(initial.nodes[1]).toMatchObject({
+        status: "failed",
+        stateProgress: 1,
+        opacity: 1,
+      });
+      expect(initial.edges[0]?.blocked).toBe(true);
+      expect(engine.at(29).nodes[1]?.status).toBe("ready");
+      expect(engine.at(35).edges[0]?.packet?.eventId).toBe("request");
+      expect(engine.at(89).nodes.map((node) => node.rect)).toEqual(
+        initial.nodes.map((node) => node.rect),
+      );
+      expect(engine.at(89).edges.map((edge) => edge.points)).toEqual(
+        initial.edges.map((edge) => edge.points),
+      );
+      expect(engine.at(0)).toEqual(initial);
+    },
+  );
+
+  it("rejects traffic to failed receivers, including failures mid-transfer", () => {
+    expect(() => persistent([packet])).toThrow("Ordinary delivered traffic");
+    expect(() =>
+      persistent([
+        ready,
+        packet,
+        {
+          ...ready,
+          id: "failed",
+          status: "failed",
+          startFrame: 35,
+          endFrame: 39,
+        },
+      ]),
+    ).toThrow("Ordinary delivered traffic");
+  });
+
+  it("permits a limited trial probe without silently recovering the receiver", () => {
+    const probe = { ...packet, type: "probe" };
+    const engine = persistent([trial, probe]);
+    expect(engine.at(35).edges[0]?.packet?.kind).toBe("probe");
+    expect(engine.at(35).edges[0]?.blocked).not.toBe(true);
+    expect(engine.at(89).nodes[1]?.status).toBe("failed");
+    expect(engine.at(89).edges[0]?.blocked).toBe(true);
+    expect(() => persistent([probe])).toThrow("trial state");
+  });
+
+  it("rejects node movement and invalid initial node identities", () => {
+    expect(() =>
+      persistent([{ ...enter, type: "move", direction: "up" }]),
+    ).toThrow("fixed visible nodes");
+    expect(() =>
+      compileObjectAnimation(
+        {
+          diagram: standardDiagram,
+          plan: { animationVersion: 1, durationInFrames: 90, events: [] },
+        },
+        landscape,
+        90,
+        [{ nodeId: "missing", status: "failed" }],
+      ),
+    ).toThrow("Invalid derived technical state");
+  });
+});

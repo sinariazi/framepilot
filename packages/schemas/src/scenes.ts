@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { IllustratedCompositionV1Schema } from "./illustrated-composition.ts";
 import {
   IdSchema,
   LIMITS,
@@ -215,12 +216,26 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
     type: z.literal("quote"),
     props: QuotePropsSchema,
   }),
+  z.strictObject({
+    ...base,
+    type: z.literal("illustrated-composition"),
+    props: IllustratedCompositionV1Schema,
+  }),
 ]);
 
 // Provider-facing wire schemas deliberately remain unchanged until AI
 // animation planning is separately qualified.
-const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
-  SceneWireSchema.options;
+const [
+  typography,
+  figure,
+  diagram,
+  line,
+  bar,
+  comparison,
+  whiteboard,
+  quote,
+  illustrated,
+] = SceneWireSchema.options;
 const SceneDomainWireSchema = z.discriminatedUnion("type", [
   typography,
   figure,
@@ -230,6 +245,7 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
   comparison,
   whiteboard,
   quote,
+  illustrated,
 ]);
 
 export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {

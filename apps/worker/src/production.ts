@@ -1,5 +1,7 @@
 import {
   bindChoreography,
+  standardTechnicalArtworkRequired,
+  productionVisualIssue,
   isDocumentaryDuration,
   MODULAR_DOCUMENTARY_ENGINE,
   narratedRenderDeadlines,
@@ -7,8 +9,13 @@ import {
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { replaceRegeneratedScene } from "./regenerated-scene.ts";
-import { planMeasuredChoreography } from "./measured-choreography.ts";
+import {
+  planMeasuredChoreography,
+  UnsupportedArchitectureArtworkError,
+  AutomaticChoreographyError,
+} from "./measured-choreography.ts";
 import { runSupervised } from "./process-supervisor.ts";
+import { prepareAutomaticNarration } from "./automatic-narration-preparation.ts";
 import { mkdir, writeFile, cp, rm, rename } from "node:fs/promises";
 import {
   attemptPaths,
@@ -49,7 +56,11 @@ import {
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { brandCompositionInputs } from "@framepilot/video/brand-composition-contracts";
 import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
-import { WorkflowService, WorkflowError } from "@framepilot/storage";
+import {
+  WorkflowService,
+  WorkflowError,
+  automaticStoryboardIssues,
+} from "@framepilot/storage";
 import { PermanentJobError, type Handlers } from "./worker.ts";
 import { classifyShortDraftFailure } from "./short-draft-failure.ts";
 import { hostedGeneration } from "./hosted-generation.ts";
@@ -76,10 +87,28 @@ import {
   checkedCaption,
 } from "./artifact-cache.ts";
 
+function assertAutomaticLocalInference(
+  config: ReturnType<typeof loadRuntimeConfig>,
+) {
+  const origin = new URL(config.ollamaBaseUrl);
+  if (
+    config.ollamaAccess.allowRemote ||
+    origin.protocol !== "http:" ||
+    !["127.0.0.1", "localhost", "[::1]", "host.docker.internal"].includes(
+      origin.hostname,
+    ) ||
+    origin.port !== "11434"
+  )
+    throw new PermanentJobError(
+      "Automatic private export requires the configured local Ollama endpoint.",
+    );
+}
+
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 function classify(error: unknown): never {
   if (
     error instanceof WorkflowError ||
+    error instanceof UnsupportedArchitectureArtworkError ||
     error instanceof TimelineError ||
     ((error instanceof AiError || error instanceof DraftGenerationError) &&
       error.code === "INVALID_REQUEST") ||
@@ -201,9 +230,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
             regenerated,
             sceneId,
             { cues: entry.choreography.cues },
-            { origin: "creator" },
+            {
+              origin: "creator",
+              ...(entry.choreography.continuity
+                ? { continuity: entry.choreography.continuity }
+                : {}),
+            },
           );
-        } else if (entry.choreography) {
+        } else if (entry.choreography || entry.illustratedMotion) {
           result = await planMeasuredChoreography(
             new OllamaProvider({
               baseUrl: config.ollamaBaseUrl,
@@ -214,6 +248,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             regenerated,
             signal,
             sceneId,
+            { technicalContinuity: entry.choreography?.continuity ?? false },
           );
         }
         selectNarratedRender(result, "burned-in");
@@ -308,6 +343,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
         )
           throw new WorkflowError("Draft differs from generation input.");
         const config = loadRuntimeConfig();
+        if (job.input.automaticPrivateExport)
+          assertAutomaticLocalInference(config);
         await progress(5);
         if (
           job.input.generationSelection?.documentaryEngine ===
@@ -394,6 +431,47 @@ export function productionHandlers(service: WorkflowService): Handlers {
             ? undefined
             : resume;
         shortDraft = !isDocumentaryDuration(job.input.brief.targetDurationSec);
+        if (job.input.automaticPrivateExport) {
+          const draft = await generateDraft(provider, job.input.brief, {
+            ...options,
+            automaticPrivateProduction: true,
+            onAttemptRejected: (rejection) =>
+              console.error(
+                JSON.stringify({
+                  event: "generation.attempt.rejected",
+                  jobId: job.id,
+                  jobAttempt: job.attempt,
+                  ...rejection,
+                }),
+              ),
+          });
+          signal.throwIfAborted();
+          const prepared =
+            automaticStoryboardIssues(draft.storyboard, job.input.brief)
+              .length === 0
+              ? await prepareAutomaticNarration(
+                  service,
+                  job,
+                  provider,
+                  draft,
+                  config,
+                  signal,
+                  progress,
+                )
+              : undefined;
+          signal.throwIfAborted();
+          await progress(90);
+          return service.generationCompletion(
+            job,
+            prepared?.storyboard ?? draft.storyboard,
+            {
+              model: draft.generation.storyboard.model,
+              promptVersion: draft.promptVersion,
+            },
+            prepared?.result ?? draft,
+            prepared?.preparation,
+          );
+        }
         const draft = !shortDraft
           ? await generateDocumentaryDraft(provider, job.input.brief, {
               ...options,
@@ -616,6 +694,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
           speed: 1,
         };
         const { state, theme, run } = await service.context(job);
+        if (
+          job.input.kind === "prepare-media" &&
+          job.input.automaticPrivateExport
+        )
+          assertAutomaticLocalInference(loadRuntimeConfig());
         const binding = await service.getBrandPreset(job.input.revisionId);
         if (
           job.input.kind === "prepare-brand-media"
@@ -634,6 +717,20 @@ export function productionHandlers(service: WorkflowService): Handlers {
           board.scenes.some((scene) => !scene.narration.trim())
         )
           throw new WorkflowError("Approved narrated storyboard required.");
+        const requireStandardArtwork = standardTechnicalArtworkRequired(
+          brief,
+          board.scenes.map((scene) => scene.narration).join(" "),
+        );
+        const visualIssue =
+          requireStandardArtwork ||
+          (job.input.kind === "prepare-media" &&
+            job.input.automaticPrivateExport)
+            ? productionVisualIssue(
+                brief,
+                board.scenes.map((scene) => ({ scene })),
+              )
+            : undefined;
+        if (visualIssue) throw new WorkflowError(visualIssue);
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           modelDir = resolve(root, "models", "kokoro");
@@ -804,6 +901,9 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "burned-in",
         );
         phase = "choreography";
+        const compactLocal =
+          job.input.kind === "prepare-media" &&
+          job.input.automaticPrivateExport === true;
         const resolved = await planMeasuredChoreography(
           new OllamaProvider({
             baseUrl: config.ollamaBaseUrl,
@@ -813,6 +913,25 @@ export function productionHandlers(service: WorkflowService): Handlers {
           }),
           manifest,
           signal,
+          undefined,
+          {
+            compactLocal,
+            requireStandardArtwork,
+            ...(compactLocal
+              ? {
+                  onScene: (event) =>
+                    console.log(
+                      JSON.stringify({
+                        event: "media.choreography.scene",
+                        jobId: job.id,
+                        revisionId: job.input.revisionId,
+                        attempt: job.attempt,
+                        ...event,
+                      }),
+                    ),
+                }
+              : {}),
+          },
         );
         signal.throwIfAborted();
         phase = "pacing-profile-final";
@@ -845,14 +964,29 @@ export function productionHandlers(service: WorkflowService): Handlers {
                     ? "timeline"
                     : error instanceof WorkflowError
                       ? "workflow"
-                      : "unexpected",
+                      : error instanceof UnsupportedArchitectureArtworkError
+                        ? "artwork"
+                        : error instanceof AiError
+                          ? "ai"
+                          : "unexpected",
             code:
-              error instanceof SpeechError || error instanceof CaptionError
+              error instanceof SpeechError ||
+              error instanceof CaptionError ||
+              error instanceof AiError ||
+              error instanceof UnsupportedArchitectureArtworkError
                 ? error.code
                 : undefined,
+            ...(error instanceof UnsupportedArchitectureArtworkError ||
+            error instanceof AutomaticChoreographyError
+              ? { sceneId: error.sceneId }
+              : {}),
             aborted: signal.aborted,
           }),
         );
+        if (error instanceof AutomaticChoreographyError)
+          throw new PermanentJobError(
+            "Automatic choreography stopped: " + error.code,
+          );
         classify(error);
       }
     },
@@ -860,11 +994,22 @@ export function productionHandlers(service: WorkflowService): Handlers {
       let directory: string | undefined;
       try {
         const { state, run } = await service.context(job);
+        if (job.input.kind === "render" && job.input.automaticPrivateExport)
+          assertAutomaticLocalInference(loadRuntimeConfig());
         const snapshot = await service.lifecycle.manifestForJob(job.id);
         const { manifest } = selectNarratedRender(
           snapshot.manifest,
           "burned-in",
         );
+        const visualIssue =
+          standardTechnicalArtworkRequired(
+            state.revision.brief,
+            manifest.scenes.map((entry) => entry.scene.narration).join(" "),
+          ) ||
+          (job.input.kind === "render" && job.input.automaticPrivateExport)
+            ? productionVisualIssue(state.revision.brief, manifest.scenes, true)
+            : undefined;
+        if (visualIssue) throw new WorkflowError(visualIssue);
         const mode = workflowRenderMode(
           {
             promptVersion: state.provenance.promptVersion,

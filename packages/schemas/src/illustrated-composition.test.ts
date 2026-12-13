@@ -148,14 +148,29 @@ describe("detached illustrated composition v1", () => {
     expect(IllustratedCompositionV1Schema.safeParse(value).success).toBe(false);
   });
 
-  it("does not enable the detached contract as a persisted scene", () => {
+  it("accepts a persisted scene using the exact reusable composition contract", () => {
+    const scene = {
+      id: "scene",
+      type: "illustrated-composition",
+      estimatedDurationSec: 10,
+      narration: "A comparison.",
+      props: comparison,
+    };
+    expect(SceneSchema.parse(scene)).toEqual(scene);
     expect(
       SceneSchema.safeParse({
-        id: "scene",
-        type: "illustrated-composition",
-        estimatedDurationSec: 10,
-        narration: "A comparison.",
-        props: comparison,
+        ...scene,
+        props: {
+          ...comparison,
+          objects: [
+            comparison.objects[0],
+            {
+              ...comparison.objects[1],
+              kind: "person",
+              appearance: { kind: "server", state: "error" },
+            },
+          ],
+        },
       }).success,
     ).toBe(false);
   });

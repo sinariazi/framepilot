@@ -842,7 +842,12 @@ export function createLocalApi(
         const service = new WorkflowService(getDatabase());
         return json(
           CreateProjectResponseSchema.parse(
-            await service.create(input.title, input.brief, input.theme),
+            await service.create(
+              input.title,
+              input.brief,
+              input.theme,
+              input.automaticPrivateExport,
+            ),
           ),
           201,
         );
@@ -1301,6 +1306,7 @@ export function createLocalApi(
             sourceRevisionId: state.sourceRevisionId,
             generation: state.generation,
             generationSelection: state.generationSelection,
+            automaticPrivateExport: state.automaticPrivateExport,
             pacingProfileId: state.pacingProfileId,
             media: state.media,
             narrationSettings: state.narrationSettings,

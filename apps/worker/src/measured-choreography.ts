@@ -1,17 +1,64 @@
 import { isDeepStrictEqual } from "node:util";
-import { proposeNarrationChoreography, type AiProvider } from "@framepilot/ai";
+import {
+  AiError,
+  proposeNarrationChoreography,
+  planIllustratedMotion,
+  type AiProvider,
+} from "@framepilot/ai";
 import {
   architectureArtworkForDiagram,
   requiresArchitectureArtwork,
   bindArchitectureArtwork,
+  standardTechnicalArtworkIssue,
   bindChoreography,
   type VideoManifest,
+  type TechnicalContinuityVersion,
+  TECHNICAL_CAUSAL_VERSION,
 } from "@framepilot/schemas";
+
+// Only controlled error codes and validated scene identifiers are logged.
+export class UnsupportedArchitectureArtworkError extends Error {
+  readonly code = "UNSUPPORTED_ARCHITECTURE_ARTWORK";
+  constructor(readonly sceneId: string) {
+    super("Architecture artwork HOLD: unsupported or ambiguous role.");
+    this.name = "UnsupportedArchitectureArtworkError";
+  }
+}
+
+// An automatic scene already has bounded provider-level repair. Do not retry
+// the whole media job after that budget or an unknown inference completion.
+export class AutomaticChoreographyError extends AiError {
+  constructor(
+    readonly sceneId: string,
+    error: AiError,
+  ) {
+    super(
+      error.code,
+      "Automatic motion planning stopped.",
+      error.status,
+      error.completionReason,
+    );
+    this.name = "AutomaticChoreographyError";
+  }
+}
+
+export interface MeasuredChoreographyOptions {
+  compactLocal?: boolean;
+  requireStandardArtwork?: boolean;
+  technicalContinuity?: boolean | TechnicalContinuityVersion;
+  onScene?: (event: {
+    sceneId: string;
+    status: "started" | "completed";
+    elapsedMs?: number;
+    attempts?: number;
+  }) => void;
+}
 
 export function automaticallyChoreograph(
   entry: VideoManifest["scenes"][number],
 ) {
   const scene = entry.scene;
+  if (scene.type === "illustrated-composition") return !entry.illustratedMotion;
   return (
     scene.type === "diagram" &&
     "objectVersion" in scene.props &&
@@ -30,8 +77,17 @@ export async function planMeasuredChoreography(
   manifest: VideoManifest,
   signal: AbortSignal,
   selected?: string,
+  options: MeasuredChoreographyOptions = {},
 ): Promise<VideoManifest> {
   let next = manifest;
+  if (options.requireStandardArtwork) {
+    for (const entry of manifest.scenes) {
+      if (standardTechnicalArtworkIssue([entry]))
+        throw new UnsupportedArchitectureArtworkError(entry.scene.id);
+      if (standardTechnicalArtworkIssue([entry], true))
+        next = bindArchitectureArtwork(next, entry.scene.id, 2);
+    }
+  }
   for (const entry of manifest.scenes) {
     signal.throwIfAborted();
     if (
@@ -39,18 +95,57 @@ export async function planMeasuredChoreography(
     )
       continue;
     const scene = entry.scene;
+    if (scene.type === "illustrated-composition") {
+      options.onScene?.({ sceneId: scene.id, status: "started" });
+      const started = performance.now();
+      const result = await planIllustratedMotion(
+        provider,
+        next,
+        scene.id,
+        signal,
+      ).catch((error: unknown) => {
+        if (error instanceof AiError && !signal.aborted)
+          throw new AutomaticChoreographyError(scene.id, error);
+        throw error;
+      });
+      next = result.manifest;
+      options.onScene?.({
+        sceneId: scene.id,
+        status: "completed",
+        attempts: result.attempts,
+        elapsedMs: Math.round(performance.now() - started),
+      });
+      continue;
+    }
     if (
       scene.type === "diagram" &&
       "objectVersion" in scene.props &&
       (requiresArchitectureArtwork(scene.props) ||
         architectureArtworkForDiagram(scene.props, 2))
-    )
+    ) {
+      if (!architectureArtworkForDiagram(scene.props, 2))
+        throw new UnsupportedArchitectureArtworkError(scene.id);
       next = bindArchitectureArtwork(next, scene.id, 2);
+    }
+    options.onScene?.({ sceneId: scene.id, status: "started" });
+    const started = performance.now();
     const result = await proposeNarrationChoreography(
       provider,
       { manifest: next, sceneId: entry.scene.id },
-      { signal },
-    );
+      {
+        signal,
+        compactLocal: options.compactLocal,
+        technicalContinuity:
+          next.scenes.find((item) => item.scene.id === scene.id)
+            ?.architectureArtwork?.version === 2
+            ? (options.technicalContinuity ?? TECHNICAL_CAUSAL_VERSION)
+            : false,
+      },
+    ).catch((error: unknown) => {
+      if (options.compactLocal && error instanceof AiError && !signal.aborted)
+        throw new AutomaticChoreographyError(scene.id, error);
+      throw error;
+    });
     signal.throwIfAborted();
     const bound = bindChoreography(
       next,
@@ -60,6 +155,7 @@ export async function planMeasuredChoreography(
         origin: "ai",
         model: result.model,
         promptVersion: result.promptVersion,
+        ...(result.continuity ? { continuity: result.continuity } : {}),
       },
     );
     const resolved = bound.scenes.find(
@@ -73,7 +169,21 @@ export async function planMeasuredChoreography(
     )
       throw new Error("Choreography compiler result changed.");
     next = bound;
+    options.onScene?.({
+      sceneId: scene.id,
+      status: "completed",
+      elapsedMs: Math.round(performance.now() - started),
+      attempts: result.attempts,
+    });
   }
   signal.throwIfAborted();
+  if (
+    options.requireStandardArtwork &&
+    standardTechnicalArtworkIssue(next.scenes, true)
+  )
+    throw new UnsupportedArchitectureArtworkError(
+      next.scenes.find((entry) => standardTechnicalArtworkIssue([entry], true))!
+        .scene.id,
+    );
   return next;
 }

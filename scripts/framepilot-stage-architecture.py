@@ -7,10 +7,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "packages/video/python"))
 from framepilot_video.artwork import LABELS, stage_assets
-from framepilot_video.official_index import validate_import
-from framepilot_video.runtime import require, sha
-
-EXPECTED = "bfa787e8cad9f5605057e331b387044dc29e2c5654776e5b7ca589a6ecd767cd"
+from framepilot_video.official_index import (
+    STANDARD_CATALOG, STANDARD_CATALOG_SHA, validate_standard_catalog,
+)
+from framepilot_video.runtime import require
 
 
 def main():
@@ -22,12 +22,11 @@ def main():
             and len(set(concepts)) == len(concepts), "Invalid standard artwork concepts")
     require(directory.is_absolute() and directory.is_dir() and not directory.is_symlink(),
             "Invalid private staging directory")
-    source = ROOT / "tmp" / "fp060-official-assets-3ck8o2xe"
-    require(sha(source / "manifest.json") == EXPECTED, "Standard artwork catalog HOLD: retained manifest mismatch")
-    manifest = validate_import(source)
+    source = STANDARD_CATALOG
+    manifest = validate_standard_catalog()
     receipts = stage_assets({"nodes": [{"concept": concept} for concept in concepts]},
                             directory, source, manifest)
-    print(json.dumps({"catalogSha256": EXPECTED, "assets": receipts,
+    print(json.dumps({"catalogSha256": STANDARD_CATALOG_SHA, "assets": receipts,
                       "editorialApproval": False, "rightsApproval": False, "publicationAllowed": False}))
 
 

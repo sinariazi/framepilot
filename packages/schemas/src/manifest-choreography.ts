@@ -13,6 +13,7 @@ import {
 export function withoutChoreography(entry: ResolvedScene): ResolvedScene {
   const copy = { ...entry };
   delete copy.choreography;
+  delete copy.illustratedMotion;
   return copy;
 }
 
@@ -40,14 +41,22 @@ export function bindChoreography(
   input: VideoManifest,
   sceneId: string,
   cues: unknown,
-  provenance: Pick<ChoreographyBinding, "origin" | "model" | "promptVersion">,
+  provenance: Pick<
+    ChoreographyBinding,
+    "origin" | "model" | "promptVersion" | "continuity"
+  >,
 ): VideoManifest {
   const manifest = VideoManifestSchema.parse(input);
   const source = choreographySource(manifest, sceneId);
   const binding = ChoreographyBindingSchema.parse({
     source,
     timingPrecision: "caption-segment",
-    ...compileChoreographyCues(source, cues),
+    ...compileChoreographyCues(
+      source,
+      cues,
+      provenance.continuity === "adjacent-architecture-disconnect-v5" ||
+        provenance.continuity === "adjacent-architecture-causal-v6",
+    ),
     ...provenance,
   });
   return VideoManifestSchema.parse({

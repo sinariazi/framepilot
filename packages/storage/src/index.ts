@@ -13,3 +13,9 @@ export * from "./brand-render-queue.ts";
 export * from "./channel-profiles.ts";
 export * from "./channel-scene-artifacts.ts";
 export * from "./channel-narration-bindings.ts";
+
+export {
+  automaticStoryboardIssues,
+  type AutomaticNarrationPreparation,
+  type AutomaticPreparedSpeech,
+} from "./automatic-private-export.ts";

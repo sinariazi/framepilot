@@ -9,13 +9,14 @@ FramePilot is a local-first, AI-assisted video production orchestrator for educa
 
 ## Project status
 
-FramePilot has a qualified single-user Studio/Worker/Remotion workflow for editable scripts and storyboards, measured Kokoro narration, Whisper captions, durable PostgreSQL jobs, modular long-form assembly and verified MP4 exports. Prior qualification includes a 16-minute technical export. [Historical qualification results](https://github.com/sinariazi/framepilot/blob/2793ad275b65f49b742116d5c6fec759344473ae/README.md#project-status)
+FramePilot has a technically qualified single-user Studio/Worker/Remotion workflow for editable scripts and storyboards, measured Kokoro narration, Whisper captions, durable PostgreSQL jobs, modular long-form assembly and verified MP4 exports. Prior qualification includes a 16-minute technical export.
 
-- **Current runtime.** The owner-approved configuration change set `OLLAMA_MODEL=gemma4:12b` in the local `.env` and recreated Studio and Worker with their existing verified images. Studio's model check passed, Worker reported ready, and PostgreSQL, project media, backups and rollback images passed the before-and-after checks. [Exact runtime and local evidence](todo.md#current-runtime)
-- **Circuit-breaker pilot.** The deployed application generated a seven-scene Gemma storyboard and measured narration with captions. The production cue-level choreography call timed out. The existing Remotion CLI reused the generated storyboard and measured media to produce the **68.10-second** private master. Publication is on HOLD: the primitive diagrams were visually rejected. [Pilot results and files](todo.md#circuit-breaker-pilot)
-- **Storage and roadmap.** Storage recovery is complete. Blender/Snow/Cycles is retired. All 30 pinned bundled sources and 4,489 official catalog files survived cleanup; no operator-approved IDs recovered. The representative Remotion rejection scene reused measured narration/captions and completed compact Gemma planning in 9.306 s, but the owner rejected the internal router and Tabler outline artwork treatment. Version-2 source bindings now stage exact retained vendor/general artwork through the existing catalog resolver into Remotion; the rejected version-1 binding remains readable for historical exports. Version-2 source staging passed the representative private render (109 focused tests; exact SVGs and retained cues). Playback remains visually insufficient; the next revision improves caption-bound state reveal and local rejection motion. Studio preview, full reference and deployment configuration remain pending. [Active roadmap](todo.md)
+- **Running release:** accepted compact local Studio/Worker source `35fb48ec0f60`, Gemma 4 12B only for new inference. A recovered automatic project exported a verified 58.33-second video with captions. Fresh unattended production and editorial acceptance remain open. [Current runtime and evidence](todo.md#current-runtime).
+- **Next release:** accumulated illustrated and technical continuity, including persistent objects and geometry, measured entrances/exits, route changes and bounded causal recovery. V1–V5 source qualification passed at `626c7f3` (2,031 tests passed, 2 skipped). Consolidated V6 source qualified at `88963fdc`: 2,042 passed, 2 skipped in the full regression, followed by 19/19 corrected spatial tests and all static checks.
+- **Delivery priority:** source verification is complete; pass exact resource preflight, then review real automated technical and psychology videos. The [active roadmap](todo.md) is the single source of status and next actions. No further speculative animation versions.
+- **Storage and assets:** 30 pinned bundles and 4,489 retained official catalog files. Rights approval remains separate. Latest reported resources: 25 GiB available and zero swap; exact build/render preflight remains required. Blender/Snow/Cycles is retired.
 
-The [maintained technical-video core](packages/video/python/framepilot_video/README.md) supports source-backed graph scenes, measured narration, optional private CLI renderers and FFmpeg verification and mastering. Studio/Worker uses Remotion for the application workflow.
+The [maintained technical-video core](packages/video/python/framepilot_video/README.md) supports source-backed graph scenes, measured narration, optional private CLI renderers and FFmpeg verification/mastering. Studio/Worker uses Remotion for the application workflow.
 
 ## Architecture
 
@@ -56,6 +57,14 @@ The Python core is shared source code and has a supported local CLI. The dotted 
 | `experiments/hyperframes`                | Retained research fixtures, compatibility regressions and catalog-constrained AI planner                                                |
 | `scripts`, `docs`, `e2e`                 | Stable entry points, guides, qualification and browser tests                                                                            |
 
+## Persistent technical architecture
+
+The existing measured manifest is authoritative. Compatible adjacent standard-artwork diagrams inherit exact object identities, terminal states and stable spatial slots. The deterministic compiler resolves measured caption-anchored entrances, exits, connection draws/disconnections and traffic ordering. Removed identities lose inherited state; unrelated scenes and policy boundaries reset continuity. No model-authored coordinates or arbitrary executable animation.
+
+The current candidate, `adjacent-architecture-causal-v6`, extends those capabilities with limited recovery probes, derived completed-attempt evidence and separately narrated outcomes. Ordinary traffic cannot use blocked/failed endpoints or endpoints in a V6 trial. A completed probe is not proof of success. Historical V1–V5 readers, prompt versions and regeneration semantics remain supported for immutable projects; they are compatibility contracts, not parallel pipelines or active roadmap items.
+
+Technical topology motion is limited to supported standard-artwork diagrams. Caption segments are coarse timing evidence, not word timestamps or factual proof. The source candidate is not the running release. Real browser/media and editorial review must verify the combined visual result; see [the active roadmap](todo.md).
+
 ## Visual and AI policy
 
 Technical objects are authentic official vendor artwork or sourced, licensed generic icons. Generate diagram structure, routes, transformations, data displays and valid code, not replacement illustrations for existing technology. Missing or ambiguous source assets block the affected scene. Clearly label simulated examples, illustrative data and mock execution. Source identity, editorial approval and usage rights are separate.
@@ -94,9 +103,19 @@ pnpm test:video:python
 
 Commands: `verify-catalog`, `stage-catalog`, `render-architecture`, `render-graph-motion`, `render-catalog-graph`. The optional native Manim graph backend consumes a reviewed graph scene and two fingerprint-bound measured narration cues. It produces a silent private preview with per-action frame evidence; its first real native run passed at `17cab2e`. Catalogs and reviewed plans are fingerprint-bound. Rendering requires explicit private-review opt-in, an external pinned renderer environment and a data-only validated plan. Local Kokoro speech synthesis is explicit (`--narrate`); no hosted request is made. See [core usage](packages/video/python/framepilot_video/README.md).
 
+## Automatic private video production (deployed locally)
+
+In the new-project form select **Create a private video automatically (local AI)**, enter a topic and choose a duration of 30–90 seconds. English short drafts are supported initially. Project name and audience have defaults. Creation authorizes the exact generated snapshot for private rendering, not public distribution or editorial acceptance. The existing Worker advances generation, media preparation and rendering through atomic durable queue transitions; the browser is only a progress monitor. No hosted inference or external publishing is used by this path. Failed or cancelled jobs stop progression. Unreviewed charts, attributed quotations, text-only storyboards and measured durations outside the existing tolerance stop automatic advancement while retaining completed work. Download the MP4 and captions in Studio when technical verification completes.
+
+Private activation accepted on 2026-12-12 from qualified source `2c16df5`: 1,917 source tests, 148 container tests, isolated PostgreSQL workflow and migration qualification, verified backup/restore and historical readback. The automatic path itself adds no migration; accumulated migrations 18–23 from the preceding runtime were applied. Existing PostgreSQL volume and 1,224 media files preserved. Hosted generation/recovery disabled, Gateway credential blank in the new containers. See the latest FP-060 activation entry in [container deployment](docs/container-deployment.md). A fixture smoke test and successful activation do not establish real audiovisual quality. In-flight generation is not checkpoint-resumable after Worker loss. The actual professional-quality and repeatability gates remain open.
+
 ## Private live UI acceptance test
 
-The opt-in `e2e/fp060-production.config.ts` runs one fresh topic through the already running Studio and Worker on localhost:3000. It uses the real project form, local generation, unchanged private-test draft approval, media preparation, preview and export. It saves the generated storyboard, measured manifest, screenshots, downloaded MP4/SRT/VTT and export evidence for human review. No fixture responses, automatic deployment or publication. The default `pnpm test:e2e` stays isolated. Set `FP060_LIVE_UI=1` and `FP060_LIVE_TARGET` to a new `tmp/fp060-studio-live-*` directory before running the live config; preflight the local model, idle queue and storage first. Use `FP060_TOPIC` and `FP060_DURATION` (30–90 seconds) to vary the brief. The currently running images determine the code tested; a Git pull alone does not activate a new runtime. Live execution and visual acceptance pending.
+The existing opt-in `e2e/fp060-production.config.ts` runs one fresh topic through the **already running** Studio and Worker at localhost:3000. It uses the real project form, local generation, measured media and actual MP4/SRT/VTT downloads. It records storyboard, manifest, screenshots, artifact digests and decoded video frames. Set `FP060_LIVE_UI=1`, `FP060_LIVE_AUTO=1` and `FP060_LIVE_TARGET` to a new `tmp/fp060-studio-live-*` directory for the automatic test. `FP060_TOPIC` and `FP060_DURATION` (30–90 seconds) vary the brief. The default `pnpm test:e2e` stays isolated.
+
+Run only after resource, model, idle-queue and exact-runtime preflight. The automatic test permits only the initial project-creation mutation, leaves the production page and observes durable completion. No fixture responses or manual creative intervention. A Git pull alone cannot test or activate new runtime behavior. Use the actual isolated candidate for new-release verification with `FP060_LIVE_ORIGIN=http://127.0.0.1:3100` and automatic mode; the existing live test against the protected runtime requires authorization.
+
+The prior automatic workflow recovered an existing project successfully; this does not establish a fresh unattended run or publication quality. Earlier timeout diagnosis, isolated media review, candidate construction, backup/release and security evidence are preserved in [historical records](todo.md#historical-records).
 
 ## Getting started
 
@@ -130,7 +149,7 @@ Inspect any generated Next.js file changes before committing. Work directly on m
 
 ### Local runtime
 
-The existing Mac deployment serves [Studio](http://127.0.0.1:3000) on Docker Compose with native Ollama. The health endpoint currently reports a container storage-scope warning. The model check and the eight other dependency checks pass. Use the exact deployed Compose base and overlay order in the [runtime handover](todo.md#current-runtime) for local inspection.
+The existing Mac deployment serves [Studio](http://127.0.0.1:3000) on Docker Compose with native Ollama. The health endpoint currently reports a container storage-scope warning. The model check and the eight other dependency checks pass. Use the accepted FP-060 runtime binding in [container deployment](docs/container-deployment.md); the former FP-059 startup command and latest image aliases are not the new deployment. Restart the existing containers rather than recreate them with the older Compose command.
 
 ```bash
 curl -fsS http://127.0.0.1:3000/api/health
@@ -152,9 +171,9 @@ Keep local services on loopback. Runtime activation and publication require sepa
 
 ## Roadmap and disk space
 
-The [active implementation tracker](todo.md) is the sole execution queue. Build two automatically directed 60–90-second references with the existing Studio/Worker/Remotion pipeline. Systems of Tomorrow uses a mechanism walkthrough with typed diagrams and reusable illustrations. The Human Paradox uses an everyday scenario with a recurring character, familiar props and a visible choice and consequence. Next, qualify the technical pilot's visible state changes with its retained measured narration. Then produce the first automated psychology reference, finish packaging and prove repeatability.
+The [active implementation tracker](todo.md) is the sole execution queue. Finish the current source candidate once, restore resource headroom, qualify real automatically produced technical and psychology references, finish publication and repeatability, then perform controlled activation. Reuse accepted evidence and existing implementations; fix observable defects instead of expanding a speculative feature list.
 
-The host must retain at least 20 GiB of physical free space after projected peak scratch use. Use [storage recovery and retention](docs/storage-cleanup.md) for measurement and retention. Keep live data, rollback images, backups and reference media. [Blender/Snow cinematic records](https://github.com/sinariazi/framepilot/blob/0a99e29a1a5ca57c6c8e0271a1c6b6b7e62a8a21/docs/cinematic-quality-plan.md) are historical. The roadmap uses the existing animation stack and local generation models.
+The host must retain at least 20 GiB of physical free space after projected peak scratch use; respect higher candidate-specific floors. Use [storage recovery and retention](docs/storage-cleanup.md). Preserve live data, rollback images, backups, approved models and reference media. Historical Blender/Snow cinematic work is retired.
 
 ## Security and licensing
 
@@ -176,3 +195,12 @@ The repository uses the [MIT License](LICENSE). Third-party software, model weig
 - [Editorial review](docs/editorial-review.md) and [test strategy](docs/test-strategy.md)
 - [Security](docs/security-review.md), [dependency security](docs/dependency-security.md) and [data lifecycle](docs/data-lifecycle.md)
 - [Licensing](docs/licensing-review.md) and [distribution compliance](docs/distribution-compliance.md)
+
+
+## Visual source selection and measured illustrated motion (next release)
+
+Both local short workflows use the same New Project visual-source selector (automatic 30–90 seconds; detailed 5–120 seconds). AI selection saves a topic-aware allowlist; manual selection saves the chosen supported families. Software architecture requires exact standard catalog artwork throughout, with incompatible families disabled visibly. Psychology and human topics use reusable illustrated storytelling, characters, conceptual diagrams and typography. Other topics use the existing supported families according to narration. Automatic defaults exclude primitive whiteboard/comparison symbols and unreviewed charts; nontechnical manual selection remains available. The planner narrows its grammar and validates the result; fast mode also verifies the policy and exact bindings before rendering. Detailed creators can still edit nontechnical scenes after generation. Explicit visual selection remains limited to the local short-draft route; long-form and hosted selection are not newly qualified.
+
+The first fresh isolated automatic reference completed in 416 seconds, 62.27 seconds of exported media, but editorial review rejected primitive symbols, the electrical interpretation and 0/6 standard bindings. The current correction addresses that demonstrated defect. The existing browser suite tests both creation modes and saves selector screenshots; the live acceptance test checks the actual frozen artwork policy. Source `391d3be1` passed 136 focused tests, workspace/E2E static checks and all eight Chromium selector tests. Actual corrected technical and psychology video acceptance remains pending. The automatic selected-source planner constrains standard artwork roles to bindable catalog pairs and automatically repairs invalid scenes while preserving accepted ones and the narration; wholly invalid batches can use bounded single-scene planning. No manual intermediate approval is required for a successful private export. The new recovery path still awaits local source and live-video qualification. See [the active roadmap](todo.md).
+
+Illustrated scenes reuse measured caption-driven motion and adjacent object identities. Technical scenes reuse the existing version-2 artwork resolver and Remotion renderer. Not all retained catalog files are mapped to usable semantic roles; unsupported roles stop instead of substituting misleading artwork. Catalog provenance and publication rights remain separate. No new inference provider, rendering engine or artwork library.

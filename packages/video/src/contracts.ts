@@ -4,7 +4,12 @@ import {
   type Scene,
   type Theme,
   type VideoFormat,
+  type IllustratedChoreographyV1,
+  type TechnicalNodeState,
 } from "@framepilot/schemas";
+
+import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
+import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 
 export const COMPOSITION_ID = "FramePilot";
 export const COMPONENT_VERSION = "0.1.0";
@@ -20,6 +25,10 @@ export type SceneViewProps<T extends Scene = Scene> = {
   format: VideoFormat;
   durationInFrames: number;
   seed: number;
+  illustratedMotion?: IllustratedChoreographyV1;
+  illustratedInitialState?: readonly IllustratedInitialState[];
+  technicalState?: readonly TechnicalNodeState[];
+  technicalSpatial?: TechnicalSpatialSlots;
 };
 
 // Explicit capability gate: do not silently omit media.

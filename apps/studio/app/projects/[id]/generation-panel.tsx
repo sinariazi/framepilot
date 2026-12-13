@@ -60,6 +60,14 @@ function SceneDescription({ scene }: { scene: Scene }) {
           <p>{scene.props.nodes.map((node) => node.label).join(" · ")}</p>
         </>
       );
+    case "illustrated-composition":
+      return (
+        <>
+          <strong>{scene.props.title}</strong>
+          <p>{scene.props.objects.map((object) => object.label).join(" · ")}</p>
+          <p>Illustrated storytelling · original reusable asset pack</p>
+        </>
+      );
     case "quote":
       return (
         <>

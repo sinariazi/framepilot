@@ -7,6 +7,10 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
+import {
+  resolveTechnicalContinuity,
+  type TechnicalNodeState,
+} from "@framepilot/schemas";
 import type {
   IllustrationMotion,
   ResolvedScene,
@@ -15,6 +19,10 @@ import type {
 import { illustrationCamera } from "./illustration-camera.ts";
 import { fadeOpacity } from "./animation.ts";
 import { SceneView } from "./registry.tsx";
+import { technicalSpatialLayout } from "./technical-spatial-layout.ts";
+import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
+import { illustratedContinuity } from "./illustrated-continuity.ts";
+import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 import { fitText, themeTokens } from "./layout.ts";
 import {
   illustrationFileName,
@@ -26,9 +34,17 @@ import {
 function IllustratedScene({
   entry,
   manifest,
+  measured,
+  initial,
+  technicalState,
+  technicalSpatial,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
+  measured?: VideoManifest;
+  initial?: readonly IllustratedInitialState[];
+  technicalState?: readonly TechnicalNodeState[];
+  technicalSpatial?: TechnicalSpatialSlots;
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -63,6 +79,13 @@ function IllustratedScene({
           format={format}
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
+          illustratedMotion={
+            measured?.scenes.find((item) => item.scene.id === entry.scene.id)
+              ?.illustratedMotion?.source
+          }
+          illustratedInitialState={initial}
+          technicalState={technicalState}
+          technicalSpatial={technicalSpatial}
         />
       )}
     </AbsoluteFill>
@@ -198,10 +221,27 @@ function IllustrationVisual({
 
 export function IllustratedComposition({
   manifest: input,
+  measured,
 }: {
   manifest: VideoManifest;
+  measured?: VideoManifest;
 }) {
   const manifest = useMemo(() => validateIllustratedManifest(input), [input]);
+  const continuity = useMemo(
+    () =>
+      measured
+        ? illustratedContinuity(measured)
+        : new Map<string, readonly IllustratedInitialState[]>(),
+    [measured],
+  );
+  const technical = useMemo(
+    () => resolveTechnicalContinuity((measured ?? manifest).scenes).starts,
+    [measured, manifest],
+  );
+  const spatial = useMemo(
+    () => technicalSpatialLayout(measured ?? manifest),
+    [measured, manifest],
+  );
   return (
     <AbsoluteFill style={{ backgroundColor: manifest.theme.background }}>
       {manifest.scenes.map((entry) => (
@@ -210,7 +250,14 @@ export function IllustratedComposition({
           from={entry.startFrame}
           durationInFrames={entry.durationInFrames}
         >
-          <IllustratedScene entry={entry} manifest={manifest} />
+          <IllustratedScene
+            entry={entry}
+            manifest={manifest}
+            measured={measured}
+            initial={continuity.get(entry.scene.id)}
+            technicalState={technical.get(entry.scene.id)}
+            technicalSpatial={spatial.get(entry.scene.id)}
+          />
         </Sequence>
       ))}
     </AbsoluteFill>

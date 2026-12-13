@@ -199,6 +199,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   sourceRevisionId: IdSchema.nullable(),
   generation: JobStageSchema.nullable(),
   generationSelection: GenerationSelectionSchema.optional(),
+  automaticPrivateExport: z.literal(true).optional(),
   pacingProfileId: PacingProfileIdSchema.optional(),
   media: JobStageSchema.nullable(),
   narrationSettings: NarrationSettingsSchema.optional(),
@@ -224,8 +225,18 @@ export const CreateProjectRequestSchema = z
     title: z.string().trim().min(1).max(160),
     brief: CreativeBriefSchema,
     theme: ThemeSchema,
+    automaticPrivateExport: z.literal(true).optional(),
   })
-  .superRefine(({ brief, theme }, ctx) => {
+  .superRefine(({ brief, theme, automaticPrivateExport }, ctx) => {
+    if (
+      automaticPrivateExport &&
+      (brief.targetDurationSec < 30 || brief.targetDurationSec > 90)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["automaticPrivateExport"],
+        message: "Automatic private export supports 30–90 seconds.",
+      });
     if (
       brief.themeId !== theme.id ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||

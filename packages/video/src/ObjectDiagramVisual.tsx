@@ -4,6 +4,7 @@ import {
   ObjectDiagramPropsSchema,
   type ObjectDiagramProps,
   type ObjectAnimationPlan,
+  type TechnicalNodeState,
   type Theme,
   type VideoFormat,
 } from "@framepilot/schemas";
@@ -14,6 +15,7 @@ import {
   layoutObjectDiagram,
   type DiagramPoint,
   type DiagramRect,
+  type TechnicalSpatialSlots,
 } from "./object-diagram-layout.ts";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { CinematicProp } from "./CinematicProp.tsx";
@@ -29,6 +31,8 @@ export type ObjectDiagramVisualProps = {
   durationInFrames: number;
   frame: number;
   animationPlan?: ObjectAnimationPlan;
+  technicalState?: readonly TechnicalNodeState[];
+  technicalSpatial?: TechnicalSpatialSlots;
 };
 
 // Reveal based only on the local composition frame.
@@ -224,6 +228,8 @@ export function ObjectDiagramVisual({
   durationInFrames,
   frame,
   animationPlan,
+  technicalState,
+  technicalSpatial,
 }: ObjectDiagramVisualProps) {
   const { props, layout } = useMemo(() => {
     const props = ObjectDiagramPropsSchema.parse(diagram);
@@ -234,9 +240,10 @@ export function ObjectDiagramVisual({
         props,
         format,
         animationPlan ? "animated" : "original",
+        technicalSpatial,
       ),
     };
-  }, [diagram, format, animationPlan]);
+  }, [diagram, format, animationPlan, technicalSpatial]);
 
   const engine = useMemo(
     () =>
@@ -245,9 +252,18 @@ export function ObjectDiagramVisual({
             { diagram: props, plan: animationPlan },
             format,
             durationInFrames,
+            technicalState,
+            technicalSpatial,
           )
         : undefined,
-    [props, animationPlan, format, durationInFrames],
+    [
+      props,
+      animationPlan,
+      format,
+      durationInFrames,
+      technicalState,
+      technicalSpatial,
+    ],
   );
   const animated = engine?.at(frame);
   const activeEdges = new Set(
@@ -274,7 +290,12 @@ export function ObjectDiagramVisual({
   const strokeWidth = Math.max(0.7, 2.2 * scale);
 
   return (
-    <SceneCanvas theme={theme} format={format} title={props.title}>
+    <SceneCanvas
+      theme={theme}
+      format={format}
+      title={props.title}
+      fixedTitle={technicalSpatial !== undefined}
+    >
       <svg
         data-object-diagram="1"
         data-animation-plan={animationPlan?.animationVersion}
@@ -348,7 +369,11 @@ export function ObjectDiagramVisual({
               <polyline
                 points={visible.map((p) => `${p.x},${p.y}`).join(" ")}
                 fill="none"
-                stroke={tokens.accent}
+                stroke={
+                  technicalState !== undefined && state?.blocked
+                    ? "#dc5656"
+                    : tokens.accent
+                }
                 strokeOpacity={state?.blocked ? 0.28 : muted ? 0.35 : undefined}
                 strokeDasharray={
                   state?.blocked ? `${6 * scale} ${5 * scale}` : undefined

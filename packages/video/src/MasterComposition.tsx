@@ -9,6 +9,8 @@ import {
 } from "remotion";
 import {
   effectiveScene,
+  resolveTechnicalContinuity,
+  type TechnicalNodeState,
   type ResolvedScene,
   type VideoManifest,
 } from "@framepilot/schemas";
@@ -23,16 +25,26 @@ import {
   type CaptionMode,
 } from "./contracts.ts";
 import { SceneView } from "./registry.tsx";
+import { technicalSpatialLayout } from "./technical-spatial-layout.ts";
+import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
+import { illustratedContinuity } from "./illustrated-continuity.ts";
+import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
 
 function SceneLayer({
   entry,
   manifest,
   captionMode,
+  initial,
+  technicalState,
+  technicalSpatial,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
   captionMode?: CaptionMode;
+  initial?: readonly IllustratedInitialState[];
+  technicalState?: readonly TechnicalNodeState[];
+  technicalSpatial?: TechnicalSpatialSlots;
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -63,6 +75,10 @@ function SceneLayer({
           format={manifest.format}
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
+          illustratedMotion={entry.illustratedMotion?.source}
+          illustratedInitialState={initial}
+          technicalState={technicalState}
+          technicalSpatial={technicalSpatial}
         />
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
@@ -92,6 +108,12 @@ export function MasterComposition({
         : validateNarratedManifest(input, captionMode),
     [input, captionMode],
   );
+  const continuity = useMemo(() => illustratedContinuity(manifest), [manifest]);
+  const technical = useMemo(
+    () => resolveTechnicalContinuity(manifest.scenes).starts,
+    [manifest],
+  );
+  const spatial = useMemo(() => technicalSpatialLayout(manifest), [manifest]);
   return (
     <AbsoluteFill
       style={{ backgroundColor: manifest.theme.background, overflow: "hidden" }}
@@ -107,6 +129,9 @@ export function MasterComposition({
             entry={entry}
             manifest={manifest}
             captionMode={captionMode}
+            initial={continuity.get(entry.scene.id)}
+            technicalState={technical.get(entry.scene.id)}
+            technicalSpatial={spatial.get(entry.scene.id)}
           />
         </Sequence>
       ))}

@@ -17,6 +17,7 @@ export const sceneTypes: readonly SceneType[] = [
   "comparison",
   "whiteboard",
   "quote",
+  "illustrated-composition",
 ];
 export function newScene(
   id: string,
@@ -41,6 +42,22 @@ export function newScene(
           pose: "standing",
           emotion: "neutral",
           animation: "idle",
+        },
+      };
+    case "illustrated-composition":
+      return {
+        ...base,
+        type,
+        props: {
+          version: 1,
+          packVersion: 1,
+          title: "Illustrated story",
+          layout: "character-story",
+          objects: [
+            { id: "person", kind: "person", label: "Person" },
+            { id: "thoughts", kind: "brain", label: "Thoughts" },
+          ],
+          relationships: [{ from: "person", to: "thoughts" }],
         },
       };
     case "diagram":

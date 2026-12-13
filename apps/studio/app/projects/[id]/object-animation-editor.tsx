@@ -29,6 +29,7 @@ const labels: Record<AnimationKind, string> = {
   highlight: "Highlight",
   pulse: "Pulse",
   move: "Movement",
+  disconnect: "Disconnect route",
   draw: "Connection drawing",
   packet: "Data packet",
   probe: "Recovery probe",
@@ -244,7 +245,10 @@ export function ObjectAnimationEditor({
   const canAdd =
     validDuration &&
     animation.plan.events.length < OBJECT_ANIMATION_LIMITS.maxEvents &&
-    (kind === "packet" || kind === "draw" || kind === "probe"
+    (kind === "packet" ||
+    kind === "draw" ||
+    kind === "probe" ||
+    kind === "disconnect"
       ? diagram.edges.length > 0
       : diagram.nodes.length > 0);
 

@@ -242,7 +242,7 @@ export function BrandComposition({
             overflow: "hidden",
           }}
         >
-          <IllustratedComposition manifest={visuals} />
+          <IllustratedComposition manifest={visuals} measured={narration} />
         </AbsoluteFill>
       </Sequence>
       {/* Cover the scaled visual surface at zero opacity to prevent

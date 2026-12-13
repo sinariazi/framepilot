@@ -2,6 +2,10 @@ import {
   FormatSchema,
   LIMITS,
   validateObjectAnimationBinding,
+  technicalTrafficIssue,
+  unavailableTechnicalNode,
+  ObjectStatusSchema,
+  type TechnicalNodeState,
   type ObjectAnimationEvent,
   type ObjectStatus,
   type VideoFormat,
@@ -10,6 +14,7 @@ import {
   layoutObjectDiagram,
   type DiagramPoint,
   type DiagramRect,
+  type TechnicalSpatialSlots,
 } from "./object-diagram-layout.ts";
 
 type NodeEvent = Extract<ObjectAnimationEvent, { nodeId: string }>;
@@ -39,6 +44,9 @@ function visibility(events: readonly NodeEvent[], frame: number) {
 }
 
 function edgeProgress(events: readonly EdgeEvent[], frame: number) {
+  const disconnect = events.find((event) => event.type === "disconnect");
+  if (disconnect && frame >= disconnect.startFrame)
+    return frame >= disconnect.endFrame ? 0 : 1 - progress(disconnect, frame);
   const draw = events.find((event) => event.type === "draw");
   if (!draw || frame >= draw.endFrame) return 1;
   if (frame < draw.startFrame) return 0;
@@ -149,6 +157,8 @@ export function compileObjectAnimation(
   input: unknown,
   formatInput: VideoFormat,
   durationInFrames: number,
+  technicalState?: readonly TechnicalNodeState[],
+  technicalSpatial?: TechnicalSpatialSlots,
 ) {
   const format = FormatSchema.parse(formatInput);
   const { diagram, plan } = validateObjectAnimationBinding(
@@ -157,7 +167,39 @@ export function compileObjectAnimation(
   );
   if (durationInFrames > LIMITS.maxSceneSeconds * format.fps)
     throw new Error("Animation exceeds the format-specific duration limit.");
-  const layout = layoutObjectDiagram(diagram, format, "animated");
+  const initialStatuses = new Map(
+    technicalState?.map((item) => [
+      item.nodeId,
+      ObjectStatusSchema.parse(item.status),
+    ]),
+  );
+  if (technicalState !== undefined) {
+    if (
+      diagram.artworkPresentation?.version !== 2 ||
+      initialStatuses.size !== technicalState.length ||
+      technicalState.some(
+        (item) => !diagram.nodes.some((node) => node.id === item.nodeId),
+      )
+    )
+      throw Error("Invalid derived technical state.");
+    const issue = technicalTrafficIssue(
+      plan.events,
+      technicalState,
+      technicalSpatial?.entranceTargets,
+      technicalSpatial?.lifecycle,
+    );
+    if (issue) throw Error(issue);
+  }
+  if (technicalSpatial && technicalState === undefined)
+    throw new Error(
+      "Technical spatial slots require a measured technical state.",
+    );
+  const layout = layoutObjectDiagram(
+    diagram,
+    format,
+    "animated",
+    technicalSpatial,
+  );
   const events = [...plan.events].sort((a, b) => a.startFrame - b.startFrame);
   const nodeEvents = new Map(
     layout.nodes.map((node) => [
@@ -227,7 +269,9 @@ export function compileObjectAnimation(
               status: status.status,
               stateProgress: Math.min(1, progress(status, frame)),
             }
-          : {}),
+          : initialStatuses.has(node.id)
+            ? { status: initialStatuses.get(node.id), stateProgress: 1 }
+            : {}),
         ...(rejection ? { rejection: progress(rejection, frame) } : {}),
         emphasis: emphasis
           ? emphasis.type === "highlight"
@@ -259,12 +303,20 @@ export function compileObjectAnimation(
           : (frame - packet.startFrame) /
             (packet.endFrame - packet.startFrame - 1)
         : 0;
+      const blocked =
+        technicalState === undefined
+          ? from.status === "blocked"
+          : unavailableTechnicalNode(from.status) ||
+            (packet?.type !== "probe" &&
+              (unavailableTechnicalNode(to.status) ||
+                (technicalSpatial?.lifecycle?.causalRecovery &&
+                  (from.status === "trial" || to.status === "trial"))));
       return {
         id: edge.id,
         points,
         progress: draw,
         opacity: draw === 0 ? 0 : Math.min(from.opacity, to.opacity),
-        ...(from.status === "blocked" ? { blocked: true } : {}),
+        ...(blocked ? { blocked: true } : {}),
         packet: packet
           ? {
               eventId: packet.id,

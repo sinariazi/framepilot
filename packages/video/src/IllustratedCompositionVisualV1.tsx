@@ -7,7 +7,10 @@ import {
 } from "@framepilot/schemas";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { layoutIllustratedCompositionV1 } from "./illustrated-layout-v1.ts";
-import { compileIllustratedMotionV1 } from "./illustrated-motion-v1.ts";
+import {
+  compileIllustratedMotionV1,
+  type IllustratedInitialState,
+} from "./illustrated-motion-v1.ts";
 import { safeBounds, themeTokens } from "./layout.ts";
 
 import { fitIllustratedText } from "./illustrated-text-v1.ts";
@@ -17,18 +20,20 @@ export function IllustratedCompositionVisualV1({
   format,
   theme,
   choreography,
+  initial,
   frame = 0,
 }: {
   input: IllustratedCompositionV1;
   format: VideoFormat;
   theme: Theme;
   choreography?: IllustratedChoreographyV1;
+  initial?: readonly IllustratedInitialState[];
   frame?: number;
 }) {
   const composition = IllustratedCompositionV1Schema.parse(input);
   const layout = layoutIllustratedCompositionV1(composition, format);
   const motion = choreography
-    ? compileIllustratedMotionV1(choreography)
+    ? compileIllustratedMotionV1(choreography, initial)
     : undefined;
   if (
     motion &&

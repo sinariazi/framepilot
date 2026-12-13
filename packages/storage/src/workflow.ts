@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
+  productionVisualBrief,
+  productionVisualIssue,
   isDocumentaryDuration,
   supportsInitialDraftDuration,
   BrandRenderPlanSchema,
@@ -81,6 +83,14 @@ import {
   FrozenBrandPlanRepository,
 } from "./frozen-brand-plans.ts";
 import { matchBrandMediaCheckpoints } from "./brand-media.ts";
+import {
+  automaticStoryboardIssues,
+  automaticDurationWithin,
+  enqueueAutomaticStage,
+  validateAutomaticPreparation,
+  persistAutomaticPreparation,
+  type AutomaticNarrationPreparation,
+} from "./automatic-private-export.ts";
 
 export class WorkflowError extends Error {
   constructor(message: string) {
@@ -363,8 +373,13 @@ export class WorkflowService {
     this.queue = new DurableJobQueue(pool);
     this.renderAttempts = new RenderAttemptRegistry(pool, this.queue);
   }
-  async create(title: string, briefInput: CreativeBrief, themeInput: Theme) {
-    const brief = CreativeBriefSchema.parse(briefInput),
+  async create(
+    title: string,
+    briefInput: CreativeBrief,
+    themeInput: Theme,
+    automaticPrivateExport?: true,
+  ) {
+    const brief = productionVisualBrief(CreativeBriefSchema.parse(briefInput)),
       theme = ThemeSchema.parse(themeInput);
     if (
       brief.themeId !== theme.id ||
@@ -376,9 +391,31 @@ export class WorkflowService {
       throw new WorkflowError(
         "Workflow requires matching theme, English and a duration of 5–120 or 900–1200 seconds.",
       );
-    return transaction(this.pool, (client) =>
-      this.createDraft(client, title, brief, theme),
-    );
+    if (
+      automaticPrivateExport &&
+      (brief.targetDurationSec < 30 || brief.targetDurationSec > 90)
+    )
+      throw new WorkflowError(
+        "Automatic private export supports 30–90 seconds.",
+      );
+    return transaction(this.pool, async (client) => {
+      const created = await this.createDraft(client, title, brief, theme);
+      if (automaticPrivateExport) {
+        await client.query(
+          "UPDATE workflow_runs SET generation_version=(SELECT edit_version FROM revisions WHERE id=$1) WHERE revision_id=$1",
+          [created.revisionId],
+        );
+        await enqueueAutomaticStage(client, {
+          schemaVersion: 1,
+          ...created,
+          kind: "generate-storyboard",
+          brief,
+          generationSelection: { provider: "ollama" },
+          automaticPrivateExport: true,
+        });
+      }
+      return created;
+    });
   }
 
   private async createDraft(
@@ -631,6 +668,10 @@ export class WorkflowService {
       ...state,
       sourceRevisionId: run.source_revision_id,
       generation: safe[0],
+      ...(jobs[0]?.input.kind === "generate-storyboard" &&
+      jobs[0].input.automaticPrivateExport
+        ? { automaticPrivateExport: true as const }
+        : {}),
       generationSelection:
         jobs[0]?.input.kind === "generate-storyboard"
           ? jobs[0].input.generationSelection
@@ -874,6 +915,21 @@ export class WorkflowService {
             saved ??
             (await inheritedNarrationSettings(client, run)) ??
             DEFAULT_NARRATION_SETTINGS;
+          // A same-settings retry of the original automatic stage is a
+          // continuation of its private-export authorization, not a new
+          // storyboard or a manual render path. Changed voice settings keep
+          // the existing manual behavior and invalidate old checkpoints.
+          const resumeAutomatic =
+            kind === "prepare-media" &&
+            previousInput?.kind === "prepare-media" &&
+            previousInput.automaticPrivateExport === true &&
+            generated?.input.kind === "generate-storyboard" &&
+            generated.input.automaticPrivateExport === true &&
+            isDeepStrictEqual(narration, saved) &&
+            !run.manifest_id &&
+            !run.render_job_id &&
+            !run.export_id;
+          if (resumeAutomatic) maxAttempts = 1;
           input =
             kind === "prepare-brand-media"
               ? {
@@ -884,13 +940,19 @@ export class WorkflowService {
                   presetSha256: required(binding).sha256,
                   narrationSettings: narration,
                 }
-              : { ...base, kind, narrationSettings: narration };
-          // Checkpoints describe this submission, not a cancelled job with another voice.
-          // The project-scoped validated artifact cache remains available for reuse.
-          await client.query(
-            "DELETE FROM workflow_scene_media WHERE revision_id=$1",
-            [revisionId],
-          );
+              : {
+                  ...base,
+                  kind,
+                  narrationSettings: narration,
+                  ...(resumeAutomatic
+                    ? { automaticPrivateExport: true as const }
+                    : {}),
+                };
+          if (!resumeAutomatic)
+            await client.query(
+              "DELETE FROM workflow_scene_media WHERE revision_id=$1",
+              [revisionId],
+            );
         } else {
           await this.requireNoMediaRegeneration(client, revisionId);
           const media = run.media_job_id
@@ -1103,8 +1165,10 @@ export class WorkflowService {
           throw new WorkflowError("Unaffected scene changed.");
         if (
           old.scene.id === selected &&
-          (Boolean(old.choreography) !== Boolean(next.choreography) ||
+          (Boolean(old.illustratedMotion) !== Boolean(next.illustratedMotion) ||
+            Boolean(old.choreography) !== Boolean(next.choreography) ||
             old.choreography?.origin !== next.choreography?.origin ||
+            old.choreography?.continuity !== next.choreography?.continuity ||
             (old.choreography?.origin === "creator" &&
               (!isDeepStrictEqual(
                 old.choreography.cues,
@@ -1125,6 +1189,9 @@ export class WorkflowService {
               ...old,
               captions: next.captions,
               ...(next.choreography ? { choreography: next.choreography } : {}),
+              ...(next.illustratedMotion
+                ? { illustratedMotion: next.illustratedMotion }
+                : {}),
             },
             next,
           )
@@ -2240,6 +2307,7 @@ export class WorkflowService {
     storyboardInput: Storyboard,
     provenance: { model?: string; promptVersion?: string },
     result: unknown,
+    automaticPreparation?: AutomaticNarrationPreparation,
   ): QueueCompletion {
     if (
       job.input.kind === "generate-storyboard" &&
@@ -2251,6 +2319,18 @@ export class WorkflowService {
       );
     const board = StoryboardSchema.parse(storyboardInput),
       source = validateProvenance(provenance);
+    if (automaticPreparation) {
+      if (
+        job.input.kind !== "generate-storyboard" ||
+        !job.input.automaticPrivateExport
+      )
+        throw new WorkflowError("Unexpected automatic speech preparation.");
+      validateAutomaticPreparation(
+        board,
+        job.input.brief,
+        automaticPreparation,
+      );
+    }
     return async (client, completed) => {
       if (completed.id !== job.id)
         throw new WorkflowError("Publication job mismatch.");
@@ -2267,8 +2347,8 @@ export class WorkflowService {
         await repositories(client).revisions.get(run.revision_id),
       );
       ProjectRevisionSchema.parse({ ...rev, storyboard: board });
-      const r = await client.query(
-        "UPDATE revisions SET storyboard=$4,model=$5,prompt_version=$6 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' AND storyboard IS NULL RETURNING id",
+      const r = await client.query<{ edit_version: number }>(
+        "UPDATE revisions SET storyboard=$4,model=$5,prompt_version=$6 WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' AND storyboard IS NULL RETURNING id,edit_version",
         [
           run.revision_id,
           run.project_id,
@@ -2287,6 +2367,54 @@ export class WorkflowService {
         "UPDATE workflow_runs SET generation_result=$2,updated_at=now() WHERE revision_id=$1",
         [run.revision_id, JSON.stringify(result)],
       );
+      if (automaticPreparation) {
+        validateAutomaticPreparation(
+          board,
+          job.input.brief,
+          automaticPreparation,
+        );
+        await persistAutomaticPreparation(
+          client,
+          run.project_id,
+          automaticPreparation,
+        );
+      }
+      if (
+        job.input.automaticPrivateExport &&
+        (automaticPreparation === undefined ||
+          automaticPreparation.withinTarget) &&
+        automaticStoryboardIssues(board, job.input.brief).length === 0
+      ) {
+        // The owner opted into private rendering when creating this exact
+        // draft. This is snapshot authorization, not editorial acceptance.
+        if (
+          run.source_revision_id ||
+          run.media_job_id ||
+          (await readBrandBinding(client, run.revision_id)) ||
+          (await readChannelBinding(client, run.revision_id))
+        )
+          throw new WorkflowError("Automatic private export binding changed.");
+        const pointer = await client.query(
+          "UPDATE projects SET current_draft_revision_id=NULL,updated_at=now() WHERE id=$1 AND current_draft_revision_id=$2",
+          [run.project_id, run.revision_id],
+        );
+        if (pointer.rowCount !== 1)
+          throw new WorkflowError("Automatic private draft changed.");
+        const approved = await client.query(
+          "UPDATE revisions SET status='approved',approved_at=now() WHERE id=$1 AND project_id=$2 AND edit_version=$3 AND status='draft' RETURNING id",
+          [run.revision_id, run.project_id, required(r.rows[0]).edit_version],
+        );
+        if (approved.rowCount !== 1)
+          throw new WorkflowError("Automatic private draft version changed.");
+        await enqueueAutomaticStage(client, {
+          schemaVersion: 1,
+          projectId: run.project_id,
+          revisionId: run.revision_id,
+          kind: "prepare-media",
+          narrationSettings: DEFAULT_NARRATION_SETTINGS,
+          automaticPrivateExport: true,
+        });
+      }
     };
   }
   async mediaRecord(
@@ -2479,6 +2607,21 @@ export class WorkflowService {
         "UPDATE workflow_runs SET manifest_id=$2,updated_at=now() WHERE revision_id=$1",
         [run.revision_id, manifest.id],
       );
+      if (job.input.automaticPrivateExport) {
+        const revision = required(await repo.revisions.get(run.revision_id));
+        if (
+          automaticDurationWithin(revision.brief.targetDurationSec, manifest) &&
+          !productionVisualIssue(revision.brief, manifest.scenes, true)
+        )
+          await enqueueAutomaticStage(client, {
+            schemaVersion: 1,
+            projectId: run.project_id,
+            revisionId: run.revision_id,
+            kind: "render",
+            manifestId: manifest.id,
+            automaticPrivateExport: true,
+          });
+      }
     };
   }
   renderCompletion(

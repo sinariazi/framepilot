@@ -1,3 +1,4 @@
+import { useCurrentFrame } from "remotion";
 import type { Scene, SceneType } from "@framepilot/schemas";
 import type { SceneViewProps } from "./contracts.ts";
 import { TypographyScene } from "./TypographyScene.tsx";
@@ -7,6 +8,60 @@ import { ChartScene } from "./ChartScene.tsx";
 import { ComparisonScene } from "./ComparisonScene.tsx";
 import { WhiteboardScene } from "./WhiteboardScene.tsx";
 import { QuoteScene } from "./QuoteScene.tsx";
+import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
+
+function IllustratedScene({
+  scene,
+  theme,
+  format,
+  illustratedMotion,
+  illustratedInitialState,
+}: SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>) {
+  // Static registry rendering remains usable outside Remotion (e.g. editor tests).
+  if (!illustratedMotion)
+    return (
+      <IllustratedCompositionVisualV1
+        input={scene.props}
+        theme={theme}
+        format={format}
+      />
+    );
+  return (
+    <MeasuredIllustratedScene
+      scene={scene}
+      theme={theme}
+      format={format}
+      motion={illustratedMotion}
+      initial={illustratedInitialState}
+    />
+  );
+}
+
+function MeasuredIllustratedScene({
+  scene,
+  theme,
+  format,
+  motion,
+  initial,
+}: Pick<
+  SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>,
+  "scene" | "theme" | "format"
+> & {
+  motion: NonNullable<SceneViewProps["illustratedMotion"]>;
+  initial?: SceneViewProps["illustratedInitialState"];
+}) {
+  const frame = useCurrentFrame();
+  return (
+    <IllustratedCompositionVisualV1
+      input={scene.props}
+      theme={theme}
+      format={format}
+      choreography={motion}
+      frame={frame}
+      initial={initial}
+    />
+  );
+}
 import type { ComponentType } from "react";
 
 type Registry = {
@@ -21,6 +76,7 @@ export const animationRegistry = {
   comparison: ComparisonScene,
   whiteboard: WhiteboardScene,
   quote: QuoteScene,
+  "illustrated-composition": IllustratedScene,
 } satisfies Registry;
 
 // Explicit narrowing preserves the scene/props correlation without unsafe casts.
@@ -48,6 +104,8 @@ export function SceneView({ scene, ...props }: SceneViewProps) {
       return <animationRegistry.whiteboard {...props} scene={scene} />;
     case "quote":
       return <animationRegistry.quote {...props} scene={scene} />;
+    case "illustrated-composition":
+      return <IllustratedScene {...props} scene={scene} />;
     default: {
       const exhaustive: never = scene;
       throw new Error("Unsupported scene type: " + String(exhaustive));

@@ -1,4 +1,14 @@
-import type { Scene, Storyboard } from "@framepilot/schemas";
+import {
+  architectureArtworkForDiagram,
+  standardTechnicalArtworkRequired,
+  productionVisualIssue,
+  visualSourceForScene,
+  type CreativeBrief,
+  type Scene,
+  type Storyboard,
+  type VisualSource,
+} from "@framepilot/schemas";
+import { standardArtworkPlannerVocabulary } from "./model-diagram-schema.ts";
 
 const groupingPolicy =
   "Supply groups: [] when none are needed. A group has id and label, optionally parentId; a node optionally has groupId. Use unique IDs for all nodes and groups, valid group references, no empty groups, no containment cycles, at most four groups and two nesting levels.";
@@ -46,4 +56,118 @@ export function visualQuality(board: Storyboard) {
 export function labelGeneratedChart(scene: Scene): Scene {
   if (scene.type !== "line-chart" && scene.type !== "bar-chart") return scene;
   return { ...scene, props: { ...scene.props, provenance: "illustrative" } };
+}
+
+export const VISUAL_SOURCE_POLICY_VERSION = "visual-sources-v1";
+
+const sourceInstructions: Record<VisualSource, string> = {
+  "technical-artwork":
+    "Use diagram with objectVersion: 1, flat groups: [], and two to four nodes whose roles are supported by the standard artwork resolver. Examples when accurate: Load Balancer (api), Server 1 (server), Browser (browser), API Gateway (api), Database (database). Use consistent node IDs, labels, order, directed edges and layout across related scenes. Keep a failed component in the same graph rather than renaming or removing it merely to depict failure; measured state cues show failure, recovery and traffic changes. If narration explicitly describes scaling, replacement or removal, change only those nodes or edges at a scene boundary; preserve shared IDs, labels, kinds, artwork roles, relative order and layout. Never reuse a removed ID for a different object. New unrelated mechanisms use distinct IDs. Do not invent vendor identities or use arbitrary labels as if artwork exists.",
+  characters:
+    "Use stick-figure with the supported character, pose, emotion and action contract. Reuse the same character for related scenes. Supported props appear through existing actions such as reading and computer-work, not arbitrary new artwork.",
+  "illustrated-storytelling":
+    "Use illustrated-composition with version: 1 and packVersion: 1. Available objects are person, brain, clock, browser, server. Use two to four objects with stable short IDs and concise labels. Layout character-story requires a single person first and a relationship from that person to each other object; cause-effect requires consecutive links; comparison requires exactly two objects and no links. Reuse object identities and order across related scenes. Person appearance supports expression neutral, happy, sad, confused, determined and pose neutral, thinking, pointing, explaining, concerned. Browser states idle, loading, loaded, error; server idle, processing, completed, error; brain neutral, active, overloaded; clock idle, running. Appearance kind must match the object kind. Depict only the narrated situation; never imply that a symbolic brain state is measured. Measured caption-driven appearance and motion will be planned separately. Specify initial appearances only when necessary to establish or reset a state. For consecutive scenes continuing the same situation with identical object IDs, kinds, labels, layout and order, omit appearance to inherit the last measured state. Explicit appearances reset state. Use distinct object IDs for a different situation. Do not prescribe future actions in the initial appearance.",
+  diagrams:
+    "Use diagram for abstract concepts and mechanisms without standard architecture artwork. Prefer legacy diagrams for conceptual relations; semantic diagrams are allowed when they do not require or resolve to standard artwork.",
+  charts:
+    "Use line-chart or bar-chart only for meaningful illustrative data. Do not invent factual statistics. Chart values require human review before automatic export.",
+  whiteboard:
+    "Use whiteboard or comparison for genuinely explanatory processes or qualitative comparisons.",
+  typography:
+    "Use typography or an original quote in takeaway mode for readable text, without fabricated attribution.",
+};
+
+export function visualSourceInstructions(brief: CreativeBrief): string {
+  if (standardTechnicalArtworkRequired(brief))
+    return (
+      "MANDATORY standard technical artwork. Every scene, including the opening and closing, must use a flat typed diagram with two to four real architecture roles resolved from the existing catalog. No typography-only, whiteboard, comparison, stick figure, generic cube, magnifier, wrench or substitute glyph. Choose only exact label/kind pairs from the following existing catalog vocabulary: " +
+      standardArtworkPlannerVocabulary +
+      ". Use vendor names only when the narration actually specifies that product; otherwise use the correct vendor-neutral role. If the narration describes a concept without its own icon, explain the concept in the diagram title using only the actual participating architecture roles; do not invent a concept node or mislabel a product. Reuse object identities across scenes, vary narrated states and traffic, not decorative icons. Never invent or mislabel an asset to force a match. " +
+      sourceInstructions["technical-artwork"]
+    );
+  if (!brief.visualSources) return "";
+  return [
+    "Explicit visual source selection overrides the default variety and fallback guidance above.",
+    "Allowed visual sources: " + brief.visualSources.join(", ") + ".",
+    ...brief.visualSources.map(
+      (source) => source + ": " + sourceInstructions[source],
+    ),
+    "For consecutive scenes continuing the same mechanism, keep object IDs, kinds, ordering and layout stable. If the roster changes, retain the identity of shared objects. Use new IDs for different entities; do not rename a shared actor merely to change its state. Let later measured choreography express state changes.",
+    "Every scene must use one of the selected families. Not all selected families must appear. Typography-only scenes are allowed only if typography was selected; captions remain independent. Do not invent unsupported visuals or use unselected families as fallback.",
+  ].join(" ");
+}
+
+// Preserve the existing exported classifier name for callers.
+export const initialVisualSource = visualSourceForScene;
+
+export function initialVisualSourceIssue(
+  board: Storyboard,
+  brief: CreativeBrief,
+): string | undefined {
+  if (!brief.visualSources && !standardTechnicalArtworkRequired(brief))
+    return board.scenes.some(
+      (scene) => scene.type === "illustrated-composition",
+    )
+      ? "Illustrated storytelling requires explicit visual source selection. Use the existing supported default visual families."
+      : undefined;
+  return (
+    productionVisualIssue(
+      brief,
+      board.scenes.map((scene) => ({ scene })),
+    ) ?? initialContinuityIssue(board)
+  );
+}
+
+// A narrow structural guarantee, not a judgment of semantic continuity.
+// Only consecutive supported compositions with shared IDs are compared.
+// A deliberately different scene or changing roster remains legal.
+export function initialContinuityIssue(board: Storyboard): string | undefined {
+  function roster(scene: Scene) {
+    if (scene.type === "illustrated-composition")
+      return {
+        family: "illustrated-composition",
+        layout: scene.props.layout,
+        objects: scene.props.objects.map(({ id, kind }) => ({ id, kind })),
+      };
+    if (
+      scene.type === "diagram" &&
+      "objectVersion" in scene.props &&
+      architectureArtworkForDiagram(scene.props, 2)
+    )
+      return {
+        family: "technical-artwork",
+        layout: scene.props.layout,
+        objects: scene.props.nodes.map(({ id, kind }) => ({ id, kind })),
+      };
+    return undefined;
+  }
+  for (let i = 1; i < board.scenes.length; i++) {
+    const before = roster(board.scenes[i - 1]!);
+    const after = roster(board.scenes[i]!);
+    if (!before || !after || before.family !== after.family) continue;
+    const previous = new Map(
+      before.objects.map((object) => [object.id, object.kind]),
+    );
+    const shared = after.objects.filter((object) => previous.has(object.id));
+    if (shared.some((object) => previous.get(object.id) !== object.kind))
+      return (
+        "Visual continuity at scene " +
+        (i + 1) +
+        ": a shared object ID changed kind. Preserve the existing kind or use a new ID for a different object."
+      );
+    if (
+      shared.length === before.objects.length &&
+      shared.length === after.objects.length &&
+      (before.layout !== after.layout ||
+        before.objects.some(
+          (object, index) => object.id !== after.objects[index]!.id,
+        ))
+    )
+      return (
+        "Visual continuity at scene " +
+        (i + 1) +
+        ": the same object roster changed order or layout. Keep the existing composition and use meaningful state changes instead."
+      );
+  }
+  return undefined;
 }

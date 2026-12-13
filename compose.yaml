@@ -96,6 +96,12 @@ services:
       - ./models/kokoro/kokoro-v1.0.onnx:/app/models/kokoro/kokoro-v1.0.onnx:ro
       - ./models/kokoro/voices-v1.0.bin:/app/models/kokoro/voices-v1.0.bin:ro
       - ./models/whisper/ggml-base.en.bin:/app/models/whisper/ggml-base.en.bin:ro
+      - type: bind
+        source: ./local-assets/standard-architecture-v1
+        target: /app/local-assets/standard-architecture-v1
+        read_only: true
+        bind:
+          create_host_path: false
     mem_limit: 6g
     shm_size: 1g
     stop_grace_period: 45s

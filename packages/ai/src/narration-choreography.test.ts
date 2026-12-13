@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import {
   bindArchitectureArtwork,
   bindChoreography,
+  resolveTechnicalContinuity,
+  TECHNICAL_CONTINUITY_VERSION,
+  TECHNICAL_TOPOLOGY_VERSION,
+  TECHNICAL_ENTRANCE_VERSION,
+  TECHNICAL_LIFECYCLE_VERSION,
+  TECHNICAL_DISCONNECT_VERSION,
+  TECHNICAL_CAUSAL_VERSION,
+  technicalLifecycleTargets,
+  technicalEntranceTargets,
+  technicalInitialStates,
+  technicalTrafficIssue,
   effectiveScene,
   replaceSceneCaptions,
   VideoManifestSchema,
@@ -662,5 +673,1353 @@ describe("retained standard architecture concepts", () => {
     expect(() =>
       bindArchitectureArtwork(source.manifest, source.sceneId, 2),
     ).toThrow("HOLD");
+  });
+});
+
+describe("automatic compact local choreography", () => {
+  it("uses the live-qualified non-thinking budget and leaves legacy requests unchanged", async () => {
+    const { provider, fetchImpl } = setup(candidate);
+    const result = await proposeNarrationChoreography(provider, input(), {
+      compactLocal: true,
+    });
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.think).toBe(false);
+    expect(body.options.num_ctx).toBe(8192);
+    expect(body.options.num_predict).toBe(1024);
+    expect(body.keep_alive).toBe(0);
+    expect(result.promptVersion).toBe(
+      "narration-choreography-1.1.0/compact-local-v1",
+    );
+    expect(result.objectAnimation).toEqual(
+      compileNarrationChoreography(input(), candidate).objectAnimation,
+    );
+  });
+  it("allows one compact repair, without expanding to the legacy reasoning budget", async () => {
+    const { provider, fetchImpl } = setup(
+      { cues: [response, request] },
+      candidate,
+    );
+    const result = await proposeNarrationChoreography(provider, input(), {
+      compactLocal: true,
+    });
+    expect(result.attempts).toBe(2);
+    expect(
+      fetchImpl.mock.calls.map((call) => {
+        const body = JSON.parse(String(call[1]?.body));
+        return [body.think, body.options.num_ctx, body.options.num_predict];
+      }),
+    ).toEqual([
+      [false, 8192, 1024],
+      [false, 8192, 1536],
+    ]);
+  });
+});
+
+describe("persistent measured technical architecture", () => {
+  const failed = {
+    type: "state",
+    nodeId: "api",
+    status: "failed",
+    startCaptionId: "cue-1",
+    endCaptionId: "cue-1",
+  };
+  const recover = { ...failed, status: "ready" };
+  const hold = {
+    type: "highlight",
+    nodeId: "api",
+    startCaptionId: "cue-2",
+    endCaptionId: "cue-2",
+  };
+  const aiProvenance = {
+    origin: "ai" as const,
+    model: "gemma4:12b",
+    promptVersion: "narration-choreography-1.3.0-artwork",
+  };
+  const provenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-world-v1`,
+    continuity: TECHNICAL_CONTINUITY_VERSION,
+  };
+
+  const topologyProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-topology-v2`,
+    continuity: TECHNICAL_TOPOLOGY_VERSION,
+  };
+
+  function pair(
+    changed = false,
+    topology?: "add" | "remove" | "edge" | "rename" | "reorder",
+  ) {
+    const { manifest } = input();
+    const first = manifest.scenes[0]!;
+    if (
+      first.scene.type !== "diagram" ||
+      !("objectVersion" in first.scene.props)
+    )
+      throw Error("Unexpected fixture");
+    first.scene.props.nodes = [
+      { id: "browser", label: "API Gateway", kind: "api" },
+      { id: "api", label: "Inventory Service", kind: "server" },
+    ];
+    const second = structuredClone(first);
+    second.scene.id = "followup";
+    second.startFrame = first.durationInFrames;
+    if (
+      second.scene.type !== "diagram" ||
+      !("objectVersion" in second.scene.props)
+    )
+      throw Error("Unexpected fixture");
+    second.scene.props.title = "Next step";
+    if (changed) second.scene.props.layout = "vertical";
+    if (topology === "add" || topology === "remove") {
+      second.scene.props.nodes.push({
+        id: "server2",
+        label: "Server 2",
+        kind: "server",
+      });
+      second.scene.props.edges.push({ from: "browser", to: "server2" });
+    }
+    if (topology === "remove") {
+      second.scene.props.nodes = second.scene.props.nodes.filter(
+        (node) => node.id !== "api",
+      );
+      second.scene.props.edges = second.scene.props.edges.filter(
+        (edge) => edge.from !== "api" && edge.to !== "api",
+      );
+    }
+    if (topology === "edge") second.scene.props.edges.pop();
+    if (topology === "rename")
+      second.scene.props.nodes[1]!.label = "Payment Service";
+    if (topology === "reorder") second.scene.props.nodes.reverse();
+    manifest.scenes.push(second);
+    manifest.durationInFrames *= 2;
+    return bindArchitectureArtwork(
+      bindArchitectureArtwork(
+        VideoManifestSchema.parse(manifest),
+        "request",
+        2,
+      ),
+      "followup",
+      2,
+    );
+  }
+
+  it("carries terminal state across matching graphs despite a new scene title", () => {
+    const source = pair();
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    const bound = bindChoreography(
+      first,
+      "followup",
+      { cues: [hold] },
+      provenance,
+    );
+    const before = structuredClone(bound);
+    const resolved = resolveTechnicalContinuity(bound.scenes);
+    expect(resolved.issues).toEqual([]);
+    expect(resolved.starts.get("request")).toEqual([]);
+    expect(resolved.starts.get("followup")).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
+    expect(technicalInitialStates(bound.scenes, "followup")).toEqual(
+      resolved.starts.get("followup"),
+    );
+    expect(resolveTechnicalContinuity(bound.scenes).starts).toEqual(
+      resolved.starts,
+    );
+    expect(bound).toEqual(before);
+  });
+
+  it("rejects traffic into an inherited failed receiver until a recovery cue", () => {
+    const first = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    expect(() =>
+      bindChoreography(first, "followup", { cues: [request] }, provenance),
+    ).toThrow("Ordinary delivered traffic");
+    const bound = bindChoreography(
+      first,
+      "followup",
+      {
+        cues: [
+          recover,
+          { ...request, startCaptionId: "cue-2", endCaptionId: "cue-2" },
+        ],
+      },
+      provenance,
+    );
+    expect(resolveTechnicalContinuity(bound.scenes).issues).toEqual([]);
+  });
+
+  it("resets at a changed layout or an unmarked legacy scene", () => {
+    const changed = bindChoreography(
+      pair(true),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    expect(technicalInitialStates(changed.scenes, "followup")).toEqual([]);
+    const legacy = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      aiProvenance,
+    );
+    expect(technicalInitialStates(legacy.scenes, "followup")).toEqual([]);
+    const bound = bindChoreography(
+      legacy,
+      "followup",
+      { cues: [request] },
+      provenance,
+    );
+    expect(
+      resolveTechnicalContinuity(bound.scenes).starts.get("followup"),
+    ).toEqual([]);
+  });
+
+  it("gives Gemma inherited states and repairs invalid delivered traffic", async () => {
+    const manifest = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    const { provider, fetchImpl } = setup(
+      { cues: [request] },
+      { cues: [hold] },
+    );
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest, sceneId: "followup" },
+      {
+        compactLocal: true,
+        technicalContinuity: true,
+      },
+    );
+    expect(result.attempts).toBe(2);
+    expect(result.continuity).toBe(TECHNICAL_CONTINUITY_VERSION);
+    expect(result.cues).toEqual([hold]);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
+    expect(body.think).toBe(false);
+  });
+
+  it("retains the policy during timing-only caption edits", () => {
+    const first = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    const bound = bindChoreography(
+      first,
+      "followup",
+      { cues: [hold] },
+      provenance,
+    );
+    const captions = structuredClone(bound.scenes[1]!.captions);
+    captions[1]!.startMs += 30;
+    const updated = replaceSceneCaptions(
+      bound,
+      {
+        expectedManifestId: bound.id,
+        sceneId: "followup",
+        captions,
+      },
+      "new-manifest",
+    );
+    expect(updated.scenes[1]!.choreography?.continuity).toBe(
+      TECHNICAL_CONTINUITY_VERSION,
+    );
+    expect(
+      resolveTechnicalContinuity(updated.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+  });
+
+  it("retains a failed backend through scale-out and permits only the new healthy route", () => {
+    const source = pair(false, "add");
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [failed] },
+      topologyProvenance,
+    );
+    expect(
+      technicalInitialStates(
+        first.scenes,
+        "followup",
+        TECHNICAL_TOPOLOGY_VERSION,
+      ),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [request] },
+        topologyProvenance,
+      ),
+    ).toThrow("Ordinary delivered traffic");
+    const next = bindChoreography(
+      first,
+      "followup",
+      {
+        cues: [{ ...request, edge: "browser:server2" }],
+      },
+      topologyProvenance,
+    );
+    expect(
+      resolveTechnicalContinuity(next.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(next.scenes.map((entry) => entry.scene)).toEqual(
+      source.scenes.map((entry) => entry.scene),
+    );
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(next)))).toEqual(
+      next,
+    );
+  });
+
+  it("does not resurrect removed node state when its ID reappears later", () => {
+    const source = pair(false, "remove");
+    const third = structuredClone(source.scenes[0]!);
+    third.scene.id = "return";
+    third.startFrame = source.durationInFrames;
+    source.scenes.push(third);
+    source.durationInFrames += third.durationInFrames;
+    const first = bindChoreography(
+      source,
+      "request",
+      {
+        cues: [
+          failed,
+          {
+            ...recover,
+            nodeId: "browser",
+            startCaptionId: "cue-2",
+            endCaptionId: "cue-2",
+          },
+        ],
+      },
+      topologyProvenance,
+    );
+    const second = bindChoreography(
+      first,
+      "followup",
+      {
+        cues: [{ ...request, edge: "browser:server2" }],
+      },
+      topologyProvenance,
+    );
+    const next = bindChoreography(
+      second,
+      "return",
+      { cues: [request] },
+      topologyProvenance,
+    );
+    const resolved = resolveTechnicalContinuity(next.scenes);
+    expect(resolved.starts.get("followup")).toEqual([
+      { nodeId: "browser", status: "ready" },
+    ]);
+    expect(resolved.starts.get("return")).toEqual([
+      { nodeId: "browser", status: "ready" },
+    ]);
+  });
+
+  it("retains status across a route-only change, but never invents a removed route", () => {
+    const first = bindChoreography(
+      pair(false, "edge"),
+      "request",
+      { cues: [failed] },
+      topologyProvenance,
+    );
+    expect(
+      technicalInitialStates(
+        first.scenes,
+        "followup",
+        TECHNICAL_TOPOLOGY_VERSION,
+      ),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [response] },
+        topologyProvenance,
+      ),
+    ).toThrow();
+  });
+
+  it.each(["rename", "reorder"] as const)(
+    "resets on incompatible shared identity or order: %s",
+    (change) => {
+      const first = bindChoreography(
+        pair(false, change),
+        "request",
+        { cues: [failed] },
+        topologyProvenance,
+      );
+      expect(
+        technicalInitialStates(
+          first.scenes,
+          "followup",
+          TECHNICAL_TOPOLOGY_VERSION,
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("preserves V1 semantics and resets across policy versions", () => {
+    const v1 = bindChoreography(
+      pair(false, "add"),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    expect(technicalInitialStates(v1.scenes, "followup")).toEqual([]);
+    expect(
+      technicalInitialStates(v1.scenes, "followup", TECHNICAL_TOPOLOGY_VERSION),
+    ).toEqual([]);
+    const v2 = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      topologyProvenance,
+    );
+    expect(technicalInitialStates(v2.scenes, "followup")).toEqual([]);
+  });
+
+  it("passes topology-aware inherited state to the actual planner contract", async () => {
+    const manifest = bindChoreography(
+      pair(false, "add"),
+      "request",
+      { cues: [failed] },
+      topologyProvenance,
+    );
+    const { provider, fetchImpl } = setup({
+      cues: [{ ...request, edge: "browser:server2" }],
+    });
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest, sceneId: "followup" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_TOPOLOGY_VERSION,
+      },
+    );
+    expect(result.continuity).toBe(TECHNICAL_TOPOLOGY_VERSION);
+    expect(result.promptVersion).toContain("/technical-topology-v2");
+    expect(result.attempts).toBe(1);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
+  });
+
+  const entranceProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-entrance-v3`,
+    continuity: TECHNICAL_ENTRANCE_VERSION,
+  };
+  const entrance = {
+    type: "enter",
+    nodeId: "server2",
+    startCaptionId: "cue-1",
+    endCaptionId: "cue-1",
+  };
+  const newRoute = {
+    ...request,
+    edge: "browser:server2",
+    startCaptionId: "cue-2",
+    endCaptionId: "cue-2",
+  };
+
+  function entrancePair() {
+    const source = pair(false, "add");
+    const entry = source.scenes[1]!;
+    entry.scene.narration =
+      "Server 2 is added. The gateway forwards a request to Server 2.";
+    entry.captions[0]!.text = "Server 2 is added.";
+    entry.captions[1]!.text = "The gateway forwards a request to Server 2.";
+    return bindChoreography(
+      source,
+      "request",
+      { cues: [failed] },
+      entranceProvenance,
+    );
+  }
+
+  it("binds the entrance and subsequent transfer with inherited state intact", () => {
+    const first = entrancePair();
+    expect(technicalEntranceTargets(first.scenes, "followup")).toEqual([
+      "server2",
+    ]);
+    const next = bindChoreography(
+      first,
+      "followup",
+      { cues: [entrance, newRoute] },
+      entranceProvenance,
+    );
+    const plan = next.scenes[1]!.choreography!.objectAnimation.plan;
+    expect(plan.events.map((event) => event.type)).toEqual(["enter", "packet"]);
+    expect(plan.events[0]!.endFrame).toBeLessThanOrEqual(
+      plan.events[1]!.startFrame,
+    );
+    expect(
+      resolveTechnicalContinuity(next.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(next.scenes.map((entry) => entry.scene)).toEqual(
+      first.scenes.map((entry) => entry.scene),
+    );
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(next)))).toEqual(
+      next,
+    );
+  });
+
+  it("rejects a missing entrance or an entrance for a surviving node", () => {
+    const first = entrancePair();
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [newRoute] },
+        entranceProvenance,
+      ),
+    ).toThrow("requires a caption-anchored entrance");
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        {
+          cues: [
+            entrance,
+            {
+              ...entrance,
+              nodeId: "browser",
+              startCaptionId: "cue-2",
+              endCaptionId: "cue-2",
+            },
+          ],
+        },
+        entranceProvenance,
+      ),
+    ).toThrow("Only newly introduced technical nodes");
+  });
+
+  it("rejects emphasis, state or traffic targeting a node before its entrance", () => {
+    const first = entrancePair();
+    const laterEntrance = {
+      ...entrance,
+      startCaptionId: "cue-2",
+      endCaptionId: "cue-2",
+    };
+    for (const action of [
+      {
+        ...hold,
+        nodeId: "server2",
+        startCaptionId: "cue-1",
+        endCaptionId: "cue-1",
+      },
+      { ...failed, nodeId: "server2" },
+    ]) {
+      expect(() =>
+        bindChoreography(
+          first,
+          "followup",
+          { cues: [action, laterEntrance] },
+          entranceProvenance,
+        ),
+      ).toThrow("completed component entrance");
+    }
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [{ ...request, edge: "browser:server2" }, laterEntrance] },
+        entranceProvenance,
+      ),
+    ).toThrow();
+  });
+
+  it("leaves V2 entrance restrictions intact and does not bridge marked policy versions", () => {
+    const first = bindChoreography(
+      pair(false, "add"),
+      "request",
+      { cues: [failed] },
+      topologyProvenance,
+    );
+    expect(technicalEntranceTargets(first.scenes, "followup")).toEqual([]);
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [entrance] },
+        topologyProvenance,
+      ),
+    ).toThrow("fixed visible nodes");
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [entrance] },
+        entranceProvenance,
+      ),
+    ).toThrow("Only newly introduced technical nodes");
+    expect(
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [newRoute] },
+        entranceProvenance,
+      ).scenes[1]!.choreography?.continuity,
+    ).toBe(TECHNICAL_ENTRANCE_VERSION);
+  });
+
+  it("supplies required entrance IDs to Gemma and repairs a missing introduction", async () => {
+    const manifest = entrancePair();
+    const { provider, fetchImpl } = setup(
+      { cues: [newRoute] },
+      { cues: [entrance, newRoute] },
+    );
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest, sceneId: "followup" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_ENTRANCE_VERSION,
+      },
+    );
+    expect(result.continuity).toBe(TECHNICAL_ENTRANCE_VERSION);
+    expect(result.promptVersion).toContain("/technical-entrance-v3");
+    expect(result.attempts).toBe(2);
+    expect(result.cues).toEqual([entrance, newRoute]);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content).requiredEntrances).toEqual(["server2"]);
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
+    expect(body.think).toBe(false);
+  });
+
+  it("preserves V3 across timing edits in either the preceding or introducing scene", () => {
+    const initial = bindChoreography(
+      entrancePair(),
+      "followup",
+      { cues: [entrance, newRoute] },
+      entranceProvenance,
+    );
+    let next = initial;
+    for (const [index, sceneId] of ["request", "followup"].entries()) {
+      const captions = structuredClone(next.scenes[index]!.captions);
+      captions[0]!.endMs -= 60;
+      next = replaceSceneCaptions(
+        next,
+        { expectedManifestId: next.id, sceneId, captions },
+        "edited-" + index,
+      );
+      expect(next.scenes[index]!.choreography?.continuity).toBe(
+        TECHNICAL_ENTRANCE_VERSION,
+      );
+      expect(resolveTechnicalContinuity(next.scenes).issues).toEqual([]);
+    }
+    expect(technicalEntranceTargets(next.scenes, "followup")).toEqual([
+      "server2",
+    ]);
+    expect(
+      resolveTechnicalContinuity(next.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(
+      next.scenes[1]!.choreography!.objectAnimation.plan.events[0]!.endFrame,
+    ).toBeLessThan(
+      initial.scenes[1]!.choreography!.objectAnimation.plan.events[0]!.endFrame,
+    );
+  });
+
+  const lifecycleProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-lifecycle-v4`,
+    continuity: TECHNICAL_LIFECYCLE_VERSION,
+  };
+  const departure = {
+    type: "exit",
+    nodeId: "api",
+    startCaptionId: "cue-2",
+    endCaptionId: "cue-2",
+  };
+  const connect = { ...newRoute, type: "draw" };
+
+  function lifecyclePair() {
+    const source = pair(false, "remove");
+    const first = source.scenes[0]!;
+    const second = source.scenes[1]!;
+    first.scene.narration =
+      "Inventory Service fails. We remove Inventory Service.";
+    first.captions[0]!.text = "Inventory Service fails.";
+    first.captions[1]!.text = "We remove Inventory Service.";
+    second.scene.narration =
+      "Server 2 is added. The gateway connects to Server 2 and forwards a request.";
+    second.captions[0]!.text = "Server 2 is added.";
+    second.captions[1]!.text =
+      "The gateway connects to Server 2 and forwards a request.";
+    // The automatic Worker does not bind the next scene's artwork until it
+    // reaches that scene. Lookahead must derive eligibility without mutation.
+    delete second.architectureArtwork;
+    return VideoManifestSchema.parse(source);
+  }
+
+  it("allows a narrated departure using the next unbound graph without losing prefix validation", () => {
+    const source = lifecyclePair();
+    const before = structuredClone(source);
+    expect(technicalLifecycleTargets(source.scenes, "request")).toEqual({
+      exitTargets: ["api"],
+      drawTargets: [],
+    });
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [failed, departure] },
+      lifecycleProvenance,
+    );
+    expect(first.scenes[1]!.architectureArtwork).toBeUndefined();
+    const prepared = bindArchitectureArtwork(first, "followup", 2);
+    expect(
+      technicalInitialStates(
+        prepared.scenes,
+        "followup",
+        TECHNICAL_LIFECYCLE_VERSION,
+      ),
+    ).toEqual([]);
+    expect(
+      technicalEntranceTargets(
+        prepared.scenes,
+        "followup",
+        TECHNICAL_LIFECYCLE_VERSION,
+      ),
+    ).toEqual(["server2"]);
+    expect(technicalLifecycleTargets(prepared.scenes, "followup")).toEqual({
+      exitTargets: [],
+      drawTargets: ["browser:server2"],
+    });
+    const bound = bindChoreography(
+      prepared,
+      "followup",
+      { cues: [entrance, connect, newRoute] },
+      lifecycleProvenance,
+    );
+    const events = bound.scenes[1]!.choreography!.objectAnimation.plan.events;
+    expect(events.map((event) => event.type)).toEqual([
+      "enter",
+      "draw",
+      "packet",
+    ]);
+    expect(events[1]!.endFrame).toBe(events[2]!.startFrame);
+    expect(resolveTechnicalContinuity(bound.scenes).issues).toEqual([]);
+    expect(
+      VideoManifestSchema.parse(JSON.parse(JSON.stringify(bound))),
+    ).toEqual(bound);
+    expect(source).toEqual(before);
+  });
+
+  it("rejects an exit of a surviving node and actions after a departure begins", () => {
+    const source = lifecyclePair();
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        {
+          cues: [failed, { ...departure, nodeId: "browser" }],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("Only departing technical nodes");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        {
+          cues: [
+            { ...departure, startCaptionId: "cue-1", endCaptionId: "cue-1" },
+            hold,
+          ],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("finish before component exit begins");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        {
+          cues: [failed, departure],
+        },
+        entranceProvenance,
+      ),
+    ).toThrow("fixed visible nodes");
+  });
+
+  it("permits a cut without inventing a departure or an explicit connection animation", () => {
+    const source = lifecyclePair();
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [failed] },
+      lifecycleProvenance,
+    );
+    const prepared = bindArchitectureArtwork(first, "followup", 2);
+    const bound = bindChoreography(
+      prepared,
+      "followup",
+      { cues: [entrance, newRoute] },
+      lifecycleProvenance,
+    );
+    expect(resolveTechnicalContinuity(bound.scenes).issues).toEqual([]);
+  });
+
+  it("draws a new directed route between surviving nodes and rejects redrawing an existing route", () => {
+    const source = pair();
+    const firstScene = source.scenes[0]!.scene;
+    if (firstScene.type !== "diagram" || !("objectVersion" in firstScene.props))
+      throw Error("Unexpected fixture");
+    firstScene.props.edges.pop();
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [hold] },
+      lifecycleProvenance,
+    );
+    expect(
+      technicalLifecycleTargets(first.scenes, "followup").drawTargets,
+    ).toEqual(["api:browser"]);
+    expect(
+      technicalEntranceTargets(
+        first.scenes,
+        "followup",
+        TECHNICAL_LIFECYCLE_VERSION,
+      ),
+    ).toEqual([]);
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        {
+          cues: [{ ...request, type: "draw" }],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("Only newly introduced technical routes");
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        {
+          cues: [response, { ...response, type: "draw" }],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow();
+    const next = bindChoreography(
+      first,
+      "followup",
+      {
+        cues: [{ ...response, type: "draw" }, response],
+      },
+      lifecycleProvenance,
+    );
+    expect(resolveTechnicalContinuity(next.scenes).issues).toEqual([]);
+  });
+
+  it("stops lifecycle permissions at an explicitly marked incompatible policy", () => {
+    const source = bindArchitectureArtwork(lifecyclePair(), "followup", 2);
+    const legacy = bindChoreography(
+      source,
+      "followup",
+      { cues: [newRoute] },
+      topologyProvenance,
+    );
+    expect(
+      technicalLifecycleTargets(legacy.scenes, "request").exitTargets,
+    ).toEqual([]);
+    expect(() =>
+      bindChoreography(
+        legacy,
+        "request",
+        {
+          cues: [failed, departure],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("Only departing technical nodes");
+  });
+
+  it("supplies graph permissions to Gemma and repairs an impermissible departure", async () => {
+    const source = lifecyclePair();
+    const { provider, fetchImpl } = setup(
+      { cues: [failed, { ...departure, nodeId: "browser" }] },
+      { cues: [failed, departure] },
+    );
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest: source, sceneId: "request" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_LIFECYCLE_VERSION,
+      },
+    );
+    expect(result.attempts).toBe(2);
+    expect(result.continuity).toBe(TECHNICAL_LIFECYCLE_VERSION);
+    expect(result.promptVersion).toContain("/technical-lifecycle-v4");
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content)).toMatchObject({
+      requiredEntrances: [],
+      allowedExits: ["api"],
+      allowedDraws: [],
+    });
+    expect(result.cues).toEqual([failed, departure]);
+  });
+
+  const disconnectProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-disconnect-v5`,
+    continuity: TECHNICAL_DISCONNECT_VERSION,
+  };
+  const disconnect = { ...response, type: "disconnect" };
+  const finalResponse = {
+    ...response,
+    startCaptionId: "cue-1",
+    endCaptionId: "cue-1",
+  };
+
+  function disconnectPair() {
+    const source = pair(false, "edge");
+    const first = source.scenes[0]!;
+    first.scene.narration =
+      "Inventory Service sends its final response. Disconnect the return route.";
+    first.captions[0]!.text = "Inventory Service sends its final response.";
+    first.captions[1]!.text = "Disconnect the return route.";
+    delete source.scenes[1]!.architectureArtwork;
+    return VideoManifestSchema.parse(source);
+  }
+
+  it("permits only the disappearing directed route and preserves both endpoints", () => {
+    const source = disconnectPair();
+    const snapshot = structuredClone(source);
+    expect(
+      technicalLifecycleTargets(
+        source.scenes,
+        "request",
+        TECHNICAL_DISCONNECT_VERSION,
+      ),
+    ).toEqual({
+      exitTargets: [],
+      drawTargets: [],
+      disconnectTargets: ["api:browser"],
+    });
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [finalResponse, disconnect] },
+      disconnectProvenance,
+    );
+    const prepared = bindArchitectureArtwork(first, "followup", 2);
+    const next = bindChoreography(
+      prepared,
+      "followup",
+      { cues: [request] },
+      disconnectProvenance,
+    );
+    expect(
+      next.scenes[0]!.choreography!.objectAnimation.plan.events.map(
+        (event) => event.type,
+      ),
+    ).toEqual(["packet", "disconnect"]);
+    expect(resolveTechnicalContinuity(next.scenes).issues).toEqual([]);
+    expect(
+      technicalEntranceTargets(
+        next.scenes,
+        "followup",
+        TECHNICAL_DISCONNECT_VERSION,
+      ),
+    ).toEqual([]);
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(next)))).toEqual(
+      next,
+    );
+    expect(next.scenes.map((entry) => entry.scene)).toEqual(
+      source.scenes.map((entry) => entry.scene),
+    );
+    expect(source).toEqual(snapshot);
+  });
+
+  it("rejects retained routes, duplicate disconnections and traffic after the route closes", () => {
+    const source = disconnectPair();
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        { cues: [{ ...disconnect, edge: "browser:api" }] },
+        disconnectProvenance,
+      ),
+    ).toThrow("Only departing routes");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        {
+          cues: [
+            { ...disconnect, startCaptionId: "cue-1", endCaptionId: "cue-1" },
+            disconnect,
+          ],
+        },
+        disconnectProvenance,
+      ),
+    ).toThrow();
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        { cues: [disconnect, response] },
+        disconnectProvenance,
+      ),
+    ).toThrow();
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        { cues: [disconnect] },
+        lifecycleProvenance,
+      ),
+    ).toThrow("Invalid narration choreography cues");
+  });
+
+  it("keeps disconnection optional and excludes incident routes of departing nodes", () => {
+    expect(
+      technicalLifecycleTargets(
+        lifecyclePair().scenes,
+        "request",
+        TECHNICAL_DISCONNECT_VERSION,
+      ).disconnectTargets,
+    ).toEqual([]);
+    const source = disconnectPair();
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [finalResponse] },
+      disconnectProvenance,
+    );
+    expect(resolveTechnicalContinuity(first.scenes).issues).toEqual([]);
+    expect(
+      technicalLifecycleTargets(first.scenes, "request").disconnectTargets,
+    ).toBeUndefined();
+  });
+
+  it("provides V5 route permissions to Gemma and repairs a disconnection of the wrong direction", async () => {
+    const manifest = disconnectPair();
+    const { provider, fetchImpl } = setup(
+      { cues: [{ ...disconnect, edge: "browser:api" }] },
+      { cues: [finalResponse, disconnect] },
+    );
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest, sceneId: "request" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_DISCONNECT_VERSION,
+      },
+    );
+    expect(result.attempts).toBe(2);
+    expect(result.promptVersion).toContain("/technical-disconnect-v5");
+    expect(result.cues).toEqual([finalResponse, disconnect]);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content).allowedDisconnects).toEqual([
+      "api:browser",
+    ]);
+  });
+
+  it("preserves measured disconnection during a timing-only caption edit", () => {
+    const source = disconnectPair();
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [finalResponse, disconnect] },
+      disconnectProvenance,
+    );
+    const prepared = bindArchitectureArtwork(first, "followup", 2);
+    const bound = bindChoreography(
+      prepared,
+      "followup",
+      { cues: [request] },
+      disconnectProvenance,
+    );
+    const captions = structuredClone(bound.scenes[0]!.captions);
+    captions[1]!.startMs += 100;
+    const updated = replaceSceneCaptions(
+      bound,
+      { expectedManifestId: bound.id, sceneId: "request", captions },
+      "edited-disconnect",
+    );
+    expect(updated.scenes[0]!.choreography?.continuity).toBe(
+      TECHNICAL_DISCONNECT_VERSION,
+    );
+    expect(
+      updated.scenes[0]!.choreography!.objectAnimation.plan.events[1]!
+        .startFrame,
+    ).toBe(39);
+    expect(updated.scenes[1]).toEqual(bound.scenes[1]);
+  });
+
+  const causalProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-causal-v6`,
+    continuity: TECHNICAL_CAUSAL_VERSION,
+  };
+  const trial = { ...failed, nodeId: "browser", status: "trial" };
+  const probe = {
+    ...request,
+    type: "probe",
+    startCaptionId: "cue-2",
+    endCaptionId: "cue-2",
+  };
+  const success = { ...trial, status: "succeeded" };
+  const resumed = {
+    ...request,
+    startCaptionId: "cue-2",
+    endCaptionId: "cue-2",
+  };
+
+  function causalPair() {
+    const source = pair();
+    const [first, second] = source.scenes;
+    first!.scene.narration =
+      "The gateway enters a limited trial. It sends one probe.";
+    first!.captions[0]!.text = "The gateway enters a limited trial.";
+    first!.captions[1]!.text = "It sends one probe.";
+    second!.scene.narration = "The trial succeeds. Ordinary traffic resumes.";
+    second!.captions[0]!.text = "The trial succeeds.";
+    second!.captions[1]!.text = "Ordinary traffic resumes.";
+    return VideoManifestSchema.parse(source);
+  }
+
+  it("carries completed probe evidence without inferring recovery and requires a separate result", () => {
+    const source = causalPair();
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [trial, probe] },
+      causalProvenance,
+    );
+    expect(
+      technicalInitialStates(
+        first.scenes,
+        "followup",
+        TECHNICAL_CAUSAL_VERSION,
+      ),
+    ).toEqual([{ nodeId: "browser", status: "trial", probeCompleted: true }]);
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [request] },
+        causalProvenance,
+      ),
+    ).toThrow("Ordinary traffic cannot use an endpoint in a recovery trial");
+    const result = bindChoreography(
+      first,
+      "followup",
+      { cues: [success, resumed] },
+      causalProvenance,
+    );
+    expect(resolveTechnicalContinuity(result.scenes).previous?.states).toEqual([
+      { nodeId: "browser", status: "succeeded" },
+    ]);
+    expect(resolveTechnicalContinuity(result.scenes).issues).toEqual([]);
+    expect(
+      VideoManifestSchema.parse(JSON.parse(JSON.stringify(result))),
+    ).toEqual(result);
+  });
+
+  it("rejects premature success, ordinary traffic and multiple probes in one trial", () => {
+    const source = causalPair();
+    const laterSuccess = {
+      ...success,
+      startCaptionId: "cue-2",
+      endCaptionId: "cue-2",
+    };
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        { cues: [trial, laterSuccess] },
+        causalProvenance,
+      ),
+    ).toThrow("Recovery success requires a completed limited probe");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        { cues: [trial, resumed] },
+        causalProvenance,
+      ),
+    ).toThrow("Ordinary traffic cannot use an endpoint in a recovery trial");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        { cues: [trial, probe, probe] },
+        causalProvenance,
+      ),
+    ).toThrow("only one limited probe");
+    const incomplete = bindChoreography(
+      source,
+      "request",
+      { cues: [trial] },
+      causalProvenance,
+    );
+    expect(() =>
+      bindChoreography(
+        incomplete,
+        "followup",
+        { cues: [success] },
+        causalProvenance,
+      ),
+    ).toThrow("Recovery success requires a completed limited probe");
+  });
+
+  it("allows explicit restart without a trial and preserves V5 historical semantics", () => {
+    const source = causalPair();
+    const failure = { ...trial, status: "failed" };
+    const laterReady = {
+      ...success,
+      status: "ready",
+      startCaptionId: "cue-2",
+      endCaptionId: "cue-2",
+    };
+    expect(
+      resolveTechnicalContinuity(
+        bindChoreography(
+          source,
+          "request",
+          { cues: [failure, laterReady] },
+          causalProvenance,
+        ).scenes,
+      ).issues,
+    ).toEqual([]);
+    expect(
+      resolveTechnicalContinuity(
+        bindChoreography(
+          source,
+          "request",
+          { cues: [trial, laterReady] },
+          disconnectProvenance,
+        ).scenes,
+      ).issues,
+    ).toEqual([]);
+  });
+
+  it("supplies causal proof to Gemma and repairs premature ordinary traffic", async () => {
+    const first = bindChoreography(
+      causalPair(),
+      "request",
+      { cues: [trial, probe] },
+      causalProvenance,
+    );
+    const { provider, fetchImpl } = setup(
+      { cues: [request] },
+      { cues: [success, resumed] },
+    );
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest: first, sceneId: "followup" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_CAUSAL_VERSION,
+      },
+    );
+    expect(result.attempts).toBe(2);
+    expect(result.promptVersion).toContain("/technical-causal-v6");
+    expect(result.cues).toEqual([success, resumed]);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([
+      { nodeId: "browser", status: "trial", probeCompleted: true },
+    ]);
+  });
+
+  it("rejects concurrent sender state cues even if the probe sorts first", () => {
+    const events = [
+      {
+        id: "p",
+        type: "probe" as const,
+        from: "browser",
+        to: "api",
+        startFrame: 0,
+        endFrame: 20,
+      },
+      {
+        id: "t",
+        type: "state" as const,
+        nodeId: "browser",
+        status: "trial" as const,
+        startFrame: 0,
+        endFrame: 5,
+      },
+    ];
+    expect(
+      technicalTrafficIssue(events, [], [], {
+        exitTargets: [],
+        drawTargets: [],
+        disconnectTargets: [],
+        causalRecovery: true,
+      }),
+    ).toContain("completed trial-state cue");
+  });
+
+  it("recomputes evidence when predecessor captions are edited", () => {
+    const first = bindChoreography(
+      causalPair(),
+      "request",
+      { cues: [trial, probe] },
+      causalProvenance,
+    );
+    const result = bindChoreography(
+      first,
+      "followup",
+      { cues: [success, resumed] },
+      causalProvenance,
+    );
+    const captions = structuredClone(result.scenes[0]!.captions);
+    captions[1]!.startMs += 100;
+    const updated = replaceSceneCaptions(
+      result,
+      { expectedManifestId: result.id, sceneId: "request", captions },
+      "causal-edit",
+    );
+    expect(
+      resolveTechnicalContinuity(updated.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "browser", status: "trial", probeCompleted: true }]);
+    expect(updated.scenes[1]).toEqual(result.scenes[1]);
   });
 });

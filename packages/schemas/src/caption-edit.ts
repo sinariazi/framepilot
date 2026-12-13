@@ -54,9 +54,39 @@ export function replaceSceneCaptions(
         : item,
     ),
   });
+  if (entry.illustratedMotion) {
+    if (
+      edit.choreographyCues ||
+      JSON.stringify(entry.captions.map(({ id, text }) => ({ id, text }))) !==
+        JSON.stringify(edit.captions.map(({ id, text }) => ({ id, text })))
+    )
+      throw new Error(
+        "Illustrated motion requires unchanged caption text and IDs; regenerate media to replan.",
+      );
+    return VideoManifestSchema.parse({
+      ...next,
+      scenes: next.scenes.map((item) =>
+        item.scene.id === edit.sceneId
+          ? {
+              ...item,
+              illustratedMotion: {
+                ...entry.illustratedMotion!,
+                source: {
+                  ...entry.illustratedMotion!.source,
+                  captions: edit.captions,
+                },
+              },
+            }
+          : item,
+      ),
+    });
+  }
   if (edit.choreographyCues)
     return bindChoreography(next, edit.sceneId, edit.choreographyCues, {
       origin: "creator",
+      ...(entry.choreography?.continuity
+        ? { continuity: entry.choreography.continuity }
+        : {}),
     });
   if (entry.choreography) {
     if (
@@ -66,7 +96,8 @@ export function replaceSceneCaptions(
       throw new Error(
         "Caption text or identities changed; explicit choreography cues required.",
       );
-    const { origin, model, promptVersion, cues } = entry.choreography;
+    const { origin, model, promptVersion, cues, continuity } =
+      entry.choreography;
     return bindChoreography(
       next,
       edit.sceneId,
@@ -75,6 +106,7 @@ export function replaceSceneCaptions(
         origin,
         model,
         promptVersion,
+        ...(continuity ? { continuity } : {}),
       },
     );
   }

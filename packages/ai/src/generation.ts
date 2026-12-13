@@ -1,6 +1,11 @@
 import { z } from "zod";
 import {
   CreativeBriefSchema,
+  architectureArtworkForDiagram,
+  standardTechnicalArtworkRequired,
+  storyboardVisualBrief,
+  softwareArchitectureTopic,
+  requiresArchitectureArtwork,
   ScriptSchema,
   ScriptWireSchema,
   SceneWireSchema,
@@ -25,7 +30,13 @@ import {
 } from "./prompts.ts";
 import { schemaIssueSummary } from "./ollama.ts";
 import { hostedOutputLimit } from "./gateway.ts";
-import { labelGeneratedChart, visualQuality } from "./visual-policy.ts";
+import {
+  labelGeneratedChart,
+  visualQuality,
+  initialVisualSourceIssue,
+  initialContinuityIssue,
+  VISUAL_SOURCE_POLICY_VERSION,
+} from "./visual-policy.ts";
 import {
   hasDirectedTransferCue,
   selectDocumentaryTechnicalTypes,
@@ -34,6 +45,7 @@ import {
 import {
   ModelDiagramPropsSchema,
   ModelObjectDiagramPropsSchema,
+  ModelStandardArtworkDiagramPropsSchema,
 } from "./model-diagram-schema.ts";
 
 import {
@@ -46,8 +58,17 @@ import {
 export const MAX_DRAFT_SECONDS = 120;
 const MAX_REPAIRS = 1;
 
-const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
-  SceneWireSchema.options;
+const [
+  typography,
+  figure,
+  diagram,
+  line,
+  bar,
+  comparison,
+  whiteboard,
+  quote,
+  illustrated,
+] = SceneWireSchema.options;
 const visualScene = z.discriminatedUnion("type", [
   typography.pick({ id: true, type: true, props: true }),
   figure.pick({ id: true, type: true, props: true }),
@@ -59,14 +80,31 @@ const visualScene = z.discriminatedUnion("type", [
   quote
     .extend({ props: QuoteTakeawayPropsSchema })
     .pick({ id: true, type: true, props: true }),
+  illustrated.pick({ id: true, type: true, props: true }),
 ]);
 export const VisualPlanSchema = z.strictObject({
   scenes: z.array(visualScene).min(1).max(8),
 });
 type VisualPlan = z.infer<typeof VisualPlanSchema>;
 
-const [textVisual, figureVisual, diagramVisual, ...otherVisuals] =
-  visualScene.options;
+const [
+  textVisual,
+  figureVisual,
+  diagramVisual,
+  lineVisual,
+  barVisual,
+  comparisonVisual,
+  whiteboardVisual,
+  quoteVisual,
+  illustratedVisual,
+] = visualScene.options;
+const otherVisuals = [
+  lineVisual,
+  barVisual,
+  comparisonVisual,
+  whiteboardVisual,
+  quoteVisual,
+] as const;
 const modelVisualScene = z.discriminatedUnion("type", [
   textVisual,
   figureVisual,
@@ -102,6 +140,8 @@ export interface DraftAttemptRejection {
 
 export interface DraftOptions {
   narrationPlanning?: NarrationPlanning;
+  // Opt-in only for the local automatic 30–90 second path.
+  automaticPrivateProduction?: boolean;
   model?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -208,23 +248,56 @@ function checkScript(value: unknown, brief: CreativeBrief): Script {
   return script;
 }
 
+// Provisional short-video planning rate from the first measured af_sarah
+// output (102 words / 41.607 seconds). This is not a calibrated guarantee.
+// Measured audio and the existing +/-10% export gate remain authoritative.
+export function automaticShortNarrationBudget(
+  seconds: number,
+  sceneCount: number,
+) {
+  const targetWords = Math.max(
+    1,
+    Math.round(((seconds - Math.max(0, sceneCount - 1) * 0.25) * 147) / 60),
+  );
+  return {
+    targetWords,
+    minWords: Math.max(1, Math.ceil(targetWords * 0.93)),
+    maxWords: Math.max(targetWords, Math.floor(targetWords * 1.07)),
+  };
+}
+
 function scriptQuality(
   script: Script,
   brief: CreativeBrief,
   planning?: NarrationPlanning,
+  automatic = false,
 ) {
   const total = script.segments.reduce(
     (sum, segment) => sum + wordCount(segment.narration, brief.language),
     0,
   );
-  const budget = productionNarrationBudget(
-    brief.targetDurationSec,
-    brief.language,
-    script.segments.length,
-    planning,
-  );
+  const budget = automatic
+    ? automaticShortNarrationBudget(
+        brief.targetDurationSec,
+        script.segments.length,
+      )
+    : productionNarrationBudget(
+        brief.targetDurationSec,
+        brief.language,
+        script.segments.length,
+        planning,
+      );
+  // The preferred range guides the prompt; word count is only a provisional
+  // duration estimate. Accept a bounded near miss in automatic mode and let
+  // measured speech plus the existing duration gate decide export eligibility.
+  const minWords = automatic
+    ? Math.max(1, Math.ceil(budget.targetWords * 0.85))
+    : budget.minWords;
+  const maxWords = automatic
+    ? Math.max(budget.targetWords, Math.floor(budget.targetWords * 1.15))
+    : budget.maxWords;
   return {
-    distance: Math.max(0, budget.minWords - total, total - budget.maxWords),
+    distance: Math.max(0, minWords - total, total - maxWords),
     feedback:
       "Narration contains " +
       total +
@@ -235,7 +308,10 @@ function scriptQuality(
       "–" +
       budget.maxWords +
       "). " +
-      (total > budget.maxWords ? "Shorten" : "Expand") +
+      (automatic
+        ? "Bounded planning range: " + minWords + "–" + maxWords + " words. "
+        : "") +
+      (total > maxWords ? "Shorten" : "Expand") +
       " the narration naturally; preserve the key message.",
   };
 }
@@ -420,22 +496,37 @@ export async function generateScript(
     segments: ScriptWireSchema.shape.segments.length(count),
   });
   const schema = z.toJSONSchema(wire, { target: "draft-2020-12" });
-  return runStage(
+  const automatic = options.automaticPrivateProduction === true;
+  if (
+    automatic &&
+    (options.narrationPlanning ||
+      !["en", "en-us"].includes(brief.language.toLowerCase()) ||
+      brief.targetDurationSec < 30 ||
+      brief.targetDurationSec > 90)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Automatic short narration requires English and 30–90 seconds.",
+    );
+  const accepted = await runStage(
     provider,
     "script",
-    options,
+    automatic ? { ...options, finalScriptReasoningRepair: true } : options,
     (repair): GenerationRequest<Script> => ({
       messages: scriptMessages(
         brief,
         count,
-        productionNarrationBudget(
-          brief.targetDurationSec,
-          brief.language,
-          count,
-          options.narrationPlanning,
-        ),
+        automatic
+          ? automaticShortNarrationBudget(brief.targetDurationSec, count)
+          : productionNarrationBudget(
+              brief.targetDurationSec,
+              brief.language,
+              count,
+              options.narrationPlanning,
+            ),
         schema,
         repair,
+        automatic,
       ),
       jsonSchema: schema,
       validator: ScriptSchema,
@@ -444,11 +535,35 @@ export async function generateScript(
     }),
     (data) => {
       const script = checkScript(data, brief);
+      if (
+        brief.targetDurationSec <= 120 &&
+        softwareArchitectureTopic(brief.topic) &&
+        !/\b(?:software|distributed|services?|requests?|responses?|servers?|clients?|network|data|database|api|traffic|cloud|containers?|kubernetes|applications?|computing|code|programs?|models?|repositories|commits?)\b/i.test(
+          script.segments.map((segment) => segment.narration).join(" "),
+        )
+      )
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Stay in the requested software/infrastructure domain. Explain the actual computing components and mechanism, not an unrelated physical device.",
+        );
       options.validateScript?.(script);
       return script;
     },
-    (data) => scriptQuality(data, brief, options.narrationPlanning),
+    (data) => scriptQuality(data, brief, options.narrationPlanning, automatic),
   );
+  // Review drafts may keep the closest candidate; automatic rendering must
+  // not continue outside the bounded planning range after repair.
+  if (automatic) {
+    const quality = scriptQuality(accepted.data, brief, undefined, true);
+    if (quality.distance !== 0)
+      throw new DraftGenerationError(
+        "script",
+        accepted.attempts,
+        "SCHEMA_INVALID",
+        "Automatic narration budget not satisfied. " + quality.feedback,
+      );
+  }
+  return accepted;
 }
 
 function validateSemanticVisuals(
@@ -698,8 +813,12 @@ export async function generateStoryboard(
   scriptInput: unknown,
   options: DraftOptions = {},
 ): Promise<StageResult<Storyboard>> {
-  const brief = checkedBrief(input);
-  const script = checkScript(scriptInput, brief);
+  const originalBrief = checkedBrief(input);
+  const script = checkScript(scriptInput, originalBrief);
+  const brief = storyboardVisualBrief(
+    originalBrief,
+    script.segments.map((segment) => segment.narration).join(" "),
+  );
   const wire = VisualPlanSchema.extend({
     scenes: VisualPlanSchema.shape.scenes.length(script.segments.length),
   });
@@ -709,56 +828,333 @@ export async function generateStoryboard(
     diagramVisual.extend({ props: ModelObjectDiagramPropsSchema }),
     ...otherVisuals,
   ]);
+  const baseModelScene = options.requireSemanticDiagrams
+    ? semanticVisualScene
+    : modelVisualScene;
+  const allowedModelScene = brief.visualSources?.includes(
+    "illustrated-storytelling",
+  )
+    ? z.discriminatedUnion("type", [
+        ...baseModelScene.options,
+        illustratedVisual,
+      ])
+    : baseModelScene;
+  // Narrow the provider grammar as well as validating the actual result.
+  // Scene types that share a renderer (diagram, chart, comparison) still
+  // receive the existing semantic validation after generation.
+  const allowedTypes = new Set(
+    brief.visualSources?.flatMap((source) => {
+      switch (source) {
+        case "technical-artwork":
+        case "diagrams":
+          return ["diagram"];
+        case "characters":
+          return ["stick-figure"];
+        case "illustrated-storytelling":
+          return ["illustrated-composition"];
+        case "charts":
+          return ["line-chart", "bar-chart"];
+        case "whiteboard":
+          return ["whiteboard", "comparison"];
+        case "typography":
+          return ["typography", "quote"];
+      }
+    }),
+  );
+  const filtered = allowedModelScene.options.filter((option) =>
+    allowedTypes.has(option.shape.type.value),
+  );
+  const providerScene = standardTechnicalArtworkRequired(brief)
+    ? diagramVisual.extend({ props: ModelStandardArtworkDiagramPropsSchema })
+    : brief.visualSources
+      ? z.union(filtered)
+      : allowedModelScene;
   const modelWire = VisualPlanSchema.extend({
-    scenes: z
-      .array(
-        options.requireSemanticDiagrams
-          ? semanticVisualScene
-          : modelVisualScene,
-      )
-      .length(script.segments.length),
+    scenes: z.array(providerScene).length(script.segments.length),
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
-  return runStage(
-    provider,
-    "storyboard",
-    options,
-    (repair): GenerationRequest<VisualPlan> => ({
-      messages: visualMessages(
-        brief,
-        script,
-        schema,
-        repair?.includes("props.pose (invalid_value)")
+  const request = (repair?: string): GenerationRequest<VisualPlan> => ({
+    messages: visualMessages(
+      brief,
+      script,
+      schema,
+      repair?.includes("props.pose (invalid_value)")
+        ? repair +
+            ". For stick-figure props.pose, choose exactly one of: " +
+            figureVisual.shape.props.shape.pose.options.join(", ") +
+            ". Actions such as reading and computer-work are actions, not poses. If no supported pose depicts the narration, choose a meaningful supported diagram, comparison, whiteboard or typography scene instead. Preserve every script ID."
+        : options.shortDraftVisuals &&
+            repair &&
+            /props\.(groups|nodes\.\d+\.groupId)\b/.test(repair)
           ? repair +
-              ". For stick-figure props.pose, choose exactly one of: " +
-              figureVisual.shape.props.shape.pose.options.join(", ") +
-              ". Actions such as reading and computer-work are actions, not poses. If no supported pose depicts the narration, choose a meaningful supported diagram, comparison, whiteboard or typography scene instead. Preserve every script ID."
-          : options.shortDraftVisuals &&
-              repair &&
-              /props\.(groups|nodes\.\d+\.groupId)\b/.test(repair)
-            ? repair +
-              ". For the affected diagram, use groups: [] and omit groupId and parentId if grouping is unnecessary; otherwise assign every group at least one descendant node through groupId. A parentId must reference another group, never a node. Preserve the narrated relationships and every script ID."
-            : repair,
-        options.shortDraftVisuals,
-      ),
-      jsonSchema: schema,
-      validator: wire,
-      maxTokens: 2048,
-      temperature: 0.2,
-    }),
-    (data) => {
-      const storyboard = buildStoryboard(
-        data,
-        script,
-        brief,
-        options.narrationPlanning,
-      );
-      if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
-        validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
-      return storyboard;
-    },
-    visualQuality,
+            ". For the affected diagram, use groups: [] and omit groupId and parentId if grouping is unnecessary; otherwise assign every group at least one descendant node through groupId. A parentId must reference another group, never a node. Preserve the narrated relationships and every script ID."
+          : repair,
+      options.shortDraftVisuals,
+    ),
+    jsonSchema: schema,
+    validator: wire,
+    maxTokens: 2048,
+    temperature: 0.2,
+  });
+  function validateBoard(
+    data: VisualPlan,
+    selectedScript = script,
+    selectedBrief = brief,
+  ) {
+    const storyboard = buildStoryboard(
+      data,
+      selectedScript,
+      selectedBrief,
+      options.narrationPlanning,
+    );
+    const sourceIssue = initialVisualSourceIssue(storyboard, brief);
+    if (sourceIssue) throw new AiError("SCHEMA_INVALID", sourceIssue);
+    if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
+      validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
+    if (options.automaticPrivateProduction) {
+      for (const [index, scene] of storyboard.scenes.entries()) {
+        if (
+          scene.type === "diagram" &&
+          "objectVersion" in scene.props &&
+          requiresArchitectureArtwork(scene.props) &&
+          !architectureArtworkForDiagram(scene.props, 2)
+        )
+          throw new AiError(
+            "SCHEMA_INVALID",
+            "Unsupported or ambiguous architecture artwork at scene " +
+              (index + 1) +
+              ". Use accurate supported role labels such as Load Balancer, Server 1, Healthy Server, Browser, API Gateway, or Database when they actually describe the nodes. Otherwise choose a truthful alternative visual without inventing identities.",
+          );
+      }
+    }
+    return storyboard;
+  }
+
+  const quality =
+    brief.visualSources?.length === 1 && brief.visualSources[0] === "typography"
+      ? undefined
+      : visualQuality;
+  // Preserve the established detailed/legacy route. Only the unattended
+  // selected-source workflow automatically isolates and repairs bad scenes.
+  if (!options.automaticPrivateProduction || !brief.visualSources)
+    return runStage(
+      provider,
+      "storyboard",
+      options,
+      request,
+      validateBoard,
+      quality,
+    );
+
+  const started = performance.now();
+  const durations = allocateDurations(script, brief, options.narrationPlanning);
+  const sceneScript = (index: number): Script => ({
+    ...script,
+    segments: [script.segments[index]!],
+  });
+  const sceneBrief = (index: number): CreativeBrief => ({
+    ...brief,
+    targetDurationSec: durations[index]!,
+  });
+  type Visual = VisualPlan["scenes"][number];
+  type CheckedScene = Storyboard["scenes"][number];
+
+  function checkScene(index: number, visual: Visual, previous?: CheckedScene) {
+    const board = validateBoard(
+      { scenes: [visual] },
+      sceneScript(index),
+      sceneBrief(index),
+    );
+    const scene = board.scenes[0]!;
+    if (previous) {
+      const issue = initialContinuityIssue({
+        ...board,
+        scenes: [previous, scene],
+      });
+      if (issue) throw new AiError("SCHEMA_INVALID", issue);
+    }
+    return scene;
+  }
+
+  function independentlyValid(index: number, visual: Visual) {
+    try {
+      checkScene(index, visual);
+      return true;
+    } catch (error) {
+      if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
+        throw error;
+      return false;
+    }
+  }
+
+  type Batch = { plan: VisualPlan; board?: Storyboard };
+  let batch: StageResult<Batch> | undefined;
+  let batchAttempts = 0;
+  try {
+    batch = await runStage(
+      provider,
+      "storyboard",
+      options,
+      request,
+      (data): Batch => {
+        try {
+          return { plan: data, board: validateBoard(data) };
+        } catch (error) {
+          if (
+            !(error instanceof AiError) ||
+            error.code !== "SCHEMA_INVALID" ||
+            data.scenes.length !== script.segments.length ||
+            data.scenes.some(
+              (scene, index) => scene.id !== script.segments[index]!.id,
+            ) ||
+            !data.scenes.some((scene, index) =>
+              independentlyValid(index, scene),
+            )
+          )
+            throw error;
+          // A parseable partial batch is not an approved storyboard. Keep
+          // its usable scenes and repair the rest without discarding them.
+          return { plan: data };
+        }
+      },
+      quality
+        ? (data) =>
+            data.board ? quality(data.board) : { distance: 0, feedback: "" }
+        : undefined,
+    );
+    batchAttempts = batch.attempts;
+    if (batch.data.board) return { ...batch, data: batch.data.board };
+  } catch (error) {
+    if (
+      !(error instanceof DraftGenerationError) ||
+      !["SCHEMA_INVALID", "INVALID_JSON"].includes(error.code)
+    )
+      throw error;
+    // A completely invalid batch gets the existing bounded batch repair
+    // first. If still invalid, plan scenes individually, never retry unknown
+    // transport outcomes or cancellation.
+    batchAttempts = error.attempts;
+  }
+
+  const singleWire = VisualPlanSchema.extend({
+    scenes: VisualPlanSchema.shape.scenes.length(1),
+  });
+  const singleSchema = z.toJSONSchema(
+    VisualPlanSchema.extend({ scenes: z.array(providerScene).length(1) }),
+    { target: "draft-2020-12" },
   );
+  const accepted: Visual[] = [];
+  const checked: CheckedScene[] = [];
+  const stages: StageResult<unknown>[] = batch ? [batch] : [];
+
+  for (const [index, segment] of script.segments.entries()) {
+    options.signal?.throwIfAborted();
+    const previous = checked.at(-1);
+    const original = batch?.data.plan.scenes[index];
+    let detail = "The batch did not produce a valid plan for this scene.";
+    if (original) {
+      try {
+        const scene = checkScene(index, original, previous);
+        checked.push(scene);
+        accepted.push(original);
+        continue;
+      } catch (error) {
+        if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
+          throw error;
+        detail = error.message;
+        options.onAttemptRejected?.({
+          stage: "storyboard",
+          attempt: batchAttempts,
+          code: error.code,
+          detail: "Scene " + (index + 1) + ": " + detail,
+        });
+      }
+    }
+
+    const following = batch?.data.plan.scenes[index + 1];
+    const repaired = await runStage(
+      provider,
+      "storyboard",
+      {
+        ...options,
+        finalStoryboardReasoningRepair: false,
+        onAttemptRejected: (rejection) =>
+          options.onAttemptRejected?.({
+            ...rejection,
+            detail: "Scene " + (index + 1) + ": " + rejection.detail,
+          }),
+      },
+      (repair): GenerationRequest<VisualPlan> => ({
+        messages: [
+          ...visualMessages(
+            brief,
+            sceneScript(index),
+            singleSchema,
+            undefined,
+            options.shortDraftVisuals,
+          ),
+          {
+            role: "user",
+            content:
+              "Repair only scene " +
+              (index + 1) +
+              " (ID " +
+              segment.id +
+              "). Preserve its exact narration and ID. Do not regenerate any other scene. " +
+              "Keep recurring roles, IDs, order and layout consistent with the accepted neighbor where they depict the same mechanism. " +
+              "The validation issue is: " +
+              (repair ?? detail) +
+              "\nAdjacent visual context: " +
+              JSON.stringify({
+                previous: accepted.at(-1),
+                next:
+                  following && independentlyValid(index + 1, following)
+                    ? following
+                    : undefined,
+              }),
+          },
+        ],
+        jsonSchema: singleSchema,
+        validator: singleWire,
+        maxTokens: 2048,
+        temperature: 0.1,
+      }),
+      (data) => {
+        const visual = data.scenes[0]!;
+        checkScene(index, visual, previous);
+        return visual;
+      },
+    );
+    checked.push(checkScene(index, repaired.data, previous));
+    accepted.push(repaired.data);
+    stages.push(repaired);
+  }
+
+  const storyboard = validateBoard({ scenes: accepted });
+  const model = stages[0]!.model;
+  if (stages.some((stage) => stage.model !== model))
+    throw new AiError("INVALID_REQUEST", "Storyboard model identity changed.");
+  const sum = (field: "promptTokens" | "outputTokens") =>
+    stages.every((stage) => stage.metrics[field] !== undefined)
+      ? stages.reduce((total, stage) => total + stage.metrics[field]!, 0)
+      : undefined;
+  const attempts =
+    batchAttempts +
+    stages
+      .slice(batch ? 1 : 0)
+      .reduce((total, stage) => total + stage.attempts, 0);
+  return {
+    data: storyboard,
+    model,
+    attempts,
+    metrics: {
+      elapsedMs: Math.round(performance.now() - started),
+      promptTokens: sum("promptTokens"),
+      outputTokens: sum("outputTokens"),
+      attempts,
+      reasoningRemoved: stages.some((stage) => stage.metrics.reasoningRemoved),
+    },
+  };
 }
 
 export const HOSTED_VISUAL_POLICY_VERSION = "technical-props-2.0.0";
@@ -796,6 +1192,11 @@ export async function generatePropertiesDraft(
   options: DraftOptions = {},
 ): Promise<CreativeDraft> {
   const brief = checkedBrief(input);
+  if (brief.visualSources)
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Explicit visual sources require the local short-draft storyboard route.",
+    );
   const accepted = await generateScript(provider, brief, {
     ...options,
     finalScriptReasoningRepair: true,
@@ -875,19 +1276,45 @@ export async function generateDraft(
       shortDraftVisuals: true,
     });
   return {
-    promptVersion: SHORT_DRAFT_PROMPT_VERSION,
+    promptVersion:
+      (options.automaticPrivateProduction
+        ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v2"
+        : SHORT_DRAFT_PROMPT_VERSION) +
+      (standardTechnicalArtworkRequired(
+        brief,
+        script.segments.map((segment) => segment.narration).join(" "),
+      )
+        ? "/mandatory-standard-artwork"
+        : brief.visualSources
+          ? "/" + VISUAL_SOURCE_POLICY_VERSION
+          : "") +
+      (options.automaticPrivateProduction &&
+      (brief.visualSources ||
+        standardTechnicalArtworkRequired(
+          brief,
+          script.segments.map((segment) => segment.narration).join(" "),
+        ))
+        ? "/automatic-visual-recovery-v1"
+        : ""),
     status: "review",
     brief,
     script,
     storyboard,
-    estimatedNarrationSec: estimateNarrationSeconds(
-      script.segments.reduce(
-        (sum, segment) => sum + wordCount(segment.narration, brief.language),
-        0,
-      ),
-      brief.language,
-      options.narrationPlanning,
-    ),
+    estimatedNarrationSec: options.automaticPrivateProduction
+      ? script.segments.reduce(
+          (sum, segment) => sum + wordCount(segment.narration, brief.language),
+          0,
+        ) /
+        (147 / 60)
+      : estimateNarrationSeconds(
+          script.segments.reduce(
+            (sum, segment) =>
+              sum + wordCount(segment.narration, brief.language),
+            0,
+          ),
+          brief.language,
+          options.narrationPlanning,
+        ),
     generation: { script: scriptGeneration, storyboard: storyboardGeneration },
   };
 }

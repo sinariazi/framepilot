@@ -19,3 +19,6 @@ test-results
 **/__pycache__
 **/*.pyc
 **/*.pyo
+
+# Private artwork is provisioned as a read-only runtime mount
+local-assets
