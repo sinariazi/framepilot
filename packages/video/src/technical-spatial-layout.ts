@@ -4,6 +4,8 @@ import {
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
   TECHNICAL_DISCONNECT_VERSION,
+  TECHNICAL_CAUSAL_VERSION,
+  supportsTechnicalDisconnect,
   technicalLifecycleTargets,
   technicalEntranceTargets,
   technicalTopologyCompatible,
@@ -19,7 +21,8 @@ function diagram(entry: ResolvedScene): ObjectDiagramProps | undefined {
     (entry.choreography?.continuity !== TECHNICAL_TOPOLOGY_VERSION &&
       entry.choreography?.continuity !== TECHNICAL_ENTRANCE_VERSION &&
       entry.choreography?.continuity !== TECHNICAL_LIFECYCLE_VERSION &&
-      entry.choreography?.continuity !== TECHNICAL_DISCONNECT_VERSION) ||
+      entry.choreography?.continuity !== TECHNICAL_DISCONNECT_VERSION &&
+      entry.choreography?.continuity !== TECHNICAL_CAUSAL_VERSION) ||
     entry.architectureArtwork?.version !== 2 ||
     scene.type !== "diagram" ||
     !("objectVersion" in scene.props) ||
@@ -43,11 +46,12 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
   function flush() {
     if (
       run.length > 1 ||
+      (run.length === 1 && run[0]!.entry.choreography?.continuity === TECHNICAL_CAUSAL_VERSION && run[0]!.entry.choreography.objectAnimation.plan.events.some(event => event.type === "probe" || (event.type === "state" && event.status === "trial"))) ||
       (run.length === 1 &&
         (run[0]!.entry.choreography?.continuity ===
           TECHNICAL_LIFECYCLE_VERSION ||
           run[0]!.entry.choreography?.continuity ===
-            TECHNICAL_DISCONNECT_VERSION) &&
+            TECHNICAL_DISCONNECT_VERSION || run[0]!.entry.choreography?.continuity === TECHNICAL_CAUSAL_VERSION) &&
         run[0]!.entry.choreography.objectAnimation.plan.events.some(
           (event) =>
             event.type === "enter" ||
@@ -87,22 +91,22 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
           slots: props.nodes.map((node) => next.get(node.id)!),
           ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION ||
           entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION ||
-          entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION
+          supportsTechnicalDisconnect(entry.choreography?.continuity)
             ? {
                 entranceTargets: technicalEntranceTargets(
                   manifest.scenes,
                   entry.scene.id,
-                  entry.choreography.continuity,
+                  entry.choreography!.continuity,
                 ),
               }
             : {}),
           ...(entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION ||
-          entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION
+          supportsTechnicalDisconnect(entry.choreography?.continuity)
             ? {
                 lifecycle: technicalLifecycleTargets(
                   manifest.scenes,
                   entry.scene.id,
-                  entry.choreography.continuity,
+                  entry.choreography!.continuity,
                 ),
               }
             : {}),
