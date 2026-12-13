@@ -16,7 +16,11 @@ import {
   type QueueMechanismProps,
 } from "./QueueMechanism.tsx";
 
-import { SynchronousTrace, compileSynchronousTrace, type SynchronousTraceProps } from "./SynchronousTrace.tsx";
+import {
+  SynchronousTrace,
+  compileSynchronousTrace,
+  type SynchronousTraceProps,
+} from "./SynchronousTrace.tsx";
 
 type Props = {
   profile: unknown;
@@ -189,23 +193,49 @@ function Root() {
       <Composition
         id="FramePilotSynchronousTraceReview"
         component={SynchronousTracePreview}
-        defaultProps={{
-          format: { width: 1920, height: 1080, fps: 30 },
-          theme: { schemaVersion: 1, id: "systems-of-tomorrow", name: "Systems of Tomorrow", background: "#101E30", foreground: "#E4EDF5", accent: "#6ED4DF", font: "sans" },
-          durationInFrames: 277, captions: [],
-          title: "A request that cannot finish",
-          actors: { client: "Checkout", service: "Order service", dependency: "Inventory service" },
-          code: ["POST /orders:", "  order = read_request()", "  await inventory.reserve(order)", "  return confirmation"],
-          receiveLine: 1, awaitLine: 2,
-          requests: [{ id: "Order A", start: 20, accepted: 40, call: 50, blocked: 70 }],
-        } satisfies SynchronousTraceProps}
+        defaultProps={
+          {
+            format: { width: 1920, height: 1080, fps: 30 },
+            theme: {
+              schemaVersion: 1,
+              id: "systems-of-tomorrow",
+              name: "Systems of Tomorrow",
+              background: "#101E30",
+              foreground: "#E4EDF5",
+              accent: "#6ED4DF",
+              font: "sans",
+            },
+            durationInFrames: 277,
+            captions: [],
+            title: "A request that cannot finish",
+            actors: {
+              client: "Checkout",
+              service: "Order service",
+              dependency: "Inventory service",
+            },
+            code: [
+              "POST /orders:",
+              "  order = read_request()",
+              "  await inventory.reserve(order)",
+              "  return confirmation",
+            ],
+            receiveLine: 1,
+            awaitLine: 2,
+            requests: [
+              { id: "Order A", start: 20, accepted: 40, call: 50, blocked: 70 },
+            ],
+          } satisfies SynchronousTraceProps
+        }
         width={1920}
         height={1080}
         fps={30}
         durationInFrames={277}
-        calculateMetadata={({props}) => {
+        calculateMetadata={({ props }) => {
           const compiled = compileSynchronousTrace(props);
-          return {...compiled.format, durationInFrames:compiled.durationInFrames};
+          return {
+            ...compiled.format,
+            durationInFrames: compiled.durationInFrames,
+          };
         }}
       />
       <Composition
