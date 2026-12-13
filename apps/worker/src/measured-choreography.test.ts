@@ -12,6 +12,7 @@ import {
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
   TECHNICAL_DISCONNECT_VERSION,
+  TECHNICAL_CAUSAL_VERSION,
 } from "@framepilot/schemas";
 import { compileAudioTimeline } from "@framepilot/timeline";
 import { validateNarratedManifest } from "@framepilot/video/contracts";
@@ -212,7 +213,8 @@ describe("worker measured choreography integration", () => {
 
 describe("standard architecture artwork automatic route", () => {
   it.each([
-    { policy: undefined, expected: "adjacent-architecture-disconnect-v5" },
+    { policy: undefined, expected: "adjacent-architecture-causal-v6" },
+    { policy: "adjacent-architecture-disconnect-v5" as const, expected: "adjacent-architecture-disconnect-v5" },
     {
       policy: "adjacent-architecture-lifecycle-v4" as const,
       expected: "adjacent-architecture-lifecycle-v4",
@@ -977,7 +979,7 @@ describe("V5 automatic directed route disconnection", () => {
     const bound = await planMeasuredChoreography(ai, source, signal);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(bound.scenes.map((entry) => entry.choreography?.continuity)).toEqual(
-      [TECHNICAL_DISCONNECT_VERSION, TECHNICAL_DISCONNECT_VERSION],
+      [TECHNICAL_CAUSAL_VERSION, TECHNICAL_CAUSAL_VERSION],
     );
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
     const prompt = body.messages.find(
