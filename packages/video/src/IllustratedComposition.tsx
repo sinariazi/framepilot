@@ -7,6 +7,7 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
+import { resolveTechnicalContinuity, type TechnicalNodeState } from "@framepilot/schemas";
 import type {
   IllustrationMotion,
   ResolvedScene,
@@ -30,11 +31,13 @@ function IllustratedScene({
   manifest,
   measured,
   initial,
+  technicalState,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
   measured?: VideoManifest;
   initial?: readonly IllustratedInitialState[];
+  technicalState?: readonly TechnicalNodeState[];
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -74,6 +77,7 @@ function IllustratedScene({
               ?.illustratedMotion?.source
           }
           illustratedInitialState={initial}
+          technicalState={technicalState}
         />
       )}
     </AbsoluteFill>
@@ -222,6 +226,7 @@ export function IllustratedComposition({
         : new Map<string, readonly IllustratedInitialState[]>(),
     [measured],
   );
+  const technical = useMemo(() => resolveTechnicalContinuity((measured ?? manifest).scenes).starts, [measured, manifest]);
   return (
     <AbsoluteFill style={{ backgroundColor: manifest.theme.background }}>
       {manifest.scenes.map((entry) => (
@@ -235,6 +240,7 @@ export function IllustratedComposition({
             manifest={manifest}
             measured={measured}
             initial={continuity.get(entry.scene.id)}
+            technicalState={technical.get(entry.scene.id)}
           />
         </Sequence>
       ))}
