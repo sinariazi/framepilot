@@ -25,11 +25,12 @@ export function illustratedContinuity(manifest: VideoManifest) {
       previous = undefined;
       continue;
     }
-    const key = roster(entry.scene.props);
-    const inherited = previous?.roster === key ? previous.states.filter(state =>
-      entry.scene.type === "illustrated-composition" &&
-      entry.scene.props.objects.some(object => object.id === state.id && object.appearance === undefined)
-    ) : [];
+    const composition = entry.scene.props;
+    const key = roster(composition);
+    const inherited = previous && previous.roster === key
+      ? previous.states.filter(state => composition.objects.some(object =>
+          object.id === state.id && object.appearance === undefined))
+      : [];
     if (inherited.length) starts.set(entry.scene.id, inherited);
     const motion = compileIllustratedMotionV1(binding.source, inherited);
     const states = motion.at(entry.durationInFrames - 1).map(({id, appearance, clockAngle}) => ({
