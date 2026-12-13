@@ -4,8 +4,7 @@ import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
   productionVisualBrief,
-  standardTechnicalArtworkRequired,
-  standardTechnicalArtworkIssue,
+  productionVisualIssue,
   isDocumentaryDuration,
   supportsInitialDraftDuration,
   BrandRenderPlanSchema,
@@ -380,7 +379,7 @@ export class WorkflowService {
     themeInput: Theme,
     automaticPrivateExport?: true,
   ) {
-    const brief = productionVisualBrief(CreativeBriefSchema.parse(briefInput), automaticPrivateExport === true),
+    const brief = productionVisualBrief(CreativeBriefSchema.parse(briefInput)),
       theme = ThemeSchema.parse(themeInput);
     if (
       brief.themeId !== theme.id ||
@@ -2611,7 +2610,7 @@ export class WorkflowService {
       if (job.input.automaticPrivateExport) {
         const revision = required(await repo.revisions.get(run.revision_id));
         if (automaticDurationWithin(revision.brief.targetDurationSec, manifest) &&
-            (!standardTechnicalArtworkRequired(revision.brief) || !standardTechnicalArtworkIssue(manifest.scenes, true)))
+            !productionVisualIssue(revision.brief, manifest.scenes, true))
           await enqueueAutomaticStage(client, {
             schemaVersion: 1,
             projectId: run.project_id,
