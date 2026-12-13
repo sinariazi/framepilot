@@ -77,9 +77,17 @@ export function AutomaticProductionPanel({
         Ollama · no paid inference
       </p>
       <p className="muted small">
-        Visual sources: {state.revision.brief.visualSources
-          ? state.revision.brief.visualSources.map((id) => visualSourceOptions.find((source) => source.id === id)?.label ?? id).join(", ")
-          : "AI selection"}.
+        Visual sources:{" "}
+        {state.revision.brief.visualSources
+          ? state.revision.brief.visualSources
+              .map(
+                (id) =>
+                  visualSourceOptions.find((source) => source.id === id)
+                    ?.label ?? id,
+              )
+              .join(", ")
+          : "AI selection"}
+        .
       </p>
       <p className="muted small">
         The worker advances the saved stages even when this page is closed. No

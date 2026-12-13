@@ -114,7 +114,6 @@ export function compileIllustratedChoreographyV1(input: unknown) {
   return { source, events };
 }
 
-
 // Measured plans are frozen separately from the approved storyboard.
 export const IllustratedMotionBindingSchema = z.strictObject({
   source: IllustratedChoreographyV1Schema,
@@ -126,4 +125,6 @@ export const IllustratedMotionBindingSchema = z.strictObject({
   // Absent on previously frozen bindings: keep their scene-local behavior.
   continuity: z.literal("adjacent-identical-roster-v1").optional(),
 });
-export type IllustratedMotionBinding = z.infer<typeof IllustratedMotionBindingSchema>;
+export type IllustratedMotionBinding = z.infer<
+  typeof IllustratedMotionBindingSchema
+>;

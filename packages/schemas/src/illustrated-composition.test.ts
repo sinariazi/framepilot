@@ -157,10 +157,21 @@ describe("detached illustrated composition v1", () => {
       props: comparison,
     };
     expect(SceneSchema.parse(scene)).toEqual(scene);
-    expect(SceneSchema.safeParse({
-      ...scene, props: { ...comparison, objects: [comparison.objects[0], {
-        ...comparison.objects[1], kind: "person", appearance: { kind: "server", state: "error" },
-      }] },
-    }).success).toBe(false);
+    expect(
+      SceneSchema.safeParse({
+        ...scene,
+        props: {
+          ...comparison,
+          objects: [
+            comparison.objects[0],
+            {
+              ...comparison.objects[1],
+              kind: "person",
+              appearance: { kind: "server", state: "error" },
+            },
+          ],
+        },
+      }).success,
+    ).toBe(false);
   });
 });

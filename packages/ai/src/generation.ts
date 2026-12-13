@@ -28,7 +28,9 @@ import {
 import { schemaIssueSummary } from "./ollama.ts";
 import { hostedOutputLimit } from "./gateway.ts";
 import {
-  labelGeneratedChart, visualQuality, initialVisualSourceIssue,
+  labelGeneratedChart,
+  visualQuality,
+  initialVisualSourceIssue,
   VISUAL_SOURCE_POLICY_VERSION,
 } from "./visual-policy.ts";
 import {
@@ -51,8 +53,17 @@ import {
 export const MAX_DRAFT_SECONDS = 120;
 const MAX_REPAIRS = 1;
 
-const [typography, figure, diagram, line, bar, comparison, whiteboard, quote, illustrated] =
-  SceneWireSchema.options;
+const [
+  typography,
+  figure,
+  diagram,
+  line,
+  bar,
+  comparison,
+  whiteboard,
+  quote,
+  illustrated,
+] = SceneWireSchema.options;
 const visualScene = z.discriminatedUnion("type", [
   typography.pick({ id: true, type: true, props: true }),
   figure.pick({ id: true, type: true, props: true }),
@@ -71,9 +82,24 @@ export const VisualPlanSchema = z.strictObject({
 });
 type VisualPlan = z.infer<typeof VisualPlanSchema>;
 
-const [textVisual, figureVisual, diagramVisual, lineVisual, barVisual, comparisonVisual, whiteboardVisual, quoteVisual, illustratedVisual] =
-  visualScene.options;
-const otherVisuals = [lineVisual, barVisual, comparisonVisual, whiteboardVisual, quoteVisual] as const;
+const [
+  textVisual,
+  figureVisual,
+  diagramVisual,
+  lineVisual,
+  barVisual,
+  comparisonVisual,
+  whiteboardVisual,
+  quoteVisual,
+  illustratedVisual,
+] = visualScene.options;
+const otherVisuals = [
+  lineVisual,
+  barVisual,
+  comparisonVisual,
+  whiteboardVisual,
+  quoteVisual,
+] as const;
 const modelVisualScene = z.discriminatedUnion("type", [
   textVisual,
   figureVisual,
@@ -771,9 +797,15 @@ export async function generateStoryboard(
     ...otherVisuals,
   ]);
   const baseModelScene = options.requireSemanticDiagrams
-    ? semanticVisualScene : modelVisualScene;
-  const allowedModelScene = brief.visualSources?.includes("illustrated-storytelling")
-    ? z.discriminatedUnion("type", [...baseModelScene.options, illustratedVisual])
+    ? semanticVisualScene
+    : modelVisualScene;
+  const allowedModelScene = brief.visualSources?.includes(
+    "illustrated-storytelling",
+  )
+    ? z.discriminatedUnion("type", [
+        ...baseModelScene.options,
+        illustratedVisual,
+      ])
     : baseModelScene;
   const modelWire = VisualPlanSchema.extend({
     scenes: z.array(allowedModelScene).length(script.segments.length),
@@ -877,7 +909,10 @@ export async function generatePropertiesDraft(
 ): Promise<CreativeDraft> {
   const brief = checkedBrief(input);
   if (brief.visualSources)
-    throw new AiError("INVALID_REQUEST", "Explicit visual sources require the local short-draft storyboard route.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Explicit visual sources require the local short-draft storyboard route.",
+    );
   const accepted = await generateScript(provider, brief, {
     ...options,
     finalScriptReasoningRepair: true,
@@ -957,9 +992,10 @@ export async function generateDraft(
       shortDraftVisuals: true,
     });
   return {
-    promptVersion: (options.automaticPrivateProduction
-      ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
-      : SHORT_DRAFT_PROMPT_VERSION) +
+    promptVersion:
+      (options.automaticPrivateProduction
+        ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
+        : SHORT_DRAFT_PROMPT_VERSION) +
       (brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
     status: "review",
     brief,

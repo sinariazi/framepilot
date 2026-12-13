@@ -69,7 +69,10 @@ function IllustratedScene({
           format={format}
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
-          illustratedMotion={measured?.scenes.find(item => item.scene.id === entry.scene.id)?.illustratedMotion?.source}
+          illustratedMotion={
+            measured?.scenes.find((item) => item.scene.id === entry.scene.id)
+              ?.illustratedMotion?.source
+          }
           illustratedInitialState={initial}
         />
       )}
@@ -212,7 +215,13 @@ export function IllustratedComposition({
   measured?: VideoManifest;
 }) {
   const manifest = useMemo(() => validateIllustratedManifest(input), [input]);
-  const continuity = useMemo(() => measured ? illustratedContinuity(measured) : new Map<string, readonly IllustratedInitialState[]>(), [measured]);
+  const continuity = useMemo(
+    () =>
+      measured
+        ? illustratedContinuity(measured)
+        : new Map<string, readonly IllustratedInitialState[]>(),
+    [measured],
+  );
   return (
     <AbsoluteFill style={{ backgroundColor: manifest.theme.background }}>
       {manifest.scenes.map((entry) => (
@@ -221,7 +230,12 @@ export function IllustratedComposition({
           from={entry.startFrame}
           durationInFrames={entry.durationInFrames}
         >
-          <IllustratedScene entry={entry} manifest={manifest} measured={measured} initial={continuity.get(entry.scene.id)} />
+          <IllustratedScene
+            entry={entry}
+            manifest={manifest}
+            measured={measured}
+            initial={continuity.get(entry.scene.id)}
+          />
         </Sequence>
       ))}
     </AbsoluteFill>

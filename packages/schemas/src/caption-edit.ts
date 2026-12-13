@@ -55,9 +55,31 @@ export function replaceSceneCaptions(
     ),
   });
   if (entry.illustratedMotion) {
-    if (edit.choreographyCues || JSON.stringify(entry.captions.map(({id, text}) => ({id, text}))) !== JSON.stringify(edit.captions.map(({id, text}) => ({id, text}))))
-      throw new Error("Illustrated motion requires unchanged caption text and IDs; regenerate media to replan.");
-    return VideoManifestSchema.parse({ ...next, scenes: next.scenes.map(item => item.scene.id === edit.sceneId ? { ...item, illustratedMotion: { ...entry.illustratedMotion!, source: { ...entry.illustratedMotion!.source, captions: edit.captions } } } : item) });
+    if (
+      edit.choreographyCues ||
+      JSON.stringify(entry.captions.map(({ id, text }) => ({ id, text }))) !==
+        JSON.stringify(edit.captions.map(({ id, text }) => ({ id, text })))
+    )
+      throw new Error(
+        "Illustrated motion requires unchanged caption text and IDs; regenerate media to replan.",
+      );
+    return VideoManifestSchema.parse({
+      ...next,
+      scenes: next.scenes.map((item) =>
+        item.scene.id === edit.sceneId
+          ? {
+              ...item,
+              illustratedMotion: {
+                ...entry.illustratedMotion!,
+                source: {
+                  ...entry.illustratedMotion!.source,
+                  captions: edit.captions,
+                },
+              },
+            }
+          : item,
+      ),
+    });
   }
   if (edit.choreographyCues)
     return bindChoreography(next, edit.sceneId, edit.choreographyCues, {

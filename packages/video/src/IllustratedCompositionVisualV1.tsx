@@ -7,7 +7,10 @@ import {
 } from "@framepilot/schemas";
 import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
 import { layoutIllustratedCompositionV1 } from "./illustrated-layout-v1.ts";
-import { compileIllustratedMotionV1, type IllustratedInitialState } from "./illustrated-motion-v1.ts";
+import {
+  compileIllustratedMotionV1,
+  type IllustratedInitialState,
+} from "./illustrated-motion-v1.ts";
 import { safeBounds, themeTokens } from "./layout.ts";
 
 import { fitIllustratedText } from "./illustrated-text-v1.ts";

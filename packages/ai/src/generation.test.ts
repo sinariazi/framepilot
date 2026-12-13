@@ -1392,13 +1392,15 @@ describe("automatic private production preflight", () => {
   });
 });
 
-
 describe("explicit visual source selection", () => {
   const technical = {
     ...semanticScene,
     props: {
-      objectVersion: 1, title: "Architecture", layout: "horizontal",
-      animation: "flow", groups: [],
+      objectVersion: 1,
+      title: "Architecture",
+      layout: "horizontal",
+      animation: "flow",
+      groups: [],
       nodes: [
         { id: "lb", label: "Load Balancer", kind: "api" },
         { id: "server", label: "Server 1", kind: "server" },
@@ -1409,7 +1411,8 @@ describe("explicit visual source selection", () => {
   const supported = { scenes: [plan.scenes[0], plan.scenes[1], technical] };
   it("rejects unselected visual families and repairs using only selected families", async () => {
     const custom = CreativeBriefSchema.parse({
-      ...brief, visualSources: ["typography", "characters", "technical-artwork"],
+      ...brief,
+      visualSources: ["typography", "characters", "technical-artwork"],
     });
     const { provider, fetchMock } = setup(reply(plan), reply(supported));
     const result = await generateStoryboard(provider, custom, script);
@@ -1418,118 +1421,237 @@ describe("explicit visual source selection", () => {
     expect(bodyAt(fetchMock, 0).messages[0].content).toContain(
       "Allowed visual sources: typography, characters, technical-artwork.",
     );
-    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Visual source at scene 3 is diagrams.");
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+      "Visual source at scene 3 is diagrams.",
+    );
   });
   it("holds an unresolved required architecture diagram instead of inventing standard artwork", async () => {
     const custom = CreativeBriefSchema.parse({
-      ...brief, visualSources: ["typography", "characters", "technical-artwork"],
+      ...brief,
+      visualSources: ["typography", "characters", "technical-artwork"],
     });
     const unresolved = {
-      scenes: [...supported.scenes.slice(0, 2), {
-        ...technical, props: { ...technical.props,
-          nodes: [technical.props.nodes[0], { id: "server", label: "Unknown vendor widget", kind: "server" }],
+      scenes: [
+        ...supported.scenes.slice(0, 2),
+        {
+          ...technical,
+          props: {
+            ...technical.props,
+            nodes: [
+              technical.props.nodes[0],
+              { id: "server", label: "Unknown vendor widget", kind: "server" },
+            ],
+          },
         },
-      }],
+      ],
     };
     const { provider, fetchMock } = setup(reply(unresolved), reply(unresolved));
-    await expect(generateStoryboard(provider, custom, script)).rejects.toMatchObject({
-      stage: "storyboard", code: "SCHEMA_INVALID", attempts: 2,
+    await expect(
+      generateStoryboard(provider, custom, script),
+    ).rejects.toMatchObject({
+      stage: "storyboard",
+      code: "SCHEMA_INVALID",
+      attempts: 2,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
   it("does not let a supported standard artwork diagram bypass a diagrams-only selection", async () => {
-    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["typography", "characters", "diagrams"] });
+    const custom = CreativeBriefSchema.parse({
+      ...brief,
+      visualSources: ["typography", "characters", "diagrams"],
+    });
     const { provider } = setup(reply(supported), reply(plan));
     const result = await generateStoryboard(provider, custom, script);
     expect(result.attempts).toBe(2);
     expect(result.data.scenes[2]?.props).toEqual(plan.scenes[2]?.props);
   });
-  it.each([false, true])("applies the same persisted choices in both local draft modes (automatic=%s)", async (automaticPrivateProduction) => {
-    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["typography", "characters", "technical-artwork"] });
-    // 72 words falls in the automatic short budget; the detailed path may repair its pacing.
-    const paced = { ...script, segments: script.segments.map((segment) => ({
-      ...segment, narration: Array.from({ length: 24 }, () => "word").join(" "),
-    })) };
-    const { provider, fetchMock } = automaticPrivateProduction
-      ? setup(reply(paced), reply(supported))
-      : setup(reply(script), reply(supported));
-    const result = await generateDraft(provider, custom, { automaticPrivateProduction });
-    expect(result.brief.visualSources).toEqual(custom.visualSources);
-    expect(result.promptVersion).toContain("/visual-sources-v1");
-    expect(result.storyboard.scenes[2]).toMatchObject(technical);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
+  it.each([false, true])(
+    "applies the same persisted choices in both local draft modes (automatic=%s)",
+    async (automaticPrivateProduction) => {
+      const custom = CreativeBriefSchema.parse({
+        ...brief,
+        visualSources: ["typography", "characters", "technical-artwork"],
+      });
+      // 72 words falls in the automatic short budget; the detailed path may repair its pacing.
+      const paced = {
+        ...script,
+        segments: script.segments.map((segment) => ({
+          ...segment,
+          narration: Array.from({ length: 24 }, () => "word").join(" "),
+        })),
+      };
+      const { provider, fetchMock } = automaticPrivateProduction
+        ? setup(reply(paced), reply(supported))
+        : setup(reply(script), reply(supported));
+      const result = await generateDraft(provider, custom, {
+        automaticPrivateProduction,
+      });
+      expect(result.brief.visualSources).toEqual(custom.visualSources);
+      expect(result.promptVersion).toContain("/visual-sources-v1");
+      expect(result.storyboard.scenes[2]).toMatchObject(technical);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
   it("does not pass selection silently into the unsupported hosted properties route", async () => {
-    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["characters"] });
+    const custom = CreativeBriefSchema.parse({
+      ...brief,
+      visualSources: ["characters"],
+    });
     const { provider, fetchMock } = setup();
-    await expect(generatePropertiesDraft(provider, custom)).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(
+      generatePropertiesDraft(provider, custom),
+    ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
-
 
 describe("explicit reusable illustrated storytelling", () => {
   const visual = {
     type: "illustrated-composition",
     props: {
-      version: 1, packVersion: 1, title: "Attention and time",
+      version: 1,
+      packVersion: 1,
+      title: "Attention and time",
       layout: "character-story",
       objects: [
-        { id: "person", kind: "person", label: "Person",
-          appearance: { kind: "person", expression: "confused", pose: "thinking" } },
-        { id: "time", kind: "clock", label: "Time",
-          appearance: { kind: "clock", state: "running" } },
+        {
+          id: "person",
+          kind: "person",
+          label: "Person",
+          appearance: {
+            kind: "person",
+            expression: "confused",
+            pose: "thinking",
+          },
+        },
+        {
+          id: "time",
+          kind: "clock",
+          label: "Time",
+          appearance: { kind: "clock", state: "running" },
+        },
       ],
       relationships: [{ from: "person", to: "time" }],
     },
   };
-  const illustratedPlan = { scenes: script.segments.map((segment) => ({ id: segment.id, ...visual })) };
-  it.each([false, true])("selects the same illustrated pack in both modes (automatic=%s)", async (automaticPrivateProduction) => {
-    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["illustrated-storytelling"] });
-    const paced = { ...script, segments: script.segments.map((segment) => ({
-      ...segment, narration: Array.from({ length: 24 }, () => "word").join(" "),
-    })) };
-    const { provider, fetchMock } = automaticPrivateProduction
-      ? setup(reply(paced), reply(illustratedPlan))
-      : setup(reply(script), reply(illustratedPlan));
-    const result = await generateDraft(provider, custom, { automaticPrivateProduction });
-    expect(result.storyboard.scenes.map((scene) => scene.type)).toEqual(Array(3).fill("illustrated-composition"));
-    expect(result.storyboard.scenes[0]?.props).toEqual(visual.props);
-    expect(bodyAt(fetchMock, 1).messages[0].content).toContain("illustrated-storytelling");
-    expect(JSON.stringify(bodyAt(fetchMock, 1).format)).toContain("illustrated-composition");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
+  const illustratedPlan = {
+    scenes: script.segments.map((segment) => ({ id: segment.id, ...visual })),
+  };
+  it.each([false, true])(
+    "selects the same illustrated pack in both modes (automatic=%s)",
+    async (automaticPrivateProduction) => {
+      const custom = CreativeBriefSchema.parse({
+        ...brief,
+        visualSources: ["illustrated-storytelling"],
+      });
+      const paced = {
+        ...script,
+        segments: script.segments.map((segment) => ({
+          ...segment,
+          narration: Array.from({ length: 24 }, () => "word").join(" "),
+        })),
+      };
+      const { provider, fetchMock } = automaticPrivateProduction
+        ? setup(reply(paced), reply(illustratedPlan))
+        : setup(reply(script), reply(illustratedPlan));
+      const result = await generateDraft(provider, custom, {
+        automaticPrivateProduction,
+      });
+      expect(result.storyboard.scenes.map((scene) => scene.type)).toEqual(
+        Array(3).fill("illustrated-composition"),
+      );
+      expect(result.storyboard.scenes[0]?.props).toEqual(visual.props);
+      expect(bodyAt(fetchMock, 1).messages[0].content).toContain(
+        "illustrated-storytelling",
+      );
+      expect(JSON.stringify(bodyAt(fetchMock, 1).format)).toContain(
+        "illustrated-composition",
+      );
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
   it("does not expose the new scene in historical default model grammar or accept unsolicited illustrated scenes", async () => {
     const { provider, fetchMock } = setup(reply(illustratedPlan), reply(plan));
     const result = await generateStoryboard(provider, brief, script);
     expect(result.attempts).toBe(2);
-    expect(result.data.scenes.map((scene) => scene.type)).toEqual(["typography", "stick-figure", "diagram"]);
-    expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain("illustrated-composition");
+    expect(result.data.scenes.map((scene) => scene.type)).toEqual([
+      "typography",
+      "stick-figure",
+      "diagram",
+    ]);
+    expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain(
+      "illustrated-composition",
+    );
   });
   it("repairs changes to recurring object identity and layout", async () => {
-    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["illustrated-storytelling"] });
+    const custom = CreativeBriefSchema.parse({
+      ...brief,
+      visualSources: ["illustrated-storytelling"],
+    });
     const first = illustratedPlan.scenes[0]!;
-    const wrongKind = { ...illustratedPlan, scenes: illustratedPlan.scenes.map((scene, i) => i !== 1 ? scene : {
-      ...scene, props: { ...visual.props, objects: [visual.props.objects[0], { id: "time", kind: "brain", label: "Thoughts" }] },
-    }) };
-    const wrongLayout = { ...illustratedPlan, scenes: illustratedPlan.scenes.map((scene, i) => i !== 1 ? scene : {
-      ...scene, props: { ...visual.props, layout: "comparison", relationships: [] },
-    }) };
+    const wrongKind = {
+      ...illustratedPlan,
+      scenes: illustratedPlan.scenes.map((scene, i) =>
+        i !== 1
+          ? scene
+          : {
+              ...scene,
+              props: {
+                ...visual.props,
+                objects: [
+                  visual.props.objects[0],
+                  { id: "time", kind: "brain", label: "Thoughts" },
+                ],
+              },
+            },
+      ),
+    };
+    const wrongLayout = {
+      ...illustratedPlan,
+      scenes: illustratedPlan.scenes.map((scene, i) =>
+        i !== 1
+          ? scene
+          : {
+              ...scene,
+              props: {
+                ...visual.props,
+                layout: "comparison",
+                relationships: [],
+              },
+            },
+      ),
+    };
     for (const bad of [wrongKind, wrongLayout]) {
-      const {provider, fetchMock} = setup(reply(bad), reply(illustratedPlan));
+      const { provider, fetchMock } = setup(reply(bad), reply(illustratedPlan));
       const result = await generateStoryboard(provider, custom, script);
       expect(result.attempts).toBe(2);
       expect(result.data.scenes[1]?.props).toEqual(first.props);
-      expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Visual continuity at scene 2");
+      expect(bodyAt(fetchMock, 1).messages[1].content).toContain(
+        "Visual continuity at scene 2",
+      );
     }
   });
   it("rejects unregistered objects with a bounded repair", async () => {
-    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["illustrated-storytelling"] });
-    const bad = { scenes: illustratedPlan.scenes.map((scene) => ({
-      ...scene, props: { ...scene.props, objects: [scene.props.objects[0], {
-        id: "time", kind: "arbitrary-svg", label: "Unknown",
-      }] },
-    })) };
+    const custom = CreativeBriefSchema.parse({
+      ...brief,
+      visualSources: ["illustrated-storytelling"],
+    });
+    const bad = {
+      scenes: illustratedPlan.scenes.map((scene) => ({
+        ...scene,
+        props: {
+          ...scene.props,
+          objects: [
+            scene.props.objects[0],
+            {
+              id: "time",
+              kind: "arbitrary-svg",
+              label: "Unknown",
+            },
+          ],
+        },
+      })),
+    };
     const { provider, fetchMock } = setup(reply(bad), reply(illustratedPlan));
     const result = await generateStoryboard(provider, custom, script);
     expect(result.attempts).toBe(2);

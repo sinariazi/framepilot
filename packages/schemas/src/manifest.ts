@@ -11,7 +11,10 @@ import {
   hasDuplicateIds,
 } from "./primitives.ts";
 import { SceneSchema, type Scene } from "./scenes.ts";
-import { IllustratedMotionBindingSchema, compileIllustratedChoreographyV1 } from "./illustrated-choreography.ts";
+import {
+  IllustratedMotionBindingSchema,
+  compileIllustratedChoreographyV1,
+} from "./illustrated-choreography.ts";
 import {
   ChoreographyBindingSchema,
   matchesChoreography,
@@ -215,21 +218,30 @@ export const VideoManifestSchema = z
         const { source } = entry.illustratedMotion;
         const audio = assets.get(entry.audioAssetId ?? "");
         try {
-          if (entry.scene.type !== "illustrated-composition" ||
-              audio?.kind !== "audio" || audio.mimeType !== "audio/wav" ||
-              source.revisionId !== manifest.revisionId ||
-              source.sceneId !== entry.scene.id ||
-              entry.illustratedMotion.narration !== entry.scene.narration ||
-              source.audioAssetId !== audio.id ||
-              source.audioSha256 !== audio.sha256 ||
-              source.audioDurationMs !== audio.durationMs ||
-              source.fps !== fps || source.durationInFrames !== entry.durationInFrames ||
-              JSON.stringify(source.captions) !== JSON.stringify(entry.captions) ||
-              JSON.stringify(source.composition) !== JSON.stringify(entry.scene.props))
+          if (
+            entry.scene.type !== "illustrated-composition" ||
+            audio?.kind !== "audio" ||
+            audio.mimeType !== "audio/wav" ||
+            source.revisionId !== manifest.revisionId ||
+            source.sceneId !== entry.scene.id ||
+            entry.illustratedMotion.narration !== entry.scene.narration ||
+            source.audioAssetId !== audio.id ||
+            source.audioSha256 !== audio.sha256 ||
+            source.audioDurationMs !== audio.durationMs ||
+            source.fps !== fps ||
+            source.durationInFrames !== entry.durationInFrames ||
+            JSON.stringify(source.captions) !==
+              JSON.stringify(entry.captions) ||
+            JSON.stringify(source.composition) !==
+              JSON.stringify(entry.scene.props)
+          )
             throw new Error("Source changed.");
           compileIllustratedChoreographyV1(source);
         } catch {
-          issue([...path, "illustratedMotion"], "Stale or invalid measured illustrated motion.");
+          issue(
+            [...path, "illustratedMotion"],
+            "Stale or invalid measured illustrated motion.",
+          );
         }
       }
       if (hasDuplicateIds(entry.captions))

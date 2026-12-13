@@ -437,109 +437,193 @@ describe("automatic compact motion integration", () => {
   });
 });
 
-
 describe("measured reusable illustration motion", () => {
   function illustratedFixture() {
-    const {manifest} = fixture();
+    const { manifest } = fixture();
     const entry = manifest.scenes[0]!;
     entry.scene = {
-      id: entry.scene.id, type: "illustrated-composition",
+      id: entry.scene.id,
+      type: "illustrated-composition",
       narration: "The person thinks, then feels relief.",
       estimatedDurationSec: entry.scene.estimatedDurationSec,
       props: {
-        version: 1, packVersion: 1, title: "Thinking and relief", layout: "character-story",
+        version: 1,
+        packVersion: 1,
+        title: "Thinking and relief",
+        layout: "character-story",
         objects: [
-          {id: "person", kind: "person", label: "Person"},
-          {id: "clock", kind: "clock", label: "Time"},
+          { id: "person", kind: "person", label: "Person" },
+          { id: "clock", kind: "clock", label: "Time" },
         ],
-        relationships: [{from: "person", to: "clock"}],
+        relationships: [{ from: "person", to: "clock" }],
       },
     };
     entry.captions = [
-      {id: "cue-1", startMs: 0, endMs: 1000, text: "The person thinks,"},
-      {id: "cue-2", startMs: 1000, endMs: 1900, text: "then feels relief."},
+      { id: "cue-1", startMs: 0, endMs: 1000, text: "The person thinks," },
+      { id: "cue-2", startMs: 1000, endMs: 1900, text: "then feels relief." },
     ];
     return VideoManifestSchema.parse(manifest);
   }
 
   const cues = [
-    {type: "appearance", objectId: "person", startCaptionId: "cue-1", endCaptionId: "cue-1",
-      appearance: {kind: "person", expression: "neutral", pose: "thinking"}},
-    {type: "appearance", objectId: "person", startCaptionId: "cue-2", endCaptionId: "cue-2",
-      appearance: {kind: "person", expression: "happy", pose: "neutral"}},
+    {
+      type: "appearance",
+      objectId: "person",
+      startCaptionId: "cue-1",
+      endCaptionId: "cue-1",
+      appearance: { kind: "person", expression: "neutral", pose: "thinking" },
+    },
+    {
+      type: "appearance",
+      objectId: "person",
+      startCaptionId: "cue-2",
+      endCaptionId: "cue-2",
+      appearance: { kind: "person", expression: "happy", pose: "neutral" },
+    },
   ];
 
   function illustratedProvider(...answers: unknown[]) {
-    const {ai, fetchImpl} = provider();
+    const { ai, fetchImpl } = provider();
     for (const answer of answers)
-      fetchImpl.mockResolvedValueOnce(new Response(JSON.stringify({
-        model: "gemma4:12b", done: true, done_reason: "stop",
-        message: {role: "assistant", content: JSON.stringify(answer)},
-      })));
-    return {ai, fetchImpl};
+      fetchImpl.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            model: "gemma4:12b",
+            done: true,
+            done_reason: "stop",
+            message: { role: "assistant", content: JSON.stringify(answer) },
+          }),
+        ),
+      );
+    return { ai, fetchImpl };
   }
 
-  it.each([false, true])("plans measured illustration in both modes (automatic=%s)", async compactLocal => {
-    const manifest = illustratedFixture();
-    const before = structuredClone(manifest);
-    const {ai, fetchImpl} = illustratedProvider({cues});
-    const result = await planMeasuredChoreography(ai, manifest, new AbortController().signal, undefined, {compactLocal});
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(body.think).toBe(false);
-    expect(body.options.num_ctx).toBe(8192);
-    expect(body.options.num_predict).toBe(1024);
-    expect(result.scenes.map(e => e.scene)).toEqual(before.scenes.map(e => e.scene));
-    expect(result.scenes[1]).toEqual(before.scenes[1]);
-    expect(manifest).toEqual(before);
-    const binding = result.scenes[0]!.illustratedMotion!;
-    expect(binding.model).toBe("gemma4:12b");
-    expect(binding.continuity).toBe("adjacent-identical-roster-v1");
-    expect(compileIllustratedChoreographyV1(binding.source).events.map(e => [e.startFrame,e.endFrame])).toEqual([[0,30],[30,57]]);
-    expect(automaticallyChoreograph(result.scenes[0]!)).toBe(false);
-    expect(validateNarratedManifest(result, "burned-in")).toEqual(result);
-    const split = splitIllustratedNarration(result, "burned-in");
-    expect(split.visuals.scenes[0]!.illustratedMotion).toBeUndefined();
-    expect(split.narration.scenes[0]!.illustratedMotion).toEqual(binding);
-    const invalid = structuredClone(result);
-    invalid.scenes[0]!.illustratedMotion!.source.audioSha256 = "b".repeat(64);
-    expect(VideoManifestSchema.safeParse(invalid).success).toBe(false);
-    const changed = structuredClone(result);
-    changed.scenes[0]!.captions[0]!.text = "Changed.";
-    expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
-  });
+  it.each([false, true])(
+    "plans measured illustration in both modes (automatic=%s)",
+    async (compactLocal) => {
+      const manifest = illustratedFixture();
+      const before = structuredClone(manifest);
+      const { ai, fetchImpl } = illustratedProvider({ cues });
+      const result = await planMeasuredChoreography(
+        ai,
+        manifest,
+        new AbortController().signal,
+        undefined,
+        { compactLocal },
+      );
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+      expect(body.think).toBe(false);
+      expect(body.options.num_ctx).toBe(8192);
+      expect(body.options.num_predict).toBe(1024);
+      expect(result.scenes.map((e) => e.scene)).toEqual(
+        before.scenes.map((e) => e.scene),
+      );
+      expect(result.scenes[1]).toEqual(before.scenes[1]);
+      expect(manifest).toEqual(before);
+      const binding = result.scenes[0]!.illustratedMotion!;
+      expect(binding.model).toBe("gemma4:12b");
+      expect(binding.continuity).toBe("adjacent-identical-roster-v1");
+      expect(
+        compileIllustratedChoreographyV1(binding.source).events.map((e) => [
+          e.startFrame,
+          e.endFrame,
+        ]),
+      ).toEqual([
+        [0, 30],
+        [30, 57],
+      ]);
+      expect(automaticallyChoreograph(result.scenes[0]!)).toBe(false);
+      expect(validateNarratedManifest(result, "burned-in")).toEqual(result);
+      const split = splitIllustratedNarration(result, "burned-in");
+      expect(split.visuals.scenes[0]!.illustratedMotion).toBeUndefined();
+      expect(split.narration.scenes[0]!.illustratedMotion).toEqual(binding);
+      const invalid = structuredClone(result);
+      invalid.scenes[0]!.illustratedMotion!.source.audioSha256 = "b".repeat(64);
+      expect(VideoManifestSchema.safeParse(invalid).success).toBe(false);
+      const changed = structuredClone(result);
+      changed.scenes[0]!.captions[0]!.text = "Changed.";
+      expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
+    },
+  );
 
   it("repairs invalid object appearance, then stops at the bounded limit", async () => {
     const manifest = illustratedFixture();
-    const bad = { cues: [{...cues[0], appearance: {kind: "server", state: "error"}}] };
-    const {ai, fetchImpl} = illustratedProvider(bad, {cues});
-    const result = await planMeasuredChoreography(ai, manifest, new AbortController().signal);
+    const bad = {
+      cues: [{ ...cues[0], appearance: { kind: "server", state: "error" } }],
+    };
+    const { ai, fetchImpl } = illustratedProvider(bad, { cues });
+    const result = await planMeasuredChoreography(
+      ai,
+      manifest,
+      new AbortController().signal,
+    );
     expect(result.scenes[0]!.illustratedMotion).toBeDefined();
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     const failure = illustratedProvider(bad, bad);
-    await expect(planMeasuredChoreography(failure.ai, manifest, new AbortController().signal))
-      .rejects.toMatchObject({name: "AutomaticChoreographyError", code: "SCHEMA_INVALID", sceneId: "agent"});
+    await expect(
+      planMeasuredChoreography(
+        failure.ai,
+        manifest,
+        new AbortController().signal,
+      ),
+    ).rejects.toMatchObject({
+      name: "AutomaticChoreographyError",
+      code: "SCHEMA_INVALID",
+      sceneId: "agent",
+    });
     expect(failure.fetchImpl).toHaveBeenCalledTimes(2);
     expect(manifest.scenes[0]!.illustratedMotion).toBeUndefined();
   });
 
   it("rebinds timing-only edits and requires replanning after text or audio changes", async () => {
     const manifest = illustratedFixture();
-    const {ai} = illustratedProvider({cues}, {cues});
+    const { ai } = illustratedProvider({ cues }, { cues });
     const signal = new AbortController().signal;
     const result = await planMeasuredChoreography(ai, manifest, signal);
     const entry = result.scenes[0]!;
-    const changed = entry.captions.map((cue,i) => i === 0 ? {...cue,endMs: 900} : cue);
-    const edit = {expectedManifestId: result.id, sceneId: entry.scene.id, captions: changed};
+    const changed = entry.captions.map((cue, i) =>
+      i === 0 ? { ...cue, endMs: 900 } : cue,
+    );
+    const edit = {
+      expectedManifestId: result.id,
+      sceneId: entry.scene.id,
+      captions: changed,
+    };
     const retimed = replaceSceneCaptions(result, edit, "retimed");
-    expect(retimed.scenes[0]!.illustratedMotion!.source.captions).toEqual(changed);
-    expect(() => replaceSceneCaptions(result, {...edit,captions: changed.map(cue => ({...cue,text: "Changed"}))}, "bad")).toThrow("Illustrated motion");
+    expect(retimed.scenes[0]!.illustratedMotion!.source.captions).toEqual(
+      changed,
+    );
+    expect(() =>
+      replaceSceneCaptions(
+        result,
+        {
+          ...edit,
+          captions: changed.map((cue) => ({ ...cue, text: "Changed" })),
+        },
+        "bad",
+      ),
+    ).toThrow("Illustrated motion");
     const audio = result.assets[0]!;
     if (audio.kind !== "audio") throw Error("Expected audio");
-    const regenerated = replaceRegeneratedScene(result, entry.scene.id, {...audio,id: "new-audio",sha256: "b".repeat(64)}, changed, "regenerated", "narration");
+    const regenerated = replaceRegeneratedScene(
+      result,
+      entry.scene.id,
+      { ...audio, id: "new-audio", sha256: "b".repeat(64) },
+      changed,
+      "regenerated",
+      "narration",
+    );
     expect(regenerated.scenes[0]!.illustratedMotion).toBeUndefined();
-    const replanned = await planMeasuredChoreography(ai, regenerated, signal, entry.scene.id);
-    expect(replanned.scenes[0]!.illustratedMotion!.source.audioAssetId).toBe("new-audio");
+    const replanned = await planMeasuredChoreography(
+      ai,
+      regenerated,
+      signal,
+      entry.scene.id,
+    );
+    expect(replanned.scenes[0]!.illustratedMotion!.source.audioAssetId).toBe(
+      "new-audio",
+    );
     expect(replanned.scenes[1]).toEqual(result.scenes[1]);
   });
 });

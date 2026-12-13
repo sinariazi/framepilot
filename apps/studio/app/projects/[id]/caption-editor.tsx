@@ -126,9 +126,10 @@ export function CaptionEditor({
     );
   }
   const fps = manifest.format.fps;
-  const addition = valid && !entry.illustratedMotion
-    ? addCaption(cues, entry.audioDurationMs ?? 0, fps)
-    : undefined;
+  const addition =
+    valid && !entry.illustratedMotion
+      ? addCaption(cues, entry.audioDurationMs ?? 0, fps)
+      : undefined;
   function replaceCues(next: Caption[] | undefined, id: string | undefined) {
     if (!next) return;
     focusRequest.current = id ? { target: "cue", id } : { target: "open" };
@@ -247,7 +248,11 @@ export function CaptionEditor({
             <button
               type="button"
               className="button secondary"
-              disabled={Boolean(entry.illustratedMotion) || !valid || !splitCaption(cues, i, fps)}
+              disabled={
+                Boolean(entry.illustratedMotion) ||
+                !valid ||
+                !splitCaption(cues, i, fps)
+              }
               onClick={() => {
                 const next = splitCaption(cues, i, fps);
                 replaceCues(next, next?.[i + 1]?.id);

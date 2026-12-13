@@ -433,87 +433,193 @@ export function SceneProperties({
       const p = scene.props;
       const update = (props: typeof p) => onChange({ ...scene, props });
       const setObjects = (objects: typeof p.objects, layout = p.layout) => {
-        const relationships = layout === "comparison" ? [] : objects.slice(1).map((object, i) => ({
-          from: layout === "character-story" ? objects[0]!.id : objects[i]!.id,
-          to: object.id,
-        }));
+        const relationships =
+          layout === "comparison"
+            ? []
+            : objects.slice(1).map((object, i) => ({
+                from:
+                  layout === "character-story"
+                    ? objects[0]!.id
+                    : objects[i]!.id,
+                to: object.id,
+              }));
         update({ ...p, layout, objects, relationships });
       };
-      const neutralAppearance = (kind: IllustratedAssetKindV1): IllustratedAssetAppearanceV1 => {
+      const neutralAppearance = (
+        kind: IllustratedAssetKindV1,
+      ): IllustratedAssetAppearanceV1 => {
         switch (kind) {
-          case "person": return { kind, expression: "neutral", pose: "neutral" };
-          case "brain": return { kind, state: "neutral" };
-          case "browser": return { kind, state: "idle" };
-          case "server": return { kind, state: "idle" };
-          case "clock": return { kind, state: "idle" };
+          case "person":
+            return { kind, expression: "neutral", pose: "neutral" };
+          case "brain":
+            return { kind, state: "neutral" };
+          case "browser":
+            return { kind, state: "idle" };
+          case "server":
+            return { kind, state: "idle" };
+          case "clock":
+            return { kind, state: "idle" };
         }
       };
       return (
         <>
-          <TextField label="Illustrated title" value={p.title} max={80}
-            onChange={(title) => update({ ...p, title })} />
-          <Choice label="Illustrated layout" value={p.layout}
+          <TextField
+            label="Illustrated title"
+            value={p.title}
+            max={80}
+            onChange={(title) => update({ ...p, title })}
+          />
+          <Choice
+            label="Illustrated layout"
+            value={p.layout}
             options={ILLUSTRATED_LAYOUTS_V1.filter((layout) =>
-              layout === "comparison" ? p.objects.length === 2 :
-              layout === "character-story" ? p.objects[0]?.kind === "person" &&
-                p.objects.slice(1).every((object) => object.kind !== "person") : true)}
-            onChange={(layout) => setObjects(p.objects, layout)} />
+              layout === "comparison"
+                ? p.objects.length === 2
+                : layout === "character-story"
+                  ? p.objects[0]?.kind === "person" &&
+                    p.objects
+                      .slice(1)
+                      .every((object) => object.kind !== "person")
+                  : true,
+            )}
+            onChange={(layout) => setObjects(p.objects, layout)}
+          />
           {p.objects.map((object, index) => {
-            const appearance = object.appearance ?? neutralAppearance(object.kind);
-            const patch = (change: Partial<typeof object>) => setObjects(
-              p.objects.map((item, i) => i === index ? { ...item, ...change } : item));
+            const appearance =
+              object.appearance ?? neutralAppearance(object.kind);
+            const patch = (change: Partial<typeof object>) =>
+              setObjects(
+                p.objects.map((item, i) =>
+                  i === index ? { ...item, ...change } : item,
+                ),
+              );
             return (
               <fieldset key={object.id}>
                 <legend>Object {index + 1}</legend>
-                <Choice label="Object kind" value={object.kind}
-                  options={ILLUSTRATED_ASSET_KINDS_V1.filter((kind) =>
-                    p.layout !== "character-story" || (index === 0 ? kind === "person" : kind !== "person"))}
-                  onChange={(kind) => patch({ kind, appearance: neutralAppearance(kind) })} />
-                <TextField label="Object label" value={object.label} max={24}
-                  onChange={(label) => patch({ label })} />
+                <Choice
+                  label="Object kind"
+                  value={object.kind}
+                  options={ILLUSTRATED_ASSET_KINDS_V1.filter(
+                    (kind) =>
+                      p.layout !== "character-story" ||
+                      (index === 0 ? kind === "person" : kind !== "person"),
+                  )}
+                  onChange={(kind) =>
+                    patch({ kind, appearance: neutralAppearance(kind) })
+                  }
+                />
+                <TextField
+                  label="Object label"
+                  value={object.label}
+                  max={24}
+                  onChange={(label) => patch({ label })}
+                />
                 {appearance.kind === "person" ? (
                   <>
-                    <Choice label="Expression" value={appearance.expression}
-                      options={["neutral", "happy", "sad", "confused", "determined"]}
-                      onChange={(expression) => patch({ appearance: { ...appearance, expression } })} />
-                    <Choice label="Pose" value={appearance.pose}
-                      options={["neutral", "thinking", "pointing", "explaining", "concerned"]}
-                      onChange={(pose) => patch({ appearance: { ...appearance, pose } })} />
+                    <Choice
+                      label="Expression"
+                      value={appearance.expression}
+                      options={[
+                        "neutral",
+                        "happy",
+                        "sad",
+                        "confused",
+                        "determined",
+                      ]}
+                      onChange={(expression) =>
+                        patch({ appearance: { ...appearance, expression } })
+                      }
+                    />
+                    <Choice
+                      label="Pose"
+                      value={appearance.pose}
+                      options={[
+                        "neutral",
+                        "thinking",
+                        "pointing",
+                        "explaining",
+                        "concerned",
+                      ]}
+                      onChange={(pose) =>
+                        patch({ appearance: { ...appearance, pose } })
+                      }
+                    />
                   </>
                 ) : appearance.kind === "browser" ? (
-                  <Choice label="Object state" value={appearance.state}
+                  <Choice
+                    label="Object state"
+                    value={appearance.state}
                     options={["idle", "loading", "loaded", "error"]}
-                    onChange={(state) => patch({ appearance: { ...appearance, state } })} />
+                    onChange={(state) =>
+                      patch({ appearance: { ...appearance, state } })
+                    }
+                  />
                 ) : appearance.kind === "server" ? (
-                  <Choice label="Object state" value={appearance.state}
+                  <Choice
+                    label="Object state"
+                    value={appearance.state}
                     options={["idle", "processing", "completed", "error"]}
-                    onChange={(state) => patch({ appearance: { ...appearance, state } })} />
+                    onChange={(state) =>
+                      patch({ appearance: { ...appearance, state } })
+                    }
+                  />
                 ) : appearance.kind === "brain" ? (
-                  <Choice label="Object state" value={appearance.state}
+                  <Choice
+                    label="Object state"
+                    value={appearance.state}
                     options={["neutral", "active", "overloaded"]}
-                    onChange={(state) => patch({ appearance: { ...appearance, state } })} />
+                    onChange={(state) =>
+                      patch({ appearance: { ...appearance, state } })
+                    }
+                  />
                 ) : (
-                  <Choice label="Object state" value={appearance.state}
+                  <Choice
+                    label="Object state"
+                    value={appearance.state}
                     options={["idle", "running"]}
-                    onChange={(state) => patch({ appearance: { ...appearance, state } })} />
+                    onChange={(state) =>
+                      patch({ appearance: { ...appearance, state } })
+                    }
+                  />
                 )}
-                {p.objects.length > 2 && !(p.layout === "character-story" && index === 0) && (
-                  <button type="button" className="button secondary"
-                    onClick={() => setObjects(p.objects.filter((_, i) => i !== index))}>
-                    Remove object {index + 1}
-                  </button>
-                )}
+                {p.objects.length > 2 &&
+                  !(p.layout === "character-story" && index === 0) && (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={() =>
+                        setObjects(p.objects.filter((_, i) => i !== index))
+                      }
+                    >
+                      Remove object {index + 1}
+                    </button>
+                  )}
               </fieldset>
             );
           })}
           {p.layout !== "comparison" && p.objects.length < 4 && (
-            <button type="button" className="button secondary" onClick={() => {
-              let index = 1;
-              while (p.objects.some((object) => object.id === "object-" + index)) index++;
-              setObjects([...p.objects, { id: "object-" + index, kind: "clock", label: "Time" }]);
-            }}>Add illustrated object</button>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                let index = 1;
+                while (
+                  p.objects.some((object) => object.id === "object-" + index)
+                )
+                  index++;
+                setObjects([
+                  ...p.objects,
+                  { id: "object-" + index, kind: "clock", label: "Time" },
+                ]);
+              }}
+            >
+              Add illustrated object
+            </button>
           )}
-          <p className="muted small">Existing reusable artwork. These appearance settings apply to the scene as a whole; within-scene choreography is not yet enabled.</p>
+          <p className="muted small">
+            Existing reusable artwork. These appearance settings apply to the
+            scene as a whole; within-scene choreography is not yet enabled.
+          </p>
         </>
       );
     }

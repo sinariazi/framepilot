@@ -83,14 +83,25 @@ export async function planMeasuredChoreography(
       continue;
     const scene = entry.scene;
     if (scene.type === "illustrated-composition") {
-      options.onScene?.({sceneId: scene.id, status: "started"});
+      options.onScene?.({ sceneId: scene.id, status: "started" });
       const started = performance.now();
-      const result = await planIllustratedMotion(provider, next, scene.id, signal).catch((error: unknown) => {
-        if (error instanceof AiError && !signal.aborted) throw new AutomaticChoreographyError(scene.id, error);
+      const result = await planIllustratedMotion(
+        provider,
+        next,
+        scene.id,
+        signal,
+      ).catch((error: unknown) => {
+        if (error instanceof AiError && !signal.aborted)
+          throw new AutomaticChoreographyError(scene.id, error);
         throw error;
       });
       next = result.manifest;
-      options.onScene?.({sceneId: scene.id, status: "completed", attempts: result.attempts, elapsedMs: Math.round(performance.now() - started)});
+      options.onScene?.({
+        sceneId: scene.id,
+        status: "completed",
+        attempts: result.attempts,
+        elapsedMs: Math.round(performance.now() - started),
+      });
       continue;
     }
     if (

@@ -13,8 +13,9 @@ export default function NewProjectPage() {
           <p className="eyebrow">New project</p>
           <h1>Define your video</h1>
           <p className="muted">
-            Choose your topic, production mode, visual theme and visual sources. Create
-            a private automatic video or continue in the detailed editing workflow.
+            Choose your topic, production mode, visual theme and visual sources.
+            Create a private automatic video or continue in the detailed editing
+            workflow.
           </p>
         </div>
       </div>

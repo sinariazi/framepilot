@@ -15,12 +15,27 @@ export function compileIllustratedMotionV1(
   initial: readonly IllustratedInitialState[] = [],
 ) {
   const { source, events } = compileIllustratedChoreographyV1(input);
-  const inherited = new Map(initial.map(item => [item.id, structuredClone(item)]));
-  if (inherited.size !== initial.length || initial.some(item => {
-    const object = source.composition.objects.find(candidate => candidate.id === item.id);
-    return !object || (item.appearance !== undefined && item.appearance.kind !== object.kind) ||
-      (item.clockAngle !== undefined && (object.kind !== "clock" || !Number.isFinite(item.clockAngle) || item.clockAngle < 0));
-  })) throw new Error("Invalid derived illustrated initial state.");
+  const inherited = new Map(
+    initial.map((item) => [item.id, structuredClone(item)]),
+  );
+  if (
+    inherited.size !== initial.length ||
+    initial.some((item) => {
+      const object = source.composition.objects.find(
+        (candidate) => candidate.id === item.id,
+      );
+      return (
+        !object ||
+        (item.appearance !== undefined &&
+          item.appearance.kind !== object.kind) ||
+        (item.clockAngle !== undefined &&
+          (object.kind !== "clock" ||
+            !Number.isFinite(item.clockAngle) ||
+            item.clockAngle < 0))
+      );
+    })
+  )
+    throw new Error("Invalid derived illustrated initial state.");
 
   function at(frame: number) {
     if (
@@ -32,7 +47,8 @@ export function compileIllustratedMotionV1(
 
     return source.composition.objects.map((object) => {
       const list = events.filter((event) => event.objectId === object.id);
-      const prior = object.appearance === undefined ? inherited.get(object.id) : undefined;
+      const prior =
+        object.appearance === undefined ? inherited.get(object.id) : undefined;
       let appearance: IllustratedAssetAppearanceV1 | undefined =
         object.appearance ?? prior?.appearance;
       let clockFrames = 0;

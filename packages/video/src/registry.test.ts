@@ -60,24 +60,44 @@ describe("animation registry", () => {
     const manifest = validateRenderManifest(typography.manifest);
     const entry = manifest.scenes[0]!;
     const scene = {
-      id: entry.scene.id, type: "illustrated-composition" as const,
-      narration: entry.scene.narration, estimatedDurationSec: entry.scene.estimatedDurationSec,
+      id: entry.scene.id,
+      type: "illustrated-composition" as const,
+      narration: entry.scene.narration,
+      estimatedDurationSec: entry.scene.estimatedDurationSec,
       props: {
-        version: 1 as const, packVersion: 1 as const, title: "Attention and time",
+        version: 1 as const,
+        packVersion: 1 as const,
+        title: "Attention and time",
         layout: "character-story" as const,
         objects: [
-          { id: "person", kind: "person" as const, label: "Person",
-            appearance: { kind: "person" as const, expression: "confused" as const, pose: "thinking" as const } },
+          {
+            id: "person",
+            kind: "person" as const,
+            label: "Person",
+            appearance: {
+              kind: "person" as const,
+              expression: "confused" as const,
+              pose: "thinking" as const,
+            },
+          },
           { id: "clock", kind: "clock" as const, label: "Time" },
         ],
         relationships: [{ from: "person", to: "clock" }],
       },
     };
-    const accepted = validateRenderManifest({ ...manifest, scenes: [{ ...entry, scene }] });
-    const markup = renderToStaticMarkup(createElement(SceneView, {
-      scene: accepted.scenes[0]!.scene, theme: accepted.theme, format: accepted.format,
-      durationInFrames: entry.durationInFrames, seed: accepted.seed,
-    }));
+    const accepted = validateRenderManifest({
+      ...manifest,
+      scenes: [{ ...entry, scene }],
+    });
+    const markup = renderToStaticMarkup(
+      createElement(SceneView, {
+        scene: accepted.scenes[0]!.scene,
+        theme: accepted.theme,
+        format: accepted.format,
+        durationInFrames: entry.durationInFrames,
+        seed: accepted.seed,
+      }),
+    );
     expect(markup).toContain('data-illustrated-composition="1"');
     expect(markup).toContain('data-illustrated-object="person"');
     expect(markup).toContain('data-illustrated-object="clock"');

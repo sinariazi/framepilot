@@ -1,7 +1,9 @@
 import type { CreativeBrief, Script } from "@framepilot/schemas";
 import type { ChatMessage } from "./types.ts";
 import {
-  SHORT_DRAFT_VISUAL_POLICY, VISUAL_POLICY, visualSourceInstructions,
+  SHORT_DRAFT_VISUAL_POLICY,
+  VISUAL_POLICY,
+  visualSourceInstructions,
   VISUAL_SOURCE_POLICY_VERSION,
 } from "./visual-policy.ts";
 

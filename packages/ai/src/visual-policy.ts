@@ -55,7 +55,6 @@ export function labelGeneratedChart(scene: Scene): Scene {
   return { ...scene, props: { ...scene.props, provenance: "illustrative" } };
 }
 
-
 export const VISUAL_SOURCE_POLICY_VERSION = "visual-sources-v1";
 
 const sourceInstructions: Record<VisualSource, string> = {
@@ -80,7 +79,9 @@ export function visualSourceInstructions(brief: CreativeBrief): string {
   return [
     "Explicit visual source selection overrides the default variety and fallback guidance above.",
     "Allowed visual sources: " + brief.visualSources.join(", ") + ".",
-    ...brief.visualSources.map((source) => source + ": " + sourceInstructions[source]),
+    ...brief.visualSources.map(
+      (source) => source + ": " + sourceInstructions[source],
+    ),
     "For consecutive scenes continuing the same mechanism, keep object IDs, kinds, ordering and layout stable. If the roster changes, retain the identity of shared objects. Use new IDs for different entities; do not rename a shared actor merely to change its state. Let later measured choreography express state changes.",
     "Every scene must use one of the selected families. Not all selected families must appear. Typography-only scenes are allowed only if typography was selected; captions remain independent. Do not invent unsupported visuals or use unselected families as fallback.",
   ].join(" ");
@@ -90,35 +91,51 @@ export function initialVisualSource(scene: Scene): VisualSource | undefined {
   switch (scene.type) {
     case "diagram":
       if ("objectVersion" in scene.props) {
-        if (architectureArtworkForDiagram(scene.props, 2)) return "technical-artwork";
+        if (architectureArtworkForDiagram(scene.props, 2))
+          return "technical-artwork";
         if (requiresArchitectureArtwork(scene.props)) return undefined;
       }
       return "diagrams";
-    case "stick-figure": return "characters";
-    case "illustrated-composition": return "illustrated-storytelling";
+    case "stick-figure":
+      return "characters";
+    case "illustrated-composition":
+      return "illustrated-storytelling";
     case "line-chart":
-    case "bar-chart": return "charts";
+    case "bar-chart":
+      return "charts";
     case "whiteboard":
-    case "comparison": return "whiteboard";
+    case "comparison":
+      return "whiteboard";
     case "typography":
-    case "quote": return "typography";
+    case "quote":
+      return "typography";
   }
 }
 
 // Validate the domain objects after model output has passed the structural
 // schema. A supported role binding is necessary, not proof of usage rights.
-export function initialVisualSourceIssue(board: Storyboard, brief: CreativeBrief): string | undefined {
+export function initialVisualSourceIssue(
+  board: Storyboard,
+  brief: CreativeBrief,
+): string | undefined {
   if (!brief.visualSources)
-    return board.scenes.some((scene) => scene.type === "illustrated-composition")
+    return board.scenes.some(
+      (scene) => scene.type === "illustrated-composition",
+    )
       ? "Illustrated storytelling requires explicit visual source selection. Use the existing supported default visual families."
       : undefined;
   for (const [index, scene] of board.scenes.entries()) {
     const source = initialVisualSource(scene);
     if (!source || !brief.visualSources.includes(source))
-      return "Visual source at scene " + (index + 1) + " is " +
+      return (
+        "Visual source at scene " +
+        (index + 1) +
+        " is " +
         (source ?? "unsupported architecture artwork") +
-        ". Allowed visual sources: " + brief.visualSources.join(", ") +
-        ". Regenerate using only these families, keeping every script ID and narration.";
+        ". Allowed visual sources: " +
+        brief.visualSources.join(", ") +
+        ". Regenerate using only these families, keeping every script ID and narration."
+      );
   }
   return initialContinuityIssue(board);
 }
@@ -129,26 +146,50 @@ export function initialVisualSourceIssue(board: Storyboard, brief: CreativeBrief
 export function initialContinuityIssue(board: Storyboard): string | undefined {
   function roster(scene: Scene) {
     if (scene.type === "illustrated-composition")
-      return { family: "illustrated-composition", layout: scene.props.layout,
-        objects: scene.props.objects.map(({id, kind}) => ({id,kind})) };
-    if (scene.type === "diagram" && "objectVersion" in scene.props &&
-        architectureArtworkForDiagram(scene.props, 2))
-      return { family: "technical-artwork", layout: scene.props.layout,
-        objects: scene.props.nodes.map(({id, kind}) => ({id,kind})) };
+      return {
+        family: "illustrated-composition",
+        layout: scene.props.layout,
+        objects: scene.props.objects.map(({ id, kind }) => ({ id, kind })),
+      };
+    if (
+      scene.type === "diagram" &&
+      "objectVersion" in scene.props &&
+      architectureArtworkForDiagram(scene.props, 2)
+    )
+      return {
+        family: "technical-artwork",
+        layout: scene.props.layout,
+        objects: scene.props.nodes.map(({ id, kind }) => ({ id, kind })),
+      };
     return undefined;
   }
   for (let i = 1; i < board.scenes.length; i++) {
-    const before = roster(board.scenes[i-1]!);
+    const before = roster(board.scenes[i - 1]!);
     const after = roster(board.scenes[i]!);
     if (!before || !after || before.family !== after.family) continue;
-    const previous = new Map(before.objects.map(object => [object.id, object.kind]));
-    const shared = after.objects.filter(object => previous.has(object.id));
-    if (shared.some(object => previous.get(object.id) !== object.kind))
-      return "Visual continuity at scene " + (i+1) + ": a shared object ID changed kind. Preserve the existing kind or use a new ID for a different object.";
-    if (shared.length === before.objects.length && shared.length === after.objects.length &&
-        (before.layout !== after.layout || before.objects.some((object, index) => object.id !== after.objects[index]!.id)))
-      return "Visual continuity at scene " + (i+1) + ": the same object roster changed order or layout. Keep the existing composition and use meaningful state changes instead.";
+    const previous = new Map(
+      before.objects.map((object) => [object.id, object.kind]),
+    );
+    const shared = after.objects.filter((object) => previous.has(object.id));
+    if (shared.some((object) => previous.get(object.id) !== object.kind))
+      return (
+        "Visual continuity at scene " +
+        (i + 1) +
+        ": a shared object ID changed kind. Preserve the existing kind or use a new ID for a different object."
+      );
+    if (
+      shared.length === before.objects.length &&
+      shared.length === after.objects.length &&
+      (before.layout !== after.layout ||
+        before.objects.some(
+          (object, index) => object.id !== after.objects[index]!.id,
+        ))
+    )
+      return (
+        "Visual continuity at scene " +
+        (i + 1) +
+        ": the same object roster changed order or layout. Keep the existing composition and use meaningful state changes instead."
+      );
   }
   return undefined;
 }
-

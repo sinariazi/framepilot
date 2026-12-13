@@ -225,8 +225,17 @@ export const SceneWireSchema = z.discriminatedUnion("type", [
 
 // Provider-facing wire schemas deliberately remain unchanged until AI
 // animation planning is separately qualified.
-const [typography, figure, diagram, line, bar, comparison, whiteboard, quote, illustrated] =
-  SceneWireSchema.options;
+const [
+  typography,
+  figure,
+  diagram,
+  line,
+  bar,
+  comparison,
+  whiteboard,
+  quote,
+  illustrated,
+] = SceneWireSchema.options;
 const SceneDomainWireSchema = z.discriminatedUnion("type", [
   typography,
   figure,

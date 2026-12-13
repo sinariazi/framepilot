@@ -423,9 +423,18 @@ export function ProjectDetail({
                     </div>
                     <div>
                       <dt>Visual sources</dt>
-                      <dd>{brief.visualSources
-                        ? brief.visualSources.map((id) => visualSourceOptions.find((source) => source.id === id)?.label ?? id).join(", ")
-                        : "AI selection"}</dd>
+                      <dd>
+                        {brief.visualSources
+                          ? brief.visualSources
+                              .map(
+                                (id) =>
+                                  visualSourceOptions.find(
+                                    (source) => source.id === id,
+                                  )?.label ?? id,
+                              )
+                              .join(", ")
+                          : "AI selection"}
+                      </dd>
                     </div>
                     <div>
                       <dt>Target duration</dt>

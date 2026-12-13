@@ -1186,7 +1186,9 @@ export class WorkflowService {
               ...old,
               captions: next.captions,
               ...(next.choreography ? { choreography: next.choreography } : {}),
-              ...(next.illustratedMotion ? { illustratedMotion: next.illustratedMotion } : {}),
+              ...(next.illustratedMotion
+                ? { illustratedMotion: next.illustratedMotion }
+                : {}),
             },
             next,
           )
