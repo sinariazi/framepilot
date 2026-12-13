@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   choreographyCueContext,
+  captionBoundaryFrame,
   bindChoreography,
   technicalInitialStates,
   technicalTrafficIssue,
@@ -90,6 +91,74 @@ function compile(
       error instanceof Error ? error.message : "Invalid choreography.",
     );
   }
+}
+
+// Normalize only conflicting windows from an already schema-valid AI plan.
+// Never reorder actions or place one outside its original inclusive caption
+// range. The existing compiler remains the authority for frames and semantics.
+function scheduleOverlappingCues(
+  ctx: ReturnType<typeof context>,
+  input: unknown,
+  allowDisconnect: boolean,
+) {
+  const parsed = choreographyCueContext(
+    ctx.entry.scene, ctx.captions, allowDisconnect,
+  ).wire.safeParse(input);
+  if (!parsed.success) return undefined;
+  const cues = parsed.data.cues;
+  const indices = new Map(ctx.captions.map((caption, index) => [caption.id, index]));
+  const windows = cues.map((cue) => ({
+    cue,
+    start: indices.get(cue.startCaptionId)!,
+    end: indices.get(cue.endCaptionId)!,
+  }));
+  if (windows.some(({ start, end }) => start > end)) return undefined;
+  const scheduled: typeof cues = [];
+  let cursor = 0;
+  while (cursor < windows.length) {
+    const first = windows[cursor]!;
+    let limit = cursor + 1;
+    let end = first.end;
+    while (limit < windows.length && windows[limit]!.start <= end) {
+      end = Math.max(end, windows[limit]!.end);
+      limit++;
+    }
+    const group = windows.slice(cursor, limit);
+    const capacity = (start: number, end: number) =>
+      captionBoundaryFrame(ctx.captions[end]!.endMs, ctx.fps) -
+      captionBoundaryFrame(ctx.captions[start]!.startMs, ctx.fps);
+    if (
+      group.every((item) => item.start === first.start && item.end === first.end) &&
+      capacity(first.start, first.end) >= group.length
+    ) {
+      scheduled.push(...group.map(({ cue }) => cue));
+    } else {
+      // Earliest feasible ordered assignment maximizes remaining capacity.
+      // Shared caption windows are serialized by the existing compiler.
+      let caption = first.start;
+      let used = 0;
+      for (const item of group) {
+        if (caption < item.start) {
+          caption = item.start;
+          used = 0;
+        }
+        while (caption <= item.end && capacity(caption, caption) <= used) {
+          caption++;
+          used = 0;
+        }
+        if (caption > item.end) return undefined;
+        const id = ctx.captions[caption]!.id;
+        scheduled.push({ ...item.cue, startCaptionId: id, endCaptionId: id });
+        used++;
+      }
+    }
+    cursor = limit;
+  }
+  const recoveredWindows = scheduled.filter((cue, index) =>
+    cue.startCaptionId !== cues[index]!.startCaptionId ||
+    cue.endCaptionId !== cues[index]!.endCaptionId,
+  ).length;
+  return recoveredWindows ? { cues: scheduled, recoveredWindows } : undefined;
 }
 
 // Pure compilation for AI proposals and explicitly edited cue sequences.
@@ -349,11 +418,23 @@ export async function proposeNarrationChoreography(
       // Keep only the schema-validated proposal for this scene's repair,
       // never emit raw model responses into worker logs.
       rejectedCues = result.data;
-      let compiled = compile(
-        ctx,
-        result.data,
-        supportsTechnicalDisconnect(continuity),
-      );
+      const allowDisconnect = supportsTechnicalDisconnect(continuity);
+      let recoveredWindows = 0;
+      let compiled: ReturnType<typeof compile>;
+      try {
+        compiled = compile(ctx, result.data, allowDisconnect);
+      } catch (error) {
+        if (
+          !compact || continuity !== TECHNICAL_CAUSAL_VERSION ||
+          !(error instanceof AiError) || error.code !== "SCHEMA_INVALID" ||
+          !["Cue windows must be chronological and disjoint or identical.",
+            "Caption window has insufficient frames for its actions."].includes(error.message)
+        ) throw error;
+        const scheduled = scheduleOverlappingCues(ctx, result.data, allowDisconnect);
+        if (!scheduled) throw error;
+        compiled = compile(ctx, { cues: scheduled.cues }, allowDisconnect);
+        recoveredWindows = scheduled.recoveredWindows;
+      }
       let recoveredPackets = 0;
       let acceptedVersion = promptVersion;
       if (persistent) {
@@ -438,13 +519,19 @@ export async function proposeNarrationChoreography(
             );
             if (remaining) throw new AiError("SCHEMA_INVALID", remaining);
             compiled = candidate;
-            acceptedVersion += "/safe-traffic-v1";
+            // One bounded marker even when both recovery mechanisms apply.
           } else {
             throw new AiError("SCHEMA_INVALID", issue);
           }
         } else if (issue) {
           throw new AiError("SCHEMA_INVALID", issue);
         }
+        if (recoveredWindows && recoveredPackets)
+          acceptedVersion += "/safe-cues-v1";
+        else if (recoveredWindows)
+          acceptedVersion += "/safe-window-v1";
+        else if (recoveredPackets)
+          acceptedVersion += "/safe-traffic-v1";
         try {
           bindChoreography(
             ctx.manifest,
@@ -471,6 +558,7 @@ export async function proposeNarrationChoreography(
         promptVersion: acceptedVersion,
         attempts: attempt,
         recoveredPackets,
+        recoveredWindows,
         metrics: result.metrics,
       };
     } catch (error) {
