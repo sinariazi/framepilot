@@ -6,7 +6,10 @@ import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { subtitleLayout, themeTokens } from "./layout.ts";
 import type { CaptionMode } from "./contracts.ts";
 
-type Resolved = ReturnType<typeof compileExecutionPreview>;
+type Preview = ReturnType<typeof compileExecutionPreview>;
+type Resolved = Omit<Preview, "profile"> & {
+  profile: Pick<Preview["profile"], "theme" | "captions">;
+};
 type Current = ReturnType<Resolved["compiled"]["at"]>;
 type Point = { x: number; y: number };
 const glyph = {

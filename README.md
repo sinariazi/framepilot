@@ -146,3 +146,7 @@ FramePilot is intended for trusted single-user local operation. Public hosting, 
 - [Security](docs/security-review.md) · [Dependency security](docs/dependency-security.md) · [Data lifecycle](docs/data-lifecycle.md)
 - [Licensing](docs/licensing-review.md) · [Distribution compliance](docs/distribution-compliance.md)
 - [Local technical-video core](packages/video/python/framepilot_video/README.md) · [Historical research](experiments/hyperframes/README.md)
+
+### Automatic execution director (candidate source, default off)
+
+`FRAMEPILOT_EXECUTION_DIRECTOR=1` opts an isolated worker into the bounded execution director on saved technical-artwork choices in the existing prepare-media path. The director selects an explicit execution contract or declines to existing choreography. It uses only Gemma 4 12B, exact approved diagram IDs/labels/routes and retained artwork, measured narration and caption anchors. Immutable execution bindings are validated by the manifest and projected by the existing master and illustrated renderers; edits and regeneration cannot silently drop them. Compatible adjacent worlds retain their existing continuity path until cross-scene execution state is supported. No live activation, fresh inference, or editorial approval is implied; local tests and fresh isolated Studio qualification pending.

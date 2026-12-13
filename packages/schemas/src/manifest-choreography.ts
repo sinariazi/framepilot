@@ -14,6 +14,7 @@ export function withoutChoreography(entry: ResolvedScene): ResolvedScene {
   const copy = { ...entry };
   delete copy.choreography;
   delete copy.illustratedMotion;
+  delete copy.executionBinding;
   return copy;
 }
 

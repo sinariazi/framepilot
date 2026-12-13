@@ -19,6 +19,7 @@ import type {
 import { illustrationCamera } from "./illustration-camera.ts";
 import { fadeOpacity } from "./animation.ts";
 import { SceneView } from "./registry.tsx";
+import { ManifestExecutionVisual } from "./ManifestExecutionVisual.tsx";
 import { technicalSpatialLayout } from "./technical-spatial-layout.ts";
 import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
 import { illustratedContinuity } from "./illustrated-continuity.ts";
@@ -53,6 +54,7 @@ function IllustratedScene({
       : 1;
   const { theme, format } = manifest;
   const tokens = themeTokens(theme);
+  const measuredEntry = measured?.scenes.find((item) => item.scene.id === entry.scene.id);
   const binding = entry.illustration;
   const asset = binding
     ? manifest.assets.find((item) => item.id === binding.assetId)
@@ -61,7 +63,9 @@ function IllustratedScene({
     throw new Error("Invalid frozen illustration.");
   return (
     <AbsoluteFill style={{ backgroundColor: tokens.background, opacity }}>
-      {binding &&
+      {measured && measuredEntry?.executionBinding ? (
+        <ManifestExecutionVisual manifest={measured} entry={measuredEntry} frame={frame}/>
+      ) : binding &&
       asset?.kind === "image" &&
       entry.scene.type === "typography" ? (
         <IllustrationVisual

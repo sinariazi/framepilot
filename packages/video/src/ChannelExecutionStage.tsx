@@ -1,6 +1,5 @@
 import {
-  compileChannelExecutionPlanV1,
-  FormatSchema,
+  compileExecutionLayout,
   resolveChannelProfileV1,
 } from "@framepilot/schemas";
 import { BrandCaption } from "./BrandComposition.tsx";
@@ -19,17 +18,7 @@ export function isExecutionPlan(value: unknown): boolean {
     value.kind === "channel-execution"
   );
 }
-const artwork = {
-  client: "browser",
-  service: "server",
-  dependency: "server",
-  queue: "queue",
-  worker: "server",
-} as const;
-
-// Reuse the locked channel profile, measured source and existing preview.
-// The compiler supports a wider graph; this first layout explicitly gates
-// its supported topology rather than clipping or silently dropping actors.
+// Private previews retain the exact locked channel profile allowlist.
 export function compileExecutionPreview(
   profileInput: unknown,
   reference: unknown,
@@ -39,68 +28,13 @@ export function compileExecutionPreview(
   captionMode: CaptionMode,
 ) {
   const profile = resolveChannelProfileV1(profileInput, reference);
-  const compiled = compileChannelExecutionPlanV1(source, plan);
-  const format = FormatSchema.parse(formatInput);
-  const g = compiled.graph;
-  const first = g.requests[0]!;
-  const architecture = compiled.plan.composition === "architecture-v1";
-  const clients = architecture
-    ? [...new Set(g.requests.map((r) => r.client))]
-    : [first.client];
-  const ordered = [
-    ...clients,
-    first.service,
-    ...(first.queue ? [first.queue] : []),
-    ...(g.cacheAside ? [g.cacheAside.cache] : []),
-    first.target,
-  ];
-  const neighbors = (from: string, to: string) =>
-    (clients.includes(from) && to === first.service) ||
-    (clients.includes(to) && from === first.service) ||
-    (g.cacheAside
-      ? (from === first.service &&
-          [g.cacheAside.cache, g.cacheAside.database].includes(to)) ||
-        (to === first.service &&
-          [g.cacheAside.cache, g.cacheAside.database].includes(from))
-      : !clients.includes(from) &&
-        !clients.includes(to) &&
-        Math.abs(ordered.indexOf(from) - ordered.indexOf(to)) === 1);
-  const allowed = new Set<string>([
-    ...profile.channel.visual.allowedAssets,
-    ...(profile.channel.visual.editorialPack?.allowedAssets ?? []),
-  ]);
-  if (
-    (!architecture && format.width <= format.height) ||
-    clients.length > 2 ||
-    format.fps !== compiled.source.fps ||
-    (captionMode !== "sidecar" && captionMode !== "burned-in") ||
-    (captionMode === "burned-in" &&
-      compiled.source.captions.some((c) => c.text.length > 120)) ||
-    g.actors.length !== ordered.length ||
-    g.operations.length < 1 ||
-    g.operations.length > 8 ||
-    g.requests.length > 4 ||
-    g.requests.some(
-      (r) =>
-        (!architecture && r.client !== first.client) ||
-        r.service !== first.service ||
-        r.target !== first.target ||
-        r.queue !== first.queue ||
-        r.mode !== first.mode,
-    ) ||
-    g.actors.some(
-      (a) =>
-        !ordered.includes(a.id) ||
-        !allowed.has(
-          a.id === g.cacheAside?.database ? "database" : artwork[a.kind],
-        ),
-    ) ||
-    g.routes.some((r) => !neighbors(r.from, r.to))
-  )
-    throw new Error(
-      "Unsupported execution preview topology, assets, format or caption mode.",
-    );
-  return { profile, compiled, format, ordered };
+  return {
+    profile,
+    ...compileExecutionLayout(source, plan, formatInput, captionMode, [
+      ...profile.channel.visual.allowedAssets,
+      ...(profile.channel.visual.editorialPack?.allowedAssets ?? []),
+    ]),
+  };
 }
 
 type Resolved = ReturnType<typeof compileExecutionPreview>;

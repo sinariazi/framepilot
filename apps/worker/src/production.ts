@@ -237,7 +237,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
                 : {}),
             },
           );
-        } else if (entry.choreography || entry.illustratedMotion) {
+        } else if (entry.choreography || entry.illustratedMotion || entry.executionBinding) {
+          if (entry.executionBinding) assertAutomaticLocalInference(config);
           result = await planMeasuredChoreography(
             new OllamaProvider({
               baseUrl: config.ollamaBaseUrl,
@@ -248,7 +249,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
             regenerated,
             signal,
             sceneId,
-            { technicalContinuity: entry.choreography?.continuity ?? false },
+            { technicalContinuity: entry.choreography?.continuity ?? false,
+              executionDirector: !!entry.executionBinding, executionRequired: !!entry.executionBinding },
           );
         }
         selectNarratedRender(result, "burned-in");
@@ -904,6 +906,9 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const compactLocal =
           job.input.kind === "prepare-media" &&
           job.input.automaticPrivateExport === true;
+        const executionDirector = process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
+          (requireStandardArtwork || brief.visualSources?.includes("technical-artwork") === true);
+        if (executionDirector) assertAutomaticLocalInference(config);
         const resolved = await planMeasuredChoreography(
           new OllamaProvider({
             baseUrl: config.ollamaBaseUrl,
@@ -917,7 +922,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           {
             compactLocal,
             requireStandardArtwork,
-            ...(compactLocal
+            executionDirector,
+            ...(compactLocal || executionDirector
               ? {
                   onScene: (event) =>
                     console.log(

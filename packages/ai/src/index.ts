@@ -35,3 +35,5 @@ export * from "./premium-director-selection.ts";
 export * from "./channel-semantic-director.ts";
 
 export * from "./illustrated-motion.ts";
+
+export * from "./execution-director.ts";

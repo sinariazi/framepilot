@@ -1166,6 +1166,7 @@ export class WorkflowService {
         if (
           old.scene.id === selected &&
           (Boolean(old.illustratedMotion) !== Boolean(next.illustratedMotion) ||
+            Boolean(old.executionBinding) !== Boolean(next.executionBinding) ||
             Boolean(old.choreography) !== Boolean(next.choreography) ||
             old.choreography?.origin !== next.choreography?.origin ||
             old.choreography?.continuity !== next.choreography?.continuity ||
@@ -1189,6 +1190,7 @@ export class WorkflowService {
               ...old,
               captions: next.captions,
               ...(next.choreography ? { choreography: next.choreography } : {}),
+              ...(next.executionBinding ? { executionBinding: next.executionBinding } : {}),
               ...(next.illustratedMotion
                 ? { illustratedMotion: next.illustratedMotion }
                 : {}),

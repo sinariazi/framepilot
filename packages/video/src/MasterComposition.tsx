@@ -25,6 +25,7 @@ import {
   type CaptionMode,
 } from "./contracts.ts";
 import { SceneView } from "./registry.tsx";
+import { ManifestExecutionVisual } from "./ManifestExecutionVisual.tsx";
 import { technicalSpatialLayout } from "./technical-spatial-layout.ts";
 import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
 import { illustratedContinuity } from "./illustrated-continuity.ts";
@@ -69,7 +70,7 @@ function SceneLayer({
           transformOrigin: "top center",
         }}
       >
-        <SceneView
+        {entry.executionBinding ? <ManifestExecutionVisual manifest={manifest} entry={entry} frame={frame} /> : <SceneView
           scene={effectiveScene(entry)}
           theme={manifest.theme}
           format={manifest.format}
@@ -79,7 +80,7 @@ function SceneLayer({
           illustratedInitialState={initial}
           technicalState={technicalState}
           technicalSpatial={technicalSpatial}
-        />
+        />}
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
         <Html5Audio

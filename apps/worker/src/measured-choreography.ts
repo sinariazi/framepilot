@@ -3,6 +3,7 @@ import {
   AiError,
   proposeNarrationChoreography,
   planIllustratedMotion,
+  proposeExecutionBinding,
   type AiProvider,
 } from "@framepilot/ai";
 import {
@@ -11,6 +12,8 @@ import {
   bindArchitectureArtwork,
   standardTechnicalArtworkIssue,
   bindChoreography,
+  executionEligible,
+  VideoManifestSchema,
   type VideoManifest,
   type TechnicalContinuityVersion,
   TECHNICAL_CAUSAL_VERSION,
@@ -44,6 +47,8 @@ export class AutomaticChoreographyError extends AiError {
 
 export interface MeasuredChoreographyOptions {
   compactLocal?: boolean;
+  executionDirector?: boolean;
+  executionRequired?: boolean;
   requireStandardArtwork?: boolean;
   technicalContinuity?: boolean | TechnicalContinuityVersion;
   onScene?: (event: {
@@ -56,6 +61,7 @@ export interface MeasuredChoreographyOptions {
     attempts?: number;
     recoveredPackets?: number;
     recoveredWindows?: number;
+    executionDecision?: "selected" | "declined";
   }) => void;
 }
 
@@ -71,7 +77,8 @@ export function automaticallyChoreograph(
       requiresArchitectureArtwork(scene.props) ||
       architectureArtworkForDiagram(scene.props, 2) !== undefined) &&
     !scene.objectAnimation &&
-    !entry.choreography
+    !entry.choreography &&
+    !entry.executionBinding
   );
 }
 
@@ -132,7 +139,28 @@ export async function planMeasuredChoreography(
         throw new UnsupportedArchitectureArtworkError(scene.id);
       next = bindArchitectureArtwork(next, scene.id, 2);
     }
-    options.onScene?.({ sceneId: scene.id, status: "started" });
+    const candidate = next.scenes.find((item) => item.scene.id === scene.id)!;
+    if (options.executionDirector && executionEligible(next, candidate)) {
+      options.onScene?.({ sceneId: scene.id, status: "started" });
+      const started = performance.now();
+      const binding = await proposeExecutionBinding(provider, next, scene.id, signal).catch((error: unknown) => {
+        if (error instanceof AiError && !signal.aborted) throw new AutomaticChoreographyError(scene.id, error);
+        throw error;
+      });
+      if (binding) {
+        next = VideoManifestSchema.parse({ ...next, scenes: next.scenes.map((item) =>
+          item.scene.id === scene.id ? { ...item, executionBinding: binding } : item) });
+        options.onScene?.({ sceneId: scene.id, status: "completed", executionDecision: "selected", elapsedMs: Math.round(performance.now() - started) });
+        continue;
+      }
+      if (options.executionRequired) throw new AutomaticChoreographyError(scene.id,
+        new AiError("SCHEMA_INVALID", "Regenerated execution must retain its visual contract."));
+      options.onScene?.({ sceneId: scene.id, status: "started", executionDecision: "declined" });
+    } else {
+      if (options.executionRequired) throw new AutomaticChoreographyError(scene.id,
+        new AiError("INVALID_REQUEST", "Regenerated execution is no longer eligible."));
+      options.onScene?.({ sceneId: scene.id, status: "started" });
+    }
     const started = performance.now();
     const result = await proposeNarrationChoreography(
       provider,

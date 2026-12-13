@@ -40,3 +40,5 @@ export * from "./channel-cinematic.ts";
 export * from "./channel-visual-beats.ts";
 
 export * from "./technical-continuity.ts";
+
+export * from "./execution-binding.ts";

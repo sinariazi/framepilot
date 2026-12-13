@@ -21,6 +21,7 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
+import { ExecutionBindingSchema, validateExecutionBinding } from "./execution-binding.ts";
 import {
   ArchitectureArtworkBindingSchema,
   architectureArtworkForDiagram,
@@ -61,6 +62,7 @@ export const ResolvedSceneSchema = z.strictObject({
   illustration: IllustrationBindingSchema.optional(),
   choreography: ChoreographyBindingSchema.optional(),
   illustratedMotion: IllustratedMotionBindingSchema.optional(),
+  executionBinding: ExecutionBindingSchema.optional(),
   architectureArtwork: ArchitectureArtworkBindingSchema.optional(),
   captions: z.array(CaptionSchema).max(LIMITS.maxCaptionsPerScene),
   transition: TransitionSchema,
@@ -244,6 +246,10 @@ export const VideoManifestSchema = z
             "Stale or invalid measured illustrated motion.",
           );
         }
+      }
+      if (entry.executionBinding) {
+        try { validateExecutionBinding(manifest, entry); }
+        catch { issue([...path, "executionBinding"], "Stale or invalid measured execution binding."); }
       }
       if (hasDuplicateIds(entry.captions))
         issue(
