@@ -51,7 +51,7 @@ import {
 export const MAX_DRAFT_SECONDS = 120;
 const MAX_REPAIRS = 1;
 
-const [typography, figure, diagram, line, bar, comparison, whiteboard, quote] =
+const [typography, figure, diagram, line, bar, comparison, whiteboard, quote, illustrated] =
   SceneWireSchema.options;
 const visualScene = z.discriminatedUnion("type", [
   typography.pick({ id: true, type: true, props: true }),
@@ -64,14 +64,16 @@ const visualScene = z.discriminatedUnion("type", [
   quote
     .extend({ props: QuoteTakeawayPropsSchema })
     .pick({ id: true, type: true, props: true }),
+  illustrated.pick({ id: true, type: true, props: true }),
 ]);
 export const VisualPlanSchema = z.strictObject({
   scenes: z.array(visualScene).min(1).max(8),
 });
 type VisualPlan = z.infer<typeof VisualPlanSchema>;
 
-const [textVisual, figureVisual, diagramVisual, ...otherVisuals] =
+const [textVisual, figureVisual, diagramVisual, lineVisual, barVisual, comparisonVisual, whiteboardVisual, quoteVisual, illustratedVisual] =
   visualScene.options;
+const otherVisuals = [lineVisual, barVisual, comparisonVisual, whiteboardVisual, quoteVisual] as const;
 const modelVisualScene = z.discriminatedUnion("type", [
   textVisual,
   figureVisual,
@@ -768,14 +770,13 @@ export async function generateStoryboard(
     diagramVisual.extend({ props: ModelObjectDiagramPropsSchema }),
     ...otherVisuals,
   ]);
+  const baseModelScene = options.requireSemanticDiagrams
+    ? semanticVisualScene : modelVisualScene;
+  const allowedModelScene = brief.visualSources?.includes("illustrated-storytelling")
+    ? z.discriminatedUnion("type", [...baseModelScene.options, illustratedVisual])
+    : baseModelScene;
   const modelWire = VisualPlanSchema.extend({
-    scenes: z
-      .array(
-        options.requireSemanticDiagrams
-          ? semanticVisualScene
-          : modelVisualScene,
-      )
-      .length(script.segments.length),
+    scenes: z.array(allowedModelScene).length(script.segments.length),
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
   return runStage(
