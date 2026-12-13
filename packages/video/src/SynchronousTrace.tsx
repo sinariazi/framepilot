@@ -138,7 +138,7 @@ export function SynchronousTrace({input,frame}:{input:SynchronousTraceProps;fram
           const y=290+i*37;
           const tone=r.phase==="waiting"?amber:accent;
           return <g key={r.id} data-work-slot={r.id} data-work-phase={r.phase}>
-            <rect x="1016" y={y} width="198" height="31" rx="5" fill={occupied?tone:background} fillOpacity={occupied?.12:.65} stroke={occupied?tone:"#3B5368"}/>
+            <rect x="1016" y={y} width="198" height="31" rx="5" fill={occupied?tone:background} fillOpacity={occupied ? .12 : .65} stroke={occupied?tone:"#3B5368"}/>
             {occupied?<><circle cx="1031" cy={y+15} r="4" fill={tone}/>{label(1043,y+21,r.id,16,tone,700)}{label(1201,y+21,r.phase==="waiting"?"waiting":"active",15,tone,500,"end")}</>:null}
           </g>;
         })}
@@ -148,7 +148,7 @@ export function SynchronousTrace({input,frame}:{input:SynchronousTraceProps;fram
       <g data-trace-dependency="true">
         {label(1438,218,input.actors.dependency,23,foreground,650,"middle")}
         <rect x="1350" y="268" width="176" height="230" rx="15" fill="#192B3D" stroke={red} strokeWidth="2"/>
-        <DiagramObjectGlyph kind="database" x={1378} y={289} size={120} color={red}/>
+        <DiagramObjectGlyph kind="server" x={1378} y={289} size={120} color={red}/>
         {label(1438,444,"Unavailable",20,red,700,"middle")}
         {label(1438,474,"No response",17,muted,500,"middle")}
       </g>
@@ -163,7 +163,7 @@ export function SynchronousTrace({input,frame}:{input:SynchronousTraceProps;fram
       <path d="M60 662H1540" stroke="#3B5368" strokeWidth="2"/>
       {label(60,705,"What is happening",20,accent,700)}
       {label(60,758,waiting>0?"The dependency has not answered. Work remains in progress.":"Requests enter the service; each needs the dependency.",32,foreground,650)}
-      {label(60,822,"Illustrative requests and elapsed video time — not production telemetry.",20,muted)}
+      {label(60,822,"Illustrative requests and elapsed example time — not production telemetry.",20,muted)}
     </svg>
   </div>;
 }
