@@ -37,3 +37,5 @@ export * from "./channel-editorial-layout.ts";
 export * from "./channel-editorial-assets.ts";
 export * from "./channel-cinematic.ts";
 export * from "./channel-visual-beats.ts";
+
+export * from "./technical-continuity.ts";
