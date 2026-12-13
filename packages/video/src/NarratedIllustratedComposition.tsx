@@ -74,7 +74,7 @@ export function NarratedIllustratedComposition({
           overflow: "hidden",
         }}
       >
-        <IllustratedComposition manifest={visuals} />
+        <IllustratedComposition manifest={visuals} measured={narration} />
       </AbsoluteFill>
       {narration.scenes.map((entry) => (
         <Sequence
