@@ -150,7 +150,7 @@ export function AutomaticProductionPanel({
       {progress.blocked && (
         <p className="notice error" role="alert">
           {state.media?.status === "completed"
-            ? "Automatic rendering stopped because the measured duration is outside the permitted tolerance. Prepared media is retained."
+            ? "Automatic rendering stopped at the measured duration or visual artwork validation gate. Prepared media is retained."
             : "Automatic media preparation stopped at the storyboard quality screen. The generated storyboard is retained."}
         </p>
       )}
