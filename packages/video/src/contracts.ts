@@ -7,6 +7,8 @@ import {
   type IllustratedChoreographyV1,
 } from "@framepilot/schemas";
 
+import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
+
 export const COMPOSITION_ID = "FramePilot";
 export const COMPONENT_VERSION = "0.1.0";
 export type CaptionMode = "burned-in" | "sidecar";
@@ -22,6 +24,7 @@ export type SceneViewProps<T extends Scene = Scene> = {
   durationInFrames: number;
   seed: number;
   illustratedMotion?: IllustratedChoreographyV1;
+  illustratedInitialState?: readonly IllustratedInitialState[];
 };
 
 // Explicit capability gate: do not silently omit media.
