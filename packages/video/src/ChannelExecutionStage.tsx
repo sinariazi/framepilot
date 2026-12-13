@@ -104,6 +104,12 @@ export function ChannelExecutionStage({
 }) {
   const { profile, compiled, format, ordered } = resolved;
   const current = compiled.at(frame);
+  const progressive = compiled.plan.introductions !== undefined;
+  const visible = new Set(current.visibleActors);
+  const focused = new Set([
+    ...current.transfers.flatMap(t => [t.from, t.to]),
+    ...compiled.graph.operations.filter(op => current.activeOperations.includes(op.id)).map(op => op.actor),
+  ]);
   const { background, foreground, accent, fontFamily } = themeTokens(
     profile.theme,
   );
@@ -208,6 +214,7 @@ export function ChannelExecutionStage({
           />
           {label(80, 224, "APPLICATION PSEUDOCODE", 19, muted)}
           {g.operations.map((op, i) => {
+            if (!visible.has(op.actor)) return null;
             const y = 260 + i * 58;
             const active = current.activeOperations.includes(op.id);
             const owner = g.actors.find((a) => a.id === op.actor)!;
@@ -261,6 +268,7 @@ export function ChannelExecutionStage({
           })}
         </g>
         {g.routes.map((route) => {
+          if (!visible.has(route.from) || !visible.has(route.to)) return null;
           const { x1, x2, y, sign } = endpoints(route.from, route.to);
           const active = current.transfers.some(
             (t) => t.from === route.from && t.to === route.to,
@@ -283,7 +291,9 @@ export function ChannelExecutionStage({
           );
         })}
         {actors.map((a) => {
+          if (!visible.has(a.id)) return null;
           const x = center(a.id);
+          const emphasized = progressive && focused.has(a.id);
           // The request's client lifecycle is separate from its participant ID.
           const items = current.items.filter((r) =>
             a.kind === "client"
@@ -328,8 +338,8 @@ export function ChannelExecutionStage({
                 height="365"
                 rx="15"
                 fill="#192B3D"
-                stroke="#456077"
-                strokeWidth="2"
+                stroke={emphasized ? accent : "#456077"}
+                strokeWidth={emphasized ? 3 : 2}
               />
               <DiagramObjectGlyph
                 kind={artwork[a.kind]}
@@ -341,7 +351,7 @@ export function ChannelExecutionStage({
               {label(x, 364, subtitle, 19, muted, "middle", boxWidth - 18)}
               {items.map((r, i) => {
                 const state = a.kind === "client" ? r.client : r.work;
-                const y = 380 + i * 27;
+                const y = 380 + i * (progressive ? 52 : 27);
                 return (
                   <g
                     key={r.id}
@@ -352,29 +362,18 @@ export function ChannelExecutionStage({
                       x={x - boxWidth / 2 + 8}
                       y={y}
                       width={boxWidth - 16}
-                      height="24"
+                      height={progressive ? 46 : 24}
                       rx="4"
                       fill={tone(state, accent)}
                       fillOpacity=".12"
                     />
-                    {label(
-                      x - boxWidth / 2 + 15,
-                      y + 17,
-                      r.label,
-                      16,
-                      foreground,
-                      "start",
-                      (boxWidth - 28) * 0.45,
-                    )}
-                    {label(
-                      x + boxWidth / 2 - 15,
-                      y + 17,
-                      state.replaceAll("-", " "),
-                      16,
-                      tone(state, accent),
-                      "end",
-                      (boxWidth - 28) * 0.53,
-                    )}
+                    {progressive ? <>
+                      {label(x - boxWidth / 2 + 15, y + 18, r.label, 19, foreground, "start", boxWidth - 30)}
+                      {label(x - boxWidth / 2 + 15, y + 38, state.replaceAll("-", " "), 19, tone(state, accent), "start", boxWidth - 30)}
+                    </> : <>
+                      {label(x - boxWidth / 2 + 15, y + 17, r.label, 16, foreground, "start", (boxWidth - 28) * 0.45)}
+                      {label(x + boxWidth / 2 - 15, y + 17, state.replaceAll("-", " "), 16, tone(state, accent), "end", (boxWidth - 28) * 0.53)}
+                    </>}
                   </g>
                 );
               })}
@@ -382,7 +381,7 @@ export function ChannelExecutionStage({
                 ? label(
                     x,
                     413,
-                    "No work yet",
+                    progressive ? (a.kind === "queue" ? "No available work" : a.kind === "client" ? "Ready" : "No active work") : "No work yet",
                     19,
                     muted,
                     "middle",
@@ -406,26 +405,23 @@ export function ChannelExecutionStage({
         {current.transfers.map((t, i) => {
           const { x1, x2, y } = endpoints(t.from, t.to);
           const x = x1 + (x2 - x1) * t.progress;
+          const control = progressive && t.action === "request-work" ? "POLL" :
+            progressive && t.action === "acknowledge" ? "ACK" :
+            progressive && t.action === "reply" ? "REPLY" :
+            progressive && t.action === "fail-request" ? "FAIL" : null;
+          const transferColor = control === "FAIL" ? red : control === "ACK" || control === "REPLY" ? green : accent;
           return (
             <g
               key={t.request + ":" + t.action + ":" + i}
               data-execution-transfer={t.action}
             >
-              <rect
-                x={x - 14}
-                y={y - 10}
-                width="28"
-                height="20"
-                rx="5"
-                fill={accent}
-                stroke={background}
-                strokeWidth="2"
-              />
-              <path
-                d={`M${x - 7} ${y - 3}h14m-14 6h9`}
-                stroke={background}
-                strokeWidth="2"
-              />
+              {control ? <>
+                <rect x={x-23} y={y-10} width="46" height="20" rx="5" fill={background} stroke={transferColor} strokeWidth="2"/>
+                {label(x,y+4,control,12,transferColor,"middle",42,true)}
+              </> : <>
+                <rect x={x - 14} y={y - 10} width="28" height="20" rx="5" fill={accent} stroke={background} strokeWidth="2"/>
+                <path d={`M${x - 7} ${y - 3}h14m-14 6h9`} stroke={background} strokeWidth="2"/>
+              </>}
             </g>
           );
         })}
