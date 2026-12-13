@@ -267,7 +267,8 @@ export function matchesChoreography(
     const compiled = compileChoreographyCues(
       source,
       { cues: binding.cues },
-      binding.continuity === "adjacent-architecture-disconnect-v5" || binding.continuity === "adjacent-architecture-causal-v6",
+      binding.continuity === "adjacent-architecture-disconnect-v5" ||
+        binding.continuity === "adjacent-architecture-causal-v6",
     );
     return (
       JSON.stringify(compiled.objectAnimation) ===

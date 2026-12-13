@@ -54,7 +54,8 @@ export function bindChoreography(
     ...compileChoreographyCues(
       source,
       cues,
-      provenance.continuity === "adjacent-architecture-disconnect-v5" || provenance.continuity === "adjacent-architecture-causal-v6",
+      provenance.continuity === "adjacent-architecture-disconnect-v5" ||
+        provenance.continuity === "adjacent-architecture-causal-v6",
     ),
     ...provenance,
   });

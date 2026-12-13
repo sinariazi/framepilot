@@ -307,7 +307,10 @@ export function compileObjectAnimation(
         technicalState === undefined
           ? from.status === "blocked"
           : unavailableTechnicalNode(from.status) ||
-            (packet?.type !== "probe" && (unavailableTechnicalNode(to.status) || (technicalSpatial?.lifecycle?.causalRecovery && (from.status === "trial" || to.status === "trial"))));
+            (packet?.type !== "probe" &&
+              (unavailableTechnicalNode(to.status) ||
+                (technicalSpatial?.lifecycle?.causalRecovery &&
+                  (from.status === "trial" || to.status === "trial"))));
       return {
         id: edge.id,
         points,

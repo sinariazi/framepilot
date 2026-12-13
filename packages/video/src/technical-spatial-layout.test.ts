@@ -821,7 +821,6 @@ describe("caption-anchored route disconnection", () => {
   });
 });
 
-
 describe("causal recovery across technical scenes", () => {
   function recoveryFixture(format: VideoFormat) {
     const source = fixture(format);
@@ -839,7 +838,11 @@ describe("causal recovery across technical scenes", () => {
         ...entry,
         choreography: undefined,
         architectureArtwork: first.architectureArtwork,
-        scene: { ...first.scene, id: entry.scene.id, narration: narrations[i]! },
+        scene: {
+          ...first.scene,
+          id: entry.scene.id,
+          narration: narrations[i]!,
+        },
         captions: [{ ...entry.captions[0]!, text: narrations[i]! }],
       })),
     });
@@ -860,64 +863,116 @@ describe("causal recovery across technical scenes", () => {
       [{ ...anchor, type: "packet", edge: "lb:a" }],
     ];
     for (const [i, entry] of manifest.scenes.entries()) {
-      manifest = bindChoreography(manifest, entry.scene.id, { cues: cues[i]! }, {
-        origin: "creator", continuity: TECHNICAL_CAUSAL_VERSION,
-      });
+      manifest = bindChoreography(
+        manifest,
+        entry.scene.id,
+        { cues: cues[i]! },
+        {
+          origin: "creator",
+          continuity: TECHNICAL_CAUSAL_VERSION,
+        },
+      );
     }
     return manifest;
   }
 
-  it.each(formats)("renders the failure, redistribution, trial, result and resumed traffic independently at $width px", format => {
-    const manifest = recoveryFixture(format);
-    const original = structuredClone(manifest);
-    const states = resolveTechnicalContinuity(manifest.scenes).starts;
-    const spatial = technicalSpatialLayout(manifest);
-    expect(states.get("scene-2")).toEqual([
-      { nodeId: "a", status: "failed" },
-      { nodeId: "lb", status: "trial", probeCompleted: true },
-    ]);
-    const engines = manifest.scenes.map(entry => {
+  it.each(formats)(
+    "renders the failure, redistribution, trial, result and resumed traffic independently at $width px",
+    (format) => {
+      const manifest = recoveryFixture(format);
+      const original = structuredClone(manifest);
+      const states = resolveTechnicalContinuity(manifest.scenes).starts;
+      const spatial = technicalSpatialLayout(manifest);
+      expect(states.get("scene-2")).toEqual([
+        { nodeId: "a", status: "failed" },
+        { nodeId: "lb", status: "trial", probeCompleted: true },
+      ]);
+      const engines = manifest.scenes.map((entry) => {
+        const scene = effectiveScene(entry);
+        if (scene.type !== "diagram") throw Error("Unexpected fixture");
+        return compileObjectAnimation(
+          {
+            diagram: scene.props,
+            plan: entry.choreography!.objectAnimation.plan,
+          },
+          format,
+          entry.durationInFrames,
+          states.get(scene.id),
+          spatial.get(scene.id),
+        );
+      });
+      const failure = engines[0]!.at(40);
+      expect(failure.edges.find((edge) => edge.id === "lb:a")).toMatchObject({
+        blocked: true,
+        packet: null,
+      });
+      expect(
+        failure.edges.find((edge) => edge.id === "lb:b")?.packet,
+      ).toBeTruthy();
+      const waiting = engines[1]!.at(29);
+      expect(waiting.nodes.find((node) => node.id === "lb")?.status).toBe(
+        "trial",
+      );
+      expect(waiting.edges.find((edge) => edge.id === "lb:b")).toMatchObject({
+        blocked: true,
+        packet: null,
+      });
+      const probe = engines[1]!.at(59);
+      const entry = manifest.scenes[1]!;
       const scene = effectiveScene(entry);
       if (scene.type !== "diagram") throw Error("Unexpected fixture");
-      return compileObjectAnimation(
-        { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan },
-        format, entry.durationInFrames, states.get(scene.id), spatial.get(scene.id),
+      const diagram = scene.props;
+      if (!("objectVersion" in diagram))
+        throw Error("Expected semantic object diagram fixture");
+      const markup = (frame: number) =>
+        renderToStaticMarkup(
+          createElement(ObjectDiagramVisual, {
+            diagram,
+            theme: manifest.theme,
+            format,
+            frame,
+            durationInFrames: entry.durationInFrames,
+            animationPlan: entry.choreography!.objectAnimation.plan,
+            technicalState: states.get(scene.id),
+            technicalSpatial: spatial.get(scene.id),
+          }),
+        );
+      expect(markup(29)).not.toContain("data-object-packet");
+      expect(markup(59)).toContain('data-packet-kind="probe"');
+      expect(markup(59)).toContain('data-object-status="failed"');
+      expect(
+        probe.edges.find((edge) => edge.id === "lb:a")?.packet,
+      ).toMatchObject({ kind: "probe", progress: 1 });
+      expect(probe.nodes.find((node) => node.id === "a")?.status).toBe(
+        "failed",
       );
-    });
-    const failure = engines[0]!.at(40);
-    expect(failure.edges.find(edge => edge.id === "lb:a")).toMatchObject({ blocked: true, packet: null });
-    expect(failure.edges.find(edge => edge.id === "lb:b")?.packet).toBeTruthy();
-    const waiting = engines[1]!.at(29);
-    expect(waiting.nodes.find(node => node.id === "lb")?.status).toBe("trial");
-    expect(waiting.edges.find(edge => edge.id === "lb:b")).toMatchObject({ blocked: true, packet: null });
-    const probe = engines[1]!.at(59);
-    const entry = manifest.scenes[1]!;
-    const scene = effectiveScene(entry);
-    if (scene.type !== "diagram") throw Error("Unexpected fixture");
-    const diagram = scene.props;
-    if (!("objectVersion" in diagram)) throw Error("Expected semantic object diagram fixture");
-    const markup = (frame: number) => renderToStaticMarkup(createElement(ObjectDiagramVisual, {
-      diagram, theme: manifest.theme, format, frame, durationInFrames: entry.durationInFrames,
-      animationPlan: entry.choreography!.objectAnimation.plan, technicalState: states.get(scene.id), technicalSpatial: spatial.get(scene.id),
-    }));
-    expect(markup(29)).not.toContain("data-object-packet");
-    expect(markup(59)).toContain('data-packet-kind="probe"');
-    expect(markup(59)).toContain('data-object-status="failed"');
-    expect(probe.edges.find(edge => edge.id === "lb:a")?.packet).toMatchObject({ kind: "probe", progress: 1 });
-    expect(probe.nodes.find(node => node.id === "a")?.status).toBe("failed");
-    expect(probe.nodes.find(node => node.id === "lb")?.status).toBe("trial");
-    expect(engines[2]!.at(0).edges.find(edge => edge.id === "lb:a")?.blocked).toBe(true);
-    const ready = engines[2]!.at(59);
-    expect(ready.nodes.find(node => node.id === "a")?.status).toBe("ready");
-    expect(ready.nodes.find(node => node.id === "lb")?.status).toBe("succeeded");
-    expect(engines[3]!.at(59).edges.find(edge => edge.id === "lb:a")?.packet?.progress).toBe(1);
-    expect(engines[3]!.at(59).edges.find(edge => edge.id === "lb:a")?.blocked).toBeUndefined();
-    for (const frame of [failure, waiting, probe, ready, engines[3]!.at(0)]) {
-      for (const node of frame.nodes)
-        expect(node.rect).toEqual(failure.nodes.find(item => item.id === node.id)?.rect);
-    }
-    engines[1]!.at(0);
-    expect(engines[1]!.at(59)).toEqual(probe);
-    expect(manifest).toEqual(original);
-  });
+      expect(probe.nodes.find((node) => node.id === "lb")?.status).toBe(
+        "trial",
+      );
+      expect(
+        engines[2]!.at(0).edges.find((edge) => edge.id === "lb:a")?.blocked,
+      ).toBe(true);
+      const ready = engines[2]!.at(59);
+      expect(ready.nodes.find((node) => node.id === "a")?.status).toBe("ready");
+      expect(ready.nodes.find((node) => node.id === "lb")?.status).toBe(
+        "succeeded",
+      );
+      expect(
+        engines[3]!.at(59).edges.find((edge) => edge.id === "lb:a")?.packet
+          ?.progress,
+      ).toBe(1);
+      expect(
+        engines[3]!.at(59).edges.find((edge) => edge.id === "lb:a")?.blocked,
+      ).toBeUndefined();
+      for (const frame of [failure, waiting, probe, ready, engines[3]!.at(0)]) {
+        for (const node of frame.nodes)
+          expect(node.rect).toEqual(
+            failure.nodes.find((item) => item.id === node.id)?.rect,
+          );
+      }
+      engines[1]!.at(0);
+      expect(engines[1]!.at(59)).toEqual(probe);
+      expect(manifest).toEqual(original);
+    },
+  );
 });

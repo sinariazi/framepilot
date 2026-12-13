@@ -371,7 +371,9 @@ export function CaptionEditor({
                       "pulse",
                       "move",
                       "draw",
-                      ...(supportsTechnicalDisconnect(entry.choreography?.continuity)
+                      ...(supportsTechnicalDisconnect(
+                        entry.choreography?.continuity,
+                      )
                         ? ["disconnect"]
                         : []),
                       "packet",
