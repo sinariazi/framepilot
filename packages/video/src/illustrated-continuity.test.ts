@@ -90,7 +90,7 @@ describe("versioned measured illustrated continuity", () => {
     const manifest = fixture();
     const entry = manifest.scenes[1]!;
     const source = entry.illustratedMotion!.source;
-    for (const format of [manifest.format, {width: 1080, height: 1920, fps: 30 as const}]) {
+    for (const format of [manifest.format, {width: 1080, height: 1920, fps: 30} as const]) {
       expect(layoutIllustratedCompositionV1(source.composition, format)).toEqual(
         layoutIllustratedCompositionV1(manifest.scenes[0]!.illustratedMotion!.source.composition, format),
       );
