@@ -4,6 +4,7 @@ import {
   type Scene,
   type Theme,
   type VideoFormat,
+  type IllustratedChoreographyV1,
 } from "@framepilot/schemas";
 
 export const COMPOSITION_ID = "FramePilot";
@@ -20,6 +21,7 @@ export type SceneViewProps<T extends Scene = Scene> = {
   format: VideoFormat;
   durationInFrames: number;
   seed: number;
+  illustratedMotion?: IllustratedChoreographyV1;
 };
 
 // Explicit capability gate: do not silently omit media.
