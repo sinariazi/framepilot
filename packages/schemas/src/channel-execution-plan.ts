@@ -14,7 +14,7 @@ const request = z.strictObject({
 });
 export const ExecutionActionSchema = z.enum([
   "send", "accept", "call", "wait", "enqueue", "acknowledge",
-  "start-work", "complete", "reply", "fail-work", "fail-request", "timeout",
+  "start-work", "process", "complete", "reply", "fail-work", "fail-request", "timeout",
 ]);
 type Action = z.infer<typeof ExecutionActionSchema>;
 const operation = z.strictObject({
@@ -130,6 +130,9 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
       case "start-work":
         check(!sync && s.work==="queued"); route(r.queue!,r.target);
         s.work="running"; owner=r.target; work=true; break;
+      case "process":
+        check(!sync && s.work==="running");
+        owner=r.target; work=true; break;
       case "complete":
         check(sync ? ["calling","waiting"].includes(s.work) : s.work==="running");
         s.work="completed"; owner=sync?r.service:r.target; work=true; break;
