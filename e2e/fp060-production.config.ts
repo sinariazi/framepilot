@@ -13,10 +13,10 @@ const target = realpathSync(process.env.FP060_LIVE_TARGET ?? "");
 assert.equal(dirname(target), realpathSync(resolve(root, "tmp")));
 assert.match(basename(target), /^fp060-studio-live-[a-zA-Z0-9_-]+$/);
 const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
+const isolated = origin === "http://127.0.0.1:3100";
+const automatic = process.env.FP060_LIVE_AUTO === "1";
 assert.ok(
-  origin === "http://127.0.0.1:3000" ||
-    (origin === "http://127.0.0.1:3100" &&
-      process.env.FP060_LIVE_AUTO === "1"),
+  origin === "http://127.0.0.1:3000" || (isolated && automatic),
   "Live acceptance requires the approved local Studio origin",
 );
 const executablePath = process.env.FP060_BROWSER_EXECUTABLE;
