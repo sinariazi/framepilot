@@ -58,6 +58,32 @@ describe("illustrative queue mechanism", () => {
     expect(input).toEqual(before);
   });
 
+  it("reframes only paused beats and preserves the revealed worker through recovery", () => {
+    const input = fixture();
+    const compiled = compileQueueMechanism(input);
+    for (let frame = 0; frame < 90; frame++) {
+      const current = compiled.at(frame);
+      if (current.phase.rates) {
+        expect(current.camera).toEqual({ x: 600, y: 310, zoom: 1 });
+      }
+      expect(current.camera.zoom).toBeGreaterThanOrEqual(1);
+      expect(current.camera.zoom).toBeLessThanOrEqual(1.42);
+      expect(current.camera.x - 600 / current.camera.zoom).toBeGreaterThanOrEqual(-1e-7);
+      expect(current.camera.x + 600 / current.camera.zoom).toBeLessThanOrEqual(1200 + 1e-7);
+    }
+    expect(compiled.at(40).camera.zoom).toBeGreaterThan(1);
+    expect(compiled.at(59).camera).toEqual(compiled.at(60).camera);
+    expect(compiled.at(29).workerReveal).toBe(0);
+    expect(compiled.at(40).workerReveal).toBeGreaterThan(0);
+    expect(compiled.at(60).workerReveal).toBe(1);
+    expect(compiled.at(89).workerReveal).toBe(1);
+    const render = (frame: number) => renderToStaticMarkup(createElement(QueueMechanism, { input, frame }));
+    expect(render(29)).not.toContain('data-worker-fanout="true"');
+    expect(render(50)).toContain('data-worker-fanout="true"');
+    expect(render(89)).toContain("Worker B");
+    expect(render(89)).not.toContain('data-queue-bottleneck="true"');
+  });
+
   it("rejects invented work, overflow, one-frame jumps and invalid timing", () => {
     const input = fixture();
     input.initialBacklog = 1;
