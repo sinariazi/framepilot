@@ -2,6 +2,8 @@ import {
   ObjectDiagramPropsSchema,
   TECHNICAL_TOPOLOGY_VERSION,
   TECHNICAL_ENTRANCE_VERSION,
+  TECHNICAL_LIFECYCLE_VERSION,
+  technicalLifecycleTargets,
   technicalEntranceTargets,
   technicalTopologyCompatible,
   type ObjectDiagramProps,
@@ -14,7 +16,8 @@ function diagram(entry: ResolvedScene): ObjectDiagramProps | undefined {
   const scene = entry.scene;
   if (
     (entry.choreography?.continuity !== TECHNICAL_TOPOLOGY_VERSION &&
-      entry.choreography?.continuity !== TECHNICAL_ENTRANCE_VERSION) ||
+      entry.choreography?.continuity !== TECHNICAL_ENTRANCE_VERSION &&
+      entry.choreography?.continuity !== TECHNICAL_LIFECYCLE_VERSION) ||
     entry.architectureArtwork?.version !== 2 ||
     scene.type !== "diagram" ||
     !("objectVersion" in scene.props) ||
@@ -38,6 +41,7 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
   function flush() {
     if (
       run.length > 1 ||
+      (run.length === 1 && run[0]!.entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION) ||
       (run.length === 1 &&
         run[0]!.entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION &&
         technicalEntranceTargets(manifest.scenes, run[0]!.entry.scene.id)
@@ -68,14 +72,16 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
         result.set(entry.scene.id, {
           template,
           slots: props.nodes.map((node) => next.get(node.id)!),
-          ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION
+          ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION || entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION
             ? {
                 entranceTargets: technicalEntranceTargets(
                   manifest.scenes,
                   entry.scene.id,
+                  entry.choreography.continuity,
                 ),
               }
             : {}),
+          ...(entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION ? { lifecycle: technicalLifecycleTargets(manifest.scenes, entry.scene.id) } : {}),
         });
         previous = next;
       }
