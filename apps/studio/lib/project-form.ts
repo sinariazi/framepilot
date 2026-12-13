@@ -104,7 +104,7 @@ export const initialProjectForm: ProjectFormValues = {
   themeId: defaultTheme.id,
   language: "en",
 };
-export function buildProjectRequest(values: ProjectFormValues, automatic = false) {
+export function buildProjectRequest(values: ProjectFormValues) {
   const theme = themes.find((item) => item.id === values.themeId);
   const result = CreateProjectRequestSchema.safeParse({
     title: values.title.trim(),
@@ -129,6 +129,6 @@ export function buildProjectRequest(values: ProjectFormValues, automatic = false
     },
     theme,
   });
-  if (result.success) result.data.brief = productionVisualBrief(result.data.brief, automatic);
+  if (result.success) result.data.brief = productionVisualBrief(result.data.brief);
   return result;
 }
