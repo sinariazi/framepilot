@@ -52,13 +52,124 @@ def audio_hash(path):
                "-c", "copy", "-f", "hash", "-hash", "sha256", "-", capture=True).strip()
 
 
+def execution_trace_review(manifest, original, manifest_path):
+    """One retained nine-second synchronous-failure scene; no queue re-render."""
+    scene = manifest["scenes"][2]
+    first = scene["startFrame"]
+    frames = scene["durationInFrames"]
+    last = first + frames
+    require(scene["scene"]["id"] == "episode-01-scene-03" and
+            (first, last, frames) == (477, 754, 277),
+            "Unexpected retained execution example.")
+    captions = scene["captions"]
+    require([cue["text"] for cue in captions] == [
+        "Suppose inventory becomes unavailable just as a burst of orders arrives.",
+        "The order service cannot finish those calls, and waiting work accumulates.",
+    ], "Unexpected retained narration.")
+    props = {
+        "format": manifest["format"], "theme": manifest["theme"],
+        "durationInFrames": frames, "captions": captions,
+        "title": "When one dependency stops responding",
+        "actors": {"client": "Checkout", "service": "Order service",
+                   "dependency": "Inventory service"},
+        "code": ["POST /orders:", "  order = read_request()",
+                 "  await inventory.reserve(order)", "  return confirmation"],
+        "receiveLine": 1, "awaitLine": 2,
+        # Authored illustrative requests, not observed traffic or measured
+        # service latency. Each remains pending; no invented completion.
+        "requests": [
+            {"id": f"Order {name}", "start": start, "accepted": start + 18,
+             "call": start + 26, "blocked": start + 45}
+            for name, start in zip("ABCD", (32, 82, 147, 195))
+        ],
+    }
+    (ROOT / "tmp").mkdir(exist_ok=True)
+    target = Path(tempfile.mkdtemp(prefix="fp060-execution-trace-review-", dir=ROOT / "tmp"))
+    print("Evidence:", target, flush=True)
+    write(target / "props.json", props)
+    wav = target / "narration.wav"
+    audio = target / "narration.m4a"
+    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+        "-map", "0:a:0", "-af",
+        f"atrim=start_sample={first*800}:end_sample={last*800},asetpts=PTS-STARTPTS",
+        "-c:a", "pcm_s16le", wav)
+    with wave.open(str(wav), "rb") as stream:
+        require(stream.getframerate() == 24000 and stream.getnchannels() == 1
+                and stream.getnframes() == frames * 800,
+                "Retained narration sample count mismatch.")
+    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
+        "-c:a", "aac", "-b:a", "128k", audio)
+    run("pnpm", "--filter", "@framepilot/video", "exec", "remotion", "render",
+        "src/channel-semantic-preview-entry.tsx", "FramePilotSynchronousTraceReview",
+        target / "trace-silent.mp4", f"--props={target / 'props.json'}",
+        "--codec=h264", "--pixel-format=yuv420p", "--concurrency=1",
+        "--disallow-parallel-encoding", "--muted")
+    # Keep the original excerpt as a direct, same-duration comparator.
+    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+        "-map", "0:v:0", "-an", "-vf",
+        f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS",
+        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+        "-pix_fmt", "yuv420p", target / "original-silent.mp4")
+    evidence = {}
+    for kind in ("original", "trace"):
+        output = target / f"{kind}.mp4"
+        run("ffmpeg", "-nostdin", "-v", "error", "-n",
+            "-i", target / f"{kind}-silent.mp4", "-i", audio,
+            "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
+            "-movflags", "+faststart", output)
+        probe = json.loads(run("ffprobe", "-v", "error", "-show_streams",
+                               "-of", "json", output, capture=True))
+        video = next(s for s in probe["streams"] if s["codec_type"] == "video")
+        sound = next(s for s in probe["streams"] if s["codec_type"] == "audio")
+        require(int(video["nb_frames"]) == frames and
+                video["avg_frame_rate"] == "30/1" and video["width"] == 1920
+                and video["height"] == 1080 and
+                abs(float(sound["duration"]) - frames / 30) <= 0.05,
+                "Execution trace export timing or format mismatch.")
+        run("ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", output,
+            "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-")
+        evidence[kind] = {"sha256": sha(output), "audioStreamHash": audio_hash(output),
+                          "frames": frames, "durationSec": frames / 30}
+    require(evidence["original"]["audioStreamHash"] == evidence["trace"]["audioStreamHash"],
+            "Comparison narration differs.")
+    def srt_time(ms):
+        seconds, remainder = divmod(ms, 1000)
+        minutes, seconds = divmod(seconds, 60)
+        hours, minutes = divmod(minutes, 60)
+        return f"{hours:02}:{minutes:02}:{seconds:02},{remainder:03}"
+    (target / "trace.srt").write_text("\n\n".join(
+        f"{i+1}\n{srt_time(cue['startMs'])} --> {srt_time(cue['endMs'])}\n{cue['text']}"
+        for i, cue in enumerate(captions)) + "\n")
+    require(sha(original) == VIDEO_HASH and sha(manifest_path) == MANIFEST_HASH,
+            "Retained reference changed.")
+    write(target / "verification.json", {
+        "sourceCommit": run("git", "rev-parse", "HEAD", capture=True).strip(),
+        "sourceManifestSha256": MANIFEST_HASH, "sourceVideoSha256": VIDEO_HASH,
+        "sourceSceneId": scene["scene"]["id"], "sourceFrames": [first, last],
+        "propsSha256": sha(target / "props.json"),
+        "narrationPcmSha256": sha(wav), "comparisonAudioIdentical": True,
+        "audioReencodedOnceFromOriginal": True, "outputs": evidence,
+        "traceCaptions": "sidecar", "illustrativeAuthoredRequests": 4,
+        "creativeLlmCalls": 0, "newSpeechRequests": 0,
+        "productionChanges": False, "editorialApproval": False,
+    })
+    print("Execution trace comparison verified; actual editorial review pending.", flush=True)
+    print("Evidence:", target, flush=True)
+    if shutil.which("open"):
+        run("open", target)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous-run", type=Path,
                         help="Reuse a verified earlier A/B run, rendering only new visuals.")
     parser.add_argument("--stills-only", action="store_true",
                         help="Render representative teaching frames, without encoding video.")
+    parser.add_argument("--execution-trace", action="store_true",
+                        help="Render the reference-led nine-second execution trace proof.")
     args = parser.parse_args()
+    require(not (args.execution_trace and (args.previous_run or args.stills_only)),
+            "Execution trace is a separate short proof.")
     require(not (args.stills_only and args.previous_run),
             "Use --stills-only without --previous-run.")
     require(not run("git", "status", "--porcelain", capture=True).strip(),
@@ -74,6 +185,9 @@ def main():
     manifest = json.loads(manifest_path.read_text())
     require(manifest["format"] == {"width": 1920, "height": 1080, "fps": 30},
             "Unexpected reference format.")
+    if args.execution_trace:
+        execution_trace_review(manifest, original, manifest_path)
+        return
     scenes = manifest["scenes"][40:46]
     require([s["scene"]["id"] for s in scenes] ==
             [f"episode-06-scene-{i:02}" for i in range(1, 7)],
