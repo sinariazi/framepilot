@@ -1281,7 +1281,8 @@ export async function generateDraft(
   );
   // Provenance is persisted by storage, which bounds promptVersion to 80
   // characters. Encode the combined automatic policies in one short marker.
-  const automaticRecovery = options.automaticPrivateProduction &&
+  const automaticRecovery =
+    options.automaticPrivateProduction &&
     (brief.visualSources || standardArtwork);
   return {
     promptVersion:
