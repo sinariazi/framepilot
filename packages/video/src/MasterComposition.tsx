@@ -25,6 +25,8 @@ import {
   type CaptionMode,
 } from "./contracts.ts";
 import { SceneView } from "./registry.tsx";
+import { technicalSpatialLayout } from "./technical-spatial-layout.ts";
+import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
 import { illustratedContinuity } from "./illustrated-continuity.ts";
 import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
@@ -35,12 +37,14 @@ function SceneLayer({
   captionMode,
   initial,
   technicalState,
+  technicalSpatial,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
   captionMode?: CaptionMode;
   initial?: readonly IllustratedInitialState[];
   technicalState?: readonly TechnicalNodeState[];
+  technicalSpatial?: TechnicalSpatialSlots;
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -74,6 +78,7 @@ function SceneLayer({
           illustratedMotion={entry.illustratedMotion?.source}
           illustratedInitialState={initial}
           technicalState={technicalState}
+          technicalSpatial={technicalSpatial}
         />
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
@@ -108,6 +113,7 @@ export function MasterComposition({
     () => resolveTechnicalContinuity(manifest.scenes).starts,
     [manifest],
   );
+  const spatial = useMemo(() => technicalSpatialLayout(manifest), [manifest]);
   return (
     <AbsoluteFill
       style={{ backgroundColor: manifest.theme.background, overflow: "hidden" }}
@@ -125,6 +131,7 @@ export function MasterComposition({
             captionMode={captionMode}
             initial={continuity.get(entry.scene.id)}
             technicalState={technical.get(entry.scene.id)}
+            technicalSpatial={spatial.get(entry.scene.id)}
           />
         </Sequence>
       ))}
