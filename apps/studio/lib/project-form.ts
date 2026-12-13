@@ -38,6 +38,7 @@ export const themes: readonly Theme[] = [
 export const visualSourceOptions = [
   { id: "technical-artwork", label: "Standard technical artwork", description: "Supported official and generic architecture icons." },
   { id: "characters", label: "Characters and everyday objects", description: "Existing stick-figure poses, emotions and supported actions with props." },
+  { id: "illustrated-storytelling", label: "Illustrated storytelling", description: "Reusable expressive person, brain, clock, browser and server compositions. Scene-level appearance, not custom image generation." },
   { id: "diagrams", label: "Programmatic diagrams", description: "Conceptual relationships, processes and mechanisms without standard artwork." },
   { id: "charts", label: "Charts and graphs", description: "Illustrative data; values require human review." },
   { id: "whiteboard", label: "Whiteboard and comparisons", description: "Processes and qualitative comparisons." },
