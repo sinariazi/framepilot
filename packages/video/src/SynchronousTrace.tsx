@@ -112,13 +112,13 @@ export function compileSynchronousTrace(input: SynchronousTraceProps) {
   ]).sort((a,b)=>a.frame-b.frame),input.durationInFrames);
   function at(frame:number) {
     const current=timeline.at(frame);
-    const state=requests.map(({executionId,...r},i)=>{
+    const state=requests.map((r,i)=>{
       const item=current.items[i]!;
       const phase=item.client==="idle"?"future":item.client==="incoming"?"incoming":item.work;
       // Preserve the accepted proof's historical interpolation exactly.
       const progress=phase==="incoming"?(frame-r.start)/(r.accepted-r.start):
         phase==="calling"?(frame-r.call)/(r.blocked-r.call):0;
-      return {...r,phase,progress};
+      return {id:r.id,start:r.start,accepted:r.accepted,call:r.call,blocked:r.blocked,phase,progress};
     });
     const waiting=current.counts.waiting;
     const active=current.counts.accepted+current.counts.calling+waiting;
