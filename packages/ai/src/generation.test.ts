@@ -1367,7 +1367,7 @@ describe("automatic private production preflight", () => {
     expect(draft.script).toEqual(paced);
     expect(draft.generation.script.attempts).toBe(2);
     expect(draft.promptVersion).toBe(
-      "short-draft-1.13.2/automatic-short-pacing-v2",
+      "short-draft-1.13.2/automatic-short-pacing-v3",
     );
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain("67–77");
     expect(bodyAt(fetchMock, 0).messages[1].content).toContain(
@@ -1770,6 +1770,47 @@ describe("topic-aware existing artwork in new short workflows", () => {
       expect(grammar).not.toContain('"stick-figure"');
     },
   );
+  it("retains a domain-valid 189-word draft across pacing and domain failures without expanding the reasoning budget", async () => {
+    const minuteBrief = CreativeBriefSchema.parse({
+      ...technicalBrief,
+      targetDurationSec: 60,
+    });
+    const make = (total: number, word: string) => ({
+      ...technicalScript,
+      segments: Array.from({ length: 6 }, (_, index) => ({
+        id: "step-" + index,
+        heading: "Step " + (index + 1),
+        narration: Array.from(
+          { length: Math.floor(total / 6) + (index < total % 6 ? 1 : 0) },
+          () => word,
+        ).join(" "),
+      })),
+    });
+    const overlong = make(189, "software");
+    const wrongDomain = make(144, "copper");
+    const corrected = make(144, "software");
+    const { provider, fetchMock } = setup(
+      reply(overlong), reply(wrongDomain), reply(corrected),
+    );
+    const rejected = vi.fn();
+    const result = await generateScript(provider, minuteBrief, {
+      automaticPrivateProduction: true,
+      onAttemptRejected: rejected,
+    });
+    expect(result.data).toEqual(corrected);
+    expect(result.attempts).toBe(3);
+    expect(rejected.mock.calls.map(([event]) => event.code)).toEqual(["QUALITY", "SCHEMA_INVALID"]);
+    for (const index of [1, 2]) {
+      const body = bodyAt(fetchMock, index);
+      expect(body.messages[1].content).toContain(JSON.stringify(overlong));
+      expect(body.messages[1].content).toContain("Preserve topic, segment IDs, order");
+      expect(body.messages[1].content).toContain("Resolved subject domain: software/IT architecture");
+      expect(body.think).toBe(false);
+      expect(body.options).toMatchObject({ num_ctx: 8192, num_predict: 2048 });
+    }
+    expect(bodyAt(fetchMock, 2).messages[1].content).not.toContain(JSON.stringify(wrongDomain));
+  });
+
   it("persists automatic technical recovery provenance within the 80-character storage contract", async () => {
     const { provider, fetchMock } = setup(
       reply(technicalScript),
@@ -1779,7 +1820,7 @@ describe("topic-aware existing artwork in new short workflows", () => {
       automaticPrivateProduction: true,
     });
     expect(result.promptVersion).toBe(
-      "short-draft-1.13.2/auto-pacing-v2-visual-v1/mandatory-standard-artwork",
+      "short-draft-1.13.2/auto-pacing-v3-visual-v1/mandatory-standard-artwork",
     );
     expect(result.promptVersion.length).toBeLessThanOrEqual(80);
     expect(fetchMock).toHaveBeenCalledTimes(2);
