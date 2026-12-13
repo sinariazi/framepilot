@@ -1163,7 +1163,8 @@ export class WorkflowService {
           throw new WorkflowError("Unaffected scene changed.");
         if (
           old.scene.id === selected &&
-          (Boolean(old.choreography) !== Boolean(next.choreography) ||
+          (Boolean(old.illustratedMotion) !== Boolean(next.illustratedMotion) ||
+            Boolean(old.choreography) !== Boolean(next.choreography) ||
             old.choreography?.origin !== next.choreography?.origin ||
             (old.choreography?.origin === "creator" &&
               (!isDeepStrictEqual(
@@ -1185,6 +1186,7 @@ export class WorkflowService {
               ...old,
               captions: next.captions,
               ...(next.choreography ? { choreography: next.choreography } : {}),
+              ...(next.illustratedMotion ? { illustratedMotion: next.illustratedMotion } : {}),
             },
             next,
           )
