@@ -7,10 +7,10 @@ import type {
 // Versioned, renderer-independent technical state. V1 requires the exact
 // ordered graph; V2 also retains exact shared identities across topology cuts.
 export const TECHNICAL_CONTINUITY_VERSION = "adjacent-architecture-v1" as const;
-export const TECHNICAL_TOPOLOGY_VERSION = "adjacent-architecture-topology-v2" as const;
+export const TECHNICAL_TOPOLOGY_VERSION =
+  "adjacent-architecture-topology-v2" as const;
 export type TechnicalContinuityVersion =
-  | typeof TECHNICAL_CONTINUITY_VERSION
-  | typeof TECHNICAL_TOPOLOGY_VERSION;
+  typeof TECHNICAL_CONTINUITY_VERSION | typeof TECHNICAL_TOPOLOGY_VERSION;
 export type TechnicalNodeState = { nodeId: string; status: ObjectStatus };
 
 function worldKey(entry: ResolvedScene): string | undefined {
@@ -111,28 +111,52 @@ function inherited(
   version: TechnicalContinuityVersion,
 ): TechnicalNodeState[] {
   if (!previous || !key || previous.version !== version) return [];
-  if (previous.key === key) return previous.states.map(item => ({ ...item }));
+  if (previous.key === key) return previous.states.map((item) => ({ ...item }));
   if (version !== TECHNICAL_TOPOLOGY_VERSION) return [];
   const before = previous.entry.scene;
   const after = entry.scene;
-  if (before.type !== "diagram" || after.type !== "diagram" ||
-      !("objectVersion" in before.props) || !("objectVersion" in after.props))
+  if (
+    before.type !== "diagram" ||
+    after.type !== "diagram" ||
+    !("objectVersion" in before.props) ||
+    !("objectVersion" in after.props)
+  )
     return [];
-  if (before.props.layout !== after.props.layout ||
-      JSON.stringify(before.props.groups) !== JSON.stringify(after.props.groups))
+  if (
+    before.props.layout !== after.props.layout ||
+    JSON.stringify(before.props.groups) !== JSON.stringify(after.props.groups)
+  )
     return [];
-  const oldNodes = new Map(before.props.nodes.map(node => [node.id, node]));
-  const oldArtwork = new Map(previous.entry.architectureArtwork?.nodes.map(node => [node.nodeId, node.assetId]));
-  const newArtwork = new Map(entry.architectureArtwork?.nodes.map(node => [node.nodeId, node.assetId]));
-  const shared = after.props.nodes.filter(node => oldNodes.has(node.id));
-  if (!shared.length || shared.some(node =>
-      JSON.stringify(node) !== JSON.stringify(oldNodes.get(node.id)) ||
-      oldArtwork.get(node.id) !== newArtwork.get(node.id)))
+  const oldNodes = new Map(before.props.nodes.map((node) => [node.id, node]));
+  const oldArtwork = new Map(
+    previous.entry.architectureArtwork?.nodes.map((node) => [
+      node.nodeId,
+      node.assetId,
+    ]),
+  );
+  const newArtwork = new Map(
+    entry.architectureArtwork?.nodes.map((node) => [node.nodeId, node.assetId]),
+  );
+  const shared = after.props.nodes.filter((node) => oldNodes.has(node.id));
+  if (
+    !shared.length ||
+    shared.some(
+      (node) =>
+        JSON.stringify(node) !== JSON.stringify(oldNodes.get(node.id)) ||
+        oldArtwork.get(node.id) !== newArtwork.get(node.id),
+    )
+  )
     return [];
-  const ids = new Set(shared.map(node => node.id));
-  if (before.props.nodes.filter(node => ids.has(node.id)).some((node, index) => node.id !== shared[index]?.id))
+  const ids = new Set(shared.map((node) => node.id));
+  if (
+    before.props.nodes
+      .filter((node) => ids.has(node.id))
+      .some((node, index) => node.id !== shared[index]?.id)
+  )
     return [];
-  return previous.states.filter(item => ids.has(item.nodeId)).map(item => ({ ...item }));
+  return previous.states
+    .filter((item) => ids.has(item.nodeId))
+    .map((item) => ({ ...item }));
 }
 
 export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
@@ -142,7 +166,11 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
   for (const [index, entry] of scenes.entries()) {
     const binding = entry.choreography;
     const version = binding?.continuity;
-    if (!binding || (version !== TECHNICAL_CONTINUITY_VERSION && version !== TECHNICAL_TOPOLOGY_VERSION)) {
+    if (
+      !binding ||
+      (version !== TECHNICAL_CONTINUITY_VERSION &&
+        version !== TECHNICAL_TOPOLOGY_VERSION)
+    ) {
       previous = undefined;
       continue;
     }

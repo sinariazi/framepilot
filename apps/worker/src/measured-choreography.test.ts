@@ -209,43 +209,49 @@ describe("worker measured choreography integration", () => {
 describe("standard architecture artwork automatic route", () => {
   it.each([
     { policy: undefined, expected: "adjacent-architecture-topology-v2" },
-    { policy: "adjacent-architecture-v1" as const, expected: "adjacent-architecture-v1" },
+    {
+      policy: "adjacent-architecture-v1" as const,
+      expected: "adjacent-architecture-v1",
+    },
     { policy: false as const, expected: undefined },
-  ])("binds source concepts with continuity policy $expected", async ({ policy, expected }) => {
-    const { manifest } = fixture();
-    const scene = manifest.scenes[0]!.scene;
-    if (scene.type !== "diagram" || !("objectVersion" in scene.props))
-      throw Error("Unexpected fixture");
-    scene.props = {
-      ...scene.props,
-      nodes: [
-        { id: "browser", label: "Browser", kind: "browser" },
-        { id: "api", label: "API Gateway", kind: "api" },
-      ],
-      groups: [],
-      edges: [{ from: "browser", to: "api" }],
-    };
-    const before = structuredClone(manifest);
-    const { ai, fetchImpl } = provider();
-    const next = await planMeasuredChoreography(
-      ai,
-      manifest,
-      new AbortController().signal,
-      undefined,
-      { technicalContinuity: policy },
-    );
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(next.scenes[0]!.choreography?.continuity).toBe(expected);
-    expect(next.scenes[0]!.architectureArtwork).toEqual({
-      version: 2,
-      nodes: [
-        { nodeId: "browser", assetId: "generic:desktop" },
-        { nodeId: "api", assetId: "generic:application" },
-      ],
-    });
-    expect(next.scenes[0]!.scene).toEqual(before.scenes[0]!.scene);
-    expect(manifest).toEqual(before);
-  });
+  ])(
+    "binds source concepts with continuity policy $expected",
+    async ({ policy, expected }) => {
+      const { manifest } = fixture();
+      const scene = manifest.scenes[0]!.scene;
+      if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+        throw Error("Unexpected fixture");
+      scene.props = {
+        ...scene.props,
+        nodes: [
+          { id: "browser", label: "Browser", kind: "browser" },
+          { id: "api", label: "API Gateway", kind: "api" },
+        ],
+        groups: [],
+        edges: [{ from: "browser", to: "api" }],
+      };
+      const before = structuredClone(manifest);
+      const { ai, fetchImpl } = provider();
+      const next = await planMeasuredChoreography(
+        ai,
+        manifest,
+        new AbortController().signal,
+        undefined,
+        { technicalContinuity: policy },
+      );
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(next.scenes[0]!.choreography?.continuity).toBe(expected);
+      expect(next.scenes[0]!.architectureArtwork).toEqual({
+        version: 2,
+        nodes: [
+          { nodeId: "browser", assetId: "generic:desktop" },
+          { nodeId: "api", assetId: "generic:application" },
+        ],
+      });
+      expect(next.scenes[0]!.scene).toEqual(before.scenes[0]!.scene);
+      expect(manifest).toEqual(before);
+    },
+  );
 });
 
 describe("FP-060 live load balancer role regression", () => {
