@@ -113,29 +113,45 @@ function inherited(
   if (!previous || !key || previous.version !== version) return [];
   if (previous.key === key) return previous.states.map((item) => ({ ...item }));
   if (version !== TECHNICAL_TOPOLOGY_VERSION) return [];
-  const before = previous.entry.scene;
+  if (!technicalTopologyCompatible(previous.entry, entry)) return [];
   const after = entry.scene;
+  if (after.type !== "diagram" || !("objectVersion" in after.props)) return [];
+  const ids = new Set(after.props.nodes.map(node => node.id));
+  return previous.states
+    .filter((item) => ids.has(item.nodeId))
+    .map((item) => ({ ...item }));
+}
+
+// Shared semantic boundary for state carryover and spatial projection.
+// It deliberately does not require a node to have an explicit status.
+export function technicalTopologyCompatible(
+  previousEntry: ResolvedScene,
+  nextEntry: ResolvedScene,
+): boolean {
+  if (!worldKey(previousEntry) || !worldKey(nextEntry)) return false;
+  const before = previousEntry.scene;
+  const after = nextEntry.scene;
   if (
     before.type !== "diagram" ||
     after.type !== "diagram" ||
     !("objectVersion" in before.props) ||
     !("objectVersion" in after.props)
   )
-    return [];
+    return false;
   if (
     before.props.layout !== after.props.layout ||
     JSON.stringify(before.props.groups) !== JSON.stringify(after.props.groups)
   )
-    return [];
+    return false;
   const oldNodes = new Map(before.props.nodes.map((node) => [node.id, node]));
   const oldArtwork = new Map(
-    previous.entry.architectureArtwork?.nodes.map((node) => [
+    previousEntry.architectureArtwork?.nodes.map((node) => [
       node.nodeId,
       node.assetId,
     ]),
   );
   const newArtwork = new Map(
-    entry.architectureArtwork?.nodes.map((node) => [node.nodeId, node.assetId]),
+    nextEntry.architectureArtwork?.nodes.map((node) => [node.nodeId, node.assetId]),
   );
   const shared = after.props.nodes.filter((node) => oldNodes.has(node.id));
   if (
@@ -146,17 +162,15 @@ function inherited(
         oldArtwork.get(node.id) !== newArtwork.get(node.id),
     )
   )
-    return [];
+    return false;
   const ids = new Set(shared.map((node) => node.id));
   if (
     before.props.nodes
       .filter((node) => ids.has(node.id))
       .some((node, index) => node.id !== shared[index]?.id)
   )
-    return [];
-  return previous.states
-    .filter((item) => ids.has(item.nodeId))
-    .map((item) => ({ ...item }));
+    return false;
+  return true;
 }
 
 export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
