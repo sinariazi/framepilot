@@ -25,27 +25,27 @@ Retained exact exported reference `data/cli/sot-queues-reference-20261213-191430
 
 Owner's style reference: [system design explainer](https://www.youtube.com/watch?v=AhPWujejHCs), message-queue chapter at 23:42. Exact moving-frame analysis of the external reference is not yet available; do not claim a visual match based on metadata or chapters. Use the user's explicit rejection and retained outputs as evidence.
 
-## Active gate — motion design, not generation troubleshooting
+## Active gate — establish the target visual language before further implementation
 
-| Priority | Demonstrated issue | Existing owner and action |
-| --- | --- | --- |
-| P0, active | Static queue icons and packet highlights cannot convey accumulating/delayed work, processing capacity or draining. | Extend existing Remotion component vocabulary with explicit, validated internal object behavior. First proof: one continuous queue simulation on retained chapter audio. |
-| P0 | Disconnected slide compositions; insufficient progressive disclosure and meaningfully changing states. | Extend existing cinematic mechanism/visual-beat components and measured choreography; preserve identities, caption anchors and semantic causality. |
-| P1 | Sparse canvas, L-shaped layouts, weak focus/camera direction. | Existing layout and camera/motion helpers; use larger readable compositions and purposeful focus without clipping active routes. Preserve old contracts. |
-| P1 | Unsupported recovery outcomes, missing demonstrated fallback, repetitive character composition and inaccurate captions. | Reuse existing visual/storyboard and caption preparation contracts; distinguish conditional outcomes and actual events; correct transcript alignment without invented word timing. |
-| P2 | Quiet narration and limited finishing. | Existing mastering and channel presentation, no separate audio pipeline. |
+The functional foundation is frozen. The private queue behavior proof is technically qualified, but its presentation is not accepted. Do not iterate on dashboard-style layouts or render another complete chapter simply to assess style.
 
-### Current implementation — teaching composition review
+### Completed evidence (private; not production integration)
 
-The directed-motion comparison at `ceda96ce` passed 4/4 focused tests, video typecheck/lint and exact render/decode checks. Evidence: `tmp/fp060-queue-motion-review-qvoh4qup`. All three 1920×1080 videos contain 1,646 frames (54.87 s), identical AAC stream SHA-256 `027d868ce1f6e3764ddea8656d6d73af452bbbaf76cd3c8300d77d9ca77b4235`, zero creative LLM, speech or new audio encoding calls. Uploaded videos and narration PCM independently matched the receipt. Retained first comparison: `tmp/fp060-queue-motion-review-m3vaj3t9`. Narration PCM integrated loudness -23.9 LUFS, true peak -2.9 dBFS; held constant.
+- First queue simulation at `f2789af9`: 3/3 tests, video typecheck/lint and exact render/decode checks passed; `tmp/fp060-queue-motion-review-m3vaj3t9`. Conserved backlog and identical narration demonstrated.
+- Directed-motion comparison at `ceda96ce`: 4/4 tests, video typecheck/lint and render/decode checks passed; `tmp/fp060-queue-motion-review-qvoh4qup`. All three 1,646-frame/54.87-second exports share AAC SHA-256 `027d868ce1f6e3764ddea8656d6d73af452bbbaf76cd3c8300d77d9ca77b4235`. Zero new inference/speech/encoding. Editorial HOLD: zoomed dashboard and cropped participants.
+- Teaching composition at `72cfc96faa9e37b0891b070e25cfe011eb4757f0`: 4/4 tests, video typecheck/lint and eight actual Remotion stills passed. Evidence `tmp/fp060-queue-motion-review-ok4_qob0`; representative frames 140, 412, 602, 731, 944, 1229, 1508, 1645. Original contact-sheet SHA-256 reported as `fe6dcee2879e60441075dd2fa41fe9647664766d449f62f3a313dc8002001954`. Uploaded WebP preview is a different representation, not an independently verified original JPEG hash. No full video render, new inference or speech, or production mutation. Editorial HOLD after inspecting all eight keyframes: larger diagrams and distinct shots improve clarity, but repeated slide titles, boxes, static line icons and caption styling remain presentation-like. Worker B label overlaps the explanatory line in the dependency shot. Accumulation midpoint shows 800 during narration of the eventual 1,200 (verify motion timing before calling it a numerical error). At the final empty queue, distinguish processing capacity from actual completions and the net rate once backlog reaches zero.
 
-Editorial HOLD after reviewing 11 matched frames: worker reveal, separate routes and conserved backlog improve the mechanism, but zooming a fixed dashboard does not produce meaningful teaching shots. Around 24 and 39 seconds architectural participants are partially cropped. Stop repeating the same camera refinement and full-video comparison loop.
+Preserve the private `QueueMechanism` proof and all evidence; no more cosmetic refinements. It is not a reusable production solution for arbitrary topics yet. The known defects are retained for any future reuse, not a reason to run another rejected-style benchmark. No application edits are made by this gate update.
 
-The existing private `QueueMechanism` now selects five distinct teaching compositions from semantic phase inputs: architecture overview, rate calculation, backlog close-up, parallel workers, shared database contention. No new renderer; preserve the verified clock, backlog math, captions, color theme, original audio and historical evidence. Remove obsolete camera crop implementation from this private composition. Larger arithmetic and queue counts, readable labels, dedicated routing clearance, retained worker identity during drain. Source changes and revised focused tests committed; local qualification and editorial inspection pending.
+### Immediate next step — reference-led design
 
-**Immediate gate: keyframes only.** Run `python3 -B scripts/fp060-queue-motion-review.py --stills-only` after focused qualification. Inspect the eight actual Remotion stills (seven phase midpoints and final frame), contact sheet and receipt before encoding another video. No new audio, inference, production changes or complete video render. If composition quality passes, render only the new motion treatment using the retained `--previous-run tmp/fp060-queue-motion-review-qvoh4qup` evidence. Avoid repeating previously completed generation and infrastructure tasks.
+Obtain a short moving excerpt from the owner's chosen system-design reference, preferably 23:42–24:12, or representative sequential screenshots if a recording is unavailable. Actual reference movement has not been inspected. Derive a concrete visual brief from observed composition, object treatment, progressive disclosure, transitions, pacing and typography. Do not copy the creator's branding or exact artwork.
 
-Acceptance: maintain 0 → 400 → 1,200 → 0 conserved backlog and the 1,200 hold, explicit illustrative scales, exact duration and caption frames, visible causal participants, readable labels and meaningful visual progression. Stills establish composition only, not animation quality or editorial approval. Owner approval of motion is required before generalization.
+Before further source changes, compare this brief against the existing canonical visual components, cinematic mechanism/visual-beat stage and already qualified local motion tools. Select one reusable approach; avoid adding another renderer or hard-coded subject-specific production path. Use only a short representative 8–12-second proof with retained narration and meaningful movement, not the whole chapter. Qualify against the observed target and obtain owner feedback before implementing general contracts. The current review is blocked on an exact visual reference, not on generation or runtime reliability.
+
+### Remaining editorial requirements (not separate active tasks)
+
+Narration-visual causal accuracy, progressive object behavior, readable composition without clipping, visual variety, caption correctness, channel identity, and existing audio mastering. Prior short-video reviews and the independently authored ten-minute benchmark establish these needs. Preserve source/asset rights, measured timing and historical exports.
 
 ## Next gates (sequential, not parallel projects)
 
