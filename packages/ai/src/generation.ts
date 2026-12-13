@@ -422,12 +422,12 @@ async function runStage<T, R>(
         ...(stage === "script" && options.automaticPrivateProduction
           ? { think: false, contextTokens: 8192 }
           : finalReasoningRepair && attempt === 3
-          ? {
-              think: true,
-              maxTokens: hostedOutputLimit(options.model, 8192),
-              contextTokens: 12288,
-            }
-          : {}),
+            ? {
+                think: true,
+                maxTokens: hostedOutputLimit(options.model, 8192),
+                contextTokens: 12288,
+              }
+            : {}),
       });
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Generation cancelled.");
@@ -470,10 +470,13 @@ async function runStage<T, R>(
         // Feedback contains only application-controlled messages. Automatic
         // script repair keeps the best domain-valid draft and its pacing
         // feedback, even if a later attempt drifted outside the subject.
-        const retainedQuality = stage === "script" && options.automaticPrivateProduction && best
-          ? quality?.(best.result.data)
-          : undefined;
-        repair = error.message + (retainedQuality ? "\n" + retainedQuality.feedback : "");
+        const retainedQuality =
+          stage === "script" && options.automaticPrivateProduction && best
+            ? quality?.(best.result.data)
+            : undefined;
+        repair =
+          error.message +
+          (retainedQuality ? "\n" + retainedQuality.feedback : "");
         continue;
       }
       if (

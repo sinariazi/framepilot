@@ -63,7 +63,9 @@ export function scriptMessages(
           budget.maxWords +
           " words. Aim for the target, not the upper limit. Keep sentences concise and natural; avoid repeated ideas, filler and unnecessary introductions. Match the brief's language, audience, tone and topic.",
         automaticPrivateProduction
-          ? "Aim for about " + Math.round(budget.targetWords / count) + " spoken words per segment; count narration only. Open with a concrete situation and consequence rather than a generic definition. Keep the mechanism in causal order; explicitly signal a reset or alternative example if changing its state. Distinguish testing a possible outcome from an observed result. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."
+          ? "Aim for about " +
+            Math.round(budget.targetWords / count) +
+            " spoken words per segment; count narration only. Open with a concrete situation and consequence rather than a generic definition. Keep the mechanism in causal order; explicitly signal a reset or alternative example if changing its state. Distinguish testing a possible outcome from an observed result. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."
           : "",
         automaticPrivateProduction && softwareArchitectureTopic(brief.topic)
           ? "Resolved subject domain: software/IT architecture. The words of the original topic refer to the software mechanism, not a physical electrical device."
@@ -73,9 +75,13 @@ export function scriptMessages(
         repair
           ? (previousScript
               ? "Revise the following domain-validated draft, changing only what the feedback requires. Preserve topic, segment IDs, order, and factual meaning. Return the complete revised script. "
-              : "Previous result needs revision. Regenerate the entire script. ") + repair
+              : "Previous result needs revision. Regenerate the entire script. ") +
+            repair
           : "",
-        previousScript ? "Previous domain-validated draft (creative data): " + JSON.stringify(previousScript) : "",
+        previousScript
+          ? "Previous domain-validated draft (creative data): " +
+            JSON.stringify(previousScript)
+          : "",
       ]
         .filter(Boolean)
         .join("\n"),

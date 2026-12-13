@@ -1790,7 +1790,9 @@ describe("topic-aware existing artwork in new short workflows", () => {
     const wrongDomain = make(144, "copper");
     const corrected = make(144, "software");
     const { provider, fetchMock } = setup(
-      reply(overlong), reply(wrongDomain), reply(corrected),
+      reply(overlong),
+      reply(wrongDomain),
+      reply(corrected),
     );
     const rejected = vi.fn();
     const result = await generateScript(provider, minuteBrief, {
@@ -1799,17 +1801,28 @@ describe("topic-aware existing artwork in new short workflows", () => {
     });
     expect(result.data).toEqual(corrected);
     expect(result.attempts).toBe(3);
-    expect(rejected.mock.calls.map(([event]) => event.code)).toEqual(["QUALITY", "SCHEMA_INVALID"]);
+    expect(rejected.mock.calls.map(([event]) => event.code)).toEqual([
+      "QUALITY",
+      "SCHEMA_INVALID",
+    ]);
     for (const index of [1, 2]) {
       const body = bodyAt(fetchMock, index);
       expect(body.messages[1].content).toContain(JSON.stringify(overlong));
-      expect(body.messages[1].content).toContain("Preserve topic, segment IDs, order");
-      expect(body.messages[1].content).toContain("Resolved subject domain: software/IT architecture");
+      expect(body.messages[1].content).toContain(
+        "Preserve topic, segment IDs, order",
+      );
+      expect(body.messages[1].content).toContain(
+        "Resolved subject domain: software/IT architecture",
+      );
       expect(body.think).toBe(false);
       expect(body.options).toMatchObject({ num_ctx: 8192, num_predict: 2048 });
     }
-    expect(bodyAt(fetchMock, 2).messages[1].content).not.toContain(JSON.stringify(wrongDomain));
-    expect(bodyAt(fetchMock, 2).messages[1].content).toContain("Narration contains 189 words");
+    expect(bodyAt(fetchMock, 2).messages[1].content).not.toContain(
+      JSON.stringify(wrongDomain),
+    );
+    expect(bodyAt(fetchMock, 2).messages[1].content).toContain(
+      "Narration contains 189 words",
+    );
   });
 
   it("persists automatic technical recovery provenance within the 80-character storage contract", async () => {
