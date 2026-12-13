@@ -277,6 +277,17 @@ export function architectureArtworkForDiagram(
         continue;
       }
     }
+    // Explicit vendor-neutral execution roles, using the existing bounded
+    // application service vocabulary. Keep historical V1 aliases unchanged.
+    if (version === 2 && node.kind === "server" &&
+        (label === "worker" || (label.endsWith(" worker") && applicationServiceRole.test(label.replace(/ worker$/, " service"))))) {
+      nodes.push({ nodeId: node.id, assetId: "generic:server" });
+      continue;
+    }
+    if (version === 2 && node.kind === "computer" && label === "checkout") {
+      nodes.push({ nodeId: node.id, assetId: "generic:desktop" });
+      continue;
+    }
     let assetId: ArchitectureConcept | undefined;
     if (
       ["api", "generic"].includes(node.kind) &&
