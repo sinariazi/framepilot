@@ -80,7 +80,9 @@ const sourceInstructions: Record<VisualSource, string> = {
 export function visualSourceInstructions(brief: CreativeBrief): string {
   if (standardTechnicalArtworkRequired(brief))
     return (
-      "MANDATORY standard technical artwork. Every scene, including the opening and closing, must use a flat typed diagram with two to four real architecture roles resolved from the existing catalog. No typography-only, whiteboard, comparison, stick figure, generic cube, magnifier, wrench or substitute glyph. Choose only exact label/kind pairs from the following existing catalog vocabulary: " + standardArtworkPlannerVocabulary + ". Use vendor names only when the narration actually specifies that product; otherwise use the correct vendor-neutral role. If the narration describes a concept without its own icon, explain the concept in the diagram title using only the actual participating architecture roles; do not invent a concept node or mislabel a product. Reuse object identities across scenes, vary narrated states and traffic, not decorative icons. Never invent or mislabel an asset to force a match. " +
+      "MANDATORY standard technical artwork. Every scene, including the opening and closing, must use a flat typed diagram with two to four real architecture roles resolved from the existing catalog. No typography-only, whiteboard, comparison, stick figure, generic cube, magnifier, wrench or substitute glyph. Choose only exact label/kind pairs from the following existing catalog vocabulary: " +
+      standardArtworkPlannerVocabulary +
+      ". Use vendor names only when the narration actually specifies that product; otherwise use the correct vendor-neutral role. If the narration describes a concept without its own icon, explain the concept in the diagram title using only the actual participating architecture roles; do not invent a concept node or mislabel a product. Reuse object identities across scenes, vary narrated states and traffic, not decorative icons. Never invent or mislabel an asset to force a match. " +
       sourceInstructions["technical-artwork"]
     );
   if (!brief.visualSources) return "";

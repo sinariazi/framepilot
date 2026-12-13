@@ -874,28 +874,28 @@ export async function generateStoryboard(
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
   const request = (repair?: string): GenerationRequest<VisualPlan> => ({
-      messages: visualMessages(
-        brief,
-        script,
-        schema,
-        repair?.includes("props.pose (invalid_value)")
+    messages: visualMessages(
+      brief,
+      script,
+      schema,
+      repair?.includes("props.pose (invalid_value)")
+        ? repair +
+            ". For stick-figure props.pose, choose exactly one of: " +
+            figureVisual.shape.props.shape.pose.options.join(", ") +
+            ". Actions such as reading and computer-work are actions, not poses. If no supported pose depicts the narration, choose a meaningful supported diagram, comparison, whiteboard or typography scene instead. Preserve every script ID."
+        : options.shortDraftVisuals &&
+            repair &&
+            /props\.(groups|nodes\.\d+\.groupId)\b/.test(repair)
           ? repair +
-              ". For stick-figure props.pose, choose exactly one of: " +
-              figureVisual.shape.props.shape.pose.options.join(", ") +
-              ". Actions such as reading and computer-work are actions, not poses. If no supported pose depicts the narration, choose a meaningful supported diagram, comparison, whiteboard or typography scene instead. Preserve every script ID."
-          : options.shortDraftVisuals &&
-              repair &&
-              /props\.(groups|nodes\.\d+\.groupId)\b/.test(repair)
-            ? repair +
-              ". For the affected diagram, use groups: [] and omit groupId and parentId if grouping is unnecessary; otherwise assign every group at least one descendant node through groupId. A parentId must reference another group, never a node. Preserve the narrated relationships and every script ID."
-            : repair,
-        options.shortDraftVisuals,
-      ),
-      jsonSchema: schema,
-      validator: wire,
-      maxTokens: 2048,
-      temperature: 0.2,
-    });
+            ". For the affected diagram, use groups: [] and omit groupId and parentId if grouping is unnecessary; otherwise assign every group at least one descendant node through groupId. A parentId must reference another group, never a node. Preserve the narrated relationships and every script ID."
+          : repair,
+      options.shortDraftVisuals,
+    ),
+    jsonSchema: schema,
+    validator: wire,
+    maxTokens: 2048,
+    temperature: 0.2,
+  });
   function validateBoard(
     data: VisualPlan,
     selectedScript = script,
@@ -937,7 +937,14 @@ export async function generateStoryboard(
   // Preserve the established detailed/legacy route. Only the unattended
   // selected-source workflow automatically isolates and repairs bad scenes.
   if (!options.automaticPrivateProduction || !brief.visualSources)
-    return runStage(provider, "storyboard", options, request, validateBoard, quality);
+    return runStage(
+      provider,
+      "storyboard",
+      options,
+      request,
+      validateBoard,
+      quality,
+    );
 
   const started = performance.now();
   const durations = allocateDurations(script, brief, options.narrationPlanning);
@@ -997,8 +1004,12 @@ export async function generateStoryboard(
             !(error instanceof AiError) ||
             error.code !== "SCHEMA_INVALID" ||
             data.scenes.length !== script.segments.length ||
-            data.scenes.some((scene, index) => scene.id !== script.segments[index]!.id) ||
-            !data.scenes.some((scene, index) => independentlyValid(index, scene))
+            data.scenes.some(
+              (scene, index) => scene.id !== script.segments[index]!.id,
+            ) ||
+            !data.scenes.some((scene, index) =>
+              independentlyValid(index, scene),
+            )
           )
             throw error;
           // A parseable partial batch is not an approved storyboard. Keep
@@ -1007,12 +1018,12 @@ export async function generateStoryboard(
         }
       },
       quality
-        ? (data) => data.board ? quality(data.board) : { distance: 0, feedback: "" }
+        ? (data) =>
+            data.board ? quality(data.board) : { distance: 0, feedback: "" }
         : undefined,
     );
     batchAttempts = batch.attempts;
-    if (batch.data.board)
-      return { ...batch, data: batch.data.board };
+    if (batch.data.board) return { ...batch, data: batch.data.board };
   } catch (error) {
     if (
       !(error instanceof DraftGenerationError) ||
@@ -1085,15 +1096,21 @@ export async function generateStoryboard(
           {
             role: "user",
             content:
-              "Repair only scene " + (index + 1) + " (ID " + segment.id +
+              "Repair only scene " +
+              (index + 1) +
+              " (ID " +
+              segment.id +
               "). Preserve its exact narration and ID. Do not regenerate any other scene. " +
               "Keep recurring roles, IDs, order and layout consistent with the accepted neighbor where they depict the same mechanism. " +
-              "The validation issue is: " + (repair ?? detail) +
-              "\nAdjacent visual context: " + JSON.stringify({
+              "The validation issue is: " +
+              (repair ?? detail) +
+              "\nAdjacent visual context: " +
+              JSON.stringify({
                 previous: accepted.at(-1),
-                next: following && independentlyValid(index + 1, following)
-                  ? following
-                  : undefined,
+                next:
+                  following && independentlyValid(index + 1, following)
+                    ? following
+                    : undefined,
               }),
           },
         ],
@@ -1121,9 +1138,11 @@ export async function generateStoryboard(
     stages.every((stage) => stage.metrics[field] !== undefined)
       ? stages.reduce((total, stage) => total + stage.metrics[field]!, 0)
       : undefined;
-  const attempts = batchAttempts + stages
-    .slice(batch ? 1 : 0)
-    .reduce((total, stage) => total + stage.attempts, 0);
+  const attempts =
+    batchAttempts +
+    stages
+      .slice(batch ? 1 : 0)
+      .reduce((total, stage) => total + stage.attempts, 0);
   return {
     data: storyboard,
     model,

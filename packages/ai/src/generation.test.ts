@@ -1773,18 +1773,27 @@ describe("topic-aware existing artwork in new short workflows", () => {
     const grammar = ModelStandardArtworkDiagramPropsSchema;
     expect(grammar.safeParse(diagram.props).success).toBe(true);
     expect(grammar.safeParse(primitive.scenes[0]!.props).success).toBe(false);
-    expect(grammar.safeParse({
-      ...diagram.props,
-      nodes: [{ id: "unknown", kind: "server", label: "Imaginary Product" }, diagram.props.nodes[1]],
-    }).success).toBe(false);
-    expect(grammar.safeParse({
-      ...diagram.props,
-      groups: [{ id: "cloud", label: "Cloud" }],
-    }).success).toBe(false);
-    expect(grammar.safeParse({
-      ...diagram.props,
-      nodes: [diagram.props.nodes[0]],
-    }).success).toBe(false);
+    expect(
+      grammar.safeParse({
+        ...diagram.props,
+        nodes: [
+          { id: "unknown", kind: "server", label: "Imaginary Product" },
+          diagram.props.nodes[1],
+        ],
+      }).success,
+    ).toBe(false);
+    expect(
+      grammar.safeParse({
+        ...diagram.props,
+        groups: [{ id: "cloud", label: "Cloud" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      grammar.safeParse({
+        ...diagram.props,
+        nodes: [diagram.props.nodes[0]],
+      }).success,
+    ).toBe(false);
   });
 
   it("automatically retains accepted scenes when scene three needs two repair attempts", async () => {
@@ -1798,21 +1807,36 @@ describe("topic-aware existing artwork in new short workflows", () => {
     );
     const rejected = vi.fn();
     const result = await generateStoryboard(
-      provider, technicalBrief, technicalScript,
+      provider,
+      technicalBrief,
+      technicalScript,
       { automaticPrivateProduction: true, onAttemptRejected: rejected },
     );
     expect(result.attempts).toBe(3);
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(result.data.scenes.map(({ id, type, props }) => ({ id, type, props }))).toEqual(supported.scenes);
+    expect(
+      result.data.scenes.map(({ id, type, props }) => ({ id, type, props })),
+    ).toEqual(supported.scenes);
     expect(result.data.scenes.map((scene) => scene.narration)).toEqual(
       technicalScript.segments.map((segment) => segment.narration),
     );
-    expect(bodyAt(fetchMock, 1).messages[2].content).toContain("Repair only scene 3");
-    expect(bodyAt(fetchMock, 1).messages[1].content).not.toContain('"id":"intro"');
-    expect(rejected).toHaveBeenCalledWith(expect.objectContaining({
-      detail: expect.stringContaining("Scene 3"),
-    }));
-    expect(productionVisualIssue(technicalBrief, result.data.scenes.map((scene) => ({ scene })))).toBeUndefined();
+    expect(bodyAt(fetchMock, 1).messages[2].content).toContain(
+      "Repair only scene 3",
+    );
+    expect(bodyAt(fetchMock, 1).messages[1].content).not.toContain(
+      '"id":"intro"',
+    );
+    expect(rejected).toHaveBeenCalledWith(
+      expect.objectContaining({
+        detail: expect.stringContaining("Scene 3"),
+      }),
+    );
+    expect(
+      productionVisualIssue(
+        technicalBrief,
+        result.data.scenes.map((scene) => ({ scene })),
+      ),
+    ).toBeUndefined();
   });
 
   it("recovers automatically from two wholly invalid batches using single-scene planning", async () => {
@@ -1822,11 +1846,16 @@ describe("topic-aware existing artwork in new short workflows", () => {
       ...supported.scenes.map((scene) => reply({ scenes: [scene] })),
     );
     const result = await generateStoryboard(
-      provider, technicalBrief, technicalScript, { automaticPrivateProduction: true },
+      provider,
+      technicalBrief,
+      technicalScript,
+      { automaticPrivateProduction: true },
     );
     expect(result.attempts).toBe(5);
     expect(fetchMock).toHaveBeenCalledTimes(5);
-    expect(result.data.scenes.map(({ id, type, props }) => ({ id, type, props }))).toEqual(supported.scenes);
+    expect(
+      result.data.scenes.map(({ id, type, props }) => ({ id, type, props })),
+    ).toEqual(supported.scenes);
   });
 
   it("does not bypass standard artwork or continue indefinitely after invalid scene repair", async () => {
@@ -1838,37 +1867,48 @@ describe("topic-aware existing artwork in new short workflows", () => {
       reply({ scenes: [primitive.scenes[2]] }),
       reply({ scenes: [primitive.scenes[2]] }),
     );
-    await expect(generateStoryboard(
-      provider, technicalBrief, technicalScript, { automaticPrivateProduction: true },
-    )).rejects.toMatchObject({ stage: "storyboard", code: "SCHEMA_INVALID" });
+    await expect(
+      generateStoryboard(provider, technicalBrief, technicalScript, {
+        automaticPrivateProduction: true,
+      }),
+    ).rejects.toMatchObject({ stage: "storyboard", code: "SCHEMA_INVALID" });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
   it("repairs an unselected visual family for a nontechnical automatic video", async () => {
-    const human = productionVisualBrief(CreativeBriefSchema.parse({
-      ...brief,
-      topic: "Why procrastination increases anxiety",
-    }));
+    const human = productionVisualBrief(
+      CreativeBriefSchema.parse({
+        ...brief,
+        topic: "Why procrastination increases anxiety",
+      }),
+    );
     const wrong = {
       id: script.segments[1]!.id,
       type: "whiteboard",
       props: {
         title: "Generic steps",
         animation: "draw",
-        steps: [{ label: "Observe", symbol: "observe" }, { label: "Act", symbol: "action" }],
+        steps: [
+          { label: "Observe", symbol: "observe" },
+          { label: "Act", symbol: "action" },
+        ],
       },
     };
     const { provider, fetchMock } = setup(
       reply({ scenes: [plan.scenes[0], wrong, plan.scenes[2]] }),
       reply({ scenes: [plan.scenes[1]] }),
     );
-    const result = await generateStoryboard(
-      provider, human, script, { automaticPrivateProduction: true },
-    );
+    const result = await generateStoryboard(provider, human, script, {
+      automaticPrivateProduction: true,
+    });
     expect(result.attempts).toBe(2);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(result.data.scenes.map(({ id, type, props }) => ({ id, type, props }))).toEqual(plan.scenes);
-    expect(bodyAt(fetchMock, 1).messages[2].content).toContain("Repair only scene 2");
+    expect(
+      result.data.scenes.map(({ id, type, props }) => ({ id, type, props })),
+    ).toEqual(plan.scenes);
+    expect(bodyAt(fetchMock, 1).messages[2].content).toContain(
+      "Repair only scene 2",
+    );
   });
 
   it("uses the frozen narration to recognize an otherwise ambiguous software topic", async () => {
