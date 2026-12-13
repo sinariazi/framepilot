@@ -9,6 +9,7 @@ import {
   architectureArtworkForDiagram,
   requiresArchitectureArtwork,
   bindArchitectureArtwork,
+  standardTechnicalArtworkIssue,
   bindChoreography,
   type VideoManifest,
   type TechnicalContinuityVersion,
@@ -43,6 +44,7 @@ export class AutomaticChoreographyError extends AiError {
 
 export interface MeasuredChoreographyOptions {
   compactLocal?: boolean;
+  requireStandardArtwork?: boolean;
   technicalContinuity?: boolean | TechnicalContinuityVersion;
   onScene?: (event: {
     sceneId: string;
@@ -78,6 +80,14 @@ export async function planMeasuredChoreography(
   options: MeasuredChoreographyOptions = {},
 ): Promise<VideoManifest> {
   let next = manifest;
+  if (options.requireStandardArtwork) {
+    for (const entry of manifest.scenes) {
+      if (standardTechnicalArtworkIssue([entry]))
+        throw new UnsupportedArchitectureArtworkError(entry.scene.id);
+      if (standardTechnicalArtworkIssue([entry], true))
+        next = bindArchitectureArtwork(next, entry.scene.id, 2);
+    }
+  }
   for (const entry of manifest.scenes) {
     signal.throwIfAborted();
     if (
@@ -167,5 +177,7 @@ export async function planMeasuredChoreography(
     });
   }
   signal.throwIfAborted();
+  if (options.requireStandardArtwork && standardTechnicalArtworkIssue(next.scenes, true))
+    throw new UnsupportedArchitectureArtworkError(next.scenes.find(entry => standardTechnicalArtworkIssue([entry], true))!.scene.id);
   return next;
 }
