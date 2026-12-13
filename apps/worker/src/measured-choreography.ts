@@ -41,7 +41,7 @@ export class AutomaticChoreographyError extends AiError {
       error.status,
       error.completionReason,
     );
-    this.cause=error;
+    this.cause = error;
     this.name = "AutomaticChoreographyError";
   }
 }
@@ -176,9 +176,14 @@ export async function planMeasuredChoreography(
       }
       options.onScene?.({
         sceneId: scene.id,
-        status: options.executionRequired?"rejected":"started",
+        status: options.executionRequired ? "rejected" : "started",
         executionDecision: "declined",
-        ...(options.executionRequired?{code:"SCHEMA_INVALID",detail:"Model explicitly declined required execution."}:{}),
+        ...(options.executionRequired
+          ? {
+              code: "SCHEMA_INVALID",
+              detail: "Model explicitly declined required execution.",
+            }
+          : {}),
       });
       if (options.executionRequired)
         throw new AutomaticChoreographyError(

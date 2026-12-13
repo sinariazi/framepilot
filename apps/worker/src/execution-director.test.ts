@@ -85,10 +85,14 @@ function fixture(portrait = false) {
     ],
   });
   const execution = {
-    decision:"cache-read" as const,
-    recordLabel:"product",
-    initiallyCached:false,
-    requests:plan.requests.map(request=>({steps:plan.events.filter(event=>event.request===request.id).map(({action,captionId})=>({action,captionId}))})),
+    decision: "cache-read" as const,
+    recordLabel: "product",
+    initiallyCached: false,
+    requests: plan.requests.map((request) => ({
+      steps: plan.events
+        .filter((event) => event.request === request.id)
+        .map(({ action, captionId }) => ({ action, captionId })),
+    })),
   };
   return { manifest, execution };
 }
@@ -136,8 +140,12 @@ describe("measured automatic execution director", () => {
       const entry = result.scenes[0]!;
       expect(fetchImpl).toHaveBeenCalledTimes(1);
       expect(entry.executionBinding?.model).toBe("gemma4:12b");
-      expect(entry.executionBinding?.promptVersion).toBe("execution-director-cache-2.0.0");
-      expect(entry.executionBinding?.plan.cacheAside?.records).toEqual([{key:"product",value:"Illustrative record"}]);
+      expect(entry.executionBinding?.promptVersion).toBe(
+        "execution-director-cache-2.0.0",
+      );
+      expect(entry.executionBinding?.plan.cacheAside?.records).toEqual([
+        { key: "product", value: "Illustrative record" },
+      ]);
       expect(entry.choreography).toBeUndefined();
       expect(entry.scene).toEqual(manifest.scenes[0]!.scene);
       expect(manifest.scenes[0]!.executionBinding).toBeUndefined();
@@ -179,7 +187,9 @@ describe("measured automatic execution director", () => {
 
   it("fails closed on a model-invented cache hit without further inference", async () => {
     const { manifest, execution } = fixture();
-    const miss = execution.requests[0]!.steps.find(event=>event.action==="cache-miss")!;
+    const miss = execution.requests[0]!.steps.find(
+      (event) => event.action === "cache-miss",
+    )!;
     miss.action = "cache-hit";
     const { provider, fetchImpl } = mockProvider(execution);
     const before = structuredClone(manifest);
@@ -199,7 +209,7 @@ describe("measured automatic execution director", () => {
   it("allows explicit decline to the existing choreography without inventing a plan", async () => {
     const { manifest } = fixture();
     const { provider, fetchImpl } = mockProvider(
-      {decision:"decline",reason:"unsupported-mechanism"},
+      { decision: "decline", reason: "unsupported-mechanism" },
       {
         cues: [
           {
@@ -321,7 +331,10 @@ describe("measured automatic execution director", () => {
       audio.sha256,
     );
     expect(entry.executionBinding?.source.audioSha256).toBe(old.sha256);
-    const declined = mockProvider({decision:"decline",reason:"unsupported-mechanism"});
+    const declined = mockProvider({
+      decision: "decline",
+      reason: "unsupported-mechanism",
+    });
     await expect(
       planMeasuredChoreography(
         declined.provider,
@@ -368,32 +381,66 @@ describe("measured automatic execution director", () => {
   });
 });
 
-
-describe("compact cache director contract",()=>{
-  it("preserves noisy measured caption text and uses approved narration for meaning",async()=>{
-    const {manifest,execution}=fixture();
-    const altered=structuredClone(manifest);
-    altered.scenes[0]!.captions[1]!.text="The cash misses because the record is not stored there.";
-    const {provider,fetchImpl}=mockProvider(execution);
-    const result=await planMeasuredChoreography(provider,altered,signal(),undefined,options);
-    const entry=result.scenes[0]!;
-    expect(entry.executionBinding?.source.captions).toEqual(altered.scenes[0]!.captions);
-    const request=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(request.messages[0].content).toContain("exact approved narration is authoritative");
+describe("compact cache director contract", () => {
+  it("preserves noisy measured caption text and uses approved narration for meaning", async () => {
+    const { manifest, execution } = fixture();
+    const altered = structuredClone(manifest);
+    altered.scenes[0]!.captions[1]!.text =
+      "The cash misses because the record is not stored there.";
+    const { provider, fetchImpl } = mockProvider(execution);
+    const result = await planMeasuredChoreography(
+      provider,
+      altered,
+      signal(),
+      undefined,
+      options,
+    );
+    const entry = result.scenes[0]!;
+    expect(entry.executionBinding?.source.captions).toEqual(
+      altered.scenes[0]!.captions,
+    );
+    const request = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(request.messages[0].content).toContain(
+      "exact approved narration is authoritative",
+    );
     expect(request.options.num_predict).toBe(1536);
-    expect(entry.executionBinding?.plan.events.map(({action,captionId})=>({action,captionId}))).toEqual(execution.requests.flatMap(request=>request.steps));
+    expect(
+      entry.executionBinding?.plan.events.map(({ action, captionId }) => ({
+        action,
+        captionId,
+      })),
+    ).toEqual(execution.requests.flatMap((request) => request.steps));
   });
-  it("rejects a fabricated record label rather than injecting concrete data",async()=>{
-    const {manifest,execution}=fixture();execution.recordLabel="customer-927";
-    const {provider,fetchImpl}=mockProvider(execution);
-    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  it("rejects a fabricated record label rather than injecting concrete data", async () => {
+    const { manifest, execution } = fixture();
+    execution.recordLabel = "customer-927";
+    const { provider, fetchImpl } = mockProvider(execution);
+    await expect(
+      planMeasuredChoreography(
+        provider,
+        manifest,
+        signal(),
+        undefined,
+        options,
+      ),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
-  it("does not insert missing model-authored events",async()=>{
-    const {manifest,execution}=fixture();
-    execution.requests[0]!.steps=execution.requests[0]!.steps.filter(step=>step.action!=="cache-fill");
-    const {provider,fetchImpl}=mockProvider(execution);
-    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  it("does not insert missing model-authored events", async () => {
+    const { manifest, execution } = fixture();
+    execution.requests[0]!.steps = execution.requests[0]!.steps.filter(
+      (step) => step.action !== "cache-fill",
+    );
+    const { provider, fetchImpl } = mockProvider(execution);
+    await expect(
+      planMeasuredChoreography(
+        provider,
+        manifest,
+        signal(),
+        undefined,
+        options,
+      ),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

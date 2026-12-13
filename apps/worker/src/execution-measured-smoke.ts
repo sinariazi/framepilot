@@ -60,8 +60,13 @@ const theme = {
 
 async function main() {
   const root = findWorkspaceRoot();
-  assert.ok(process.argv.length===3||(process.argv.length===5&&process.argv[3]==="--resume-media"),"Supply retained storyboard-result.json [--resume-media <evidence directory>].");
-  const resume=process.argv.length===5?resolve(root,process.argv[4]!):undefined;
+  assert.ok(
+    process.argv.length === 3 ||
+      (process.argv.length === 5 && process.argv[3] === "--resume-media"),
+    "Supply retained storyboard-result.json [--resume-media <evidence directory>].",
+  );
+  const resume =
+    process.argv.length === 5 ? resolve(root, process.argv[4]!) : undefined;
   const sourcePath = resolve(root, process.argv[2]!);
   const bytes = readFileSync(sourcePath);
   const scriptBytes = readFileSync(
@@ -159,98 +164,166 @@ async function main() {
     );
     save("model.json", model);
     const modelDir = resolve(root, "models", "kokoro");
-    let manifest:ReturnType<typeof compileAudioTimeline>;
-    let pcm:ReturnType<typeof inspectPcmWav>;
-    let captions:ReturnType<typeof validateCaptionRecord>;
-    if(resume){
-      phase="retained-media-verification";
-      const read=(name:string)=>JSON.parse(readFileSync(join(resume,name),"utf8"));
-      const prior=read("source.json");
-      assert.equal(prior.sourceSha,sourceSha);
-      assert.equal(prior.scriptSha,scriptSha);
-      assert.equal(prior.modelDigest,modelDigest);
-      assert.equal(prior.sceneId,scene.id);
-      const old=VideoManifestSchema.parse(read("source-manifest.json"));
-      assert.deepEqual(old.scenes.map(e=>e.scene),selected.scenes);
-      assert.equal(old.scenes.length,1);
-      const entry=old.scenes[0]!;
-      const asset=old.assets.find(item=>item.id===entry.audioAssetId);
-      assert.ok(asset?.kind==="audio"&&asset.mimeType==="audio/wav");
-      assert.equal(asset.sha256,"d038d41334868283a945d46c8e307493a2e06c0b23a246c9964e205cee835d66");
-      assert.equal(asset.durationMs,17278);
-      const wav=readFileSync(join(resume,"narration.wav"));
-      assert.equal(sha(wav),asset.sha256);
-      assert.equal(wav.byteLength,asset.sizeBytes);
-      pcm=inspectPcmWav(wav);
-      assert.equal(pcm.durationMs,asset.durationMs);
-      assert.equal(pcm.sampleRate,24000);
-      assert.ok(pcm.peak>0);
-      const speech=read("speech.json");
-      const narrationHash=createHash("sha256").update(scene.narration).digest("hex");
-      assert.equal(speech.sceneId,scene.id);
-      assert.equal(speech.narrationHash,narrationHash);
-      assert.equal(speech.provider,"kokoro-onnx-v1.0");
-      assert.deepEqual(speech.asset,asset);
-      captions=validateCaptionRecord(read("captions.json"),{sceneId:scene.id,narrationHash,language:"en-us",asset,transcript:scene.narration});
-      assert.equal(captions.provider,"whisper-cpp-base.en");
-      assert.deepEqual(captions.cues,entry.captions);
-      manifest=compileAudioTimeline(selected,theme,[{sceneId:scene.id,asset,captions:captions.cues,pauseAfterMs:0}],{manifestId:old.id,projectId:old.projectId,revisionId:old.revisionId,componentVersion:old.componentVersion,seed:old.seed});
-      assert.deepEqual(manifest,old);
-      save("media-replay.json",{source:resume,audioSha256:asset.sha256,audioDurationMs:asset.durationMs,captionCount:captions.cues.length,newSpeech:false,newCaptionAlignment:false});
-      save("speech.json",speech);save("pcm.json",pcm);save("captions.json",captions);
-      writeFileSync(join(target,"narration.wav"),wav,{flag:"wx",mode:0o600});
-      console.log("Retained measured WAV, narration, captions and timeline: VERIFIED");
-    }else{
-    const speechProvider = new KokoroSpeechProvider({
-      pythonPath:
-        process.env.KOKORO_PYTHON_PATH ??
-        resolve(modelDir, ".venv", "bin", "python"),
-      scriptPath: resolve(root, "packages/media/python/kokoro_synthesize.py"),
-      modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
-      voicesPath: resolve(modelDir, "voices-v1.0.bin"),
-    });
-    const captionProvider = new WhisperCaptionProvider({
-      whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
-      ffmpegPath: "ffmpeg",
-      modelPath: resolve(root, "models/whisper/ggml-base.en.bin"),
-    });
-    const store = await LocalAssetStore.create(join(target,"data"));
-    phase="speech";
-    console.log("Synthesizing unchanged worked example");
-    const speech=await synthesizeScene(speechProvider,store,scene,{language:"en-us",voiceId:"af_sarah",speed:1,signal:controller.signal});
-    const captionSource=await loadCaptionSource(scene,speech,"en-us",store);
-    const loaded=await store.read(captionSource.asset.id);
-    pcm=inspectPcmWav(loaded.bytes);
-    assert.equal(sha(loaded.bytes),captionSource.asset.sha256);
-    assert.equal(pcm.durationMs,captionSource.asset.durationMs);
-    assert.equal(pcm.sampleRate,24000);
-    assert.ok(pcm.peak>0);
-    save("speech.json",speech);
-    save("pcm.json",pcm);
-    writeFileSync(join(target,"narration.wav"),loaded.bytes,{flag:"wx",mode:0o600});
-    phase="captions";
-    console.log("Measuring actual captions");
-    captions=validateCaptionRecord(await generateCaptionRecord(captionProvider,store,captionSource,controller.signal),captionSource);
-    save("captions.json",captions);
-    manifest = compileAudioTimeline(
-      selected,
-      theme,
-      [
+    let manifest: ReturnType<typeof compileAudioTimeline>;
+    let pcm: ReturnType<typeof inspectPcmWav>;
+    let captions: ReturnType<typeof validateCaptionRecord>;
+    if (resume) {
+      phase = "retained-media-verification";
+      const read = (name: string) =>
+        JSON.parse(readFileSync(join(resume, name), "utf8"));
+      const prior = read("source.json");
+      assert.equal(prior.sourceSha, sourceSha);
+      assert.equal(prior.scriptSha, scriptSha);
+      assert.equal(prior.modelDigest, modelDigest);
+      assert.equal(prior.sceneId, scene.id);
+      const old = VideoManifestSchema.parse(read("source-manifest.json"));
+      assert.deepEqual(
+        old.scenes.map((e) => e.scene),
+        selected.scenes,
+      );
+      assert.equal(old.scenes.length, 1);
+      const entry = old.scenes[0]!;
+      const asset = old.assets.find((item) => item.id === entry.audioAssetId);
+      assert.ok(asset?.kind === "audio" && asset.mimeType === "audio/wav");
+      assert.equal(
+        asset.sha256,
+        "d038d41334868283a945d46c8e307493a2e06c0b23a246c9964e205cee835d66",
+      );
+      assert.equal(asset.durationMs, 17278);
+      const wav = readFileSync(join(resume, "narration.wav"));
+      assert.equal(sha(wav), asset.sha256);
+      assert.equal(wav.byteLength, asset.sizeBytes);
+      pcm = inspectPcmWav(wav);
+      assert.equal(pcm.durationMs, asset.durationMs);
+      assert.equal(pcm.sampleRate, 24000);
+      assert.ok(pcm.peak > 0);
+      const speech = read("speech.json");
+      const narrationHash = createHash("sha256")
+        .update(scene.narration)
+        .digest("hex");
+      assert.equal(speech.sceneId, scene.id);
+      assert.equal(speech.narrationHash, narrationHash);
+      assert.equal(speech.provider, "kokoro-onnx-v1.0");
+      assert.deepEqual(speech.asset, asset);
+      captions = validateCaptionRecord(read("captions.json"), {
+        sceneId: scene.id,
+        narrationHash,
+        language: "en-us",
+        asset,
+        transcript: scene.narration,
+      });
+      assert.equal(captions.provider, "whisper-cpp-base.en");
+      assert.deepEqual(captions.cues, entry.captions);
+      manifest = compileAudioTimeline(
+        selected,
+        theme,
+        [
+          {
+            sceneId: scene.id,
+            asset,
+            captions: captions.cues,
+            pauseAfterMs: 0,
+          },
+        ],
         {
-          sceneId: scene.id,
-          asset: captionSource.asset,
-          captions: captions.cues,
-          pauseAfterMs: 0,
+          manifestId: old.id,
+          projectId: old.projectId,
+          revisionId: old.revisionId,
+          componentVersion: old.componentVersion,
+          seed: old.seed,
         },
-      ],
-      {
-        manifestId: "fp060-measured-example",
-        projectId: "fp060-measured-review",
-        revisionId: "retained-authoring-review",
-        componentVersion: COMPONENT_VERSION,
-        seed: 42,
-      },
-    );
+      );
+      assert.deepEqual(manifest, old);
+      save("media-replay.json", {
+        source: resume,
+        audioSha256: asset.sha256,
+        audioDurationMs: asset.durationMs,
+        captionCount: captions.cues.length,
+        newSpeech: false,
+        newCaptionAlignment: false,
+      });
+      save("speech.json", speech);
+      save("pcm.json", pcm);
+      save("captions.json", captions);
+      writeFileSync(join(target, "narration.wav"), wav, {
+        flag: "wx",
+        mode: 0o600,
+      });
+      console.log(
+        "Retained measured WAV, narration, captions and timeline: VERIFIED",
+      );
+    } else {
+      const speechProvider = new KokoroSpeechProvider({
+        pythonPath:
+          process.env.KOKORO_PYTHON_PATH ??
+          resolve(modelDir, ".venv", "bin", "python"),
+        scriptPath: resolve(root, "packages/media/python/kokoro_synthesize.py"),
+        modelPath: resolve(modelDir, "kokoro-v1.0.onnx"),
+        voicesPath: resolve(modelDir, "voices-v1.0.bin"),
+      });
+      const captionProvider = new WhisperCaptionProvider({
+        whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
+        ffmpegPath: "ffmpeg",
+        modelPath: resolve(root, "models/whisper/ggml-base.en.bin"),
+      });
+      const store = await LocalAssetStore.create(join(target, "data"));
+      phase = "speech";
+      console.log("Synthesizing unchanged worked example");
+      const speech = await synthesizeScene(speechProvider, store, scene, {
+        language: "en-us",
+        voiceId: "af_sarah",
+        speed: 1,
+        signal: controller.signal,
+      });
+      const captionSource = await loadCaptionSource(
+        scene,
+        speech,
+        "en-us",
+        store,
+      );
+      const loaded = await store.read(captionSource.asset.id);
+      pcm = inspectPcmWav(loaded.bytes);
+      assert.equal(sha(loaded.bytes), captionSource.asset.sha256);
+      assert.equal(pcm.durationMs, captionSource.asset.durationMs);
+      assert.equal(pcm.sampleRate, 24000);
+      assert.ok(pcm.peak > 0);
+      save("speech.json", speech);
+      save("pcm.json", pcm);
+      writeFileSync(join(target, "narration.wav"), loaded.bytes, {
+        flag: "wx",
+        mode: 0o600,
+      });
+      phase = "captions";
+      console.log("Measuring actual captions");
+      captions = validateCaptionRecord(
+        await generateCaptionRecord(
+          captionProvider,
+          store,
+          captionSource,
+          controller.signal,
+        ),
+        captionSource,
+      );
+      save("captions.json", captions);
+      manifest = compileAudioTimeline(
+        selected,
+        theme,
+        [
+          {
+            sceneId: scene.id,
+            asset: captionSource.asset,
+            captions: captions.cues,
+            pauseAfterMs: 0,
+          },
+        ],
+        {
+          manifestId: "fp060-measured-example",
+          projectId: "fp060-measured-review",
+          revisionId: "retained-authoring-review",
+          componentVersion: COMPONENT_VERSION,
+          seed: 42,
+        },
+      );
     }
     save("source-manifest.json", manifest);
     phase = "execution-director";
@@ -372,7 +445,7 @@ async function main() {
       scope: "isolated-measured-worked-example",
       model: APPROVED_LOCAL_MODEL,
       inferenceRequests,
-      reusedMeasuredMedia:Boolean(resume),
+      reusedMeasuredMedia: Boolean(resume),
       audioDurationMs: pcm.durationMs,
       captionCount: captions.cues.length,
       frames: resolved.durationInFrames,
@@ -387,7 +460,8 @@ async function main() {
   } catch (error) {
     const detail =
       error instanceof Error
-        ? error.message+(error.cause instanceof Error?": "+error.cause.message:"")
+        ? error.message +
+          (error.cause instanceof Error ? ": " + error.cause.message : "")
         : "Unknown measured execution error";
     save("outcome.json", {
       passed: false,
