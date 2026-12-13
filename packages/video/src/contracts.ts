@@ -8,6 +8,7 @@ import {
   type TechnicalNodeState,
 } from "@framepilot/schemas";
 
+import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
 import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 
 export const COMPOSITION_ID = "FramePilot";
@@ -27,6 +28,7 @@ export type SceneViewProps<T extends Scene = Scene> = {
   illustratedMotion?: IllustratedChoreographyV1;
   illustratedInitialState?: readonly IllustratedInitialState[];
   technicalState?: readonly TechnicalNodeState[];
+  technicalSpatial?: TechnicalSpatialSlots;
 };
 
 // Explicit capability gate: do not silently omit media.
