@@ -63,6 +63,8 @@ const sourceInstructions: Record<VisualSource, string> = {
     "Use diagram with objectVersion: 1, flat groups: [], and two to four nodes whose roles are supported by the standard artwork resolver. Examples when accurate: Load Balancer (api), Server 1 (server), Browser (browser), API Gateway (api), Database (database). Use consistent node IDs, order and layout across related scenes. Do not invent vendor identities or use arbitrary labels as if artwork exists.",
   characters:
     "Use stick-figure with the supported character, pose, emotion and action contract. Reuse the same character for related scenes. Supported props appear through existing actions such as reading and computer-work, not arbitrary new artwork.",
+  "illustrated-storytelling":
+    "Use illustrated-composition with version: 1 and packVersion: 1. Available objects are person, brain, clock, browser, server. Use two to four objects with stable short IDs and concise labels. Layout character-story requires a single person first and a relationship from that person to each other object; cause-effect requires consecutive links; comparison requires exactly two objects and no links. Reuse object identities and order across related scenes. Person appearance supports expression neutral, happy, sad, confused, determined and pose neutral, thinking, pointing, explaining, concerned. Browser states idle, loading, loaded, error; server idle, processing, completed, error; brain neutral, active, overloaded; clock idle, running. Appearance kind must match the object kind. Depict only the narrated situation; never imply that a symbolic brain state is measured. These are composed illustrations, not within-scene causal animation.",
   diagrams:
     "Use diagram for abstract concepts and mechanisms without standard architecture artwork. Prefer legacy diagrams for conceptual relations; semantic diagrams are allowed when they do not require or resolve to standard artwork.",
   charts:
@@ -92,6 +94,7 @@ export function initialVisualSource(scene: Scene): VisualSource | undefined {
       }
       return "diagrams";
     case "stick-figure": return "characters";
+    case "illustrated-composition": return "illustrated-storytelling";
     case "line-chart":
     case "bar-chart": return "charts";
     case "whiteboard":
@@ -104,7 +107,10 @@ export function initialVisualSource(scene: Scene): VisualSource | undefined {
 // Validate the domain objects after model output has passed the structural
 // schema. A supported role binding is necessary, not proof of usage rights.
 export function initialVisualSourceIssue(board: Storyboard, brief: CreativeBrief): string | undefined {
-  if (!brief.visualSources) return undefined;
+  if (!brief.visualSources)
+    return board.scenes.some((scene) => scene.type === "illustrated-composition")
+      ? "Illustrated storytelling requires explicit visual source selection. Use the existing supported default visual families."
+      : undefined;
   for (const [index, scene] of board.scenes.entries()) {
     const source = initialVisualSource(scene);
     if (!source || !brief.visualSources.includes(source))
