@@ -3,6 +3,7 @@ import {
   choreographyCueContext,
   bindChoreography,
   technicalInitialStates,
+  technicalTrafficIssue,
   TECHNICAL_CONTINUITY_VERSION,
   TECHNICAL_TOPOLOGY_VERSION,
   TECHNICAL_ENTRANCE_VERSION,
@@ -114,6 +115,7 @@ export async function proposeNarrationChoreography(
     timeoutMs?: number;
     compactLocal?: boolean;
     technicalContinuity?: boolean | TechnicalContinuityVersion;
+    onAttemptRejected?: (event: { attempt: number; code: string; detail: string }) => void;
   } = {},
 ) {
   const ctx = context(input);
@@ -161,7 +163,7 @@ export async function proposeNarrationChoreography(
     (architecture
       ? "narration-choreography-1.3.0-artwork"
       : NARRATION_CHOREOGRAPHY_PROMPT_VERSION) +
-    (compact ? "/compact-local-v1" : "") +
+    (compact ? (architecture ? "/compact-local-v1/repair-v2" : "/compact-local-v1") : "") +
     (continuity === TECHNICAL_CAUSAL_VERSION
       ? "/technical-causal-v6"
       : continuity === TECHNICAL_DISCONNECT_VERSION
@@ -220,7 +222,10 @@ export async function proposeNarrationChoreography(
       destination: labels.get(edge.to),
     })),
   };
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  const maxAttempts = compact && architecture ? 3 : 2;
+  let repair: string | undefined;
+  let rejectedCues: unknown;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     if (options.signal?.aborted)
       throw new AiError("ABORTED", "Choreography planning cancelled.");
     try {
@@ -232,7 +237,7 @@ export async function proposeNarrationChoreography(
         validator,
         maxTokens:
           compact || architecture
-            ? attempt === 2
+            ? attempt >= 2
               ? 1536
               : 1024
             : flow && attempt === 2
@@ -243,7 +248,7 @@ export async function proposeNarrationChoreography(
           : flow
             ? { contextTokens: 12288 }
             : {}),
-        temperature: 0.2,
+        temperature: attempt === 3 ? 0.1 : 0.2,
         think: !compact && !architecture,
         maxAttempts: 1,
         keepAlive: 0,
@@ -316,22 +321,38 @@ export async function proposeNarrationChoreography(
             content: JSON.stringify({
               promptVersion,
               ...creative,
-              repair:
-                attempt === 2
-                  ? "Return a compact complete JSON answer using existing targets and chronological caption windows."
-                  : undefined,
+              repair: repair
+                ? "Correct this validation failure: " + repair +
+                  ". Return a compact complete JSON answer using existing targets and chronological caption windows." +
+                  (attempt === 3
+                    ? " Use the smallest faithful sequence: required entrances and only the explicitly narrated state changes, rejections, probes and transfers. Omit optional decorative actions; never omit a required entrance or invent an operational outcome."
+                    : "")
+                : undefined,
+              ...(repair && rejectedCues !== undefined
+                ? { previousRejectedCues: rejectedCues }
+                : {}),
             }),
           },
         ],
       });
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Choreography planning cancelled.");
+      // Keep only the schema-validated proposal for this scene's repair,
+      // never emit raw model responses into worker logs.
+      rejectedCues = result.data;
       const compiled = compile(
         ctx,
         result.data,
         supportsTechnicalDisconnect(continuity),
       );
       if (persistent) {
+        const issue = technicalTrafficIssue(
+          compiled.objectAnimation.plan.events,
+          initialStates,
+          entrances,
+          lifecycle,
+        );
+        if (issue) throw new AiError("SCHEMA_INVALID", issue);
         try {
           bindChoreography(
             ctx.manifest,
@@ -362,14 +383,18 @@ export async function proposeNarrationChoreography(
     } catch (error) {
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Choreography planning cancelled.");
-      if (
-        attempt === 1 &&
-        error instanceof AiError &&
-        (["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code) ||
+      if (error instanceof AiError) {
+        const repairable =
+          ["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code) ||
           ((compact || flow || architecture) &&
-            error.completionReason === "length"))
-      )
-        continue;
+            error.completionReason === "length");
+        const detail = repairable ? error.message.slice(0, 500) : error.code;
+        options.onAttemptRejected?.({ attempt, code: error.code, detail });
+        if (repairable && attempt < maxAttempts) {
+          repair = detail;
+          continue;
+        }
+      }
       throw error;
     }
   }
