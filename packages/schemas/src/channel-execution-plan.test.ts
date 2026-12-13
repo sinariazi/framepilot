@@ -153,33 +153,48 @@ describe("caption-anchored channel execution", () => {
   });
 
   it("introduces actors at measured caption boundaries without changing execution", () => {
-    const f=fixture();
-    const baseline=compile(f);
-    f.plan.introductions=[
-      {actor:"queue",captionId:f.source.captions[1]!.id},
-      {actor:"worker",captionId:f.source.captions[3]!.id},
+    const f = fixture();
+    const baseline = compile(f);
+    f.plan.introductions = [
+      { actor: "queue", captionId: f.source.captions[1]!.id },
+      { actor: "worker", captionId: f.source.captions[3]!.id },
     ];
-    const result=compile(f);
-    const start=result.events.find(e=>e.action==="start-work")!;
-    expect(result.at(0).visibleActors).toEqual(["client","service"]);
-    expect(result.at(start.frame-1).visibleActors).toEqual(["client","service","queue"]);
-    expect(result.at(start.frame).visibleActors).toEqual(["client","service","queue","worker"]);
+    const result = compile(f);
+    const start = result.events.find((e) => e.action === "start-work")!;
+    expect(result.at(0).visibleActors).toEqual(["client", "service"]);
+    expect(result.at(start.frame - 1).visibleActors).toEqual([
+      "client",
+      "service",
+      "queue",
+    ]);
+    expect(result.at(start.frame).visibleActors).toEqual([
+      "client",
+      "service",
+      "queue",
+      "worker",
+    ]);
     for (const e of result.events) {
       expect(result.at(e.frame).items).toEqual(baseline.at(e.frame).items);
-      expect(result.at(e.endFrame-1).counts).toEqual(baseline.at(e.endFrame-1).counts);
+      expect(result.at(e.endFrame - 1).counts).toEqual(
+        baseline.at(e.endFrame - 1).counts,
+      );
     }
-    const late=fixture();
-    late.plan.introductions=[{actor:"queue",captionId:late.source.captions[2]!.id}];
-    expect(()=>compile(late)).toThrow(/after a participant is needed/);
-    const unknown=fixture();
-    unknown.plan.introductions=[{actor:"missing",captionId:unknown.source.captions[0]!.id}];
-    expect(()=>compile(unknown)).toThrow(/introduction/);
-    const duplicate=fixture();
-    duplicate.plan.introductions=[
-      {actor:"worker",captionId:duplicate.source.captions[0]!.id},
-      {actor:"worker",captionId:duplicate.source.captions[1]!.id},
+    const late = fixture();
+    late.plan.introductions = [
+      { actor: "queue", captionId: late.source.captions[2]!.id },
     ];
-    expect(()=>compile(duplicate)).toThrow(/introduction/);
+    expect(() => compile(late)).toThrow(/after a participant is needed/);
+    const unknown = fixture();
+    unknown.plan.introductions = [
+      { actor: "missing", captionId: unknown.source.captions[0]!.id },
+    ];
+    expect(() => compile(unknown)).toThrow(/introduction/);
+    const duplicate = fixture();
+    duplicate.plan.introductions = [
+      { actor: "worker", captionId: duplicate.source.captions[0]!.id },
+      { actor: "worker", captionId: duplicate.source.captions[1]!.id },
+    ];
+    expect(() => compile(duplicate)).toThrow(/introduction/);
   });
 
   it("rejects overlapping transitions for the same request in legacy timeline input", () => {

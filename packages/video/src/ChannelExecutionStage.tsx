@@ -107,8 +107,10 @@ export function ChannelExecutionStage({
   const progressive = compiled.plan.introductions !== undefined;
   const visible = new Set(current.visibleActors);
   const focused = new Set([
-    ...current.transfers.flatMap(t => [t.from, t.to]),
-    ...compiled.graph.operations.filter(op => current.activeOperations.includes(op.id)).map(op => op.actor),
+    ...current.transfers.flatMap((t) => [t.from, t.to]),
+    ...compiled.graph.operations
+      .filter((op) => current.activeOperations.includes(op.id))
+      .map((op) => op.actor),
   ]);
   const { background, foreground, accent, fontFamily } = themeTokens(
     profile.theme,
@@ -367,13 +369,49 @@ export function ChannelExecutionStage({
                       fill={tone(state, accent)}
                       fillOpacity=".12"
                     />
-                    {progressive ? <>
-                      {label(x - boxWidth / 2 + 15, y + 18, r.label, 19, foreground, "start", boxWidth - 30)}
-                      {label(x - boxWidth / 2 + 15, y + 38, state.replaceAll("-", " "), 19, tone(state, accent), "start", boxWidth - 30)}
-                    </> : <>
-                      {label(x - boxWidth / 2 + 15, y + 17, r.label, 16, foreground, "start", (boxWidth - 28) * 0.45)}
-                      {label(x + boxWidth / 2 - 15, y + 17, state.replaceAll("-", " "), 16, tone(state, accent), "end", (boxWidth - 28) * 0.53)}
-                    </>}
+                    {progressive ? (
+                      <>
+                        {label(
+                          x - boxWidth / 2 + 15,
+                          y + 18,
+                          r.label,
+                          19,
+                          foreground,
+                          "start",
+                          boxWidth - 30,
+                        )}
+                        {label(
+                          x - boxWidth / 2 + 15,
+                          y + 38,
+                          state.replaceAll("-", " "),
+                          19,
+                          tone(state, accent),
+                          "start",
+                          boxWidth - 30,
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {label(
+                          x - boxWidth / 2 + 15,
+                          y + 17,
+                          r.label,
+                          16,
+                          foreground,
+                          "start",
+                          (boxWidth - 28) * 0.45,
+                        )}
+                        {label(
+                          x + boxWidth / 2 - 15,
+                          y + 17,
+                          state.replaceAll("-", " "),
+                          16,
+                          tone(state, accent),
+                          "end",
+                          (boxWidth - 28) * 0.53,
+                        )}
+                      </>
+                    )}
                   </g>
                 );
               })}
@@ -381,7 +419,13 @@ export function ChannelExecutionStage({
                 ? label(
                     x,
                     413,
-                    progressive ? (a.kind === "queue" ? "No available work" : a.kind === "client" ? "Ready" : "No active work") : "No work yet",
+                    progressive
+                      ? a.kind === "queue"
+                        ? "No available work"
+                        : a.kind === "client"
+                          ? "Ready"
+                          : "No active work"
+                      : "No work yet",
                     19,
                     muted,
                     "middle",
@@ -405,23 +449,69 @@ export function ChannelExecutionStage({
         {current.transfers.map((t, i) => {
           const { x1, x2, y } = endpoints(t.from, t.to);
           const x = x1 + (x2 - x1) * t.progress;
-          const control = progressive && t.action === "request-work" ? "POLL" :
-            progressive && t.action === "acknowledge" ? "ACK" :
-            progressive && t.action === "reply" ? "REPLY" :
-            progressive && t.action === "fail-request" ? "FAIL" : null;
-          const transferColor = control === "FAIL" ? red : control === "ACK" || control === "REPLY" ? green : accent;
+          const control =
+            progressive && t.action === "request-work"
+              ? "POLL"
+              : progressive && t.action === "acknowledge"
+                ? "ACK"
+                : progressive && t.action === "reply"
+                  ? "REPLY"
+                  : progressive && t.action === "fail-request"
+                    ? "FAIL"
+                    : null;
+          const transferColor =
+            control === "FAIL"
+              ? red
+              : control === "ACK" || control === "REPLY"
+                ? green
+                : accent;
           return (
             <g
               key={t.request + ":" + t.action + ":" + i}
               data-execution-transfer={t.action}
             >
-              {control ? <>
-                <rect x={x-23} y={y-10} width="46" height="20" rx="5" fill={background} stroke={transferColor} strokeWidth="2"/>
-                {label(x,y+4,control,12,transferColor,"middle",42,true)}
-              </> : <>
-                <rect x={x - 14} y={y - 10} width="28" height="20" rx="5" fill={accent} stroke={background} strokeWidth="2"/>
-                <path d={`M${x - 7} ${y - 3}h14m-14 6h9`} stroke={background} strokeWidth="2"/>
-              </>}
+              {control ? (
+                <>
+                  <rect
+                    x={x - 23}
+                    y={y - 10}
+                    width="46"
+                    height="20"
+                    rx="5"
+                    fill={background}
+                    stroke={transferColor}
+                    strokeWidth="2"
+                  />
+                  {label(
+                    x,
+                    y + 4,
+                    control,
+                    12,
+                    transferColor,
+                    "middle",
+                    42,
+                    true,
+                  )}
+                </>
+              ) : (
+                <>
+                  <rect
+                    x={x - 14}
+                    y={y - 10}
+                    width="28"
+                    height="20"
+                    rx="5"
+                    fill={accent}
+                    stroke={background}
+                    strokeWidth="2"
+                  />
+                  <path
+                    d={`M${x - 7} ${y - 3}h14m-14 6h9`}
+                    stroke={background}
+                    strokeWidth="2"
+                  />
+                </>
+              )}
             </g>
           );
         })}
