@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { APPROVED_LOCAL_MODEL } from "./ai-models.ts";
 import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
 import {
   IllustratedAssetAppearanceV1Schema,
@@ -117,8 +118,9 @@ export function compileIllustratedChoreographyV1(input: unknown) {
 // Measured plans are frozen separately from the approved storyboard.
 export const IllustratedMotionBindingSchema = z.strictObject({
   source: IllustratedChoreographyV1Schema,
+  narration: z.string().min(1).max(LIMITS.maxNarrationChars),
   origin: z.literal("ai"),
-  model: z.string().min(1).max(200),
+  model: z.literal(APPROVED_LOCAL_MODEL),
   promptVersion: z.literal("illustrated-motion-v1/compact-local-v1"),
   timingPrecision: z.literal("caption-segment"),
 });
