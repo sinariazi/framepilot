@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   CreativeBriefSchema,
   architectureArtworkForDiagram,
+  standardTechnicalArtworkRequired,
+  softwareArchitectureTopic,
   requiresArchitectureArtwork,
   ScriptSchema,
   ScriptWireSchema,
@@ -518,6 +520,8 @@ export async function generateScript(
     }),
     (data) => {
       const script = checkScript(data, brief);
+      if (softwareArchitectureTopic(brief.topic) && !/\b(?:software|distributed|services?|requests?|responses?|servers?|clients?|network|data|database|api|traffic|cloud|containers?|kubernetes|applications?|computing|code|programs?|models?|repositories|commits?)\b/i.test(script.segments.map(segment => segment.narration).join(" ")))
+        throw new AiError("SCHEMA_INVALID", "Stay in the requested software/infrastructure domain. Explain the actual computing components and mechanism, not an unrelated physical device.");
       options.validateScript?.(script);
       return script;
     },
@@ -808,7 +812,7 @@ export async function generateStoryboard(
       ])
     : baseModelScene;
   const modelWire = VisualPlanSchema.extend({
-    scenes: z.array(allowedModelScene).length(script.segments.length),
+    scenes: z.array(standardTechnicalArtworkRequired(brief) ? diagramVisual.extend({ props: ModelObjectDiagramPropsSchema }) : allowedModelScene).length(script.segments.length),
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
   return runStage(
@@ -996,7 +1000,7 @@ export async function generateDraft(
       (options.automaticPrivateProduction
         ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
         : SHORT_DRAFT_PROMPT_VERSION) +
-      (brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
+      (standardTechnicalArtworkRequired(brief) ? "/mandatory-standard-artwork" : brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
     status: "review",
     brief,
     script,
