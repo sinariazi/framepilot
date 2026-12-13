@@ -56,6 +56,10 @@ The Python core is shared source code and has a supported local CLI. The dotted 
 | `experiments/hyperframes`                | Retained research fixtures, compatibility regressions and catalog-constrained AI planner                                                |
 | `scripts`, `docs`, `e2e`                 | Stable entry points, guides, qualification and browser tests                                                                            |
 
+## Persistent technical architecture (source candidate)
+
+The `adjacent-architecture-v1` binding derives state from the ordered measured manifest. Consecutive diagrams with the same ordered graph, layout and version-2 artwork inherit node status; changed graphs or unmarked scenes reset. Ordinary delivered traffic cannot use blocked or failed endpoints. A separately narrated trial probe does not imply a successful response or recovery. The standard and branded Remotion paths use the same derived state. Regression coverage for manifest binding, Gemma prompt/repair, caption edits, and landscape/portrait frame evaluation is committed; local qualification and actual editorial playback are pending. Dynamic topology and richer causal animation are not yet supported by this policy. The running images are unchanged.
+
 ## Visual and AI policy
 
 Technical objects are authentic official vendor artwork or sourced, licensed generic icons. Generate diagram structure, routes, transformations, data displays and valid code, not replacement illustrations for existing technology. Missing or ambiguous source assets block the affected scene. Clearly label simulated examples, illustrative data and mock execution. Source identity, editorial approval and usage rights are separate.
