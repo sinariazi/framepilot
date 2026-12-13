@@ -11,10 +11,11 @@ FramePilot is a local-first, AI-assisted video production orchestrator for educa
 
 FramePilot has a technically qualified single-user Studio/Worker/Remotion workflow for editable scripts and storyboards, measured Kokoro narration, Whisper captions, durable PostgreSQL jobs, modular long-form assembly and verified MP4 exports. Prior qualification includes a 16-minute technical export.
 
-- **Running release:** accepted compact local Studio/Worker source `35fb48ec0f60`, Gemma 4 12B only for new inference. A recovered automatic project exported a verified 58.33-second video with captions. Fresh unattended production and editorial acceptance remain open. [Current runtime and evidence](todo.md#current-runtime).
-- **Next release:** accumulated illustrated and technical continuity, including persistent objects and geometry, measured entrances/exits, route changes and bounded causal recovery. V1–V5 source qualification passed at `626c7f3` (2,031 tests passed, 2 skipped). Consolidated V6 source qualified at `88963fdc`: 2,042 passed, 2 skipped in the full regression, followed by 19/19 corrected spatial tests and all static checks.
-- **Delivery priority:** source verification is complete; pass exact resource preflight, then review real automated technical and psychology videos. The [active roadmap](todo.md) is the single source of status and next actions. No further speculative animation versions.
-- **Storage and assets:** 30 pinned bundles and 4,489 retained official catalog files. Rights approval remains separate. Latest reported resources: 25 GiB available and zero swap; exact build/render preflight remains required. Blender/Snow/Cycles is retired.
+- **Running release:** accepted compact local Studio/Worker source `35fb48ec0f60`; production has not been changed. [Current runtime and evidence](todo.md#current-runtime).
+- **Frozen functional candidate:** `d1e40de6`. Fresh unattended technical and psychology workflows both passed one-submission generation through export. Earlier continuity, measured media and long-form qualifications remain closed under their tested scope.
+- **Editorial status:** HOLD. The independently authored 9m 56s message-queue reference completed 64 scenes with zero creative LLM calls but retained the presentation-like visual style. Stronger AI alone is not sufficient. The active motion-design gate reuses the measured chapter and canonical Remotion components for a controlled visual comparison; it is not a new production pipeline.
+- **Delivery priority:** [todo.md](todo.md) is the sole active queue. Preserve the frozen implementation; review actual motion before generalizing accepted behavior and enabling it in Studio.
+- **Storage and assets:** 30 pinned bundles and 4,489 retained official catalog files. Rights approval remains separate; exact resource preflight is required. Blender/Snow/Cycles is retired.
 
 The [maintained technical-video core](packages/video/python/framepilot_video/README.md) supports source-backed graph scenes, measured narration, optional private CLI renderers and FFmpeg verification/mastering. Studio/Worker uses Remotion for the application workflow.
 
