@@ -63,6 +63,7 @@ function SceneLayer({
           format={manifest.format}
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
+          illustratedMotion={entry.illustratedMotion?.source}
         />
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
