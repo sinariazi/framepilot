@@ -6,6 +6,8 @@ import { promisify } from "node:util";
 import { expect, test } from "@playwright/test";
 import {
   CreateProjectResponseSchema,
+  recommendedVisualSources,
+  productionVisualIssue,
   ExportDetailResponseSchema,
   FrozenManifestResponseSchema,
   RevisionDetailResponseSchema,
@@ -120,7 +122,7 @@ test("one Studio creation request automatically produces a private local video",
     expect(response.status()).toBe(201);
     expect(response.request().postDataJSON()).toMatchObject({
       automaticPrivateExport: true,
-      brief: { topic },
+      brief: { topic, visualSources: recommendedVisualSources(topic) },
     });
     const created = CreateProjectResponseSchema.parse(await response.json());
     ({ projectId, revisionId } = created);
@@ -189,6 +191,8 @@ test("one Studio creation request automatically produces a private local video",
       await manifestResponse.json(),
     );
     expect(frozen.manifest.id).toBe(last.manifestId);
+    expect(last.revision.brief.visualSources).toEqual(recommendedVisualSources(topic));
+    expect(productionVisualIssue(last.revision.brief, frozen.manifest.scenes, true)).toBeUndefined();
     expect(frozen.manifest.scenes.map((entry) => entry.scene)).toEqual(
       last.revision.storyboard.scenes,
     );
