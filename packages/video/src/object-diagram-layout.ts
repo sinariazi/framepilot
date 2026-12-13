@@ -5,6 +5,7 @@ import {
   type DiagramObjectGroup,
   type DiagramObjectNode,
   type ObjectDiagramProps,
+  type TechnicalLifecycleTargets,
   type VideoFormat,
 } from "@framepilot/schemas";
 
@@ -46,6 +47,7 @@ export type TechnicalSpatialSlots = {
   template: ObjectDiagramProps;
   slots: readonly number[];
   entranceTargets?: readonly string[];
+  lifecycle?: TechnicalLifecycleTargets;
 };
 
 const NODE_WIDTH = 180;
