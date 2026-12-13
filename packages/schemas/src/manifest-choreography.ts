@@ -13,6 +13,7 @@ import {
 export function withoutChoreography(entry: ResolvedScene): ResolvedScene {
   const copy = { ...entry };
   delete copy.choreography;
+  delete copy.illustratedMotion;
   return copy;
 }
 
