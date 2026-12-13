@@ -183,6 +183,7 @@ export function compileObjectAnimation(
       plan.events,
       technicalState,
       technicalSpatial?.entranceTargets,
+      technicalSpatial?.lifecycle,
     );
     if (issue) throw Error(issue);
   }
