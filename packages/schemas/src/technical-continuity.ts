@@ -14,14 +14,17 @@ export const TECHNICAL_ENTRANCE_VERSION =
   "adjacent-architecture-entrance-v3" as const;
 export const TECHNICAL_LIFECYCLE_VERSION =
   "adjacent-architecture-lifecycle-v4" as const;
+export const TECHNICAL_DISCONNECT_VERSION = "adjacent-architecture-disconnect-v5" as const;
 export type TechnicalContinuityVersion =
   | typeof TECHNICAL_CONTINUITY_VERSION
   | typeof TECHNICAL_TOPOLOGY_VERSION
   | typeof TECHNICAL_ENTRANCE_VERSION
-  | typeof TECHNICAL_LIFECYCLE_VERSION;
+  | typeof TECHNICAL_LIFECYCLE_VERSION
+  | typeof TECHNICAL_DISCONNECT_VERSION;
 export type TechnicalLifecycleTargets = {
   exitTargets: readonly string[];
   drawTargets: readonly string[];
+  disconnectTargets?: readonly string[];
 };
 export type TechnicalNodeState = { nodeId: string; status: ObjectStatus };
 
@@ -61,6 +64,7 @@ export function technicalTrafficIssue(
     events.some(
       (event) =>
         event.type === "move" ||
+        (event.type === "disconnect" && lifecycle?.disconnectTargets === undefined) ||
         (!lifecycle && (event.type === "exit" || event.type === "draw")) ||
         (event.type === "enter" && entranceTargets === undefined),
     )
@@ -95,6 +99,7 @@ export function technicalTrafficIssue(
     const allowedDraws = new Set(lifecycle.drawTargets);
     const exits = new Map<string, number>();
     const draws = new Set<string>();
+    const disconnects = new Map<string, number>();
     for (const event of events) {
       if (event.type === "exit") {
         if (!allowedExits.has(event.nodeId) || exits.has(event.nodeId))
@@ -105,10 +110,17 @@ export function technicalTrafficIssue(
         if (!allowedDraws.has(id) || draws.has(id))
           return "Only newly introduced technical routes may be drawn, at most once.";
         draws.add(id);
+      } else if (event.type === "disconnect") {
+        const id = event.from + ":" + event.to;
+        if (!lifecycle.disconnectTargets?.includes(id) || disconnects.has(id))
+          return "Only departing routes between surviving nodes may disconnect, at most once.";
+        disconnects.set(id, event.startFrame);
       }
     }
     for (const event of events) {
       if (event.type === "exit") continue;
+      if ("from" in event && event.type !== "disconnect" && event.endFrame > (disconnects.get(event.from + ":" + event.to) ?? Infinity))
+        return "Route actions must finish before disconnection begins.";
       const targets =
         "nodeId" in event ? [event.nodeId] : [event.from, event.to];
       if (targets.some((id) => (exits.get(id) ?? Infinity) < event.endFrame))
@@ -279,11 +291,12 @@ export function technicalEntranceTargets(
 function lifecycleNeighbor(
   entry: ResolvedScene | undefined,
   deriveArtwork = false,
+  version: TechnicalContinuityVersion = TECHNICAL_LIFECYCLE_VERSION,
 ): ResolvedScene | undefined {
   if (
     !entry ||
     (entry.choreography &&
-      entry.choreography.continuity !== TECHNICAL_LIFECYCLE_VERSION)
+      entry.choreography.continuity !== version)
   )
     return undefined;
   const scene = entry.scene;
@@ -304,6 +317,7 @@ function lifecycleNeighbor(
 export function technicalLifecycleTargets(
   scenes: readonly ResolvedScene[],
   sceneId: string,
+  version: TechnicalContinuityVersion = TECHNICAL_LIFECYCLE_VERSION,
 ): TechnicalLifecycleTargets {
   const index = scenes.findIndex((entry) => entry.scene.id === sceneId);
   const entry = scenes[index];
@@ -313,12 +327,13 @@ export function technicalLifecycleTargets(
     entry.scene.type !== "diagram" ||
     !("objectVersion" in entry.scene.props)
   )
-    return { exitTargets: [], drawTargets: [] };
+    return { exitTargets: [], drawTargets: [], ...(version === TECHNICAL_DISCONNECT_VERSION ? { disconnectTargets: [] } : {}) };
   const props = entry.scene.props;
-  const before = index > 0 ? lifecycleNeighbor(scenes[index - 1]) : undefined;
-  const after = lifecycleNeighbor(scenes[index + 1], true);
+  const before = index > 0 ? lifecycleNeighbor(scenes[index - 1], false, version) : undefined;
+  const after = lifecycleNeighbor(scenes[index + 1], true, version);
   const drawTargets: string[] = [];
   const exitTargets: string[] = [];
+  const disconnectTargets: string[] = [];
   if (
     before &&
     technicalTopologyCompatible(before, entry) &&
@@ -342,8 +357,13 @@ export function technicalLifecycleTargets(
     const next = new Set(after.scene.props.nodes.map((node) => node.id));
     for (const node of props.nodes)
       if (!next.has(node.id)) exitTargets.push(node.id);
+    const nextEdges = new Set(after.scene.props.edges.map(edge => edge.from + ":" + edge.to));
+    for (const edge of props.edges) {
+      const id = edge.from + ":" + edge.to;
+      if (next.has(edge.from) && next.has(edge.to) && !nextEdges.has(id)) disconnectTargets.push(id);
+    }
   }
-  return { exitTargets, drawTargets };
+  return { exitTargets, drawTargets, ...(version === TECHNICAL_DISCONNECT_VERSION ? { disconnectTargets } : {}) };
 }
 
 export function resolveTechnicalContinuity(
@@ -361,7 +381,8 @@ export function resolveTechnicalContinuity(
       (version !== TECHNICAL_CONTINUITY_VERSION &&
         version !== TECHNICAL_TOPOLOGY_VERSION &&
         version !== TECHNICAL_ENTRANCE_VERSION &&
-        version !== TECHNICAL_LIFECYCLE_VERSION)
+        version !== TECHNICAL_LIFECYCLE_VERSION &&
+        version !== TECHNICAL_DISCONNECT_VERSION)
     ) {
       previous = undefined;
       continue;
@@ -382,11 +403,11 @@ export function resolveTechnicalContinuity(
       events,
       initial,
       version === TECHNICAL_ENTRANCE_VERSION ||
-        version === TECHNICAL_LIFECYCLE_VERSION
+        version === TECHNICAL_LIFECYCLE_VERSION || version === TECHNICAL_DISCONNECT_VERSION
         ? technicalEntranceTargets(scenes, entry.scene.id, version)
         : undefined,
-      version === TECHNICAL_LIFECYCLE_VERSION
-        ? technicalLifecycleTargets(scenes, entry.scene.id)
+      version === TECHNICAL_LIFECYCLE_VERSION || version === TECHNICAL_DISCONNECT_VERSION
+        ? technicalLifecycleTargets(scenes, entry.scene.id, version)
         : undefined,
     );
     if (issue) issues.push({ index, message: issue });
