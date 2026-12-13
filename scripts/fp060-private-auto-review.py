@@ -183,6 +183,7 @@ def launch(service, old, image, name, execution_director=False):
             "Local-only provider policy mismatch")
     if service == "worker":
         env["FRAMEPILOT_EXECUTION_DIRECTOR"] = "1" if execution_director else "0"
+        env["FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE"] = "1" if execution_director else "0"
     args = ["docker", "run", "-d", "--pull=never", "--init",
             "--name", name, "--network", NETWORK]
     for key in env:

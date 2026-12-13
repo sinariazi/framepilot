@@ -12,7 +12,7 @@ import {
   bindArchitectureArtwork,
   standardTechnicalArtworkIssue,
   bindChoreography,
-  executionEligible,
+  executionEligibilityIssue,
   VideoManifestSchema,
   type VideoManifest,
   type TechnicalContinuityVersion,
@@ -61,7 +61,7 @@ export interface MeasuredChoreographyOptions {
     attempts?: number;
     recoveredPackets?: number;
     recoveredWindows?: number;
-    executionDecision?: "selected" | "declined";
+    executionDecision?: "selected" | "declined" | "ineligible";
   }) => void;
 }
 
@@ -140,7 +140,8 @@ export async function planMeasuredChoreography(
       next = bindArchitectureArtwork(next, scene.id, 2);
     }
     const candidate = next.scenes.find((item) => item.scene.id === scene.id)!;
-    if (options.executionDirector && executionEligible(next, candidate)) {
+    const eligibilityIssue = options.executionDirector ? executionEligibilityIssue(next,candidate) : undefined;
+    if (options.executionDirector && !eligibilityIssue) {
       options.onScene?.({ sceneId: scene.id, status: "started" });
       const started = performance.now();
       const binding = await proposeExecutionBinding(
@@ -192,7 +193,8 @@ export async function planMeasuredChoreography(
             "Regenerated execution is no longer eligible.",
           ),
         );
-      options.onScene?.({ sceneId: scene.id, status: "started" });
+      options.onScene?.({ sceneId: scene.id, status: "started",
+        ...(options.executionDirector ? { executionDecision: "ineligible" as const, detail: eligibilityIssue } : {}) });
     }
     const started = performance.now();
     const result = await proposeNarrationChoreography(

@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   CreativeBriefSchema,
   architectureArtworkForDiagram,
+  executionStoryboardIssue,
   standardTechnicalArtworkRequired,
   storyboardVisualBrief,
   softwareArchitectureTopic,
@@ -142,6 +143,8 @@ export interface DraftOptions {
   narrationPlanning?: NarrationPlanning;
   // Opt-in only for the local automatic 30–90 second path.
   automaticPrivateProduction?: boolean;
+  executionPlanning?: boolean;
+  requireExecutionExample?: boolean;
   model?: string;
   signal?: AbortSignal;
   timeoutMs?: number;
@@ -538,6 +541,8 @@ export async function generateScript(
         repair,
         automatic,
         automatic ? bestValidated : undefined,
+        options.executionPlanning && standardTechnicalArtworkRequired(brief),
+        options.requireExecutionExample,
       ),
       jsonSchema: schema,
       validator: ScriptSchema,
@@ -901,6 +906,8 @@ export async function generateStoryboard(
             ". For the affected diagram, use groups: [] and omit groupId and parentId if grouping is unnecessary; otherwise assign every group at least one descendant node through groupId. A parentId must reference another group, never a node. Preserve the narrated relationships and every script ID."
           : repair,
       options.shortDraftVisuals,
+      options.executionPlanning && standardTechnicalArtworkRequired(brief),
+      options.requireExecutionExample,
     ),
     jsonSchema: schema,
     validator: wire,
@@ -941,19 +948,27 @@ export async function generateStoryboard(
     return storyboard;
   }
 
+  const requireExample = options.requireExecutionExample === true && standardTechnicalArtworkRequired(brief);
+  const validateExecutionBoard = (data: VisualPlan) => {
+    const storyboard = validateBoard(data);
+    const issue = executionStoryboardIssue(storyboard.scenes);
+    if (issue) throw new AiError("SCHEMA_INVALID", issue);
+    return storyboard;
+  };
   const quality =
     brief.visualSources?.length === 1 && brief.visualSources[0] === "typography"
       ? undefined
       : visualQuality;
   // Preserve the established detailed/legacy route. Only the unattended
   // selected-source workflow automatically isolates and repairs bad scenes.
-  if (!options.automaticPrivateProduction || !brief.visualSources)
+  // Board-wide eligibility cannot be repaired by accepting isolated scenes.
+  if (requireExample || !options.automaticPrivateProduction || !brief.visualSources)
     return runStage(
       provider,
       "storyboard",
       options,
       request,
-      validateBoard,
+      requireExample ? validateExecutionBoard : validateBoard,
       quality,
     );
 
@@ -1307,7 +1322,8 @@ export async function generateDraft(
         ? "/mandatory-standard-artwork"
         : brief.visualSources
           ? "/" + VISUAL_SOURCE_POLICY_VERSION
-          : ""),
+          : "") +
+      (options.executionPlanning && standardArtwork ? "/exec-v1" : ""),
     status: "review",
     brief,
     script,

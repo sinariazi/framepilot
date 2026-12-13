@@ -46,7 +46,9 @@ export function supportsTechnicalDisconnect(
   );
 }
 
-function worldKey(entry: ResolvedScene): string | undefined {
+type TechnicalWorld = Pick<ResolvedScene, "scene" | "architectureArtwork">;
+
+function worldKey(entry: TechnicalWorld): string | undefined {
   const scene = entry.scene;
   if (
     entry.architectureArtwork?.version !== 2 ||
@@ -298,8 +300,8 @@ function inherited(
 // Shared semantic boundary for state carryover and spatial projection.
 // It deliberately does not require a node to have an explicit status.
 export function technicalTopologyCompatible(
-  previousEntry: ResolvedScene,
-  nextEntry: ResolvedScene,
+  previousEntry: TechnicalWorld,
+  nextEntry: TechnicalWorld,
 ): boolean {
   if (!worldKey(previousEntry) || !worldKey(nextEntry)) return false;
   const before = previousEntry.scene;
