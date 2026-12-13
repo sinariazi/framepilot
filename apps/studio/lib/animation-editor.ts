@@ -19,6 +19,7 @@ export const animationKinds = [
   "pulse",
   "move",
   "draw",
+  "disconnect",
   "packet",
   "probe",
   "reject",
@@ -85,7 +86,7 @@ export function addAnimationEvent(
     endFrame: Math.min(animation.fps, plan.durationInFrames),
   };
   let event: ObjectAnimationEvent;
-  if (type === "draw" || type === "packet" || type === "probe") {
+  if (type === "draw" || type === "packet" || type === "probe" || type === "disconnect") {
     const edge = diagram.edges[0];
     if (!edge) return animation;
     event = { ...common, ...edge, type };
