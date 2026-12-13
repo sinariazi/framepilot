@@ -9,7 +9,8 @@ import {
   VersionSchema,
   hasDuplicateIds,
 } from "./primitives.ts";
-import { SceneSchema, SceneWireSchema } from "./scenes.ts";
+import { SceneSchema, SceneWireSchema, type Scene } from "./scenes.ts";
+import { architectureArtworkForDiagram, type ArchitectureArtworkBinding } from "./diagram-objects.ts";
 
 export const ThemeSchema = z.strictObject({
   schemaVersion: VersionSchema,
@@ -173,3 +174,48 @@ export type Theme = z.infer<typeof ThemeSchema>;
 export type CreativeBrief = z.infer<typeof CreativeBriefSchema>;
 export type Script = z.infer<typeof ScriptSchema>;
 export type Storyboard = z.infer<typeof StoryboardSchema>;
+
+
+// Reuse the saved visual-source contract, not another production mode.
+// Recognize common software architecture subjects even when AI selection or
+// conflicting manual families were supplied. This is a conservative topic
+// heuristic; ambiguous/unrecognized technical topics use the explicit profile.
+export function softwareArchitectureTopic(topic: string): boolean {
+  if (/\b(?:electrical|electricity|wiring|appliances?|magnetic coils?|voltage)\b/i.test(topic)) return false;
+  return /\b(?:circuit breakers?|cascading failures?|load balanc(?:er|ers|ing)|microservices?|distributed systems?|software architecture|system design|cloud computing|cloud architecture|kubernetes|docker|aws|azure|google cloud|api gateways?|apis?|databases?|message queues?|kafka|redis|network protocols?|packet loss|http|tcp|dns|git|ci\/cd|devops|containers?|software engineering|backend|frontend|web servers?|reverse prox(?:y|ies)|rate limit(?:er|ing|s)?|cache(?:s|ing)?|service mesh|event[- ]driven|llms?|large language models?|ai agents?)\b/i.test(topic);
+}
+
+export function standardTechnicalArtworkRequired(
+  brief: Pick<CreativeBrief, "topic" | "visualSources">,
+): boolean {
+  return softwareArchitectureTopic(brief.topic) ||
+    (brief.visualSources?.length === 1 && brief.visualSources[0] === "technical-artwork");
+}
+
+// New automatic projects default to the technical profile, not unrestricted
+// icon selection. Explicit nontechnical choices remain available for other
+// niches. Persist the normalized brief once, before the job is enqueued.
+export function productionVisualBrief(brief: CreativeBrief, automatic = false): CreativeBrief {
+  if (brief.targetDurationSec > 120) return brief;
+  if (standardTechnicalArtworkRequired(brief) || (automatic && !brief.visualSources))
+    return CreativeBriefSchema.parse({ ...brief, visualSources: ["technical-artwork"] });
+  return brief;
+}
+
+// Same fail-closed check for model output, transactional workflow and frozen
+// render inputs. The existing resolver is the sole source of eligible roles.
+export function standardTechnicalArtworkIssue(
+  entries: readonly { scene: Scene; architectureArtwork?: ArchitectureArtworkBinding }[],
+  requireBinding = false,
+): string | undefined {
+  for (const [index, entry] of entries.entries()) {
+    const { scene } = entry;
+    const artwork = scene.type === "diagram" && "objectVersion" in scene.props
+      ? architectureArtworkForDiagram(scene.props, 2)
+      : undefined;
+    if (!artwork || (requireBinding && JSON.stringify(entry.architectureArtwork) !== JSON.stringify(artwork)))
+      return "Standard technical artwork required at scene " + (index + 1) +
+        ". Use a flat semantic architecture diagram with two to four exact supported roles and version-2 catalog artwork. No generic glyph, whiteboard, comparison, text-only or unsupported-role fallback.";
+  }
+  return undefined;
+}
