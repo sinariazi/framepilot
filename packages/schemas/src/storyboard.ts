@@ -26,6 +26,7 @@ export const ThemeSchema = z.strictObject({
 export const VISUAL_SOURCE_IDS = [
   "technical-artwork",
   "characters",
+  "illustrated-storytelling",
   "diagrams",
   "charts",
   "whiteboard",
