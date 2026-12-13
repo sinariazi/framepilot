@@ -61,11 +61,16 @@ const theme = {
 async function main() {
   const root = findWorkspaceRoot();
   assert.ok(
-    process.argv.length===3||(process.argv.length===5&&process.argv[3]==="--resume-media")||(process.argv.length===6&&process.argv[3]==="--resume-media"&&process.argv[5]==="--replay-proposal"),
+    process.argv.length === 3 ||
+      (process.argv.length === 5 && process.argv[3] === "--resume-media") ||
+      (process.argv.length === 6 &&
+        process.argv[3] === "--resume-media" &&
+        process.argv[5] === "--replay-proposal"),
     "Supply retained storyboard-result.json [--resume-media <evidence directory> [--replay-proposal]].",
   );
-  const resume=process.argv.length>=5?resolve(root,process.argv[4]!):undefined;
-  const replayProposal=process.argv.length===6;
+  const resume =
+    process.argv.length >= 5 ? resolve(root, process.argv[4]!) : undefined;
+  const replayProposal = process.argv.length === 6;
   const sourcePath = resolve(root, process.argv[2]!);
   const bytes = readFileSync(sourcePath);
   const scriptBytes = readFileSync(
@@ -126,7 +131,7 @@ async function main() {
   >[0][] = [];
   let phase = "preflight";
   let inferenceRequests = 0;
-  let proposalReplays=0;
+  let proposalReplays = 0;
   try {
     // Capture actual provider-validated creative data before the execution
     // compiler can reject it. No retry or synthetic substitution.
@@ -134,24 +139,36 @@ async function main() {
       override async generate<T>(
         request: GenerationRequest<T>,
       ): Promise<GenerationResult<T>> {
-        if(replayProposal){
+        if (replayProposal) {
           assert.ok(resume);
-          assert.equal(++proposalReplays,1);
+          assert.equal(++proposalReplays, 1);
           // Replay the original response only after exact measured source
           // verification below. Never request Ollama chat or alter data.
-          const bytes=readFileSync(join(resume,"model-proposal.json"));
-          const original=JSON.parse(bytes.toString("utf8"));
-          const outcome=JSON.parse(readFileSync(join(resume,"outcome.json"),"utf8"));
-          assert.equal(outcome.passed,false);
-          assert.equal(outcome.phase,"execution-director");
-          assert.equal(outcome.inferenceRequests,1);
-          assert.equal(original.model,APPROVED_LOCAL_MODEL);
-          assert.equal(original.data.decision,"cache-read");
-          const data=request.validator.parse(original.data);
-          assert.deepEqual(data,original.data);
-          save("proposal-replay.json",{source:resume,sha256:sha(bytes),originalContract:"execution-director-cache-2.0.0",compiledContract:"execution-director-cache-3.0.0",newInference:false,manualCreativeEdits:false});
-          writeFileSync(join(target,"model-proposal.json"),bytes,{flag:"wx",mode:0o600});
-          return {data,model:original.model,metrics:original.metrics};
+          const bytes = readFileSync(join(resume, "model-proposal.json"));
+          const original = JSON.parse(bytes.toString("utf8"));
+          const outcome = JSON.parse(
+            readFileSync(join(resume, "outcome.json"), "utf8"),
+          );
+          assert.equal(outcome.passed, false);
+          assert.equal(outcome.phase, "execution-director");
+          assert.equal(outcome.inferenceRequests, 1);
+          assert.equal(original.model, APPROVED_LOCAL_MODEL);
+          assert.equal(original.data.decision, "cache-read");
+          const data = request.validator.parse(original.data);
+          assert.deepEqual(data, original.data);
+          save("proposal-replay.json", {
+            source: resume,
+            sha256: sha(bytes),
+            originalContract: "execution-director-cache-2.0.0",
+            compiledContract: "execution-director-cache-3.0.0",
+            newInference: false,
+            manualCreativeEdits: false,
+          });
+          writeFileSync(join(target, "model-proposal.json"), bytes, {
+            flag: "wx",
+            mode: 0o600,
+          });
+          return { data, model: original.model, metrics: original.metrics };
         }
         assert.equal(
           ++inferenceRequests,
@@ -367,8 +384,8 @@ async function main() {
     assert.deepEqual(entry.scene, scene);
     assert.ok(entry.executionBinding, "No automatic execution selection.");
     assert.equal(entry.choreography, undefined);
-    assert.equal(inferenceRequests,replayProposal?0:1);
-    assert.equal(proposalReplays,replayProposal?1:0);
+    assert.equal(inferenceRequests, replayProposal ? 0 : 1);
+    assert.equal(proposalReplays, replayProposal ? 1 : 0);
     save("execution-binding.json", entry.executionBinding);
     save("prepared-manifest.json", resolved);
     phase = "lifecycle-coverage";
@@ -466,7 +483,7 @@ async function main() {
       model: APPROVED_LOCAL_MODEL,
       inferenceRequests,
       reusedMeasuredMedia: Boolean(resume),
-      proposalReplay:replayProposal,
+      proposalReplay: replayProposal,
       proposalReplays,
       audioDurationMs: pcm.durationMs,
       captionCount: captions.cues.length,
@@ -491,7 +508,7 @@ async function main() {
       phase,
       detail,
       inferenceRequests,
-      proposalReplay:replayProposal,
+      proposalReplay: replayProposal,
       proposalReplays,
       rendered: false,
       fullStoryboardApproved: false,

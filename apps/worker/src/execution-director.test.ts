@@ -90,8 +90,24 @@ function fixture(portrait = false) {
     initiallyCached: false,
     requests: plan.requests.map((request) => ({
       steps: plan.events
-        .filter((event) => event.request === request.id && event.action!=="accept" && event.action!=="call")
-        .map(({action,captionId})=>({action,captionId,...(action==="database-result"?{readCaptionId:plan.events.find(event=>event.request===request.id&&event.action==="call")!.captionId}:{})})),
+        .filter(
+          (event) =>
+            event.request === request.id &&
+            event.action !== "accept" &&
+            event.action !== "call",
+        )
+        .map(({ action, captionId }) => ({
+          action,
+          captionId,
+          ...(action === "database-result"
+            ? {
+                readCaptionId: plan.events.find(
+                  (event) =>
+                    event.request === request.id && event.action === "call",
+                )!.captionId,
+              }
+            : {}),
+        })),
     })),
   };
   return { manifest, execution };
@@ -405,8 +421,14 @@ describe("compact cache director contract", () => {
     );
     expect(request.options.num_predict).toBe(1536);
     expect(
-      entry.executionBinding?.plan.events.filter(event=>event.action!=="accept"&&event.action!=="call").map(({action,captionId})=>({action,captionId})),
-    ).toEqual(execution.requests.flatMap(request=>request.steps.map(({action,captionId})=>({action,captionId}))));
+      entry.executionBinding?.plan.events
+        .filter((event) => event.action !== "accept" && event.action !== "call")
+        .map(({ action, captionId }) => ({ action, captionId })),
+    ).toEqual(
+      execution.requests.flatMap((request) =>
+        request.steps.map(({ action, captionId }) => ({ action, captionId })),
+      ),
+    );
   });
   it("rejects a fabricated record label rather than injecting concrete data", async () => {
     const { manifest, execution } = fixture();
@@ -442,53 +464,127 @@ describe("compact cache director contract", () => {
   });
 });
 
-
-describe("semantic cache lifecycle expansion",()=>{
-  it("expands exactly the retained model's ten milestone shape into thirteen actions",async()=>{
-    const {manifest}=fixture();
-    const actual=structuredClone(manifest);
-    const entry=actual.scenes[0]!;
-    entry.scene.narration="Imagine a user requests a profile. The service checks Redis and finds a miss. It then queries the database, retrieves the record, populates the cache, and returns the data. Subsequent requests for that same profile will result in a cache hit, bypassing the database entirely.";
+describe("semantic cache lifecycle expansion", () => {
+  it("expands exactly the retained model's ten milestone shape into thirteen actions", async () => {
+    const { manifest } = fixture();
+    const actual = structuredClone(manifest);
+    const entry = actual.scenes[0]!;
+    entry.scene.narration =
+      "Imagine a user requests a profile. The service checks Redis and finds a miss. It then queries the database, retrieves the record, populates the cache, and returns the data. Subsequent requests for that same profile will result in a cache hit, bypassing the database entirely.";
     // Reproduce the six real cue texts and measured times from the failed run.
-    const cues=[
-      [0,2600,"Imagine a user request a profile."],
-      [2600,5260,"The service checks Ritties and finds a miss."],
-      [5260,8260,"It then queers the database, retrieves the record,"],
-      [8260,11240,"populates the cache, and returns the data."],
-      [11240,13520,"Subsequent requests for that same profile"],
-      [13520,16780,"will result in a cache hit by passing the database entirely."],
+    const cues = [
+      [0, 2600, "Imagine a user request a profile."],
+      [2600, 5260, "The service checks Ritties and finds a miss."],
+      [5260, 8260, "It then queers the database, retrieves the record,"],
+      [8260, 11240, "populates the cache, and returns the data."],
+      [11240, 13520, "Subsequent requests for that same profile"],
+      [
+        13520,
+        16780,
+        "will result in a cache hit by passing the database entirely.",
+      ],
     ] as const;
-    entry.captions=cues.map(([startMs,endMs,text],index)=>({id:"cue-"+(index+1),startMs,endMs,text}));
-    entry.audioDurationMs=17278;entry.durationInFrames=519;actual.durationInFrames=519;
-    const asset=actual.assets[0]!;
-    if(asset.kind!=="audio")throw Error("Expected audio");
-    asset.durationMs=17278;
-    const data={decision:"cache-read",recordLabel:"profile",initiallyCached:false,requests:[
-      {steps:[{action:"send",captionId:"cue-1"},{action:"cache-lookup",captionId:"cue-2"},{action:"cache-miss",captionId:"cue-2"},{action:"database-result",captionId:"cue-3"},{action:"cache-fill",captionId:"cue-4"},{action:"reply",captionId:"cue-4"}]},
-      {steps:[{action:"send",captionId:"cue-5"},{action:"cache-lookup",captionId:"cue-6"},{action:"cache-hit",captionId:"cue-6"},{action:"reply",captionId:"cue-6"}]},
-    ]};
-    const {provider,fetchImpl}=mockProvider(data);
-    const result=await planMeasuredChoreography(provider,VideoManifestSchema.parse(actual),signal(),undefined,options);
-    const bound=result.scenes[0]!,binding=bound.executionBinding!;
+    entry.captions = cues.map(([startMs, endMs, text], index) => ({
+      id: "cue-" + (index + 1),
+      startMs,
+      endMs,
+      text,
+    }));
+    entry.audioDurationMs = 17278;
+    entry.durationInFrames = 519;
+    actual.durationInFrames = 519;
+    const asset = actual.assets[0]!;
+    if (asset.kind !== "audio") throw Error("Expected audio");
+    asset.durationMs = 17278;
+    const data = {
+      decision: "cache-read",
+      recordLabel: "profile",
+      initiallyCached: false,
+      requests: [
+        {
+          steps: [
+            { action: "send", captionId: "cue-1" },
+            { action: "cache-lookup", captionId: "cue-2" },
+            { action: "cache-miss", captionId: "cue-2" },
+            { action: "database-result", captionId: "cue-3" },
+            { action: "cache-fill", captionId: "cue-4" },
+            { action: "reply", captionId: "cue-4" },
+          ],
+        },
+        {
+          steps: [
+            { action: "send", captionId: "cue-5" },
+            { action: "cache-lookup", captionId: "cue-6" },
+            { action: "cache-hit", captionId: "cue-6" },
+            { action: "reply", captionId: "cue-6" },
+          ],
+        },
+      ],
+    };
+    const { provider, fetchImpl } = mockProvider(data);
+    const result = await planMeasuredChoreography(
+      provider,
+      VideoManifestSchema.parse(actual),
+      signal(),
+      undefined,
+      options,
+    );
+    const bound = result.scenes[0]!,
+      binding = bound.executionBinding!;
     expect(binding.plan.events).toHaveLength(13);
-    expect(binding.plan.events.filter(event=>event.action==="accept").map(event=>event.captionId)).toEqual(["cue-1","cue-5"]);
-    expect(binding.plan.events.filter(event=>event.action==="call").map(event=>event.captionId)).toEqual(["cue-3"]);
-    expect(binding.plan.events.filter(event=>event.action!=="accept"&&event.action!=="call").map(({action,captionId})=>({action,captionId}))).toEqual(data.requests.flatMap(request=>request.steps));
-    expect(compileBoundExecution(result,bound,binding).compiled.at(518).dataStore?.cachedKeys).toEqual(["profile"]);
+    expect(
+      binding.plan.events
+        .filter((event) => event.action === "accept")
+        .map((event) => event.captionId),
+    ).toEqual(["cue-1", "cue-5"]);
+    expect(
+      binding.plan.events
+        .filter((event) => event.action === "call")
+        .map((event) => event.captionId),
+    ).toEqual(["cue-3"]);
+    expect(
+      binding.plan.events
+        .filter((event) => event.action !== "accept" && event.action !== "call")
+        .map(({ action, captionId }) => ({ action, captionId })),
+    ).toEqual(data.requests.flatMap((request) => request.steps));
+    expect(
+      compileBoundExecution(result, bound, binding).compiled.at(518).dataStore
+        ?.cachedKeys,
+    ).toEqual(["profile"]);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
-  it("uses the distinct narrated read anchor when provided",async()=>{
-    const {manifest,execution}=fixture();
-    const {provider}=mockProvider(execution);
-    const result=await planMeasuredChoreography(provider,manifest,signal(),undefined,options);
-    const events=result.scenes[0]!.executionBinding!.plan.events;
-    expect(events.find(event=>event.action==="call")?.captionId).toBe(manifest.scenes[0]!.captions[2]!.id);
-    expect(events.find(event=>event.action==="database-result")?.captionId).toBe(manifest.scenes[0]!.captions[3]!.id);
+  it("uses the distinct narrated read anchor when provided", async () => {
+    const { manifest, execution } = fixture();
+    const { provider } = mockProvider(execution);
+    const result = await planMeasuredChoreography(
+      provider,
+      manifest,
+      signal(),
+      undefined,
+      options,
+    );
+    const events = result.scenes[0]!.executionBinding!.plan.events;
+    expect(events.find((event) => event.action === "call")?.captionId).toBe(
+      manifest.scenes[0]!.captions[2]!.id,
+    );
+    expect(
+      events.find((event) => event.action === "database-result")?.captionId,
+    ).toBe(manifest.scenes[0]!.captions[3]!.id);
   });
-  it("rejects a database initiation anchor after the selected return",async()=>{
-    const {manifest,execution}=fixture();
-    execution.requests[0]!.steps.find(step=>step.action==="database-result")!.readCaptionId=manifest.scenes[0]!.captions[4]!.id;
-    const {provider}=mockProvider(execution);
-    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  it("rejects a database initiation anchor after the selected return", async () => {
+    const { manifest, execution } = fixture();
+    execution.requests[0]!.steps.find(
+      (step) => step.action === "database-result",
+    )!.readCaptionId = manifest.scenes[0]!.captions[4]!.id;
+    const { provider } = mockProvider(execution);
+    await expect(
+      planMeasuredChoreography(
+        provider,
+        manifest,
+        signal(),
+        undefined,
+        options,
+      ),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
   });
 });

@@ -79,8 +79,12 @@ async function proposeCompactCacheBinding(
     "reply",
   ]);
   const step = z.union([
-    z.strictObject({action,captionId}),
-    z.strictObject({action:z.literal("database-result"),captionId,readCaptionId:captionId.optional()}),
+    z.strictObject({ action, captionId }),
+    z.strictObject({
+      action: z.literal("database-result"),
+      captionId,
+      readCaptionId: captionId.optional(),
+    }),
   ]);
   const wire = z.discriminatedUnion("decision", [
     z.strictObject({
@@ -177,14 +181,29 @@ async function proposeCompactCacheBinding(
     // repair of an invalid state-machine result. Preserve every chosen
     // milestone and anchor; never insert lookup, miss, hit, fill or reply.
     const events: ChannelExecutionPlanV1["events"] = decision.requests.flatMap(
-      (request,index)=>request.steps.flatMap(step=>{
-        const make=(action:ChannelExecutionPlanV1["events"][number]["action"],captionId:string)=>({
-          request:"request-"+(index+1),action,captionId,operation:operationFor(action)?action:null,
-        });
-        if(step.action==="send")return [make("send",step.captionId),make("accept",step.captionId)];
-        if(step.action==="database-result")return [make("call",step.readCaptionId??step.captionId),make("database-result",step.captionId)];
-        return [make(step.action,step.captionId)];
-      }),
+      (request, index) =>
+        request.steps.flatMap((step) => {
+          const make = (
+            action: ChannelExecutionPlanV1["events"][number]["action"],
+            captionId: string,
+          ) => ({
+            request: "request-" + (index + 1),
+            action,
+            captionId,
+            operation: operationFor(action) ? action : null,
+          });
+          if (step.action === "send")
+            return [
+              make("send", step.captionId),
+              make("accept", step.captionId),
+            ];
+          if (step.action === "database-result")
+            return [
+              make("call", step.readCaptionId ?? step.captionId),
+              make("database-result", step.captionId),
+            ];
+          return [make(step.action, step.captionId)];
+        }),
     );
     const operations = [
       ...new Set(
