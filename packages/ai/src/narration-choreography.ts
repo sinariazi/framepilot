@@ -377,7 +377,9 @@ export async function proposeNarrationChoreography(
           attempt >= 2
         ) {
           const events = compiled.objectAnimation.plan.events;
-          const stateContext = events.filter((event) => event.type !== "packet");
+          const stateContext = events.filter(
+            (event) => event.type !== "packet",
+          );
           const corrected = compiled.cues.map((cue, index) => {
             const event = events.find(
               (item) => item.id === "narration-" + (index + 1),
@@ -398,14 +400,22 @@ export async function proposeNarrationChoreography(
             const boundaries = [
               event.startFrame,
               ...states
-                .filter((item) => item.startFrame > event.startFrame && item.startFrame < event.endFrame)
+                .filter(
+                  (item) =>
+                    item.startFrame > event.startFrame &&
+                    item.startFrame < event.endFrame,
+                )
                 .map((item) => item.startFrame),
             ];
             const unavailable = [event.from, event.to].find((id) =>
               boundaries.some((frame) => {
-                const status = states
-                  .filter((item) => item.nodeId === id && item.startFrame <= frame)
-                  .at(-1)?.status ?? initialStates.find((item) => item.nodeId === id)?.status;
+                const status =
+                  states
+                    .filter(
+                      (item) => item.nodeId === id && item.startFrame <= frame,
+                    )
+                    .at(-1)?.status ??
+                  initialStates.find((item) => item.nodeId === id)?.status;
                 return status === "blocked" || status === "failed";
               }),
             );

@@ -2022,11 +2022,16 @@ describe("persistent measured technical architecture", () => {
   it("recovers repeated blocked-delivery errors without inventing a rejection or changing valid traffic", async () => {
     const source = bindArchitectureArtwork(input().manifest, "request", 2);
     const before = structuredClone(source);
-    const failure = { ...failed, startCaptionId: "cue-2", endCaptionId: "cue-2" };
+    const failure = {
+      ...failed,
+      startCaptionId: "cue-2",
+      endCaptionId: "cue-2",
+    };
     const impossible = { cues: [request, failure, response] };
     const { provider, fetchImpl } = setup(impossible, impossible);
     const result = await proposeNarrationChoreography(
-      provider, { manifest: source, sceneId: "request" },
+      provider,
+      { manifest: source, sceneId: "request" },
       { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION },
     );
     expect(result.attempts).toBe(2);
@@ -2035,18 +2040,37 @@ describe("persistent measured technical architecture", () => {
     expect(result.promptVersion).toContain("/safe-traffic-v1");
     expect(result.promptVersion.length).toBeLessThanOrEqual(100);
     expect(result.cues).toEqual([
-      request, failure,
-      { type: "highlight", nodeId: "api", startCaptionId: "cue-2", endCaptionId: "cue-2" },
+      request,
+      failure,
+      {
+        type: "highlight",
+        nodeId: "api",
+        startCaptionId: "cue-2",
+        endCaptionId: "cue-2",
+      },
     ]);
     const bound = bindChoreography(
-      source, "request", { cues: result.cues },
-      { origin: "ai", model: result.model, promptVersion: result.promptVersion, continuity: result.continuity },
+      source,
+      "request",
+      { cues: result.cues },
+      {
+        origin: "ai",
+        model: result.model,
+        promptVersion: result.promptVersion,
+        continuity: result.continuity,
+      },
     );
     expect(resolveTechnicalContinuity(bound.scenes).issues).toEqual([]);
-    expect(bound.scenes[0]!.choreography?.objectAnimation.plan.events.map((event) => event.type)).toEqual(["packet", "state", "highlight"]);
+    expect(
+      bound.scenes[0]!.choreography?.objectAnimation.plan.events.map(
+        (event) => event.type,
+      ),
+    ).toEqual(["packet", "state", "highlight"]);
     expect(source).toEqual(before);
     expect(bound.scenes[0]!.scene).toEqual(source.scenes[0]!.scene);
-    expect(bound.scenes[0]!.architectureArtwork).toEqual(source.scenes[0]!.architectureArtwork);
+    expect(bound.scenes[0]!.architectureArtwork).toEqual(
+      source.scenes[0]!.architectureArtwork,
+    );
   });
 
   it("rejects concurrent sender state cues even if the probe sorts first", () => {

@@ -186,7 +186,9 @@ export async function planMeasuredChoreography(
       status: "completed",
       elapsedMs: Math.round(performance.now() - started),
       attempts: result.attempts,
-      ...(result.recoveredPackets ? { recoveredPackets: result.recoveredPackets } : {}),
+      ...(result.recoveredPackets
+        ? { recoveredPackets: result.recoveredPackets }
+        : {}),
     });
   }
   signal.throwIfAborted();
