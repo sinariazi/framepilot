@@ -90,12 +90,17 @@ const related = {
     diagram("ending", "old-", false, false),
   ],
 };
-const independent = {
-  scenes: [
-    related.scenes[0]!,
-    diagram("example", "example-", true),
-    related.scenes[2]!,
-  ],
+const selectedExample = {
+  example:{
+    sceneId:"example",title:"Profile read",
+    roles:[{kind:"browser",label:"Browser"},{kind:"server",label:"Profile Service"},{kind:"server",label:"Cache"},{kind:"database",label:"Database"}],
+    routes:{
+      oneToTwo:true,oneToThree:false,oneToFour:false,
+      twoToOne:true,twoToThree:true,twoToFour:true,
+      threeToOne:false,threeToTwo:true,threeToFour:false,
+      fourToOne:false,fourToTwo:true,fourToThree:false,
+    }
+  }
 };
 function setup(...outputs: unknown[]) {
   const fetchMock = vi.fn<typeof fetch>();
@@ -134,8 +139,8 @@ describe("execution-ready storyboard preflight", () => {
       "Execution example required",
     );
   });
-  it("repairs an incompatible batch before narration, preserving the exact script", async () => {
-    const { provider, fetchMock } = setup(related, independent);
+  it("repairs only the model-selected example before narration and preserves its neighbors", async () => {
+    const { provider, fetchMock } = setup(related, selectedExample);
     const result = await generateStoryboard(provider, brief, script, options);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(
@@ -146,18 +151,42 @@ describe("execution-ready storyboard preflight", () => {
       JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).messages[1]
         .content,
     ).toContain("Execution example required");
+    expect(result.data.scenes[0]?.props).toEqual(related.scenes[0]!.props);
+    expect(result.data.scenes[2]?.props).toEqual(related.scenes[2]!.props);
+    expect(result.attempts).toBe(2);
     expect(result.data.scenes.map((s) => s.narration)).toEqual(
       script.segments.map((s) => s.narration),
     );
     expect(executionExampleReady(result.data.scenes, 1)).toBe(true);
     expect(executionStoryboardIssue(result.data.scenes)).toBeUndefined();
   });
-  it("stops a second incompatible batch without per-scene inference", async () => {
-    const { provider, fetchMock } = setup(related, related);
-    await expect(
-      generateStoryboard(provider, brief, script, options),
-    ).rejects.toMatchObject({ stage: "storyboard", code: "SCHEMA_INVALID" });
+  it("stops an explicit model decline without regenerating the base board", async () => {
+    const {provider,fetchMock}=setup(related,{example:null});
+    await expect(generateStoryboard(provider,brief,script,options)).rejects.toMatchObject({stage:"storyboard",code:"INVALID_REQUEST"});
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("repairs an invalid unused actor route without resubmitting the base storyboard",async()=>{
+    const invalid=structuredClone(selectedExample);
+    invalid.example.roles.pop();
+    const {provider,fetchMock}=setup(related,invalid,selectedExample);
+    const result=await generateStoryboard(provider,brief,script,options);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body)).messages[1].content).toContain("unused actor slot");
+    expect(executionExampleReady(result.data.scenes,1)).toBe(true);
+    expect(result.attempts).toBe(3);
+  });
+  it("stops after the bounded repair budget; no whole-board replay",async()=>{
+    const invalid=structuredClone(selectedExample);
+    invalid.example.routes.fourToTwo=false;
+    const {provider,fetchMock}=setup(related,invalid,invalid);
+    await expect(generateStoryboard(provider,brief,script,options)).rejects.toMatchObject({stage:"storyboard",code:"SCHEMA_INVALID"});
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+  it("retains a valid base with an eligible example without extra inference",async()=>{
+    const {provider,fetchMock}=setup({scenes:[related.scenes[0]!,diagram("example","example-",true),related.scenes[2]!]});
+    const result=await generateStoryboard(provider,brief,script,options);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(executionExampleReady(result.data.scenes,1)).toBe(true);
   });
   it("rejects a structurally isolated outbound-only diagram at the preflight", async () => {
     const { provider } = setup({

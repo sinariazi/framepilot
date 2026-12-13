@@ -95,6 +95,15 @@ export const standardArtworkPlannerVocabulary = plannerRoles
   .map(([kind, labels]) => kind + ": " + labels.join(", "))
   .join("; ");
 
+// The same catalog vocabulary, without model-authored technical IDs.
+// The execution authoring adapter assigns new scene-local identities only
+// to the separate example explicitly chosen by the model.
+export const ModelStandardArtworkRoleSchema = z.union(
+  plannerRoles.map(([kind, labels]) =>
+    z.strictObject({ kind: z.literal(kind), label: z.enum(labels) }),
+  ),
+);
+
 const artworkNodes = plannerRoles.map(([kind, labels]) => {
   for (const label of labels) {
     const node = { id: "role", kind, label };

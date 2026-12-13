@@ -73,7 +73,7 @@ export function scriptMessages(
           ? "Resolved subject domain: software/IT architecture. The words of the original topic refer to the software mechanism, not a physical electrical device."
           : "",
         executionPlanning
-          ? "For suitable lifecycle subjects, explain a concrete, explicitly separate illustrative worked example in one segment with its complete spoken causal sequence. As appropriate, narrate the request and response, acknowledgement before worker completion, or cache lookup, miss, database return, fill and repeated hit. Give the example enough words; place conceptual context and limitations in other segments. Never reset an ongoing example to fit a visual or invent benchmark figures. " +
+          ? "For suitable lifecycle subjects, explain a concrete, explicitly separate illustrative worked example in one segment with its complete spoken causal sequence. Allow that segment roughly twice the ordinary per-segment word budget when needed, with shorter context and takeaway segments; preserve the total word budget. As appropriate, narrate the request and response, acknowledgement before worker completion, or cache lookup, miss, database return, fill and repeated hit. Give the example enough words; place conceptual context and limitations in other segments. Never reset an ongoing example to fit a visual or invent benchmark figures. " +
             (requireExecutionExample
               ? "This isolated qualification requires one self-contained worked example within the total narration budget."
               : "Only include an execution example when it honestly fits the topic.")
@@ -133,7 +133,7 @@ export function visualMessages(
               : ""),
         "Return an object with scenes, one entry for every script segment. Each entry contains only id, type, and props. Keep text concise and readable in the selected format.",
         executionPlanning
-          ? "When narration explicitly introduces a separate self-contained worked example, use distinct node IDs from adjacent conceptual diagrams, with three or four approved roles. Preserve IDs in genuinely continuing scenes. Include directed edges for narrated requests AND replies. For cache-aside, the service communicates with cache and database in both directions; the database returns to the service, which fills the cache. Never invent a direct database-to-cache write. For asynchronous examples include client, service, queue and worker, acknowledgement to client and queue delivery to worker. Do not invent routes unsupported by narration. " +
+          ? "When narration explicitly introduces a separate self-contained worked example, use distinct node IDs from adjacent conceptual diagrams, with three or four approved roles. Preserve IDs in genuinely continuing scenes. Include directed edges for narrated requests AND replies. Every directed pair must be unique; no self edges or missing node IDs. Opposite directions are distinct pairs. For cache-aside, the service communicates with cache and database in both directions; the database returns to the service, which fills the cache. Never invent a direct database-to-cache write. For asynchronous examples include client, service, queue and worker, acknowledgement to client and queue delivery to worker. Do not invent routes unsupported by narration. " +
             (requireExecutionExample
               ? "The isolated qualification needs at least one complete independent worked example with exact routes and flow animation."
               : "")
