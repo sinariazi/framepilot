@@ -1,6 +1,9 @@
 import type { CreativeBrief, Script } from "@framepilot/schemas";
 import type { ChatMessage } from "./types.ts";
-import { SHORT_DRAFT_VISUAL_POLICY, VISUAL_POLICY } from "./visual-policy.ts";
+import {
+  SHORT_DRAFT_VISUAL_POLICY, VISUAL_POLICY, visualSourceInstructions,
+  VISUAL_SOURCE_POLICY_VERSION,
+} from "./visual-policy.ts";
 
 import type { narrationBudget } from "./pacing.ts";
 
@@ -70,13 +73,15 @@ export function visualMessages(
       content:
         system +
         " Create one visual plan per supplied script segment, in the same order, using its exact ID. Do not repeat narration or change the script. Use typography, stick-figure, diagram, line-chart, bar-chart, comparison, whiteboard or quote. Prefer a varied, meaningful sequence. Use charts only for meaningful illustrative examples; the creator must independently review values. Diagrams must reference existing node IDs; line charts use draw-line and bar charts use grow-bars. " +
-        (shortDraft ? SHORT_DRAFT_VISUAL_POLICY : VISUAL_POLICY),
+        (shortDraft ? SHORT_DRAFT_VISUAL_POLICY : VISUAL_POLICY) +
+        (brief.visualSources ? " " + visualSourceInstructions(brief) : ""),
     },
     {
       role: "user",
       content: [
         "Prompt version: " +
-          (shortDraft ? SHORT_DRAFT_PROMPT_VERSION : PROMPT_VERSION),
+          (shortDraft ? SHORT_DRAFT_PROMPT_VERSION : PROMPT_VERSION) +
+          (brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
         "Return an object with scenes, one entry for every script segment. Each entry contains only id, type, and props. Keep text concise and readable in the selected format.",
         "Brief data: " + JSON.stringify(brief),
         "Script data: " + JSON.stringify(script),
