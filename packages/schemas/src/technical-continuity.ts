@@ -7,6 +7,10 @@ import type {
 // Versioned, renderer-independent technical state. A world is an exact
 // ordered graph and artwork roster, not a match inferred from a title.
 export const TECHNICAL_CONTINUITY_VERSION = "adjacent-architecture-v1" as const;
+export const TECHNICAL_TOPOLOGY_VERSION = "adjacent-architecture-topology-v2" as const;
+export type TechnicalContinuityVersion =
+  | typeof TECHNICAL_CONTINUITY_VERSION
+  | typeof TECHNICAL_TOPOLOGY_VERSION;
 export type TechnicalNodeState = { nodeId: string; status: ObjectStatus };
 
 function worldKey(entry: ResolvedScene): string | undefined {
@@ -91,12 +95,53 @@ function terminal(
   return [...states].map(([nodeId, status]) => ({ nodeId, status }));
 }
 
+type PreviousTechnicalScene = {
+  key: string;
+  entry: ResolvedScene;
+  version: TechnicalContinuityVersion;
+  states: TechnicalNodeState[];
+};
+
+// Only explicitly recurring, unchanged identities carry state. A removed
+// node is forgotten, and a later reappearance starts without inherited state.
+function inherited(
+  previous: PreviousTechnicalScene | undefined,
+  entry: ResolvedScene,
+  key: string | undefined,
+  version: TechnicalContinuityVersion,
+): TechnicalNodeState[] {
+  if (!previous || !key || previous.version !== version) return [];
+  if (previous.key === key) return previous.states.map(item => ({ ...item }));
+  if (version !== TECHNICAL_TOPOLOGY_VERSION) return [];
+  const before = previous.entry.scene;
+  const after = entry.scene;
+  if (before.type !== "diagram" || after.type !== "diagram" ||
+      !("objectVersion" in before.props) || !("objectVersion" in after.props))
+    return [];
+  if (before.props.layout !== after.props.layout ||
+      JSON.stringify(before.props.groups) !== JSON.stringify(after.props.groups))
+    return [];
+  const oldNodes = new Map(before.props.nodes.map(node => [node.id, node]));
+  const oldArtwork = new Map(previous.entry.architectureArtwork?.nodes.map(node => [node.nodeId, node.assetId]));
+  const newArtwork = new Map(entry.architectureArtwork?.nodes.map(node => [node.nodeId, node.assetId]));
+  const shared = after.props.nodes.filter(node => oldNodes.has(node.id));
+  if (!shared.length || shared.some(node =>
+      JSON.stringify(node) !== JSON.stringify(oldNodes.get(node.id)) ||
+      oldArtwork.get(node.id) !== newArtwork.get(node.id)))
+    return [];
+  const ids = new Set(shared.map(node => node.id));
+  if (before.props.nodes.filter(node => ids.has(node.id)).some((node, index) => node.id !== shared[index]?.id))
+    return [];
+  return previous.states.filter(item => ids.has(item.nodeId)).map(item => ({ ...item }));
+}
+
 export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
   const starts = new Map<string, readonly TechnicalNodeState[]>();
   const issues: { index: number; message: string }[] = [];
-  let previous: { key: string; states: TechnicalNodeState[] } | undefined;
+  let previous: PreviousTechnicalScene | undefined;
   for (const [index, entry] of scenes.entries()) {
-    if (entry.choreography?.continuity !== TECHNICAL_CONTINUITY_VERSION) {
+    const version = entry.choreography?.continuity;
+    if (version !== TECHNICAL_CONTINUITY_VERSION && version !== TECHNICAL_TOPOLOGY_VERSION) {
       previous = undefined;
       continue;
     }
@@ -110,7 +155,7 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
       previous = undefined;
       continue;
     }
-    const initial = previous && previous.key === key ? previous.states : [];
+    const initial = inherited(previous, entry, key, version);
     const events = entry.choreography.objectAnimation.plan.events;
     const issue = technicalTrafficIssue(events, initial);
     if (issue) issues.push({ index, message: issue });
@@ -118,16 +163,17 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
       entry.scene.id,
       initial.map((item) => ({ ...item })),
     );
-    previous = { key, states: terminal(events, initial) };
+    previous = { key, entry, version, states: terminal(events, initial) };
   }
   return { starts, issues, previous };
 }
 
-// Planning the next scene sees only the already compiled prefix. Unmarked
-// history, a changed roster, or an interruption resets the world.
+// Planning sees only the already compiled prefix. V1 requires the exact
+// graph; V2 also accepts compatible changes in the adjacent roster or edges.
 export function technicalInitialStates(
   scenes: readonly ResolvedScene[],
   sceneId: string,
+  version: TechnicalContinuityVersion = TECHNICAL_CONTINUITY_VERSION,
 ): readonly TechnicalNodeState[] {
   const index = scenes.findIndex((entry) => entry.scene.id === sceneId);
   if (index < 0) return [];
@@ -136,7 +182,5 @@ export function technicalInitialStates(
     scenes.slice(0, index),
   );
   if (issues.length) throw Error("Invalid previous technical world.");
-  return previous && key && previous.key === key
-    ? previous.states.map((item) => ({ ...item }))
-    : [];
+  return inherited(previous, scenes[index]!, key, version);
 }
