@@ -8,6 +8,7 @@ import {
   TECHNICAL_TOPOLOGY_VERSION,
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
+  TECHNICAL_DISCONNECT_VERSION,
   VideoManifestSchema,
   type VideoFormat,
 } from "@framepilot/schemas";
@@ -633,5 +634,113 @@ describe("caption-anchored technical lifecycle", () => {
         },
       ),
     ).toThrow("Only departing technical nodes");
+  });
+});
+
+
+describe("caption-anchored route disconnection", () => {
+  function disconnectedFixture(format: VideoFormat) {
+    const source = fixture(format);
+    const narration = [
+      "Server 1 fails. A final request goes to Server 2. Disconnect that route.",
+      "Server 3 joins and receives traffic.",
+      "Server 2 remains.",
+      "Server 4 joins and receives traffic.",
+    ];
+    let manifest = VideoManifestSchema.parse({
+      ...source,
+      scenes: source.scenes.map((entry, i) => {
+        const scene = entry.scene;
+        if (scene.type !== "diagram" || !("objectVersion" in scene.props)) throw Error("Unexpected fixture");
+        return {
+          ...entry,
+          choreography: undefined,
+          scene: { ...scene, narration: narration[i]!, props: {
+            ...scene.props,
+            edges: i === 0 ? scene.props.edges : scene.props.edges.filter(edge => edge.to !== "b"),
+          } },
+          captions: [{ ...entry.captions[0]!, text: narration[i]! }],
+        };
+      }),
+    });
+    const anchor = { startCaptionId: "cue", endCaptionId: "cue" };
+    const cues = [
+      [
+        { ...anchor, type: "state", nodeId: "a", status: "failed" },
+        { ...anchor, type: "packet", edge: "lb:b" },
+        { ...anchor, type: "disconnect", edge: "lb:b" },
+      ],
+      [{ ...anchor, type: "enter", nodeId: "c" }, { ...anchor, type: "packet", edge: "lb:c" }],
+      [{ ...anchor, type: "highlight", nodeId: "b" }],
+      [{ ...anchor, type: "enter", nodeId: "d" }, { ...anchor, type: "packet", edge: "lb:d" }],
+    ];
+    for (const [i, entry] of manifest.scenes.entries()) {
+      manifest = bindChoreography(manifest, entry.scene.id, { cues: cues[i]! }, {
+        origin: "creator", continuity: TECHNICAL_DISCONNECT_VERSION,
+      });
+    }
+    return manifest;
+  }
+
+  it.each(formats)("removes only the selected route at its measured anchor at $width px", format => {
+    const manifest = disconnectedFixture(format);
+    const before = structuredClone(manifest);
+    const states = resolveTechnicalContinuity(manifest.scenes).starts;
+    const spatial = technicalSpatialLayout(manifest);
+    expect(spatial.get("scene-0")?.lifecycle?.disconnectTargets).toEqual(["lb:b"]);
+    const engines = manifest.scenes.map(entry => {
+      const scene = effectiveScene(entry);
+      if (scene.type !== "diagram") throw Error("Unexpected fixture");
+      return compileObjectAnimation(
+        { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan },
+        format, entry.durationInFrames, states.get(scene.id), spatial.get(scene.id),
+      );
+    });
+    const engine = engines[0]!;
+    const start = engine.at(0);
+    const route = (frame: number) => engine.at(frame).edges.find(edge => edge.id === "lb:b")!;
+    expect(route(20).packet?.progress).toBe(0);
+    expect(route(39).packet?.progress).toBe(1);
+    expect(route(39).progress).toBe(1);
+    expect(route(40)).toMatchObject({ progress: 0.95, packet: null });
+    expect(route(50).progress).toBeLessThan(route(40).progress);
+    expect(route(59)).toMatchObject({ progress: 0, opacity: 0, packet: null });
+    for (const frame of [20, 39, 40, 50, 59]) {
+      const current = engine.at(frame);
+      for (const id of ["lb", "b"]) {
+        expect(current.nodes.find(node => node.id === id)).toMatchObject({
+          opacity: 1, rect: start.nodes.find(node => node.id === id)!.rect,
+        });
+      }
+      expect(current.edges.find(edge => edge.id === "lb:a")).toMatchObject({
+        progress: 1, opacity: 1, blocked: true,
+        points: start.edges.find(edge => edge.id === "lb:a")!.points,
+      });
+      expect(route(frame).points).toEqual(route(0).points);
+    }
+    const next = engines[1]!.at(0);
+    expect(next.edges.some(edge => edge.id === "lb:b")).toBe(false);
+    expect(next.nodes.find(node => node.id === "b")).toMatchObject({
+      opacity: 1, rect: start.nodes.find(node => node.id === "b")!.rect,
+    });
+    expect(next.nodes.find(node => node.id === "a")?.status).toBe("failed");
+    const snapshot = route(40);
+    engine.at(59);
+    expect(route(40)).toEqual(snapshot);
+    expect(technicalSpatialLayout(splitIllustratedNarration(manifest, "burned-in").narration)).toEqual(spatial);
+    expect(manifest).toEqual(before);
+  });
+
+  it("fails closed when the derived route permission is missing", () => {
+    const manifest = disconnectedFixture(formats[0]!);
+    const entry = manifest.scenes[0]!;
+    const scene = effectiveScene(entry);
+    if (scene.type !== "diagram") throw Error("Unexpected fixture");
+    const states = resolveTechnicalContinuity(manifest.scenes).starts;
+    const spatial = technicalSpatialLayout(manifest).get(scene.id)!;
+    const input = { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan };
+    expect(() => compileObjectAnimation(input, manifest.format, entry.durationInFrames, states.get(scene.id), {
+      ...spatial, lifecycle: { exitTargets: [], drawTargets: [], disconnectTargets: [] },
+    })).toThrow("Only departing routes");
   });
 });
