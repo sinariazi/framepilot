@@ -7,7 +7,6 @@ import {
   executionExampleReady,
   executionStoryboardIssue,
   standardTechnicalArtworkRequired,
-  type Storyboard,
 } from "@framepilot/schemas";
 import { AiError, type AiProvider } from "./types.ts";
 import { initialVisualSourceIssue } from "./visual-policy.ts";
@@ -92,6 +91,6 @@ export async function reviewExecutionRoutes(provider: AiProvider, briefInput: un
     status:blocked?"blocked" as const:"review-required" as const,
     reviews,
     // Preserve all-or-nothing review: never return a partially approved board.
-    candidate:blocked?null:candidate.data as Storyboard,
+    candidate:blocked?null:candidate.data,
   };
 }

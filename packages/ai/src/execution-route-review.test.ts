@@ -14,7 +14,8 @@ const board=StoryboardSchema.parse({schemaVersion:1,title:"Cache-aside",format:b
   graph("intro","The profile service reads the database for every request.",false),
   graph("example","Imagine a separate request: a browser asks the service, which checks the cache, misses, reads the database, fills the cache and replies.",true),
 ]});
-function output(){
+type MockReview = {sceneId:string; verdict:string; reason:string; evidence?:string; routes?:Record<string,boolean>};
+function output():{reviews:MockReview[]}{
   return {reviews:[
     {sceneId:"intro",verdict:"revise",reason:"The service, not the browser, reads the database.",evidence:"The profile service reads the database",routes:Object.fromEntries(standardRoutePairs.map(([key])=>[key,key==="oneToTwo"||key==="twoToFour"]))},
     {sceneId:"example",verdict:"keep",reason:"The full graph matches the lifecycle."},
