@@ -59,7 +59,7 @@ export const VISUAL_SOURCE_POLICY_VERSION = "visual-sources-v1";
 
 const sourceInstructions: Record<VisualSource, string> = {
   "technical-artwork":
-    "Use diagram with objectVersion: 1, flat groups: [], and two to four nodes whose roles are supported by the standard artwork resolver. Examples when accurate: Load Balancer (api), Server 1 (server), Browser (browser), API Gateway (api), Database (database). Use consistent node IDs, order and layout across related scenes. Do not invent vendor identities or use arbitrary labels as if artwork exists.",
+    "Use diagram with objectVersion: 1, flat groups: [], and two to four nodes whose roles are supported by the standard artwork resolver. Examples when accurate: Load Balancer (api), Server 1 (server), Browser (browser), API Gateway (api), Database (database). Use consistent node IDs, labels, order, directed edges and layout across related scenes. Keep a failed component in the same graph rather than renaming or removing it; measured state cues show failure, recovery and traffic changes. New unrelated mechanisms use distinct IDs. Do not invent vendor identities or use arbitrary labels as if artwork exists.",
   characters:
     "Use stick-figure with the supported character, pose, emotion and action contract. Reuse the same character for related scenes. Supported props appear through existing actions such as reading and computer-work, not arbitrary new artwork.",
   "illustrated-storytelling":
