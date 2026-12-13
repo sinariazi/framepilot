@@ -68,18 +68,38 @@ describe("illustrative queue mechanism", () => {
     expect(compiled.at(40).workerReveal).toBeGreaterThan(0);
     expect(compiled.at(60).workerReveal).toBe(1);
     expect(compiled.at(89).workerReveal).toBe(1);
-    const render = (frame: number) => renderToStaticMarkup(createElement(QueueMechanism, { input, frame }));
+    const render = (frame: number) =>
+      renderToStaticMarkup(createElement(QueueMechanism, { input, frame }));
     expect(render(29)).not.toContain('data-worker-fanout="true"');
     expect(render(50)).toContain('data-worker-fanout="true"');
     expect(render(89)).toContain("Worker B");
     expect(render(89)).not.toContain('data-queue-bottleneck="true"');
     expect(render(50)).toContain('data-queue-shot="dependency"');
-    expect(render(50)).not.toContain('data-queue-camera');
+    expect(render(50)).not.toContain("data-queue-camera");
     const allShots = fixture();
-    allShots.phases.splice(0,0,{frames:30,title:"Overview",focus:"queue",rates:null});
-    allShots.phases.splice(2,0,{frames:30,title:"Waiting work",focus:"queue",rates:null},{frames:30,title:"Parallel workers",focus:"workers",rates:null});
+    allShots.phases.splice(0, 0, {
+      frames: 30,
+      title: "Overview",
+      focus: "queue",
+      rates: null,
+    });
+    allShots.phases.splice(
+      2,
+      0,
+      { frames: 30, title: "Waiting work", focus: "queue", rates: null },
+      { frames: 30, title: "Parallel workers", focus: "workers", rates: null },
+    );
     const result = compileQueueMechanism(allShots);
-    expect([0,30,60,90,120,150].map(frame=>result.at(frame).shot)).toEqual(["overview","rates","backlog","workers","dependency","rates"]);
+    expect(
+      [0, 30, 60, 90, 120, 150].map((frame) => result.at(frame).shot),
+    ).toEqual([
+      "overview",
+      "rates",
+      "backlog",
+      "workers",
+      "dependency",
+      "rates",
+    ]);
     expect(result.at(119).count).toBe(1200);
     expect(result.at(179).count).toBe(0);
   });
