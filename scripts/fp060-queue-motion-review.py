@@ -52,8 +52,8 @@ def audio_hash(path):
                "-c", "copy", "-f", "hash", "-hash", "sha256", "-", capture=True).strip()
 
 
-def execution_trace_review(manifest, original, manifest_path):
-    """One retained nine-second synchronous-failure scene; no queue re-render."""
+def execution_trace_review(manifest, original, manifest_path, shared=False):
+    """Retained narration; shared comparison and historical proof use the same export path."""
     scene = manifest["scenes"][2]
     first = scene["startFrame"]
     frames = scene["durationInFrames"]
@@ -83,31 +83,128 @@ def execution_trace_review(manifest, original, manifest_path):
             for name, start in zip("ABCD", (32, 82, 147, 195))
         ],
     }
+    ranges = [(first, last)]
+    source_ids = [scene["scene"]["id"]]
+    composition = "FramePilotSynchronousTraceReview"
+    if shared:
+        # Two explicit editorial cuts from the SAME retained documentary.
+        # The intervening recap/SQS introduction is not included.
+        selected = [manifest["scenes"][6], manifest["scenes"][10]]
+        ranges = [(s["startFrame"], s["startFrame"] + s["durationInFrames"])
+                  for s in selected]
+        source_ids = [s["scene"]["id"] for s in selected]
+        require(ranges == [(1583, 1889), (2714, 2997)] and
+                source_ids == ["episode-01-scene-07", "episode-02-scene-03"],
+                "Unexpected retained asynchronous example.")
+        expected = [
+            "The order service publishes a message describing work that remains necessary.",
+            "Checkout can return an accepted status, rather than a false confirmation of completion.",
+            "The inventory worker requests available messages when it has capacity.",
+            "SQS returns a message, and the inventory worker begins processing.",
+        ]
+        require([cue["text"] for s in selected for cue in s["captions"]] == expected,
+                "Unexpected retained asynchronous narration.")
+        captions = []
+        offset = 0
+        for s in selected:
+            for cue in s["captions"]:
+                start, end = [offset + math.ceil(cue[k] * 30 / 1000)
+                              for k in ("startMs", "endMs")]
+                captions.append({"id": f"cue-{len(captions)+1}",
+                                 "startMs": start * 1000 // 30,
+                                 "endMs": end * 1000 // 30,
+                                 "text": cue["text"]})
+            offset += s["durationInFrames"]
+        frames = offset
+        require(frames == 589, "Unexpected comparison duration.")
+        composition = "FramePilotChannelSemanticPreview"
     (ROOT / "tmp").mkdir(exist_ok=True)
-    target = Path(tempfile.mkdtemp(prefix="fp060-execution-trace-review-", dir=ROOT / "tmp"))
+    target = Path(tempfile.mkdtemp(prefix="fp060-shared-execution-review-" if shared else
+                                  "fp060-execution-trace-review-", dir=ROOT / "tmp"))
     print("Evidence:", target, flush=True)
-    write(target / "props.json", props)
     wav = target / "narration.wav"
     audio = target / "narration.m4a"
-    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
-        "-map", "0:a:0", "-af",
-        f"atrim=start_sample={first*800}:end_sample={last*800},asetpts=PTS-STARTPTS",
-        "-c:a", "pcm_s16le", wav)
+    if shared:
+        # Use the original decoded sample boundaries, not approximate seeking.
+        trims = [f"[a{i}]atrim=start_sample={a*800}:end_sample={b*800},asetpts=PTS-STARTPTS[t{i}]"
+                 for i, (a, b) in enumerate(ranges)]
+        audio_filter = ";".join(["[0:a]asplit=2[a0][a1]", *trims,
+                                 "[t0][t1]concat=n=2:v=0:a=1[out]"])
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+            "-filter_complex", audio_filter, "-map", "[out]", "-c:a", "pcm_s16le", wav)
+    else:
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+            "-map", "0:a:0", "-af",
+            f"atrim=start_sample={first*800}:end_sample={last*800},asetpts=PTS-STARTPTS",
+            "-c:a", "pcm_s16le", wav)
     with wave.open(str(wav), "rb") as stream:
         require(stream.getframerate() == 24000 and stream.getnchannels() == 1
                 and stream.getnframes() == frames * 800,
                 "Retained narration sample count mismatch.")
+    if shared:
+        profile = json.loads((ROOT / "examples/channel-systems-of-tomorrow-cinematic.json").read_text())
+        require(profile["theme"] == manifest["theme"],
+                "Retained chapter does not match the selected profile theme.")
+        def actor(id, label, kind):
+            return {"id": id, "label": label, "kind": kind}
+        def operation(id, owner, text):
+            return {"id": id, "actor": owner, "text": text}
+        def event(action, cue, op=None):
+            return {"request": "order-a", "action": action,
+                    "captionId": f"cue-{cue}", "operation": op}
+        props = {
+            "profile": profile,
+            "reference": {"presetId": profile["theme"]["id"], "presetVersion": profile["revision"]},
+            "source": {"version": 1, "revisionId": manifest["revisionId"],
+                       "sceneId": "retained-async-comparison",
+                       "audioAssetId": "retained-execution-audio",
+                       "audioSha256": sha(wav), "audioDurationMs": frames*1000//30,
+                       "fps": 30, "durationInFrames": frames, "captions": captions},
+            "format": manifest["format"], "captionMode": "sidecar",
+            "plan": {
+                "version": 1, "kind": "channel-execution",
+                "title": "Accepted is not completed",
+                "actors": [actor("client", "Checkout", "client"),
+                           actor("service", "Order service", "service"),
+                           actor("queue", "Message queue", "queue"),
+                           actor("worker", "Inventory worker", "worker")],
+                "routes": [{"from": a, "to": b} for a,b in [
+                    ("client","service"), ("service","queue"), ("service","client"),
+                    ("worker","queue"), ("queue","worker")]],
+                "requests": [{"id":"order-a", "label":"Order A", "mode":"async",
+                              "client":"client", "service":"service", "target":"worker", "queue":"queue"}],
+                "operations": [
+                    operation("receive","service","order = receive(request)"),
+                    operation("enqueue","service","queue.publish(order)"),
+                    operation("reply","service","return accepted"),
+                    operation("poll","worker","message = queue.receive()"),
+                    operation("process","worker","process(message)"),
+                ],
+                "events": [event("send",1), event("accept",1,"receive"), event("enqueue",1,"enqueue"),
+                           event("acknowledge",2,"reply"), event("request-work",3,"poll"),
+                           event("start-work",4,"poll"), event("process",4,"process")],
+            },
+        }
+    write(target / "props.json", props)
     run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
         "-c:a", "aac", "-b:a", "128k", audio)
     run("pnpm", "--filter", "@framepilot/video", "exec", "remotion", "render",
-        "src/channel-semantic-preview-entry.tsx", "FramePilotSynchronousTraceReview",
+        "src/channel-semantic-preview-entry.tsx", composition,
         target / "trace-silent.mp4", f"--props={target / 'props.json'}",
         "--codec=h264", "--pixel-format=yuv420p", "--concurrency=1",
         "--disallow-parallel-encoding", "--muted")
     # Keep the original excerpt as a direct, same-duration comparator.
+    if shared:
+        trims = [f"[v{i}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[t{i}]"
+                 for i, (a, b) in enumerate(ranges)]
+        video_filter = ";".join(["[0:v]split=2[v0][v1]", *trims,
+                                 "[t0][t1]concat=n=2:v=1:a=0[out]"])
+        filters = ("-filter_complex", video_filter, "-map", "[out]")
+    else:
+        filters = ("-map", "0:v:0", "-vf",
+                   f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS")
     run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
-        "-map", "0:v:0", "-an", "-vf",
-        f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS",
+        *filters, "-an", "-r", "30",
         "-c:v", "libx264", "-preset", "fast", "-crf", "18",
         "-pix_fmt", "yuv420p", target / "original-silent.mp4")
     evidence = {}
@@ -145,11 +242,13 @@ def execution_trace_review(manifest, original, manifest_path):
     write(target / "verification.json", {
         "sourceCommit": run("git", "rev-parse", "HEAD", capture=True).strip(),
         "sourceManifestSha256": MANIFEST_HASH, "sourceVideoSha256": VIDEO_HASH,
-        "sourceSceneId": scene["scene"]["id"], "sourceFrames": [first, last],
+        **({"sourceSceneIds": source_ids, "sourceRanges": ranges,
+            "sharedExecutionContract": True, "noncontiguousEditorialCuts": True}
+           if shared else {"sourceSceneId": scene["scene"]["id"], "sourceFrames": [first, last]}),
         "propsSha256": sha(target / "props.json"),
         "narrationPcmSha256": sha(wav), "comparisonAudioIdentical": True,
         "audioReencodedOnceFromOriginal": True, "outputs": evidence,
-        "traceCaptions": "sidecar", "illustrativeAuthoredRequests": 4,
+        "traceCaptions": "sidecar", "illustrativeAuthoredRequests": 1 if shared else 4,
         "creativeLlmCalls": 0, "newSpeechRequests": 0,
         "productionChanges": False, "editorialApproval": False,
     })
@@ -167,8 +266,11 @@ def main():
                         help="Render representative teaching frames, without encoding video.")
     parser.add_argument("--execution-trace", action="store_true",
                         help="Render the reference-led nine-second execution trace proof.")
+    parser.add_argument("--shared-execution", action="store_true",
+                        help="Render caption-anchored enqueue, acknowledgement and worker pickup.")
     args = parser.parse_args()
-    require(not (args.execution_trace and (args.previous_run or args.stills_only)),
+    require(not (args.execution_trace and args.shared_execution), "Select one trace proof.")
+    require(not ((args.execution_trace or args.shared_execution) and (args.previous_run or args.stills_only)),
             "Execution trace is a separate short proof.")
     require(not (args.stills_only and args.previous_run),
             "Use --stills-only without --previous-run.")
@@ -185,8 +287,8 @@ def main():
     manifest = json.loads(manifest_path.read_text())
     require(manifest["format"] == {"width": 1920, "height": 1080, "fps": 30},
             "Unexpected reference format.")
-    if args.execution_trace:
-        execution_trace_review(manifest, original, manifest_path)
+    if args.execution_trace or args.shared_execution:
+        execution_trace_review(manifest, original, manifest_path, shared=args.shared_execution)
         return
     scenes = manifest["scenes"][40:46]
     require([s["scene"]["id"] for s in scenes] ==
