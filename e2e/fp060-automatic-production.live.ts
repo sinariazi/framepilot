@@ -12,7 +12,7 @@ import {
 } from "../packages/schemas/src/index";
 
 const target = process.env.FP060_LIVE_TARGET!;
-const origin = "http://127.0.0.1:3000";
+const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
 const topic =
   process.env.FP060_TOPIC ?? "How a load balancer handles an unhealthy backend";
 const duration = Number(process.env.FP060_DURATION ?? "60");
@@ -317,6 +317,7 @@ test("one Studio creation request automatically produces a private local video",
       elapsedMs: Date.now() - started,
       mockedResponses: false,
       manualCreativeEdits: false,
+      studioOrigin: origin,
       editorialApproval: false,
       publicationAllowed: false,
     });
