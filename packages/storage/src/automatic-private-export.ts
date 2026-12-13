@@ -5,8 +5,7 @@ import { repositories } from "./repositories.ts";
 import type { PoolClient } from "pg";
 import {
   JobInputSchema,
-  standardTechnicalArtworkRequired,
-  standardTechnicalArtworkIssue,
+  productionVisualIssue,
   AssetSchema,
   DEFAULT_NARRATION_SETTINGS,
   type CreativeBrief,
@@ -20,8 +19,8 @@ import {
 // or a professional audiovisual quality verdict.
 export function automaticStoryboardIssues(board: Storyboard, brief?: CreativeBrief): string[] {
   const issues: string[] = [];
-  if (brief && standardTechnicalArtworkRequired(brief)) {
-    const issue = standardTechnicalArtworkIssue(board.scenes.map(scene => ({ scene })));
+  if (brief) {
+    const issue = productionVisualIssue(brief, board.scenes.map(scene => ({ scene })));
     if (issue) issues.push(issue);
   }
   if (board.scenes.some((scene) => !scene.narration.trim()))
