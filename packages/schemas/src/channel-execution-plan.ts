@@ -165,7 +165,7 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
     }
     const items = g.requests.map(r=>{
       const s=current.get(r.id)!;
-      return {...r, ...s, elapsedFrames:s.sentFrame===null?0:(s.replyFrame??frame)-s.sentFrame};
+      return {...r, clientActor:r.client, ...s, elapsedFrames:s.sentFrame===null?0:(s.replyFrame??frame)-s.sentFrame};
     });
     const activeOperations = new Set<string>();
     for (const s of items) {
