@@ -12,6 +12,7 @@ import {
   technicalLifecycleTargets,
   technicalEntranceTargets,
   technicalInitialStates,
+  technicalTrafficIssue,
   effectiveScene,
   replaceSceneCaptions,
   VideoManifestSchema,
@@ -1855,6 +1856,14 @@ describe("persistent measured technical architecture", () => {
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
     const prompt = body.messages.find((message: { role: string }) => message.role === "user");
     expect(JSON.parse(prompt.content).inheritedStates).toEqual([{ nodeId: "browser", status: "trial", probeCompleted: true }]);
+  });
+
+  it("rejects concurrent sender state cues even if the probe sorts first", () => {
+    const events = [
+      { id: "p", type: "probe" as const, from: "browser", to: "api", startFrame: 0, endFrame: 20 },
+      { id: "t", type: "state" as const, nodeId: "browser", status: "trial" as const, startFrame: 0, endFrame: 5 },
+    ];
+    expect(technicalTrafficIssue(events, [], [], { exitTargets: [], drawTargets: [], disconnectTargets: [], causalRecovery: true })).toContain("completed trial-state cue");
   });
 
   it("recomputes evidence when predecessor captions are edited", () => {
