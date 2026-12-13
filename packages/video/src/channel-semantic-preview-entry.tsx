@@ -7,7 +7,10 @@ import {
   LIMITS,
 } from "@framepilot/schemas";
 import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
-import { compileExecutionPreview, isExecutionPlan } from "./ChannelExecutionStage.tsx";
+import {
+  compileExecutionPreview,
+  isExecutionPlan,
+} from "./ChannelExecutionStage.tsx";
 import { MechanismWorld, mechanismTopology } from "./MechanismWorld.tsx";
 import { CinematicMechanismWorld } from "./CinematicMechanismWorld.tsx";
 import { StoryExemplar, validateStoryExemplar } from "./StoryExemplar.tsx";
@@ -297,10 +300,23 @@ function Root() {
         durationInFrames={60}
         calculateMetadata={({ props }) => {
           if (isExecutionPlan(props.plan)) {
-            if (props.choreography !== undefined || props.presentation !== undefined || props.layoutTrack !== undefined)
-              throw new Error("Execution plans cannot use legacy presentation options.");
-            const {compiled,format}=compileExecutionPreview(props.profile,props.reference,props.source,props.plan,props.format,props.captionMode??"burned-in");
-            return {...format,durationInFrames:compiled.durationInFrames};
+            if (
+              props.choreography !== undefined ||
+              props.presentation !== undefined ||
+              props.layoutTrack !== undefined
+            )
+              throw new Error(
+                "Execution plans cannot use legacy presentation options.",
+              );
+            const { compiled, format } = compileExecutionPreview(
+              props.profile,
+              props.reference,
+              props.source,
+              props.plan,
+              props.format,
+              props.captionMode ?? "burned-in",
+            );
+            return { ...format, durationInFrames: compiled.durationInFrames };
           }
           const { compiled, format } = compilePreview(props);
           return {

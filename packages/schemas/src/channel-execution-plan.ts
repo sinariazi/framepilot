@@ -3,31 +3,62 @@ import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
 import { IdSchema, hasDuplicateIds } from "./primitives.ts";
 import { validateVisualPlanningSourceV1 } from "./visual-plan-v1.ts";
 
-const text = (max: number) => z.string().min(1).max(max).regex(/^[^\r\n]+$/).regex(/\S/);
+const text = (max: number) =>
+  z
+    .string()
+    .min(1)
+    .max(max)
+    .regex(/^[^\r\n]+$/)
+    .regex(/\S/);
 const actor = z.strictObject({
-  id: IdSchema, label: text(32),
+  id: IdSchema,
+  label: text(32),
   kind: z.enum(["client", "service", "dependency", "queue", "worker"]),
 });
 const request = z.strictObject({
-  id: IdSchema, label: text(24), mode: z.enum(["sync", "async"]),
-  client: IdSchema, service: IdSchema, target: IdSchema, queue: IdSchema.nullable(),
+  id: IdSchema,
+  label: text(24),
+  mode: z.enum(["sync", "async"]),
+  client: IdSchema,
+  service: IdSchema,
+  target: IdSchema,
+  queue: IdSchema.nullable(),
 });
 export const ExecutionActionSchema = z.enum([
-  "send", "accept", "call", "wait", "enqueue", "acknowledge",
-  "request-work", "start-work", "process", "complete", "reply", "fail-work", "fail-request", "timeout",
+  "send",
+  "accept",
+  "call",
+  "wait",
+  "enqueue",
+  "acknowledge",
+  "request-work",
+  "start-work",
+  "process",
+  "complete",
+  "reply",
+  "fail-work",
+  "fail-request",
+  "timeout",
 ]);
 type Action = z.infer<typeof ExecutionActionSchema>;
 const operation = z.strictObject({
-  id: IdSchema, actor: IdSchema, text: text(72),
+  id: IdSchema,
+  actor: IdSchema,
+  text: text(72),
 });
 const graph = z.strictObject({
   actors: z.array(actor).min(3).max(12),
-  routes: z.array(z.strictObject({from: IdSchema, to: IdSchema})).min(2).max(24),
+  routes: z
+    .array(z.strictObject({ from: IdSchema, to: IdSchema }))
+    .min(2)
+    .max(24),
   requests: z.array(request).min(1).max(8),
   operations: z.array(operation).max(24),
 });
 const event = z.strictObject({
-  request: IdSchema, action: ExecutionActionSchema, operation: IdSchema.nullable(),
+  request: IdSchema,
+  action: ExecutionActionSchema,
+  operation: IdSchema.nullable(),
 });
 // This is an authoring contract, not executable code or a measured trace.
 // Model-facing events may refer only to caption identities, never frames.
@@ -35,204 +66,427 @@ export const ChannelExecutionPlanV1Schema = graph.extend({
   version: z.literal(1),
   kind: z.literal("channel-execution"),
   title: text(64),
-  events: z.array(event.extend({captionId: IdSchema})).min(1).max(96),
+  events: z
+    .array(event.extend({ captionId: IdSchema }))
+    .min(1)
+    .max(96),
 });
-export type ChannelExecutionPlanV1 = z.infer<typeof ChannelExecutionPlanV1Schema>;
-type Graph = z.infer<typeof graph>;
-type Event = z.infer<typeof event> & {frame: number; endFrame: number};
-type ClientState = "idle" | "incoming" | "pending" | "acknowledged" | "succeeded" | "failed" | "timed-out";
-type WorkState = "not-started" | "accepted" | "calling" | "waiting" | "queued" | "running" | "completed" | "failed";
+export type ChannelExecutionPlanV1 = z.infer<
+  typeof ChannelExecutionPlanV1Schema
+>;
+type Event = z.infer<typeof event> & { frame: number; endFrame: number };
+type ClientState =
+  | "idle"
+  | "incoming"
+  | "pending"
+  | "acknowledged"
+  | "succeeded"
+  | "failed"
+  | "timed-out";
+type WorkState =
+  | "not-started"
+  | "accepted"
+  | "calling"
+  | "waiting"
+  | "queued"
+  | "running"
+  | "completed"
+  | "failed";
 type RequestState = {
-  id: string; client: ClientState; work: WorkState;
-  sentFrame: number | null; replyFrame: number | null;
-  clientOperation: string | null; workOperation: string | null;
-  clientAction: Action | null; workAction: Action | null;
-  clientEnd: number; workEnd: number;
+  id: string;
+  client: ClientState;
+  work: WorkState;
+  sentFrame: number | null;
+  replyFrame: number | null;
+  clientOperation: string | null;
+  workOperation: string | null;
+  clientAction: Action | null;
+  workAction: Action | null;
+  clientEnd: number;
+  workEnd: number;
 };
 function initial(id: string): RequestState {
-  return {id, client:"idle", work:"not-started", sentFrame:null, replyFrame:null,
-    clientOperation:null, workOperation:null, clientAction:null, workAction:null,
-    clientEnd:0, workEnd:0};
+  return {
+    id,
+    client: "idle",
+    work: "not-started",
+    sentFrame: null,
+    replyFrame: null,
+    clientOperation: null,
+    workOperation: null,
+    clientAction: null,
+    workAction: null,
+    clientEnd: 0,
+    workEnd: 0,
+  };
 }
 
 // One state machine for the measured authoring contract and historical
 // private frame-authored proof. No playback-history mutation.
-export function compileExecutionTimeline(graphInput: unknown, eventsInput: unknown, durationInFrames: number) {
+export function compileExecutionTimeline(
+  graphInput: unknown,
+  eventsInput: unknown,
+  durationInFrames: number,
+) {
   const g = graph.parse(graphInput);
-  const events = z.array(event.extend({
-    frame: z.number().int().nonnegative(),
-    endFrame: z.number().int().positive(),
-  })).min(1).max(96).parse(eventsInput);
-  if (!Number.isSafeInteger(durationInFrames) || durationInFrames < 1 || durationInFrames > 7200 ||
-      hasDuplicateIds(g.actors) || hasDuplicateIds(g.requests) || hasDuplicateIds(g.operations))
+  const events = z
+    .array(
+      event.extend({
+        frame: z.number().int().nonnegative(),
+        endFrame: z.number().int().positive(),
+      }),
+    )
+    .min(1)
+    .max(96)
+    .parse(eventsInput);
+  if (
+    !Number.isSafeInteger(durationInFrames) ||
+    durationInFrames < 1 ||
+    durationInFrames > 7200 ||
+    hasDuplicateIds(g.actors) ||
+    hasDuplicateIds(g.requests) ||
+    hasDuplicateIds(g.operations)
+  )
     throw new Error("Invalid execution identities or duration.");
-  const actors = new Map(g.actors.map(a=>[a.id,a]));
-  const requests = new Map(g.requests.map(r=>[r.id,r]));
-  const operations = new Map(g.operations.map(o=>[o.id,o]));
-  const key = (from:string,to:string) => from+":"+to;
-  const routes = new Set(g.routes.map(r=>key(r.from,r.to)));
-  if (routes.size !== g.routes.length ||
-      g.routes.some(r=>r.from===r.to || !actors.has(r.from) || !actors.has(r.to)) ||
-      g.operations.some(o=>!actors.has(o.actor)))
+  const actors = new Map(g.actors.map((a) => [a.id, a]));
+  const requests = new Map(g.requests.map((r) => [r.id, r]));
+  const operations = new Map(g.operations.map((o) => [o.id, o]));
+  const key = (from: string, to: string) => from + ":" + to;
+  const routes = new Set(g.routes.map((r) => key(r.from, r.to)));
+  if (
+    routes.size !== g.routes.length ||
+    g.routes.some(
+      (r) => r.from === r.to || !actors.has(r.from) || !actors.has(r.to),
+    ) ||
+    g.operations.some((o) => !actors.has(o.actor))
+  )
     throw new Error("Unbound or duplicate execution route/operation.");
   for (const r of g.requests) {
-    if (actors.get(r.client)?.kind!=="client" || actors.get(r.service)?.kind!=="service" ||
-        (r.mode==="sync" ? r.queue!==null || actors.get(r.target)?.kind!=="dependency" :
-          !r.queue || actors.get(r.queue)?.kind!=="queue" || actors.get(r.target)?.kind!=="worker"))
+    if (
+      actors.get(r.client)?.kind !== "client" ||
+      actors.get(r.service)?.kind !== "service" ||
+      (r.mode === "sync"
+        ? r.queue !== null || actors.get(r.target)?.kind !== "dependency"
+        : !r.queue ||
+          actors.get(r.queue)?.kind !== "queue" ||
+          actors.get(r.target)?.kind !== "worker")
+    )
       throw new Error("Invalid execution request actor binding.");
   }
-  const route = (from:string,to:string) => {
-    if (!routes.has(key(from,to))) throw new Error("Execution action requires an explicit route.");
+  const route = (from: string, to: string) => {
+    if (!routes.has(key(from, to)))
+      throw new Error("Execution action requires an explicit route.");
   };
-  const states = new Map(g.requests.map(r=>[r.id,initial(r.id)]));
-  const history: {frame:number; state:RequestState}[] = [];
+  const states = new Map(g.requests.map((r) => [r.id, initial(r.id)]));
+  const history: { frame: number; state: RequestState }[] = [];
   let previousFrame = -1;
-  const lastForRequest = new Map<string,number>();
+  const lastForRequest = new Map<string, number>();
   for (const e of events) {
     const r = requests.get(e.request);
     const s = states.get(e.request);
-    if (!r || !s || e.frame < previousFrame || e.endFrame<=e.frame || e.endFrame>durationInFrames ||
-        e.frame < (lastForRequest.get(e.request) ?? 0))
+    if (
+      !r ||
+      !s ||
+      e.frame < previousFrame ||
+      e.endFrame <= e.frame ||
+      e.endFrame > durationInFrames ||
+      e.frame < (lastForRequest.get(e.request) ?? 0)
+    )
       throw new Error("Invalid execution event chronology.");
-    previousFrame=e.frame;
-    lastForRequest.set(e.request,e.endFrame);
+    previousFrame = e.frame;
+    lastForRequest.set(e.request, e.endFrame);
     // A transfer that delivers work or a reply changes its destination
     // state only on arrival. Starting a request or dependency call changes
     // the sender state immediately. One-frame slots remain legal.
-    const arrival = ["enqueue","start-work","acknowledge","reply","fail-request"].includes(e.action);
-    const effectiveFrame = arrival ? e.endFrame-1 : e.frame;
-    const pending = s.client==="pending";
-    const sync = r.mode==="sync";
-    const check = (condition:boolean) => {
-      if (!condition) throw new Error("Impossible execution transition: "+e.action+" for "+r.id);
+    const arrival = [
+      "enqueue",
+      "start-work",
+      "acknowledge",
+      "reply",
+      "fail-request",
+    ].includes(e.action);
+    const effectiveFrame = arrival ? e.endFrame - 1 : e.frame;
+    const pending = s.client === "pending";
+    const sync = r.mode === "sync";
+    const check = (condition: boolean) => {
+      if (!condition)
+        throw new Error(
+          "Impossible execution transition: " + e.action + " for " + r.id,
+        );
     };
     let owner = r.service;
     let client = false;
     let work = false;
-    switch(e.action) {
+    switch (e.action) {
       case "send":
-        check(s.client==="idle"); route(r.client,r.service);
-        s.client="incoming"; s.sentFrame=e.frame; owner=r.client; client=true; break;
+        check(s.client === "idle");
+        route(r.client, r.service);
+        s.client = "incoming";
+        s.sentFrame = e.frame;
+        owner = r.client;
+        client = true;
+        break;
       case "accept":
-        check(s.client==="incoming" && s.work==="not-started");
-        s.client="pending"; s.work="accepted"; client=true; work=true; break;
+        check(s.client === "incoming" && s.work === "not-started");
+        s.client = "pending";
+        s.work = "accepted";
+        client = true;
+        work = true;
+        break;
       case "call":
-        check(sync && pending && s.work==="accepted"); route(r.service,r.target);
-        s.work="calling"; work=true; break;
+        check(sync && pending && s.work === "accepted");
+        route(r.service, r.target);
+        s.work = "calling";
+        work = true;
+        break;
       case "wait":
-        check(sync && s.work==="calling"); s.work="waiting"; work=true; break;
+        check(sync && s.work === "calling");
+        s.work = "waiting";
+        work = true;
+        break;
       case "enqueue":
-        check(!sync && pending && s.work==="accepted"); route(r.service,r.queue!);
-        s.work="queued"; work=true; break;
+        check(!sync && pending && s.work === "accepted");
+        route(r.service, r.queue!);
+        s.work = "queued";
+        work = true;
+        break;
       case "acknowledge":
-        check(!sync && pending && ["queued","running","completed","failed"].includes(s.work));
-        route(r.service,r.client); s.client="acknowledged"; s.replyFrame=effectiveFrame; client=true; break;
+        check(
+          !sync &&
+            pending &&
+            ["queued", "running", "completed", "failed"].includes(s.work),
+        );
+        route(r.service, r.client);
+        s.client = "acknowledged";
+        s.replyFrame = effectiveFrame;
+        client = true;
+        break;
       case "request-work":
-        check(!sync && s.work==="queued"); route(r.target,r.queue!);
-        owner=r.target; work=true; break;
+        check(!sync && s.work === "queued");
+        route(r.target, r.queue!);
+        owner = r.target;
+        work = true;
+        break;
       case "start-work":
-        check(!sync && s.work==="queued"); route(r.queue!,r.target);
-        s.work="running"; owner=r.target; work=true; break;
+        check(!sync && s.work === "queued");
+        route(r.queue!, r.target);
+        s.work = "running";
+        owner = r.target;
+        work = true;
+        break;
       case "process":
-        check(!sync && s.work==="running");
-        owner=r.target; work=true; break;
+        check(!sync && s.work === "running");
+        owner = r.target;
+        work = true;
+        break;
       case "complete":
-        check(sync ? ["calling","waiting"].includes(s.work) : s.work==="running");
-        s.work="completed"; owner=sync?r.service:r.target; work=true; break;
+        check(
+          sync ? ["calling", "waiting"].includes(s.work) : s.work === "running",
+        );
+        s.work = "completed";
+        owner = sync ? r.service : r.target;
+        work = true;
+        break;
       case "reply":
-        check(sync && pending && s.work==="completed"); route(r.service,r.client);
-        s.client="succeeded"; s.replyFrame=effectiveFrame; client=true; break;
+        check(sync && pending && s.work === "completed");
+        route(r.service, r.client);
+        s.client = "succeeded";
+        s.replyFrame = effectiveFrame;
+        client = true;
+        break;
       case "fail-work":
-        check(sync ? ["calling","waiting"].includes(s.work) : s.work==="running");
-        s.work="failed"; owner=sync?r.service:r.target; work=true; break;
+        check(
+          sync ? ["calling", "waiting"].includes(s.work) : s.work === "running",
+        );
+        s.work = "failed";
+        owner = sync ? r.service : r.target;
+        work = true;
+        break;
       case "fail-request":
-        check(pending && s.work==="failed"); route(r.service,r.client);
-        s.client="failed"; s.replyFrame=effectiveFrame; client=true; break;
+        check(pending && s.work === "failed");
+        route(r.service, r.client);
+        s.client = "failed";
+        s.replyFrame = effectiveFrame;
+        client = true;
+        break;
       case "timeout":
-        check(s.client==="incoming" || pending);
-        s.client="timed-out"; s.replyFrame=effectiveFrame; owner=r.client; client=true; break;
+        check(s.client === "incoming" || pending);
+        s.client = "timed-out";
+        s.replyFrame = effectiveFrame;
+        owner = r.client;
+        client = true;
+        break;
     }
-    const op = e.operation===null ? undefined : operations.get(e.operation);
-    if (e.operation!==null && (!op || op.actor!==owner))
-      throw new Error("Execution operation is not bound to the acting participant.");
-    if (client) {s.clientOperation=e.operation; s.clientAction=e.action; s.clientEnd=e.endFrame;}
-    if (work) {s.workOperation=e.operation; s.workAction=e.action; s.workEnd=e.endFrame;}
-    history.push({frame:effectiveFrame,state:{...s}});
+    const op = e.operation === null ? undefined : operations.get(e.operation);
+    if (e.operation !== null && (!op || op.actor !== owner))
+      throw new Error(
+        "Execution operation is not bound to the acting participant.",
+      );
+    if (client) {
+      s.clientOperation = e.operation;
+      s.clientAction = e.action;
+      s.clientEnd = e.endFrame;
+    }
+    if (work) {
+      s.workOperation = e.operation;
+      s.workAction = e.action;
+      s.workEnd = e.endFrame;
+    }
+    history.push({ frame: effectiveFrame, state: { ...s } });
   }
-  history.sort((a,b)=>a.frame-b.frame);
+  history.sort((a, b) => a.frame - b.frame);
 
-  function at(frame:number) {
-    if (!Number.isSafeInteger(frame) || frame<0 || frame>=durationInFrames)
+  function at(frame: number) {
+    if (!Number.isSafeInteger(frame) || frame < 0 || frame >= durationInFrames)
       throw new Error("Invalid execution frame.");
-    const current = new Map(g.requests.map(r=>[r.id,initial(r.id)]));
+    const current = new Map(g.requests.map((r) => [r.id, initial(r.id)]));
     for (const h of history) {
-      if (h.frame>frame) break;
-      current.set(h.state.id,{...h.state});
+      if (h.frame > frame) break;
+      current.set(h.state.id, { ...h.state });
     }
-    const items = g.requests.map(r=>{
-      const s=current.get(r.id)!;
-      return {...r, clientActor:r.client, ...s, elapsedFrames:s.sentFrame===null?0:(s.replyFrame??frame)-s.sentFrame};
+    const items = g.requests.map((r) => {
+      const s = current.get(r.id)!;
+      return {
+        ...r,
+        clientActor: r.client,
+        ...s,
+        elapsedFrames:
+          s.sentFrame === null ? 0 : (s.replyFrame ?? frame) - s.sentFrame,
+      };
     });
     const activeOperations = new Set<string>();
     for (const s of items) {
-      if (s.clientOperation && frame<s.clientEnd) activeOperations.add(s.clientOperation);
-      if (s.workOperation && (frame<s.workEnd || ["calling","waiting","running"].includes(s.work)))
+      if (s.clientOperation && frame < s.clientEnd)
+        activeOperations.add(s.clientOperation);
+      if (
+        s.workOperation &&
+        (frame < s.workEnd ||
+          ["calling", "waiting", "running"].includes(s.work))
+      )
         activeOperations.add(s.workOperation);
     }
-    const currentEvents=events.filter(e=>frame>=e.frame && frame<e.endFrame);
-    for (const e of currentEvents) if(e.operation) activeOperations.add(e.operation);
-    const transfers = currentEvents.flatMap(e=>{
-      const r=requests.get(e.request)!;
-      let endpoints: [string,string] | undefined;
-      switch(e.action) {
-        case "send": endpoints=[r.client,r.service]; break;
-        case "call": endpoints=[r.service,r.target]; break;
-        case "enqueue": endpoints=[r.service,r.queue!]; break;
-        case "request-work": endpoints=[r.target,r.queue!]; break;
-        case "start-work": endpoints=[r.queue!,r.target]; break;
-        case "acknowledge": case "reply": case "fail-request": endpoints=[r.service,r.client]; break;
+    const currentEvents = events.filter(
+      (e) => frame >= e.frame && frame < e.endFrame,
+    );
+    for (const e of currentEvents)
+      if (e.operation) activeOperations.add(e.operation);
+    const transfers = currentEvents.flatMap((e) => {
+      const r = requests.get(e.request)!;
+      let endpoints: [string, string] | undefined;
+      switch (e.action) {
+        case "send":
+          endpoints = [r.client, r.service];
+          break;
+        case "call":
+          endpoints = [r.service, r.target];
+          break;
+        case "enqueue":
+          endpoints = [r.service, r.queue!];
+          break;
+        case "request-work":
+          endpoints = [r.target, r.queue!];
+          break;
+        case "start-work":
+          endpoints = [r.queue!, r.target];
+          break;
+        case "acknowledge":
+        case "reply":
+        case "fail-request":
+          endpoints = [r.service, r.client];
+          break;
       }
-      return endpoints?[{request:r.id,action:e.action,from:endpoints[0],to:endpoints[1],
-        progress:e.endFrame-e.frame===1?1:(frame-e.frame)/(e.endFrame-e.frame-1)}]:[];
+      return endpoints
+        ? [
+            {
+              request: r.id,
+              action: e.action,
+              from: endpoints[0],
+              to: endpoints[1],
+              progress:
+                e.endFrame - e.frame === 1
+                  ? 1
+                  : (frame - e.frame) / (e.endFrame - e.frame - 1),
+            },
+          ]
+        : [];
     });
-    const count = (state:WorkState) => items.filter(r=>r.work===state).length;
+    const count = (state: WorkState) =>
+      items.filter((r) => r.work === state).length;
     return {
-      items, transfers, activeOperations:[...activeOperations],
-      counts:{notStarted:count("not-started"),accepted:count("accepted"),
-        calling:count("calling"),waiting:count("waiting"),queued:count("queued"),
-        running:count("running"),completed:count("completed"),failed:count("failed"),
-        acknowledged:items.filter(r=>r.client==="acknowledged").length},
+      items,
+      transfers,
+      activeOperations: [...activeOperations],
+      counts: {
+        notStarted: count("not-started"),
+        accepted: count("accepted"),
+        calling: count("calling"),
+        waiting: count("waiting"),
+        queued: count("queued"),
+        running: count("running"),
+        completed: count("completed"),
+        failed: count("failed"),
+        acknowledged: items.filter((r) => r.client === "acknowledged").length,
+      },
     };
   }
-  return {graph:structuredClone(g), events:structuredClone(events),durationInFrames,at};
+  return {
+    graph: structuredClone(g),
+    events: structuredClone(events),
+    durationInFrames,
+    at,
+  };
 }
 
-export function compileChannelExecutionPlanV1(sourceInput: unknown, planInput: unknown) {
-  const {source}=validateVisualPlanningSourceV1(sourceInput);
-  const plan=ChannelExecutionPlanV1Schema.parse(planInput);
-  const groups=new Map<string, typeof plan.events>();
-  const indices=new Map(source.captions.map((c,i)=>[c.id,i]));
-  let previous=-1;
+export function compileChannelExecutionPlanV1(
+  sourceInput: unknown,
+  planInput: unknown,
+) {
+  const { source } = validateVisualPlanningSourceV1(sourceInput);
+  const plan = ChannelExecutionPlanV1Schema.parse(planInput);
+  const groups = new Map<string, typeof plan.events>();
+  const indices = new Map(source.captions.map((c, i) => [c.id, i]));
+  let previous = -1;
   for (const e of plan.events) {
-    const index=indices.get(e.captionId);
-    if (index===undefined || index<previous) throw new Error("Unknown or unordered execution caption anchor.");
-    previous=index;
-    const group=groups.get(e.captionId)??[];
-    group.push(e); groups.set(e.captionId,group);
+    const index = indices.get(e.captionId);
+    if (index === undefined || index < previous)
+      throw new Error("Unknown or unordered execution caption anchor.");
+    previous = index;
+    const group = groups.get(e.captionId) ?? [];
+    group.push(e);
+    groups.set(e.captionId, group);
   }
-  const events:Event[]=[];
+  const events: Event[] = [];
   for (const caption of source.captions) {
-    const group=groups.get(caption.id)??[];
-    const start=captionBoundaryFrame(caption.startMs,source.fps);
-    const end=captionBoundaryFrame(caption.endMs,source.fps);
-    if (group.length>end-start) throw new Error("Insufficient measured frames for execution events.");
-    group.forEach(({request,action,operation},i)=>{
-      const boundary=(n:number)=>start+Math.floor(n*(end-start)/group.length);
-      events.push({request,action,operation,frame:boundary(i),endFrame:boundary(i+1)});
+    const group = groups.get(caption.id) ?? [];
+    const start = captionBoundaryFrame(caption.startMs, source.fps);
+    const end = captionBoundaryFrame(caption.endMs, source.fps);
+    if (group.length > end - start)
+      throw new Error("Insufficient measured frames for execution events.");
+    group.forEach(({ request, action, operation }, i) => {
+      const boundary = (n: number) =>
+        start + Math.floor((n * (end - start)) / group.length);
+      events.push({
+        request,
+        action,
+        operation,
+        frame: boundary(i),
+        endFrame: boundary(i + 1),
+      });
     });
   }
-  const compiled=compileExecutionTimeline({
-    actors:plan.actors,routes:plan.routes,requests:plan.requests,operations:plan.operations,
-  },events,source.durationInFrames);
-  return {...compiled,source:structuredClone(source),plan:structuredClone(plan)};
+  const compiled = compileExecutionTimeline(
+    {
+      actors: plan.actors,
+      routes: plan.routes,
+      requests: plan.requests,
+      operations: plan.operations,
+    },
+    events,
+    source.durationInFrames,
+  );
+  return {
+    ...compiled,
+    source: structuredClone(source),
+    plan: structuredClone(plan),
+  };
 }

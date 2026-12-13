@@ -91,42 +91,108 @@ export function compileSynchronousTrace(input: SynchronousTraceProps) {
   }
   // Historical private frame-authored proof adapts to the shared lifecycle
   // compiler. Keep its IDs, timings and presentation intact.
-  const requests = input.requests.map((r,i) => ({...r, executionId:"request-"+i}));
-  const timeline = compileExecutionTimeline({
-    actors: [
-      {id:"client",label:input.actors.client,kind:"client"},
-      {id:"service",label:input.actors.service,kind:"service"},
-      {id:"dependency",label:input.actors.dependency,kind:"dependency"},
-    ],
-    routes: [{from:"client",to:"service"},{from:"service",to:"dependency"}],
-    requests: requests.map(r=>({
-      id:r.executionId,label:r.id,mode:"sync",client:"client",service:"service",
-      target:"dependency",queue:null,
-    })),
-    operations: [],
-  }, requests.flatMap(r=>[
-    {request:r.executionId,action:"send",operation:null,frame:r.start,endFrame:r.accepted},
-    {request:r.executionId,action:"accept",operation:null,frame:r.accepted,endFrame:r.call},
-    {request:r.executionId,action:"call",operation:null,frame:r.call,endFrame:r.blocked},
-    {request:r.executionId,action:"wait",operation:null,frame:r.blocked,endFrame:input.durationInFrames},
-  ]).sort((a,b)=>a.frame-b.frame),input.durationInFrames);
-  function at(frame:number) {
-    const current=timeline.at(frame);
-    const state=requests.map((r,i)=>{
-      const item=current.items[i]!;
-      const phase=item.client==="idle"?"future":item.client==="incoming"?"incoming":item.work;
+  const requests = input.requests.map((r, i) => ({
+    ...r,
+    executionId: "request-" + i,
+  }));
+  const timeline = compileExecutionTimeline(
+    {
+      actors: [
+        { id: "client", label: input.actors.client, kind: "client" },
+        { id: "service", label: input.actors.service, kind: "service" },
+        {
+          id: "dependency",
+          label: input.actors.dependency,
+          kind: "dependency",
+        },
+      ],
+      routes: [
+        { from: "client", to: "service" },
+        { from: "service", to: "dependency" },
+      ],
+      requests: requests.map((r) => ({
+        id: r.executionId,
+        label: r.id,
+        mode: "sync",
+        client: "client",
+        service: "service",
+        target: "dependency",
+        queue: null,
+      })),
+      operations: [],
+    },
+    requests
+      .flatMap((r) => [
+        {
+          request: r.executionId,
+          action: "send",
+          operation: null,
+          frame: r.start,
+          endFrame: r.accepted,
+        },
+        {
+          request: r.executionId,
+          action: "accept",
+          operation: null,
+          frame: r.accepted,
+          endFrame: r.call,
+        },
+        {
+          request: r.executionId,
+          action: "call",
+          operation: null,
+          frame: r.call,
+          endFrame: r.blocked,
+        },
+        {
+          request: r.executionId,
+          action: "wait",
+          operation: null,
+          frame: r.blocked,
+          endFrame: input.durationInFrames,
+        },
+      ])
+      .sort((a, b) => a.frame - b.frame),
+    input.durationInFrames,
+  );
+  function at(frame: number) {
+    const current = timeline.at(frame);
+    const state = requests.map((r, i) => {
+      const item = current.items[i]!;
+      const phase =
+        item.client === "idle"
+          ? "future"
+          : item.client === "incoming"
+            ? "incoming"
+            : item.work;
       // Preserve the accepted proof's historical interpolation exactly.
-      const progress=phase==="incoming"?(frame-r.start)/(r.accepted-r.start):
-        phase==="calling"?(frame-r.call)/(r.blocked-r.call):0;
-      return {id:r.id,start:r.start,accepted:r.accepted,call:r.call,blocked:r.blocked,phase,progress};
+      const progress =
+        phase === "incoming"
+          ? (frame - r.start) / (r.accepted - r.start)
+          : phase === "calling"
+            ? (frame - r.call) / (r.blocked - r.call)
+            : 0;
+      return {
+        id: r.id,
+        start: r.start,
+        accepted: r.accepted,
+        call: r.call,
+        blocked: r.blocked,
+        phase,
+        progress,
+      };
     });
-    const waiting=current.counts.waiting;
-    const active=current.counts.accepted+current.counts.calling+waiting;
-    const lines=[
-      ...(state.some(r=>r.phase==="incoming" || r.phase==="accepted")?[input.receiveLine]:[]),
-      ...(state.some(r=>r.phase==="calling" || r.phase==="waiting")?[input.awaitLine]:[]),
+    const waiting = current.counts.waiting;
+    const active = current.counts.accepted + current.counts.calling + waiting;
+    const lines = [
+      ...(state.some((r) => r.phase === "incoming" || r.phase === "accepted")
+        ? [input.receiveLine]
+        : []),
+      ...(state.some((r) => r.phase === "calling" || r.phase === "waiting")
+        ? [input.awaitLine]
+        : []),
     ];
-    return {state,waiting,active,lines};
+    return { state, waiting, active, lines };
   }
   return {
     format,
