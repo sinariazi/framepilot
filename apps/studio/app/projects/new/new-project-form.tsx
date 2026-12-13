@@ -3,6 +3,7 @@
 import { useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { softwareArchitectureTopic } from "@framepilot/schemas";
 import {
   buildProjectRequest,
   initialProjectForm,
@@ -27,6 +28,8 @@ export function NewProjectForm() {
   const router = useRouter();
   const theme =
     themes.find((item) => item.id === values.themeId) ?? defaultTheme;
+  const technicalTopic = softwareArchitectureTopic(values.topic);
+  const mandatoryArtwork = technicalTopic || (automatic && values.visualSources === undefined) || (values.visualSources?.length === 1 && values.visualSources[0] === "technical-artwork");
   function update<K extends keyof ProjectFormValues>(
     key: K,
     value: ProjectFormValues[K],
@@ -44,6 +47,7 @@ export function NewProjectForm() {
             audience: values.audience.trim() || "Curious adult learners",
           }
         : values,
+      automatic,
     );
     if (
       automatic &&
@@ -242,8 +246,9 @@ export function NewProjectForm() {
               </select>
             </label>
           </div>
-          <fieldset>
+          <fieldset disabled={technicalTopic && Number(values.duration) <= 120}>
             <legend>Visual sources</legend>
+            {mandatoryArtwork && <p className="notice small">Standard technical artwork is mandatory for technical videos. Every scene must use supported real catalog roles. Unsupported subjects stop instead of using primitive icons. For nontechnical automatic videos, explicitly choose the appropriate nontechnical visual sources.</p>}
             <p className="muted small">
               Independent of the production mode and visual theme. Your
               selection is saved with the brief and constrains initial
@@ -256,7 +261,7 @@ export function NewProjectForm() {
                 checked={values.visualSources === undefined}
                 onChange={() => update("visualSources", undefined)}
               />
-              Let AI choose appropriate visuals
+              {automatic ? "Default: standard technical artwork" : "Let AI choose appropriate visuals"}
             </label>
             <label>
               <input
@@ -434,7 +439,7 @@ export function NewProjectForm() {
           <div>
             <dt>Visual sources</dt>
             <dd>
-              {values.visualSources === undefined
+              {mandatoryArtwork ? "Mandatory standard technical artwork" : values.visualSources === undefined
                 ? "AI selection"
                 : values.visualSources.length
                   ? visualSourceOptions
