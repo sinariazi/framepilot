@@ -9,7 +9,7 @@ import {
 } from "@framepilot/schemas";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
-import { subtitleLayout, themeTokens } from "./layout.ts";
+import { fitText, subtitleLayout, themeTokens } from "./layout.ts";
 import { ease, mix } from "./cinematic-motion.ts";
 
 // Authored illustrative inputs, never measured production telemetry.
@@ -224,11 +224,11 @@ export function QueueMechanism({
         {flow(199, 300, 330, rates.arrivals, maxRate)}
         {queue(300, 225, 560, 210)}
         {outgoing ? <g data-worker-fanout="true">
-          {arrow([[860,330],[925,330],[925,275],[975,275]])}
-          {arrow([[925,330],[925,390],[975,390]])}
-          {actor("server", 1040, 275, 62, "Worker A")}
-          {actor("server", 1040, 390, 62, "Worker B", workerReveal)}
-          {rates.completions>0 ? packet(mix(934,958,((frame/format.fps)*.65)%1),Math.floor(frame/format.fps)%2===0?275:390,0) : null}
+          {arrow([[860,330],[925,330],[925,260],[995,260]])}
+          {arrow([[925,330],[925,400],[995,400]])}
+          {actor("server", 1040, 260, 54, "Worker A")}
+          {actor("server", 1040, 400, 54, "Worker B", workerReveal)}
+          {rates.completions>0 ? packet(mix(943,979,((frame/format.fps)*.65)%1),Math.floor(frame/format.fps)%2===0?260:400,0) : null}
         </g> : <>
           {flow(860, 1000, 330, rates.completions, maxRate)}
           {actor("server", 1080,330,100,"Consumer")}
@@ -253,13 +253,13 @@ export function QueueMechanism({
   </>;
   const workersShot = () => <>
     {queue(64,156,436,258)}
-    {arrow([[500,285],[655,285],[655,183],[810,183]])}
+    {arrow([[500,285],[655,285],[655,175],[852,175]])}
     {workerReveal > 0 ? <g data-worker-fanout="true" opacity={workerReveal}>
-      {arrow([[655,285],[655,385],[810,385]])}
-      {actor("server",930,385,132,"Worker B",workerReveal)}
+      {arrow([[655,285],[655,365],[852,365]])}
+      {actor("server",930,365,96,"Worker B",workerReveal)}
     </g> : null}
-    {actor("server",930,183,132,"Worker A")}
-    {workerReveal>.85 ? [183,385].map((y,i)=>packet(mix(668,794,((frame/format.fps)*.7+i*.42)%1),y,i)) : null}
+    {actor("server",930,175,96,"Worker A")}
+    {workerReveal>.85 ? [175,365].map((y,i)=>packet(mix(670,836,((frame/format.fps)*.7+i*.42)%1),y,i)) : null}
     {text(282,454,"Waiting work is conserved",24)}
     {text(750,506,"Separate messages · concurrent processing",30)}
   </>;
@@ -276,14 +276,14 @@ export function QueueMechanism({
       {arrow([[664,385],[785,385],[785,285]],amber)}
       <circle cx="785" cy="285" r={12+5*Math.sin(Math.PI*reveal)} fill={amber}/>
       {actor("database",1010,285,170,"Shared database")}
-      {text(1010,454,"Constrained capacity",27,amber,700)}
+      {text(1010,474,"Constrained capacity",24,amber,700)}
     </g>
     {text(600,506,"More workers can compete for the same resource",29)}
   </>;
   return <div style={{position:"absolute",inset:0,background,color:foreground,fontFamily}}>
     <svg viewBox="0 0 1200 550" role="img" aria-label="Illustrative queue throughput and backlog" data-queue-shot={shot} style={{width:"100%",height:subtitleLayout(format).top,display:"block"}}>
       {text(48,27,"SYSTEMS OF TOMORROW",14,accent,700,"start")}
-      {text(48,83,phase.title,40,foreground,750,"start")}
+      {text(48,83,phase.title,fitText(phase.title,1104,48,40),foreground,750,"start")}
       {shot==="rates" ? rateShot() : shot==="overview" ? overviewShot() : shot==="backlog" ? backlogShot() : shot==="workers" ? workersShot() : dependencyShot()}
       {shot==="workers" || shot==="dependency" ? null : text(600,516,shot==="rates" ? `Illustrative time: ${minute.toFixed(1)} min  ·  full tile = ${input.jobsPerTile} jobs` : `Illustrative example  ·  full tile = ${input.jobsPerTile} jobs`,20,foreground,500)}
       {shot==="workers" || shot==="dependency" ? text(600,540,`SIMULATION PAUSED · full tile = ${input.jobsPerTile} jobs`,16,foreground,500) : null}
