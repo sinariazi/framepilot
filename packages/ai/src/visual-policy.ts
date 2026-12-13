@@ -1,8 +1,8 @@
 import {
   architectureArtworkForDiagram,
   standardTechnicalArtworkRequired,
-  standardTechnicalArtworkIssue,
-  requiresArchitectureArtwork,
+  productionVisualIssue,
+  visualSourceForScene,
   type CreativeBrief,
   type Scene,
   type Storyboard,
@@ -91,59 +91,15 @@ export function visualSourceInstructions(brief: CreativeBrief): string {
   ].join(" ");
 }
 
-export function initialVisualSource(scene: Scene): VisualSource | undefined {
-  switch (scene.type) {
-    case "diagram":
-      if ("objectVersion" in scene.props) {
-        if (architectureArtworkForDiagram(scene.props, 2))
-          return "technical-artwork";
-        if (requiresArchitectureArtwork(scene.props)) return undefined;
-      }
-      return "diagrams";
-    case "stick-figure":
-      return "characters";
-    case "illustrated-composition":
-      return "illustrated-storytelling";
-    case "line-chart":
-    case "bar-chart":
-      return "charts";
-    case "whiteboard":
-    case "comparison":
-      return "whiteboard";
-    case "typography":
-    case "quote":
-      return "typography";
-  }
-}
+// Preserve the existing exported classifier name for callers.
+export const initialVisualSource = visualSourceForScene;
 
-// Validate the domain objects after model output has passed the structural
-// schema. A supported role binding is necessary, not proof of usage rights.
-export function initialVisualSourceIssue(
-  board: Storyboard,
-  brief: CreativeBrief,
-): string | undefined {
-  if (standardTechnicalArtworkRequired(brief))
-    return standardTechnicalArtworkIssue(board.scenes.map(scene => ({ scene }))) ?? initialContinuityIssue(board);
-  if (!brief.visualSources)
-    return board.scenes.some(
-      (scene) => scene.type === "illustrated-composition",
-    )
+export function initialVisualSourceIssue(board: Storyboard, brief: CreativeBrief): string | undefined {
+  if (!brief.visualSources && !standardTechnicalArtworkRequired(brief))
+    return board.scenes.some(scene => scene.type === "illustrated-composition")
       ? "Illustrated storytelling requires explicit visual source selection. Use the existing supported default visual families."
       : undefined;
-  for (const [index, scene] of board.scenes.entries()) {
-    const source = initialVisualSource(scene);
-    if (!source || !brief.visualSources.includes(source))
-      return (
-        "Visual source at scene " +
-        (index + 1) +
-        " is " +
-        (source ?? "unsupported architecture artwork") +
-        ". Allowed visual sources: " +
-        brief.visualSources.join(", ") +
-        ". Regenerate using only these families, keeping every script ID and narration."
-      );
-  }
-  return initialContinuityIssue(board);
+  return productionVisualIssue(brief, board.scenes.map(scene => ({ scene }))) ?? initialContinuityIssue(board);
 }
 
 // A narrow structural guarantee, not a judgment of semantic continuity.
