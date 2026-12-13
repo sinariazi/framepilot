@@ -34,6 +34,7 @@ import {
   labelGeneratedChart,
   visualQuality,
   initialVisualSourceIssue,
+  initialContinuityIssue,
   VISUAL_SOURCE_POLICY_VERSION,
 } from "./visual-policy.ts";
 import {
@@ -44,6 +45,7 @@ import {
 import {
   ModelDiagramPropsSchema,
   ModelObjectDiagramPropsSchema,
+  ModelStandardArtworkDiagramPropsSchema,
 } from "./model-diagram-schema.ts";
 
 import {
@@ -863,7 +865,7 @@ export async function generateStoryboard(
     allowedTypes.has(option.shape.type.value),
   );
   const providerScene = standardTechnicalArtworkRequired(brief)
-    ? diagramVisual.extend({ props: ModelObjectDiagramPropsSchema })
+    ? diagramVisual.extend({ props: ModelStandardArtworkDiagramPropsSchema })
     : brief.visualSources
       ? z.union(filtered)
       : allowedModelScene;
@@ -871,11 +873,7 @@ export async function generateStoryboard(
     scenes: z.array(providerScene).length(script.segments.length),
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
-  return runStage(
-    provider,
-    "storyboard",
-    options,
-    (repair): GenerationRequest<VisualPlan> => ({
+  const request = (repair): GenerationRequest<VisualPlan> => ({
       messages: visualMessages(
         brief,
         script,
@@ -897,40 +895,247 @@ export async function generateStoryboard(
       validator: wire,
       maxTokens: 2048,
       temperature: 0.2,
-    }),
-    (data) => {
-      const storyboard = buildStoryboard(
-        data,
-        script,
-        brief,
-        options.narrationPlanning,
-      );
-      const sourceIssue = initialVisualSourceIssue(storyboard, brief);
-      if (sourceIssue) throw new AiError("SCHEMA_INVALID", sourceIssue);
-      if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
-        validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
-      if (options.automaticPrivateProduction) {
-        for (const [index, scene] of storyboard.scenes.entries()) {
-          if (
-            scene.type === "diagram" &&
-            "objectVersion" in scene.props &&
-            requiresArchitectureArtwork(scene.props) &&
-            !architectureArtworkForDiagram(scene.props, 2)
-          )
-            throw new AiError(
-              "SCHEMA_INVALID",
-              "Unsupported or ambiguous architecture artwork at scene " +
-                (index + 1) +
-                ". Use accurate supported role labels such as Load Balancer, Server 1, Healthy Server, Browser, API Gateway, or Database when they actually describe the nodes. Otherwise choose a truthful alternative visual without inventing identities.",
-            );
-        }
+    });
+  function validateBoard(
+    data: VisualPlan,
+    selectedScript = script,
+    selectedBrief = brief,
+  ) {
+    const storyboard = buildStoryboard(
+      data,
+      selectedScript,
+      selectedBrief,
+      options.narrationPlanning,
+    );
+    const sourceIssue = initialVisualSourceIssue(storyboard, brief);
+    if (sourceIssue) throw new AiError("SCHEMA_INVALID", sourceIssue);
+    if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
+      validateSemanticVisuals(storyboard, options.documentaryVisualPlanning);
+    if (options.automaticPrivateProduction) {
+      for (const [index, scene] of storyboard.scenes.entries()) {
+        if (
+          scene.type === "diagram" &&
+          "objectVersion" in scene.props &&
+          requiresArchitectureArtwork(scene.props) &&
+          !architectureArtworkForDiagram(scene.props, 2)
+        )
+          throw new AiError(
+            "SCHEMA_INVALID",
+            "Unsupported or ambiguous architecture artwork at scene " +
+              (index + 1) +
+              ". Use accurate supported role labels such as Load Balancer, Server 1, Healthy Server, Browser, API Gateway, or Database when they actually describe the nodes. Otherwise choose a truthful alternative visual without inventing identities.",
+          );
       }
-      return storyboard;
-    },
+    }
+    return storyboard;
+  }
+
+  const quality =
     brief.visualSources?.length === 1 && brief.visualSources[0] === "typography"
       ? undefined
-      : visualQuality,
+      : visualQuality;
+  // Preserve the established detailed/legacy route. Only the unattended
+  // selected-source workflow automatically isolates and repairs bad scenes.
+  if (!options.automaticPrivateProduction || !brief.visualSources)
+    return runStage(provider, "storyboard", options, request, validateBoard, quality);
+
+  const started = performance.now();
+  const durations = allocateDurations(script, brief, options.narrationPlanning);
+  const sceneScript = (index: number): Script => ({
+    ...script,
+    segments: [script.segments[index]!],
+  });
+  const sceneBrief = (index: number): CreativeBrief => ({
+    ...brief,
+    targetDurationSec: durations[index]!,
+  });
+  type Visual = VisualPlan["scenes"][number];
+  type CheckedScene = Storyboard["scenes"][number];
+
+  function checkScene(index: number, visual: Visual, previous?: CheckedScene) {
+    const board = validateBoard(
+      { scenes: [visual] },
+      sceneScript(index),
+      sceneBrief(index),
+    );
+    const scene = board.scenes[0]!;
+    if (previous) {
+      const issue = initialContinuityIssue({
+        ...board,
+        scenes: [previous, scene],
+      });
+      if (issue) throw new AiError("SCHEMA_INVALID", issue);
+    }
+    return scene;
+  }
+
+  function independentlyValid(index: number, visual: Visual) {
+    try {
+      checkScene(index, visual);
+      return true;
+    } catch (error) {
+      if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
+        throw error;
+      return false;
+    }
+  }
+
+  type Batch = { plan: VisualPlan; board?: Storyboard };
+  let batch: StageResult<Batch> | undefined;
+  let batchAttempts = 0;
+  try {
+    batch = await runStage(
+      provider,
+      "storyboard",
+      options,
+      request,
+      (data): Batch => {
+        try {
+          return { plan: data, board: validateBoard(data) };
+        } catch (error) {
+          if (
+            !(error instanceof AiError) ||
+            error.code !== "SCHEMA_INVALID" ||
+            data.scenes.length !== script.segments.length ||
+            data.scenes.some((scene, index) => scene.id !== script.segments[index]!.id) ||
+            !data.scenes.some((scene, index) => independentlyValid(index, scene))
+          )
+            throw error;
+          // A parseable partial batch is not an approved storyboard. Keep
+          // its usable scenes and repair the rest without discarding them.
+          return { plan: data };
+        }
+      },
+      quality
+        ? (data) => data.board ? quality(data.board) : { distance: 0, feedback: "" }
+        : undefined,
+    );
+    batchAttempts = batch.attempts;
+    if (batch.data.board)
+      return { ...batch, data: batch.data.board };
+  } catch (error) {
+    if (
+      !(error instanceof DraftGenerationError) ||
+      !["SCHEMA_INVALID", "INVALID_JSON"].includes(error.code)
+    )
+      throw error;
+    // A completely invalid batch gets the existing bounded batch repair
+    // first. If still invalid, plan scenes individually, never retry unknown
+    // transport outcomes or cancellation.
+    batchAttempts = error.attempts;
+  }
+
+  const singleWire = VisualPlanSchema.extend({
+    scenes: VisualPlanSchema.shape.scenes.length(1),
+  });
+  const singleSchema = z.toJSONSchema(
+    VisualPlanSchema.extend({ scenes: z.array(providerScene).length(1) }),
+    { target: "draft-2020-12" },
   );
+  const accepted: Visual[] = [];
+  const checked: CheckedScene[] = [];
+  const stages: StageResult<unknown>[] = batch ? [batch] : [];
+
+  for (const [index, segment] of script.segments.entries()) {
+    options.signal?.throwIfAborted();
+    const previous = checked.at(-1);
+    const original = batch?.data.plan.scenes[index];
+    let detail = "The batch did not produce a valid plan for this scene.";
+    if (original) {
+      try {
+        const scene = checkScene(index, original, previous);
+        checked.push(scene);
+        accepted.push(original);
+        continue;
+      } catch (error) {
+        if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
+          throw error;
+        detail = error.message;
+        options.onAttemptRejected?.({
+          stage: "storyboard",
+          attempt: batchAttempts,
+          code: error.code,
+          detail: "Scene " + (index + 1) + ": " + detail,
+        });
+      }
+    }
+
+    const following = batch?.data.plan.scenes[index + 1];
+    const repaired = await runStage(
+      provider,
+      "storyboard",
+      {
+        ...options,
+        finalStoryboardReasoningRepair: false,
+        onAttemptRejected: (rejection) =>
+          options.onAttemptRejected?.({
+            ...rejection,
+            detail: "Scene " + (index + 1) + ": " + rejection.detail,
+          }),
+      },
+      (repair): GenerationRequest<VisualPlan> => ({
+        messages: [
+          ...visualMessages(
+            brief,
+            sceneScript(index),
+            singleSchema,
+            undefined,
+            options.shortDraftVisuals,
+          ),
+          {
+            role: "user",
+            content:
+              "Repair only scene " + (index + 1) + " (ID " + segment.id +
+              "). Preserve its exact narration and ID. Do not regenerate any other scene. " +
+              "Keep recurring roles, IDs, order and layout consistent with the accepted neighbor where they depict the same mechanism. " +
+              "The validation issue is: " + (repair ?? detail) +
+              "\nAdjacent visual context: " + JSON.stringify({
+                previous: accepted.at(-1),
+                next: following && independentlyValid(index + 1, following)
+                  ? following
+                  : undefined,
+              }),
+          },
+        ],
+        jsonSchema: singleSchema,
+        validator: singleWire,
+        maxTokens: 2048,
+        temperature: 0.1,
+      }),
+      (data) => {
+        const visual = data.scenes[0]!;
+        checkScene(index, visual, previous);
+        return visual;
+      },
+    );
+    checked.push(checkScene(index, repaired.data, previous));
+    accepted.push(repaired.data);
+    stages.push(repaired);
+  }
+
+  const storyboard = validateBoard({ scenes: accepted });
+  const model = stages[0]!.model;
+  if (stages.some((stage) => stage.model !== model))
+    throw new AiError("INVALID_REQUEST", "Storyboard model identity changed.");
+  const sum = (field: "promptTokens" | "outputTokens") =>
+    stages.every((stage) => stage.metrics[field] !== undefined)
+      ? stages.reduce((total, stage) => total + stage.metrics[field]!, 0)
+      : undefined;
+  const attempts = batchAttempts + stages
+    .slice(batch ? 1 : 0)
+    .reduce((total, stage) => total + stage.attempts, 0);
+  return {
+    data: storyboard,
+    model,
+    attempts,
+    metrics: {
+      elapsedMs: Math.round(performance.now() - started),
+      promptTokens: sum("promptTokens"),
+      outputTokens: sum("outputTokens"),
+      attempts,
+      reasoningRemoved: stages.some((stage) => stage.metrics.reasoningRemoved),
+    },
+  };
 }
 
 export const HOSTED_VISUAL_POLICY_VERSION = "technical-props-2.0.0";
