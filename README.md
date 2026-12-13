@@ -62,6 +62,8 @@ The `adjacent-architecture-v1` binding derives state from the ordered measured m
 
 Topology-aware state candidate: `adjacent-architecture-topology-v2` extends the qualified V1 state model to compatible adjacent roster and edge changes. Newly introduced or removed objects do not inherit stale state. Historical V1 bindings retain exact-graph semantics; regeneration preserves the stored policy version. Shared screen geometry across changed rosters and animated topology transitions remain pending. V1 passed 385/385 focused tests at `b74201d`; V2 local qualification is pending.
 
+Persistent spatial layout candidate: compatible adjacent V2 bindings derive a fixed slot template from the peak concurrent roster. Surviving nodes keep their slot and scale; removed nodes release slots for new identities. Reserved slots are routing obstacles but not visible components. Shared routes retain deterministic geometry, with a fixed title region to avoid framing shifts. Legacy and incompatible scenes retain their original layout. V2 state qualification passed at `584f2ff` (1,982 passed, 2 skipped, 180 suites). Spatial source qualification and actual rendered review remain pending; animated topology changes are not yet implemented.
+
 ## Visual and AI policy
 
 Technical objects are authentic official vendor artwork or sourced, licensed generic icons. Generate diagram structure, routes, transformations, data displays and valid code, not replacement illustrations for existing technology. Missing or ambiguous source assets block the affected scene. Clearly label simulated examples, illustrative data and mock execution. Source identity, editorial approval and usage rights are separate.
