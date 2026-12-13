@@ -11,6 +11,7 @@ import {
   hasDuplicateIds,
 } from "./primitives.ts";
 import { SceneSchema, type Scene } from "./scenes.ts";
+import { resolveTechnicalContinuity } from "./technical-continuity.ts";
 import {
   IllustratedMotionBindingSchema,
   compileIllustratedChoreographyV1,
@@ -263,6 +264,8 @@ export const VideoManifestSchema = z
         previousEnd = caption.endMs;
       });
     });
+    for (const conflict of resolveTechnicalContinuity(manifest.scenes).issues)
+      issue(["scenes", conflict.index, "choreography"], conflict.message);
     if (
       expectedStart !== manifest.durationInFrames ||
       expectedStart > LIMITS.maxVideoSeconds * fps
