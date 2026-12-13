@@ -7,6 +7,11 @@ import { ChartScene } from "./ChartScene.tsx";
 import { ComparisonScene } from "./ComparisonScene.tsx";
 import { WhiteboardScene } from "./WhiteboardScene.tsx";
 import { QuoteScene } from "./QuoteScene.tsx";
+import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
+
+function IllustratedScene({ scene, theme, format }: SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>) {
+  return <IllustratedCompositionVisualV1 input={scene.props} theme={theme} format={format} />;
+}
 import type { ComponentType } from "react";
 
 type Registry = {
@@ -21,6 +26,7 @@ export const animationRegistry = {
   comparison: ComparisonScene,
   whiteboard: WhiteboardScene,
   quote: QuoteScene,
+  "illustrated-composition": IllustratedScene,
 } satisfies Registry;
 
 // Explicit narrowing preserves the scene/props correlation without unsafe casts.
@@ -48,6 +54,8 @@ export function SceneView({ scene, ...props }: SceneViewProps) {
       return <animationRegistry.whiteboard {...props} scene={scene} />;
     case "quote":
       return <animationRegistry.quote {...props} scene={scene} />;
+    case "illustrated-composition":
+      return <IllustratedScene {...props} scene={scene} />;
     default: {
       const exhaustive: never = scene;
       throw new Error("Unsupported scene type: " + String(exhaustive));
