@@ -245,7 +245,7 @@ export function ObjectAnimationEditor({
   const canAdd =
     validDuration &&
     animation.plan.events.length < OBJECT_ANIMATION_LIMITS.maxEvents &&
-    (kind === "packet" || kind === "draw" || kind === "probe"
+    (kind === "packet" || kind === "draw" || kind === "probe" || kind === "disconnect"
       ? diagram.edges.length > 0
       : diagram.nodes.length > 0);
 
