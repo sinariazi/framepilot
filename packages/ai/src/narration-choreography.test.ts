@@ -7,6 +7,7 @@ import {
   TECHNICAL_TOPOLOGY_VERSION,
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
+  TECHNICAL_DISCONNECT_VERSION,
   technicalLifecycleTargets,
   technicalEntranceTargets,
   technicalInitialStates,
@@ -1592,5 +1593,88 @@ describe("persistent measured technical architecture", () => {
       allowedDraws: [],
     });
     expect(result.cues).toEqual([failed, departure]);
+  });
+
+
+  const disconnectProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-disconnect-v5`,
+    continuity: TECHNICAL_DISCONNECT_VERSION,
+  };
+  const disconnect = { ...response, type: "disconnect" };
+  const finalResponse = { ...response, startCaptionId: "cue-1", endCaptionId: "cue-1" };
+
+  function disconnectPair() {
+    const source = pair(false, "edge");
+    const first = source.scenes[0]!;
+    first.scene.narration = "Inventory Service sends its final response. Disconnect the return route.";
+    first.captions[0]!.text = "Inventory Service sends its final response.";
+    first.captions[1]!.text = "Disconnect the return route.";
+    delete source.scenes[1]!.architectureArtwork;
+    return VideoManifestSchema.parse(source);
+  }
+
+  it("permits only the disappearing directed route and preserves both endpoints", () => {
+    const source = disconnectPair();
+    const snapshot = structuredClone(source);
+    expect(technicalLifecycleTargets(source.scenes, "request", TECHNICAL_DISCONNECT_VERSION)).toEqual({
+      exitTargets: [], drawTargets: [], disconnectTargets: ["api:browser"],
+    });
+    const first = bindChoreography(source, "request", { cues: [finalResponse, disconnect] }, disconnectProvenance);
+    const prepared = bindArchitectureArtwork(first, "followup", 2);
+    const next = bindChoreography(prepared, "followup", { cues: [request] }, disconnectProvenance);
+    expect(next.scenes[0]!.choreography!.objectAnimation.plan.events.map(event => event.type)).toEqual(["packet", "disconnect"]);
+    expect(resolveTechnicalContinuity(next.scenes).issues).toEqual([]);
+    expect(technicalEntranceTargets(next.scenes, "followup", TECHNICAL_DISCONNECT_VERSION)).toEqual([]);
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(next)))).toEqual(next);
+    expect(next.scenes.map(entry => entry.scene)).toEqual(source.scenes.map(entry => entry.scene));
+    expect(source).toEqual(snapshot);
+  });
+
+  it("rejects retained routes, duplicate disconnections and traffic after the route closes", () => {
+    const source = disconnectPair();
+    expect(() => bindChoreography(source, "request", { cues: [{ ...disconnect, edge: "browser:api" }] }, disconnectProvenance)).toThrow("Only departing routes");
+    expect(() => bindChoreography(source, "request", { cues: [{ ...disconnect, startCaptionId: "cue-1", endCaptionId: "cue-1" }, disconnect] }, disconnectProvenance)).toThrow();
+    expect(() => bindChoreography(source, "request", { cues: [disconnect, response] }, disconnectProvenance)).toThrow();
+    expect(() => bindChoreography(source, "request", { cues: [disconnect] }, lifecycleProvenance)).toThrow("Invalid narration choreography cues");
+  });
+
+  it("keeps disconnection optional and excludes incident routes of departing nodes", () => {
+    expect(technicalLifecycleTargets(lifecyclePair().scenes, "request", TECHNICAL_DISCONNECT_VERSION).disconnectTargets).toEqual([]);
+    const source = disconnectPair();
+    const first = bindChoreography(source, "request", { cues: [finalResponse] }, disconnectProvenance);
+    expect(resolveTechnicalContinuity(first.scenes).issues).toEqual([]);
+    expect(technicalLifecycleTargets(first.scenes, "request").disconnectTargets).toBeUndefined();
+  });
+
+  it("provides V5 route permissions to Gemma and repairs a disconnection of the wrong direction", async () => {
+    const manifest = disconnectPair();
+    const { provider, fetchImpl } = setup(
+      { cues: [{ ...disconnect, edge: "browser:api" }] },
+      { cues: [finalResponse, disconnect] },
+    );
+    const result = await proposeNarrationChoreography(provider, { manifest, sceneId: "request" }, {
+      compactLocal: true,
+      technicalContinuity: TECHNICAL_DISCONNECT_VERSION,
+    });
+    expect(result.attempts).toBe(2);
+    expect(result.promptVersion).toContain("/technical-disconnect-v5");
+    expect(result.cues).toEqual([finalResponse, disconnect]);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
+    expect(JSON.parse(prompt.content).allowedDisconnects).toEqual(["api:browser"]);
+  });
+
+  it("preserves measured disconnection during a timing-only caption edit", () => {
+    const source = disconnectPair();
+    const first = bindChoreography(source, "request", { cues: [finalResponse, disconnect] }, disconnectProvenance);
+    const prepared = bindArchitectureArtwork(first, "followup", 2);
+    const bound = bindChoreography(prepared, "followup", { cues: [request] }, disconnectProvenance);
+    const captions = structuredClone(bound.scenes[0]!.captions);
+    captions[1]!.startMs += 100;
+    const updated = replaceSceneCaptions(bound, { expectedManifestId: bound.id, sceneId: "request", captions }, "edited-disconnect");
+    expect(updated.scenes[0]!.choreography?.continuity).toBe(TECHNICAL_DISCONNECT_VERSION);
+    expect(updated.scenes[0]!.choreography!.objectAnimation.plan.events[1]!.startFrame).toBe(39);
+    expect(updated.scenes[1]).toEqual(bound.scenes[1]);
   });
 });
