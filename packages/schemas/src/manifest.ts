@@ -219,6 +219,7 @@ export const VideoManifestSchema = z
               audio?.kind !== "audio" || audio.mimeType !== "audio/wav" ||
               source.revisionId !== manifest.revisionId ||
               source.sceneId !== entry.scene.id ||
+              entry.illustratedMotion.narration !== entry.scene.narration ||
               source.audioAssetId !== audio.id ||
               source.audioSha256 !== audio.sha256 ||
               source.audioDurationMs !== audio.durationMs ||
