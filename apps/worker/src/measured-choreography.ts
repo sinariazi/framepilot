@@ -11,6 +11,8 @@ import {
   bindArchitectureArtwork,
   bindChoreography,
   type VideoManifest,
+  type TechnicalContinuityVersion,
+  TECHNICAL_TOPOLOGY_VERSION,
 } from "@framepilot/schemas";
 
 // Only controlled error codes and validated scene identifiers are logged.
@@ -41,7 +43,7 @@ export class AutomaticChoreographyError extends AiError {
 
 export interface MeasuredChoreographyOptions {
   compactLocal?: boolean;
-  technicalContinuity?: boolean;
+  technicalContinuity?: boolean | TechnicalContinuityVersion;
   onScene?: (event: {
     sceneId: string;
     status: "started" | "completed";
@@ -124,9 +126,10 @@ export async function planMeasuredChoreography(
         signal,
         compactLocal: options.compactLocal,
         technicalContinuity:
-          options.technicalContinuity !== false &&
           next.scenes.find((item) => item.scene.id === scene.id)
-            ?.architectureArtwork?.version === 2,
+            ?.architectureArtwork?.version === 2
+            ? (options.technicalContinuity ?? TECHNICAL_TOPOLOGY_VERSION)
+            : false,
       },
     ).catch((error: unknown) => {
       if (options.compactLocal && error instanceof AiError && !signal.aborted)
