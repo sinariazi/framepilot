@@ -16,18 +16,25 @@ export const TECHNICAL_LIFECYCLE_VERSION =
   "adjacent-architecture-lifecycle-v4" as const;
 export const TECHNICAL_DISCONNECT_VERSION =
   "adjacent-architecture-disconnect-v5" as const;
+export const TECHNICAL_CAUSAL_VERSION = "adjacent-architecture-causal-v6" as const;
 export type TechnicalContinuityVersion =
   | typeof TECHNICAL_CONTINUITY_VERSION
   | typeof TECHNICAL_TOPOLOGY_VERSION
   | typeof TECHNICAL_ENTRANCE_VERSION
   | typeof TECHNICAL_LIFECYCLE_VERSION
-  | typeof TECHNICAL_DISCONNECT_VERSION;
+  | typeof TECHNICAL_DISCONNECT_VERSION
+  | typeof TECHNICAL_CAUSAL_VERSION;
 export type TechnicalLifecycleTargets = {
   exitTargets: readonly string[];
   drawTargets: readonly string[];
   disconnectTargets?: readonly string[];
+  causalRecovery?: true;
 };
-export type TechnicalNodeState = { nodeId: string; status: ObjectStatus };
+export type TechnicalNodeState = { nodeId: string; status: ObjectStatus; probeCompleted?: true };
+
+export function supportsTechnicalDisconnect(version: TechnicalContinuityVersion | undefined) {
+  return version === TECHNICAL_DISCONNECT_VERSION || version === TECHNICAL_CAUSAL_VERSION;
+}
 
 function worldKey(entry: ResolvedScene): string | undefined {
   const scene = entry.scene;
@@ -163,17 +170,58 @@ export function technicalTrafficIssue(
         (event.type === "packet" && unavailableTechnicalNode(receiver))
       )
         return "Ordinary delivered traffic cannot use a failed or blocked endpoint. Show rejection or recovery, or select a healthy route.";
+      if (lifecycle?.causalRecovery && event.type === "packet" && (sender === "trial" || receiver === "trial"))
+        return "Ordinary traffic cannot use an endpoint in a recovery trial; use a limited probe or a healthy route.";
       if (event.type === "probe" && sender !== "trial")
         return "Recovery probe requires the sender to remain in trial state.";
     }
   }
-  return undefined;
+  return lifecycle?.causalRecovery ? evaluateTechnicalRecovery(events, initial).issue : undefined;
+}
+
+// A completed probe is evidence of an attempt, not evidence of success.
+// The result must remain a separately narrated state cue. This derived
+// evidence follows the same identity and compatibility boundaries as state.
+function evaluateTechnicalRecovery(
+  events: readonly ObjectAnimationEvent[],
+  initial: readonly TechnicalNodeState[],
+): { states: TechnicalNodeState[]; issue?: string } {
+  const states = new Map(initial.map(item => [item.nodeId, { ...item }]));
+  const attempts = new Map<string, number>();
+  const trialEnds = new Map<string, number>();
+  for (const item of initial) {
+    if (item.status === "trial" && item.probeCompleted) attempts.set(item.nodeId, 0);
+  }
+  const fail = (issue: string) => ({ states: [...states.values()], issue });
+  for (const event of [...events].sort((a, b) => a.startFrame - b.startFrame)) {
+    if (event.type === "state") {
+      const previous = states.get(event.nodeId)?.status;
+      if (previous === "trial" && (event.status === "ready" || event.status === "succeeded") &&
+          (attempts.get(event.nodeId) ?? Infinity) > event.startFrame)
+        return fail("Recovery success requires a completed limited probe before the result.");
+      states.set(event.nodeId, { nodeId: event.nodeId, status: event.status });
+      attempts.delete(event.nodeId);
+      trialEnds.delete(event.nodeId);
+      if (event.status === "trial") trialEnds.set(event.nodeId, event.endFrame);
+    } else if (event.type === "probe") {
+      if ((trialEnds.get(event.from) ?? 0) > event.startFrame)
+        return fail("A limited probe requires a completed trial-state cue.");
+      if (attempts.has(event.from))
+        return fail("A recovery trial permits only one limited probe before a new narrated trial.");
+      attempts.set(event.from, event.endFrame);
+    }
+  }
+  return { states: [...states.values()].map(item => item.status === "trial" && attempts.has(item.nodeId)
+    ? { ...item, probeCompleted: true as const }
+    : { nodeId: item.nodeId, status: item.status }) };
 }
 
 function terminal(
   events: readonly ObjectAnimationEvent[],
   initial: readonly TechnicalNodeState[],
+  version: TechnicalContinuityVersion,
 ) {
+  if (version === TECHNICAL_CAUSAL_VERSION) return evaluateTechnicalRecovery(events, initial).states;
   const states = new Map(initial.map((item) => [item.nodeId, item.status]));
   for (const event of [...events].sort((a, b) => a.startFrame - b.startFrame))
     if (event.type === "state") states.set(event.nodeId, event.status);
@@ -284,7 +332,7 @@ export function technicalEntranceTargets(
     !("objectVersion" in before.props) ||
     !("objectVersion" in after.props) ||
     before.objectAnimation ||
-    (version === TECHNICAL_DISCONNECT_VERSION &&
+    (supportsTechnicalDisconnect(version) &&
       (before.props.groups.length > 0 || after.props.groups.length > 0))
   )
     return [];
@@ -334,15 +382,14 @@ export function technicalLifecycleTargets(
     !worldKey(entry) ||
     entry.scene.type !== "diagram" ||
     !("objectVersion" in entry.scene.props) ||
-    (version === TECHNICAL_DISCONNECT_VERSION &&
+    (supportsTechnicalDisconnect(version) &&
       entry.scene.props.groups.length > 0)
   )
     return {
       exitTargets: [],
       drawTargets: [],
-      ...(version === TECHNICAL_DISCONNECT_VERSION
-        ? { disconnectTargets: [] }
-        : {}),
+      ...(supportsTechnicalDisconnect(version) ? { disconnectTargets: [] } : {}),
+      ...(version === TECHNICAL_CAUSAL_VERSION ? { causalRecovery: true as const } : {}),
     };
   const props = entry.scene.props;
   const before =
@@ -388,7 +435,8 @@ export function technicalLifecycleTargets(
   return {
     exitTargets,
     drawTargets,
-    ...(version === TECHNICAL_DISCONNECT_VERSION ? { disconnectTargets } : {}),
+    ...(supportsTechnicalDisconnect(version) ? { disconnectTargets } : {}),
+    ...(version === TECHNICAL_CAUSAL_VERSION ? { causalRecovery: true as const } : {}),
   };
 }
 
@@ -408,7 +456,8 @@ export function resolveTechnicalContinuity(
         version !== TECHNICAL_TOPOLOGY_VERSION &&
         version !== TECHNICAL_ENTRANCE_VERSION &&
         version !== TECHNICAL_LIFECYCLE_VERSION &&
-        version !== TECHNICAL_DISCONNECT_VERSION)
+        version !== TECHNICAL_DISCONNECT_VERSION &&
+        version !== TECHNICAL_CAUSAL_VERSION)
     ) {
       previous = undefined;
       continue;
@@ -430,11 +479,11 @@ export function resolveTechnicalContinuity(
       initial,
       version === TECHNICAL_ENTRANCE_VERSION ||
         version === TECHNICAL_LIFECYCLE_VERSION ||
-        version === TECHNICAL_DISCONNECT_VERSION
+        supportsTechnicalDisconnect(version)
         ? technicalEntranceTargets(scenes, entry.scene.id, version)
         : undefined,
       version === TECHNICAL_LIFECYCLE_VERSION ||
-        version === TECHNICAL_DISCONNECT_VERSION
+        supportsTechnicalDisconnect(version)
         ? technicalLifecycleTargets(scenes, entry.scene.id, version)
         : undefined,
     );
@@ -443,7 +492,7 @@ export function resolveTechnicalContinuity(
       entry.scene.id,
       initial.map((item) => ({ ...item })),
     );
-    previous = { key, entry, version, states: terminal(events, initial) };
+    previous = { key, entry, version, states: terminal(events, initial, version) };
   }
   return { starts, issues, previous };
 }
