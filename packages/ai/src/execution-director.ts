@@ -173,35 +173,53 @@ async function proposeCompactCacheBinding(
         : undefined;
     // Derive boundaries from explicit request starts. These are serialized
     // complete reads, not concurrent requests or arbitrary state repair.
-    const events:ChannelExecutionPlanV1["events"]=[];
-    let requestCount=0;
-    let previous:typeof decision.steps[number]["action"]|undefined;
-    for(const step of decision.steps){
-      if(step.action==="send"){
-        if(previous!==undefined&&previous!=="reply")throw Error("New request before the previous reply.");
-        if(++requestCount>4)throw Error("At most four narrated requests are supported.");
-      }else if(requestCount===0||previous==="reply"){
+    const events: ChannelExecutionPlanV1["events"] = [];
+    let requestCount = 0;
+    let previous: (typeof decision.steps)[number]["action"] | undefined;
+    for (const step of decision.steps) {
+      if (step.action === "send") {
+        if (previous !== undefined && previous !== "reply")
+          throw Error("New request before the previous reply.");
+        if (++requestCount > 4)
+          throw Error("At most four narrated requests are supported.");
+      } else if (requestCount === 0 || previous === "reply") {
         throw Error("Milestone outside an explicitly started request.");
       }
-      const make=(action:ChannelExecutionPlanV1["events"][number]["action"],captionId:string)=>({
-        request:"request-"+requestCount,action,captionId,operation:operationFor(action)?action:null,
+      const make = (
+        action: ChannelExecutionPlanV1["events"][number]["action"],
+        captionId: string,
+      ) => ({
+        request: "request-" + requestCount,
+        action,
+        captionId,
+        operation: operationFor(action) ? action : null,
       });
-      if(step.action==="send"){
-        events.push(make("send",step.captionId),make("accept",step.captionId));
-      }else if(step.action==="database-result"){
-        events.push(make("call",step.readCaptionId??step.captionId),make("database-result",step.captionId));
-      }else{
+      if (step.action === "send") {
+        events.push(
+          make("send", step.captionId),
+          make("accept", step.captionId),
+        );
+      } else if (step.action === "database-result") {
+        events.push(
+          make("call", step.readCaptionId ?? step.captionId),
+          make("database-result", step.captionId),
+        );
+      } else {
         // A selected result logically entails its initiating lookup, just as
         // an explicit database result entails its read. Preserve a distinct
         // earlier model-selected lookup; never synthesize an outcome.
-        if((step.action==="cache-hit"||step.action==="cache-miss")&&previous!=="cache-lookup"){
-          events.push(make("cache-lookup",step.captionId));
+        if (
+          (step.action === "cache-hit" || step.action === "cache-miss") &&
+          previous !== "cache-lookup"
+        ) {
+          events.push(make("cache-lookup", step.captionId));
         }
-        events.push(make(step.action,step.captionId));
+        events.push(make(step.action, step.captionId));
       }
-      previous=step.action;
+      previous = step.action;
     }
-    if(previous!=="reply")throw Error("Incomplete narrated request: explicit reply required.");
+    if (previous !== "reply")
+      throw Error("Incomplete narrated request: explicit reply required.");
     const operations = [
       ...new Set(
         events.flatMap((event) => (event.operation ? [event.operation] : [])),
@@ -224,7 +242,7 @@ async function proposeCompactCacheBinding(
               : "dependency",
       })),
       routes: scene.props.edges,
-      requests: Array.from({length:requestCount}, (_, index) => ({
+      requests: Array.from({ length: requestCount }, (_, index) => ({
         id: "request-" + (index + 1),
         label: "Request " + (index + 1),
         mode: "sync",

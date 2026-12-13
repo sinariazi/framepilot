@@ -155,24 +155,35 @@ async function main() {
           assert.equal(outcome.inferenceRequests, 1);
           assert.equal(original.model, APPROVED_LOCAL_MODEL);
           assert.equal(original.data.decision, "cache-read");
-          const {requests,...header}=original.data;
-          assert.ok(Array.isArray(requests)&&requests.length>0&&requests.length<=4);
-          const adapted={...header,steps:requests.flatMap((group:{steps:unknown[]})=>{
-            assert.deepEqual(Object.keys(group),["steps"]);
-            assert.ok(Array.isArray(group.steps)&&group.steps.length>0&&group.steps.length<=7);
-            return group.steps;
-          })};
-          const data=request.validator.parse(adapted);
-          assert.deepEqual(data,adapted);
-          save("adapted-proposal.json",adapted);
+          const { requests, ...header } = original.data;
+          assert.ok(
+            Array.isArray(requests) &&
+              requests.length > 0 &&
+              requests.length <= 4,
+          );
+          const adapted = {
+            ...header,
+            steps: requests.flatMap((group: { steps: unknown[] }) => {
+              assert.deepEqual(Object.keys(group), ["steps"]);
+              assert.ok(
+                Array.isArray(group.steps) &&
+                  group.steps.length > 0 &&
+                  group.steps.length <= 7,
+              );
+              return group.steps;
+            }),
+          };
+          const data = request.validator.parse(adapted);
+          assert.deepEqual(data, adapted);
+          save("adapted-proposal.json", adapted);
           save("proposal-replay.json", {
             source: resume,
             sha256: sha(bytes),
-            originalContract:"grouped-cache-milestones",
-            compiledContract:"execution-director-cache-4.0.0",
-            wireAdaptation:"flatten-original-groups-without-changing-steps",
-            originalGroupCount:requests.length,
-            semanticStepCount:adapted.steps.length,
+            originalContract: "grouped-cache-milestones",
+            compiledContract: "execution-director-cache-4.0.0",
+            wireAdaptation: "flatten-original-groups-without-changing-steps",
+            originalGroupCount: requests.length,
+            semanticStepCount: adapted.steps.length,
             newInference: false,
             manualCreativeEdits: false,
           });
