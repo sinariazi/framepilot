@@ -139,7 +139,13 @@ export async function planMeasuredChoreography(
         signal,
         compactLocal: options.compactLocal,
         onAttemptRejected: (rejection) =>
-          options.onScene?.({ sceneId: scene.id, status: "rejected", planningAttempt: rejection.attempt, code: rejection.code, detail: rejection.detail }),
+          options.onScene?.({
+            sceneId: scene.id,
+            status: "rejected",
+            planningAttempt: rejection.attempt,
+            code: rejection.code,
+            detail: rejection.detail,
+          }),
         technicalContinuity:
           next.scenes.find((item) => item.scene.id === scene.id)
             ?.architectureArtwork?.version === 2

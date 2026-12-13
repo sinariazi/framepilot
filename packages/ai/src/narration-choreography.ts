@@ -115,7 +115,11 @@ export async function proposeNarrationChoreography(
     timeoutMs?: number;
     compactLocal?: boolean;
     technicalContinuity?: boolean | TechnicalContinuityVersion;
-    onAttemptRejected?: (event: { attempt: number; code: string; detail: string }) => void;
+    onAttemptRejected?: (event: {
+      attempt: number;
+      code: string;
+      detail: string;
+    }) => void;
   } = {},
 ) {
   const ctx = context(input);
@@ -163,7 +167,11 @@ export async function proposeNarrationChoreography(
     (architecture
       ? "narration-choreography-1.3.0-artwork"
       : NARRATION_CHOREOGRAPHY_PROMPT_VERSION) +
-    (compact ? (architecture ? "/compact-local-v1/repair-v2" : "/compact-local-v1") : "") +
+    (compact
+      ? architecture
+        ? "/compact-local-v1/repair-v2"
+        : "/compact-local-v1"
+      : "") +
     (continuity === TECHNICAL_CAUSAL_VERSION
       ? "/technical-causal-v6"
       : continuity === TECHNICAL_DISCONNECT_VERSION
@@ -322,7 +330,8 @@ export async function proposeNarrationChoreography(
               promptVersion,
               ...creative,
               repair: repair
-                ? "Correct this validation failure: " + repair +
+                ? "Correct this validation failure: " +
+                  repair +
                   ". Return a compact complete JSON answer using existing targets and chronological caption windows." +
                   (attempt === 3
                     ? " Use the smallest faithful sequence: required entrances and only the explicitly narrated state changes, rejections, probes and transfers. Omit optional decorative actions; never omit a required entrance or invent an operational outcome."

@@ -1970,15 +1970,25 @@ describe("persistent measured technical architecture", () => {
 
   it("repairs two invalid automatic technical plans with exact causal feedback, without changing narration or the prior scene", async () => {
     const first = bindChoreography(
-      causalPair(), "request", { cues: [trial, probe] }, causalProvenance,
+      causalPair(),
+      "request",
+      { cues: [trial, probe] },
+      causalProvenance,
     );
     const before = structuredClone(first);
     const invalid = { cues: [request] };
-    const { provider, fetchImpl } = setup(invalid, invalid, { cues: [success, resumed] });
+    const { provider, fetchImpl } = setup(invalid, invalid, {
+      cues: [success, resumed],
+    });
     const onAttemptRejected = vi.fn();
     const result = await proposeNarrationChoreography(
-      provider, { manifest: first, sceneId: "followup" },
-      { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION, onAttemptRejected },
+      provider,
+      { manifest: first, sceneId: "followup" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_CAUSAL_VERSION,
+        onAttemptRejected,
+      },
     );
     expect(result.attempts).toBe(3);
     expect(result.cues).toEqual([success, resumed]);
@@ -1986,18 +1996,26 @@ describe("persistent measured technical architecture", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     const second = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
     const repair = JSON.parse(second.messages[1].content);
-    expect(repair.repair).toContain("Ordinary traffic cannot use an endpoint in a recovery trial");
+    expect(repair.repair).toContain(
+      "Ordinary traffic cannot use an endpoint in a recovery trial",
+    );
     expect(repair.previousRejectedCues).toEqual(invalid);
     expect(onAttemptRejected).toHaveBeenCalledTimes(2);
     expect(onAttemptRejected).toHaveBeenLastCalledWith({
-      attempt: 2, code: "SCHEMA_INVALID",
-      detail: expect.stringContaining("Ordinary traffic cannot use an endpoint in a recovery trial"),
+      attempt: 2,
+      code: "SCHEMA_INVALID",
+      detail: expect.stringContaining(
+        "Ordinary traffic cannot use an endpoint in a recovery trial",
+      ),
     });
     const terminal = setup(invalid, invalid, invalid);
-    await expect(proposeNarrationChoreography(
-      terminal.provider, { manifest: first, sceneId: "followup" },
-      { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION },
-    )).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    await expect(
+      proposeNarrationChoreography(
+        terminal.provider,
+        { manifest: first, sceneId: "followup" },
+        { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION },
+      ),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(terminal.fetchImpl).toHaveBeenCalledTimes(3);
   });
 
