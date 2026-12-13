@@ -71,8 +71,9 @@ const RelationshipV1Schema = z.strictObject({
   to: IdSchema,
 });
 
-// Detached creator-owned contract. No new scene type, manifest field or
-// provider grammar is enabled until responsive rendering is qualified.
+// Versioned reusable composition contract. The normal scene registry now
+// consumes it directly; provider exposure is explicit visual-source opt-in.
+// Caption-driven choreography remains a separate contract.
 export const IllustratedCompositionV1Schema = z
   .strictObject({
     version: z.literal(1),
