@@ -66,6 +66,9 @@ export const ChannelExecutionPlanV1Schema = graph.extend({
   version: z.literal(1),
   kind: z.literal("channel-execution"),
   title: text(64),
+  // Optional presentation-only entrances. Omitted actors are present from
+  // frame zero, preserving historical execution plans.
+  introductions: z.array(z.strictObject({ actor: IdSchema, captionId: IdSchema })).max(12).optional(),
   events: z
     .array(event.extend({ captionId: IdSchema }))
     .min(1)
@@ -484,9 +487,35 @@ export function compileChannelExecutionPlanV1(
     events,
     source.durationInFrames,
   );
+  const actorIds = new Set(plan.actors.map(a => a.id));
+  const introduced = new Map<string, number>();
+  for (const entrance of plan.introductions ?? []) {
+    const index = indices.get(entrance.captionId);
+    if (!actorIds.has(entrance.actor) || index === undefined || introduced.has(entrance.actor))
+      throw new Error("Unbound or duplicate execution introduction.");
+    introduced.set(entrance.actor, captionBoundaryFrame(source.captions[index]!.startMs, source.fps));
+  }
+  const visible = (id: string, frame: number) => frame >= (introduced.get(id) ?? 0);
+  // Validate presentation against the same compiled transfers/operations;
+  // an entrance cannot hide a causal participant when it is needed.
+  for (const e of events) {
+    for (const frame of new Set([e.frame, e.endFrame - 1])) {
+      const current = compiled.at(frame);
+      if (current.transfers.some(t => !visible(t.from, frame) || !visible(t.to, frame)) ||
+          plan.operations.some(op => current.activeOperations.includes(op.id) && !visible(op.actor, frame)))
+        throw new Error("Execution introduction occurs after a participant is needed.");
+    }
+  }
   return {
     ...compiled,
     source: structuredClone(source),
     plan: structuredClone(plan),
+    at(frame: number) {
+      const state = compiled.at(frame);
+      return {
+        ...state,
+        visibleActors: plan.actors.filter(a => visible(a.id, frame)).map(a => a.id),
+      };
+    },
   };
 }
