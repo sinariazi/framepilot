@@ -2036,7 +2036,7 @@ describe("persistent measured technical architecture", () => {
     expect(result.promptVersion.length).toBeLessThanOrEqual(100);
     expect(result.cues).toEqual([
       request, failure,
-      { type: "highlight", nodeId: "browser", startCaptionId: "cue-2", endCaptionId: "cue-2" },
+      { type: "highlight", nodeId: "api", startCaptionId: "cue-2", endCaptionId: "cue-2" },
     ]);
     const bound = bindChoreography(
       source, "request", { cues: result.cues },
