@@ -179,7 +179,7 @@ export function compileObjectAnimation(
       )
     )
       throw Error("Invalid derived technical state.");
-    const issue = technicalTrafficIssue(plan.events, technicalState);
+    const issue = technicalTrafficIssue(plan.events, technicalState, technicalSpatial?.entranceTargets);
     if (issue) throw Error(issue);
   }
   if (technicalSpatial && technicalState === undefined)
