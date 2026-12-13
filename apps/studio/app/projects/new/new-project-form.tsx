@@ -47,10 +47,11 @@ export function NewProjectForm() {
       automatic
         ? {
             ...values,
+            ...(technicalTopic ? { visualSources: recommended } : {}),
             title: values.title.trim() || values.topic.trim().slice(0, 160),
             audience: values.audience.trim() || "Curious adult learners",
           }
-        : values,
+        : technicalTopic ? { ...values, visualSources: recommended } : values,
     );
     if (
       automatic &&
