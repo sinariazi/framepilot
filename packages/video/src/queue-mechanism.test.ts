@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { compileQueueMechanism, QueueMechanism, type QueueMechanismProps } from "./QueueMechanism.tsx";
+import {
+  compileQueueMechanism,
+  QueueMechanism,
+  type QueueMechanismProps,
+} from "./QueueMechanism.tsx";
 import channel from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import { ThemeSchema } from "@framepilot/schemas";
 
@@ -13,9 +17,19 @@ function fixture(): QueueMechanismProps {
     initialBacklog: 0,
     jobsPerTile: 100,
     phases: [
-      { frames: 30, title: "Build backlog", focus: "queue", rates: { arrivals: 600, completions: 200, minutes: 3 } },
+      {
+        frames: 30,
+        title: "Build backlog",
+        focus: "queue",
+        rates: { arrivals: 600, completions: 200, minutes: 3 },
+      },
       { frames: 30, title: "Discuss capacity", focus: "database", rates: null },
-      { frames: 30, title: "Drain backlog", focus: "queue", rates: { arrivals: 100, completions: 400, minutes: 4 } },
+      {
+        frames: 30,
+        title: "Drain backlog",
+        focus: "queue",
+        rates: { arrivals: 100, completions: 400, minutes: 4 },
+      },
     ],
   };
 }
@@ -37,7 +51,9 @@ describe("illustrative queue mechanism", () => {
     expect(compiled.at(89).tiles).toEqual(Array(12).fill(0));
     for (let frame = 0; frame < 90; frame++) {
       const current = compiled.at(frame);
-      expect(current.tiles.reduce((sum, tile) => sum + tile, 0) * 100).toBeCloseTo(current.count);
+      expect(
+        current.tiles.reduce((sum, tile) => sum + tile, 0) * 100,
+      ).toBeCloseTo(current.count);
     }
     expect(input).toEqual(before);
   });
@@ -53,20 +69,25 @@ describe("illustrative queue mechanism", () => {
     jump.phases[0]!.frames = 1;
     expect(() => compileQueueMechanism(jump)).toThrow(/phase/);
     const invalid = fixture();
-    invalid.captions = [{ id: "invalid", text: "Outside", startMs: 3000, endMs: 3001 }];
+    invalid.captions = [
+      { id: "invalid", text: "Outside", startMs: 3000, endMs: 3001 },
+    ];
     expect(() => compileQueueMechanism(invalid)).toThrow(/caption/);
     expect(() => compileQueueMechanism(fixture()).at(90)).toThrow(/frame/);
   });
 
   it("retains a single queue world and exposes only the intended discussion focus", () => {
     const input = fixture();
-    const render = (frame: number) => renderToStaticMarkup(createElement(QueueMechanism, { input, frame }));
+    const render = (frame: number) =>
+      renderToStaticMarkup(createElement(QueueMechanism, { input, frame }));
     expect(render(29)).toContain('data-queue-backlog="1200"');
     expect(render(30)).toContain('data-queue-bottleneck="true"');
     expect(render(30)).toContain("SIMULATION PAUSED");
     expect(render(89)).toContain('data-queue-backlog="0"');
     expect(render(89)).not.toContain('data-queue-bottleneck="true"');
     expect(render(29)).toBe(render(29));
-    expect([render(0), render(30), render(89)].join("")).not.toMatch(/NaN|Infinity/);
+    expect([render(0), render(30), render(89)].join("")).not.toMatch(
+      /NaN|Infinity/,
+    );
   });
 });
