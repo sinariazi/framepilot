@@ -1217,7 +1217,7 @@ describe("persistent measured technical architecture", () => {
     let next = initial;
     for (const [index, sceneId] of ["request", "followup"].entries()) {
       const captions = structuredClone(next.scenes[index]!.captions);
-      captions[0]!.endMs -= 30;
+      captions[0]!.endMs -= 60;
       next = replaceSceneCaptions(next, { expectedManifestId: next.id, sceneId, captions }, "edited-" + index);
       expect(next.scenes[index]!.choreography?.continuity).toBe(TECHNICAL_ENTRANCE_VERSION);
       expect(resolveTechnicalContinuity(next.scenes).issues).toEqual([]);
