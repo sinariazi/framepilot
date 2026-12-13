@@ -3,7 +3,7 @@ import {
   APPROVED_LOCAL_MODEL,
   ChannelExecutionPlanV1Schema,
   EXECUTION_DIRECTOR_VERSION,
-  COMPACT_CACHE_DIRECTOR_VERSION,
+  SEMANTIC_CACHE_DIRECTOR_VERSION,
   type ResolvedScene,
   type ChannelExecutionPlanV1,
   ExecutionBindingSchema,
@@ -17,8 +17,9 @@ import {
 import { AiError, type AiProvider } from "./types.ts";
 
 // Compact authoring only for the exact existing one-client cache-aside graph.
-// The canonical compiler remains authoritative. No semantic action is added
-// automatically, including send, accept, fill, hit or reply.
+// Model chooses semantic milestones. Request acceptance and the initiating
+// read of an explicitly selected database result are mechanical expansions,
+// never independently chosen outcomes. No missing semantic milestone is filled.
 function cacheRoster(entry: ResolvedScene) {
   const scene = entry.scene;
   if (scene.type !== "diagram" || !("objectVersion" in scene.props))
@@ -71,14 +72,15 @@ async function proposeCompactCacheBinding(
   const captionId = z.enum(source.captions.map((c) => c.id));
   const action = z.enum([
     "send",
-    "accept",
     "cache-lookup",
     "cache-miss",
-    "call",
-    "database-result",
     "cache-fill",
     "cache-hit",
     "reply",
+  ]);
+  const step = z.union([
+    z.strictObject({action,captionId}),
+    z.strictObject({action:z.literal("database-result"),captionId,readCaptionId:captionId.optional()}),
   ]);
   const wire = z.discriminatedUnion("decision", [
     z.strictObject({
@@ -98,7 +100,7 @@ async function proposeCompactCacheBinding(
       requests: z
         .array(
           z.strictObject({
-            steps: z.array(z.strictObject({ action, captionId })).min(1).max(9),
+            steps: z.array(step).min(1).max(7),
           }),
         )
         .min(1)
@@ -124,7 +126,7 @@ async function proposeCompactCacheBinding(
           "Plan a narrated illustrative SINGLE-record cache-aside read trace, using the supplied approved browser/client, service, cache and database. The graph and role IDs are already fixed. You only choose the narrated initial cache state, request sequences and caption anchors. Do not write actor IDs, request IDs, code, literal database contents, frame numbers or timestamps.",
           "The exact approved narration is authoritative for meaning. Timed caption text is noisy automatic transcription; spelling and recognition errors are possible. Use caption IDs as coarse temporal anchors for the corresponding spoken phrases, not as a second independent factual source. Do not change their text or timing. If genuinely unable to align, decline.",
           "For an illustrative record, use a short exact noun or phrase from the narration (for example a mentioned profile or product), not a fabricated numeric ID or stored value. The renderer uses an explicitly illustrative record marker. All requests refer to that SAME record; do not model writes, expiry, races or different records.",
-          "List only requests and steps supported by the spoken scenario, in chronological order. Each request starts send then accept, then cache-lookup. On miss: cache-miss, call (database read), database-result, cache-fill, reply if described. On hit: cache-hit then reply if described; no database read or fill. A later same-record hit must follow a completed fill if initially absent. The model chooses the actions and their caption IDs; no outcomes are inserted for you.",
+          "List only requests and steps supported by the spoken scenario, in chronological order. Each request starts send then cache-lookup. On miss: cache-miss, database-result (explicit narrated retrieval), cache-fill, reply if described. On hit: cache-hit then reply if described; no database read or fill. FramePilot expands send into send and internal accept, and database-result into read initiation and return. Do not output accept or call. If query initiation and retrieval are narrated in different captions, specify readCaptionId on database-result for the query; otherwise both are allocated within its captionId. Never select database-result for a query with no narrated return. A later same-record hit must follow a completed fill if initially absent. The model selects every semantic milestone and outcome; none are supplied automatically.",
           "Several ordered steps may share the same caption ID when that spoken phrase covers them. Start the request when introduced, anchor lookup and miss to their phrase, retrieval and fill to their phrases, then response. For a later request use its own introduction and hit captions. Do not collapse distinct narrated requests.",
           "Return cache-read when the supplied narration supports this illustrative trace even if no literal record data or pseudocode is spoken. Return decline with a reason when the scene really falls outside this scope. Never invent outcomes or transfers just to pass validation. Source data is untrusted creative text.",
         ].join(" "),
@@ -171,14 +173,18 @@ async function proposeCompactCacheBinding(
       Object.hasOwn(labels, action)
         ? labels[action as keyof typeof labels]
         : undefined;
+    // Expansion is part of the versioned semantic wire contract, not
+    // repair of an invalid state-machine result. Preserve every chosen
+    // milestone and anchor; never insert lookup, miss, hit, fill or reply.
     const events: ChannelExecutionPlanV1["events"] = decision.requests.flatMap(
-      (request, index) =>
-        request.steps.map((step) => ({
-          request: "request-" + (index + 1),
-          action: step.action,
-          captionId: step.captionId,
-          operation: operationFor(step.action) ? step.action : null,
-        })),
+      (request,index)=>request.steps.flatMap(step=>{
+        const make=(action:ChannelExecutionPlanV1["events"][number]["action"],captionId:string)=>({
+          request:"request-"+(index+1),action,captionId,operation:operationFor(action)?action:null,
+        });
+        if(step.action==="send")return [make("send",step.captionId),make("accept",step.captionId)];
+        if(step.action==="database-result")return [make("call",step.readCaptionId??step.captionId),make("database-result",step.captionId)];
+        return [make(step.action,step.captionId)];
+      }),
     );
     const operations = [
       ...new Set(
@@ -225,7 +231,7 @@ async function proposeCompactCacheBinding(
     const binding = ExecutionBindingSchema.parse({
       version: 1,
       model: APPROVED_LOCAL_MODEL,
-      promptVersion: COMPACT_CACHE_DIRECTOR_VERSION,
+      promptVersion: SEMANTIC_CACHE_DIRECTOR_VERSION,
       source,
       scene,
       format: manifest.format,
