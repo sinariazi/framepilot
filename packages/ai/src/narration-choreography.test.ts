@@ -4,6 +4,7 @@ import {
   bindChoreography,
   resolveTechnicalContinuity,
   TECHNICAL_CONTINUITY_VERSION,
+  TECHNICAL_TOPOLOGY_VERSION,
   technicalInitialStates,
   effectiveScene,
   replaceSceneCaptions,
@@ -733,7 +734,13 @@ describe("persistent measured technical architecture", () => {
     continuity: TECHNICAL_CONTINUITY_VERSION,
   };
 
-  function pair(changed = false) {
+  const topologyProvenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-topology-v2`,
+    continuity: TECHNICAL_TOPOLOGY_VERSION,
+  };
+
+  function pair(changed = false, topology?: "add" | "remove" | "edge" | "rename" | "reorder") {
     const { manifest } = input();
     const first = manifest.scenes[0]!;
     if (
@@ -755,6 +762,17 @@ describe("persistent measured technical architecture", () => {
       throw Error("Unexpected fixture");
     second.scene.props.title = "Next step";
     if (changed) second.scene.props.layout = "vertical";
+    if (topology === "add" || topology === "remove") {
+      second.scene.props.nodes.push({ id: "server2", label: "Server 2", kind: "server" });
+      second.scene.props.edges.push({ from: "browser", to: "server2" });
+    }
+    if (topology === "remove") {
+      second.scene.props.nodes = second.scene.props.nodes.filter(node => node.id !== "api");
+      second.scene.props.edges = second.scene.props.edges.filter(edge => edge.from !== "api" && edge.to !== "api");
+    }
+    if (topology === "edge") second.scene.props.edges.pop();
+    if (topology === "rename") second.scene.props.nodes[1]!.label = "Payment Service";
+    if (topology === "reorder") second.scene.props.nodes.reverse();
     manifest.scenes.push(second);
     manifest.durationInFrames *= 2;
     return bindArchitectureArtwork(
@@ -910,5 +928,78 @@ describe("persistent measured technical architecture", () => {
     expect(
       resolveTechnicalContinuity(updated.scenes).starts.get("followup"),
     ).toEqual([{ nodeId: "api", status: "failed" }]);
+  });
+
+
+  it("retains a failed backend through scale-out and permits only the new healthy route", () => {
+    const source = pair(false, "add");
+    const first = bindChoreography(source, "request", { cues: [failed] }, topologyProvenance);
+    expect(technicalInitialStates(first.scenes, "followup", TECHNICAL_TOPOLOGY_VERSION)).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
+    expect(() => bindChoreography(first, "followup", { cues: [request] }, topologyProvenance))
+      .toThrow("Ordinary delivered traffic");
+    const next = bindChoreography(first, "followup", {
+      cues: [{ ...request, edge: "browser:server2" }],
+    }, topologyProvenance);
+    expect(resolveTechnicalContinuity(next.scenes).starts.get("followup")).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
+    expect(next.scenes.map(entry => entry.scene)).toEqual(source.scenes.map(entry => entry.scene));
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(next)))).toEqual(next);
+  });
+
+  it("does not resurrect removed node state when its ID reappears later", () => {
+    const source = pair(false, "remove");
+    const third = structuredClone(source.scenes[0]!);
+    third.scene.id = "return";
+    third.startFrame = source.durationInFrames;
+    source.scenes.push(third);
+    source.durationInFrames += third.durationInFrames;
+    const first = bindChoreography(source, "request", { cues: [
+      failed,
+      { ...recover, nodeId: "browser", startCaptionId: "cue-2", endCaptionId: "cue-2" },
+    ] }, topologyProvenance);
+    const second = bindChoreography(first, "followup", {
+      cues: [{ ...request, edge: "browser:server2" }],
+    }, topologyProvenance);
+    const next = bindChoreography(second, "return", { cues: [request] }, topologyProvenance);
+    const resolved = resolveTechnicalContinuity(next.scenes);
+    expect(resolved.starts.get("followup")).toEqual([{ nodeId: "browser", status: "ready" }]);
+    expect(resolved.starts.get("return")).toEqual([{ nodeId: "browser", status: "ready" }]);
+  });
+
+  it("retains status across a route-only change, but never invents a removed route", () => {
+    const first = bindChoreography(pair(false, "edge"), "request", { cues: [failed] }, topologyProvenance);
+    expect(technicalInitialStates(first.scenes, "followup", TECHNICAL_TOPOLOGY_VERSION)).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(() => bindChoreography(first, "followup", { cues: [response] }, topologyProvenance)).toThrow();
+  });
+
+  it.each(["rename", "reorder"] as const)("resets on incompatible shared identity or order: %s", (change) => {
+    const first = bindChoreography(pair(false, change), "request", { cues: [failed] }, topologyProvenance);
+    expect(technicalInitialStates(first.scenes, "followup", TECHNICAL_TOPOLOGY_VERSION)).toEqual([]);
+  });
+
+  it("preserves V1 semantics and resets across policy versions", () => {
+    const v1 = bindChoreography(pair(false, "add"), "request", { cues: [failed] }, provenance);
+    expect(technicalInitialStates(v1.scenes, "followup")).toEqual([]);
+    expect(technicalInitialStates(v1.scenes, "followup", TECHNICAL_TOPOLOGY_VERSION)).toEqual([]);
+    const v2 = bindChoreography(pair(), "request", { cues: [failed] }, topologyProvenance);
+    expect(technicalInitialStates(v2.scenes, "followup")).toEqual([]);
+  });
+
+  it("passes topology-aware inherited state to the actual planner contract", async () => {
+    const manifest = bindChoreography(pair(false, "add"), "request", { cues: [failed] }, topologyProvenance);
+    const { provider, fetchImpl } = setup({ cues: [{ ...request, edge: "browser:server2" }] });
+    const result = await proposeNarrationChoreography(provider, { manifest, sceneId: "followup" }, {
+      compactLocal: true,
+      technicalContinuity: TECHNICAL_TOPOLOGY_VERSION,
+    });
+    expect(result.continuity).toBe(TECHNICAL_TOPOLOGY_VERSION);
+    expect(result.promptVersion).toContain("/technical-topology-v2");
+    expect(result.attempts).toBe(1);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([{ nodeId: "api", status: "failed" }]);
   });
 });
