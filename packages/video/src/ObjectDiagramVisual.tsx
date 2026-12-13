@@ -4,6 +4,7 @@ import {
   ObjectDiagramPropsSchema,
   type ObjectDiagramProps,
   type ObjectAnimationPlan,
+  type TechnicalNodeState,
   type Theme,
   type VideoFormat,
 } from "@framepilot/schemas";
@@ -29,6 +30,7 @@ export type ObjectDiagramVisualProps = {
   durationInFrames: number;
   frame: number;
   animationPlan?: ObjectAnimationPlan;
+  technicalState?: readonly TechnicalNodeState[];
 };
 
 // Reveal based only on the local composition frame.
@@ -224,6 +226,7 @@ export function ObjectDiagramVisual({
   durationInFrames,
   frame,
   animationPlan,
+  technicalState,
 }: ObjectDiagramVisualProps) {
   const { props, layout } = useMemo(() => {
     const props = ObjectDiagramPropsSchema.parse(diagram);
@@ -245,9 +248,10 @@ export function ObjectDiagramVisual({
             { diagram: props, plan: animationPlan },
             format,
             durationInFrames,
+            technicalState,
           )
         : undefined,
-    [props, animationPlan, format, durationInFrames],
+    [props, animationPlan, format, durationInFrames, technicalState],
   );
   const animated = engine?.at(frame);
   const activeEdges = new Set(
@@ -348,7 +352,7 @@ export function ObjectDiagramVisual({
               <polyline
                 points={visible.map((p) => `${p.x},${p.y}`).join(" ")}
                 fill="none"
-                stroke={tokens.accent}
+                stroke={technicalState !== undefined && state?.blocked ? "#dc5656" : tokens.accent}
                 strokeOpacity={state?.blocked ? 0.28 : muted ? 0.35 : undefined}
                 strokeDasharray={
                   state?.blocked ? `${6 * scale} ${5 * scale}` : undefined
