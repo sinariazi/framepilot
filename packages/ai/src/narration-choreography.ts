@@ -8,6 +8,8 @@ import {
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
   TECHNICAL_DISCONNECT_VERSION,
+  TECHNICAL_CAUSAL_VERSION,
+  supportsTechnicalDisconnect,
   technicalLifecycleTargets,
   technicalEntranceTargets,
   type TechnicalContinuityVersion,
@@ -99,7 +101,7 @@ export function compileNarrationChoreography(
   return compile(
     ctx,
     cues,
-    ctx.entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION,
+    supportsTechnicalDisconnect(ctx.entry.choreography?.continuity),
   );
 }
 
@@ -139,7 +141,7 @@ export async function proposeNarrationChoreography(
   const entrances =
     continuity === TECHNICAL_ENTRANCE_VERSION ||
     continuity === TECHNICAL_LIFECYCLE_VERSION ||
-    continuity === TECHNICAL_DISCONNECT_VERSION
+    supportsTechnicalDisconnect(continuity)
       ? technicalEntranceTargets(
           ctx.manifest.scenes,
           ctx.entry.scene.id,
@@ -148,7 +150,7 @@ export async function proposeNarrationChoreography(
       : undefined;
   const lifecycle =
     continuity === TECHNICAL_LIFECYCLE_VERSION ||
-    continuity === TECHNICAL_DISCONNECT_VERSION
+    supportsTechnicalDisconnect(continuity)
       ? technicalLifecycleTargets(
           ctx.manifest.scenes,
           ctx.entry.scene.id,
@@ -160,7 +162,9 @@ export async function proposeNarrationChoreography(
       ? "narration-choreography-1.3.0-artwork"
       : NARRATION_CHOREOGRAPHY_PROMPT_VERSION) +
     (compact ? "/compact-local-v1" : "") +
-    (continuity === TECHNICAL_DISCONNECT_VERSION
+    (continuity === TECHNICAL_CAUSAL_VERSION
+      ? "/technical-causal-v6"
+      : continuity === TECHNICAL_DISCONNECT_VERSION
       ? "/technical-disconnect-v5"
       : continuity === TECHNICAL_LIFECYCLE_VERSION
         ? "/technical-lifecycle-v4"
@@ -188,7 +192,7 @@ export async function proposeNarrationChoreography(
           .min(1)
           .max(MAX_GENERATED_ANIMATION_EVENTS),
       })
-    : continuity === TECHNICAL_DISCONNECT_VERSION
+    : supportsTechnicalDisconnect(continuity)
       ? choreographyCueContext(ctx.entry.scene, ctx.captions, true).wire
       : ctx.wire;
   const jsonSchema = z.toJSONSchema(validator, { target: "draft-2020-12" });
@@ -300,9 +304,10 @@ export async function proposeNarrationChoreography(
               (entrances !== undefined
                 ? " For each ID in requiredEntrances, emit exactly one enter cue anchored to the caption introducing that component. No other node may enter. Complete its entrance before any state, highlight, rejection, probe or packet involving it. If introduction and transfer share a caption, order enter before the transfer. Never invent an introduction not supported by the narration."
                 : "") +
-              (continuity === TECHNICAL_DISCONNECT_VERSION
+              (supportsTechnicalDisconnect(continuity)
                 ? " Use disconnect with edge only when allowedDisconnects lists the exact directed edge and its removal is narrated in this scene. Finish all traffic on that edge before disconnect; never use it again in this scene. Keep both endpoint objects visible. Do not disconnect a route merely because the next graph omits it."
-                : ""),
+                : "") +
+              (continuity === TECHNICAL_CAUSAL_VERSION ? " A trial is not ordinary traffic: do not send ordinary packets to or from a trial endpoint. Show at most one limited probe per explicit trial; complete the trial cue before the probe, and complete that probe before a separate narrated ready or succeeded result. Inherited probeCompleted means only that the attempt finished, not that it succeeded. Do not invent a successful result, retry, failure propagation or queue quantity. Use a distinct state cue for every narrated downstream failure; retry only when explicitly narrated. Keep a direct narrated restart distinct from a limited probe recovery." : ""),
           },
           {
             role: "user",
@@ -322,7 +327,7 @@ export async function proposeNarrationChoreography(
       const compiled = compile(
         ctx,
         result.data,
-        continuity === TECHNICAL_DISCONNECT_VERSION,
+        supportsTechnicalDisconnect(continuity),
       );
       if (persistent) {
         try {
