@@ -12,7 +12,7 @@ import {
   bindChoreography,
   type VideoManifest,
   type TechnicalContinuityVersion,
-  TECHNICAL_DISCONNECT_VERSION,
+  TECHNICAL_CAUSAL_VERSION,
 } from "@framepilot/schemas";
 
 // Only controlled error codes and validated scene identifiers are logged.
@@ -128,7 +128,7 @@ export async function planMeasuredChoreography(
         technicalContinuity:
           next.scenes.find((item) => item.scene.id === scene.id)
             ?.architectureArtwork?.version === 2
-            ? (options.technicalContinuity ?? TECHNICAL_DISCONNECT_VERSION)
+            ? (options.technicalContinuity ?? TECHNICAL_CAUSAL_VERSION)
             : false,
       },
     ).catch((error: unknown) => {
