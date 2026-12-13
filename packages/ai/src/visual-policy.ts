@@ -64,7 +64,7 @@ const sourceInstructions: Record<VisualSource, string> = {
   characters:
     "Use stick-figure with the supported character, pose, emotion and action contract. Reuse the same character for related scenes. Supported props appear through existing actions such as reading and computer-work, not arbitrary new artwork.",
   "illustrated-storytelling":
-    "Use illustrated-composition with version: 1 and packVersion: 1. Available objects are person, brain, clock, browser, server. Use two to four objects with stable short IDs and concise labels. Layout character-story requires a single person first and a relationship from that person to each other object; cause-effect requires consecutive links; comparison requires exactly two objects and no links. Reuse object identities and order across related scenes. Person appearance supports expression neutral, happy, sad, confused, determined and pose neutral, thinking, pointing, explaining, concerned. Browser states idle, loading, loaded, error; server idle, processing, completed, error; brain neutral, active, overloaded; clock idle, running. Appearance kind must match the object kind. Depict only the narrated situation; never imply that a symbolic brain state is measured. These are composed illustrations, not within-scene causal animation.",
+    "Use illustrated-composition with version: 1 and packVersion: 1. Available objects are person, brain, clock, browser, server. Use two to four objects with stable short IDs and concise labels. Layout character-story requires a single person first and a relationship from that person to each other object; cause-effect requires consecutive links; comparison requires exactly two objects and no links. Reuse object identities and order across related scenes. Person appearance supports expression neutral, happy, sad, confused, determined and pose neutral, thinking, pointing, explaining, concerned. Browser states idle, loading, loaded, error; server idle, processing, completed, error; brain neutral, active, overloaded; clock idle, running. Appearance kind must match the object kind. Depict only the narrated situation; never imply that a symbolic brain state is measured. Measured caption-driven appearance and motion will be planned separately. Specify initial appearances, not future actions.",
   diagrams:
     "Use diagram for abstract concepts and mechanisms without standard architecture artwork. Prefer legacy diagrams for conceptual relations; semantic diagrams are allowed when they do not require or resolve to standard artwork.",
   charts:
@@ -81,6 +81,7 @@ export function visualSourceInstructions(brief: CreativeBrief): string {
     "Explicit visual source selection overrides the default variety and fallback guidance above.",
     "Allowed visual sources: " + brief.visualSources.join(", ") + ".",
     ...brief.visualSources.map((source) => source + ": " + sourceInstructions[source]),
+    "For consecutive scenes continuing the same mechanism, keep object IDs, kinds, ordering and layout stable. If the roster changes, retain the identity of shared objects. Use new IDs for different entities; do not rename a shared actor merely to change its state. Let later measured choreography express state changes.",
     "Every scene must use one of the selected families. Not all selected families must appear. Typography-only scenes are allowed only if typography was selected; captions remain independent. Do not invent unsupported visuals or use unselected families as fallback.",
   ].join(" ");
 }
@@ -119,5 +120,35 @@ export function initialVisualSourceIssue(board: Storyboard, brief: CreativeBrief
         ". Allowed visual sources: " + brief.visualSources.join(", ") +
         ". Regenerate using only these families, keeping every script ID and narration.";
   }
+  return initialContinuityIssue(board);
+}
+
+// A narrow structural guarantee, not a judgment of semantic continuity.
+// Only consecutive supported compositions with shared IDs are compared.
+// A deliberately different scene or changing roster remains legal.
+export function initialContinuityIssue(board: Storyboard): string | undefined {
+  function roster(scene: Scene) {
+    if (scene.type === "illustrated-composition")
+      return { family: "illustrated-composition", layout: scene.props.layout,
+        objects: scene.props.objects.map(({id, kind}) => ({id,kind})) };
+    if (scene.type === "diagram" && "objectVersion" in scene.props &&
+        architectureArtworkForDiagram(scene.props, 2))
+      return { family: "technical-artwork", layout: scene.props.layout,
+        objects: scene.props.nodes.map(({id, kind}) => ({id,kind})) };
+    return undefined;
+  }
+  for (let i = 1; i < board.scenes.length; i++) {
+    const before = roster(board.scenes[i-1]!);
+    const after = roster(board.scenes[i]!);
+    if (!before || !after || before.family !== after.family) continue;
+    const previous = new Map(before.objects.map(object => [object.id, object.kind]));
+    const shared = after.objects.filter(object => previous.has(object.id));
+    if (shared.some(object => previous.get(object.id) !== object.kind))
+      return "Visual continuity at scene " + (i+1) + ": a shared object ID changed kind. Preserve the existing kind or use a new ID for a different object.";
+    if (shared.length === before.objects.length && shared.length === after.objects.length &&
+        (before.layout !== after.layout || before.objects.some((object, index) => object.id !== after.objects[index]!.id)))
+      return "Visual continuity at scene " + (i+1) + ": the same object roster changed order or layout. Keep the existing composition and use meaningful state changes instead.";
+  }
   return undefined;
 }
+
