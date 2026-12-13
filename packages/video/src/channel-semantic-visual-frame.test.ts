@@ -358,6 +358,21 @@ describe("execution-driven channel visual frame", () => {
     );
     expect(render(ack.endFrame - 1)).toEqual(accepted);
   });
+  it("reveals participants and their code only at the authored caption anchor",()=>{
+    const plan={...f.plan,introductions:[{actor:"worker",captionId:f.source.captions[3]!.id}]};
+    const result=compileChannelExecutionPlanV1(f.source,plan);
+    const start=result.events.find(e=>e.action==="start-work")!;
+    const markup=(frame:number)=>renderToStaticMarkup(createElement(ChannelSemanticVisualFrame,{...props,plan,frame}));
+    expect(markup(start.frame-1)).not.toContain('data-execution-actor="worker"');
+    expect(markup(start.frame-1)).not.toContain('data-execution-operation="process"');
+    expect(markup(start.frame)).toContain('data-execution-actor="worker"');
+    expect(markup(start.frame)).toContain('data-execution-operation="process"');
+    const ack=result.events.find(e=>e.action==="acknowledge")!;
+    expect(markup(ack.frame)).toContain(">ACK</text>");
+    expect(markup(start.endFrame-1)).toContain('data-execution-state="running"');
+    expect(markup(start.frame-1)).toEqual(markup(start.frame-1));
+  });
+
   it("rejects unapproved assets, incompatible presentation and unsupported formats", () => {
     const markup = (
       patch: Partial<Parameters<typeof ChannelSemanticVisualFrame>[0]>,
