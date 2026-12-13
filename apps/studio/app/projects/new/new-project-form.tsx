@@ -3,7 +3,7 @@
 import { useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { softwareArchitectureTopic } from "@framepilot/schemas";
+import { softwareArchitectureTopic, recommendedVisualSources } from "@framepilot/schemas";
 import {
   buildProjectRequest,
   initialProjectForm,
@@ -28,8 +28,12 @@ export function NewProjectForm() {
   const router = useRouter();
   const theme =
     themes.find((item) => item.id === values.themeId) ?? defaultTheme;
-  const technicalTopic = softwareArchitectureTopic(values.topic);
-  const mandatoryArtwork = technicalTopic || (automatic && values.visualSources === undefined) || (values.visualSources?.length === 1 && values.visualSources[0] === "technical-artwork");
+  const short = Number(values.duration) <= 120;
+  const technicalTopic = short && softwareArchitectureTopic(values.topic);
+  const recommended = recommendedVisualSources(values.topic);
+  const manual = values.visualSources !== undefined;
+  const selectedSources = technicalTopic ? recommended : values.visualSources ?? recommended;
+  const mandatoryArtwork = short && (technicalTopic || (selectedSources.length === 1 && selectedSources[0] === "technical-artwork"));
   function update<K extends keyof ProjectFormValues>(
     key: K,
     value: ProjectFormValues[K],
@@ -47,7 +51,6 @@ export function NewProjectForm() {
             audience: values.audience.trim() || "Curious adult learners",
           }
         : values,
-      automatic,
     );
     if (
       automatic &&
@@ -57,11 +60,11 @@ export function NewProjectForm() {
       return;
     }
     if (
-      values.visualSources !== undefined &&
-      (values.visualSources.length === 0 || Number(values.duration) > 120)
+      manual &&
+      ((!technicalTopic && selectedSources.length === 0) || !short)
     ) {
       setError(
-        values.visualSources.length === 0
+        selectedSources.length === 0
           ? "Select at least one visual source, or let AI choose."
           : "Explicit visual source selection currently supports short videos up to 120 seconds. Choose automatic visual selection for documentaries.",
       );
@@ -246,9 +249,15 @@ export function NewProjectForm() {
               </select>
             </label>
           </div>
-          <fieldset disabled={technicalTopic && Number(values.duration) <= 120}>
+          <fieldset>
             <legend>Visual sources</legend>
-            {mandatoryArtwork && <p className="notice small">Standard technical artwork is mandatory for technical videos. Every scene must use supported real catalog roles. Unsupported subjects stop instead of using primitive icons. For nontechnical automatic videos, explicitly choose the appropriate nontechnical visual sources.</p>}
+            {mandatoryArtwork && (
+              <p className="notice small">
+                Standard technical artwork is mandatory for this technical
+                video. Other visual families cannot replace architecture
+                components. Unsupported roles stop instead of using placeholders.
+              </p>
+            )}
             <p className="muted small">
               Independent of the production mode and visual theme. Your
               selection is saved with the brief and constrains initial
@@ -258,21 +267,21 @@ export function NewProjectForm() {
               <input
                 type="radio"
                 name="visual-source-mode"
-                checked={values.visualSources === undefined}
+                checked={!manual}
                 onChange={() => update("visualSources", undefined)}
               />
-              {automatic ? "Default: standard technical artwork" : "Let AI choose appropriate visuals"}
+              Let AI choose appropriate visuals
             </label>
             <label>
               <input
                 type="radio"
                 name="visual-source-mode"
-                checked={values.visualSources !== undefined}
+                checked={manual}
                 disabled={Number(values.duration) > 120}
                 onChange={() =>
                   update(
                     "visualSources",
-                    visualSourceOptions.map((item) => item.id),
+                    technicalTopic ? recommended : visualSourceOptions.map((item) => item.id),
                   )
                 }
               />
@@ -284,7 +293,12 @@ export function NewProjectForm() {
                 selections are supported for videos up to 120 seconds.
               </p>
             )}
-            {values.visualSources !== undefined && (
+            {short && !manual && (
+              <p className="muted small" role="status">
+                AI will choose from: {visualSourceOptions.filter(item => recommended.includes(item.id)).map(item => item.label).join(", ")}.
+              </p>
+            )}
+            {manual && (
               <>
                 <p className="muted small">
                   Select one or more families. Every generated scene must use an
@@ -298,11 +312,11 @@ export function NewProjectForm() {
                       <input
                         type="checkbox"
                         checked={
-                          values.visualSources?.includes(source.id) ?? false
+                          selectedSources.includes(source.id)
                         }
-                        disabled={Number(values.duration) > 120}
+                        disabled={!short || technicalTopic}
                         onChange={(e) => {
-                          const selected = values.visualSources ?? [];
+                          const selected = selectedSources;
                           update(
                             "visualSources",
                             e.target.checked
@@ -316,7 +330,7 @@ export function NewProjectForm() {
                     <p className="muted small">{source.description}</p>
                   </div>
                 ))}
-                {automatic && values.visualSources.includes("charts") && (
+                {automatic && selectedSources.includes("charts") && (
                   <p className="notice small">
                     If charts are generated, automatic production stops for
                     human review of values. Selecting charts does not waive that
@@ -324,8 +338,8 @@ export function NewProjectForm() {
                   </p>
                 )}
                 {automatic &&
-                  values.visualSources.length === 1 &&
-                  values.visualSources[0] === "typography" && (
+                  selectedSources.length === 1 &&
+                  selectedSources[0] === "typography" && (
                     <p className="notice small">
                       Text-only storyboards require review before automatic
                       export.
@@ -439,14 +453,16 @@ export function NewProjectForm() {
           <div>
             <dt>Visual sources</dt>
             <dd>
-              {mandatoryArtwork ? "Mandatory standard technical artwork" : values.visualSources === undefined
-                ? "AI selection"
-                : values.visualSources.length
-                  ? visualSourceOptions
-                      .filter((item) => values.visualSources?.includes(item.id))
-                      .map((item) => item.label)
-                      .join(", ")
-                  : "No sources selected"}
+              {!short
+                ? "Documentary visual selection"
+                : mandatoryArtwork
+                  ? "Mandatory standard technical artwork"
+                  : selectedSources.length
+                    ? (manual ? "" : "AI selection: ") + visualSourceOptions
+                        .filter((item) => selectedSources.includes(item.id))
+                        .map((item) => item.label)
+                        .join(", ")
+                    : "No sources selected"}
             </dd>
           </div>
           <div>
