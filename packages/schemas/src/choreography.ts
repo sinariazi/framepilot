@@ -73,6 +73,7 @@ export const ChoreographyBindingSchema = z.strictObject({
       "adjacent-architecture-entrance-v3",
       "adjacent-architecture-lifecycle-v4",
       "adjacent-architecture-disconnect-v5",
+      "adjacent-architecture-causal-v6",
     ])
     .optional(),
   cues: ChoreographyCuesSchema.shape.cues,
@@ -266,7 +267,7 @@ export function matchesChoreography(
     const compiled = compileChoreographyCues(
       source,
       { cues: binding.cues },
-      binding.continuity === "adjacent-architecture-disconnect-v5",
+      binding.continuity === "adjacent-architecture-disconnect-v5" || binding.continuity === "adjacent-architecture-causal-v6",
     );
     return (
       JSON.stringify(compiled.objectAnimation) ===
