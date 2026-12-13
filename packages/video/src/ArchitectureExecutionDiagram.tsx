@@ -31,7 +31,7 @@ export function architectureExecutionLayout(resolved: Resolved) {
   const chain = ordered.filter((id) => !clients.includes(id));
   const store = compiled.graph.cacheAside;
   const halfWidth = store ? (portrait ? 176 : 180) : portrait ? 130 : 122;
-  const halfHeight = 109;
+  const halfHeight = store ? 120 : 109;
   const points = new Map<string, Point>();
   clients.forEach((id, i) => {
     points.set(
@@ -222,7 +222,7 @@ export function ArchitectureExecutionDiagram({
               <path
                 d={lane.path}
                 stroke={color}
-                strokeWidth={moving ? 4 : 2}
+                strokeWidth={moving ? 5 : 2}
                 fill="none"
                 strokeOpacity={moving ? 1 : 0.55}
               />
@@ -273,7 +273,7 @@ export function ArchitectureExecutionDiagram({
             isDatabase || (isCache && current.dataStore!.cachedKeys.includes(r.key))) ?? [];
           const isStore = isCache || isDatabase;
           const iconKind = isDatabase ? "database" : glyph[a.kind];
-          const iconSize = isStore ? 92 : 88;
+          const iconSize = current.dataStore ? 108 : 88;
           const slotWidth = halfWidth - 14;
           return (
             <g
@@ -284,11 +284,11 @@ export function ArchitectureExecutionDiagram({
             >
               {text(
                 0,
-                -89,
+                current.dataStore ? -107 : -89,
                 isQueue
                   ? a.label + " · " + items.length + " available"
                   : a.label,
-                30,
+                current.dataStore ? 34 : 30,
                 foreground,
                 "middle",
                 halfWidth * 2,
@@ -296,7 +296,7 @@ export function ArchitectureExecutionDiagram({
               {focused.has(a.id) ? (
                 <circle
                   cy="-38"
-                  r="55"
+                  r={current.dataStore ? 64 : 55}
                   stroke={accent}
                   strokeWidth="2"
                   fill={accent}
@@ -358,15 +358,15 @@ export function ArchitectureExecutionDiagram({
               ) : null}
               {isStore ? (
                 <g data-execution-store={isCache ? "cache" : "database"} data-record-count={records.length}>
-                  <rect x={-halfWidth + 3} y="14" width={2 * halfWidth - 6} height="87" rx="8"
+                  <rect x={-halfWidth + 3} y="25" width={2 * halfWidth - 6} height="88" rx="8"
                     fill={accent} fillOpacity=".06" stroke={accent} strokeOpacity=".7" strokeWidth="2"/>
                   {records.map((record, i) => {
                     const x = -halfWidth + 9 + (i % 2) * halfWidth;
-                    const y = 20 + Math.floor(i / 2) * 39;
+                    const y = 30 + Math.floor(i / 2) * 40;
                     return <g key={record.key} data-execution-record={record.key}>
-                      <rect x={x} y={y} width={slotWidth} height="34" rx="4" fill={background} stroke={accent}/>
-                      {text(x + slotWidth / 2, y + 14, record.key, 17, foreground, "middle", slotWidth - 8)}
-                      {text(x + slotWidth / 2, y + 28, record.value, 17, accent, "middle", slotWidth - 8)}
+                      <rect x={x} y={y} width={slotWidth} height="36" rx="4" fill={background} stroke={accent}/>
+                      {text(x + slotWidth / 2, y + 14, record.key, 20, foreground, "middle", slotWidth - 8)}
+                      {text(x + slotWidth / 2, y + 28, record.value, 19, accent, "middle", slotWidth - 8)}
                     </g>;
                   })}
                   {records.length === 0 ? text(0, 62, "Empty cache", 25, "#97A9BB", "middle", halfWidth * 2 - 20) : null}
@@ -375,7 +375,7 @@ export function ArchitectureExecutionDiagram({
               {!isStore ? items.map((r, i) => {
                 const state = a.kind === "client" ? r.client : r.cacheStep ?? r.work;
                 const x = -halfWidth + 9 + (i % 2) * halfWidth;
-                const y = 20 + Math.floor(i / 2) * 39;
+                const y = (current.dataStore ? 30 : 20) + Math.floor(i / 2) * 39;
                 const color = stateColor(state, accent);
                 return (
                   <g

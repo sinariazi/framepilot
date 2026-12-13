@@ -52,7 +52,7 @@ Opt-in `composition: "architecture-v1"` uses the same compiled execution timelin
 
 ### Cache-aside reads — source implemented, local qualification pending
 
-Explicit cache/database records and request keys, serialized lookup/miss/database return/fill/hit events on the canonical execution timeline. Entries appear only after fill arrival. Invented hit/miss and missing data rejected. Same architecture stage, branching stable topology, standard catalog database/server assets, larger text and artwork. No eviction, TTL, mutation, races or arbitrary data semantics. Focused source tests added; actual distinct cache render and automatic director integration remain pending.
+Explicit cache/database records and request keys, serialized lookup/miss/database return/fill/hit events on the canonical execution timeline. Entries appear only after fill arrival. Invented hit/miss and missing data rejected. Same architecture stage, branching stable topology, standard catalog database/server assets, larger text and artwork. No eviction, TTL, mutation, races or arbitrary data semantics. Focused source tests added; actual distinct cache render and automatic director integration remain pending. Run `python3 -B scripts/fp060-queue-motion-review.py --cache-review` after targeted checks. The new 27-second authored silent fixture uses exact retained generic desktop/server/database artwork and both formats; it is not measured speech or generated content.
 
 ## Next gates (sequential)
 

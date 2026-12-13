@@ -330,10 +330,11 @@ def execution_trace_review(manifest, original, manifest_path, shared=False, prev
         run("open", target)
 
 
-def architecture_review():
+def architecture_review(cache=False):
     """Distinct authored, silent geometry proof; no measured speech claim."""
     (ROOT / "tmp").mkdir(exist_ok=True)
-    target = Path(tempfile.mkdtemp(prefix="fp060-architecture-review-", dir=ROOT / "tmp"))
+    target = Path(tempfile.mkdtemp(prefix="fp060-cache-review-" if cache else
+                                  "fp060-architecture-review-", dir=ROOT / "tmp"))
     print("Evidence:", target, flush=True)
     profile = json.loads((ROOT / "examples/channel-systems-of-tomorrow-cinematic.json").read_text())
     captions = [
@@ -344,6 +345,18 @@ def architecture_review():
         "The worker processes the two notification jobs.",
         "In this illustrative example, both jobs finish.",
     ]
+    if cache:
+        captions = [
+            "A product request arrives and the service checks its cache.",
+            "The cache misses because the record is not stored there.",
+            "The service reads the product from the database.",
+            "The database returns the requested record.",
+            "The service stores the returned record in the cache.",
+            "The first request receives its result.",
+            "A second request asks for the same product.",
+            "The cache now returns the stored record.",
+            "The second request completes without another database read.",
+        ]
     duration_ms = len(captions) * 3000
     frames = duration_ms * 30 // 1000
     silence = target / "fixture-silence.wav"
@@ -354,7 +367,8 @@ def architecture_review():
         stream.writeframes(bytes(duration_ms * 24 * 2))
     source = {
         "version": 1, "revisionId": "architecture-silent-fixture",
-        "sceneId": "notification-delivery", "audioAssetId": "fixture-silence",
+        "sceneId": "cache-aside-read" if cache else "notification-delivery",
+        "audioAssetId": "fixture-silence",
         "audioSha256": sha(silence), "audioDurationMs": duration_ms,
         "fps": 30, "durationInFrames": frames,
         "captions": [{"id": f"cue-{i + 1}", "startMs": i * 3000,
@@ -406,6 +420,54 @@ def architecture_review():
     staging = target / "public"
     staging.mkdir(mode=0o700)
     concepts = ["aws:sqs", "generic:desktop", "generic:server"]
+    if cache:
+        plan = {
+            "version": 1, "kind": "channel-execution",
+            "composition": "architecture-v1", "artworkPresentation": "standard-v2",
+            "title": "Cache miss, then cache hit",
+            "actors": [{"id": ident, "label": label, "kind": kind}
+                       for ident, label, kind in [
+                           ("client", "Client", "client"),
+                           ("service", "Product service", "service"),
+                           ("cache", "Cache", "dependency"),
+                           ("db", "Database", "dependency")]],
+            "routes": [{"from": a, "to": b} for a, b in [
+                ("client", "service"), ("service", "client"),
+                ("service", "cache"), ("cache", "service"),
+                ("service", "db"), ("db", "service")]],
+            "requests": [{"id": ident, "label": "Request " + ident.upper(),
+                          "mode": "sync", "client": "client", "service": "service",
+                          "target": "db", "queue": None, "recordKey": "product-42"}
+                         for ident in ["a", "b"]],
+            "cacheAside": {"cache": "cache", "database": "db",
+                           "records": [{"key": "product-42", "value": "In stock"}],
+                           "initialCachedKeys": []},
+            "operations": [{"id": ident, "actor": owner, "text": text}
+                           for ident, owner, text in [
+                               ("lookup", "service", "cache.get(product_id)"),
+                               ("miss", "cache", "return missing"),
+                               ("read", "service", "database.read(product_id)"),
+                               ("data", "db", "return product"),
+                               ("fill", "service", "cache.set(product_id, product)"),
+                               ("hit", "cache", "return cached_product"),
+                               ("reply", "service", "return product")]],
+            "events": [{"request": req, "action": action, "operation": op,
+                        "captionId": f"cue-{cue}"}
+                       for req, action, cue, op in [
+                           ("a", "send", 1, None), ("a", "accept", 1, None),
+                           ("a", "cache-lookup", 1, "lookup"),
+                           ("a", "cache-miss", 2, "miss"),
+                           ("a", "call", 3, "read"),
+                           ("a", "database-result", 4, "data"),
+                           ("a", "cache-fill", 5, "fill"),
+                           ("a", "reply", 6, "reply"),
+                           ("b", "send", 7, None), ("b", "accept", 7, None),
+                           ("b", "cache-lookup", 7, "lookup"),
+                           ("b", "cache-hit", 8, "hit"),
+                           ("b", "reply", 9, "reply")]],
+            "introductions": [{"actor": "db", "captionId": "cue-3"}],
+        }
+        concepts = ["generic:database", "generic:desktop", "generic:server"]
     receipt = json.loads(run(
         "python3", "-B", ROOT / "scripts/framepilot-stage-architecture.py",
         staging, json.dumps(concepts), capture=True))
@@ -471,8 +533,11 @@ def main():
                         help="Use exact retained standard assets on the qualified progressive proof.")
     parser.add_argument("--architecture-review", action="store_true",
                         help="Render distinct silent notification geometry in both formats.")
+    parser.add_argument("--cache-review", action="store_true",
+                        help="Render the distinct cache-aside teaching fixture in both formats.")
     args = parser.parse_args()
-    require(not args.architecture_review or not (args.previous_run or args.stills_only or
+    require(not (args.architecture_review and args.cache_review), "Select one architecture proof.")
+    require(not (args.architecture_review or args.cache_review) or not (args.previous_run or args.stills_only or
             args.execution_trace or args.shared_execution or args.standard_artwork),
             "Architecture review is a distinct proof.")
     require(not args.standard_artwork or (args.shared_execution and args.previous_run),
@@ -489,8 +554,8 @@ def main():
             "At least 20 GiB free required for private visual review.")
     require(not run("ollama", "ps", capture=True).splitlines()[1:],
             "Unload idle Ollama models before rendering; no inference is needed.")
-    if args.architecture_review:
-        architecture_review()
+    if args.architecture_review or args.cache_review:
+        architecture_review(cache=args.cache_review)
         return
     manifest_path = REFERENCE / "manifest.json"
     original = REFERENCE / "video.mp4"

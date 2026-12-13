@@ -31,7 +31,7 @@ export function cacheExecutionFixture() {
       { from: "service", to: "db" }, { from: "db", to: "service" },
     ],
     requests: ["a", "b"].map((id) => ({ id, label: "Request " + id.toUpperCase(),
-      mode: "sync", client: "client", service: "service", target: "db", queue: null,
+      mode: "sync" as const, client: "client", service: "service", target: "db", queue: null,
       recordKey: "product-42" })),
     cacheAside: { cache: "cache", database: "db", records: [{ key: "product-42", value: "In stock" }], initialCachedKeys: [] },
     operations: [
