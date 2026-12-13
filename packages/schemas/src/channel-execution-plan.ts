@@ -85,7 +85,7 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
     if (!routes.has(key(from,to))) throw new Error("Execution action requires an explicit route.");
   };
   const states = new Map(g.requests.map(r=>[r.id,initial(r.id)]));
-  const history: {event:Event; state:RequestState}[] = [];
+  const history: {frame:number; state:RequestState}[] = [];
   let previousFrame = -1;
   const lastForRequest = new Map<string,number>();
   for (const e of events) {
@@ -96,6 +96,11 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
       throw new Error("Invalid execution event chronology.");
     previousFrame=e.frame;
     lastForRequest.set(e.request,e.endFrame);
+    // A transfer that delivers work or a reply changes its destination
+    // state only on arrival. Starting a request or dependency call changes
+    // the sender state immediately. One-frame slots remain legal.
+    const arrival = ["enqueue","start-work","acknowledge","reply","fail-request"].includes(e.action);
+    const effectiveFrame = arrival ? e.endFrame-1 : e.frame;
     const pending = s.client==="pending";
     const sync = r.mode==="sync";
     const check = (condition:boolean) => {
@@ -121,7 +126,7 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
         s.work="queued"; work=true; break;
       case "acknowledge":
         check(!sync && pending && ["queued","running","completed","failed"].includes(s.work));
-        route(r.service,r.client); s.client="acknowledged"; s.replyFrame=e.frame; client=true; break;
+        route(r.service,r.client); s.client="acknowledged"; s.replyFrame=effectiveFrame; client=true; break;
       case "start-work":
         check(!sync && s.work==="queued"); route(r.queue!,r.target);
         s.work="running"; owner=r.target; work=true; break;
@@ -130,31 +135,32 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
         s.work="completed"; owner=sync?r.service:r.target; work=true; break;
       case "reply":
         check(sync && pending && s.work==="completed"); route(r.service,r.client);
-        s.client="succeeded"; s.replyFrame=e.frame; client=true; break;
+        s.client="succeeded"; s.replyFrame=effectiveFrame; client=true; break;
       case "fail-work":
         check(sync ? ["calling","waiting"].includes(s.work) : s.work==="running");
         s.work="failed"; owner=sync?r.service:r.target; work=true; break;
       case "fail-request":
         check(pending && s.work==="failed"); route(r.service,r.client);
-        s.client="failed"; s.replyFrame=e.frame; client=true; break;
+        s.client="failed"; s.replyFrame=effectiveFrame; client=true; break;
       case "timeout":
         check(s.client==="incoming" || pending);
-        s.client="timed-out"; s.replyFrame=e.frame; owner=r.client; client=true; break;
+        s.client="timed-out"; s.replyFrame=effectiveFrame; owner=r.client; client=true; break;
     }
     const op = e.operation===null ? undefined : operations.get(e.operation);
     if (e.operation!==null && (!op || op.actor!==owner))
       throw new Error("Execution operation is not bound to the acting participant.");
     if (client) {s.clientOperation=e.operation; s.clientAction=e.action; s.clientEnd=e.endFrame;}
     if (work) {s.workOperation=e.operation; s.workAction=e.action; s.workEnd=e.endFrame;}
-    history.push({event:e,state:{...s}});
+    history.push({frame:effectiveFrame,state:{...s}});
   }
+  history.sort((a,b)=>a.frame-b.frame);
 
   function at(frame:number) {
     if (!Number.isSafeInteger(frame) || frame<0 || frame>=durationInFrames)
       throw new Error("Invalid execution frame.");
     const current = new Map(g.requests.map(r=>[r.id,initial(r.id)]));
     for (const h of history) {
-      if (h.event.frame>frame) break;
+      if (h.frame>frame) break;
       current.set(h.state.id,{...h.state});
     }
     const items = g.requests.map(r=>{
@@ -167,7 +173,9 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
       if (s.workOperation && (frame<s.workEnd || ["calling","waiting","running"].includes(s.work)))
         activeOperations.add(s.workOperation);
     }
-    const transfers = events.filter(e=>frame>=e.frame && frame<e.endFrame).flatMap(e=>{
+    const currentEvents=events.filter(e=>frame>=e.frame && frame<e.endFrame);
+    for (const e of currentEvents) if(e.operation) activeOperations.add(e.operation);
+    const transfers = currentEvents.flatMap(e=>{
       const r=requests.get(e.request)!;
       let endpoints: [string,string] | undefined;
       switch(e.action) {
@@ -178,7 +186,7 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
         case "acknowledge": case "reply": case "fail-request": endpoints=[r.service,r.client]; break;
       }
       return endpoints?[{request:r.id,action:e.action,from:endpoints[0],to:endpoints[1],
-        progress:(frame-e.frame)/(e.endFrame-e.frame)}]:[];
+        progress:e.endFrame-e.frame===1?1:(frame-e.frame)/(e.endFrame-e.frame-1)}]:[];
     });
     const count = (state:WorkState) => items.filter(r=>r.work===state).length;
     return {
