@@ -1466,3 +1466,56 @@ describe("explicit visual source selection", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+
+describe("explicit reusable illustrated storytelling", () => {
+  const visual = {
+    type: "illustrated-composition",
+    props: {
+      version: 1, packVersion: 1, title: "Attention and time",
+      layout: "character-story",
+      objects: [
+        { id: "person", kind: "person", label: "Person",
+          appearance: { kind: "person", expression: "confused", pose: "thinking" } },
+        { id: "time", kind: "clock", label: "Time",
+          appearance: { kind: "clock", state: "running" } },
+      ],
+      relationships: [{ from: "person", to: "time" }],
+    },
+  };
+  const illustratedPlan = { scenes: script.segments.map((segment) => ({ id: segment.id, ...visual })) };
+  it.each([false, true])("selects the same illustrated pack in both modes (automatic=%s)", async (automaticPrivateProduction) => {
+    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["illustrated-storytelling"] });
+    const paced = { ...script, segments: script.segments.map((segment) => ({
+      ...segment, narration: Array.from({ length: 24 }, () => "word").join(" "),
+    })) };
+    const { provider, fetchMock } = automaticPrivateProduction
+      ? setup(reply(paced), reply(illustratedPlan))
+      : setup(reply(script), reply(illustratedPlan));
+    const result = await generateDraft(provider, custom, { automaticPrivateProduction });
+    expect(result.storyboard.scenes.map((scene) => scene.type)).toEqual(Array(3).fill("illustrated-composition"));
+    expect(result.storyboard.scenes[0]?.props).toEqual(visual.props);
+    expect(bodyAt(fetchMock, 1).messages[0].content).toContain("illustrated-storytelling");
+    expect(JSON.stringify(bodyAt(fetchMock, 1).format)).toContain("illustrated-composition");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("does not expose the new scene in historical default model grammar or accept unsolicited illustrated scenes", async () => {
+    const { provider, fetchMock } = setup(reply(illustratedPlan), reply(plan));
+    const result = await generateStoryboard(provider, brief, script);
+    expect(result.attempts).toBe(2);
+    expect(result.data.scenes.map((scene) => scene.type)).toEqual(["typography", "stick-figure", "diagram"]);
+    expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain("illustrated-composition");
+  });
+  it("rejects unregistered objects with a bounded repair", async () => {
+    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["illustrated-storytelling"] });
+    const bad = { scenes: illustratedPlan.scenes.map((scene) => ({
+      ...scene, props: { ...scene.props, objects: [scene.props.objects[0], {
+        id: "time", kind: "arbitrary-svg", label: "Unknown",
+      }] },
+    })) };
+    const { provider, fetchMock } = setup(reply(bad), reply(illustratedPlan));
+    const result = await generateStoryboard(provider, custom, script);
+    expect(result.attempts).toBe(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});
