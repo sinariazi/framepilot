@@ -15,6 +15,7 @@ export function DiagramVisual({
   theme,
   format,
   durationInFrames,
+  technicalState,
   frame,
 }: SceneViewProps<Diagram> & { frame: number }) {
   if ("objectVersion" in scene.props) {
@@ -39,6 +40,7 @@ export function DiagramVisual({
         durationInFrames={durationInFrames}
         frame={frame}
         animationPlan={scene.objectAnimation?.plan}
+        technicalState={technicalState}
       />
     );
   }
