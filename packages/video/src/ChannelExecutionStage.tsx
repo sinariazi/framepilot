@@ -18,6 +18,15 @@ export function isExecutionPlan(value: unknown): boolean {
     value.kind === "channel-execution"
   );
 }
+// Legacy glyph presentation retains its original renderer-owned role mapping.
+const artwork = {
+  client: "browser",
+  service: "server",
+  dependency: "server",
+  queue: "queue",
+  worker: "server",
+} as const;
+
 // Private previews retain the exact locked channel profile allowlist.
 export function compileExecutionPreview(
   profileInput: unknown,
