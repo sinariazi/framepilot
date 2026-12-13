@@ -1,7 +1,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { captionBoundaryFrame } from "@framepilot/schemas";
+import { captionBoundaryFrame, compileChannelExecutionPlanV1 } from "@framepilot/schemas";
+import { executionFixture } from "../../schemas/src/channel-execution-plan.fixture.ts";
 import {
   semanticPlan,
   semanticProfile,
@@ -307,5 +308,41 @@ describe("editorial composition cuts", () => {
     expect(
       renderToStaticMarkup(createElement(ChannelSemanticVisualFrame, props)),
     ).not.toContain("data-semantic-editorial");
+  });
+});
+
+describe("execution-driven channel visual frame", () => {
+  const f=executionFixture();
+  const profile=structuredClone(semanticProfile);
+  profile.revision++;
+  profile.channel.visual.editorialPack={version:1,allowedAssets:["queue"]};
+  const reference={...semanticReference,presetVersion:profile.revision};
+  const props={profile,reference,source:f.source,plan:f.plan,
+    format:{width:1920,height:1080,fps:30},captionMode:"sidecar" as const,frame:0};
+  const render=(frame:number)=>renderToStaticMarkup(createElement(ChannelSemanticVisualFrame,{...props,frame}));
+  it("uses the same measured execution clock for client, queue, code and worker",()=>{
+    const result=compileChannelExecutionPlanV1(f.source,f.plan);
+    const ack=result.events.find(e=>e.action==="acknowledge")!;
+    const start=result.events.find(e=>e.action==="start-work")!;
+    const pending=render(ack.frame);
+    expect(pending).toContain('data-execution-state="pending"');
+    expect(pending).toContain('data-execution-state="queued"');
+    const accepted=render(ack.endFrame-1);
+    expect(accepted).toContain('data-execution-state="acknowledged"');
+    expect(accepted).toContain('data-execution-state="queued"');
+    expect(accepted).toContain('data-execution-operation="reply" data-line-active="true"');
+    const running=render(start.endFrame-1);
+    expect(running).toContain('data-execution-state="acknowledged"');
+    expect(running).toContain('data-execution-state="running"');
+    expect(running).not.toContain('data-execution-state="queued"');
+    expect(render(f.source.durationInFrames-1)).toContain('data-execution-state="completed"');
+    expect(render(ack.endFrame-1)).toEqual(accepted);
+  });
+  it("rejects unapproved assets, incompatible presentation and unsupported formats",()=>{
+    const markup=(patch:Partial<Parameters<typeof ChannelSemanticVisualFrame>[0]>)=>renderToStaticMarkup(createElement(ChannelSemanticVisualFrame,{...props,...patch}));
+    expect(()=>markup({profile:semanticProfile,reference:semanticReference})).toThrow(/Unsupported execution preview/);
+    expect(()=>markup({format:{width:1080,height:1920,fps:30}})).toThrow(/Unsupported execution preview/);
+    expect(()=>markup({presentation:"editorial-v1"})).toThrow(/legacy presentation/);
+    expect(markup({captionMode:"burned-in"})).toContain(f.source.captions[0]!.text);
   });
 });
