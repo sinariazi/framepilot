@@ -5,6 +5,8 @@ import { repositories } from "./repositories.ts";
 import type { PoolClient } from "pg";
 import {
   JobInputSchema,
+  standardTechnicalArtworkRequired,
+  standardTechnicalArtworkIssue,
   AssetSchema,
   DEFAULT_NARRATION_SETTINGS,
   type CreativeBrief,
@@ -16,8 +18,12 @@ import {
 
 // This is a conservative structural/editorial screen, not factual verification
 // or a professional audiovisual quality verdict.
-export function automaticStoryboardIssues(board: Storyboard): string[] {
+export function automaticStoryboardIssues(board: Storyboard, brief?: CreativeBrief): string[] {
   const issues: string[] = [];
+  if (brief && standardTechnicalArtworkRequired(brief)) {
+    const issue = standardTechnicalArtworkIssue(board.scenes.map(scene => ({ scene })));
+    if (issue) issues.push(issue);
+  }
   if (board.scenes.some((scene) => !scene.narration.trim()))
     issues.push("Missing narration");
   if (
