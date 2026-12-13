@@ -3,6 +3,7 @@ import {
   CreativeBriefSchema,
   architectureArtworkForDiagram,
   standardTechnicalArtworkRequired,
+  storyboardVisualBrief,
   softwareArchitectureTopic,
   requiresArchitectureArtwork,
   ScriptSchema,
@@ -789,8 +790,9 @@ export async function generateStoryboard(
   scriptInput: unknown,
   options: DraftOptions = {},
 ): Promise<StageResult<Storyboard>> {
-  const brief = checkedBrief(input);
-  const script = checkScript(scriptInput, brief);
+  const originalBrief = checkedBrief(input);
+  const script = checkScript(scriptInput, originalBrief);
+  const brief = storyboardVisualBrief(originalBrief, script.segments.map(segment => segment.narration).join(" "));
   const wire = VisualPlanSchema.extend({
     scenes: VisualPlanSchema.shape.scenes.length(script.segments.length),
   });
@@ -1000,7 +1002,7 @@ export async function generateDraft(
       (options.automaticPrivateProduction
         ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
         : SHORT_DRAFT_PROMPT_VERSION) +
-      (standardTechnicalArtworkRequired(brief) ? "/mandatory-standard-artwork" : brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
+      (standardTechnicalArtworkRequired(brief, script.segments.map(segment => segment.narration).join(" ")) ? "/mandatory-standard-artwork" : brief.visualSources ? "/" + VISUAL_SOURCE_POLICY_VERSION : ""),
     status: "review",
     brief,
     script,
