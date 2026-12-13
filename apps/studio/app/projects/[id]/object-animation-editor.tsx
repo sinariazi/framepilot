@@ -29,6 +29,7 @@ const labels: Record<AnimationKind, string> = {
   highlight: "Highlight",
   pulse: "Pulse",
   move: "Movement",
+  disconnect: "Disconnect route",
   draw: "Connection drawing",
   packet: "Data packet",
   probe: "Recovery probe",
