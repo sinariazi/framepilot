@@ -10,7 +10,7 @@ This is the sole execution queue. The earlier 76 KB tracker, its completed task 
 | --- | --- | --- |
 | 1 — complete | Consolidated FP-060 source candidate | Qualified at `88963fdc`: 2,042 passed, 2 skipped across 181 suites before the test-only type narrowing; corrected spatial suite 19/19, formatting, workspace/E2E typecheck and lint passed afterward. |
 | 2 — passed for first isolated reference | Make room for one isolated candidate and render | Existing storage procedure; at least 20 GiB physical free after projected scratch, candidate-specific higher build floor if required, at most 6144 MiB swap for heavy builds. Preserve live DB/media, catalog, model, rollback images and backups. Inventory first, remove only verified disposable artifacts. |
-| 3 — active FP-060 reference acceptance | Technical engineering PASS (frozen); psychology and editorial acceptance pending | Reuse the current Remotion path, existing measured checkpoints for a representative technical comparison where possible, and existing Studio/Worker automatic workflow. Prepare one exact isolated candidate from the consolidated commit (reuse existing release tooling after checking its pinned inputs). Generate a fresh 60–90 s technical reference and then a psychology reference with Gemma only; no manual creative edits, fixture responses or topic-specific production code. Inspect actual playback, claims, narration, captions, continuity, channel style and landscape/portrait presentation. Fix only demonstrated blockers and verify the affected output. |
+| 3 — engineering complete; editorial active | Review actual technical and psychology references | Both fresh one-submission runs passed on the frozen `d1e40de6` image pair. Inspect the two exact exported videos and manifests for factual accuracy, composition, narration, captions, continuity and channel style. No repeated generation or source checks unless a demonstrated defect requires them. Landscape/portrait presentation remains an editorial acceptance requirement. |
 | 4 — FP-040/FP-041/FP-060 publication and repeatability | Finish the publication package and prove production on different topics | Existing audio/mastering, captions, rights/source review, title/description, thumbnail and independently edited Shorts. Once style is accepted, prove two further distinct topics per channel (three total), including one longer modular video. Measure cost, wall time, scratch use and review effort. |
 | 5 — FP-063/FP-043 controlled release | Activate the exact accepted private runtime and prepare first publication | Separate owner authorization; required security, backup/restore and rollback checks scoped to the actual release delta. Reuse valid exact-image evidence, not stale or unrelated checks. Explicit human approval before external publication. |
 
@@ -42,14 +42,15 @@ Recovered automatic Studio export completed for existing project `1cef8f78-ff48-
 
 Earlier 68.10-second private master: `tmp/fp060-circuit-breaker-mO7jVvjY/master/circuit-breaker-recovery.mp4`. Later isolated 58.33-second technical review: `tmp/fp060-private-motion-review-hqhcapcy`, original six WAVs and two compiled motion plans, real encoded/decode verification. Editorial HOLD: inconsistent artwork, inadequate causal motion, static filler and overconfident reliability claims. Reuse the retained measured material rather than regenerate it just for a comparison.
 
-### Frozen technical baseline — owner decision, 2026-12-13
+### Frozen automatic production baseline — owner decision, 2026-12-13
 
-Freeze the exact application source `d1e40de6fd7d6ca5cb2bea079bea1410015e677c` and qualified review images. Do not modify the working technical pipeline, repeat its passed tests, rebuild the pair or reopen closed FP-056–FP-059 capabilities merely to proceed with another subject. The owner's requested Git tag is `fp060-technical-baseline` (local creation/push still required). The documentation-only freeze is not a production deployment or publication approval.
+Freeze the exact application source `d1e40de6fd7d6ca5cb2bea079bea1410015e677c` and qualified review images. Do not modify the working technical pipeline, repeat its passed tests, rebuild the pair or reopen closed FP-056–FP-059 capabilities merely to proceed with another subject. The proposed permanent Git tag is `fp060-technical-baseline` (creation/push not yet verified). The documentation-only freeze is not a production deployment or publication approval.
 
 | Frozen evidence | Result |
 | --- | --- |
 | Source | 84/84 generation tests at the bounded script repair boundary; AI typecheck/lint and formatting passed. Earlier measured choreography/caption scheduling 116/116 passed at `493cbc2d`. |
 | Actual fresh technical generation | PASS, one Studio creation, no manual creative edits, 8.1 min, 6 scenes, 6/6 standard artwork bindings, automatic measured narration 1496 → 1645 frames at 30 fps (54.83 s), one accepted rewrite, one repaired choreography scene, automatic rendering and verified export. |
+| Actual fresh psychology generation | PASS, one Studio creation, no manual creative edits, 15.4 min, 6 scenes, no standard architecture artwork bindings required, two rejected storyboard attempts recovered, measured narration 1669/1800 frames at 30 fps (55.63 s), no narration rewrite, automatic media preparation/render/export. |
 | Candidate Studio | `framepilot-studio:fp060-review-d1e40de6` / `sha256:b2092a10910e10a9c4281339c640d4559400404aada2183c777b09c9b84df9ef` |
 | Candidate Worker | `framepilot-worker:fp060-review-d1e40de6` / `sha256:0433a70e2054f31e6ba9e83a84e5ae8896434c476beabf439d945e8c531d26ab` |
 | Runtime evidence | `tmp/fp060-auto-review-gfu6u0em`, production unchanged. |
@@ -57,18 +58,11 @@ Freeze the exact application source `d1e40de6fd7d6ca5cb2bea079bea1410015e677c` a
 
 Full preceding FP-060 troubleshooting and qualification history is retained in [the pre-freeze roadmap](https://github.com/sinariazi/framepilot/blob/80644066c4ec904d9c4bb466330a9bee2971c307/todo.md#next-development-step). Do not copy closed work back into the active queue.
 
-### Next gate — nontechnical and editorial acceptance
+Psychology evidence: `tmp/fp060-auto-review-yg45edw4`, `tmp/fp060-studio-live-psychology-fv3qfwvz`, revision `bf45ac17-18ef-4eb6-bf44-95194c64bfe8`, generation job `c7c4de44-913e-462c-ae0b-f85b5c3aec68`, media job `eb8b0c8b-b41b-4007-abf8-4b0629529ba6`, render job `bfa048bd-f18d-43ce-a6d1-081f481a4a40`. Same exact candidate image IDs reused, no rebuild; production unchanged. Engineering acceptance CLOSED for both representative fresh workflows. No inference-time or rendering defect requiring another change was demonstrated in the successful runs. The psychology run was slower; do not optimize speculatively before reviewing its output.
 
-Run only the existing fresh psychology one-submission test against the frozen pair:
+### Next gate — editorial acceptance only
 
-```bash
-caffeinate -i python3 -B scripts/fp060-private-auto-review.py \
-  --parent-source d1e40de6 \
-  --parent-run tmp/fp060-auto-review-gfu6u0em \
-  --category psychology
-```
-
-Subject to resource preflight; reuse exact attested images, no rebuild or repeated technical run. Review the new technical MP4/manifest and the actual psychology output against the existing editorial criteria. Prior technical replay had sparse repetitive framing, a contradictory closed-state rejection and premature/unsupported recovery states; fresh output has not yet been editorially inspected. A passed technical reference proves one real autonomous execution, not universal reliability. If a concrete new defect appears, preserve the frozen tag and evidence; scope the correction to the demonstrated defect and qualify only its affected contract before proposing a new baseline. No speculative new animation versions, model changes, paid inference, or production activation. Once both editorial references are accepted, proceed to gate 4 and the existing controlled release gate, with explicit owner authorization. Retire only identified superseded images after verifying retained baseline and rollback dependencies; do not delete the frozen pair, live data or evidence.
+Review the two actual new MP4s and their prepared manifests from the above export directories before changing any code. Prior technical replay had sparse repetitive framing, a contradictory closed-state rejection and premature/unsupported recovery states; the new technical output has not yet been editorially inspected. Psychology visual fidelity and continuity also remain unreviewed. Zero technical artwork bindings on psychology is expected, not evidence by itself of illustrated storytelling quality. Verify both actual outputs against the existing editorial criteria and identify only reproducible deficiencies. Preserve the frozen baseline; do not rerun technical or psychology generation simply to review the retained outputs. No speculative new animation versions, model changes, paid inference, or production activation. Once both editorial references are accepted, proceed to gate 4 and the existing controlled release gate, with explicit owner authorization. Retire only identified superseded images after verifying retained baseline and rollback dependencies; do not delete the frozen pair, live data or evidence.
 
 ## Definition of done
 
