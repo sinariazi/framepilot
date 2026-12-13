@@ -6,7 +6,7 @@ for (const automatic of [false, true]) {
     "visual sources persist in " +
       (automatic ? "automatic" : "detailed") +
       " project creation",
-    async ({ page, api }) => {
+    async ({ page, api }, testInfo) => {
       await page.goto("/projects/new");
       await page.getByLabel("Project name").fill("Visual source fixture");
       await page
@@ -52,6 +52,7 @@ for (const automatic of [false, true]) {
           exact: true,
         }),
       ).toBeChecked();
+      await page.screenshot({ path: testInfo.outputPath("visual-sources-manual.png") });
       const request = page.waitForRequest(
         (req) =>
           req.method() === "POST" &&
@@ -109,6 +110,7 @@ for (const automatic of [false, true]) {
       await expect(chooseAI).toBeChecked();
       await expect(chooseManual).toBeEnabled();
       await expect(page.getByText(/^AI will choose from:/)).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath("visual-sources-auto.png") });
 
       // Switching to manual does not make inappropriate technical substitutes
       // selectable. Returning to AI selection restores the recommendation.
@@ -125,6 +127,7 @@ for (const automatic of [false, true]) {
         await expect(artwork).toBeEnabled();
         await expect(whiteboard).toBeEnabled();
       }
+      await page.screenshot({ path: testInfo.outputPath("visual-sources-manual.png") });
       await chooseAI.check();
       await expect(chooseAI).toBeChecked();
       const request = page.waitForRequest(req =>
