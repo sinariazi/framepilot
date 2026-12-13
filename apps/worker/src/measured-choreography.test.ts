@@ -207,7 +207,11 @@ describe("worker measured choreography integration", () => {
 });
 
 describe("standard architecture artwork automatic route", () => {
-  it("binds the existing generic source concepts before caption planning", async () => {
+  it.each([
+    { policy: undefined, expected: "adjacent-architecture-topology-v2" },
+    { policy: "adjacent-architecture-v1" as const, expected: "adjacent-architecture-v1" },
+    { policy: false as const, expected: undefined },
+  ])("binds source concepts with continuity policy $expected", async ({ policy, expected }) => {
     const { manifest } = fixture();
     const scene = manifest.scenes[0]!.scene;
     if (scene.type !== "diagram" || !("objectVersion" in scene.props))
@@ -227,8 +231,11 @@ describe("standard architecture artwork automatic route", () => {
       ai,
       manifest,
       new AbortController().signal,
+      undefined,
+      { technicalContinuity: policy },
     );
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(next.scenes[0]!.choreography?.continuity).toBe(expected);
     expect(next.scenes[0]!.architectureArtwork).toEqual({
       version: 2,
       nodes: [
