@@ -30,7 +30,8 @@ export function scriptMessages(
         system +
         " Write a coherent spoken narrative with an opening, development and conclusion. Use natural speech, not production directions. Each segment must have a unique short ID, a heading and narration." +
         (standardTechnicalArtworkRequired(brief) ? " The standard technical artwork profile supports software and IT architecture. Keep the requested subject in its actual domain; explain concrete component roles, request/data flow, and mechanism states that can be represented with supported architecture assets. Do not invent unrelated physical analogies or claim guarantees." : "") +
-        (softwareArchitectureTopic(brief.topic) ? " The topic is a software/infrastructure subject: describe the computing mechanism, not household electrical equipment or a different meaning of an ambiguous term." : ""),
+        (softwareArchitectureTopic(brief.topic) ? " The topic is a software/infrastructure subject: describe the computing mechanism, not household electrical equipment or a different meaning of an ambiguous term." : "") +
+        (brief.visualSources && !standardTechnicalArtworkRequired(brief) ? " Plan a narrative that can be honestly illustrated with the allowed existing assets. Choose relevant human situations, objects or conceptual relationships, never change the topic to fit a graphic." : ""),
     },
     {
       role: "user",
@@ -76,7 +77,7 @@ export function visualMessages(
       role: "system",
       content:
         system +
-        " Create one visual plan per supplied script segment, in the same order, using its exact ID. Do not repeat narration or change the script. Use typography, stick-figure, diagram, line-chart, bar-chart, comparison, whiteboard or quote. Prefer a varied, meaningful sequence. Use charts only for meaningful illustrative examples; the creator must independently review values. Diagrams must reference existing node IDs; line charts use draw-line and bar charts use grow-bars. " +
+        " Create one visual plan per supplied script segment, in the same order, using its exact ID. Do not repeat narration or change the script. Select the most relevant existing artwork or illustrated objects for the narrated situation. Do not choose graphics merely for variety. Never disguise an unsupported object as a different role. Diagrams must reference existing node IDs; line charts use draw-line and bar charts use grow-bars. " +
         (shortDraft ? SHORT_DRAFT_VISUAL_POLICY : VISUAL_POLICY) +
         (standardTechnicalArtworkRequired(brief) || brief.visualSources ? " " + visualSourceInstructions(brief) : ""),
     },
