@@ -246,7 +246,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             regenerated,
             signal,
             sceneId,
-            { technicalContinuity: Boolean(entry.choreography?.continuity) },
+            { technicalContinuity: entry.choreography?.continuity ?? false },
           );
         }
         selectNarratedRender(result, "burned-in");
