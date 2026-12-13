@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildProjectRequest, initialProjectForm } from "./project-form.ts";
 import { apiRequest, mergeProjects, StudioApiError } from "./studio-client.ts";
-import { ProjectListResponseSchema, type Project } from "@framepilot/schemas";
+import { CreateProjectRequestSchema, ProjectListResponseSchema, type Project } from "@framepilot/schemas";
 const input = {
   ...initialProjectForm,
   title: "  First video ",
@@ -92,5 +92,35 @@ describe("studio API client", () => {
     expect(
       mergeProjects([a], [b, { ...a, title: "Updated" }]).map((p) => p.title),
     ).toEqual(["A", "Updated"]);
+  });
+});
+
+
+describe("shared visual source selection", () => {
+  it("omits the field for automatic visual selection, preserving historical briefs", () => {
+    const result = buildProjectRequest(input);
+    expect(result.success && result.data.brief).not.toHaveProperty("visualSources");
+  });
+  it("preserves explicit choices in both manual and automatic production requests", () => {
+    const result = buildProjectRequest({ ...input, visualSources: ["technical-artwork", "diagrams", "typography"] });
+    expect(result.success).toBe(true);
+    if (!result.success) throw new Error("Invalid explicit selection");
+    for (const request of [result.data, { ...result.data, automaticPrivateExport: true }]) {
+      const parsed = CreateProjectRequestSchema.parse(request);
+      expect(parsed.brief.visualSources).toEqual(["technical-artwork", "diagrams", "typography"]);
+    }
+  });
+  it("rejects empty or duplicate custom selections and does not silently drop them for documentaries", () => {
+    expect(buildProjectRequest({ ...input, visualSources: [] }).success).toBe(false);
+    expect(buildProjectRequest({ ...input, visualSources: ["charts", "charts"] }).success).toBe(false);
+    expect(buildProjectRequest({ ...input, duration: "900", visualSources: ["characters"] }).success).toBe(false);
+  });
+  it("rejects experimental sources rather than claiming unsupported generation", () => {
+    const result = buildProjectRequest(input);
+    if (!result.success) throw new Error("Invalid fixture");
+    for (const source of ["ai-generated", "advanced-illustrations", "file:///tmp/icon.svg"])
+      expect(CreateProjectRequestSchema.safeParse({
+        ...result.data, brief: { ...result.data.brief, visualSources: [source] },
+      }).success).toBe(false);
   });
 });
