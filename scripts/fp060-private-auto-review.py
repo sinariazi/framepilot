@@ -92,13 +92,36 @@ def overlay(parent, source, context):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(data)
         hashes[path] = hashlib.sha256(data).hexdigest()
-    require(hashes, "No changed application source")
     return hashes
 
 
-def candidates(parent, source, old_ids, context, target, before):
+def candidates(parent, source, old_ids, context, target, before, previous):
     hashes = overlay(parent, source, context)
+    if not hashes:
+        changed = set(run("git", "diff", "--name-only", parent, source).splitlines())
+        require(changed <= {"todo.md", "README.md", "scripts/fp060-private-auto-review.py"},
+                "Only documentation and review-runner changes permit exact image reuse")
+        retained = json.loads((previous / "source-hashes.json").read_text())
+        require(retained and all(
+            hashlib.sha256(run("git", "show", parent + ":" + path, binary=True)).hexdigest() == digest
+            for path, digest in retained.items()
+        ), "Retained source attestation mismatch")
+        for service in ("studio", "worker"):
+            require(snapshot() == before and queue_idle(PRODUCTION[-1]),
+                    "Production changed or queue busy")
+            tag = f"framepilot-{service}:fp060-review-{parent[:8]}"
+            image = b.inspect(tag)
+            require(image["Id"] == old_ids[service]
+                    and image["Config"]["Labels"]["org.opencontainers.image.revision"] == parent,
+                    "Retained candidate identity mismatch")
+            b.probe(tag, retained)
+            print(service, "reused:", image["Id"], flush=True)
+        save(target / "source-hashes.json", retained)
+        save(target / "candidate-images.json", old_ids)
+        save(target / "candidate-source.json", {"imageSource": parent, "checkout": source, "reused": True})
+        return old_ids
     save(target / "source-hashes.json", hashes)
+    save(target / "candidate-source.json", {"imageSource": source, "checkout": source, "reused": False})
     result = {}
     for service in ("studio", "worker"):
         require(snapshot() == before and queue_idle(PRODUCTION[-1]),
@@ -245,7 +268,7 @@ def main():
     (target / "production-before.txt").write_text(before + "\n")
     context = target / "build-context"
     context.mkdir()
-    images = candidates(parent, source, old_ids, context, target, before)
+    images = candidates(parent, source, old_ids, context, target, before, previous)
     b.resources(25)
     names = {s: f"framepilot-review-{target.name.rsplit('-', 1)[-1]}-{s}"
              for s in ("studio", "worker")}
