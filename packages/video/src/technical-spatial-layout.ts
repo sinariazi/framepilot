@@ -41,7 +41,10 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
   function flush() {
     if (
       run.length > 1 ||
-      (run.length === 1 && run[0]!.entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION) ||
+      (run.length === 1 &&
+        run[0]!.entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION &&
+        run[0]!.entry.choreography.objectAnimation.plan.events.some(event =>
+          event.type === "enter" || event.type === "exit" || event.type === "draw")) ||
       (run.length === 1 &&
         run[0]!.entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION &&
         technicalEntranceTargets(manifest.scenes, run[0]!.entry.scene.id)
