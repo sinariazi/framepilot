@@ -41,6 +41,12 @@ export type ObjectDiagramLayout = {
   dense: boolean;
 };
 
+// Derived only from the measured manifest; not an AI/creator wire field.
+export type TechnicalSpatialSlots = {
+  template: ObjectDiagramProps;
+  slots: readonly number[];
+};
+
 const NODE_WIDTH = 180;
 const NODE_HEIGHT = 124;
 const GAP = 32;
@@ -677,10 +683,14 @@ export function layoutObjectDiagram(
   input: unknown,
   formatInput: VideoFormat,
   mode: "original" | "animated" | "animated-packing" = "original",
+  spatial?: TechnicalSpatialSlots,
 ): ObjectDiagramLayout {
   const props = ObjectDiagramPropsSchema.parse(input);
   const format = FormatSchema.parse(formatInput);
   const portrait = format.height > format.width;
+  const template = spatial ? ObjectDiagramPropsSchema.parse(spatial.template) : props;
+  if (spatial && (mode !== "animated" || props.artworkPresentation?.version !== 2 || template.artworkPresentation?.version !== 2 || props.groups.length || template.groups.length || props.layout !== template.layout || spatial.slots.length !== props.nodes.length || new Set(spatial.slots).size !== props.nodes.length || spatial.slots.some(slot => !Number.isInteger(slot) || slot < 0 || slot >= template.nodes.length)))
+    throw new Error("Invalid derived technical spatial slots.");
 
   const direction: Direction = portrait ? "vertical" : props.layout;
 
@@ -690,7 +700,7 @@ export function layoutObjectDiagram(
 
   const ratio = direction === "horizontal" ? width / height : 0.65;
 
-  let tree = buildTree(props, direction, ratio);
+  let tree = buildTree(template, direction, ratio);
 
   // The original candidate wins ties. Only explicit animation plans
   // opt into the portrait search; historical diagram geometry is stable.
@@ -702,7 +712,7 @@ export function layoutObjectDiagram(
         2,
       );
     for (const candidateRatio of [0.35, 0.45, 0.5, 0.6, 0.75, 0.9, 1.2]) {
-      const candidate = buildTree(props, direction, candidateRatio);
+      const candidate = buildTree(template, direction, candidateRatio);
       if (fit(candidate) > fit(tree)) tree = candidate;
     }
   }
@@ -759,11 +769,23 @@ export function layoutObjectDiagram(
     height: tree.height + OUTER_MARGIN * 2,
   };
 
+  if (spatial) {
+    // All slots, including unoccupied ones, remain routing obstacles.
+    // Reserved entries never enter the rendered node/edge roster.
+    const rects = template.nodes.map(node => nodes.get(node.id)!.rect);
+    nodes.clear();
+    rects.forEach((rect, slot) => {
+      const index = spatial.slots.indexOf(slot);
+      const node = index >= 0 ? props.nodes[index]! : { ...template.nodes[slot]!, id: ":reserved-" + slot };
+      nodes.set(node.id, { ...node, rect });
+    });
+  }
+
   const originalEdges = props.edges.map((edge) =>
     routeEdge(edge, nodes, groups, logical),
   );
   const edges =
-    mode === "animated"
+    mode === "animated" && !spatial
       ? refineRoutes(originalEdges, nodes, groups, logical)
       : originalEdges;
 
