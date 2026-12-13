@@ -515,7 +515,7 @@ export async function generateScript(
       "INVALID_REQUEST",
       "Automatic short narration requires English and 30–90 seconds.",
     );
-  const accepted = await runStage(
+  const accepted = await runStage<Script, Script>(
     provider,
     "script",
     automatic ? { ...options, finalScriptReasoningRepair: true } : options,
