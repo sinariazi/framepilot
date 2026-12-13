@@ -813,8 +813,27 @@ export async function generateStoryboard(
         illustratedVisual,
       ])
     : baseModelScene;
+  // Narrow the provider grammar as well as validating the actual result.
+  // Scene types that share a renderer (diagram, chart, comparison) still
+  // receive the existing semantic validation after generation.
+  const allowedTypes = new Set(brief.visualSources?.flatMap(source => {
+    switch (source) {
+      case "technical-artwork":
+      case "diagrams": return ["diagram"];
+      case "characters": return ["stick-figure"];
+      case "illustrated-storytelling": return ["illustrated-composition"];
+      case "charts": return ["line-chart", "bar-chart"];
+      case "whiteboard": return ["whiteboard", "comparison"];
+      case "typography": return ["typography", "quote"];
+    }
+  }));
+  const filtered = allowedModelScene.options.filter(option =>
+    allowedTypes.has(option.shape.type.value));
+  const providerScene = standardTechnicalArtworkRequired(brief)
+    ? diagramVisual.extend({ props: ModelObjectDiagramPropsSchema })
+    : brief.visualSources ? z.union(filtered) : allowedModelScene;
   const modelWire = VisualPlanSchema.extend({
-    scenes: z.array(standardTechnicalArtworkRequired(brief) ? diagramVisual.extend({ props: ModelObjectDiagramPropsSchema }) : allowedModelScene).length(script.segments.length),
+    scenes: z.array(providerScene).length(script.segments.length),
   });
   const schema = z.toJSONSchema(modelWire, { target: "draft-2020-12" });
   return runStage(
