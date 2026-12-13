@@ -1275,27 +1275,27 @@ export async function generateDraft(
       ...options,
       shortDraftVisuals: true,
     });
+  const standardArtwork = standardTechnicalArtworkRequired(
+    brief,
+    script.segments.map((segment) => segment.narration).join(" "),
+  );
+  // Provenance is persisted by storage, which bounds promptVersion to 80
+  // characters. Encode the combined automatic policies in one short marker.
+  const automaticRecovery = options.automaticPrivateProduction &&
+    (brief.visualSources || standardArtwork);
   return {
     promptVersion:
+      SHORT_DRAFT_PROMPT_VERSION +
       (options.automaticPrivateProduction
-        ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v2"
-        : SHORT_DRAFT_PROMPT_VERSION) +
-      (standardTechnicalArtworkRequired(
-        brief,
-        script.segments.map((segment) => segment.narration).join(" "),
-      )
+        ? automaticRecovery
+          ? "/auto-pacing-v2-visual-v1"
+          : "/automatic-short-pacing-v2"
+        : "") +
+      (standardArtwork
         ? "/mandatory-standard-artwork"
         : brief.visualSources
           ? "/" + VISUAL_SOURCE_POLICY_VERSION
-          : "") +
-      (options.automaticPrivateProduction &&
-      (brief.visualSources ||
-        standardTechnicalArtworkRequired(
-          brief,
-          script.segments.map((segment) => segment.narration).join(" "),
-        ))
-        ? "/automatic-visual-recovery-v1"
-        : ""),
+          : ""),
     status: "review",
     brief,
     script,
