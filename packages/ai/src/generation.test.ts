@@ -1331,8 +1331,7 @@ describe("automatic private production preflight", () => {
           heading: "Step " + (index + 1),
           narration: Array.from(
             {
-              length:
-                Math.floor(total / 6) + (index < total % 6 ? 1 : 0),
+              length: Math.floor(total / 6) + (index < total % 6 ? 1 : 0),
             },
             () => "word",
           ).join(" "),
