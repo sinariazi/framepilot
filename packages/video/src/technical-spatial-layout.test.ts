@@ -6,6 +6,7 @@ import {
   resolveTechnicalContinuity,
   TECHNICAL_CONTINUITY_VERSION,
   TECHNICAL_TOPOLOGY_VERSION,
+  TECHNICAL_ENTRANCE_VERSION,
   VideoManifestSchema,
   type VideoFormat,
 } from "@framepilot/schemas";
@@ -274,5 +275,96 @@ describe("persistent technical spatial projection", () => {
           slots,
         }),
       ).toThrow("Invalid derived technical spatial slots");
+  });
+});
+
+
+describe("caption-anchored technical entrances", () => {
+  function animatedFixture(format: VideoFormat) {
+    let manifest = fixture(format);
+    // Rebind the existing test-only graph in order, preserving its frozen
+    // geometry and using explicit caption anchors rather than inferred time.
+    for (const [i, entry] of manifest.scenes.entries()) {
+      // Remove only the selected binding before editing its caption source.
+      if (i === 1 || i === 3) {
+        const captions = structuredClone(entry.captions);
+        const narration = i === 1 ? "Server 3 is added." : "Server 4 joins and receives traffic.";
+        captions[0]!.text = narration;
+        if (i === 1) captions[0]!.startMs = 300;
+        manifest = VideoManifestSchema.parse({
+          ...manifest,
+          scenes: manifest.scenes.map(item => item.scene.id === entry.scene.id
+            ? { ...item, choreography: undefined, captions, scene: { ...item.scene, narration } }
+            : item),
+        });
+      }
+      const anchor = { startCaptionId: "cue", endCaptionId: "cue" };
+      const cues = i === 0
+        ? [{ ...anchor, type: "state", nodeId: "a", status: "failed" }]
+        : i === 1
+          ? [{ ...anchor, type: "enter", nodeId: "c" }]
+          : i === 2
+            ? [{ ...anchor, type: "highlight", nodeId: "b" }]
+            : [{ ...anchor, type: "enter", nodeId: "d" }, { ...anchor, type: "packet", edge: "lb:d" }];
+      manifest = bindChoreography(manifest, entry.scene.id, { cues }, {
+        origin: "creator", continuity: TECHNICAL_ENTRANCE_VERSION,
+      });
+    }
+    return manifest;
+  }
+
+  it.each(formats)("renders new nodes at measured anchors without repositioning survivors at $width px", format => {
+    const manifest = animatedFixture(format);
+    const states = resolveTechnicalContinuity(manifest.scenes).starts;
+    const spatial = technicalSpatialLayout(manifest);
+    expect([...spatial.values()].map(item => item.entranceTargets)).toEqual([[], ["c"], [], ["d"]]);
+    const engines = manifest.scenes.map(entry => {
+      const scene = effectiveScene(entry);
+      if (scene.type !== "diagram") throw Error("Unexpected fixture");
+      return compileObjectAnimation(
+        { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan },
+        format,
+        entry.durationInFrames,
+        states.get(scene.id),
+        spatial.get(scene.id),
+      );
+    });
+    const first = engines[0]!.at(59);
+    const scaled = engines[1]!;
+    expect(scaled.at(0).nodes.find(node => node.id === "c")?.opacity).toBe(0);
+    expect(scaled.at(8).nodes.find(node => node.id === "c")?.opacity).toBe(0);
+    expect(scaled.at(8).edges.find(edge => edge.id === "lb:c")?.opacity).toBe(0);
+    expect(scaled.at(9).nodes.find(node => node.id === "c")?.opacity).toBeCloseTo(1 / 51);
+    expect(scaled.at(59).nodes.find(node => node.id === "c")?.opacity).toBe(1);
+    expect(scaled.at(0).nodes.find(node => node.id === "a")).toMatchObject({
+      status: "failed", opacity: 1, rect: first.nodes.find(node => node.id === "a")!.rect,
+    });
+    for (const frame of [0, 9, 59]) {
+      expect(scaled.at(frame).nodes.find(node => node.id === "lb")?.rect).toEqual(first.nodes.find(node => node.id === "lb")?.rect);
+      expect(scaled.at(frame).edges.find(edge => edge.id === "lb:b")?.points).toEqual(first.edges.find(edge => edge.id === "lb:b")?.points);
+    }
+    const replacement = engines[3]!;
+    expect(replacement.at(29).nodes.find(node => node.id === "d")?.opacity).toBe(1);
+    expect(replacement.at(29).edges.find(edge => edge.id === "lb:d")?.packet).toBeNull();
+    expect(replacement.at(30).edges.find(edge => edge.id === "lb:d")?.packet?.progress).toBe(0);
+    expect(replacement.at(59).edges.find(edge => edge.id === "lb:d")?.packet?.progress).toBe(1);
+    expect(replacement.at(30).nodes.find(node => node.id === "d")?.status).toBeUndefined();
+    expect(replacement.at(30).nodes.find(node => node.id === "d")?.rect).toEqual(first.nodes.find(node => node.id === "a")?.rect);
+    expect(replacement.at(0).nodes.some(node => node.id === "a")).toBe(false);
+    expect(scaled.at(8)).toEqual(scaled.at(8));
+    const split = splitIllustratedNarration(manifest, "burned-in");
+    expect(technicalSpatialLayout(split.narration)).toEqual(spatial);
+  });
+
+  it("fails closed if the renderer is not supplied with measured entrance targets", () => {
+    const manifest = animatedFixture(formats[0]!);
+    const entry = manifest.scenes[1]!;
+    const scene = effectiveScene(entry);
+    if (scene.type !== "diagram") throw Error("Unexpected fixture");
+    const states = resolveTechnicalContinuity(manifest.scenes).starts;
+    const input = { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan };
+    expect(() => compileObjectAnimation(input, manifest.format, entry.durationInFrames, states.get(scene.id))).toThrow("fixed visible nodes");
+    const spatial = technicalSpatialLayout(manifest).get(scene.id)!;
+    expect(() => compileObjectAnimation(input, manifest.format, entry.durationInFrames, states.get(scene.id), { ...spatial, entranceTargets: [] })).toThrow("Only newly introduced technical nodes");
   });
 });
