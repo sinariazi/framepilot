@@ -52,7 +52,7 @@ def audio_hash(path):
                "-c", "copy", "-f", "hash", "-hash", "sha256", "-", capture=True).strip()
 
 
-def execution_trace_review(manifest, original, manifest_path, shared=False):
+def execution_trace_review(manifest, original, manifest_path, shared=False, previous=None):
     """Retained narration; shared comparison and historical proof use the same export path."""
     scene = manifest["scenes"][2]
     first = scene["startFrame"]
@@ -124,7 +124,37 @@ def execution_trace_review(manifest, original, manifest_path, shared=False):
     print("Evidence:", target, flush=True)
     wav = target / "narration.wav"
     audio = target / "narration.m4a"
-    if shared:
+    retained = None
+    if previous:
+        require(shared, "Only shared execution supports retained trace comparison.")
+        previous = previous.resolve()
+        require(previous.parent == (ROOT / "tmp").resolve() and
+                previous.name.startswith("fp060-shared-execution-review-"),
+                "Expected a retained shared execution comparison directory.")
+        retained = json.loads((previous / "verification.json").read_text())
+        require(retained["sourceManifestSha256"] == MANIFEST_HASH and
+                retained["sourceVideoSha256"] == VIDEO_HASH and
+                retained["sourceRanges"] == [list(pair) for pair in ranges] and
+                retained["sharedExecutionContract"] is True and
+                retained["comparisonAudioIdentical"] is True and
+                retained["creativeLlmCalls"] == 0 and
+                retained["newSpeechRequests"] == 0 and
+                sha(previous / "props.json") == retained["propsSha256"] and
+                sha(previous / "narration.wav") == retained["narrationPcmSha256"],
+                "Retained shared execution evidence mismatch.")
+        for kind in ("original", "trace"):
+            media = previous / f"{kind}.mp4"
+            require(sha(media) == retained["outputs"][kind]["sha256"] and
+                    audio_hash(media) == retained["outputs"][kind]["audioStreamHash"] and
+                    retained["outputs"][kind]["frames"] == frames,
+                    "Retained shared execution output mismatch.")
+            shutil.copyfile(media, target / ("original.mp4" if kind == "original" else "previous.mp4"))
+        shutil.copyfile(previous / "narration.wav", wav)
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", target / "original.mp4",
+            "-map", "0:a:0", "-c", "copy", audio)
+        require(audio_hash(audio) == audio_hash(target / "original.mp4") ==
+                audio_hash(target / "previous.mp4"), "Retained comparison audio differs.")
+    elif shared:
         # Use the original decoded sample boundaries, not approximate seeking.
         trims = [f"[a{i}]atrim=start_sample={a*800}:end_sample={b*800},asetpts=PTS-STARTPTS[t{i}]"
                  for i, (a, b) in enumerate(ranges)]
@@ -185,9 +215,15 @@ def execution_trace_review(manifest, original, manifest_path, shared=False):
                            event("start-work",4,"poll"), event("process",4,"process")],
             },
         }
+    if retained:
+        require(json.loads((previous / "props.json").read_text()) == props,
+                "Retained authored execution plan differs from baseline.")
+        # Presentation-only change. The measured events and audio are untouched.
+        props["plan"]["introductions"] = [{"actor": "worker", "captionId": "cue-3"}]
     write(target / "props.json", props)
-    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
-        "-c:a", "aac", "-b:a", "128k", audio)
+    if not retained:
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
+            "-c:a", "aac", "-b:a", "128k", audio)
     run("pnpm", "--filter", "@framepilot/video", "exec", "remotion", "render",
         "src/channel-semantic-preview-entry.tsx", composition,
         target / "trace-silent.mp4", f"--props={target / 'props.json'}",
@@ -203,17 +239,19 @@ def execution_trace_review(manifest, original, manifest_path, shared=False):
     else:
         filters = ("-map", "0:v:0", "-vf",
                    f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS")
-    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
-        *filters, "-an", "-r", "30",
-        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-        "-pix_fmt", "yuv420p", target / "original-silent.mp4")
+    if not retained:
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+            *filters, "-an", "-r", "30",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+            "-pix_fmt", "yuv420p", target / "original-silent.mp4")
     evidence = {}
-    for kind in ("original", "trace"):
+    for kind in (("original", "previous", "trace") if retained else ("original", "trace")):
         output = target / f"{kind}.mp4"
-        run("ffmpeg", "-nostdin", "-v", "error", "-n",
-            "-i", target / f"{kind}-silent.mp4", "-i", audio,
-            "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
-            "-movflags", "+faststart", output)
+        if not (retained and kind in ("original", "previous")):
+            run("ffmpeg", "-nostdin", "-v", "error", "-n",
+                "-i", target / f"{kind}-silent.mp4", "-i", audio,
+                "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
+                "-movflags", "+faststart", output)
         probe = json.loads(run("ffprobe", "-v", "error", "-show_streams",
                                "-of", "json", output, capture=True))
         video = next(s for s in probe["streams"] if s["codec_type"] == "video")
@@ -227,7 +265,7 @@ def execution_trace_review(manifest, original, manifest_path, shared=False):
             "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-")
         evidence[kind] = {"sha256": sha(output), "audioStreamHash": audio_hash(output),
                           "frames": frames, "durationSec": frames / 30}
-    require(evidence["original"]["audioStreamHash"] == evidence["trace"]["audioStreamHash"],
+    require(len({item["audioStreamHash"] for item in evidence.values()}) == 1,
             "Comparison narration differs.")
     def srt_time(ms):
         seconds, remainder = divmod(ms, 1000)
@@ -248,6 +286,8 @@ def execution_trace_review(manifest, original, manifest_path, shared=False):
         "propsSha256": sha(target / "props.json"),
         "narrationPcmSha256": sha(wav), "comparisonAudioIdentical": True,
         "audioReencodedOnceFromOriginal": True, "outputs": evidence,
+        "previousRun": str(previous) if retained else None,
+        "reusedComparisonAudio": bool(retained), "newAudioEncodes": 0 if retained else 1,
         "traceCaptions": "sidecar", "illustrativeAuthoredRequests": 1 if shared else 4,
         "creativeLlmCalls": 0, "newSpeechRequests": 0,
         "productionChanges": False, "editorialApproval": False,
@@ -270,7 +310,8 @@ def main():
                         help="Render caption-anchored enqueue, acknowledgement and worker pickup.")
     args = parser.parse_args()
     require(not (args.execution_trace and args.shared_execution), "Select one trace proof.")
-    require(not ((args.execution_trace or args.shared_execution) and (args.previous_run or args.stills_only)),
+    require(not (args.execution_trace and (args.previous_run or args.stills_only)) and
+            not (args.shared_execution and args.stills_only),
             "Execution trace is a separate short proof.")
     require(not (args.stills_only and args.previous_run),
             "Use --stills-only without --previous-run.")
@@ -288,7 +329,8 @@ def main():
     require(manifest["format"] == {"width": 1920, "height": 1080, "fps": 30},
             "Unexpected reference format.")
     if args.execution_trace or args.shared_execution:
-        execution_trace_review(manifest, original, manifest_path, shared=args.shared_execution)
+        execution_trace_review(manifest, original, manifest_path, shared=args.shared_execution,
+                               previous=args.previous_run)
         return
     scenes = manifest["scenes"][40:46]
     require([s["scene"]["id"] for s in scenes] ==
