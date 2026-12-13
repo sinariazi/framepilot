@@ -5,6 +5,7 @@ import {
   FormatSchema,
 } from "@framepilot/schemas";
 import { ChannelSemanticEditorialStage } from "./ChannelSemanticEditorialStage.tsx";
+import { ChannelExecutionStage, compileExecutionPreview, isExecutionPlan } from "./ChannelExecutionStage.tsx";
 import { CinematicEditorialStage } from "./CinematicEditorialStage.tsx";
 import { ChannelVisualBeatStage } from "./ChannelVisualBeatStage.tsx";
 import { ChannelSemanticObject } from "./ChannelSemanticObject.tsx";
@@ -42,6 +43,14 @@ export function ChannelSemanticVisualFrame({
   layoutTrack?: unknown;
   stateDirectedPreview?: boolean;
 }) {
+  if (isExecutionPlan(plan)) {
+    if (choreography !== undefined || presentation !== undefined || layoutTrack !== undefined || stateDirectedPreview)
+      throw new Error("Execution plans own their measured motion; legacy presentation options are incompatible.");
+    return <ChannelExecutionStage
+      resolved={compileExecutionPreview(profile,reference,source,plan,formatInput,captionMode)}
+      frame={frame} captionMode={captionMode}
+    />;
+  }
   const compiled = compileChannelSemanticPlanV1(
     profile,
     reference,
