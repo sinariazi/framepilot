@@ -312,10 +312,6 @@ export function NewProjectForm() {
             <p className="muted small">Additional visual sources — not yet available in this workflow</p>
             <label>
               <input type="checkbox" disabled checked={false} readOnly />
-              Advanced illustrated storytelling (extended character and object library)
-            </label>
-            <label>
-              <input type="checkbox" disabled checked={false} readOnly />
               AI-generated illustrations (experimental, integration pending)
             </label>
           </fieldset>
