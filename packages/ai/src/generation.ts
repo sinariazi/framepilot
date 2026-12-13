@@ -1268,7 +1268,15 @@ export async function generateDraft(
         ? "/mandatory-standard-artwork"
         : brief.visualSources
           ? "/" + VISUAL_SOURCE_POLICY_VERSION
-          : ""),
+          : "") +
+      (options.automaticPrivateProduction &&
+      (brief.visualSources ||
+        standardTechnicalArtworkRequired(
+          brief,
+          script.segments.map((segment) => segment.narration).join(" "),
+        ))
+        ? "/automatic-visual-recovery-v1"
+        : ""),
     status: "review",
     brief,
     script,
