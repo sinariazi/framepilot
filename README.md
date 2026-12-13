@@ -15,7 +15,8 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | Functional baseline | `d1e40de6`, tag `fp060-technical-baseline`; fresh technical and psychology one-submission private exports passed |
 | Independent documentary | 9m 56s / 64 scenes; render passed, editorial HOLD despite zero creative LLM calls |
 | Reference-led visual baseline | `6578109a`; 9.23-second synchronous execution proof, owner accepted the direction |
-| Active development | Shared caption-anchored execution contract and channel preview integration; local qualification pending |
+| Shared execution preview | `d394c5e7`; 21/21 focused tests, static checks and asynchronous 19.63-second render passed |
+| Active development | Progressive participant entrances, selective emphasis and control/data distinctions; local qualification pending |
 | Publication / activation | Not approved |
 
 [todo.md](todo.md) is the sole active roadmap. [AGENTS.md](AGENTS.md) defines development and preservation rules. Historical qualification is evidence, not an instruction to repeat completed work. See [runtime details](todo.md#current-runtime).
@@ -64,13 +65,14 @@ The accepted private trace showed code, application state, moving requests and w
 
 The existing `ChannelSemanticVisualFrame` can opt into `channel-execution` through the same private Remotion composition. `ChannelExecutionStage` projects the shared state into pseudocode, participant work/status, queue readiness, packet movement and timers, using locked channel assets. The original `SynchronousTrace` review now reuses the same lifecycle compiler. Current preview is deliberately bounded: landscape, one client/service chain with a dependency or queue/worker, up to four illustrative requests and eight code lines. Wider graph contracts are not yet a wider visual-layout guarantee. No model selection, saved production manifest, fast/detailed UI integration or production activation is implied.
 
-The next visual review uses two retained documentary excerpts, 589 frames / 19.63 seconds, showing publication, client acknowledgement, worker polling and processing without inventing completion. It reuses the existing runner:
+The shared asynchronous benchmark passed at `d394c5e7`: 589 frames / 19.63 seconds, identical comparison narration, client acknowledgement independent of worker processing. The next source slice adds optional caption-anchored actor entrances and their routes/code, clearer state rows and distinct control packets. Unmarked plans retain the prior presentation. Local checks and the revised render are pending. Reuse the qualified comparison and render only the new treatment:
 
 ```bash
-python3 -B scripts/fp060-queue-motion-review.py --shared-execution
+python3 -B scripts/fp060-queue-motion-review.py --shared-execution \
+  --previous-run tmp/fp060-shared-execution-review-d5cozywf
 ```
 
-Run only after the targeted source checks in [todo.md](todo.md). The benchmark is independently authored, not automatic generation, and uses the same retained audio track in its two versions. Captions are sidecar on the new treatment. Actual playback is required for editorial acceptance.
+See [todo.md](todo.md) for exact evidence and acceptance criteria. These are authored private benchmarks, not automatic generation, and editorial approval remains separate.
 
 ## Local operation
 
