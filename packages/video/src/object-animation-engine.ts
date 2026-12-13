@@ -183,8 +183,15 @@ export function compileObjectAnimation(
     if (issue) throw Error(issue);
   }
   if (technicalSpatial && technicalState === undefined)
-    throw new Error("Technical spatial slots require a measured technical state.");
-  const layout = layoutObjectDiagram(diagram, format, "animated", technicalSpatial);
+    throw new Error(
+      "Technical spatial slots require a measured technical state.",
+    );
+  const layout = layoutObjectDiagram(
+    diagram,
+    format,
+    "animated",
+    technicalSpatial,
+  );
   const events = [...plan.events].sort((a, b) => a.startFrame - b.startFrame);
   const nodeEvents = new Map(
     layout.nodes.map((node) => [

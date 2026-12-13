@@ -238,7 +238,10 @@ export function IllustratedComposition({
     () => resolveTechnicalContinuity((measured ?? manifest).scenes).starts,
     [measured, manifest],
   );
-  const spatial = useMemo(() => technicalSpatialLayout(measured ?? manifest), [measured, manifest]);
+  const spatial = useMemo(
+    () => technicalSpatialLayout(measured ?? manifest),
+    [measured, manifest],
+  );
   return (
     <AbsoluteFill style={{ backgroundColor: manifest.theme.background }}>
       {manifest.scenes.map((entry) => (

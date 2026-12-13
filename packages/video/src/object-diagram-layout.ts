@@ -688,8 +688,24 @@ export function layoutObjectDiagram(
   const props = ObjectDiagramPropsSchema.parse(input);
   const format = FormatSchema.parse(formatInput);
   const portrait = format.height > format.width;
-  const template = spatial ? ObjectDiagramPropsSchema.parse(spatial.template) : props;
-  if (spatial && (mode !== "animated" || props.artworkPresentation?.version !== 2 || template.artworkPresentation?.version !== 2 || props.groups.length || template.groups.length || props.layout !== template.layout || spatial.slots.length !== props.nodes.length || new Set(spatial.slots).size !== props.nodes.length || spatial.slots.some(slot => !Number.isInteger(slot) || slot < 0 || slot >= template.nodes.length)))
+  const template = spatial
+    ? ObjectDiagramPropsSchema.parse(spatial.template)
+    : props;
+  if (
+    spatial &&
+    (mode !== "animated" ||
+      props.artworkPresentation?.version !== 2 ||
+      template.artworkPresentation?.version !== 2 ||
+      props.groups.length ||
+      template.groups.length ||
+      props.layout !== template.layout ||
+      spatial.slots.length !== props.nodes.length ||
+      new Set(spatial.slots).size !== props.nodes.length ||
+      spatial.slots.some(
+        (slot) =>
+          !Number.isInteger(slot) || slot < 0 || slot >= template.nodes.length,
+      ))
+  )
     throw new Error("Invalid derived technical spatial slots.");
 
   const direction: Direction = portrait ? "vertical" : props.layout;
@@ -772,11 +788,14 @@ export function layoutObjectDiagram(
   if (spatial) {
     // All slots, including unoccupied ones, remain routing obstacles.
     // Reserved entries never enter the rendered node/edge roster.
-    const rects = template.nodes.map(node => nodes.get(node.id)!.rect);
+    const rects = template.nodes.map((node) => nodes.get(node.id)!.rect);
     nodes.clear();
     rects.forEach((rect, slot) => {
       const index = spatial.slots.indexOf(slot);
-      const node = index >= 0 ? props.nodes[index]! : { ...template.nodes[slot]!, id: ":reserved-" + slot };
+      const node =
+        index >= 0
+          ? props.nodes[index]!
+          : { ...template.nodes[slot]!, id: ":reserved-" + slot };
       nodes.set(node.id, { ...node, rect });
     });
   }

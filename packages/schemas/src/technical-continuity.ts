@@ -116,7 +116,7 @@ function inherited(
   if (!technicalTopologyCompatible(previous.entry, entry)) return [];
   const after = entry.scene;
   if (after.type !== "diagram" || !("objectVersion" in after.props)) return [];
-  const ids = new Set(after.props.nodes.map(node => node.id));
+  const ids = new Set(after.props.nodes.map((node) => node.id));
   return previous.states
     .filter((item) => ids.has(item.nodeId))
     .map((item) => ({ ...item }));
@@ -151,7 +151,10 @@ export function technicalTopologyCompatible(
     ]),
   );
   const newArtwork = new Map(
-    nextEntry.architectureArtwork?.nodes.map((node) => [node.nodeId, node.assetId]),
+    nextEntry.architectureArtwork?.nodes.map((node) => [
+      node.nodeId,
+      node.assetId,
+    ]),
   );
   const shared = after.props.nodes.filter((node) => oldNodes.has(node.id));
   if (

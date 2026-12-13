@@ -37,7 +37,14 @@ export function SceneCanvas({
         <div
           style={{
             flex: "0 0 auto",
-            ...(fixedTitle ? { height: bounds.height * 0.22, display: "flex", alignItems: "center", justifyContent: "center" } : {}),
+            ...(fixedTitle
+              ? {
+                  height: bounds.height * 0.22,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }
+              : {}),
             textAlign: "center",
             fontSize: fitText(
               title,

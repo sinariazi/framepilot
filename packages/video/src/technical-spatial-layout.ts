@@ -10,10 +10,14 @@ import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
 
 function diagram(entry: ResolvedScene): ObjectDiagramProps | undefined {
   const scene = entry.scene;
-  if (entry.choreography?.continuity !== TECHNICAL_TOPOLOGY_VERSION ||
-      entry.architectureArtwork?.version !== 2 ||
-      scene.type !== "diagram" || !("objectVersion" in scene.props) ||
-      scene.props.transportPresentation || scene.props.groups.length)
+  if (
+    entry.choreography?.continuity !== TECHNICAL_TOPOLOGY_VERSION ||
+    entry.architectureArtwork?.version !== 2 ||
+    scene.type !== "diagram" ||
+    !("objectVersion" in scene.props) ||
+    scene.props.transportPresentation ||
+    scene.props.groups.length
+  )
     return undefined;
   return ObjectDiagramPropsSchema.parse({
     ...scene.props,
@@ -30,9 +34,11 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
 
   function flush() {
     if (run.length > 1) {
-      const template = run.reduce((largest, item) =>
-        item.props.nodes.length > largest.props.nodes.length ? item : largest,
-      run[0]!).props;
+      const template = run.reduce(
+        (largest, item) =>
+          item.props.nodes.length > largest.props.nodes.length ? item : largest,
+        run[0]!,
+      ).props;
       let previous = new Map<string, number>();
       for (const { entry, props } of run) {
         const next = new Map<string, number>();
@@ -52,7 +58,7 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
         }
         result.set(entry.scene.id, {
           template,
-          slots: props.nodes.map(node => next.get(node.id)!),
+          slots: props.nodes.map((node) => next.get(node.id)!),
         });
         previous = next;
       }

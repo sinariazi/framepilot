@@ -256,7 +256,14 @@ export function ObjectDiagramVisual({
             technicalSpatial,
           )
         : undefined,
-    [props, animationPlan, format, durationInFrames, technicalState, technicalSpatial],
+    [
+      props,
+      animationPlan,
+      format,
+      durationInFrames,
+      technicalState,
+      technicalSpatial,
+    ],
   );
   const animated = engine?.at(frame);
   const activeEdges = new Set(
@@ -283,7 +290,12 @@ export function ObjectDiagramVisual({
   const strokeWidth = Math.max(0.7, 2.2 * scale);
 
   return (
-    <SceneCanvas theme={theme} format={format} title={props.title} fixedTitle={technicalSpatial !== undefined}>
+    <SceneCanvas
+      theme={theme}
+      format={format}
+      title={props.title}
+      fixedTitle={technicalSpatial !== undefined}
+    >
       <svg
         data-object-diagram="1"
         data-animation-plan={animationPlan?.animationVersion}
