@@ -94,7 +94,7 @@ async function main() {
       brief,
       board,
       controller.signal,
-      (proposal)=>save("model-proposal.json",proposal),
+      (proposal) => save("model-proposal.json", proposal),
     );
     save("review.json", review);
     if (review.candidate) save("candidate-storyboard.json", review.candidate);

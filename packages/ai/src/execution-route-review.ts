@@ -70,13 +70,26 @@ export async function reviewExecutionRoutes(
         label,
         kind,
       })),
-      currentRoutes: standardRoutePairs.filter(([,from,to])=>edges.some(edge=>edge.from===nodes[from]?.id&&edge.to===nodes[to]?.id)).map(([key])=>key),
-      availableRoutes: standardRoutePairs.filter(([,from,to])=>from<nodes.length&&to<nodes.length).map(([key,from,to])=>({key,from:nodes[from]!.label,to:nodes[to]!.label})),
+      currentRoutes: standardRoutePairs
+        .filter(([, from, to]) =>
+          edges.some(
+            (edge) =>
+              edge.from === nodes[from]?.id && edge.to === nodes[to]?.id,
+          ),
+        )
+        .map(([key]) => key),
+      availableRoutes: standardRoutePairs
+        .filter(([, from, to]) => from < nodes.length && to < nodes.length)
+        .map(([key, from, to]) => ({
+          key,
+          from: nodes[from]!.label,
+          to: nodes[to]!.label,
+        })),
     };
   });
   const sceneId = z.enum(board.scenes.map((scene) => scene.id));
   const common = { sceneId, reason: z.string().min(1).max(240) };
-  const routeKey=z.enum(standardRoutePairs.map(([key])=>key));
+  const routeKey = z.enum(standardRoutePairs.map(([key]) => key));
   const wire = z.strictObject({
     reviews: z
       .array(
@@ -132,7 +145,11 @@ export async function reviewExecutionRoutes(
     );
   // Retain provider-validated data before application validation. Even a
   // rejected proposal is evidence; this callback never approves it.
-  onProposal?.({model:result.model,metrics:result.metrics,data:result.data});
+  onProposal?.({
+    model: result.model,
+    metrics: result.metrics,
+    data: result.data,
+  });
   const parsed = wire.safeParse(result.data);
   if (!parsed.success)
     throw new AiError("SCHEMA_INVALID", "Invalid semantic route review.");
@@ -150,7 +167,9 @@ export async function reviewExecutionRoutes(
     if (inputs[index]!.protectedExecution)
       throw new AiError(
         "SCHEMA_INVALID",
-        "Scene " + scene.id + ": protected execution example cannot be revised in route-only review.",
+        "Scene " +
+          scene.id +
+          ": protected execution example cannot be revised in route-only review.",
       );
     if (
       !scene.narration.includes(review.evidence.trim()) ||
@@ -158,33 +177,48 @@ export async function reviewExecutionRoutes(
     )
       throw new AiError(
         "SCHEMA_INVALID",
-        "Scene " + scene.id + ": route correction lacks an exact narration quotation.",
+        "Scene " +
+          scene.id +
+          ": route correction lacks an exact narration quotation.",
       );
     if (scene.type !== "diagram" || !("objectVersion" in scene.props))
       throw new AiError(
         "INVALID_REQUEST",
         "Architecture route review source changed.",
       );
-    const input=inputs[index]!;
-    const fail=(detail:string):never=>{throw new AiError("SCHEMA_INVALID","Scene "+scene.id+": "+detail);};
-    const current=new Set(input.currentRoutes);
-    const available=new Set(input.availableRoutes.map(route=>route.key));
-    const add=new Set(review.add), remove=new Set(review.remove);
-    if (!add.size && !remove.size) fail("Empty route patch. Use keep or block instead.");
-    if (add.size!==review.add.length || remove.size!==review.remove.length || [...add].some(key=>remove.has(key)))
+    const input = inputs[index]!;
+    const fail = (detail: string): never => {
+      throw new AiError("SCHEMA_INVALID", "Scene " + scene.id + ": " + detail);
+    };
+    const current = new Set(input.currentRoutes);
+    const available = new Set(input.availableRoutes.map((route) => route.key));
+    const add = new Set(review.add),
+      remove = new Set(review.remove);
+    if (!add.size && !remove.size)
+      fail("Empty route patch. Use keep or block instead.");
+    if (
+      add.size !== review.add.length ||
+      remove.size !== review.remove.length ||
+      [...add].some((key) => remove.has(key))
+    )
       fail("Duplicate or conflicting route patch.");
-    for(const key of add){
-      if(!available.has(key)) fail("Added route references an unused actor slot: "+key);
-      if(current.has(key)) fail("Added route already exists: "+key);
+    for (const key of add) {
+      if (!available.has(key))
+        fail("Added route references an unused actor slot: " + key);
+      if (current.has(key)) fail("Added route already exists: " + key);
     }
-    for(const key of remove){
-      if(!current.has(key)) fail("Removed route is absent: "+key);
+    for (const key of remove) {
+      if (!current.has(key)) fail("Removed route is absent: " + key);
     }
-    for(const key of remove) current.delete(key);
-    for(const key of add) current.add(key);
-    const slots=StandardRouteSlotSchema.parse(Object.fromEntries(standardRoutePairs.map(([key])=>[key,current.has(key)])));
-    const edges=compileStandardRouteSlots(scene.props.nodes,slots);
-    return {...scene,props:{...scene.props,edges}};
+    for (const key of remove) current.delete(key);
+    for (const key of add) current.add(key);
+    const slots = StandardRouteSlotSchema.parse(
+      Object.fromEntries(
+        standardRoutePairs.map(([key]) => [key, current.has(key)]),
+      ),
+    );
+    const edges = compileStandardRouteSlots(scene.props.nodes, slots);
+    return { ...scene, props: { ...scene.props, edges } };
   });
   const candidate = StoryboardSchema.safeParse({ ...board, scenes });
   if (
