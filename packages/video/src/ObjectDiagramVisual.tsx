@@ -15,6 +15,7 @@ import {
   layoutObjectDiagram,
   type DiagramPoint,
   type DiagramRect,
+  type TechnicalSpatialSlots,
 } from "./object-diagram-layout.ts";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { CinematicProp } from "./CinematicProp.tsx";
@@ -31,6 +32,7 @@ export type ObjectDiagramVisualProps = {
   frame: number;
   animationPlan?: ObjectAnimationPlan;
   technicalState?: readonly TechnicalNodeState[];
+  technicalSpatial?: TechnicalSpatialSlots;
 };
 
 // Reveal based only on the local composition frame.
@@ -227,6 +229,7 @@ export function ObjectDiagramVisual({
   frame,
   animationPlan,
   technicalState,
+  technicalSpatial,
 }: ObjectDiagramVisualProps) {
   const { props, layout } = useMemo(() => {
     const props = ObjectDiagramPropsSchema.parse(diagram);
@@ -237,9 +240,10 @@ export function ObjectDiagramVisual({
         props,
         format,
         animationPlan ? "animated" : "original",
+        technicalSpatial,
       ),
     };
-  }, [diagram, format, animationPlan]);
+  }, [diagram, format, animationPlan, technicalSpatial]);
 
   const engine = useMemo(
     () =>
@@ -249,9 +253,10 @@ export function ObjectDiagramVisual({
             format,
             durationInFrames,
             technicalState,
+            technicalSpatial,
           )
         : undefined,
-    [props, animationPlan, format, durationInFrames, technicalState],
+    [props, animationPlan, format, durationInFrames, technicalState, technicalSpatial],
   );
   const animated = engine?.at(frame);
   const activeEdges = new Set(
@@ -278,7 +283,7 @@ export function ObjectDiagramVisual({
   const strokeWidth = Math.max(0.7, 2.2 * scale);
 
   return (
-    <SceneCanvas theme={theme} format={format} title={props.title}>
+    <SceneCanvas theme={theme} format={format} title={props.title} fixedTitle={technicalSpatial !== undefined}>
       <svg
         data-object-diagram="1"
         data-animation-plan={animationPlan?.animationVersion}
