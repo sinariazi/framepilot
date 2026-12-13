@@ -21,6 +21,7 @@ export const COMPACT_CACHE_DIRECTOR_VERSION =
   "execution-director-cache-2.0.0" as const;
 export const SEMANTIC_CACHE_DIRECTOR_VERSION =
   "execution-director-cache-3.0.0" as const;
+export const FLAT_CACHE_DIRECTOR_VERSION = "execution-director-cache-4.0.0" as const;
 export const ExecutionBindingSchema = z.strictObject({
   version: z.literal(1),
   model: z.literal(APPROVED_LOCAL_MODEL),
@@ -28,6 +29,7 @@ export const ExecutionBindingSchema = z.strictObject({
     EXECUTION_DIRECTOR_VERSION,
     COMPACT_CACHE_DIRECTOR_VERSION,
     SEMANTIC_CACHE_DIRECTOR_VERSION,
+    FLAT_CACHE_DIRECTOR_VERSION,
   ]),
   source: VisualPlanningSourceV1Schema,
   scene: SceneSchema,

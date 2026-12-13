@@ -88,26 +88,8 @@ function fixture(portrait = false) {
     decision: "cache-read" as const,
     recordLabel: "product",
     initiallyCached: false,
-    requests: plan.requests.map((request) => ({
-      steps: plan.events
-        .filter(
-          (event) =>
-            event.request === request.id &&
-            event.action !== "accept" &&
-            event.action !== "call",
-        )
-        .map(({ action, captionId }) => ({
-          action,
-          captionId,
-          ...(action === "database-result"
-            ? {
-                readCaptionId: plan.events.find(
-                  (event) =>
-                    event.request === request.id && event.action === "call",
-                )!.captionId,
-              }
-            : {}),
-        })),
+    steps:plan.events.filter(event=>event.action!=="accept"&&event.action!=="call").map(({action,captionId,request})=>({
+      action,captionId,...(action==="database-result"?{readCaptionId:plan.events.find(event=>event.request===request&&event.action==="call")!.captionId}:{})
     })),
   };
   return { manifest, execution };
@@ -157,7 +139,7 @@ describe("measured automatic execution director", () => {
       expect(fetchImpl).toHaveBeenCalledTimes(1);
       expect(entry.executionBinding?.model).toBe("gemma4:12b");
       expect(entry.executionBinding?.promptVersion).toBe(
-        "execution-director-cache-3.0.0",
+        "execution-director-cache-4.0.0",
       );
       expect(entry.executionBinding?.plan.cacheAside?.records).toEqual([
         { key: "product", value: "Illustrative record" },
@@ -203,7 +185,7 @@ describe("measured automatic execution director", () => {
 
   it("fails closed on a model-invented cache hit without further inference", async () => {
     const { manifest, execution } = fixture();
-    const miss = execution.requests[0]!.steps.find(
+    const miss = execution.steps.find(
       (event) => event.action === "cache-miss",
     )!;
     miss.action = "cache-hit";
@@ -425,9 +407,7 @@ describe("compact cache director contract", () => {
         .filter((event) => event.action !== "accept" && event.action !== "call")
         .map(({ action, captionId }) => ({ action, captionId })),
     ).toEqual(
-      execution.requests.flatMap((request) =>
-        request.steps.map(({ action, captionId }) => ({ action, captionId })),
-      ),
+      execution.steps.map(({action,captionId})=>({action,captionId})),
     );
   });
   it("rejects a fabricated record label rather than injecting concrete data", async () => {
@@ -447,7 +427,7 @@ describe("compact cache director contract", () => {
   });
   it("does not insert missing model-authored events", async () => {
     const { manifest, execution } = fixture();
-    execution.requests[0]!.steps = execution.requests[0]!.steps.filter(
+    execution.steps = execution.steps.filter(
       (step) => step.action !== "cache-fill",
     );
     const { provider, fetchImpl } = mockProvider(execution);
@@ -521,7 +501,8 @@ describe("semantic cache lifecycle expansion", () => {
         },
       ],
     };
-    const { provider, fetchImpl } = mockProvider(data);
+    const {requests,...header}=data;
+    const { provider, fetchImpl } = mockProvider({...header,steps:requests.flatMap(request=>request.steps)});
     const result = await planMeasuredChoreography(
       provider,
       VideoManifestSchema.parse(actual),
@@ -573,7 +554,7 @@ describe("semantic cache lifecycle expansion", () => {
   });
   it("rejects a database initiation anchor after the selected return", async () => {
     const { manifest, execution } = fixture();
-    execution.requests[0]!.steps.find(
+    execution.steps.find(
       (step) => step.action === "database-result",
     )!.readCaptionId = manifest.scenes[0]!.captions[4]!.id;
     const { provider } = mockProvider(execution);
@@ -586,5 +567,65 @@ describe("semantic cache lifecycle expansion", () => {
         options,
       ),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+  });
+});
+
+
+describe("flat cache milestones and explicit request boundaries",()=>{
+  it("compiles the latest real proposal's three groups and nine milestones into two complete requests",async()=>{
+    const {manifest}=fixture();
+    const actual=structuredClone(manifest);
+    const entry=actual.scenes[0]!;
+    entry.scene.narration="Imagine a user requests a profile. The service checks Redis and finds a miss. It then queries the database, retrieves the record, populates the cache, and returns the data. Subsequent requests for that same profile will result in a cache hit, bypassing the database entirely.";
+    const cues=[
+      [0,2600,"Imagine a user request a profile."],
+      [2600,5260,"The service checks Ritties and finds a miss."],
+      [5260,8260,"It then queers the database, retrieves the record,"],
+      [8260,11240,"populates the cache, and returns the data."],
+      [11240,13520,"Subsequent requests for that same profile"],
+      [13520,16780,"will result in a cache hit by passing the database entirely."],
+    ] as const;
+    entry.captions=cues.map(([startMs,endMs,text],index)=>({id:"cue-"+(index+1),startMs,endMs,text}));
+    entry.audioDurationMs=17278;entry.durationInFrames=519;actual.durationInFrames=519;
+    const asset=actual.assets[0]!;
+    if(asset.kind!=="audio")throw Error("Expected audio");
+    asset.durationMs=17278;
+    // Exact semantic steps retained from the failed 0ktjIx response.
+    const groups=[
+      [{action:"send",captionId:"cue-1"},{action:"cache-lookup",captionId:"cue-2"}],
+      [{action:"cache-miss",captionId:"cue-2"},{action:"database-result",captionId:"cue-3",readCaptionId:"cue-3"},{action:"cache-fill",captionId:"cue-4"},{action:"reply",captionId:"cue-4"}],
+      [{action:"send",captionId:"cue-5"},{action:"cache-hit",captionId:"cue-6"},{action:"reply",captionId:"cue-6"}],
+    ];
+    const {provider,fetchImpl}=mockProvider({decision:"cache-read",recordLabel:"profile",initiallyCached:false,steps:groups.flat()});
+    const result=await planMeasuredChoreography(provider,VideoManifestSchema.parse(actual),signal(),undefined,options);
+    const bound=result.scenes[0]!,binding=bound.executionBinding!;
+    expect(binding.plan.requests).toHaveLength(2);
+    expect(binding.plan.events).toHaveLength(13);
+    expect(binding.plan.events.filter(event=>event.action==="cache-lookup").map(event=>event.captionId)).toEqual(["cue-2","cue-6"]);
+    expect(binding.plan.events.filter(event=>event.request==="request-2").map(event=>event.action)).toEqual(["send","accept","cache-lookup","cache-hit","reply"]);
+    expect(compileBoundExecution(result,bound,binding).compiled.at(518).dataStore?.cachedKeys).toEqual(["profile"]);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+  it("rejects orphan milestones without inventing a request",async()=>{
+    const {manifest,execution}=fixture();execution.steps.shift();
+    const {provider}=mockProvider(execution);
+    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  });
+  it("rejects a new request without an explicit previous reply",async()=>{
+    const {manifest,execution}=fixture();
+    execution.steps.splice(execution.steps.findIndex(step=>step.action==="reply"),1);
+    const {provider}=mockProvider(execution);
+    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  });
+  it("rejects a second miss against the cache populated by the first request",async()=>{
+    const {manifest,execution}=fixture();
+    execution.steps.find(step=>step.action==="cache-hit")!.action="cache-miss";
+    const {provider}=mockProvider(execution);
+    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  });
+  it("rejects a missing final reply instead of fabricating completion",async()=>{
+    const {manifest,execution}=fixture();execution.steps.pop();
+    const {provider}=mockProvider(execution);
+    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
   });
 });

@@ -142,8 +142,9 @@ async function main() {
         if (replayProposal) {
           assert.ok(resume);
           assert.equal(++proposalReplays, 1);
-          // Replay the original response only after exact measured source
-          // verification below. Never request Ollama chat or alter data.
+          // Replay only after measured source verification. Retain the exact
+          // original bytes and expose the wire-only flattening separately.
+          // No event, outcome, or caption reference is edited here.
           const bytes = readFileSync(join(resume, "model-proposal.json"));
           const original = JSON.parse(bytes.toString("utf8"));
           const outcome = JSON.parse(
@@ -154,13 +155,24 @@ async function main() {
           assert.equal(outcome.inferenceRequests, 1);
           assert.equal(original.model, APPROVED_LOCAL_MODEL);
           assert.equal(original.data.decision, "cache-read");
-          const data = request.validator.parse(original.data);
-          assert.deepEqual(data, original.data);
+          const {requests,...header}=original.data;
+          assert.ok(Array.isArray(requests)&&requests.length>0&&requests.length<=4);
+          const adapted={...header,steps:requests.flatMap((group:{steps:unknown[]})=>{
+            assert.deepEqual(Object.keys(group),["steps"]);
+            assert.ok(Array.isArray(group.steps)&&group.steps.length>0&&group.steps.length<=7);
+            return group.steps;
+          })};
+          const data=request.validator.parse(adapted);
+          assert.deepEqual(data,adapted);
+          save("adapted-proposal.json",adapted);
           save("proposal-replay.json", {
             source: resume,
             sha256: sha(bytes),
-            originalContract: "execution-director-cache-2.0.0",
-            compiledContract: "execution-director-cache-3.0.0",
+            originalContract:"grouped-cache-milestones",
+            compiledContract:"execution-director-cache-4.0.0",
+            wireAdaptation:"flatten-original-groups-without-changing-steps",
+            originalGroupCount:requests.length,
+            semanticStepCount:adapted.steps.length,
             newInference: false,
             manualCreativeEdits: false,
           });
