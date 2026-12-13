@@ -349,11 +349,13 @@ export async function proposeNarrationChoreography(
       // Keep only the schema-validated proposal for this scene's repair,
       // never emit raw model responses into worker logs.
       rejectedCues = result.data;
-      const compiled = compile(
+      let compiled = compile(
         ctx,
         result.data,
         supportsTechnicalDisconnect(continuity),
       );
+      let recoveredPackets = 0;
+      let acceptedVersion = promptVersion;
       if (persistent) {
         const issue = technicalTrafficIssue(
           compiled.objectAnimation.plan.events,
@@ -361,7 +363,58 @@ export async function proposeNarrationChoreography(
           entrances,
           lifecycle,
         );
-        if (issue) throw new AiError("SCHEMA_INVALID", issue);
+        // After the first model repair, correct the specific recurring
+        // blocked-delivery error without inventing a transfer or a rejection.
+        // Keep all state, entrance, probe and unaffected traffic cues intact.
+        // A highlight makes no operational claim. Its caption window and
+        // target come from the rejected proposal, not a guessed new event.
+        const blockedDelivery =
+          "Ordinary delivered traffic cannot use a failed or blocked endpoint.";
+        if (
+          issue?.startsWith(blockedDelivery) &&
+          compact &&
+          continuity === TECHNICAL_CAUSAL_VERSION &&
+          attempt >= 2
+        ) {
+          const events = compiled.objectAnimation.plan.events;
+          const stateContext = events.filter((event) => event.type !== "packet");
+          const corrected = compiled.cues.map((cue, index) => {
+            const event = events.find(
+              (item) => item.id === "narration-" + (index + 1),
+            );
+            if (cue.type !== "packet" || event?.type !== "packet") return cue;
+            const packetIssue = technicalTrafficIssue(
+              [...stateContext, event],
+              initialStates,
+              entrances,
+              lifecycle,
+            );
+            if (!packetIssue?.startsWith(blockedDelivery)) return cue;
+            recoveredPackets++;
+            return {
+              type: "highlight" as const,
+              nodeId: event.to,
+              startCaptionId: cue.startCaptionId,
+              endCaptionId: cue.endCaptionId,
+            };
+          });
+          if (recoveredPackets > 0) {
+            const candidate = compile(ctx, { cues: corrected }, true);
+            const remaining = technicalTrafficIssue(
+              candidate.objectAnimation.plan.events,
+              initialStates,
+              entrances,
+              lifecycle,
+            );
+            if (remaining) throw new AiError("SCHEMA_INVALID", remaining);
+            compiled = candidate;
+            acceptedVersion += "/safe-traffic-v1";
+          } else {
+            throw new AiError("SCHEMA_INVALID", issue);
+          }
+        } else if (issue) {
+          throw new AiError("SCHEMA_INVALID", issue);
+        }
         try {
           bindChoreography(
             ctx.manifest,
@@ -370,7 +423,7 @@ export async function proposeNarrationChoreography(
             {
               origin: "ai",
               model: result.model,
-              promptVersion,
+              promptVersion: acceptedVersion,
               continuity,
             },
           );
@@ -385,8 +438,9 @@ export async function proposeNarrationChoreography(
         ...compiled,
         ...(continuity ? { continuity } : {}),
         model: result.model,
-        promptVersion,
+        promptVersion: acceptedVersion,
         attempts: attempt,
+        recoveredPackets,
         metrics: result.metrics,
       };
     } catch (error) {
