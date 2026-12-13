@@ -4,6 +4,8 @@ import {
   bindChoreography,
   technicalInitialStates,
   TECHNICAL_CONTINUITY_VERSION,
+  TECHNICAL_TOPOLOGY_VERSION,
+  type TechnicalContinuityVersion,
   compileChoreographyCues,
   VideoManifestSchema,
   type VideoManifest,
@@ -95,7 +97,7 @@ export async function proposeNarrationChoreography(
     signal?: AbortSignal;
     timeoutMs?: number;
     compactLocal?: boolean;
-    technicalContinuity?: boolean;
+    technicalContinuity?: boolean | TechnicalContinuityVersion;
   } = {},
 ) {
   const ctx = context(input);
@@ -103,21 +105,24 @@ export async function proposeNarrationChoreography(
   // than the full mixed-action grammar. Keep the general editor/compiler.
   const architecture = !!ctx.entry.architectureArtwork;
   const compact = options.compactLocal === true;
-  const persistent = options.technicalContinuity === true;
+  const continuity = options.technicalContinuity === true
+    ? TECHNICAL_CONTINUITY_VERSION
+    : options.technicalContinuity || undefined;
+  const persistent = continuity !== undefined;
   if (persistent && ctx.entry.architectureArtwork?.version !== 2)
     throw new AiError(
       "INVALID_REQUEST",
       "Persistent architecture requires standard artwork version 2.",
     );
   const initialStates = persistent
-    ? technicalInitialStates(ctx.manifest.scenes, ctx.entry.scene.id)
+    ? technicalInitialStates(ctx.manifest.scenes, ctx.entry.scene.id, continuity)
     : [];
   const promptVersion =
     (architecture
       ? "narration-choreography-1.3.0-artwork"
       : NARRATION_CHOREOGRAPHY_PROMPT_VERSION) +
     (compact ? "/compact-local-v1" : "") +
-    (persistent ? "/technical-world-v1" : "");
+    (continuity === TECHNICAL_TOPOLOGY_VERSION ? "/technical-topology-v2" : persistent ? "/technical-world-v1" : "");
   const flow =
     !architecture && ctx.diagram.animation === "flow" && ctx.edges.size > 0;
   const captionId = z.enum(ctx.captions.map((caption) => caption.id));
@@ -251,7 +256,7 @@ export async function proposeNarrationChoreography(
               origin: "ai",
               model: result.model,
               promptVersion,
-              continuity: TECHNICAL_CONTINUITY_VERSION,
+              continuity,
             },
           );
         } catch {
@@ -263,7 +268,7 @@ export async function proposeNarrationChoreography(
       }
       return {
         ...compiled,
-        ...(persistent ? { continuity: TECHNICAL_CONTINUITY_VERSION } : {}),
+        ...(continuity ? { continuity } : {}),
         model: result.model,
         promptVersion,
         attempts: attempt,
