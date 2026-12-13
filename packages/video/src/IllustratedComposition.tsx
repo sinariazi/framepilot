@@ -7,7 +7,10 @@ import {
   staticFile,
   useCurrentFrame,
 } from "remotion";
-import { resolveTechnicalContinuity, type TechnicalNodeState } from "@framepilot/schemas";
+import {
+  resolveTechnicalContinuity,
+  type TechnicalNodeState,
+} from "@framepilot/schemas";
 import type {
   IllustrationMotion,
   ResolvedScene,
@@ -226,7 +229,10 @@ export function IllustratedComposition({
         : new Map<string, readonly IllustratedInitialState[]>(),
     [measured],
   );
-  const technical = useMemo(() => resolveTechnicalContinuity((measured ?? manifest).scenes).starts, [measured, manifest]);
+  const technical = useMemo(
+    () => resolveTechnicalContinuity((measured ?? manifest).scenes).starts,
+    [measured, manifest],
+  );
   return (
     <AbsoluteFill style={{ backgroundColor: manifest.theme.background }}>
       {manifest.scenes.map((entry) => (

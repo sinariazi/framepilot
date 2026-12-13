@@ -368,7 +368,6 @@ describe("caption-bound state reveal", () => {
   });
 });
 
-
 describe("persistent technical architecture frame evaluation", () => {
   const standardDiagram = {
     ...diagram,
@@ -435,7 +434,13 @@ describe("persistent technical architecture frame evaluation", () => {
       persistent([
         ready,
         packet,
-        { ...ready, id: "failed", status: "failed", startFrame: 35, endFrame: 39 },
+        {
+          ...ready,
+          id: "failed",
+          status: "failed",
+          startFrame: 35,
+          endFrame: 39,
+        },
       ]),
     ).toThrow("Ordinary delivered traffic");
   });
@@ -451,12 +456,15 @@ describe("persistent technical architecture frame evaluation", () => {
   });
 
   it("rejects node movement and invalid initial node identities", () => {
-    expect(() => persistent([{ ...enter, type: "move", direction: "up" }])).toThrow(
-      "fixed visible nodes",
-    );
+    expect(() =>
+      persistent([{ ...enter, type: "move", direction: "up" }]),
+    ).toThrow("fixed visible nodes");
     expect(() =>
       compileObjectAnimation(
-        { diagram: standardDiagram, plan: { animationVersion: 1, durationInFrames: 90, events: [] } },
+        {
+          diagram: standardDiagram,
+          plan: { animationVersion: 1, durationInFrames: 90, events: [] },
+        },
         landscape,
         90,
         [{ nodeId: "missing", status: "failed" }],

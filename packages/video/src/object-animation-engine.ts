@@ -162,9 +162,20 @@ export function compileObjectAnimation(
   );
   if (durationInFrames > LIMITS.maxSceneSeconds * format.fps)
     throw new Error("Animation exceeds the format-specific duration limit.");
-  const initialStatuses = new Map(technicalState?.map(item => [item.nodeId, ObjectStatusSchema.parse(item.status)]));
+  const initialStatuses = new Map(
+    technicalState?.map((item) => [
+      item.nodeId,
+      ObjectStatusSchema.parse(item.status),
+    ]),
+  );
   if (technicalState !== undefined) {
-    if (diagram.artworkPresentation?.version !== 2 || initialStatuses.size !== technicalState.length || technicalState.some(item => !diagram.nodes.some(node => node.id === item.nodeId)))
+    if (
+      diagram.artworkPresentation?.version !== 2 ||
+      initialStatuses.size !== technicalState.length ||
+      technicalState.some(
+        (item) => !diagram.nodes.some((node) => node.id === item.nodeId),
+      )
+    )
       throw Error("Invalid derived technical state.");
     const issue = technicalTrafficIssue(plan.events, technicalState);
     if (issue) throw Error(issue);
@@ -239,7 +250,9 @@ export function compileObjectAnimation(
               status: status.status,
               stateProgress: Math.min(1, progress(status, frame)),
             }
-          : initialStatuses.has(node.id) ? { status: initialStatuses.get(node.id), stateProgress: 1 } : {}),
+          : initialStatuses.has(node.id)
+            ? { status: initialStatuses.get(node.id), stateProgress: 1 }
+            : {}),
         ...(rejection ? { rejection: progress(rejection, frame) } : {}),
         emphasis: emphasis
           ? emphasis.type === "highlight"
@@ -271,8 +284,11 @@ export function compileObjectAnimation(
           : (frame - packet.startFrame) /
             (packet.endFrame - packet.startFrame - 1)
         : 0;
-      const blocked = technicalState === undefined ? from.status === "blocked" :
-        unavailableTechnicalNode(from.status) || (packet?.type !== "probe" && unavailableTechnicalNode(to.status));
+      const blocked =
+        technicalState === undefined
+          ? from.status === "blocked"
+          : unavailableTechnicalNode(from.status) ||
+            (packet?.type !== "probe" && unavailableTechnicalNode(to.status));
       return {
         id: edge.id,
         points,

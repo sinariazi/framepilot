@@ -104,7 +104,10 @@ export function MasterComposition({
     [input, captionMode],
   );
   const continuity = useMemo(() => illustratedContinuity(manifest), [manifest]);
-  const technical = useMemo(() => resolveTechnicalContinuity(manifest.scenes).starts, [manifest]);
+  const technical = useMemo(
+    () => resolveTechnicalContinuity(manifest.scenes).starts,
+    [manifest],
+  );
   return (
     <AbsoluteFill
       style={{ backgroundColor: manifest.theme.background, overflow: "hidden" }}

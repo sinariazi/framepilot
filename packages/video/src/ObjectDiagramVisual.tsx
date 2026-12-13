@@ -352,7 +352,11 @@ export function ObjectDiagramVisual({
               <polyline
                 points={visible.map((p) => `${p.x},${p.y}`).join(" ")}
                 fill="none"
-                stroke={technicalState !== undefined && state?.blocked ? "#dc5656" : tokens.accent}
+                stroke={
+                  technicalState !== undefined && state?.blocked
+                    ? "#dc5656"
+                    : tokens.accent
+                }
                 strokeOpacity={state?.blocked ? 0.28 : muted ? 0.35 : undefined}
                 strokeDasharray={
                   state?.blocked ? `${6 * scale} ${5 * scale}` : undefined

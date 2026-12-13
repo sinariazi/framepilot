@@ -228,7 +228,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
             regenerated,
             sceneId,
             { cues: entry.choreography.cues },
-            { origin: "creator", ...(entry.choreography.continuity ? { continuity: entry.choreography.continuity } : {}) },
+            {
+              origin: "creator",
+              ...(entry.choreography.continuity
+                ? { continuity: entry.choreography.continuity }
+                : {}),
+            },
           );
         } else if (entry.choreography || entry.illustratedMotion) {
           result = await planMeasuredChoreography(

@@ -707,7 +707,6 @@ describe("automatic compact local choreography", () => {
   });
 });
 
-
 describe("persistent measured technical architecture", () => {
   const failed = {
     type: "state",
@@ -737,7 +736,10 @@ describe("persistent measured technical architecture", () => {
   function pair(changed = false) {
     const { manifest } = input();
     const first = manifest.scenes[0]!;
-    if (first.scene.type !== "diagram" || !("objectVersion" in first.scene.props))
+    if (
+      first.scene.type !== "diagram" ||
+      !("objectVersion" in first.scene.props)
+    )
       throw Error("Unexpected fixture");
     first.scene.props.nodes = [
       { id: "browser", label: "API Gateway", kind: "api" },
@@ -746,14 +748,21 @@ describe("persistent measured technical architecture", () => {
     const second = structuredClone(first);
     second.scene.id = "followup";
     second.startFrame = first.durationInFrames;
-    if (second.scene.type !== "diagram" || !("objectVersion" in second.scene.props))
+    if (
+      second.scene.type !== "diagram" ||
+      !("objectVersion" in second.scene.props)
+    )
       throw Error("Unexpected fixture");
     second.scene.props.title = "Next step";
     if (changed) second.scene.props.layout = "vertical";
     manifest.scenes.push(second);
     manifest.durationInFrames *= 2;
     return bindArchitectureArtwork(
-      bindArchitectureArtwork(VideoManifestSchema.parse(manifest), "request", 2),
+      bindArchitectureArtwork(
+        VideoManifestSchema.parse(manifest),
+        "request",
+        2,
+      ),
       "followup",
       2,
     );
@@ -761,65 +770,145 @@ describe("persistent measured technical architecture", () => {
 
   it("carries terminal state across matching graphs despite a new scene title", () => {
     const source = pair();
-    const first = bindChoreography(source, "request", { cues: [failed] }, provenance);
-    const bound = bindChoreography(first, "followup", { cues: [hold] }, provenance);
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    const bound = bindChoreography(
+      first,
+      "followup",
+      { cues: [hold] },
+      provenance,
+    );
     const before = structuredClone(bound);
     const resolved = resolveTechnicalContinuity(bound.scenes);
     expect(resolved.issues).toEqual([]);
     expect(resolved.starts.get("request")).toEqual([]);
-    expect(resolved.starts.get("followup")).toEqual([{ nodeId: "api", status: "failed" }]);
-    expect(technicalInitialStates(bound.scenes, "followup")).toEqual(resolved.starts.get("followup"));
-    expect(resolveTechnicalContinuity(bound.scenes).starts).toEqual(resolved.starts);
+    expect(resolved.starts.get("followup")).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
+    expect(technicalInitialStates(bound.scenes, "followup")).toEqual(
+      resolved.starts.get("followup"),
+    );
+    expect(resolveTechnicalContinuity(bound.scenes).starts).toEqual(
+      resolved.starts,
+    );
     expect(bound).toEqual(before);
   });
 
   it("rejects traffic into an inherited failed receiver until a recovery cue", () => {
-    const first = bindChoreography(pair(), "request", { cues: [failed] }, provenance);
-    expect(() => bindChoreography(first, "followup", { cues: [request] }, provenance)).toThrow(
-      "Ordinary delivered traffic",
+    const first = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      provenance,
     );
-    const bound = bindChoreography(first, "followup", {
-      cues: [recover, { ...request, startCaptionId: "cue-2", endCaptionId: "cue-2" }],
-    }, provenance);
+    expect(() =>
+      bindChoreography(first, "followup", { cues: [request] }, provenance),
+    ).toThrow("Ordinary delivered traffic");
+    const bound = bindChoreography(
+      first,
+      "followup",
+      {
+        cues: [
+          recover,
+          { ...request, startCaptionId: "cue-2", endCaptionId: "cue-2" },
+        ],
+      },
+      provenance,
+    );
     expect(resolveTechnicalContinuity(bound.scenes).issues).toEqual([]);
   });
 
   it("resets at a changed layout or an unmarked legacy scene", () => {
-    const changed = bindChoreography(pair(true), "request", { cues: [failed] }, provenance);
+    const changed = bindChoreography(
+      pair(true),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
     expect(technicalInitialStates(changed.scenes, "followup")).toEqual([]);
-    const legacy = bindChoreography(pair(), "request", { cues: [failed] }, aiProvenance);
+    const legacy = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      aiProvenance,
+    );
     expect(technicalInitialStates(legacy.scenes, "followup")).toEqual([]);
-    const bound = bindChoreography(legacy, "followup", { cues: [request] }, provenance);
-    expect(resolveTechnicalContinuity(bound.scenes).starts.get("followup")).toEqual([]);
+    const bound = bindChoreography(
+      legacy,
+      "followup",
+      { cues: [request] },
+      provenance,
+    );
+    expect(
+      resolveTechnicalContinuity(bound.scenes).starts.get("followup"),
+    ).toEqual([]);
   });
 
   it("gives Gemma inherited states and repairs invalid delivered traffic", async () => {
-    const manifest = bindChoreography(pair(), "request", { cues: [failed] }, provenance);
-    const { provider, fetchImpl } = setup({ cues: [request] }, { cues: [hold] });
-    const result = await proposeNarrationChoreography(provider, { manifest, sceneId: "followup" }, {
-      compactLocal: true,
-      technicalContinuity: true,
-    });
+    const manifest = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    const { provider, fetchImpl } = setup(
+      { cues: [request] },
+      { cues: [hold] },
+    );
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest, sceneId: "followup" },
+      {
+        compactLocal: true,
+        technicalContinuity: true,
+      },
+    );
     expect(result.attempts).toBe(2);
     expect(result.continuity).toBe(TECHNICAL_CONTINUITY_VERSION);
     expect(result.cues).toEqual([hold]);
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
-    expect(JSON.parse(prompt.content).inheritedStates).toEqual([{ nodeId: "api", status: "failed" }]);
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
     expect(body.think).toBe(false);
   });
 
   it("retains the policy during timing-only caption edits", () => {
-    const first = bindChoreography(pair(), "request", { cues: [failed] }, provenance);
-    const bound = bindChoreography(first, "followup", { cues: [hold] }, provenance);
+    const first = bindChoreography(
+      pair(),
+      "request",
+      { cues: [failed] },
+      provenance,
+    );
+    const bound = bindChoreography(
+      first,
+      "followup",
+      { cues: [hold] },
+      provenance,
+    );
     const captions = structuredClone(bound.scenes[1]!.captions);
     captions[1]!.startMs += 30;
-    const updated = replaceSceneCaptions(bound, {
-      expectedManifestId: bound.id,
-      sceneId: "followup",
-      captions,
-    }, "new-manifest");
-    expect(updated.scenes[1]!.choreography?.continuity).toBe(TECHNICAL_CONTINUITY_VERSION);
-    expect(resolveTechnicalContinuity(updated.scenes).starts.get("followup")).toEqual([{ nodeId: "api", status: "failed" }]);
+    const updated = replaceSceneCaptions(
+      bound,
+      {
+        expectedManifestId: bound.id,
+        sceneId: "followup",
+        captions,
+      },
+      "new-manifest",
+    );
+    expect(updated.scenes[1]!.choreography?.continuity).toBe(
+      TECHNICAL_CONTINUITY_VERSION,
+    );
+    expect(
+      resolveTechnicalContinuity(updated.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
   });
 });
