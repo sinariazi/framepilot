@@ -39,7 +39,7 @@ export const ChoreographyCuesSchema = z.strictObject({
         }),
         z.strictObject({
           ...anchors,
-          type: z.enum(["draw", "packet", "probe"]),
+          type: z.enum(["draw", "packet", "probe", "disconnect"]),
           edge: z
             .string()
             .regex(
@@ -72,6 +72,7 @@ export const ChoreographyBindingSchema = z.strictObject({
       "adjacent-architecture-topology-v2",
       "adjacent-architecture-entrance-v3",
       "adjacent-architecture-lifecycle-v4",
+      "adjacent-architecture-disconnect-v5",
     ])
     .optional(),
   cues: ChoreographyCuesSchema.shape.cues,
@@ -87,6 +88,7 @@ export type ChoreographySource = z.infer<typeof ChoreographySourceSchema>;
 export function choreographyCueContext(
   scene: Scene,
   captions: ChoreographySource["captions"],
+  allowDisconnect = false,
 ) {
   if (
     scene.type !== "diagram" ||
@@ -128,7 +130,7 @@ export function choreographyCueContext(
   });
   const edgeAction = z.strictObject({
     ...common,
-    type: z.enum(["draw", "packet", "probe"]),
+    type: z.enum(allowDisconnect ? ["draw", "packet", "probe", "disconnect"] as const : ["draw", "packet", "probe"] as const),
     edge: z.enum([...edges.keys()]),
   });
   const wire = z.strictObject({
@@ -148,10 +150,11 @@ export function choreographyCueContext(
 export function compileChoreographyCues(
   source: ChoreographySource,
   input: unknown,
+  allowDisconnect = false,
 ) {
   const { scene, captions, fps, durationInFrames } =
     ChoreographySourceSchema.parse(source);
-  const ctx = choreographyCueContext(scene, captions);
+  const ctx = choreographyCueContext(scene, captions, allowDisconnect);
   const candidate = ctx.wire.safeParse(input);
   if (!candidate.success)
     throw new Error("Invalid narration choreography cues.");
@@ -256,7 +259,7 @@ export function matchesChoreography(
         (binding.model !== undefined || binding.promptVersion !== undefined))
     )
       return false;
-    const compiled = compileChoreographyCues(source, { cues: binding.cues });
+    const compiled = compileChoreographyCues(source, { cues: binding.cues }, binding.continuity === "adjacent-architecture-disconnect-v5");
     return (
       JSON.stringify(compiled.objectAnimation) ===
       JSON.stringify(binding.objectAnimation)
