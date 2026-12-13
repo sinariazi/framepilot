@@ -48,7 +48,10 @@ export interface MeasuredChoreographyOptions {
   technicalContinuity?: boolean | TechnicalContinuityVersion;
   onScene?: (event: {
     sceneId: string;
-    status: "started" | "completed";
+    status: "started" | "completed" | "rejected";
+    attempt?: number;
+    code?: string;
+    detail?: string;
     elapsedMs?: number;
     attempts?: number;
   }) => void;
@@ -135,6 +138,8 @@ export async function planMeasuredChoreography(
       {
         signal,
         compactLocal: options.compactLocal,
+        onAttemptRejected: (rejection) =>
+          options.onScene?.({ sceneId: scene.id, status: "rejected", ...rejection }),
         technicalContinuity:
           next.scenes.find((item) => item.scene.id === scene.id)
             ?.architectureArtwork?.version === 2
