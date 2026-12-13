@@ -56,7 +56,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous-run", type=Path,
                         help="Reuse a verified earlier A/B run, rendering only new visuals.")
+    parser.add_argument("--stills-only", action="store_true",
+                        help="Render representative teaching frames, without encoding video.")
     args = parser.parse_args()
+    require(not (args.stills_only and args.previous_run),
+            "Use --stills-only without --previous-run.")
     require(not run("git", "status", "--porcelain", capture=True).strip(),
             "Use a clean checkout after source qualification.")
     require(shutil.disk_usage(ROOT).free >= 20 * 2**30,
@@ -118,6 +122,45 @@ def main():
     target = Path(tempfile.mkdtemp(prefix="fp060-queue-motion-review-", dir=ROOT / "tmp"))
     print("Evidence:", target, flush=True)
     write(target / "props.json", props)
+    if args.stills_only:
+        cursor = 0
+        samples = []
+        for phase in props["phases"]:
+            samples.append((cursor + phase["frames"] // 2, phase["title"]))
+            cursor += phase["frames"]
+        samples.append((frames - 1, props["phases"][-1]["title"]))
+        stills = []
+        for i, (frame, title) in enumerate(samples, 1):
+            image = target / f"shot-{i:02}.png"
+            run("pnpm", "--filter", "@framepilot/video", "exec", "remotion", "still",
+                "src/channel-semantic-preview-entry.tsx", "FramePilotQueueMechanismReview",
+                image, f"--props={target / 'props.json'}", f"--frame={frame}")
+            stills.append({"file": image.name, "frame": frame, "title": title,
+                           "sha256": sha(image)})
+        inputs = [arg for item in stills for arg in ("-i", target / item["file"])]
+        filters = [f"[{i}:v]scale=640:360,setsar=1[v{i}]" for i in range(len(stills))]
+        stack = "".join(f"[v{i}]" for i in range(len(stills)))
+        layout = "|".join(f"{i % 3 * 640}_{i // 3 * 360}" for i in range(len(stills)))
+        filters.append(f"{stack}xstack=inputs={len(stills)}:layout={layout}:fill=black[out]")
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", *inputs,
+            "-filter_complex_threads", "1", "-filter_complex", ";".join(filters),
+            "-map", "[out]", "-frames:v", "1", "-q:v", "2", "-update", "1",
+            target / "keyframes.jpg")
+        require(sha(original) == VIDEO_HASH and sha(manifest_path) == MANIFEST_HASH,
+                "Retained reference changed.")
+        write(target / "keyframes-review.json", {
+            "sourceCommit": run("git", "rev-parse", "HEAD", capture=True).strip(),
+            "sourceManifestSha256": MANIFEST_HASH, "sourceVideoSha256": VIDEO_HASH,
+            "sourceFrames": [first, last], "propsSha256": sha(target / "props.json"),
+            "stills": stills, "contactSheetSha256": sha(target / "keyframes.jpg"),
+            "creativeLlmCalls": 0, "newSpeechRequests": 0, "videoRenders": 0,
+            "productionChanges": False, "editorialApproval": False,
+        })
+        print("Keyframe review only. No video or narration encoded.", flush=True)
+        print("Evidence:", target, flush=True)
+        if shutil.which("open"):
+            run("open", target)
+        return
     wav = target / "narration.wav"
     audio = target / "narration.m4a"
     previous = args.previous_run.resolve() if args.previous_run else None
