@@ -221,12 +221,22 @@ describe("detached object animation contract", () => {
   });
 });
 
-
 describe("directed route disconnection", () => {
   const disconnect = {
-    ...packet, id: "disconnect", type: "disconnect", startFrame: 40, endFrame: 50,
+    ...packet,
+    id: "disconnect",
+    type: "disconnect",
+    startFrame: 40,
+    endFrame: 50,
   };
-  const reverse = { ...packet, id: "reverse", from: "api", to: "client", startFrame: 50, endFrame: 60 };
+  const reverse = {
+    ...packet,
+    id: "reverse",
+    from: "api",
+    to: "client",
+    startFrame: 50,
+    endFrame: 60,
+  };
   it("allows completed forward traffic, disconnection and independent reverse traffic", () => {
     const binding = { diagram, plan: plan([packet, disconnect, reverse]) };
     expect(validateObjectAnimationBinding(binding, 90)).toEqual(binding);
@@ -236,13 +246,29 @@ describe("directed route disconnection", () => {
     { ...packet, startFrame: 50, endFrame: 60 },
     { ...packet, id: "redraw", type: "draw", startFrame: 50, endFrame: 60 },
     { ...disconnect, id: "repeat", startFrame: 50, endFrame: 60 },
-  ])("rejects traffic or reactivation during or after disconnection: %j", (event) => {
-    expect(ObjectAnimationBindingSchema.safeParse({ diagram, plan: plan([disconnect, event]) }).success).toBe(false);
-  });
+  ])(
+    "rejects traffic or reactivation during or after disconnection: %j",
+    (event) => {
+      expect(
+        ObjectAnimationBindingSchema.safeParse({
+          diagram,
+          plan: plan([disconnect, event]),
+        }).success,
+      ).toBe(false);
+    },
+  );
   it("requires a real directed edge and visible endpoints", () => {
     const missing = { ...disconnect, to: "missing" };
-    expect(ObjectAnimationBindingSchema.safeParse({ diagram, plan: plan([missing]) }).success).toBe(false);
+    expect(
+      ObjectAnimationBindingSchema.safeParse({ diagram, plan: plan([missing]) })
+        .success,
+    ).toBe(false);
     const exit = { ...enter, type: "exit", startFrame: 30, endFrame: 40 };
-    expect(ObjectAnimationBindingSchema.safeParse({ diagram, plan: plan([exit, disconnect]) }).success).toBe(false);
+    expect(
+      ObjectAnimationBindingSchema.safeParse({
+        diagram,
+        plan: plan([exit, disconnect]),
+      }).success,
+    ).toBe(false);
   });
 });

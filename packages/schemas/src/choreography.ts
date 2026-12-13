@@ -130,7 +130,11 @@ export function choreographyCueContext(
   });
   const edgeAction = z.strictObject({
     ...common,
-    type: z.enum(allowDisconnect ? ["draw", "packet", "probe", "disconnect"] as const : ["draw", "packet", "probe"] as const),
+    type: z.enum(
+      allowDisconnect
+        ? (["draw", "packet", "probe", "disconnect"] as const)
+        : (["draw", "packet", "probe"] as const),
+    ),
     edge: z.enum([...edges.keys()]),
   });
   const wire = z.strictObject({
@@ -259,7 +263,11 @@ export function matchesChoreography(
         (binding.model !== undefined || binding.promptVersion !== undefined))
     )
       return false;
-    const compiled = compileChoreographyCues(source, { cues: binding.cues }, binding.continuity === "adjacent-architecture-disconnect-v5");
+    const compiled = compileChoreographyCues(
+      source,
+      { cues: binding.cues },
+      binding.continuity === "adjacent-architecture-disconnect-v5",
+    );
     return (
       JSON.stringify(compiled.objectAnimation) ===
       JSON.stringify(binding.objectAnimation)

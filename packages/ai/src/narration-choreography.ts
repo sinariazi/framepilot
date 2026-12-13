@@ -60,7 +60,11 @@ function context(input: NarrationChoreographyInput) {
   };
 }
 
-function compile(ctx: ReturnType<typeof context>, input: unknown, allowDisconnect = false) {
+function compile(
+  ctx: ReturnType<typeof context>,
+  input: unknown,
+  allowDisconnect = false,
+) {
   const source = {
     revisionId: ctx.manifest.revisionId,
     scene: ctx.entry.scene,
@@ -92,7 +96,11 @@ export function compileNarrationChoreography(
   cues: unknown,
 ) {
   const ctx = context(input);
-  return compile(ctx, cues, ctx.entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION);
+  return compile(
+    ctx,
+    cues,
+    ctx.entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION,
+  );
 }
 
 export async function proposeNarrationChoreography(
@@ -130,7 +138,8 @@ export async function proposeNarrationChoreography(
     : [];
   const entrances =
     continuity === TECHNICAL_ENTRANCE_VERSION ||
-    continuity === TECHNICAL_LIFECYCLE_VERSION || continuity === TECHNICAL_DISCONNECT_VERSION
+    continuity === TECHNICAL_LIFECYCLE_VERSION ||
+    continuity === TECHNICAL_DISCONNECT_VERSION
       ? technicalEntranceTargets(
           ctx.manifest.scenes,
           ctx.entry.scene.id,
@@ -138,8 +147,13 @@ export async function proposeNarrationChoreography(
         )
       : undefined;
   const lifecycle =
-    continuity === TECHNICAL_LIFECYCLE_VERSION || continuity === TECHNICAL_DISCONNECT_VERSION
-      ? technicalLifecycleTargets(ctx.manifest.scenes, ctx.entry.scene.id, continuity)
+    continuity === TECHNICAL_LIFECYCLE_VERSION ||
+    continuity === TECHNICAL_DISCONNECT_VERSION
+      ? technicalLifecycleTargets(
+          ctx.manifest.scenes,
+          ctx.entry.scene.id,
+          continuity,
+        )
       : undefined;
   const promptVersion =
     (architecture
@@ -149,14 +163,14 @@ export async function proposeNarrationChoreography(
     (continuity === TECHNICAL_DISCONNECT_VERSION
       ? "/technical-disconnect-v5"
       : continuity === TECHNICAL_LIFECYCLE_VERSION
-      ? "/technical-lifecycle-v4"
-      : continuity === TECHNICAL_ENTRANCE_VERSION
-        ? "/technical-entrance-v3"
-        : continuity === TECHNICAL_TOPOLOGY_VERSION
-          ? "/technical-topology-v2"
-          : persistent
-            ? "/technical-world-v1"
-            : "");
+        ? "/technical-lifecycle-v4"
+        : continuity === TECHNICAL_ENTRANCE_VERSION
+          ? "/technical-entrance-v3"
+          : continuity === TECHNICAL_TOPOLOGY_VERSION
+            ? "/technical-topology-v2"
+            : persistent
+              ? "/technical-world-v1"
+              : "");
   const flow =
     !architecture && ctx.diagram.animation === "flow" && ctx.edges.size > 0;
   const captionId = z.enum(ctx.captions.map((caption) => caption.id));
@@ -188,7 +202,9 @@ export async function proposeNarrationChoreography(
       ? {
           allowedExits: lifecycle.exitTargets,
           allowedDraws: lifecycle.drawTargets,
-          ...(lifecycle.disconnectTargets !== undefined ? { allowedDisconnects: lifecycle.disconnectTargets } : {}),
+          ...(lifecycle.disconnectTargets !== undefined
+            ? { allowedDisconnects: lifecycle.disconnectTargets }
+            : {}),
         }
       : {}),
     narration: ctx.entry.scene.narration,
@@ -284,7 +300,9 @@ export async function proposeNarrationChoreography(
               (entrances !== undefined
                 ? " For each ID in requiredEntrances, emit exactly one enter cue anchored to the caption introducing that component. No other node may enter. Complete its entrance before any state, highlight, rejection, probe or packet involving it. If introduction and transfer share a caption, order enter before the transfer. Never invent an introduction not supported by the narration."
                 : "") +
-              (continuity === TECHNICAL_DISCONNECT_VERSION ? " Use disconnect with edge only when allowedDisconnects lists the exact directed edge and its removal is narrated in this scene. Finish all traffic on that edge before disconnect; never use it again in this scene. Keep both endpoint objects visible. Do not disconnect a route merely because the next graph omits it." : ""),
+              (continuity === TECHNICAL_DISCONNECT_VERSION
+                ? " Use disconnect with edge only when allowedDisconnects lists the exact directed edge and its removal is narrated in this scene. Finish all traffic on that edge before disconnect; never use it again in this scene. Keep both endpoint objects visible. Do not disconnect a route merely because the next graph omits it."
+                : ""),
           },
           {
             role: "user",
@@ -301,7 +319,11 @@ export async function proposeNarrationChoreography(
       });
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Choreography planning cancelled.");
-      const compiled = compile(ctx, result.data, continuity === TECHNICAL_DISCONNECT_VERSION);
+      const compiled = compile(
+        ctx,
+        result.data,
+        continuity === TECHNICAL_DISCONNECT_VERSION,
+      );
       if (persistent) {
         try {
           bindChoreography(

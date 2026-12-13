@@ -44,7 +44,7 @@ function visibility(events: readonly NodeEvent[], frame: number) {
 }
 
 function edgeProgress(events: readonly EdgeEvent[], frame: number) {
-  const disconnect = events.find(event => event.type === "disconnect");
+  const disconnect = events.find((event) => event.type === "disconnect");
   if (disconnect && frame >= disconnect.startFrame)
     return frame >= disconnect.endFrame ? 0 : 1 - progress(disconnect, frame);
   const draw = events.find((event) => event.type === "draw");

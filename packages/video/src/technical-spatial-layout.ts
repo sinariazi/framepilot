@@ -44,12 +44,16 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
     if (
       run.length > 1 ||
       (run.length === 1 &&
-        (run[0]!.entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION || run[0]!.entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION) &&
+        (run[0]!.entry.choreography?.continuity ===
+          TECHNICAL_LIFECYCLE_VERSION ||
+          run[0]!.entry.choreography?.continuity ===
+            TECHNICAL_DISCONNECT_VERSION) &&
         run[0]!.entry.choreography.objectAnimation.plan.events.some(
           (event) =>
             event.type === "enter" ||
             event.type === "exit" ||
-            event.type === "draw" || event.type === "disconnect",
+            event.type === "draw" ||
+            event.type === "disconnect",
         )) ||
       (run.length === 1 &&
         run[0]!.entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION &&
@@ -82,7 +86,8 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
           template,
           slots: props.nodes.map((node) => next.get(node.id)!),
           ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION ||
-          entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION || entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION
+          entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION ||
+          entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION
             ? {
                 entranceTargets: technicalEntranceTargets(
                   manifest.scenes,
@@ -91,7 +96,8 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
                 ),
               }
             : {}),
-          ...(entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION || entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION
+          ...(entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION ||
+          entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION
             ? {
                 lifecycle: technicalLifecycleTargets(
                   manifest.scenes,

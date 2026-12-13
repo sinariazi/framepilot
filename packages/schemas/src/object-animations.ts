@@ -243,12 +243,24 @@ export const ObjectAnimationBindingSchema = z
       const draws = list.filter((event) => event.type === "draw");
       for (const event of draws.slice(1))
         issue(event, "An edge may be drawn only once.");
-      const disconnects = list.filter(event => event.type === "disconnect");
-      for (const event of disconnects.slice(1)) issue(event, "An edge may be disconnected only once.");
+      const disconnects = list.filter((event) => event.type === "disconnect");
+      for (const event of disconnects.slice(1))
+        issue(event, "An edge may be disconnected only once.");
       for (const event of list) {
-        if (disconnects[0] && event.type !== "disconnect" && event.endFrame > disconnects[0].startFrame)
-          issue(event, "Route actions must finish before disconnection begins.");
-        if (event.type === "disconnect" && draws[0] && event.startFrame < draws[0].endFrame)
+        if (
+          disconnects[0] &&
+          event.type !== "disconnect" &&
+          event.endFrame > disconnects[0].startFrame
+        )
+          issue(
+            event,
+            "Route actions must finish before disconnection begins.",
+          );
+        if (
+          event.type === "disconnect" &&
+          draws[0] &&
+          event.startFrame < draws[0].endFrame
+        )
           issue(event, "Disconnection requires a fully drawn edge.");
         for (const id of [edge.from, edge.to]) {
           const transitions = visibility.get(id) ?? [];

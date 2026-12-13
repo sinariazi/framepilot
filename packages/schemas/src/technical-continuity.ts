@@ -14,7 +14,8 @@ export const TECHNICAL_ENTRANCE_VERSION =
   "adjacent-architecture-entrance-v3" as const;
 export const TECHNICAL_LIFECYCLE_VERSION =
   "adjacent-architecture-lifecycle-v4" as const;
-export const TECHNICAL_DISCONNECT_VERSION = "adjacent-architecture-disconnect-v5" as const;
+export const TECHNICAL_DISCONNECT_VERSION =
+  "adjacent-architecture-disconnect-v5" as const;
 export type TechnicalContinuityVersion =
   | typeof TECHNICAL_CONTINUITY_VERSION
   | typeof TECHNICAL_TOPOLOGY_VERSION
@@ -64,7 +65,8 @@ export function technicalTrafficIssue(
     events.some(
       (event) =>
         event.type === "move" ||
-        (event.type === "disconnect" && lifecycle?.disconnectTargets === undefined) ||
+        (event.type === "disconnect" &&
+          lifecycle?.disconnectTargets === undefined) ||
         (!lifecycle && (event.type === "exit" || event.type === "draw")) ||
         (event.type === "enter" && entranceTargets === undefined),
     )
@@ -119,7 +121,12 @@ export function technicalTrafficIssue(
     }
     for (const event of events) {
       if (event.type === "exit") continue;
-      if ("from" in event && event.type !== "disconnect" && event.endFrame > (disconnects.get(event.from + ":" + event.to) ?? Infinity))
+      if (
+        "from" in event &&
+        event.type !== "disconnect" &&
+        event.endFrame >
+          (disconnects.get(event.from + ":" + event.to) ?? Infinity)
+      )
         return "Route actions must finish before disconnection begins.";
       const targets =
         "nodeId" in event ? [event.nodeId] : [event.from, event.to];
@@ -277,7 +284,8 @@ export function technicalEntranceTargets(
     !("objectVersion" in before.props) ||
     !("objectVersion" in after.props) ||
     before.objectAnimation ||
-    (version === TECHNICAL_DISCONNECT_VERSION && (before.props.groups.length > 0 || after.props.groups.length > 0))
+    (version === TECHNICAL_DISCONNECT_VERSION &&
+      (before.props.groups.length > 0 || after.props.groups.length > 0))
   )
     return [];
   const ids = new Set(before.props.nodes.map((node) => node.id));
@@ -296,8 +304,7 @@ function lifecycleNeighbor(
 ): ResolvedScene | undefined {
   if (
     !entry ||
-    (entry.choreography &&
-      entry.choreography.continuity !== version)
+    (entry.choreography && entry.choreography.continuity !== version)
   )
     return undefined;
   const scene = entry.scene;
@@ -327,11 +334,21 @@ export function technicalLifecycleTargets(
     !worldKey(entry) ||
     entry.scene.type !== "diagram" ||
     !("objectVersion" in entry.scene.props) ||
-    (version === TECHNICAL_DISCONNECT_VERSION && entry.scene.props.groups.length > 0)
+    (version === TECHNICAL_DISCONNECT_VERSION &&
+      entry.scene.props.groups.length > 0)
   )
-    return { exitTargets: [], drawTargets: [], ...(version === TECHNICAL_DISCONNECT_VERSION ? { disconnectTargets: [] } : {}) };
+    return {
+      exitTargets: [],
+      drawTargets: [],
+      ...(version === TECHNICAL_DISCONNECT_VERSION
+        ? { disconnectTargets: [] }
+        : {}),
+    };
   const props = entry.scene.props;
-  const before = index > 0 ? lifecycleNeighbor(scenes[index - 1], false, version) : undefined;
+  const before =
+    index > 0
+      ? lifecycleNeighbor(scenes[index - 1], false, version)
+      : undefined;
   const after = lifecycleNeighbor(scenes[index + 1], true, version);
   const drawTargets: string[] = [];
   const exitTargets: string[] = [];
@@ -359,13 +376,20 @@ export function technicalLifecycleTargets(
     const next = new Set(after.scene.props.nodes.map((node) => node.id));
     for (const node of props.nodes)
       if (!next.has(node.id)) exitTargets.push(node.id);
-    const nextEdges = new Set(after.scene.props.edges.map(edge => edge.from + ":" + edge.to));
+    const nextEdges = new Set(
+      after.scene.props.edges.map((edge) => edge.from + ":" + edge.to),
+    );
     for (const edge of props.edges) {
       const id = edge.from + ":" + edge.to;
-      if (next.has(edge.from) && next.has(edge.to) && !nextEdges.has(id)) disconnectTargets.push(id);
+      if (next.has(edge.from) && next.has(edge.to) && !nextEdges.has(id))
+        disconnectTargets.push(id);
     }
   }
-  return { exitTargets, drawTargets, ...(version === TECHNICAL_DISCONNECT_VERSION ? { disconnectTargets } : {}) };
+  return {
+    exitTargets,
+    drawTargets,
+    ...(version === TECHNICAL_DISCONNECT_VERSION ? { disconnectTargets } : {}),
+  };
 }
 
 export function resolveTechnicalContinuity(
@@ -405,10 +429,12 @@ export function resolveTechnicalContinuity(
       events,
       initial,
       version === TECHNICAL_ENTRANCE_VERSION ||
-        version === TECHNICAL_LIFECYCLE_VERSION || version === TECHNICAL_DISCONNECT_VERSION
+        version === TECHNICAL_LIFECYCLE_VERSION ||
+        version === TECHNICAL_DISCONNECT_VERSION
         ? technicalEntranceTargets(scenes, entry.scene.id, version)
         : undefined,
-      version === TECHNICAL_LIFECYCLE_VERSION || version === TECHNICAL_DISCONNECT_VERSION
+      version === TECHNICAL_LIFECYCLE_VERSION ||
+        version === TECHNICAL_DISCONNECT_VERSION
         ? technicalLifecycleTargets(scenes, entry.scene.id, version)
         : undefined,
     );

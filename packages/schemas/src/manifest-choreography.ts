@@ -51,7 +51,11 @@ export function bindChoreography(
   const binding = ChoreographyBindingSchema.parse({
     source,
     timingPrecision: "caption-segment",
-    ...compileChoreographyCues(source, cues, provenance.continuity === "adjacent-architecture-disconnect-v5"),
+    ...compileChoreographyCues(
+      source,
+      cues,
+      provenance.continuity === "adjacent-architecture-disconnect-v5",
+    ),
     ...provenance,
   });
   return VideoManifestSchema.parse({

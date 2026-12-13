@@ -325,7 +325,8 @@ export function CaptionEditor({
                       if (
                         type === "packet" ||
                         type === "draw" ||
-                        type === "probe" || type === "disconnect"
+                        type === "probe" ||
+                        type === "disconnect"
                       ) {
                         const edge = diagram.edges[0];
                         if (edge)
@@ -370,7 +371,10 @@ export function CaptionEditor({
                       "pulse",
                       "move",
                       "draw",
-                      ...(entry.choreography?.continuity === TECHNICAL_DISCONNECT_VERSION ? ["disconnect"] : []),
+                      ...(entry.choreography?.continuity ===
+                      TECHNICAL_DISCONNECT_VERSION
+                        ? ["disconnect"]
+                        : []),
                       "packet",
                       "probe",
                       "reject",
@@ -383,7 +387,8 @@ export function CaptionEditor({
                           !diagram.edges.length &&
                           (type === "draw" ||
                             type === "packet" ||
-                            type === "probe" || type === "disconnect")
+                            type === "probe" ||
+                            type === "disconnect")
                         }
                       >
                         {type}
