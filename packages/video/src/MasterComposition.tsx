@@ -9,6 +9,8 @@ import {
 } from "remotion";
 import {
   effectiveScene,
+  resolveTechnicalContinuity,
+  type TechnicalNodeState,
   type ResolvedScene,
   type VideoManifest,
 } from "@framepilot/schemas";
@@ -32,11 +34,13 @@ function SceneLayer({
   manifest,
   captionMode,
   initial,
+  technicalState,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
   captionMode?: CaptionMode;
   initial?: readonly IllustratedInitialState[];
+  technicalState?: readonly TechnicalNodeState[];
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -69,6 +73,7 @@ function SceneLayer({
           seed={manifest.seed}
           illustratedMotion={entry.illustratedMotion?.source}
           illustratedInitialState={initial}
+          technicalState={technicalState}
         />
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
@@ -99,6 +104,7 @@ export function MasterComposition({
     [input, captionMode],
   );
   const continuity = useMemo(() => illustratedContinuity(manifest), [manifest]);
+  const technical = useMemo(() => resolveTechnicalContinuity(manifest.scenes).starts, [manifest]);
   return (
     <AbsoluteFill
       style={{ backgroundColor: manifest.theme.background, overflow: "hidden" }}
@@ -115,6 +121,7 @@ export function MasterComposition({
             manifest={manifest}
             captionMode={captionMode}
             initial={continuity.get(entry.scene.id)}
+            technicalState={technical.get(entry.scene.id)}
           />
         </Sequence>
       ))}
