@@ -3,6 +3,8 @@ import { buildProjectRequest, initialProjectForm } from "./project-form.ts";
 import { apiRequest, mergeProjects, StudioApiError } from "./studio-client.ts";
 import {
   CreateProjectRequestSchema,
+  recommendedVisualSources,
+  productionVisualBrief,
   ProjectListResponseSchema,
   type Project,
 } from "@framepilot/schemas";
@@ -100,11 +102,22 @@ describe("studio API client", () => {
 });
 
 describe("shared visual source selection", () => {
-  it("omits the field for automatic visual selection, preserving historical briefs", () => {
+  it("persists the topic-aware recommended sources for both creation workflows", () => {
     const result = buildProjectRequest(input);
-    expect(result.success && result.data.brief).not.toHaveProperty(
-      "visualSources",
-    );
+    expect(result.success && result.data.brief.visualSources).toEqual(recommendedVisualSources(input.topic));
+    if (!result.success) throw Error("Invalid fixture");
+    expect(productionVisualBrief(result.data.brief)).toEqual(result.data.brief);
+  });
+  it("requires catalog artwork for recognized technical topics but not psychology", () => {
+    for (const [topic, expected] of [
+      ["How a circuit breaker prevents cascading failures", ["technical-artwork"]],
+      ["Why procrastination increases anxiety", ["illustrated-storytelling", "characters", "diagrams", "typography"]],
+    ] as const) {
+      const result = buildProjectRequest({ ...input, topic });
+      expect(result.success && result.data.brief.visualSources).toEqual(expected);
+    }
+    const conflicting = buildProjectRequest({ ...input, topic: "Kubernetes", visualSources: ["whiteboard"] });
+    expect(conflicting.success && conflicting.data.brief.visualSources).toEqual(["technical-artwork"]);
   });
   it("preserves explicit choices in both manual and automatic production requests", () => {
     const result = buildProjectRequest({
