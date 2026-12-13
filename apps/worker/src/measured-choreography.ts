@@ -119,7 +119,7 @@ export async function planMeasuredChoreography(
     const result = await proposeNarrationChoreography(
       provider,
       { manifest: next, sceneId: entry.scene.id },
-      { signal, compactLocal: options.compactLocal },
+      { signal, compactLocal: options.compactLocal, technicalContinuity: next.scenes.find(item => item.scene.id === scene.id)?.architectureArtwork?.version === 2 },
     ).catch((error: unknown) => {
       if (options.compactLocal && error instanceof AiError && !signal.aborted)
         throw new AutomaticChoreographyError(scene.id, error);
@@ -134,6 +134,7 @@ export async function planMeasuredChoreography(
         origin: "ai",
         model: result.model,
         promptVersion: result.promptVersion,
+        ...(result.continuity ? { continuity: result.continuity } : {}),
       },
     );
     const resolved = bound.scenes.find(
