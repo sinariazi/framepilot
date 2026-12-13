@@ -6,7 +6,7 @@ import {
   ObjectDiagramPropsSchema,
   ObjectStatusSchema,
   MAX_CHOREOGRAPHY_CUES,
-  TECHNICAL_DISCONNECT_VERSION,
+  supportsTechnicalDisconnect,
   type ChoreographyBinding,
   FrozenManifestResponseSchema,
   type Caption,
@@ -371,8 +371,7 @@ export function CaptionEditor({
                       "pulse",
                       "move",
                       "draw",
-                      ...(entry.choreography?.continuity ===
-                      TECHNICAL_DISCONNECT_VERSION
+                      ...(supportsTechnicalDisconnect(entry.choreography?.continuity)
                         ? ["disconnect"]
                         : []),
                       "packet",
