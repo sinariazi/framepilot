@@ -494,6 +494,7 @@ describe("measured reusable illustration motion", () => {
     expect(manifest).toEqual(before);
     const binding = result.scenes[0]!.illustratedMotion!;
     expect(binding.model).toBe("gemma4:12b");
+    expect(binding.continuity).toBe("adjacent-identical-roster-v1");
     expect(compileIllustratedChoreographyV1(binding.source).events.map(e => [e.startFrame,e.endFrame])).toEqual([[0,30],[30,57]]);
     expect(automaticallyChoreograph(result.scenes[0]!)).toBe(false);
     expect(validateNarratedManifest(result, "burned-in")).toEqual(result);
