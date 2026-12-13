@@ -7,11 +7,13 @@ export function SceneCanvas({
   theme,
   format,
   title,
+  fixedTitle = false,
   children,
 }: {
   theme: Theme;
   format: VideoFormat;
   title?: string;
+  fixedTitle?: boolean;
   children: ReactNode;
 }) {
   const bounds = safeBounds(format);
@@ -35,6 +37,7 @@ export function SceneCanvas({
         <div
           style={{
             flex: "0 0 auto",
+            ...(fixedTitle ? { height: bounds.height * 0.22, display: "flex", alignItems: "center", justifyContent: "center" } : {}),
             textAlign: "center",
             fontSize: fitText(
               title,
