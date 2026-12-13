@@ -22,6 +22,7 @@ export function splitIllustratedNarration(input: unknown, mode: CaptionMode) {
       ...entry,
       scene: effectiveScene(entry),
       choreography: undefined,
+      illustratedMotion: undefined,
       audioAssetId: undefined,
       audioDurationMs: undefined,
       captions: [],
