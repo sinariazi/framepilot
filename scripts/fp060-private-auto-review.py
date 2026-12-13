@@ -24,7 +24,7 @@ spec.loader.exec_module(b)
 run, require, save = b.run, b.require, b.save
 
 PRODUCTION = ["framepilot-studio-1", "framepilot-worker-1", "framepilot-db-1"]
-BRANCH = "feat/fp060-private-auto-production"
+BRANCH = "main"
 NETWORK = "framepilot-review-dwsj0per"
 DB = NETWORK + "-db"
 MEDIA = NETWORK + "-media"
@@ -199,7 +199,7 @@ def main():
     args = parser.parse_args()
     require(run("git", "branch", "--show-current") == BRANCH
             and not run("git", "status", "--porcelain"),
-            "Clean feature branch required")
+            "Clean main branch required")
     source = run("git", "rev-parse", "HEAD")
     require(source == run("git", "rev-parse", "origin/" + BRANCH),
             "Source must be pushed")
