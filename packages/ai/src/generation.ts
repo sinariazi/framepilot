@@ -948,7 +948,9 @@ export async function generateStoryboard(
     return storyboard;
   }
 
-  const requireExample = options.requireExecutionExample === true && standardTechnicalArtworkRequired(brief);
+  const requireExample =
+    options.requireExecutionExample === true &&
+    standardTechnicalArtworkRequired(brief);
   const validateExecutionBoard = (data: VisualPlan) => {
     const storyboard = validateBoard(data);
     const issue = executionStoryboardIssue(storyboard.scenes);
@@ -962,7 +964,11 @@ export async function generateStoryboard(
   // Preserve the established detailed/legacy route. Only the unattended
   // selected-source workflow automatically isolates and repairs bad scenes.
   // Board-wide eligibility cannot be repaired by accepting isolated scenes.
-  if (requireExample || !options.automaticPrivateProduction || !brief.visualSources)
+  if (
+    requireExample ||
+    !options.automaticPrivateProduction ||
+    !brief.visualSources
+  )
     return runStage(
       provider,
       "storyboard",

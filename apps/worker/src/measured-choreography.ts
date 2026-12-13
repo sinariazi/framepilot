@@ -140,7 +140,9 @@ export async function planMeasuredChoreography(
       next = bindArchitectureArtwork(next, scene.id, 2);
     }
     const candidate = next.scenes.find((item) => item.scene.id === scene.id)!;
-    const eligibilityIssue = options.executionDirector ? executionEligibilityIssue(next,candidate) : undefined;
+    const eligibilityIssue = options.executionDirector
+      ? executionEligibilityIssue(next, candidate)
+      : undefined;
     if (options.executionDirector && !eligibilityIssue) {
       options.onScene?.({ sceneId: scene.id, status: "started" });
       const started = performance.now();
@@ -193,8 +195,16 @@ export async function planMeasuredChoreography(
             "Regenerated execution is no longer eligible.",
           ),
         );
-      options.onScene?.({ sceneId: scene.id, status: "started",
-        ...(options.executionDirector ? { executionDecision: "ineligible" as const, detail: eligibilityIssue } : {}) });
+      options.onScene?.({
+        sceneId: scene.id,
+        status: "started",
+        ...(options.executionDirector
+          ? {
+              executionDecision: "ineligible" as const,
+              detail: eligibilityIssue,
+            }
+          : {}),
+      });
     }
     const started = performance.now();
     const result = await proposeNarrationChoreography(

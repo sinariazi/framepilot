@@ -58,77 +58,154 @@ export function executionSource(
   });
 }
 
-function artworkEntry(scene: Scene): Pick<ResolvedScene, "scene" | "architectureArtwork"> {
-  if (scene.type !== "diagram" || !("objectVersion" in scene.props)) return { scene };
+function artworkEntry(
+  scene: Scene,
+): Pick<ResolvedScene, "scene" | "architectureArtwork"> {
+  if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+    return { scene };
   const artwork = architectureArtworkForDiagram(scene.props, 2);
   return artwork ? { scene, architectureArtwork: artwork } : { scene };
 }
 
 // Shared pre-speech and measured eligibility. Never reset a continuing world.
-export function executionSceneIssue(scenes: readonly Scene[], index: number): string | undefined {
+export function executionSceneIssue(
+  scenes: readonly Scene[],
+  index: number,
+): string | undefined {
   const scene = scenes[index];
-  if (!scene || scene.type !== "diagram" || !("objectVersion" in scene.props)) return "NOT_SEMANTIC_DIAGRAM";
+  if (!scene || scene.type !== "diagram" || !("objectVersion" in scene.props))
+    return "NOT_SEMANTIC_DIAGRAM";
   if (scene.objectAnimation) return "CREATOR_ANIMATION";
   const { nodes, groups, title, transportPresentation } = scene.props;
-  if (transportPresentation || groups.length || nodes.length < 3 || nodes.length > 4 ||
-      title.length > 64 || nodes.some((n) => n.label.length > 32)) return "UNSUPPORTED_EXECUTION_ROSTER";
-  if (!nodes.some((n) => ["computer", "browser"].includes(n.kind))) return "MISSING_CLIENT";
-  if (!nodes.some((n) => ["server", "api"].includes(n.kind))) return "MISSING_SERVICE";
+  if (
+    transportPresentation ||
+    groups.length ||
+    nodes.length < 3 ||
+    nodes.length > 4 ||
+    title.length > 64 ||
+    nodes.some((n) => n.label.length > 32)
+  )
+    return "UNSUPPORTED_EXECUTION_ROSTER";
+  if (!nodes.some((n) => ["computer", "browser"].includes(n.kind)))
+    return "MISSING_CLIENT";
+  if (!nodes.some((n) => ["server", "api"].includes(n.kind)))
+    return "MISSING_SERVICE";
   if (!architectureArtworkForDiagram(scene.props, 2)) return "UNBOUND_ARTWORK";
   const current = artworkEntry(scene);
-  const before = scenes[index - 1], after = scenes[index + 1];
-  if ((before && technicalTopologyCompatible(artworkEntry(before), current)) ||
-      (after && technicalTopologyCompatible(current, artworkEntry(after)))) return "ADJACENT_CONTINUITY";
+  const before = scenes[index - 1],
+    after = scenes[index + 1];
+  if (
+    (before && technicalTopologyCompatible(artworkEntry(before), current)) ||
+    (after && technicalTopologyCompatible(current, artworkEntry(after)))
+  )
+    return "ADJACENT_CONTINUITY";
   return undefined;
 }
 
-export function executionEligibilityIssue(manifest: VideoManifest, entry: ResolvedScene): string | undefined {
-  if (entry.choreography || entry.illustratedMotion || entry.illustration) return "EXISTING_VISUAL_BINDING";
-  const issue = executionSceneIssue(manifest.scenes.map((item) => item.scene),
-    manifest.scenes.findIndex((e) => e.scene.id === entry.scene.id));
+export function executionEligibilityIssue(
+  manifest: VideoManifest,
+  entry: ResolvedScene,
+): string | undefined {
+  if (entry.choreography || entry.illustratedMotion || entry.illustration)
+    return "EXISTING_VISUAL_BINDING";
+  const issue = executionSceneIssue(
+    manifest.scenes.map((item) => item.scene),
+    manifest.scenes.findIndex((e) => e.scene.id === entry.scene.id),
+  );
   if (issue) return issue;
-  try { executionSource(manifest, entry); } catch { return "MEASURED_SOURCE_INELIGIBLE"; }
+  try {
+    executionSource(manifest, entry);
+  } catch {
+    return "MEASURED_SOURCE_INELIGIBLE";
+  }
   return undefined;
 }
-export function executionEligible(manifest: VideoManifest, entry: ResolvedScene): boolean {
+export function executionEligible(
+  manifest: VideoManifest,
+  entry: ResolvedScene,
+): boolean {
   return executionEligibilityIssue(manifest, entry) === undefined;
 }
 
 // Conservative topology preflight for an explicitly required worked example.
 // This proves graph capability only. The actual model plan still needs causal,
 // source and layout validation; no events or outcomes are synthesized here.
-export function executionExampleReady(scenes: readonly Scene[], index: number): boolean {
+export function executionExampleReady(
+  scenes: readonly Scene[],
+  index: number,
+): boolean {
   if (executionSceneIssue(scenes, index)) return false;
   const scene = scenes[index]!;
-  if (scene.type !== "diagram" || !("objectVersion" in scene.props) || scene.props.animation !== "flow") return false;
+  if (
+    scene.type !== "diagram" ||
+    !("objectVersion" in scene.props) ||
+    scene.props.animation !== "flow"
+  )
+    return false;
   const { nodes, edges } = scene.props;
-  const clients = nodes.filter((n) => n.kind === "computer" || n.kind === "browser");
+  const clients = nodes.filter(
+    (n) => n.kind === "computer" || n.kind === "browser",
+  );
   const others = nodes.filter((n) => !clients.includes(n));
   if (clients.length < 1 || clients.length > 2) return false;
-  const edge = (from: string, to: string) => edges.some((e) => e.from === from && e.to === to);
-  const pair = (a: string,b: string) => edge(a,b) && edge(b,a);
-  const neighbors = (allowed: readonly (readonly [string,string])[]) => edges.every((e) =>
-    allowed.some(([a,b]) => (e.from === a && e.to === b) || (e.from === b && e.to === a)));
-  for (const service of others.filter((n) => n.kind === "server" || n.kind === "api")) {
-    if (!clients.every((client) => pair(client.id,service.id))) continue;
+  const edge = (from: string, to: string) =>
+    edges.some((e) => e.from === from && e.to === to);
+  const pair = (a: string, b: string) => edge(a, b) && edge(b, a);
+  const neighbors = (allowed: readonly (readonly [string, string])[]) =>
+    edges.every((e) =>
+      allowed.some(
+        ([a, b]) =>
+          (e.from === a && e.to === b) || (e.from === b && e.to === a),
+      ),
+    );
+  for (const service of others.filter(
+    (n) => n.kind === "server" || n.kind === "api",
+  )) {
+    if (!clients.every((client) => pair(client.id, service.id))) continue;
     const rest = others.filter((n) => n !== service);
-    const clientPairs = clients.map((client) => [client.id,service.id] as const);
-    if (rest.length === 1 && rest[0]!.kind === "server" && edge(service.id,rest[0]!.id) &&
-        neighbors([...clientPairs,[service.id,rest[0]!.id]])) return true;
+    const clientPairs = clients.map(
+      (client) => [client.id, service.id] as const,
+    );
+    if (
+      rest.length === 1 &&
+      rest[0]!.kind === "server" &&
+      edge(service.id, rest[0]!.id) &&
+      neighbors([...clientPairs, [service.id, rest[0]!.id]])
+    )
+      return true;
     if (rest.length !== 2) continue;
     const queue = rest.find((n) => n.kind === "queue");
     const worker = rest.find((n) => n.kind === "server");
-    if (queue && worker && edge(service.id,queue.id) && edge(queue.id,worker.id) &&
-        neighbors([...clientPairs,[service.id,queue.id],[queue.id,worker.id]])) return true;
+    if (
+      queue &&
+      worker &&
+      edge(service.id, queue.id) &&
+      edge(queue.id, worker.id) &&
+      neighbors([...clientPairs, [service.id, queue.id], [queue.id, worker.id]])
+    )
+      return true;
     const database = rest.find((n) => n.kind === "database");
     const cache = rest.find((n) => n.kind === "server");
-    if (database && cache && pair(service.id,cache.id) && pair(service.id,database.id) &&
-        neighbors([...clientPairs,[service.id,cache.id],[service.id,database.id]])) return true;
+    if (
+      database &&
+      cache &&
+      pair(service.id, cache.id) &&
+      pair(service.id, database.id) &&
+      neighbors([
+        ...clientPairs,
+        [service.id, cache.id],
+        [service.id, database.id],
+      ])
+    )
+      return true;
   }
   return false;
 }
-export function executionStoryboardIssue(scenes: readonly Scene[]): string | undefined {
-  if (scenes.some((_, index) => executionExampleReady(scenes,index))) return undefined;
+export function executionStoryboardIssue(
+  scenes: readonly Scene[],
+): string | undefined {
+  if (scenes.some((_, index) => executionExampleReady(scenes, index)))
+    return undefined;
   return "Execution example required: include one genuinely independent narrated worked example with a complete supported request/response, asynchronous queue/worker, or cache-aside graph. Preserve related scene identities. Keep all narrated participants and exact directed return routes in the example; no invented transitions.";
 }
 

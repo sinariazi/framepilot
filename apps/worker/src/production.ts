@@ -425,10 +425,19 @@ export function productionHandlers(service: WorkflowService): Handlers {
             draft,
           );
         }
-        const executionPlanning = process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" && standardTechnicalArtworkRequired(job.input.brief) && !isDocumentaryDuration(job.input.brief.targetDurationSec);
+        const executionPlanning =
+          process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
+          standardTechnicalArtworkRequired(job.input.brief) &&
+          !isDocumentaryDuration(job.input.brief.targetDurationSec);
         if (executionPlanning) assertAutomaticLocalInference(config);
-        const options = { model: config.ollamaModel, signal, executionPlanning,
-          requireExecutionExample: executionPlanning && process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1" };
+        const options = {
+          model: config.ollamaModel,
+          signal,
+          executionPlanning,
+          requireExecutionExample:
+            executionPlanning &&
+            process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1",
+        };
         const checkpoint = run.generation_result;
         const resume =
           checkpoint &&
@@ -749,7 +758,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
               )
             : undefined;
         if (visualIssue) throw new WorkflowError(visualIssue);
-        const requireExecutionExample = process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" && process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1" && requireStandardArtwork;
+        const requireExecutionExample =
+          process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
+          process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1" &&
+          requireStandardArtwork;
         if (requireExecutionExample) {
           const issue = executionStoryboardIssue(board.scenes);
           if (issue) throw new PermanentJobError(issue);
@@ -932,8 +944,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
           (requireStandardArtwork ||
             brief.visualSources?.includes("technical-artwork") === true);
         if (executionDirector) assertAutomaticLocalInference(config);
-        if (requireExecutionExample && !manifest.scenes.some((entry) => executionEligible(manifest, entry)))
-          throw new PermanentJobError("No measured scene is eligible for the requested execution example.");
+        if (
+          requireExecutionExample &&
+          !manifest.scenes.some((entry) => executionEligible(manifest, entry))
+        )
+          throw new PermanentJobError(
+            "No measured scene is eligible for the requested execution example.",
+          );
         const resolved = await planMeasuredChoreography(
           new OllamaProvider({
             baseUrl: config.ollamaBaseUrl,
@@ -965,8 +982,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
           },
         );
         signal.throwIfAborted();
-        if (requireExecutionExample && !resolved.scenes.some((entry) => entry.executionBinding))
-          throw new PermanentJobError("No model-selected execution binding; qualification stopped before rendering.");
+        if (
+          requireExecutionExample &&
+          !resolved.scenes.some((entry) => entry.executionBinding)
+        )
+          throw new PermanentJobError(
+            "No model-selected execution binding; qualification stopped before rendering.",
+          );
         phase = "pacing-profile-final";
         if (calibrated)
           await verifyCalibratedSpeech(root, speechSettings, signal);
