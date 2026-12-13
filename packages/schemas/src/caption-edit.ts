@@ -84,6 +84,7 @@ export function replaceSceneCaptions(
   if (edit.choreographyCues)
     return bindChoreography(next, edit.sceneId, edit.choreographyCues, {
       origin: "creator",
+      continuity: entry.choreography?.continuity,
     });
   if (entry.choreography) {
     if (
@@ -93,7 +94,7 @@ export function replaceSceneCaptions(
       throw new Error(
         "Caption text or identities changed; explicit choreography cues required.",
       );
-    const { origin, model, promptVersion, cues } = entry.choreography;
+    const { origin, model, promptVersion, cues, continuity } = entry.choreography;
     return bindChoreography(
       next,
       edit.sceneId,
@@ -102,6 +103,7 @@ export function replaceSceneCaptions(
         origin,
         model,
         promptVersion,
+        continuity,
       },
     );
   }
