@@ -10,16 +10,16 @@ import { WhiteboardScene } from "./WhiteboardScene.tsx";
 import { QuoteScene } from "./QuoteScene.tsx";
 import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
 
-function IllustratedScene({ scene, theme, format, illustratedMotion }: SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>) {
+function IllustratedScene({ scene, theme, format, illustratedMotion, illustratedInitialState }: SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>) {
   // Static registry rendering remains usable outside Remotion (e.g. editor tests).
   if (!illustratedMotion)
     return <IllustratedCompositionVisualV1 input={scene.props} theme={theme} format={format} />;
-  return <MeasuredIllustratedScene scene={scene} theme={theme} format={format} motion={illustratedMotion} />;
+  return <MeasuredIllustratedScene scene={scene} theme={theme} format={format} motion={illustratedMotion} initial={illustratedInitialState} />;
 }
 
-function MeasuredIllustratedScene({ scene, theme, format, motion }: Pick<SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>, "scene" | "theme" | "format"> & { motion: NonNullable<SceneViewProps["illustratedMotion"]> }) {
+function MeasuredIllustratedScene({ scene, theme, format, motion, initial }: Pick<SceneViewProps<Extract<Scene, { type: "illustrated-composition" }>>, "scene" | "theme" | "format"> & { motion: NonNullable<SceneViewProps["illustratedMotion"]>; initial?: SceneViewProps["illustratedInitialState"] }) {
   const frame = useCurrentFrame();
-  return <IllustratedCompositionVisualV1 input={scene.props} theme={theme} format={format} choreography={motion} frame={frame} />;
+  return <IllustratedCompositionVisualV1 input={scene.props} theme={theme} format={format} choreography={motion} frame={frame} initial={initial} />;
 }
 import type { ComponentType } from "react";
 
