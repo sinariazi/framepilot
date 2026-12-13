@@ -84,7 +84,7 @@ export function replaceSceneCaptions(
   if (edit.choreographyCues)
     return bindChoreography(next, edit.sceneId, edit.choreographyCues, {
       origin: "creator",
-      continuity: entry.choreography?.continuity,
+      ...(entry.choreography?.continuity ? { continuity: entry.choreography.continuity } : {}),
     });
   if (entry.choreography) {
     if (
@@ -103,7 +103,7 @@ export function replaceSceneCaptions(
         origin,
         model,
         promptVersion,
-        continuity,
+        ...(continuity ? { continuity } : {}),
       },
     );
   }
