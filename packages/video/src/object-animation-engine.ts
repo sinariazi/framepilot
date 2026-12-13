@@ -14,6 +14,7 @@ import {
   layoutObjectDiagram,
   type DiagramPoint,
   type DiagramRect,
+  type TechnicalSpatialSlots,
 } from "./object-diagram-layout.ts";
 
 type NodeEvent = Extract<ObjectAnimationEvent, { nodeId: string }>;
@@ -154,6 +155,7 @@ export function compileObjectAnimation(
   formatInput: VideoFormat,
   durationInFrames: number,
   technicalState?: readonly TechnicalNodeState[],
+  technicalSpatial?: TechnicalSpatialSlots,
 ) {
   const format = FormatSchema.parse(formatInput);
   const { diagram, plan } = validateObjectAnimationBinding(
@@ -180,7 +182,9 @@ export function compileObjectAnimation(
     const issue = technicalTrafficIssue(plan.events, technicalState);
     if (issue) throw Error(issue);
   }
-  const layout = layoutObjectDiagram(diagram, format, "animated");
+  if (technicalSpatial && technicalState === undefined)
+    throw new Error("Technical spatial slots require a measured technical state.");
+  const layout = layoutObjectDiagram(diagram, format, "animated", technicalSpatial);
   const events = [...plan.events].sort((a, b) => a.startFrame - b.startFrame);
   const nodeEvents = new Map(
     layout.nodes.map((node) => [
