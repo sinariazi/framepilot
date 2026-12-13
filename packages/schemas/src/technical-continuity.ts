@@ -1,4 +1,5 @@
 import type { ResolvedScene } from "./manifest.ts";
+import { architectureArtworkForDiagram } from "./diagram-objects.ts";
 import type {
   ObjectAnimationEvent,
   ObjectStatus,
@@ -11,10 +12,16 @@ export const TECHNICAL_TOPOLOGY_VERSION =
   "adjacent-architecture-topology-v2" as const;
 export const TECHNICAL_ENTRANCE_VERSION =
   "adjacent-architecture-entrance-v3" as const;
+export const TECHNICAL_LIFECYCLE_VERSION = "adjacent-architecture-lifecycle-v4" as const;
 export type TechnicalContinuityVersion =
   | typeof TECHNICAL_CONTINUITY_VERSION
   | typeof TECHNICAL_TOPOLOGY_VERSION
-  | typeof TECHNICAL_ENTRANCE_VERSION;
+  | typeof TECHNICAL_ENTRANCE_VERSION
+  | typeof TECHNICAL_LIFECYCLE_VERSION;
+export type TechnicalLifecycleTargets = {
+  exitTargets: readonly string[];
+  drawTargets: readonly string[];
+};
 export type TechnicalNodeState = { nodeId: string; status: ObjectStatus };
 
 function worldKey(entry: ResolvedScene): string | undefined {
@@ -47,11 +54,13 @@ export function technicalTrafficIssue(
   events: readonly ObjectAnimationEvent[],
   initial: readonly TechnicalNodeState[],
   entranceTargets?: readonly string[],
+  lifecycle?: TechnicalLifecycleTargets,
 ): string | undefined {
   if (
     events.some(
       (event) =>
-        ["exit", "draw", "move"].includes(event.type) ||
+        event.type === "move" ||
+        (!lifecycle && (event.type === "exit" || event.type === "draw")) ||
         (event.type === "enter" && entranceTargets === undefined),
     )
   )
@@ -78,6 +87,30 @@ export function technicalTrafficIssue(
         "nodeId" in event ? [event.nodeId] : [event.from, event.to];
       if (targets.some((id) => (entrances.get(id) ?? 0) > event.startFrame))
         return "Technical actions require a completed component entrance.";
+    }
+  }
+  if (lifecycle) {
+    const allowedExits = new Set(lifecycle.exitTargets);
+    const allowedDraws = new Set(lifecycle.drawTargets);
+    const exits = new Map<string, number>();
+    const draws = new Set<string>();
+    for (const event of events) {
+      if (event.type === "exit") {
+        if (!allowedExits.has(event.nodeId) || exits.has(event.nodeId))
+          return "Only departing technical nodes may exit, at most once.";
+        exits.set(event.nodeId, event.startFrame);
+      } else if (event.type === "draw") {
+        const id = event.from + ":" + event.to;
+        if (!allowedDraws.has(id) || draws.has(id))
+          return "Only newly introduced technical routes may be drawn, at most once.";
+        draws.add(id);
+      }
+    }
+    for (const event of events) {
+      if (event.type === "exit") continue;
+      const targets = "nodeId" in event ? [event.nodeId] : [event.from, event.to];
+      if (targets.some(id => (exits.get(id) ?? Infinity) < event.endFrame))
+        return "Technical actions must finish before component exit begins.";
     }
   }
   const states = events
@@ -213,6 +246,7 @@ export function technicalTopologyCompatible(
 export function technicalEntranceTargets(
   scenes: readonly ResolvedScene[],
   sceneId: string,
+  version: TechnicalContinuityVersion = TECHNICAL_ENTRANCE_VERSION,
 ): string[] {
   const index = scenes.findIndex((entry) => entry.scene.id === sceneId);
   if (index <= 0) return [];
@@ -220,7 +254,7 @@ export function technicalEntranceTargets(
   const entry = scenes[index]!;
   if (
     previous.choreography &&
-    previous.choreography.continuity !== TECHNICAL_ENTRANCE_VERSION
+    previous.choreography.continuity !== version
   )
     return [];
   if (!technicalTopologyCompatible(previous, entry)) return [];
@@ -240,18 +274,66 @@ export function technicalEntranceTargets(
     .map((node) => node.id);
 }
 
-export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
+// The Worker binds artwork sequentially. For a future unbound scene, derive
+// the same standard-artwork eligibility without modifying the frozen graph.
+// Explicit creator animation and marked policy changes are hard boundaries.
+function lifecycleNeighbor(entry: ResolvedScene | undefined): ResolvedScene | undefined {
+  if (!entry || (entry.choreography && entry.choreography.continuity !== TECHNICAL_LIFECYCLE_VERSION))
+    return undefined;
+  const scene = entry.scene;
+  if (scene.type !== "diagram" || !("objectVersion" in scene.props) || scene.objectAnimation)
+    return undefined;
+  if (entry.architectureArtwork) return entry;
+  const artwork = architectureArtworkForDiagram(scene.props, 2);
+  return artwork ? { ...entry, architectureArtwork: artwork } : undefined;
+}
+
+// Exits and draws are permissions, not obligations. A changed graph alone
+// cannot establish that the current narration describes the change.
+export function technicalLifecycleTargets(
+  scenes: readonly ResolvedScene[],
+  sceneId: string,
+): TechnicalLifecycleTargets {
+  const index = scenes.findIndex(entry => entry.scene.id === sceneId);
+  const entry = scenes[index];
+  if (!entry || !worldKey(entry) || entry.scene.type !== "diagram" ||
+      !("objectVersion" in entry.scene.props))
+    return { exitTargets: [], drawTargets: [] };
+  const props = entry.scene.props;
+  const before = index > 0 ? lifecycleNeighbor(scenes[index - 1]) : undefined;
+  const after = lifecycleNeighbor(scenes[index + 1]);
+  const drawTargets: string[] = [];
+  const exitTargets: string[] = [];
+  if (before && technicalTopologyCompatible(before, entry) &&
+      before.scene.type === "diagram" && "objectVersion" in before.scene.props) {
+    const old = new Set(before.scene.props.edges.map(edge => edge.from + ":" + edge.to));
+    for (const edge of props.edges) {
+      const id = edge.from + ":" + edge.to;
+      if (!old.has(id)) drawTargets.push(id);
+    }
+  }
+  if (after && technicalTopologyCompatible(entry, after) &&
+      after.scene.type === "diagram" && "objectVersion" in after.scene.props) {
+    const next = new Set(after.scene.props.nodes.map(node => node.id));
+    for (const node of props.nodes)
+      if (!next.has(node.id)) exitTargets.push(node.id);
+  }
+  return { exitTargets, drawTargets };
+}
+
+export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[], end = scenes.length) {
   const starts = new Map<string, readonly TechnicalNodeState[]>();
   const issues: { index: number; message: string }[] = [];
   let previous: PreviousTechnicalScene | undefined;
-  for (const [index, entry] of scenes.entries()) {
+  for (const [index, entry] of scenes.slice(0, end).entries()) {
     const binding = entry.choreography;
     const version = binding?.continuity;
     if (
       !binding ||
       (version !== TECHNICAL_CONTINUITY_VERSION &&
         version !== TECHNICAL_TOPOLOGY_VERSION &&
-        version !== TECHNICAL_ENTRANCE_VERSION)
+        version !== TECHNICAL_ENTRANCE_VERSION &&
+        version !== TECHNICAL_LIFECYCLE_VERSION)
     ) {
       previous = undefined;
       continue;
@@ -271,9 +353,10 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
     const issue = technicalTrafficIssue(
       events,
       initial,
-      version === TECHNICAL_ENTRANCE_VERSION
-        ? technicalEntranceTargets(scenes, entry.scene.id)
+      version === TECHNICAL_ENTRANCE_VERSION || version === TECHNICAL_LIFECYCLE_VERSION
+        ? technicalEntranceTargets(scenes, entry.scene.id, version)
         : undefined,
+      version === TECHNICAL_LIFECYCLE_VERSION ? technicalLifecycleTargets(scenes, entry.scene.id) : undefined,
     );
     if (issue) issues.push({ index, message: issue });
     starts.set(
@@ -296,7 +379,7 @@ export function technicalInitialStates(
   if (index < 0) return [];
   const key = worldKey(scenes[index]!);
   const { previous, issues } = resolveTechnicalContinuity(
-    scenes.slice(0, index),
+    scenes, index,
   );
   if (issues.length) throw Error("Invalid previous technical world.");
   return inherited(previous, scenes[index]!, key, version);
