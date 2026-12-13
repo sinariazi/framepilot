@@ -124,3 +124,11 @@ describe("shared visual source selection", () => {
       }).success).toBe(false);
   });
 });
+
+it("saves the existing illustrated storytelling pack as an explicit source in both workflows", () => {
+  const result = buildProjectRequest({ ...input, visualSources: ["illustrated-storytelling", "characters"] });
+  if (!result.success) throw new Error("Invalid illustrated selection");
+  for (const request of [result.data, { ...result.data, automaticPrivateExport: true }]) {
+    expect(CreateProjectRequestSchema.parse(request).brief.visualSources).toEqual(["illustrated-storytelling", "characters"]);
+  }
+});
