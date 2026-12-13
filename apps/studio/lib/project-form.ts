@@ -1,5 +1,6 @@
 import {
   CreateProjectRequestSchema,
+  productionVisualBrief,
   type CreativeBrief,
   type Theme,
   type VisualSource,
@@ -103,9 +104,9 @@ export const initialProjectForm: ProjectFormValues = {
   themeId: defaultTheme.id,
   language: "en",
 };
-export function buildProjectRequest(values: ProjectFormValues) {
+export function buildProjectRequest(values: ProjectFormValues, automatic = false) {
   const theme = themes.find((item) => item.id === values.themeId);
-  return CreateProjectRequestSchema.safeParse({
+  const result = CreateProjectRequestSchema.safeParse({
     title: values.title.trim(),
     brief: {
       schemaVersion: 1,
@@ -128,4 +129,6 @@ export function buildProjectRequest(values: ProjectFormValues) {
     },
     theme,
   });
+  if (result.success) result.data.brief = productionVisualBrief(result.data.brief, automatic);
+  return result;
 }
