@@ -23,16 +23,20 @@ import {
   type CaptionMode,
 } from "./contracts.ts";
 import { SceneView } from "./registry.tsx";
+import { illustratedContinuity } from "./illustrated-continuity.ts";
+import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
 import { activeCaption, CaptionLayer } from "./CaptionLayer.tsx";
 
 function SceneLayer({
   entry,
   manifest,
   captionMode,
+  initial,
 }: {
   entry: ResolvedScene;
   manifest: VideoManifest;
   captionMode?: CaptionMode;
+  initial?: readonly IllustratedInitialState[];
 }) {
   const frame = useCurrentFrame();
   const opacity =
@@ -64,6 +68,7 @@ function SceneLayer({
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
           illustratedMotion={entry.illustratedMotion?.source}
+          illustratedInitialState={initial}
         />
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
@@ -93,6 +98,7 @@ export function MasterComposition({
         : validateNarratedManifest(input, captionMode),
     [input, captionMode],
   );
+  const continuity = useMemo(() => illustratedContinuity(manifest), [manifest]);
   return (
     <AbsoluteFill
       style={{ backgroundColor: manifest.theme.background, overflow: "hidden" }}
@@ -108,6 +114,7 @@ export function MasterComposition({
             entry={entry}
             manifest={manifest}
             captionMode={captionMode}
+            initial={continuity.get(entry.scene.id)}
           />
         </Sequence>
       ))}
