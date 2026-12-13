@@ -2019,6 +2019,71 @@ describe("persistent measured technical architecture", () => {
     expect(terminal.fetchImpl).toHaveBeenCalledTimes(3);
   });
 
+  it("schedules overlapping automatic technical cues inside their original measured caption ranges without another request", async () => {
+    const source = bindArchitectureArtwork(input().manifest, "request", 2);
+    const before = structuredClone(source);
+    const broad = { ...request, endCaptionId: "cue-2" };
+    const { provider, fetchImpl } = setup({ cues: [broad, response] });
+    const result = await proposeNarrationChoreography(
+      provider, { manifest: source, sceneId: "request" },
+      { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION },
+    );
+    expect(result.attempts).toBe(1);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.recoveredWindows).toBe(1);
+    expect(result.recoveredPackets).toBe(0);
+    expect(result.promptVersion).toContain("/safe-window-v1");
+    expect(result.promptVersion.length).toBeLessThanOrEqual(100);
+    expect(result.cues).toEqual([request, response]);
+    expect(source).toEqual(before);
+    expect(resolveTechnicalContinuity(bindChoreography(
+      source, "request", { cues: result.cues },
+      { origin: "ai", model: result.model, promptVersion: result.promptVersion, continuity: result.continuity },
+    ).scenes).issues).toEqual([]);
+  });
+
+  it("combines measured timing and blocked-delivery repair under the existing causal validator", async () => {
+    const source = bindArchitectureArtwork(input().manifest, "request", 2);
+    const failure = { ...failed, startCaptionId: "cue-2", endCaptionId: "cue-2" };
+    const overlapping = { cues: [{ ...request, endCaptionId: "cue-2" }, failure, response] };
+    const { provider, fetchImpl } = setup(overlapping, overlapping);
+    const result = await proposeNarrationChoreography(
+      provider, { manifest: source, sceneId: "request" },
+      { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION },
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(result.recoveredWindows).toBe(1);
+    expect(result.recoveredPackets).toBe(1);
+    expect(result.promptVersion).toContain("/safe-cues-v1");
+    expect(result.promptVersion.length).toBeLessThanOrEqual(100);
+    expect(result.cues).toEqual([request, failure, {
+      type: "highlight", nodeId: "api", startCaptionId: "cue-2", endCaptionId: "cue-2",
+    }]);
+  });
+
+  it("does not reorder disjoint reversed actions to force an automatic result", async () => {
+    const source = bindArchitectureArtwork(input().manifest, "request", 2);
+    const reversed = { cues: [response, request] };
+    const { provider, fetchImpl } = setup(reversed, reversed, reversed);
+    await expect(proposeNarrationChoreography(
+      provider, { manifest: source, sceneId: "request" },
+      { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION },
+    )).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not invent frame capacity for multiple actions in a one-frame caption", async () => {
+    const source = bindArchitectureArtwork(input().manifest, "request", 2);
+    source.scenes[0]!.captions[0]!.endMs = 120;
+    const tooMany = { cues: [request, { ...response, startCaptionId: "cue-1", endCaptionId: "cue-1" }] };
+    const { provider, fetchImpl } = setup(tooMany, tooMany, tooMany);
+    await expect(proposeNarrationChoreography(
+      provider, { manifest: source, sceneId: "request" },
+      { compactLocal: true, technicalContinuity: TECHNICAL_CAUSAL_VERSION },
+    )).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
   it("recovers repeated blocked-delivery errors without inventing a rejection or changing valid traffic", async () => {
     const source = bindArchitectureArtwork(input().manifest, "request", 2);
     const before = structuredClone(source);
