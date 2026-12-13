@@ -115,28 +115,41 @@ export function compileQueueMechanism(input: QueueMechanismProps) {
     const shot = (i: number) => {
       const p = phases[i];
       if (!p || p.rates || p.startBacklog === 0) return overview;
-      if (p.focus === "workers")
-        return { x: 696, y: 292, zoom: 1.25 };
-      if (p.focus === "database")
-        return { x: 673, y: 325, zoom: 1.14 };
+      if (p.focus === "workers") return { x: 696, y: 292, zoom: 1.25 };
+      if (p.focus === "database") return { x: 673, y: 325, zoom: 1.14 };
       return { x: 600, y: 276, zoom: 1.42 };
     };
     const local = frame - phase.startFrame;
-    const transition = Math.max(1, Math.min(Math.round(format.fps * 0.65), Math.floor(phase.frames / 3)));
+    const transition = Math.max(
+      1,
+      Math.min(Math.round(format.fps * 0.65), Math.floor(phase.frames / 3)),
+    );
     const from = shot(index - 1);
     const target = shot(index);
     const blend = ease(local / transition);
-    const pullBack = phases[index + 1]?.rates && !phase.rates
-      ? ease((local - (phase.frames - 1 - transition)) / transition)
-      : 0;
+    const pullBack =
+      phases[index + 1]?.rates && !phase.rates
+        ? ease((local - (phase.frames - 1 - transition)) / transition)
+        : 0;
     const camera = {
-      x: phase.rates ? overview.x : mix(mix(from.x, target.x, blend), overview.x, pullBack),
-      y: phase.rates ? overview.y : mix(mix(from.y, target.y, blend), overview.y, pullBack),
-      zoom: phase.rates ? 1 : mix(mix(from.zoom, target.zoom, blend), 1, pullBack),
+      x: phase.rates
+        ? overview.x
+        : mix(mix(from.x, target.x, blend), overview.x, pullBack),
+      y: phase.rates
+        ? overview.y
+        : mix(mix(from.y, target.y, blend), overview.y, pullBack),
+      zoom: phase.rates
+        ? 1
+        : mix(mix(from.zoom, target.zoom, blend), 1, pullBack),
     };
-    const scaling = phases.find((p) => p.focus === "workers" || p.focus === "database");
+    const scaling = phases.find(
+      (p) => p.focus === "workers" || p.focus === "database",
+    );
     const workerReveal = scaling
-      ? ease((frame - scaling.startFrame) / Math.max(1, Math.min(scaling.frames - 1, format.fps)))
+      ? ease(
+          (frame - scaling.startFrame) /
+            Math.max(1, Math.min(scaling.frames - 1, format.fps)),
+        )
       : 0;
     return {
       phase,
@@ -164,7 +177,8 @@ export function QueueMechanism({
 }) {
   const compiled = useMemo(() => compileQueueMechanism(input), [input]);
   const { format, theme, captions } = compiled;
-  const { phase, t, count, minute, tiles, camera, workerReveal } = compiled.at(frame);
+  const { phase, t, count, minute, tiles, camera, workerReveal } =
+    compiled.at(frame);
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const incoming = phase.rates?.arrivals;
   const outgoing = phase.rates?.completions;
@@ -193,8 +207,11 @@ export function QueueMechanism({
       {rate !== undefined && rate > 0
         ? [0, 0.5].map((offset) => {
             // Symbolic flow markers, not one marker per job.
-            const position = ((frame / format.fps) * 0.65 * rate /
-              Math.max(1, incoming ?? 0, outgoing ?? 0) + offset) % 1;
+            const position =
+              (((frame / format.fps) * 0.65 * rate) /
+                Math.max(1, incoming ?? 0, outgoing ?? 0) +
+                offset) %
+              1;
             return (
               <rect
                 key={offset}
@@ -259,149 +276,224 @@ export function QueueMechanism({
         </g>
         <path d="M54 120H1146" stroke={foreground} opacity=".14" />
         <svg
-          x="0" y="130" width="1200" height="380"
+          x="0"
+          y="130"
+          width="1200"
+          height="380"
           viewBox={`${camera.x - 600 / camera.zoom} ${camera.y - 190 / camera.zoom} ${1200 / camera.zoom} ${380 / camera.zoom}`}
           data-queue-camera={camera.zoom}
           overflow="hidden"
         >
-        {phase.rates ? metric(144, "ARRIVALS", incoming) : null}
-        {phase.rates ? metric(1056, "COMPLETIONS", outgoing) : null}
-        <g data-queue-producer="true">
-          <rect
-            x="54"
-            y="244"
-            width="180"
-            height="137"
-            rx="16"
-            fill={foreground}
-            fillOpacity=".035"
-            stroke={foreground}
-            strokeOpacity=".22"
-          />
-          <DiagramObjectGlyph
-            kind="browser"
-            x={104}
-            y={254}
-            size={80}
-            color={foreground}
-          />
-          {label(144, 359, "Producer")}
-        </g>
-        {flow(234, 310, incoming, 306)}
-        <g data-queue-backlog={Math.round(count)}>
-          <rect
-            x="310"
-            y="146"
-            width="580"
-            height="260"
-            rx="22"
-            fill={foreground}
-            fillOpacity=".05"
-            stroke={color}
-            strokeWidth={phase.focus === "queue" ? 2 + focus : 1.5}
-            strokeOpacity=".82"
-          />
-          <text
-            x="342"
-            y="182"
-            fontSize="16"
-            fontWeight="700"
-            fill={foreground}
-          >
-            MESSAGE QUEUE
-          </text>
-          <text x="858" y="182" fontSize="18" textAnchor="end" fill={color}>
-            {Math.round(count).toLocaleString("en-US")} jobs waiting
-          </text>
-          {tiles.map((fraction, i) => {
-            const x = 340 + (i % 6) * 87;
-            const y = 206 + Math.floor(i / 6) * 76;
-            return (
-              <g key={i} data-queue-tile={i} data-tile-fill={fraction}>
-                <rect
-                  x={x}
-                  y={y}
-                  width="72"
-                  height="60"
-                  rx="7"
-                  stroke={foreground}
-                  strokeOpacity=".17"
-                  fill="none"
-                />
-                {fraction > 0 ? (
+          {phase.rates ? metric(144, "ARRIVALS", incoming) : null}
+          {phase.rates ? metric(1056, "COMPLETIONS", outgoing) : null}
+          <g data-queue-producer="true">
+            <rect
+              x="54"
+              y="244"
+              width="180"
+              height="137"
+              rx="16"
+              fill={foreground}
+              fillOpacity=".035"
+              stroke={foreground}
+              strokeOpacity=".22"
+            />
+            <DiagramObjectGlyph
+              kind="browser"
+              x={104}
+              y={254}
+              size={80}
+              color={foreground}
+            />
+            {label(144, 359, "Producer")}
+          </g>
+          {flow(234, 310, incoming, 306)}
+          <g data-queue-backlog={Math.round(count)}>
+            <rect
+              x="310"
+              y="146"
+              width="580"
+              height="260"
+              rx="22"
+              fill={foreground}
+              fillOpacity=".05"
+              stroke={color}
+              strokeWidth={phase.focus === "queue" ? 2 + focus : 1.5}
+              strokeOpacity=".82"
+            />
+            <text
+              x="342"
+              y="182"
+              fontSize="16"
+              fontWeight="700"
+              fill={foreground}
+            >
+              MESSAGE QUEUE
+            </text>
+            <text x="858" y="182" fontSize="18" textAnchor="end" fill={color}>
+              {Math.round(count).toLocaleString("en-US")} jobs waiting
+            </text>
+            {tiles.map((fraction, i) => {
+              const x = 340 + (i % 6) * 87;
+              const y = 206 + Math.floor(i / 6) * 76;
+              return (
+                <g key={i} data-queue-tile={i} data-tile-fill={fraction}>
                   <rect
-                    x={x + 3}
-                    y={y + 3}
-                    width={66 * fraction}
-                    height="54"
-                    rx="5"
-                    fill={color}
-                    opacity=".92"
+                    x={x}
+                    y={y}
+                    width="72"
+                    height="60"
+                    rx="7"
+                    stroke={foreground}
+                    strokeOpacity=".17"
+                    fill="none"
                   />
-                ) : null}
-                {fraction >= 0.75 ? (
-                  <path
-                    d={`M${x + 15} ${y + 19}h35m-35 11h29m-29 11h22`}
-                    stroke={background}
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
+                  {fraction > 0 ? (
+                    <rect
+                      x={x + 3}
+                      y={y + 3}
+                      width={66 * fraction}
+                      height="54"
+                      rx="5"
+                      fill={color}
+                      opacity=".92"
+                    />
+                  ) : null}
+                  {fraction >= 0.75 ? (
+                    <path
+                      d={`M${x + 15} ${y + 19}h35m-35 11h29m-29 11h22`}
+                      stroke={background}
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                  ) : null}
+                </g>
+              );
+            })}
+            <text x="342" y="382" fontSize="16" fill={foreground} opacity=".75">
+              Each full tile = {input.jobsPerTile} jobs · illustrative scale
+            </text>
+          </g>
+          {/* Keep the original consumer and reveal the additional illustrative
+            worker as a separate participant, not a replacement icon. */}
+          <g data-queue-workers="true">
+            {workerReveal === 0 ? (
+              flow(890, 966, outgoing, 306)
+            ) : (
+              <g data-worker-fanout="true" opacity={0.45 + 0.55 * workerReveal}>
+                <path
+                  d="M890 306H926V266H966 M926 306V364H966"
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M958 259L966 266L958 273 M958 357L966 364L958 371"
+                  fill="none"
+                  stroke={accent}
+                  strokeWidth="3"
+                />
+                {phase.focus === "workers" && workerReveal > 0.95
+                  ? [266, 364].map((y, index) => {
+                      const p =
+                        ((frame / format.fps) * 0.75 + index * 0.42) % 1;
+                      return (
+                        <rect
+                          key={y}
+                          x={928 + p * 24}
+                          y={y - 7}
+                          width="14"
+                          height="14"
+                          rx="3"
+                          fill={accent}
+                          data-concurrent-example="true"
+                        />
+                      );
+                    })
+                  : null}
+                {phase.rates && outgoing && outgoing > 0 ? (
+                  <rect
+                    x={930 + (((frame / format.fps) * 0.7) % 1) * 24}
+                    y={
+                      (Math.floor((frame / format.fps) * 0.7) % 2 === 0
+                        ? 266
+                        : 364) - 7
+                    }
+                    width="14"
+                    height="14"
+                    rx="3"
+                    fill={accent}
                   />
                 ) : null}
               </g>
-            );
-          })}
-          <text x="342" y="382" fontSize="16" fill={foreground} opacity=".75">
-            Each full tile = {input.jobsPerTile} jobs · illustrative scale
-          </text>
-        </g>
-        {/* Keep the original consumer and reveal the additional illustrative
-            worker as a separate participant, not a replacement icon. */}
-        <g data-queue-workers="true">
-          {workerReveal === 0 ? flow(890, 966, outgoing, 306) : (
-            <g data-worker-fanout="true" opacity={0.45 + 0.55 * workerReveal}>
-              <path d="M890 306H926V266H966 M926 306V364H966"
-                fill="none" stroke={accent} strokeWidth="3" strokeLinejoin="round"/>
-              <path d="M958 259L966 266L958 273 M958 357L966 364L958 371"
-                fill="none" stroke={accent} strokeWidth="3"/>
-              {phase.focus === "workers" && workerReveal > 0.95
-                ? [266, 364].map((y, index) => {
-                  const p = ((frame / format.fps * 0.75 + index * 0.42) % 1);
-                  return <rect key={y} x={928 + p * 24} y={y - 7} width="14" height="14" rx="3" fill={accent} data-concurrent-example="true"/>;
-                }) : null}
-              {phase.rates && outgoing && outgoing > 0 ? (
-                <rect x={930 + ((frame / format.fps * 0.7) % 1) * 24}
-                  y={(Math.floor(frame / format.fps * 0.7) % 2 === 0 ? 266 : 364) - 7}
-                  width="14" height="14" rx="3" fill={accent}/>
-              ) : null}
+            )}
+            <g transform={`translate(966 ${mix(244, 224, workerReveal)})`}>
+              <rect
+                width="180"
+                height={mix(137, 84, workerReveal)}
+                rx="14"
+                fill={foreground}
+                fillOpacity=".035"
+                stroke={foreground}
+                strokeOpacity=".35"
+              />
+              <DiagramObjectGlyph
+                kind="server"
+                x={mix(50, 13, workerReveal)}
+                y={10}
+                size={mix(80, 57, workerReveal)}
+                color={foreground}
+              />
+              {workerReveal > 0.5
+                ? label(119, 48, "Worker A", 17)
+                : label(90, 115, "Consumer")}
             </g>
-          )}
-          <g transform={`translate(966 ${mix(244, 224, workerReveal)})`}>
-            <rect width="180" height={mix(137, 84, workerReveal)} rx="14"
-              fill={foreground} fillOpacity=".035" stroke={foreground} strokeOpacity=".35"/>
-            <DiagramObjectGlyph kind="server" x={mix(50, 13, workerReveal)} y={10}
-              size={mix(80, 57, workerReveal)} color={foreground}/>
-            {workerReveal > 0.5
-              ? label(119, 48, "Worker A", 17)
-              : label(90, 115, "Consumer")}
+            {workerReveal > 0 ? (
+              <g
+                data-worker-reveal={workerReveal}
+                opacity={workerReveal}
+                transform={`translate(${966 + 36 * (1 - workerReveal)} 322)`}
+              >
+                <rect
+                  width="180"
+                  height="84"
+                  rx="14"
+                  fill={foreground}
+                  fillOpacity=".035"
+                  stroke={accent}
+                  strokeOpacity=".7"
+                />
+                <DiagramObjectGlyph
+                  kind="server"
+                  x={13}
+                  y={10}
+                  size={57}
+                  color={foreground}
+                />
+                {label(119, 48, "Worker B", 17)}
+              </g>
+            ) : null}
           </g>
-          {workerReveal > 0 ? (
-            <g data-worker-reveal={workerReveal} opacity={workerReveal}
-              transform={`translate(${966 + 36 * (1 - workerReveal)} 322)`}>
-              <rect width="180" height="84" rx="14" fill={foreground}
-                fillOpacity=".035" stroke={accent} strokeOpacity=".7"/>
-              <DiagramObjectGlyph kind="server" x={13} y={10} size={57} color={foreground}/>
-              {label(119, 48, "Worker B", 17)}
+          {phase.focus === "database" ? (
+            <g data-queue-bottleneck="true">
+              <path
+                d="M1146 266H1170V421H1081 M1056 406V421H1081"
+                stroke="#F3C16B"
+                strokeWidth="3"
+                fill="none"
+                strokeDasharray="5 5"
+              />
+              <DiagramObjectGlyph
+                kind="database"
+                x={1031}
+                y={416}
+                size={50}
+                color="#F3C16B"
+              />
+              {label(1056, 488, "Shared database", 16)}
             </g>
           ) : null}
-        </g>
-        {phase.focus === "database" ? (
-          <g data-queue-bottleneck="true">
-            <path d="M1146 266H1170V421H1081 M1056 406V421H1081"
-              stroke="#F3C16B" strokeWidth="3" fill="none" strokeDasharray="5 5"/>
-            <DiagramObjectGlyph kind="database" x={1031} y={416} size={50} color="#F3C16B"/>
-            {label(1056, 488, "Shared database", 16)}
-          </g>
-        ) : null}
         </svg>
         <g transform="translate(54 512)">
           <text fill={accent} fontSize="15" fontWeight="700">
