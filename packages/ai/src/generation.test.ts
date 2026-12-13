@@ -1391,3 +1391,78 @@ describe("automatic private production preflight", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+
+describe("explicit visual source selection", () => {
+  const technical = {
+    ...semanticScene,
+    props: {
+      objectVersion: 1, title: "Architecture", layout: "horizontal",
+      animation: "flow", groups: [],
+      nodes: [
+        { id: "lb", label: "Load Balancer", kind: "api" },
+        { id: "server", label: "Server 1", kind: "server" },
+      ],
+      edges: [{ from: "lb", to: "server" }],
+    },
+  };
+  const supported = { scenes: [plan.scenes[0], plan.scenes[1], technical] };
+  it("rejects unselected visual families and repairs using only selected families", async () => {
+    const custom = CreativeBriefSchema.parse({
+      ...brief, visualSources: ["typography", "characters", "technical-artwork"],
+    });
+    const { provider, fetchMock } = setup(reply(plan), reply(supported));
+    const result = await generateStoryboard(provider, custom, script);
+    expect(result.attempts).toBe(2);
+    expect(result.data.scenes[2]).toMatchObject(technical);
+    expect(bodyAt(fetchMock, 0).messages[0].content).toContain(
+      "Allowed visual sources: typography, characters, technical-artwork.",
+    );
+    expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Visual source at scene 3 is diagrams.");
+  });
+  it("holds an unresolved required architecture diagram instead of inventing standard artwork", async () => {
+    const custom = CreativeBriefSchema.parse({
+      ...brief, visualSources: ["typography", "characters", "technical-artwork"],
+    });
+    const unresolved = {
+      scenes: [...supported.scenes.slice(0, 2), {
+        ...technical, props: { ...technical.props,
+          nodes: [technical.props.nodes[0], { id: "server", label: "Unknown vendor widget", kind: "server" }],
+        },
+      }],
+    };
+    const { provider, fetchMock } = setup(reply(unresolved), reply(unresolved));
+    await expect(generateStoryboard(provider, custom, script)).rejects.toMatchObject({
+      stage: "storyboard", code: "SCHEMA_INVALID", attempts: 2,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("does not let a supported standard artwork diagram bypass a diagrams-only selection", async () => {
+    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["typography", "characters", "diagrams"] });
+    const { provider } = setup(reply(supported), reply(plan));
+    const result = await generateStoryboard(provider, custom, script);
+    expect(result.attempts).toBe(2);
+    expect(result.data.scenes[2]?.props).toEqual(plan.scenes[2]?.props);
+  });
+  it.each([false, true])("applies the same persisted choices in both local draft modes (automatic=%s)", async (automaticPrivateProduction) => {
+    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["typography", "characters", "technical-artwork"] });
+    // 72 words falls in the automatic short budget; the detailed path may repair its pacing.
+    const paced = { ...script, segments: script.segments.map((segment) => ({
+      ...segment, narration: Array.from({ length: 24 }, () => "word").join(" "),
+    })) };
+    const { provider, fetchMock } = automaticPrivateProduction
+      ? setup(reply(paced), reply(supported))
+      : setup(reply(script), reply(supported));
+    const result = await generateDraft(provider, custom, { automaticPrivateProduction });
+    expect(result.brief.visualSources).toEqual(custom.visualSources);
+    expect(result.promptVersion).toContain("/visual-sources-v1");
+    expect(result.storyboard.scenes[2]).toMatchObject(technical);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("does not pass selection silently into the unsupported hosted properties route", async () => {
+    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["characters"] });
+    const { provider, fetchMock } = setup();
+    await expect(generatePropertiesDraft(provider, custom)).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
