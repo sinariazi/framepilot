@@ -96,7 +96,7 @@ const automaticTopics = [
 
 for (const automatic of [false, true]) {
   for (const example of automaticTopics) {
-    test((automatic ? "fast" : "detailed") + " AI source selection: " + example.topic, async ({ page, api }) => {
+    test((automatic ? "fast" : "detailed") + " AI source selection: " + example.topic, async ({ page, api }, testInfo) => {
       await page.goto("/projects/new");
       await page.getByLabel("Project name").fill("Topic-aware source fixture");
       await page.getByLabel("Video topic").fill(example.topic);
