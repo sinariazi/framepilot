@@ -58,11 +58,13 @@ export function compileExecutionPreview(
     (clients.includes(from) && to === first.service) ||
     (clients.includes(to) && from === first.service) ||
     (g.cacheAside
-      ? ((from === first.service && [g.cacheAside.cache, g.cacheAside.database].includes(to)) ||
-        (to === first.service && [g.cacheAside.cache, g.cacheAside.database].includes(from)))
-      : (!clients.includes(from) &&
+      ? (from === first.service &&
+          [g.cacheAside.cache, g.cacheAside.database].includes(to)) ||
+        (to === first.service &&
+          [g.cacheAside.cache, g.cacheAside.database].includes(from))
+      : !clients.includes(from) &&
         !clients.includes(to) &&
-        Math.abs(ordered.indexOf(from) - ordered.indexOf(to)) === 1));
+        Math.abs(ordered.indexOf(from) - ordered.indexOf(to)) === 1);
   const allowed = new Set<string>([
     ...profile.channel.visual.allowedAssets,
     ...(profile.channel.visual.editorialPack?.allowedAssets ?? []),
@@ -87,7 +89,11 @@ export function compileExecutionPreview(
         r.mode !== first.mode,
     ) ||
     g.actors.some(
-      (a) => !ordered.includes(a.id) || !allowed.has(a.id === g.cacheAside?.database ? "database" : artwork[a.kind]),
+      (a) =>
+        !ordered.includes(a.id) ||
+        !allowed.has(
+          a.id === g.cacheAside?.database ? "database" : artwork[a.kind],
+        ),
     ) ||
     g.routes.some((r) => !neighbors(r.from, r.to))
   )

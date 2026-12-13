@@ -51,12 +51,23 @@ export function architectureExecutionLayout(resolved: Resolved) {
   });
   if (store) {
     const service = compiled.graph.requests[0]!.service;
-    clients.forEach((id, i) => points.set(id, portrait
-      ? { x: clients.length === 1 ? 450 : 225 + i * 450, y: 242 }
-      : { x: 220, y: clients.length === 1 ? 390 : 230 + i * 320 }));
+    clients.forEach((id, i) =>
+      points.set(
+        id,
+        portrait
+          ? { x: clients.length === 1 ? 450 : 225 + i * 450, y: 242 }
+          : { x: 220, y: clients.length === 1 ? 390 : 230 + i * 320 },
+      ),
+    );
     points.set(service, portrait ? { x: 450, y: 535 } : { x: 760, y: 390 });
-    points.set(store.cache, portrait ? { x: 225, y: 850 } : { x: 1320, y: 240 });
-    points.set(store.database, portrait ? { x: 675, y: 850 } : { x: 1320, y: 540 });
+    points.set(
+      store.cache,
+      portrait ? { x: 225, y: 850 } : { x: 1320, y: 240 },
+    );
+    points.set(
+      store.database,
+      portrait ? { x: 675, y: 850 } : { x: 1320, y: 540 },
+    );
   }
   function route(from: string, to: string) {
     const a = points.get(from)!;
@@ -94,10 +105,13 @@ export function architectureExecutionLayout(resolved: Resolved) {
   return { portrait, width, height, points, halfWidth, halfHeight, route };
 }
 function stateColor(state: string, accent: string) {
-  if (["acknowledged", "succeeded", "completed", "hit", "filled"].includes(state))
+  if (
+    ["acknowledged", "succeeded", "completed", "hit", "filled"].includes(state)
+  )
     return "#68D6A3";
   if (["failed", "timed-out"].includes(state)) return "#F17880";
-  if (["pending", "waiting", "queued", "miss"].includes(state)) return "#F4BE72";
+  if (["pending", "waiting", "queued", "miss"].includes(state))
+    return "#F4BE72";
   return accent;
 }
 
@@ -269,8 +283,12 @@ export function ArchitectureExecutionDiagram({
           const isQueue = a.kind === "queue";
           const isCache = current.dataStore?.cache === a.id;
           const isDatabase = current.dataStore?.database === a.id;
-          const records = current.dataStore?.records.filter((r) =>
-            isDatabase || (isCache && current.dataStore!.cachedKeys.includes(r.key))) ?? [];
+          const records =
+            current.dataStore?.records.filter(
+              (r) =>
+                isDatabase ||
+                (isCache && current.dataStore!.cachedKeys.includes(r.key)),
+            ) ?? [];
           const isStore = isCache || isDatabase;
           const iconKind = isDatabase ? "database" : glyph[a.kind];
           const iconSize = current.dataStore ? 108 : 88;
@@ -357,63 +375,116 @@ export function ArchitectureExecutionDiagram({
                 </g>
               ) : null}
               {isStore ? (
-                <g data-execution-store={isCache ? "cache" : "database"} data-record-count={records.length}>
-                  <rect x={-halfWidth + 3} y="25" width={2 * halfWidth - 6} height="88" rx="8"
-                    fill={accent} fillOpacity=".06" stroke={accent} strokeOpacity=".7" strokeWidth="2"/>
+                <g
+                  data-execution-store={isCache ? "cache" : "database"}
+                  data-record-count={records.length}
+                >
+                  <rect
+                    x={-halfWidth + 3}
+                    y="25"
+                    width={2 * halfWidth - 6}
+                    height="88"
+                    rx="8"
+                    fill={accent}
+                    fillOpacity=".06"
+                    stroke={accent}
+                    strokeOpacity=".7"
+                    strokeWidth="2"
+                  />
                   {records.map((record, i) => {
                     const x = -halfWidth + 9 + (i % 2) * halfWidth;
                     const y = 30 + Math.floor(i / 2) * 40;
-                    return <g key={record.key} data-execution-record={record.key}>
-                      <rect x={x} y={y} width={slotWidth} height="36" rx="4" fill={background} stroke={accent}/>
-                      {text(x + slotWidth / 2, y + 14, record.key, 20, foreground, "middle", slotWidth - 8)}
-                      {text(x + slotWidth / 2, y + 28, record.value, 19, accent, "middle", slotWidth - 8)}
-                    </g>;
+                    return (
+                      <g key={record.key} data-execution-record={record.key}>
+                        <rect
+                          x={x}
+                          y={y}
+                          width={slotWidth}
+                          height="36"
+                          rx="4"
+                          fill={background}
+                          stroke={accent}
+                        />
+                        {text(
+                          x + slotWidth / 2,
+                          y + 14,
+                          record.key,
+                          20,
+                          foreground,
+                          "middle",
+                          slotWidth - 8,
+                        )}
+                        {text(
+                          x + slotWidth / 2,
+                          y + 28,
+                          record.value,
+                          19,
+                          accent,
+                          "middle",
+                          slotWidth - 8,
+                        )}
+                      </g>
+                    );
                   })}
-                  {records.length === 0 ? text(0, 62, "Empty cache", 25, "#97A9BB", "middle", halfWidth * 2 - 20) : null}
+                  {records.length === 0
+                    ? text(
+                        0,
+                        62,
+                        "Empty cache",
+                        25,
+                        "#97A9BB",
+                        "middle",
+                        halfWidth * 2 - 20,
+                      )
+                    : null}
                 </g>
               ) : null}
-              {!isStore ? items.map((r, i) => {
-                const state = a.kind === "client" ? r.client : r.cacheStep ?? r.work;
-                const x = -halfWidth + 9 + (i % 2) * halfWidth;
-                const y = (current.dataStore ? 30 : 20) + Math.floor(i / 2) * 39;
-                const color = stateColor(state, accent);
-                return (
-                  <g
-                    key={r.id}
-                    data-execution-item={r.id}
-                    data-execution-state={state}
-                  >
-                    <rect
-                      x={x}
-                      y={y}
-                      width={slotWidth}
-                      height="34"
-                      rx="4"
-                      fill={background}
-                      stroke={color}
-                      strokeWidth="1.5"
-                    />
-                    {text(
-                      x + slotWidth / 2,
-                      y + 13,
-                      r.label,
-                      18,
-                      foreground,
-                      "middle",
-                      slotWidth - 6,
-                    )}
-                    {text(
-                      x + slotWidth / 2,
-                      y + 27,
-                      state.replaceAll("-", " "),
-                      17,
-                      color,
-                      "middle",
-                      slotWidth - 6,
-                    )}
-                  </g>
-                );
-              }) : null}
+              {!isStore
+                ? items.map((r, i) => {
+                    const state =
+                      a.kind === "client" ? r.client : (r.cacheStep ?? r.work);
+                    const x = -halfWidth + 9 + (i % 2) * halfWidth;
+                    const y =
+                      (current.dataStore ? 30 : 20) + Math.floor(i / 2) * 39;
+                    const color = stateColor(state, accent);
+                    return (
+                      <g
+                        key={r.id}
+                        data-execution-item={r.id}
+                        data-execution-state={state}
+                      >
+                        <rect
+                          x={x}
+                          y={y}
+                          width={slotWidth}
+                          height="34"
+                          rx="4"
+                          fill={background}
+                          stroke={color}
+                          strokeWidth="1.5"
+                        />
+                        {text(
+                          x + slotWidth / 2,
+                          y + 13,
+                          r.label,
+                          18,
+                          foreground,
+                          "middle",
+                          slotWidth - 6,
+                        )}
+                        {text(
+                          x + slotWidth / 2,
+                          y + 27,
+                          state.replaceAll("-", " "),
+                          17,
+                          color,
+                          "middle",
+                          slotWidth - 6,
+                        )}
+                      </g>
+                    );
+                  })
+                : null}
               {items.length === 0 && !isQueue && !isStore
                 ? text(
                     0,
@@ -429,20 +500,25 @@ export function ArchitectureExecutionDiagram({
         {current.transfers.map((t, i) => {
           const p = layout.route(t.from, t.to).at(t.progress);
           const control =
-            t.action === "cache-lookup" ? "GET" :
-            t.action === "cache-hit" ? "HIT" :
-            t.action === "cache-miss" ? "MISS" :
-            t.action === "database-result" ? "DATA" :
-            t.action === "cache-fill" ? "SET" :
-            t.action === "acknowledge"
-              ? "ACK"
-              : t.action === "request-work"
-                ? "POLL"
-                : t.action === "reply"
-                  ? "REPLY"
-                  : t.action === "fail-request"
-                    ? "FAIL"
-                    : null;
+            t.action === "cache-lookup"
+              ? "GET"
+              : t.action === "cache-hit"
+                ? "HIT"
+                : t.action === "cache-miss"
+                  ? "MISS"
+                  : t.action === "database-result"
+                    ? "DATA"
+                    : t.action === "cache-fill"
+                      ? "SET"
+                      : t.action === "acknowledge"
+                        ? "ACK"
+                        : t.action === "request-work"
+                          ? "POLL"
+                          : t.action === "reply"
+                            ? "REPLY"
+                            : t.action === "fail-request"
+                              ? "FAIL"
+                              : null;
           const color =
             control === "FAIL"
               ? "#F17880"
