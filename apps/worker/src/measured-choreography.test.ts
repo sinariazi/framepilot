@@ -11,6 +11,7 @@ import {
   resolveTechnicalContinuity,
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
+  TECHNICAL_DISCONNECT_VERSION,
 } from "@framepilot/schemas";
 import { compileAudioTimeline } from "@framepilot/timeline";
 import { validateNarratedManifest } from "@framepilot/video/contracts";
@@ -211,7 +212,8 @@ describe("worker measured choreography integration", () => {
 
 describe("standard architecture artwork automatic route", () => {
   it.each([
-    { policy: undefined, expected: "adjacent-architecture-lifecycle-v4" },
+    { policy: undefined, expected: "adjacent-architecture-disconnect-v5" },
+    { policy: "adjacent-architecture-lifecycle-v4" as const, expected: "adjacent-architecture-lifecycle-v4" },
     {
       policy: "adjacent-architecture-entrance-v3" as const,
       expected: "adjacent-architecture-entrance-v3",
@@ -653,7 +655,7 @@ describe("measured reusable illustration motion", () => {
 });
 
 describe("Measured topology production", () => {
-  it.each([TECHNICAL_ENTRANCE_VERSION, TECHNICAL_LIFECYCLE_VERSION])(
+  it.each([TECHNICAL_ENTRANCE_VERSION, TECHNICAL_LIFECYCLE_VERSION, TECHNICAL_DISCONNECT_VERSION])(
     "plans a scale-out in order and preserves the following entrance during regeneration: %s",
     async (policy) => {
       const { manifest } = fixture();
@@ -842,7 +844,7 @@ describe("V4 automatic departure lookahead", () => {
       .mockResolvedValueOnce(reply([failure, exit]))
       .mockResolvedValueOnce(reply([transfer]));
     const signal = new AbortController().signal;
-    const bound = await planMeasuredChoreography(ai, source, signal);
+    const bound = await planMeasuredChoreography(ai, source, signal, undefined, { technicalContinuity: TECHNICAL_LIFECYCLE_VERSION });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(bound.scenes.map((entry) => entry.choreography?.continuity)).toEqual(
       [TECHNICAL_LIFECYCLE_VERSION, TECHNICAL_LIFECYCLE_VERSION],
