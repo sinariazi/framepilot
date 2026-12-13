@@ -6,6 +6,10 @@ import {
   StoryboardSchema,
   JobInputSchema,
   CreativeBriefSchema,
+  productionVisualBrief,
+  productionVisualIssue,
+  architectureArtworkForDiagram,
+  SceneSchema,
 } from "@framepilot/schemas";
 import storyboard from "../../../examples/storyboard.json" with { type: "json" };
 import brief from "../../../examples/creative-brief.json" with { type: "json" };
@@ -193,4 +197,30 @@ describe("automatic measured speech publication fence", () => {
     ])
       expect(() => validateAutomaticPreparation(b, input, changed)).toThrow();
   });
+});
+
+
+it("does not approve or queue primitive technical visuals, and requires exact standard bindings at export", () => {
+  const technical = productionVisualBrief(CreativeBriefSchema.parse({
+    ...brief, topic: "How a circuit breaker prevents cascading failures",
+  }));
+  expect(automaticStoryboardIssues(board, technical)).toContainEqual(expect.stringContaining("Standard technical artwork required"));
+  const scene = SceneSchema.parse({
+    id: "architecture", type: "diagram", estimatedDurationSec: 10,
+    narration: "The circuit breaker protects the backend service.",
+    props: {
+      objectVersion: 1, title: "Circuit breaker", layout: "horizontal",
+      groups: [], animation: "flow",
+      nodes: [{ id: "gate", label: "Circuit Breaker", kind: "api" }, { id: "backend", label: "Backend Service", kind: "server" }],
+      edges: [{ from: "gate", to: "backend" }],
+    },
+  });
+  if (scene.type !== "diagram" || !("objectVersion" in scene.props)) throw Error("Unexpected fixture");
+  const artwork = architectureArtworkForDiagram(scene.props, 2);
+  expect(artwork?.nodes.map(node => node.assetId)).toEqual(["generic:application", "generic:server"]);
+  expect(automaticStoryboardIssues({ ...board, scenes: [scene] }, technical)).toEqual([]);
+  expect(productionVisualIssue(technical, [{ scene }], true)).toContain("Standard technical artwork required");
+  expect(productionVisualIssue(technical, [{ scene, architectureArtwork: artwork }], true)).toBeUndefined();
+  const human = productionVisualBrief(CreativeBriefSchema.parse({ ...brief, topic: "Why procrastination increases anxiety" }));
+  expect(automaticStoryboardIssues({ ...board, scenes: board.scenes.slice(0, 3) }, human)).toEqual([]);
 });
