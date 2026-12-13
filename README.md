@@ -18,7 +18,8 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | Shared execution preview | `d394c5e7`; 21/21 focused tests, static checks and asynchronous 19.63-second render passed |
 | Progressive execution preview | `97da4037`; 20/20 focused tests, static checks and 589-frame render passed |
 | Shared standard artwork | `8e8f3fc4`; 41/41 focused tests, static checks and 589-frame render passed; editorial and rights HOLD |
-| Active development | Architecture-first execution composition; grouped clients, internal queue contents and portrait source implementation; local qualification pending |
+| Architecture and cache execution | `78a2f91b`, `f940ba72`; 44/44 and 48/48 tests, both formats rendered; editorial HOLD |
+| Active development | Opt-in automatic execution director in measured manifest and production render paths; local qualification pending |
 | Publication / activation | Not approved |
 
 [todo.md](todo.md) is the sole active roadmap. [AGENTS.md](AGENTS.md) defines development and preservation rules. Historical qualification is evidence, not an instruction to repeat completed work. See [runtime details](todo.md#current-runtime).
@@ -34,7 +35,7 @@ flowchart TD
     N --> T["Measured narration and captions"]
     T --> V["Validated visuals and trusted assets"]
     V --> R["Remotion"]
-    T -. private channel preview .-> X["Caption-anchored execution plan"]
+    T -. opt-in candidate director .-> X["Caption-anchored execution plan"]
     X --> S["Shared deterministic lifecycle state"]
     S --> R
     R --> F["FFmpeg assembly and verification"]
@@ -42,7 +43,7 @@ flowchart TD
     Q --> E["MP4 / SRT / VTT"]
 ```
 
-The dotted route is source development for the existing channel preview, not a deployed Studio/Worker capability. The maintained [local technical-video core](packages/video/python/framepilot_video/README.md) also supports source-backed graph scenes, D2/HyperFrames/GSAP and private native Manim rendering. Those optional local tools are not alternate production deployments.
+The dotted route is opt-in candidate source integration, not an activated Studio/Worker capability. The maintained [local technical-video core](packages/video/python/framepilot_video/README.md) also supports source-backed graph scenes, D2/HyperFrames/GSAP and private native Manim rendering. Those optional local tools are not alternate production deployments.
 
 | Location | Responsibility |
 | --- | --- |
@@ -65,7 +66,7 @@ Both local short workflows preserve selected visual-source families. Technical s
 
 The accepted private trace showed code, application state, moving requests and waiting work on one timeline. The new `packages/schemas/src/channel-execution-plan.ts` defines a reusable data-only plan: stable actors/routes, requests and operations, caption IDs rather than authored frame positions, independent client/work lifecycles, explicit causal actions, derived work counts and elapsed example time. The compiler allocates measured frame windows; deliveries change destination state on arrival. Queue acknowledgement is not successful processing, and client timeout does not imply work cancellation.
 
-The existing `ChannelSemanticVisualFrame` can opt into `channel-execution` through the same private Remotion composition. `ChannelExecutionStage` projects the shared state into pseudocode, participant work/status, queue readiness, packet movement and timers, using locked channel assets. The original `SynchronousTrace` review now reuses the same lifecycle compiler. Historical preview remains deliberately bounded to landscape and one client/service chain. The opt-in `composition: "architecture-v1"` supports landscape and portrait, up to two clients sharing one service/dependency or service/queue/worker chain, up to four illustrative requests and eight operations. Stable topology, active-only pseudocode and internal queue contents use the same timeline; unsupported routes fail closed. Exact standard artwork retains its existing 2–4-node binding limit. Wider graph contracts are not yet a wider visual-layout guarantee. No model selection, saved production manifest, fast/detailed UI integration or production activation is implied.
+The existing `ChannelSemanticVisualFrame` can opt into `channel-execution` through the same private Remotion composition. `ChannelExecutionStage` projects the shared state into pseudocode, participant work/status, queue readiness, packet movement and timers, using locked channel assets. The original `SynchronousTrace` review now reuses the same lifecycle compiler. Historical preview remains deliberately bounded to landscape and one client/service chain. The opt-in `composition: "architecture-v1"` supports landscape and portrait, up to two clients sharing one service/dependency or service/queue/worker chain, up to four illustrative requests and eight operations. Stable topology, active-only pseudocode and internal queue contents use the same timeline; unsupported routes fail closed. Exact standard artwork retains its existing 2–4-node binding limit. Wider graph contracts are not yet a wider visual-layout guarantee. The opt-in candidate now uses the same layout gate and saved measured manifest; local qualification and actual Studio proof are pending. No production activation is implied.
 
 The shared asynchronous benchmark passed at `d394c5e7`. Progressive actor entrances, selective emphasis and distinct control packets passed at `97da4037`, preserving the same 589 frames and encoded narration. The next source slice uses the existing exact catalog resolver and shared version-2 artwork component for execution actors. Unmarked plans retain historical glyphs. The standard artwork comparison at `8e8f3fc4` passed 41 focused tests, static checks and a 589-frame render; private editorial and rights HOLD remain. Historical reproduction only (do not repeat for the new composition):
 
@@ -74,7 +75,7 @@ python3 -B scripts/fp060-queue-motion-review.py --shared-execution \
   --standard-artwork --previous-run tmp/fp060-shared-execution-review-7yig9b9j
 ```
 
-See [todo.md](todo.md) for exact evidence and acceptance criteria. These are authored private benchmarks, not automatic generation, and editorial approval remains separate. Artwork support is bounded to exact retained catalog roles; flexible graph composition and production integration remain outstanding.
+See [todo.md](todo.md) for exact evidence and acceptance criteria. These are authored private benchmarks, not automatic generation, and editorial approval remains separate. Artwork support is bounded to exact retained catalog roles; wider topology, cross-scene execution continuity and actual automatic production qualification remain outstanding.
 
 ## Local operation
 

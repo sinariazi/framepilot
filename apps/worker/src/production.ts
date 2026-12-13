@@ -258,6 +258,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
         await progress(90);
         return service.mediaRegenerationCompletion(job, result);
       } catch (error) {
+        if (error instanceof AutomaticChoreographyError)
+          throw new PermanentJobError("Automatic motion regeneration stopped: " + error.code);
         classify(error);
       }
     },

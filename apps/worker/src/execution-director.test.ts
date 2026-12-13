@@ -1,0 +1,183 @@
+import { describe, expect, it, vi } from "vitest";
+import { OllamaProvider } from "@framepilot/ai";
+import {
+  VideoManifestSchema, compileBoundExecution, executionEligible, replaceSceneCaptions,
+  type VideoManifest,
+} from "@framepilot/schemas";
+import { validateNarratedManifest } from "@framepilot/video/contracts";
+import { splitIllustratedNarration, selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
+import { cacheExecutionFixture } from "../../../packages/schemas/src/channel-cache-execution.fixture.ts";
+import { semanticProfile } from "../../../packages/schemas/src/channel-semantic-plan.fixture.ts";
+import { standardArchitectureConcepts } from "../../cli/src/stage-standard-architecture.ts";
+import { automaticallyChoreograph, planMeasuredChoreography } from "./measured-choreography.ts";
+import { replaceRegeneratedScene } from "./regenerated-scene.ts";
+
+function fixture(portrait = false) {
+  const { source, plan } = cacheExecutionFixture();
+  const scene = {
+    id: source.sceneId, type: "diagram", estimatedDurationSec: 26,
+    narration: source.captions.map((c) => c.text).join(" "),
+    props: { objectVersion: 1, title: plan.title, layout: "horizontal", animation: "flow",
+      nodes: plan.actors.map(({ id, label }) => ({ id, label, kind: id === "client" ? "computer" : id === "db" ? "database" : "server" })),
+      edges: plan.routes, groups: [] },
+  };
+  const manifest = VideoManifestSchema.parse({
+    schemaVersion: 1, id: "execution-manifest", projectId: "execution-project",
+    revisionId: source.revisionId, title: plan.title, componentVersion: "0.1.0", seed: 42,
+    theme: semanticProfile.theme,
+    format: { width: portrait ? 1080 : 1920, height: portrait ? 1920 : 1080, fps: source.fps },
+    durationInFrames: source.durationInFrames,
+    assets: [{
+      schemaVersion: 1, id: source.audioAssetId, kind: "audio", mimeType: "audio/wav",
+      durationMs: source.audioDurationMs, sha256: source.audioSha256,
+      sizeBytes: 1000, createdAt: "2026-12-13T10:00:00Z", provenance: { source: "generated" },
+    }],
+    scenes: [{ scene, startFrame: 0, durationInFrames: source.durationInFrames,
+      audioAssetId: source.audioAssetId, audioDurationMs: source.audioDurationMs,
+      captions: source.captions, assetIds: [], transition: { type: "cut" } }],
+  });
+  const execution = {
+    roles: plan.actors.map(({ id, kind }) => ({ id, kind })),
+    requests: plan.requests, operations: plan.operations, events: plan.events,
+    introductions: plan.introductions!, cacheAside: plan.cacheAside!,
+  };
+  return { manifest, execution };
+}
+
+function mockProvider(...responses: unknown[]) {
+  const fetchImpl = vi.fn<typeof fetch>();
+  for (const data of responses) fetchImpl.mockResolvedValueOnce(new Response(JSON.stringify({
+    model: "gemma4:12b", done: true, done_reason: "stop",
+    message: { role: "assistant", content: JSON.stringify(data) },
+  })));
+  const provider = new OllamaProvider({ baseUrl: "http://localhost:11434", model: "gemma4:12b", fetchImpl });
+  return { provider, fetchImpl };
+}
+const signal = () => new AbortController().signal;
+const options = { executionDirector: true, requireStandardArtwork: true };
+async function selected(portrait = false) {
+  const { manifest, execution } = fixture(portrait);
+  const { provider, fetchImpl } = mockProvider({ execution });
+  const result = await planMeasuredChoreography(provider, manifest, signal(), undefined, options);
+  return { manifest, execution, result, fetchImpl };
+}
+
+describe("measured automatic execution director", () => {
+  it.each([false, true])("binds a model-selected plan without changing approved source (portrait=%s)", async (portrait) => {
+    const { manifest, result, fetchImpl } = await selected(portrait);
+    const entry = result.scenes[0]!;
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(entry.executionBinding?.model).toBe("gemma4:12b");
+    expect(entry.choreography).toBeUndefined();
+    expect(entry.scene).toEqual(manifest.scenes[0]!.scene);
+    expect(manifest.scenes[0]!.executionBinding).toBeUndefined();
+    expect(automaticallyChoreograph(entry)).toBe(false);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.think).toBe(false);
+    expect(body.model).toBe("gemma4:12b");
+    const creative = JSON.parse(body.messages[1].content);
+    expect(creative.routes).toEqual(entry.executionBinding!.plan.routes);
+    expect(creative.captions.every((c: Record<string, unknown>) => Object.keys(c).sort().join(",") === "id,text")).toBe(true);
+    expect(body.messages[1].content).not.toContain("audioSha256");
+    expect(validateNarratedManifest(result, "burned-in")).toEqual(result);
+    expect(selectNarratedRender(result, "sidecar").manifest).toEqual(result);
+    const split = splitIllustratedNarration(result, "burned-in");
+    expect(split.visuals.scenes[0]!.executionBinding).toBeUndefined();
+    expect(split.narration.scenes[0]!.executionBinding).toEqual(entry.executionBinding);
+    expect(standardArchitectureConcepts(result)).toEqual(["generic:database", "generic:desktop", "generic:server"]);
+    const compiled = compileBoundExecution(result, entry, entry.executionBinding).compiled;
+    expect(compiled.at(result.durationInFrames - 1).dataStore?.cachedKeys).toEqual(["product-42"]);
+  });
+
+  it("fails closed on a model-invented cache hit without further inference", async () => {
+    const { manifest, execution } = fixture();
+    const miss = execution.events.find((event) => event.action === "cache-miss")!;
+    miss.action = "cache-hit"; miss.operation = "hit";
+    const { provider, fetchImpl } = mockProvider({ execution });
+    const before = structuredClone(manifest);
+    await expect(planMeasuredChoreography(provider, manifest, signal(), undefined, options)).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(manifest).toEqual(before);
+  });
+
+  it("allows explicit decline to the existing choreography without inventing a plan", async () => {
+    const { manifest } = fixture();
+    const { provider, fetchImpl } = mockProvider({ execution: null }, {
+      cues: [{ type: "packet", edge: "client:service", startCaptionId: "cue-1", endCaptionId: "cue-1" }],
+    });
+    const onScene = vi.fn();
+    const result = await planMeasuredChoreography(provider, manifest, signal(), undefined, {
+      ...options, technicalContinuity: false, onScene,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(result.scenes[0]!.executionBinding).toBeUndefined();
+    expect(result.scenes[0]!.choreography).toBeDefined();
+    expect(onScene).toHaveBeenCalledWith(expect.objectContaining({ executionDecision: "declined" }));
+  });
+
+  it("rejects stale scene, source, theme, format and route identities", async () => {
+    const { result } = await selected();
+    const mutations: ((value: VideoManifest) => void)[] = [
+      (value) => { value.scenes[0]!.scene.narration += " Changed."; },
+      (value) => { value.assets[0]!.sha256 = "b".repeat(64); },
+      (value) => { value.scenes[0]!.captions[0]!.text += " Changed."; },
+      (value) => { value.theme.accent = "#112233"; },
+      (value) => { value.format.width = 1080; value.format.height = 1920; },
+      (value) => { value.scenes[0]!.executionBinding!.plan.routes.reverse(); },
+    ];
+    for (const mutate of mutations) {
+      const altered = structuredClone(result);
+      mutate(altered);
+      expect(VideoManifestSchema.safeParse(altered).success).toBe(false);
+    }
+  });
+
+  it("retimes unchanged caption anchors and refuses changed text", async () => {
+    const { result } = await selected();
+    const entry = result.scenes[0]!;
+    const captions = structuredClone(entry.captions);
+    captions[0]!.endMs -= 100;
+    const edited = replaceSceneCaptions(result, {
+      expectedManifestId: result.id, sceneId: entry.scene.id, captions,
+    }, "new-caption-manifest");
+    expect(edited.scenes[0]!.executionBinding?.source.captions).toEqual(captions);
+    expect(result.scenes[0]!.executionBinding?.source.captions).toEqual(entry.captions);
+    captions[0]!.text += " Changed.";
+    expect(() => replaceSceneCaptions(result, { expectedManifestId: result.id, sceneId: entry.scene.id, captions }, "bad-caption-manifest")).toThrow(/Execution motion/);
+  });
+
+  it("replans measured regeneration and refuses a decline for a required execution scene", async () => {
+    const { result, execution } = await selected();
+    const entry = result.scenes[0]!;
+    const old = result.assets[0]!;
+    if (old.kind !== "audio") throw Error("Expected audio");
+    const audio = { ...old, id: "replacement-audio", sha256: "b".repeat(64) };
+    const regenerated = replaceRegeneratedScene(result, entry.scene.id, audio, entry.captions, "regenerated", "narration");
+    expect(regenerated.scenes[0]!.executionBinding).toBeUndefined();
+    const { provider } = mockProvider({ execution });
+    const next = await planMeasuredChoreography(provider, regenerated, signal(), entry.scene.id, {
+      executionDirector: true, executionRequired: true,
+    });
+    expect(next.scenes[0]!.executionBinding?.source.audioSha256).toBe(audio.sha256);
+    expect(entry.executionBinding?.source.audioSha256).toBe(old.sha256);
+    const declined = mockProvider({ execution: null });
+    await expect(planMeasuredChoreography(declined.provider, regenerated, signal(), entry.scene.id, {
+      executionDirector: true, executionRequired: true,
+    })).rejects.toThrow();
+    expect(declined.fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves adjacent compatible worlds and existing bindings on their prior path", async () => {
+    const { manifest, result } = await selected();
+    const entry = manifest.scenes[0]!;
+    const adjacent = VideoManifestSchema.parse({
+      ...manifest, durationInFrames: manifest.durationInFrames * 2,
+      scenes: [entry, { ...entry, scene: { ...entry.scene, id: "adjacent" }, startFrame: entry.durationInFrames }],
+    });
+    expect(executionEligible(adjacent, adjacent.scenes[0]!)).toBe(false);
+    expect(executionEligible(adjacent, adjacent.scenes[1]!)).toBe(false);
+    const { provider, fetchImpl } = mockProvider();
+    expect(await planMeasuredChoreography(provider, result, signal(), undefined, options)).toEqual(result);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});

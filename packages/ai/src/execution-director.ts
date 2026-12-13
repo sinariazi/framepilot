@@ -56,15 +56,15 @@ export async function proposeExecutionBinding(provider: AiProvider, input: Video
   signal.throwIfAborted();
   if (result.model !== APPROVED_LOCAL_MODEL)
     throw new AiError("INVALID_RESPONSE", "Unexpected execution director model.");
-  const selected = wire.parse(result.data).execution;
-  if (selected === null) return null;
   try {
+    const selected = wire.parse(result.data).execution;
+    if (selected === null) return null;
     const { roles, cacheAside, ...actions } = selected;
     const roleMap = new Map(roles.map((role) => [role.id, role.kind]));
     if (roleMap.size !== nodes.length) throw Error("Duplicate actor role.");
     const binding = ExecutionBindingSchema.parse({
       version: 1, model: APPROVED_LOCAL_MODEL, promptVersion: EXECUTION_DIRECTOR_VERSION,
-      source, scene, format: manifest.format,
+      source, scene, format: manifest.format, theme: manifest.theme,
       plan: { ...actions, version: 1, kind: "channel-execution", title,
         composition: "architecture-v1", artworkPresentation: "standard-v2",
         actors: nodes.map(({ id, label }) => ({ id, label, kind: roleMap.get(id) })),

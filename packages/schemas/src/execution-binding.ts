@@ -4,6 +4,7 @@ import { ChannelExecutionPlanV1Schema, compileExecutionLayout } from "./channel-
 import { architectureArtworkForDiagram } from "./diagram-objects.ts";
 import { FormatSchema } from "./primitives.ts";
 import { SceneSchema } from "./scenes.ts";
+import { ThemeSchema } from "./storyboard.ts";
 import { technicalTopologyCompatible } from "./technical-continuity.ts";
 import { VisualPlanningSourceV1Schema, type VisualPlanningSourceV1 } from "./visual-plan-v1.ts";
 import type { ResolvedScene, VideoManifest } from "./manifest.ts";
@@ -17,6 +18,7 @@ export const ExecutionBindingSchema = z.strictObject({
   source: VisualPlanningSourceV1Schema,
   scene: SceneSchema,
   format: FormatSchema,
+  theme: ThemeSchema,
   plan: ChannelExecutionPlanV1Schema,
 });
 export type ExecutionBinding = z.infer<typeof ExecutionBindingSchema>;
@@ -69,6 +71,7 @@ export function compileBoundExecution(manifest: VideoManifest, entry: ResolvedSc
   if (!executionEligible(manifest, entry) || !same(binding.scene, entry.scene) ||
       !same(binding.source, executionSource(manifest, entry)) ||
       !same(binding.format, manifest.format) ||
+      !same(binding.theme, manifest.theme) ||
       binding.plan.composition !== "architecture-v1" ||
       binding.plan.artworkPresentation !== "standard-v2")
     throw Error("Stale or incompatible execution binding.");
