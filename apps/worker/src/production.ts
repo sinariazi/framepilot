@@ -230,7 +230,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             { cues: entry.choreography.cues },
             { origin: "creator" },
           );
-        } else if (entry.choreography) {
+        } else if (entry.choreography || entry.illustratedMotion) {
           result = await planMeasuredChoreography(
             new OllamaProvider({
               baseUrl: config.ollamaBaseUrl,
