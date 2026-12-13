@@ -169,7 +169,7 @@ def candidates(parent, source, old_ids, context, target, before, previous):
     return result
 
 
-def launch(service, old, image, name):
+def launch(service, old, image, name, execution_director=False):
     env = dict(item.split("=", 1) for item in old["Config"]["Env"]
                if item.split("=", 1)[0] in KEYS)
     require("@" + DB + ":5432/framepilot" in env["DATABASE_URL"],
@@ -181,6 +181,8 @@ def launch(service, old, image, name):
             and env.get("FRAMEPILOT_ALLOW_REMOTE_OLLAMA", "0") == "0"
             and env.get("AI_GATEWAY_API_KEY", "") == "",
             "Local-only provider policy mismatch")
+    if service == "worker":
+        env["FRAMEPILOT_EXECUTION_DIRECTOR"] = "1" if execution_director else "0"
     args = ["docker", "run", "-d", "--pull=never", "--init",
             "--name", name, "--network", NETWORK]
     for key in env:
@@ -222,7 +224,14 @@ def main():
     parser.add_argument("--category", choices=("both", "technical", "psychology"),
                         default="both", help="Run an independent subject using the same verified candidate")
     parser.add_argument("--resume-revision", help="Engineering-only replay of a failed automatic media stage")
+    parser.add_argument("--execution-director", action="store_true",
+                        help="Opt in only the isolated worker; require actual execution selection.")
+    parser.add_argument("--workflow", choices=("fast", "detailed"), default="fast")
     args = parser.parse_args()
+    require(args.workflow == "fast" or (args.execution_director and args.category == "technical"),
+            "Detailed execution qualification requires the isolated technical candidate.")
+    require(not args.execution_director or not args.resume_revision,
+            "Execution director acceptance requires a fresh project.")
     require(not args.resume_revision or (
         args.category != "both" and
         re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", args.resume_revision)),
@@ -275,6 +284,7 @@ def main():
     save(target / "isolated-runtime.json", {
         **names, "database": DB, "network": NETWORK,
         "mediaVolume": MEDIA, "databaseVolume": DATABASE,
+        "executionDirector": args.execution_director, "workflow": args.workflow,
     })
     started = []
     results = {}
@@ -285,13 +295,20 @@ def main():
                "-U", "framepilot", "-d", "framepilot"])
         require(queue_idle(DB), "Review queue busy")
         for service in ("studio", "worker"):
-            launch(service, old[service], images[service], names[service])
+            launch(service, old[service], images[service], names[service], args.execution_director)
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
         subjects = [
             ("technical", "How a circuit breaker prevents cascading failures"),
             ("psychology", "Why procrastination increases anxiety"),
         ]
+        if args.execution_director:
+            subjects = [
+                ("technical", "How a profile service uses cache-aside for repeated database reads"
+                 if args.workflow == "fast" else
+                 "How an asynchronous API accepts an email notification job before its worker finishes"),
+                ("psychology", "Why procrastination increases anxiety"),
+            ]
         subjects = [(category, topic) for category, topic in subjects
                     if args.category in ("both", category)]
         for category, topic in subjects:
@@ -304,13 +321,16 @@ def main():
                 prefix=f"fp060-studio-live-{category}-", dir=ROOT / "tmp"))
             print("\nActual", category, "video:", output, flush=True)
             results[category] = {"output": str(output), "passed": False,
-                                 "engineeringReplay": bool(args.resume_revision)}
+                                 "engineeringReplay": bool(args.resume_revision),
+                                 "workflow": args.workflow, "executionDirector": args.execution_director}
             save(target / "video-results.json", results)
             completed = execute([
                 "pnpm", "exec", "playwright", "test",
                 "--config", "e2e/fp060-production.config.ts"],
                 {
-                    "FP060_LIVE_UI": "1", "FP060_LIVE_AUTO": "1",
+                    "FP060_LIVE_UI": "1",
+                    "FP060_LIVE_AUTO": "1" if args.workflow == "fast" else "0",
+                    "FP060_ISOLATED_EXECUTION_REVIEW": "1" if args.execution_director else "0",
                     "FP060_LIVE_ORIGIN": "http://127.0.0.1:3100",
                     "FP060_LIVE_TARGET": str(output), "FP060_TOPIC": topic,
                     "FP060_DURATION": "60",
@@ -324,10 +344,17 @@ def main():
                 bound = sum(bool(entry.get("architectureArtwork")) for entry in scenes)
                 require(category != "technical" or bound == len(scenes),
                         "Technical artwork binding missing")
+                execution_count = sum(bool(entry.get("executionBinding")) for entry in scenes)
+                selection_ok = (not args.execution_director or
+                                (execution_count > 0 if category == "technical" else execution_count == 0))
                 results[category].update(
-                    passed=True, scenes=len(scenes), standardArtworkBindings=bound)
+                    passed=selection_ok, scenes=len(scenes), standardArtworkBindings=bound,
+                    executionBindings=execution_count, selectionGate=selection_ok)
+                if not selection_ok:
+                    print("Execution selection HOLD; original export retained:", output, flush=True)
                 print(category, "export verified:", len(scenes), "scenes;",
-                      bound, "standard artwork bindings", flush=True)
+                      bound, "standard artwork bindings;", execution_count,
+                      "execution bindings", flush=True)
             else:
                 print(category, "failed; retained evidence:", output, flush=True)
                 # Independent subjects can still be tested when the previous

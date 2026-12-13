@@ -21,16 +21,21 @@ export async function proposeExecutionBinding(provider: AiProvider, input: Video
   const shape = ChannelExecutionPlanV1Schema.shape;
   const nodeId = z.enum(nodes.map((n) => n.id));
   const captionId = z.enum(source.captions.map((c) => c.id));
+  const modelText = (max: number) => z.string().min(1).max(max);
   const wire = z.strictObject({
     execution: z.strictObject({
       roles: z.array(z.strictObject({ id: nodeId, kind: shape.actors.element.shape.kind })).length(nodes.length),
       requests: z.array(shape.requests.element.extend({
         client: nodeId, service: nodeId, target: nodeId, queue: nodeId.nullable(),
+        label: modelText(24), recordKey: modelText(18).optional(),
       })).min(1).max(4),
-      operations: z.array(shape.operations.element.extend({ actor: nodeId })).min(1).max(8),
+      operations: z.array(shape.operations.element.extend({ actor: nodeId, text: modelText(72) })).min(1).max(8),
       introductions: z.array(z.strictObject({ actor: nodeId, captionId })).max(4),
       events: z.array(shape.events.element.extend({ captionId })).min(1).max(40),
-      cacheAside: shape.cacheAside.unwrap().extend({ cache: nodeId, database: nodeId }).nullable(),
+      cacheAside: shape.cacheAside.unwrap().extend({ cache: nodeId, database: nodeId,
+        records: z.array(z.strictObject({ key: modelText(18), value: modelText(24) })).min(1).max(4),
+        initialCachedKeys: z.array(modelText(18)).max(4),
+      }).nullable(),
     }).nullable(),
   });
   signal.throwIfAborted();

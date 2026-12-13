@@ -14,7 +14,7 @@ import {
   SubmitJobResponseSchema,
 } from "../packages/schemas/src/index";
 
-const origin = "http://127.0.0.1:3000";
+const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
 const model = "gemma4:12b";
 const execute = promisify(execFile);
 const GiB = 1024 ** 3;
@@ -350,6 +350,7 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({ p
         id: entry.scene.id, type: entry.scene.type, frames: entry.durationInFrames,
         artwork: entry.architectureArtwork ?? null,
         choreography: entry.choreography ?? null,
+        executionBinding: entry.executionBinding ?? null,
         captions: entry.captions.length,
         audio: manifest.assets.find(asset => asset.id === entry.audioAssetId)?.provenance,
       })),
@@ -379,7 +380,7 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({ p
       resumeReceipt: resumeReceipt ?? null,
       jobs, steps, elapsedMs: Date.now() - start, browserErrors, snapshotConnectionErrors,
       blockedOrigins: [...blockedOrigins], configuredModel: model,
-      runtime: "existing deployed Studio/Worker", mockedResponses: false,
+      runtime: origin === "http://127.0.0.1:3100" ? "isolated candidate Studio/Worker" : "existing deployed Studio/Worker", mockedResponses: false,
       manualCreativeEdits: false, privateTestApprovalOnly: true,
       creativeApproval: false, rightsApproval: false, publicationAllowed: false,
       automaticDeployment: false,
