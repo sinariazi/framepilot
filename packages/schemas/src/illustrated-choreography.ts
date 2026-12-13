@@ -112,3 +112,14 @@ export function compileIllustratedChoreographyV1(input: unknown) {
   }
   return { source, events };
 }
+
+
+// Measured plans are frozen separately from the approved storyboard.
+export const IllustratedMotionBindingSchema = z.strictObject({
+  source: IllustratedChoreographyV1Schema,
+  origin: z.literal("ai"),
+  model: z.string().min(1).max(200),
+  promptVersion: z.literal("illustrated-motion-v1/compact-local-v1"),
+  timingPrecision: z.literal("caption-segment"),
+});
+export type IllustratedMotionBinding = z.infer<typeof IllustratedMotionBindingSchema>;
