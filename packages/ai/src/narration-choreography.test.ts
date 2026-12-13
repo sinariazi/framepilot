@@ -1125,7 +1125,6 @@ describe("persistent measured technical architecture", () => {
     ]);
   });
 
-
   const entranceProvenance = {
     ...aiProvenance,
     promptVersion: `${aiProvenance.promptVersion}/technical-entrance-v3`,
@@ -1147,84 +1146,204 @@ describe("persistent measured technical architecture", () => {
   function entrancePair() {
     const source = pair(false, "add");
     const entry = source.scenes[1]!;
-    entry.scene.narration = "Server 2 is added. The gateway forwards a request to Server 2.";
+    entry.scene.narration =
+      "Server 2 is added. The gateway forwards a request to Server 2.";
     entry.captions[0]!.text = "Server 2 is added.";
     entry.captions[1]!.text = "The gateway forwards a request to Server 2.";
-    return bindChoreography(source, "request", { cues: [failed] }, entranceProvenance);
+    return bindChoreography(
+      source,
+      "request",
+      { cues: [failed] },
+      entranceProvenance,
+    );
   }
 
   it("binds the entrance and subsequent transfer with inherited state intact", () => {
     const first = entrancePair();
-    expect(technicalEntranceTargets(first.scenes, "followup")).toEqual(["server2"]);
-    const next = bindChoreography(first, "followup", { cues: [entrance, newRoute] }, entranceProvenance);
+    expect(technicalEntranceTargets(first.scenes, "followup")).toEqual([
+      "server2",
+    ]);
+    const next = bindChoreography(
+      first,
+      "followup",
+      { cues: [entrance, newRoute] },
+      entranceProvenance,
+    );
     const plan = next.scenes[1]!.choreography!.objectAnimation.plan;
-    expect(plan.events.map(event => event.type)).toEqual(["enter", "packet"]);
-    expect(plan.events[0]!.endFrame).toBeLessThanOrEqual(plan.events[1]!.startFrame);
-    expect(resolveTechnicalContinuity(next.scenes).starts.get("followup")).toEqual([{ nodeId: "api", status: "failed" }]);
-    expect(next.scenes.map(entry => entry.scene)).toEqual(first.scenes.map(entry => entry.scene));
-    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(next)))).toEqual(next);
+    expect(plan.events.map((event) => event.type)).toEqual(["enter", "packet"]);
+    expect(plan.events[0]!.endFrame).toBeLessThanOrEqual(
+      plan.events[1]!.startFrame,
+    );
+    expect(
+      resolveTechnicalContinuity(next.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(next.scenes.map((entry) => entry.scene)).toEqual(
+      first.scenes.map((entry) => entry.scene),
+    );
+    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(next)))).toEqual(
+      next,
+    );
   });
 
   it("rejects a missing entrance or an entrance for a surviving node", () => {
     const first = entrancePair();
-    expect(() => bindChoreography(first, "followup", { cues: [newRoute] }, entranceProvenance))
-      .toThrow("requires a caption-anchored entrance");
-    expect(() => bindChoreography(first, "followup", { cues: [entrance, { ...entrance, nodeId: "browser", startCaptionId: "cue-2", endCaptionId: "cue-2" }] }, entranceProvenance))
-      .toThrow("Only newly introduced technical nodes");
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [newRoute] },
+        entranceProvenance,
+      ),
+    ).toThrow("requires a caption-anchored entrance");
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        {
+          cues: [
+            entrance,
+            {
+              ...entrance,
+              nodeId: "browser",
+              startCaptionId: "cue-2",
+              endCaptionId: "cue-2",
+            },
+          ],
+        },
+        entranceProvenance,
+      ),
+    ).toThrow("Only newly introduced technical nodes");
   });
 
   it("rejects emphasis, state or traffic targeting a node before its entrance", () => {
     const first = entrancePair();
-    const laterEntrance = { ...entrance, startCaptionId: "cue-2", endCaptionId: "cue-2" };
+    const laterEntrance = {
+      ...entrance,
+      startCaptionId: "cue-2",
+      endCaptionId: "cue-2",
+    };
     for (const action of [
-      { ...hold, nodeId: "server2", startCaptionId: "cue-1", endCaptionId: "cue-1" },
+      {
+        ...hold,
+        nodeId: "server2",
+        startCaptionId: "cue-1",
+        endCaptionId: "cue-1",
+      },
       { ...failed, nodeId: "server2" },
     ]) {
-      expect(() => bindChoreography(first, "followup", { cues: [action, laterEntrance] }, entranceProvenance))
-        .toThrow("completed component entrance");
+      expect(() =>
+        bindChoreography(
+          first,
+          "followup",
+          { cues: [action, laterEntrance] },
+          entranceProvenance,
+        ),
+      ).toThrow("completed component entrance");
     }
-    expect(() => bindChoreography(first, "followup", { cues: [{ ...request, edge: "browser:server2" }, laterEntrance] }, entranceProvenance)).toThrow();
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [{ ...request, edge: "browser:server2" }, laterEntrance] },
+        entranceProvenance,
+      ),
+    ).toThrow();
   });
 
   it("leaves V2 entrance restrictions intact and does not bridge marked policy versions", () => {
-    const first = bindChoreography(pair(false, "add"), "request", { cues: [failed] }, topologyProvenance);
+    const first = bindChoreography(
+      pair(false, "add"),
+      "request",
+      { cues: [failed] },
+      topologyProvenance,
+    );
     expect(technicalEntranceTargets(first.scenes, "followup")).toEqual([]);
-    expect(() => bindChoreography(first, "followup", { cues: [entrance] }, topologyProvenance)).toThrow("fixed visible nodes");
-    expect(() => bindChoreography(first, "followup", { cues: [entrance] }, entranceProvenance)).toThrow("Only newly introduced technical nodes");
-    expect(bindChoreography(first, "followup", { cues: [newRoute] }, entranceProvenance).scenes[1]!.choreography?.continuity).toBe(TECHNICAL_ENTRANCE_VERSION);
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [entrance] },
+        topologyProvenance,
+      ),
+    ).toThrow("fixed visible nodes");
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [entrance] },
+        entranceProvenance,
+      ),
+    ).toThrow("Only newly introduced technical nodes");
+    expect(
+      bindChoreography(
+        first,
+        "followup",
+        { cues: [newRoute] },
+        entranceProvenance,
+      ).scenes[1]!.choreography?.continuity,
+    ).toBe(TECHNICAL_ENTRANCE_VERSION);
   });
 
   it("supplies required entrance IDs to Gemma and repairs a missing introduction", async () => {
     const manifest = entrancePair();
-    const { provider, fetchImpl } = setup({ cues: [newRoute] }, { cues: [entrance, newRoute] });
-    const result = await proposeNarrationChoreography(provider, { manifest, sceneId: "followup" }, {
-      compactLocal: true,
-      technicalContinuity: TECHNICAL_ENTRANCE_VERSION,
-    });
+    const { provider, fetchImpl } = setup(
+      { cues: [newRoute] },
+      { cues: [entrance, newRoute] },
+    );
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest, sceneId: "followup" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_ENTRANCE_VERSION,
+      },
+    );
     expect(result.continuity).toBe(TECHNICAL_ENTRANCE_VERSION);
     expect(result.promptVersion).toContain("/technical-entrance-v3");
     expect(result.attempts).toBe(2);
     expect(result.cues).toEqual([entrance, newRoute]);
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
     expect(JSON.parse(prompt.content).requiredEntrances).toEqual(["server2"]);
-    expect(JSON.parse(prompt.content).inheritedStates).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(JSON.parse(prompt.content).inheritedStates).toEqual([
+      { nodeId: "api", status: "failed" },
+    ]);
     expect(body.think).toBe(false);
   });
 
   it("preserves V3 across timing edits in either the preceding or introducing scene", () => {
-    const initial = bindChoreography(entrancePair(), "followup", { cues: [entrance, newRoute] }, entranceProvenance);
+    const initial = bindChoreography(
+      entrancePair(),
+      "followup",
+      { cues: [entrance, newRoute] },
+      entranceProvenance,
+    );
     let next = initial;
     for (const [index, sceneId] of ["request", "followup"].entries()) {
       const captions = structuredClone(next.scenes[index]!.captions);
       captions[0]!.endMs -= 60;
-      next = replaceSceneCaptions(next, { expectedManifestId: next.id, sceneId, captions }, "edited-" + index);
-      expect(next.scenes[index]!.choreography?.continuity).toBe(TECHNICAL_ENTRANCE_VERSION);
+      next = replaceSceneCaptions(
+        next,
+        { expectedManifestId: next.id, sceneId, captions },
+        "edited-" + index,
+      );
+      expect(next.scenes[index]!.choreography?.continuity).toBe(
+        TECHNICAL_ENTRANCE_VERSION,
+      );
       expect(resolveTechnicalContinuity(next.scenes).issues).toEqual([]);
     }
-    expect(technicalEntranceTargets(next.scenes, "followup")).toEqual(["server2"]);
-    expect(resolveTechnicalContinuity(next.scenes).starts.get("followup")).toEqual([{ nodeId: "api", status: "failed" }]);
-    expect(next.scenes[1]!.choreography!.objectAnimation.plan.events[0]!.endFrame)
-      .toBeLessThan(initial.scenes[1]!.choreography!.objectAnimation.plan.events[0]!.endFrame);
+    expect(technicalEntranceTargets(next.scenes, "followup")).toEqual([
+      "server2",
+    ]);
+    expect(
+      resolveTechnicalContinuity(next.scenes).starts.get("followup"),
+    ).toEqual([{ nodeId: "api", status: "failed" }]);
+    expect(
+      next.scenes[1]!.choreography!.objectAnimation.plan.events[0]!.endFrame,
+    ).toBeLessThan(
+      initial.scenes[1]!.choreography!.objectAnimation.plan.events[0]!.endFrame,
+    );
   });
 });

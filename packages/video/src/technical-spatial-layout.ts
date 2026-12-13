@@ -36,7 +36,13 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
   let run: { entry: ResolvedScene; props: ObjectDiagramProps }[] = [];
 
   function flush() {
-    if (run.length > 1 || (run.length === 1 && run[0]!.entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION && technicalEntranceTargets(manifest.scenes, run[0]!.entry.scene.id).length > 0)) {
+    if (
+      run.length > 1 ||
+      (run.length === 1 &&
+        run[0]!.entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION &&
+        technicalEntranceTargets(manifest.scenes, run[0]!.entry.scene.id)
+          .length > 0)
+    ) {
       const template = run.reduce(
         (largest, item) =>
           item.props.nodes.length > largest.props.nodes.length ? item : largest,
@@ -62,7 +68,14 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
         result.set(entry.scene.id, {
           template,
           slots: props.nodes.map((node) => next.get(node.id)!),
-          ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION ? { entranceTargets: technicalEntranceTargets(manifest.scenes, entry.scene.id) } : {}),
+          ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION
+            ? {
+                entranceTargets: technicalEntranceTargets(
+                  manifest.scenes,
+                  entry.scene.id,
+                ),
+              }
+            : {}),
         });
         previous = next;
       }
@@ -77,7 +90,12 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
       continue;
     }
     const last = run.at(-1);
-    if (last && (last.entry.choreography?.continuity !== entry.choreography?.continuity || !technicalTopologyCompatible(last.entry, entry))) flush();
+    if (
+      last &&
+      (last.entry.choreography?.continuity !== entry.choreography?.continuity ||
+        !technicalTopologyCompatible(last.entry, entry))
+    )
+      flush();
     run.push({ entry, props });
   }
   flush();

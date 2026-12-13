@@ -67,7 +67,11 @@ export const ChoreographyBindingSchema = z.strictObject({
   source: ChoreographySourceSchema,
   timingPrecision: z.literal("caption-segment"),
   continuity: z
-    .enum(["adjacent-architecture-v1", "adjacent-architecture-topology-v2", "adjacent-architecture-entrance-v3"])
+    .enum([
+      "adjacent-architecture-v1",
+      "adjacent-architecture-topology-v2",
+      "adjacent-architecture-entrance-v3",
+    ])
     .optional(),
   cues: ChoreographyCuesSchema.shape.cues,
   objectAnimation: SceneObjectAnimationSchema,

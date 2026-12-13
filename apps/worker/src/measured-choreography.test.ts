@@ -211,7 +211,10 @@ describe("worker measured choreography integration", () => {
 describe("standard architecture artwork automatic route", () => {
   it.each([
     { policy: undefined, expected: "adjacent-architecture-entrance-v3" },
-    { policy: "adjacent-architecture-topology-v2" as const, expected: "adjacent-architecture-topology-v2" },
+    {
+      policy: "adjacent-architecture-topology-v2" as const,
+      expected: "adjacent-architecture-topology-v2",
+    },
     {
       policy: "adjacent-architecture-v1" as const,
       expected: "adjacent-architecture-v1",
@@ -644,13 +647,15 @@ describe("measured reusable illustration motion", () => {
   });
 });
 
-
 describe("V3 measured topology production", () => {
   it("plans a scale-out in order and preserves the following entrance when regenerating its predecessor", async () => {
     const { manifest } = fixture();
     const first = manifest.scenes[0]!;
     const second = manifest.scenes[1]!;
-    if (first.scene.type !== "diagram" || !("objectVersion" in first.scene.props))
+    if (
+      first.scene.type !== "diagram" ||
+      !("objectVersion" in first.scene.props)
+    )
       throw Error("Unexpected fixture");
     first.scene.props = {
       objectVersion: 1,
@@ -672,7 +677,10 @@ describe("V3 measured topology production", () => {
       narration: "Server 2 is added and receives a request.",
       props: {
         ...first.scene.props,
-        nodes: [...first.scene.props.nodes, { id: "srv2", label: "Server 2", kind: "server" }],
+        nodes: [
+          ...first.scene.props.nodes,
+          { id: "srv2", label: "Server 2", kind: "server" },
+        ],
         edges: [...first.scene.props.edges, { from: "lb", to: "srv2" }],
       },
     };
@@ -681,29 +689,59 @@ describe("V3 measured topology production", () => {
     const before = structuredClone(source);
     const { ai, fetchImpl } = provider();
     const anchor = { startCaptionId: "cue-1", endCaptionId: "cue-1" };
-    const failure = { ...anchor, type: "state", nodeId: "srv1", status: "failed" };
+    const failure = {
+      ...anchor,
+      type: "state",
+      nodeId: "srv1",
+      status: "failed",
+    };
     const enter = { ...anchor, type: "enter", nodeId: "srv2" };
     const transfer = { ...anchor, type: "packet", edge: "lb:srv2" };
     function reply(cues: unknown[]) {
-      return new Response(JSON.stringify({
-        model: "gemma4:12b",
-        done: true,
-        done_reason: "stop",
-        message: { role: "assistant", content: JSON.stringify({ cues }) },
-      }));
+      return new Response(
+        JSON.stringify({
+          model: "gemma4:12b",
+          done: true,
+          done_reason: "stop",
+          message: { role: "assistant", content: JSON.stringify({ cues }) },
+        }),
+      );
     }
-    fetchImpl.mockResolvedValueOnce(reply([failure])).mockResolvedValueOnce(reply([enter, transfer]));
+    fetchImpl
+      .mockResolvedValueOnce(reply([failure]))
+      .mockResolvedValueOnce(reply([enter, transfer]));
     const signal = new AbortController().signal;
-    const bound = await planMeasuredChoreography(ai, source, signal, undefined, { compactLocal: true });
+    const bound = await planMeasuredChoreography(
+      ai,
+      source,
+      signal,
+      undefined,
+      { compactLocal: true },
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(bound.scenes.map(entry => entry.choreography?.continuity)).toEqual([TECHNICAL_ENTRANCE_VERSION, TECHNICAL_ENTRANCE_VERSION]);
-    expect(bound.scenes[1]!.choreography!.objectAnimation.plan.events.map(event => event.type)).toEqual(["enter", "packet"]);
-    expect(resolveTechnicalContinuity(bound.scenes).starts.get(second.scene.id)).toEqual([{ nodeId: "srv1", status: "failed" }]);
-    expect(bound.scenes.map(entry => entry.scene)).toEqual(before.scenes.map(entry => entry.scene));
+    expect(bound.scenes.map((entry) => entry.choreography?.continuity)).toEqual(
+      [TECHNICAL_ENTRANCE_VERSION, TECHNICAL_ENTRANCE_VERSION],
+    );
+    expect(
+      bound.scenes[1]!.choreography!.objectAnimation.plan.events.map(
+        (event) => event.type,
+      ),
+    ).toEqual(["enter", "packet"]);
+    expect(
+      resolveTechnicalContinuity(bound.scenes).starts.get(second.scene.id),
+    ).toEqual([{ nodeId: "srv1", status: "failed" }]);
+    expect(bound.scenes.map((entry) => entry.scene)).toEqual(
+      before.scenes.map((entry) => entry.scene),
+    );
     expect(source).toEqual(before);
     const old = bound.assets[0]!;
     if (old.kind !== "audio") throw Error("Expected audio");
-    const replacement = { ...old, id: "regen-audio", durationMs: 2300, sha256: "b".repeat(64) };
+    const replacement = {
+      ...old,
+      id: "regen-audio",
+      durationMs: 2300,
+      sha256: "b".repeat(64),
+    };
     const regenerated = replaceRegeneratedScene(
       bound,
       first.scene.id,
@@ -713,12 +751,20 @@ describe("V3 measured topology production", () => {
       "narration",
     );
     fetchImpl.mockResolvedValueOnce(reply([failure]));
-    const next = await planMeasuredChoreography(ai, regenerated, signal, first.scene.id, {
-      technicalContinuity: bound.scenes[0]!.choreography!.continuity,
-    });
+    const next = await planMeasuredChoreography(
+      ai,
+      regenerated,
+      signal,
+      first.scene.id,
+      {
+        technicalContinuity: bound.scenes[0]!.choreography!.continuity,
+      },
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(next.scenes[1]).toEqual({ ...bound.scenes[1], startFrame: 69 });
-    expect(resolveTechnicalContinuity(next.scenes).starts.get(second.scene.id)).toEqual([{ nodeId: "srv1", status: "failed" }]);
+    expect(
+      resolveTechnicalContinuity(next.scenes).starts.get(second.scene.id),
+    ).toEqual([{ nodeId: "srv1", status: "failed" }]);
     expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
   });
 });

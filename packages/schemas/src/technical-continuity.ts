@@ -9,7 +9,8 @@ import type {
 export const TECHNICAL_CONTINUITY_VERSION = "adjacent-architecture-v1" as const;
 export const TECHNICAL_TOPOLOGY_VERSION =
   "adjacent-architecture-topology-v2" as const;
-export const TECHNICAL_ENTRANCE_VERSION = "adjacent-architecture-entrance-v3" as const;
+export const TECHNICAL_ENTRANCE_VERSION =
+  "adjacent-architecture-entrance-v3" as const;
 export type TechnicalContinuityVersion =
   | typeof TECHNICAL_CONTINUITY_VERSION
   | typeof TECHNICAL_TOPOLOGY_VERSION
@@ -48,15 +49,19 @@ export function technicalTrafficIssue(
   entranceTargets?: readonly string[],
 ): string | undefined {
   if (
-    events.some((event) =>
-      ["exit", "draw", "move"].includes(event.type) ||
-      (event.type === "enter" && entranceTargets === undefined),
+    events.some(
+      (event) =>
+        ["exit", "draw", "move"].includes(event.type) ||
+        (event.type === "enter" && entranceTargets === undefined),
     )
   )
     return "Persistent architecture requires fixed visible nodes and routes; use state and traffic actions.";
   if (entranceTargets !== undefined) {
     const required = new Set(entranceTargets);
-    if (required.size !== entranceTargets.length || initial.some(item => required.has(item.nodeId)))
+    if (
+      required.size !== entranceTargets.length ||
+      initial.some((item) => required.has(item.nodeId))
+    )
       return "Invalid derived technical entrance targets.";
     const entrances = new Map<string, number>();
     for (const event of events) {
@@ -69,8 +74,9 @@ export function technicalTrafficIssue(
       return "Every newly introduced technical node requires a caption-anchored entrance.";
     for (const event of events) {
       if (event.type === "enter") continue;
-      const targets = "nodeId" in event ? [event.nodeId] : [event.from, event.to];
-      if (targets.some(id => (entrances.get(id) ?? 0) > event.startFrame))
+      const targets =
+        "nodeId" in event ? [event.nodeId] : [event.from, event.to];
+      if (targets.some((id) => (entrances.get(id) ?? 0) > event.startFrame))
         return "Technical actions require a completed component entrance.";
     }
   }
@@ -208,20 +214,30 @@ export function technicalEntranceTargets(
   scenes: readonly ResolvedScene[],
   sceneId: string,
 ): string[] {
-  const index = scenes.findIndex(entry => entry.scene.id === sceneId);
+  const index = scenes.findIndex((entry) => entry.scene.id === sceneId);
   if (index <= 0) return [];
   const previous = scenes[index - 1]!;
   const entry = scenes[index]!;
-  if (previous.choreography && previous.choreography.continuity !== TECHNICAL_ENTRANCE_VERSION)
+  if (
+    previous.choreography &&
+    previous.choreography.continuity !== TECHNICAL_ENTRANCE_VERSION
+  )
     return [];
   if (!technicalTopologyCompatible(previous, entry)) return [];
   const before = previous.scene;
   const after = entry.scene;
-  if (before.type !== "diagram" || after.type !== "diagram" ||
-      !("objectVersion" in before.props) || !("objectVersion" in after.props) || before.objectAnimation)
+  if (
+    before.type !== "diagram" ||
+    after.type !== "diagram" ||
+    !("objectVersion" in before.props) ||
+    !("objectVersion" in after.props) ||
+    before.objectAnimation
+  )
     return [];
-  const ids = new Set(before.props.nodes.map(node => node.id));
-  return after.props.nodes.filter(node => !ids.has(node.id)).map(node => node.id);
+  const ids = new Set(before.props.nodes.map((node) => node.id));
+  return after.props.nodes
+    .filter((node) => !ids.has(node.id))
+    .map((node) => node.id);
 }
 
 export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
@@ -255,7 +271,9 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
     const issue = technicalTrafficIssue(
       events,
       initial,
-      version === TECHNICAL_ENTRANCE_VERSION ? technicalEntranceTargets(scenes, entry.scene.id) : undefined,
+      version === TECHNICAL_ENTRANCE_VERSION
+        ? technicalEntranceTargets(scenes, entry.scene.id)
+        : undefined,
     );
     if (issue) issues.push({ index, message: issue });
     starts.set(
