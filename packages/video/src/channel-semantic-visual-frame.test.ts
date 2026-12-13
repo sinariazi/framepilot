@@ -407,7 +407,6 @@ describe("execution-driven channel visual frame", () => {
   });
 });
 
-
 describe("architecture-first execution composition", () => {
   function example() {
     const f = executionFixture();
@@ -425,56 +424,103 @@ describe("architecture-first execution composition", () => {
       "The example shows completed background work.",
       "Acknowledgement and completion are separate events.",
     ];
-    f.source.captions.forEach((c, i) => { c.text = captions[i]!; });
+    f.source.captions.forEach((c, i) => {
+      c.text = captions[i]!;
+    });
     f.plan.actors[1]!.label = "Notification service";
     f.plan.actors[3]!.label = "Notification worker";
     f.plan.requests[0]!.label = "Email A";
-    f.plan.actors.push({ id: "client-b", label: "Second client", kind: "client" });
-    f.plan.routes.push({ from: "client-b", to: "service" }, { from: "service", to: "client-b" });
-    f.plan.requests.push({ ...f.plan.requests[0]!, id: "b", client: "client-b", label: "Email B" });
+    f.plan.actors.push({
+      id: "client-b",
+      label: "Second client",
+      kind: "client",
+    });
+    f.plan.routes.push(
+      { from: "client-b", to: "service" },
+      { from: "service", to: "client-b" },
+    );
+    f.plan.requests.push({
+      ...f.plan.requests[0]!,
+      id: "b",
+      client: "client-b",
+      label: "Email B",
+    });
     f.plan.events = f.plan.events.flatMap((e) => [e, { ...e, request: "b" }]);
-    f.plan.introductions = [{ actor: "worker", captionId: f.source.captions[3]!.id }];
+    f.plan.introductions = [
+      { actor: "worker", captionId: f.source.captions[3]!.id },
+    ];
     const profile = structuredClone(semanticProfile);
     profile.revision++;
-    profile.channel.visual.editorialPack = { version: 1, allowedAssets: ["queue"] };
-    return { ...f, profile, reference: { ...semanticReference, presetVersion: profile.revision } };
+    profile.channel.visual.editorialPack = {
+      version: 1,
+      allowedAssets: ["queue"],
+    };
+    return {
+      ...f,
+      profile,
+      reference: { ...semanticReference, presetVersion: profile.revision },
+    };
   }
   for (const format of [
     { width: 1920, height: 1080, fps: 30 },
     { width: 1080, height: 1920, fps: 30 },
   ]) {
-    it("keeps grouped clients, queue contents and actor positions synchronized at " + format.width, () => {
-      const f = example();
-      const compiled = compileChannelExecutionPlanV1(f.source, f.plan);
-      const render = (frame: number) => renderToStaticMarkup(createElement(ChannelSemanticVisualFrame, {
-        ...f, format, frame, captionMode: "sidecar",
-      }));
-      const enqueue = compiled.events.filter((e) => e.action === "enqueue");
-      const delivery = compiled.events.filter((e) => e.action === "start-work");
-      const first = render(enqueue[0]!.frame);
-      const filled = render(enqueue[1]!.endFrame - 1);
-      expect(first).toContain('data-queue-occupancy="0"');
-      expect(filled).toContain('data-queue-occupancy="2"');
-      expect(filled).toContain('data-execution-actor="client-b"');
-      expect(filled).not.toContain('data-execution-actor="worker"');
-      expect(render(delivery[0]!.endFrame - 1)).toContain('data-queue-occupancy="1"');
-      const drained = render(delivery[1]!.endFrame - 1);
-      expect(drained).toContain('data-queue-occupancy="0"');
-      expect(drained).toContain('data-execution-state="running"');
-      expect(drained).toContain('data-execution-actor="worker"');
-      const position = (markup: string) => markup.match(/data-execution-actor="service" data-execution-position="([^"]+)"/)?.[1];
-      expect(position(first)).toBeDefined();
-      expect(position(first)).toBe(position(drained));
-      expect(render(enqueue[1]!.endFrame - 1)).toEqual(filled);
-      expect(first).toContain('data-execution-composition="architecture-v1"');
-      expect(render(0)).not.toContain('data-trace-code="true"');
-    });
+    it(
+      "keeps grouped clients, queue contents and actor positions synchronized at " +
+        format.width,
+      () => {
+        const f = example();
+        const compiled = compileChannelExecutionPlanV1(f.source, f.plan);
+        const render = (frame: number) =>
+          renderToStaticMarkup(
+            createElement(ChannelSemanticVisualFrame, {
+              ...f,
+              format,
+              frame,
+              captionMode: "sidecar",
+            }),
+          );
+        const enqueue = compiled.events.filter((e) => e.action === "enqueue");
+        const delivery = compiled.events.filter(
+          (e) => e.action === "start-work",
+        );
+        const first = render(enqueue[0]!.frame);
+        const filled = render(enqueue[1]!.endFrame - 1);
+        expect(first).toContain('data-queue-occupancy="0"');
+        expect(filled).toContain('data-queue-occupancy="2"');
+        expect(filled).toContain('data-execution-actor="client-b"');
+        expect(filled).not.toContain('data-execution-actor="worker"');
+        expect(render(delivery[0]!.endFrame - 1)).toContain(
+          'data-queue-occupancy="1"',
+        );
+        const drained = render(delivery[1]!.endFrame - 1);
+        expect(drained).toContain('data-queue-occupancy="0"');
+        expect(drained).toContain('data-execution-state="running"');
+        expect(drained).toContain('data-execution-actor="worker"');
+        const position = (markup: string) =>
+          markup.match(
+            /data-execution-actor="service" data-execution-position="([^"]+)"/,
+          )?.[1];
+        expect(position(first)).toBeDefined();
+        expect(position(first)).toBe(position(drained));
+        expect(render(enqueue[1]!.endFrame - 1)).toEqual(filled);
+        expect(first).toContain('data-execution-composition="architecture-v1"');
+        expect(render(0)).not.toContain('data-trace-code="true"');
+      },
+    );
   }
   it("rejects unsupported extra routes instead of inventing layout connections", () => {
     const f = example();
     f.plan.routes.push({ from: "client-b", to: "queue" });
-    expect(() => renderToStaticMarkup(createElement(ChannelSemanticVisualFrame, {
-      ...f, format: { width: 1920, height: 1080, fps: 30 }, frame: 0, captionMode: "sidecar",
-    }))).toThrow(/Unsupported execution preview/);
+    expect(() =>
+      renderToStaticMarkup(
+        createElement(ChannelSemanticVisualFrame, {
+          ...f,
+          format: { width: 1920, height: 1080, fps: 30 },
+          frame: 0,
+          captionMode: "sidecar",
+        }),
+      ),
+    ).toThrow(/Unsupported execution preview/);
   });
 });
