@@ -1,5 +1,7 @@
 import {
   bindChoreography,
+  standardTechnicalArtworkRequired,
+  standardTechnicalArtworkIssue,
   isDocumentaryDuration,
   MODULAR_DOCUMENTARY_ENGINE,
   narratedRenderDeadlines,
@@ -445,7 +447,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           });
           signal.throwIfAborted();
           const prepared =
-            automaticStoryboardIssues(draft.storyboard).length === 0
+            automaticStoryboardIssues(draft.storyboard, job.input.brief).length === 0
               ? await prepareAutomaticNarration(
                   service,
                   job,
@@ -714,6 +716,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
           board.scenes.some((scene) => !scene.narration.trim())
         )
           throw new WorkflowError("Approved narrated storyboard required.");
+        const requireStandardArtwork = standardTechnicalArtworkRequired(brief);
+        if (requireStandardArtwork) {
+          const issue = standardTechnicalArtworkIssue(board.scenes.map(scene => ({ scene })));
+          if (issue) throw new WorkflowError(issue);
+        }
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           modelDir = resolve(root, "models", "kokoro");
@@ -899,6 +906,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           undefined,
           {
             compactLocal,
+            requireStandardArtwork,
             ...(compactLocal
               ? {
                   onScene: (event) =>
@@ -983,6 +991,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
           snapshot.manifest,
           "burned-in",
         );
+        if (standardTechnicalArtworkRequired(state.revision.brief)) {
+          const issue = standardTechnicalArtworkIssue(manifest.scenes, true);
+          if (issue) throw new WorkflowError(issue);
+        }
         const mode = workflowRenderMode(
           {
             promptVersion: state.provenance.promptVersion,
