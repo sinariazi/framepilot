@@ -279,8 +279,13 @@ export function architectureArtworkForDiagram(
     }
     // Explicit vendor-neutral execution roles, using the existing bounded
     // application service vocabulary. Keep historical V1 aliases unchanged.
-    if (version === 2 && node.kind === "server" &&
-        (label === "worker" || (label.endsWith(" worker") && applicationServiceRole.test(label.replace(/ worker$/, " service"))))) {
+    if (
+      version === 2 &&
+      node.kind === "server" &&
+      (label === "worker" ||
+        (label.endsWith(" worker") &&
+          applicationServiceRole.test(label.replace(/ worker$/, " service"))))
+    ) {
       nodes.push({ nodeId: node.id, assetId: "generic:server" });
       continue;
     }

@@ -198,26 +198,39 @@ describe("caption-anchored channel execution", () => {
   });
 
   it("resolves exact standard artwork without changing the execution timeline", () => {
-    const f=fixture();
-    const before=compile(f);
-    f.plan.artworkPresentation="standard-v2";
-    f.plan.actors=f.plan.actors.map(a=>({...a,label:
-      a.kind==="client"?"Checkout":a.kind==="service"?"Order service":
-      a.kind==="queue"?"Amazon SQS":"Inventory worker"}));
-    const result=compile(f);
-    expect(result.artwork).toEqual({version:2,nodes:[
-      {nodeId:"client",assetId:"generic:desktop"},
-      {nodeId:"service",assetId:"generic:server"},
-      {nodeId:"queue",assetId:"aws:sqs"},
-      {nodeId:"worker",assetId:"generic:server"},
-    ]});
+    const f = fixture();
+    const before = compile(f);
+    f.plan.artworkPresentation = "standard-v2";
+    f.plan.actors = f.plan.actors.map((a) => ({
+      ...a,
+      label:
+        a.kind === "client"
+          ? "Checkout"
+          : a.kind === "service"
+            ? "Order service"
+            : a.kind === "queue"
+              ? "Amazon SQS"
+              : "Inventory worker",
+    }));
+    const result = compile(f);
+    expect(result.artwork).toEqual({
+      version: 2,
+      nodes: [
+        { nodeId: "client", assetId: "generic:desktop" },
+        { nodeId: "service", assetId: "generic:server" },
+        { nodeId: "queue", assetId: "aws:sqs" },
+        { nodeId: "worker", assetId: "generic:server" },
+      ],
+    });
     expect(result.events).toEqual(before.events);
-    for(const e of result.events) expect(result.at(e.frame).counts).toEqual(before.at(e.frame).counts);
+    for (const e of result.events)
+      expect(result.at(e.frame).counts).toEqual(before.at(e.frame).counts);
     expect(before.artwork).toBeUndefined();
-    f.plan.actors.find(a=>a.kind==="queue")!.label="Unknown queue product";
-    expect(()=>compile(f)).toThrow(/exact catalog roles/);
-    f.plan.actors.find(a=>a.kind==="queue")!.label="AWS Lambda";
-    expect(()=>compile(f)).toThrow(/exact catalog roles/);
+    f.plan.actors.find((a) => a.kind === "queue")!.label =
+      "Unknown queue product";
+    expect(() => compile(f)).toThrow(/exact catalog roles/);
+    f.plan.actors.find((a) => a.kind === "queue")!.label = "AWS Lambda";
+    expect(() => compile(f)).toThrow(/exact catalog roles/);
   });
 
   it("rejects overlapping transitions for the same request in legacy timeline input", () => {

@@ -539,7 +539,11 @@ export function ObjectDiagramVisual({
                   transform={`translate(${r.x + r.width / 2} ${r.y + size / 2 + (standard ? r.height * 0.045 : 0)})`}
                 >
                   {standard ? (
-                    <StandardArchitectureArtwork assetId={standard.assetId} kind={node.kind} size={size} />
+                    <StandardArchitectureArtwork
+                      assetId={standard.assetId}
+                      kind={node.kind}
+                      size={size}
+                    />
                   ) : asset ? (
                     <image
                       x={-size / 2}
