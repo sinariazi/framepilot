@@ -4,8 +4,8 @@ import type {
   ObjectStatus,
 } from "./object-animations.ts";
 
-// Versioned, renderer-independent technical state. A world is an exact
-// ordered graph and artwork roster, not a match inferred from a title.
+// Versioned, renderer-independent technical state. V1 requires the exact
+// ordered graph; V2 also retains exact shared identities across topology cuts.
 export const TECHNICAL_CONTINUITY_VERSION = "adjacent-architecture-v1" as const;
 export const TECHNICAL_TOPOLOGY_VERSION = "adjacent-architecture-topology-v2" as const;
 export type TechnicalContinuityVersion =
@@ -140,8 +140,9 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
   const issues: { index: number; message: string }[] = [];
   let previous: PreviousTechnicalScene | undefined;
   for (const [index, entry] of scenes.entries()) {
-    const version = entry.choreography?.continuity;
-    if (version !== TECHNICAL_CONTINUITY_VERSION && version !== TECHNICAL_TOPOLOGY_VERSION) {
+    const binding = entry.choreography;
+    const version = binding?.continuity;
+    if (!binding || (version !== TECHNICAL_CONTINUITY_VERSION && version !== TECHNICAL_TOPOLOGY_VERSION)) {
       previous = undefined;
       continue;
     }
@@ -156,7 +157,7 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[]) {
       continue;
     }
     const initial = inherited(previous, entry, key, version);
-    const events = entry.choreography.objectAnimation.plan.events;
+    const events = binding.objectAnimation.plan.events;
     const issue = technicalTrafficIssue(events, initial);
     if (issue) issues.push({ index, message: issue });
     starts.set(
