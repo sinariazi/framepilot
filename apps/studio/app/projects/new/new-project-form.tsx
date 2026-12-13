@@ -295,7 +295,7 @@ export function NewProjectForm() {
               </p>
             )}
             {short && !manual && (
-              <p className="muted small" role="status">
+              <p className="muted small" aria-live="polite">
                 AI will choose from: {visualSourceOptions.filter(item => recommended.includes(item.id)).map(item => item.label).join(", ")}.
               </p>
             )}
