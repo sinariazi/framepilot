@@ -521,7 +521,7 @@ export async function generateScript(
     }),
     (data) => {
       const script = checkScript(data, brief);
-      if (softwareArchitectureTopic(brief.topic) && !/\b(?:software|distributed|services?|requests?|responses?|servers?|clients?|network|data|database|api|traffic|cloud|containers?|kubernetes|applications?|computing|code|programs?|models?|repositories|commits?)\b/i.test(script.segments.map(segment => segment.narration).join(" ")))
+      if (brief.targetDurationSec <= 120 && softwareArchitectureTopic(brief.topic) && !/\b(?:software|distributed|services?|requests?|responses?|servers?|clients?|network|data|database|api|traffic|cloud|containers?|kubernetes|applications?|computing|code|programs?|models?|repositories|commits?)\b/i.test(script.segments.map(segment => segment.narration).join(" ")))
         throw new AiError("SCHEMA_INVALID", "Stay in the requested software/infrastructure domain. Explain the actual computing components and mechanism, not an unrelated physical device.");
       options.validateScript?.(script);
       return script;
