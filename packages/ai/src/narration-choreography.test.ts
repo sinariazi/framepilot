@@ -723,8 +723,14 @@ describe("persistent measured technical architecture", () => {
     startCaptionId: "cue-2",
     endCaptionId: "cue-2",
   };
-  const provenance = {
+  const aiProvenance = {
     origin: "ai" as const,
+    model: "gemma4:12b",
+    promptVersion: "narration-choreography-1.3.0-artwork",
+  };
+  const provenance = {
+    ...aiProvenance,
+    promptVersion: `${aiProvenance.promptVersion}/technical-world-v1`,
     continuity: TECHNICAL_CONTINUITY_VERSION,
   };
 
@@ -781,7 +787,7 @@ describe("persistent measured technical architecture", () => {
   it("resets at a changed layout or an unmarked legacy scene", () => {
     const changed = bindChoreography(pair(true), "request", { cues: [failed] }, provenance);
     expect(technicalInitialStates(changed.scenes, "followup")).toEqual([]);
-    const legacy = bindChoreography(pair(), "request", { cues: [failed] }, { origin: "ai" });
+    const legacy = bindChoreography(pair(), "request", { cues: [failed] }, aiProvenance);
     expect(technicalInitialStates(legacy.scenes, "followup")).toEqual([]);
     const bound = bindChoreography(legacy, "followup", { cues: [request] }, provenance);
     expect(resolveTechnicalContinuity(bound.scenes).starts.get("followup")).toEqual([]);
