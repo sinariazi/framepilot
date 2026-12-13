@@ -204,8 +204,8 @@ function evaluateTechnicalRecovery(
       trialEnds.delete(event.nodeId);
       if (event.status === "trial") trialEnds.set(event.nodeId, event.endFrame);
     } else if (event.type === "probe") {
-      if ((trialEnds.get(event.from) ?? 0) > event.startFrame)
-        return fail("A limited probe requires a completed trial-state cue.");
+      if ((trialEnds.get(event.from) ?? 0) > event.startFrame || events.some(other => other.type === "state" && other.nodeId === event.from && other.startFrame < event.endFrame && event.startFrame < other.endFrame))
+        return fail("A limited probe requires a completed trial-state cue and no concurrent sender state transition.");
       if (attempts.has(event.from))
         return fail("A recovery trial permits only one limited probe before a new narrated trial.");
       attempts.set(event.from, event.endFrame);
