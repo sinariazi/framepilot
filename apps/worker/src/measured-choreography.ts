@@ -41,6 +41,7 @@ export class AutomaticChoreographyError extends AiError {
       error.status,
       error.completionReason,
     );
+    this.cause=error;
     this.name = "AutomaticChoreographyError";
   }
 }
@@ -173,19 +174,20 @@ export async function planMeasuredChoreography(
         });
         continue;
       }
+      options.onScene?.({
+        sceneId: scene.id,
+        status: options.executionRequired?"rejected":"started",
+        executionDecision: "declined",
+        ...(options.executionRequired?{code:"SCHEMA_INVALID",detail:"Model explicitly declined required execution."}:{}),
+      });
       if (options.executionRequired)
         throw new AutomaticChoreographyError(
           scene.id,
           new AiError(
             "SCHEMA_INVALID",
-            "Regenerated execution must retain its visual contract.",
+            "Required execution was explicitly declined.",
           ),
         );
-      options.onScene?.({
-        sceneId: scene.id,
-        status: "started",
-        executionDecision: "declined",
-      });
     } else {
       if (options.executionRequired)
         throw new AutomaticChoreographyError(

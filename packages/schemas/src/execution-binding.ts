@@ -17,10 +17,11 @@ import type { ResolvedScene, VideoManifest } from "./manifest.ts";
 
 // No model-authored source, format, profile, artwork identity or frame numbers.
 export const EXECUTION_DIRECTOR_VERSION = "execution-director-1.0.0" as const;
+export const COMPACT_CACHE_DIRECTOR_VERSION = "execution-director-cache-2.0.0" as const;
 export const ExecutionBindingSchema = z.strictObject({
   version: z.literal(1),
   model: z.literal(APPROVED_LOCAL_MODEL),
-  promptVersion: z.literal(EXECUTION_DIRECTOR_VERSION),
+  promptVersion: z.enum([EXECUTION_DIRECTOR_VERSION, COMPACT_CACHE_DIRECTOR_VERSION]),
   source: VisualPlanningSourceV1Schema,
   scene: SceneSchema,
   format: FormatSchema,
