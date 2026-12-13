@@ -277,13 +277,14 @@ export function technicalEntranceTargets(
 // The Worker binds artwork sequentially. For a future unbound scene, derive
 // the same standard-artwork eligibility without modifying the frozen graph.
 // Explicit creator animation and marked policy changes are hard boundaries.
-function lifecycleNeighbor(entry: ResolvedScene | undefined): ResolvedScene | undefined {
+function lifecycleNeighbor(entry: ResolvedScene | undefined, deriveArtwork = false): ResolvedScene | undefined {
   if (!entry || (entry.choreography && entry.choreography.continuity !== TECHNICAL_LIFECYCLE_VERSION))
     return undefined;
   const scene = entry.scene;
   if (scene.type !== "diagram" || !("objectVersion" in scene.props) || scene.objectAnimation)
     return undefined;
   if (entry.architectureArtwork) return entry;
+  if (!deriveArtwork) return undefined;
   const artwork = architectureArtworkForDiagram(scene.props, 2);
   return artwork ? { ...entry, architectureArtwork: artwork } : undefined;
 }
@@ -301,7 +302,7 @@ export function technicalLifecycleTargets(
     return { exitTargets: [], drawTargets: [] };
   const props = entry.scene.props;
   const before = index > 0 ? lifecycleNeighbor(scenes[index - 1]) : undefined;
-  const after = lifecycleNeighbor(scenes[index + 1]);
+  const after = lifecycleNeighbor(scenes[index + 1], true);
   const drawTargets: string[] = [];
   const exitTargets: string[] = [];
   if (before && technicalTopologyCompatible(before, entry) &&
@@ -368,8 +369,8 @@ export function resolveTechnicalContinuity(scenes: readonly ResolvedScene[], end
   return { starts, issues, previous };
 }
 
-// Planning sees only the already compiled prefix. V1 requires the exact
-// graph; V2 also accepts compatible changes in the adjacent roster or edges.
+// Planning inherits state only from the compiled prefix. V4 may inspect
+// the following frozen graph to validate permitted departures.
 export function technicalInitialStates(
   scenes: readonly ResolvedScene[],
   sceneId: string,
