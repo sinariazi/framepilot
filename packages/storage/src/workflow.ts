@@ -1166,6 +1166,7 @@ export class WorkflowService {
           (Boolean(old.illustratedMotion) !== Boolean(next.illustratedMotion) ||
             Boolean(old.choreography) !== Boolean(next.choreography) ||
             old.choreography?.origin !== next.choreography?.origin ||
+            old.choreography?.continuity !== next.choreography?.continuity ||
             (old.choreography?.origin === "creator" &&
               (!isDeepStrictEqual(
                 old.choreography.cues,
