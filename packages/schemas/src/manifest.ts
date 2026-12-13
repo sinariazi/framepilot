@@ -11,6 +11,7 @@ import {
   hasDuplicateIds,
 } from "./primitives.ts";
 import { SceneSchema, type Scene } from "./scenes.ts";
+import { IllustratedMotionBindingSchema, compileIllustratedChoreographyV1 } from "./illustrated-choreography.ts";
 import {
   ChoreographyBindingSchema,
   matchesChoreography,
@@ -55,6 +56,7 @@ export const ResolvedSceneSchema = z.strictObject({
   assetIds: z.array(IdSchema).max(30),
   illustration: IllustrationBindingSchema.optional(),
   choreography: ChoreographyBindingSchema.optional(),
+  illustratedMotion: IllustratedMotionBindingSchema.optional(),
   architectureArtwork: ArchitectureArtworkBindingSchema.optional(),
   captions: z.array(CaptionSchema).max(LIMITS.maxCaptionsPerScene),
   transition: TransitionSchema,
@@ -208,6 +210,26 @@ export const VideoManifestSchema = z
             [...path, "choreography"],
             "Stale or invalid resolved choreography.",
           );
+      }
+      if (entry.illustratedMotion) {
+        const { source } = entry.illustratedMotion;
+        const audio = assets.get(entry.audioAssetId ?? "");
+        try {
+          if (entry.scene.type !== "illustrated-composition" ||
+              audio?.kind !== "audio" || audio.mimeType !== "audio/wav" ||
+              source.revisionId !== manifest.revisionId ||
+              source.sceneId !== entry.scene.id ||
+              source.audioAssetId !== audio.id ||
+              source.audioSha256 !== audio.sha256 ||
+              source.audioDurationMs !== audio.durationMs ||
+              source.fps !== fps || source.durationInFrames !== entry.durationInFrames ||
+              JSON.stringify(source.captions) !== JSON.stringify(entry.captions) ||
+              JSON.stringify(source.composition) !== JSON.stringify(entry.scene.props))
+            throw new Error("Source changed.");
+          compileIllustratedChoreographyV1(source);
+        } catch {
+          issue([...path, "illustratedMotion"], "Stale or invalid measured illustrated motion.");
+        }
       }
       if (hasDuplicateIds(entry.captions))
         issue(
