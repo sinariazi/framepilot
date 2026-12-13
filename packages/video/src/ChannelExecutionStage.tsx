@@ -1,6 +1,5 @@
 import {
   compileChannelExecutionPlanV1, FormatSchema, resolveChannelProfileV1,
-  type VideoFormat,
 } from "@framepilot/schemas";
 import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
@@ -27,7 +26,7 @@ export function compileExecutionPreview(profileInput:unknown,reference:unknown,s
   if(format.width<=format.height || format.fps!==compiled.source.fps ||
      (captionMode!=="sidecar" && captionMode!=="burned-in") ||
      (captionMode==="burned-in" && compiled.source.captions.some(c=>c.text.length>120)) ||
-     g.actors.length!==ordered.length || g.operations.length>8 ||
+     g.actors.length!==ordered.length || g.operations.length<1 || g.operations.length>8 || g.requests.length>4 ||
      g.requests.some(r=>r.client!==first.client || r.service!==first.service || r.target!==first.target || r.queue!==first.queue || r.mode!==first.mode) ||
      g.actors.some(a=>!ordered.includes(a.id) || !allowed.has(artwork[a.kind])) ||
      g.routes.some(r=>Math.abs(ordered.indexOf(r.from)-ordered.indexOf(r.to))!==1))
@@ -96,13 +95,9 @@ export function ChannelExecutionStage({resolved,frame,captionMode}:{resolved:Res
       })}
       {actors.map(a=>{
         const x=center(a.id);
-        const rows=current.items.flatMap(r=>{
-          if(a.kind==="client" && r.client===a.id && r.client!=="idle") return []; // handled below by client binding
-          return [];
-        });
         // The request's client lifecycle is separate from its participant ID.
         const items=current.items.filter(r=>
-          a.kind==="client"?g.requests.find(q=>q.id===r.id)!.client===a.id && r.client!=="idle":
+          a.kind==="client"?r.clientActor===a.id && r.client!=="idle":
           a.kind==="service"?r.service===a.id && ["accepted","calling","waiting","completed","failed"].includes(r.work) && (r.mode==="sync" || r.work==="accepted"):
           a.kind==="queue"?r.queue===a.id && r.work==="queued":
           a.kind==="worker"?r.target===a.id && ["running","completed","failed"].includes(r.work):
