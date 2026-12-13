@@ -210,7 +210,8 @@ describe("worker measured choreography integration", () => {
 
 describe("standard architecture artwork automatic route", () => {
   it.each([
-    { policy: undefined, expected: "adjacent-architecture-entrance-v3" },
+    { policy: undefined, expected: "adjacent-architecture-lifecycle-v4" },
+    { policy: "adjacent-architecture-entrance-v3" as const, expected: "adjacent-architecture-entrance-v3" },
     {
       policy: "adjacent-architecture-topology-v2" as const,
       expected: "adjacent-architecture-topology-v2",
