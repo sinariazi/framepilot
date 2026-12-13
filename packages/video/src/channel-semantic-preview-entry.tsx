@@ -10,6 +10,7 @@ import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
 import { MechanismWorld, mechanismTopology } from "./MechanismWorld.tsx";
 import { CinematicMechanismWorld } from "./CinematicMechanismWorld.tsx";
 import { StoryExemplar, validateStoryExemplar } from "./StoryExemplar.tsx";
+import { QueueMechanism, compileQueueMechanism, type QueueMechanismProps } from "./QueueMechanism.tsx";
 
 type Props = {
   profile: unknown;
@@ -166,10 +167,35 @@ function EditorialVideo({ scenes, captionMode }: VideoProps) {
   });
 }
 
+function QueueMechanismPreview(props: QueueMechanismProps) {
+  const frame = useCurrentFrame();
+  return <QueueMechanism input={props} frame={frame} />;
+}
+
 // Private qualification entry, never registered in production.
 function Root() {
   return (
     <>
+      <Composition
+        id="FramePilotQueueMechanismReview"
+        component={QueueMechanismPreview}
+        defaultProps={{
+          format: { width: 1920, height: 1080, fps: 30 },
+          theme: { schemaVersion: 1, id: "systems-of-tomorrow", name: "Systems of Tomorrow", background: "#101E30", foreground: "#E4EDF5", accent: "#6ED4DF", font: "sans" },
+          captions: [],
+          initialBacklog: 0,
+          jobsPerTile: 100,
+          phases: [{ frames: 30, title: "Illustrative queue", focus: "queue", rates: null }],
+        } satisfies QueueMechanismProps}
+        width={1920}
+        height={1080}
+        fps={30}
+        durationInFrames={30}
+        calculateMetadata={({ props }) => {
+          const compiled = compileQueueMechanism(props);
+          return { ...compiled.format, durationInFrames: compiled.durationInFrames };
+        }}
+      />
       <Composition
         id="FramePilotChannelSemanticPreview"
         component={Preview}
