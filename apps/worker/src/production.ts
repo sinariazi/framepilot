@@ -717,7 +717,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         )
           throw new WorkflowError("Approved narrated storyboard required.");
         const requireStandardArtwork = standardTechnicalArtworkRequired(brief, board.scenes.map(scene => scene.narration).join(" "));
-        const visualIssue = productionVisualIssue(brief, board.scenes.map(scene => ({ scene })));
+        const visualIssue = requireStandardArtwork || (job.input.kind === "prepare-media" && job.input.automaticPrivateExport) ? productionVisualIssue(brief, board.scenes.map(scene => ({ scene }))) : undefined;
         if (visualIssue) throw new WorkflowError(visualIssue);
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
@@ -989,7 +989,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           snapshot.manifest,
           "burned-in",
         );
-        const visualIssue = productionVisualIssue(state.revision.brief, manifest.scenes, true);
+        const visualIssue = standardTechnicalArtworkRequired(state.revision.brief, manifest.scenes.map(entry => entry.scene.narration).join(" ")) || (job.input.kind === "render" && job.input.automaticPrivateExport) ? productionVisualIssue(state.revision.brief, manifest.scenes, true) : undefined;
         if (visualIssue) throw new WorkflowError(visualIssue);
         const mode = workflowRenderMode(
           {
