@@ -5,6 +5,7 @@ import {
   type Theme,
   type VideoFormat,
   type IllustratedChoreographyV1,
+  type TechnicalNodeState,
 } from "@framepilot/schemas";
 
 import type { IllustratedInitialState } from "./illustrated-motion-v1.ts";
@@ -25,6 +26,7 @@ export type SceneViewProps<T extends Scene = Scene> = {
   seed: number;
   illustratedMotion?: IllustratedChoreographyV1;
   illustratedInitialState?: readonly IllustratedInitialState[];
+  technicalState?: readonly TechnicalNodeState[];
 };
 
 // Explicit capability gate: do not silently omit media.
