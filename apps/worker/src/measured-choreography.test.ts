@@ -10,6 +10,7 @@ import {
   compileIllustratedChoreographyV1,
   resolveTechnicalContinuity,
   TECHNICAL_ENTRANCE_VERSION,
+  TECHNICAL_LIFECYCLE_VERSION,
 } from "@framepilot/schemas";
 import { compileAudioTimeline } from "@framepilot/timeline";
 import { validateNarratedManifest } from "@framepilot/video/contracts";
@@ -648,8 +649,8 @@ describe("measured reusable illustration motion", () => {
   });
 });
 
-describe("V3 measured topology production", () => {
-  it("plans a scale-out in order and preserves the following entrance when regenerating its predecessor", async () => {
+describe("Measured topology production", () => {
+  it.each([TECHNICAL_ENTRANCE_VERSION, TECHNICAL_LIFECYCLE_VERSION])("plans a scale-out in order and preserves the following entrance during regeneration: %s", async (policy) => {
     const { manifest } = fixture();
     const first = manifest.scenes[0]!;
     const second = manifest.scenes[1]!;
@@ -717,11 +718,11 @@ describe("V3 measured topology production", () => {
       source,
       signal,
       undefined,
-      { compactLocal: true },
+      { compactLocal: true, technicalContinuity: policy },
     );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(bound.scenes.map((entry) => entry.choreography?.continuity)).toEqual(
-      [TECHNICAL_ENTRANCE_VERSION, TECHNICAL_ENTRANCE_VERSION],
+      [policy, policy],
     );
     expect(
       bound.scenes[1]!.choreography!.objectAnimation.plan.events.map(
