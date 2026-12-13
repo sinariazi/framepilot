@@ -1,6 +1,8 @@
 import {
   ObjectDiagramPropsSchema,
   TECHNICAL_TOPOLOGY_VERSION,
+  TECHNICAL_ENTRANCE_VERSION,
+  technicalEntranceTargets,
   technicalTopologyCompatible,
   type ObjectDiagramProps,
   type ResolvedScene,
@@ -11,7 +13,8 @@ import type { TechnicalSpatialSlots } from "./object-diagram-layout.ts";
 function diagram(entry: ResolvedScene): ObjectDiagramProps | undefined {
   const scene = entry.scene;
   if (
-    entry.choreography?.continuity !== TECHNICAL_TOPOLOGY_VERSION ||
+    (entry.choreography?.continuity !== TECHNICAL_TOPOLOGY_VERSION &&
+      entry.choreography?.continuity !== TECHNICAL_ENTRANCE_VERSION) ||
     entry.architectureArtwork?.version !== 2 ||
     scene.type !== "diagram" ||
     !("objectVersion" in scene.props) ||
@@ -33,7 +36,7 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
   let run: { entry: ResolvedScene; props: ObjectDiagramProps }[] = [];
 
   function flush() {
-    if (run.length > 1) {
+    if (run.length > 1 || (run.length === 1 && run[0]!.entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION && technicalEntranceTargets(manifest.scenes, run[0]!.entry.scene.id).length > 0)) {
       const template = run.reduce(
         (largest, item) =>
           item.props.nodes.length > largest.props.nodes.length ? item : largest,
@@ -59,6 +62,7 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
         result.set(entry.scene.id, {
           template,
           slots: props.nodes.map((node) => next.get(node.id)!),
+          ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION ? { entranceTargets: technicalEntranceTargets(manifest.scenes, entry.scene.id) } : {}),
         });
         previous = next;
       }
@@ -73,7 +77,7 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
       continue;
     }
     const last = run.at(-1);
-    if (last && !technicalTopologyCompatible(last.entry, entry)) flush();
+    if (last && (last.entry.choreography?.continuity !== entry.choreography?.continuity || !technicalTopologyCompatible(last.entry, entry))) flush();
     run.push({ entry, props });
   }
   flush();
