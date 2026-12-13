@@ -198,7 +198,12 @@ def main():
     parser.add_argument("--parent-run", required=True, type=Path)
     parser.add_argument("--category", choices=("both", "technical", "psychology"),
                         default="both", help="Run an independent subject using the same verified candidate")
+    parser.add_argument("--resume-revision", help="Engineering-only replay of a failed automatic media stage")
     args = parser.parse_args()
+    require(not args.resume_revision or (
+        args.category != "both" and
+        re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", args.resume_revision)),
+        "Replay requires one subject and an exact retained revision UUID")
     require(run("git", "branch", "--show-current") == BRANCH
             and not run("git", "status", "--porcelain"),
             "Clean main branch required")
@@ -275,7 +280,8 @@ def main():
             output = Path(tempfile.mkdtemp(
                 prefix=f"fp060-studio-live-{category}-", dir=ROOT / "tmp"))
             print("\nActual", category, "video:", output, flush=True)
-            results[category] = {"output": str(output), "passed": False}
+            results[category] = {"output": str(output), "passed": False,
+                                 "engineeringReplay": bool(args.resume_revision)}
             save(target / "video-results.json", results)
             completed = execute([
                 "pnpm", "exec", "playwright", "test",
@@ -285,6 +291,7 @@ def main():
                     "FP060_LIVE_ORIGIN": "http://127.0.0.1:3100",
                     "FP060_LIVE_TARGET": str(output), "FP060_TOPIC": topic,
                     "FP060_DURATION": "60",
+                    "FP060_LIVE_RESUME_REVISION": args.resume_revision or "",
                 }, timeout=3000, check=False)
             if completed.returncode == 0:
                 require((output / "video.mp4").is_file(), "Missing video")
@@ -326,7 +333,8 @@ def main():
         execute(["open", str(target)], check=False)
     require(len(results) == len(subjects) and all(r["passed"] for r in results.values()),
             "Actual video acceptance failed; see retained evidence")
-    print("REQUESTED AUTOMATIC PRIVATE EXPORTS VERIFIED:", args.category)
+    print(("ENGINEERING MEDIA REPLAY VERIFIED (NOT ONE-SUBMISSION ACCEPTANCE):"
+           if args.resume_revision else "REQUESTED AUTOMATIC PRIVATE EXPORTS VERIFIED:"), args.category)
     print("Editorial and publication approval: PENDING")
 
 
