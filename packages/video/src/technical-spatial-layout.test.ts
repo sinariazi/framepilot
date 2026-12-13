@@ -894,8 +894,10 @@ describe("causal recovery across technical scenes", () => {
     const entry = manifest.scenes[1]!;
     const scene = effectiveScene(entry);
     if (scene.type !== "diagram") throw Error("Unexpected fixture");
+    const diagram = scene.props;
+    if (!("objectVersion" in diagram)) throw Error("Expected semantic object diagram fixture");
     const markup = (frame: number) => renderToStaticMarkup(createElement(ObjectDiagramVisual, {
-      diagram: scene.props, theme: manifest.theme, format, frame, durationInFrames: entry.durationInFrames,
+      diagram, theme: manifest.theme, format, frame, durationInFrames: entry.durationInFrames,
       animationPlan: entry.choreography!.objectAnimation.plan, technicalState: states.get(scene.id), technicalSpatial: spatial.get(scene.id),
     }));
     expect(markup(29)).not.toContain("data-object-packet");
