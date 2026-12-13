@@ -4,6 +4,7 @@
 Uses the existing private Remotion preview entry. No LLM, TTS, production
 database, image build, asset download or mutation of the retained reference.
 """
+import argparse
 import hashlib
 import json
 import math
@@ -52,6 +53,10 @@ def audio_hash(path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--previous-run", type=Path,
+                        help="Reuse a verified earlier A/B run, rendering only new visuals.")
+    args = parser.parse_args()
     require(not run("git", "status", "--porcelain", capture=True).strip(),
             "Use a clean checkout after source qualification.")
     require(shutil.disk_usage(ROOT).free >= 20 * 2**30,
@@ -113,37 +118,70 @@ def main():
     target = Path(tempfile.mkdtemp(prefix="fp060-queue-motion-review-", dir=ROOT / "tmp"))
     print("Evidence:", target, flush=True)
     write(target / "props.json", props)
-    # Extract the original decoded narration at exact frame/sample boundaries.
-    # Encode once, then stream-copy the SAME AAC track into both comparisons.
     wav = target / "narration.wav"
     audio = target / "narration.m4a"
-    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
-        "-map", "0:a:0", "-af",
-        f"atrim=start_sample={first*800}:end_sample={last*800},asetpts=PTS-STARTPTS",
-        "-c:a", "pcm_s16le", wav)
+    previous = args.previous_run.resolve() if args.previous_run else None
+    if previous:
+        require(previous.parent == (ROOT / "tmp").resolve() and
+                previous.name.startswith("fp060-queue-motion-review-"),
+                "Expected a retained private queue comparison directory.")
+        receipt = json.loads((previous / "verification.json").read_text())
+        require(receipt["sourceManifestSha256"] == MANIFEST_HASH and
+                receipt["sourceVideoSha256"] == VIDEO_HASH and
+                receipt["sourceFrames"] == [first, last] and
+                receipt["comparisonAudioIdentical"] is True and
+                receipt["creativeLlmCalls"] == 0 and
+                receipt["newSpeechRequests"] == 0 and
+                json.loads((previous / "props.json").read_text()) == props,
+                "Previous comparison source or input mismatch.")
+        require(sha(previous / "narration.wav") == receipt["narrationPcmSha256"],
+                "Previous narration PCM fingerprint mismatch.")
+        for kind in ("old", "new"):
+            media = previous / f"{kind}.mp4"
+            require(sha(media) == receipt["outputs"][kind]["sha256"] and
+                    audio_hash(media) == receipt["outputs"][kind]["audioStreamHash"] and
+                    receipt["outputs"][kind]["frames"] == frames,
+                    "Previous comparison media fingerprint mismatch.")
+            shutil.copyfile(media, target / ("old.mp4" if kind == "old" else "previous.mp4"))
+        require(audio_hash(target / "old.mp4") == audio_hash(target / "previous.mp4"),
+                "Retained comparison audio differs.")
+        shutil.copyfile(previous / "narration.wav", wav)
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", target / "old.mp4",
+            "-map", "0:a:0", "-c", "copy", audio)
+        require(audio_hash(audio) == audio_hash(target / "old.mp4"),
+                "Retained audio extraction changed the encoded stream.")
+    else:
+        # Extract the original decoded narration at exact frame/sample boundaries.
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+            "-map", "0:a:0", "-af",
+            f"atrim=start_sample={first*800}:end_sample={last*800},asetpts=PTS-STARTPTS",
+            "-c:a", "pcm_s16le", wav)
     with wave.open(str(wav), "rb") as stream:
         require(stream.getframerate() == 24000 and stream.getnchannels() == 1
                 and stream.getnframes() == frames * 800,
                 "Retained narration sample count mismatch.")
-    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
-        "-c:a", "aac", "-b:a", "128k", audio)
+    if not previous:
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
+            "-c:a", "aac", "-b:a", "128k", audio)
     run("pnpm", "--filter", "@framepilot/video", "exec", "remotion", "render",
         "src/channel-semantic-preview-entry.tsx", "FramePilotQueueMechanismReview",
         target / "new-silent.mp4", f"--props={target / 'props.json'}",
         "--codec=h264", "--pixel-format=yuv420p", "--concurrency=1",
         "--disallow-parallel-encoding", "--muted")
-    run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
-        "-map", "0:v:0", "-an", "-vf",
-        f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS",
-        "-c:v", "libx264", "-preset", "fast", "-crf", "18",
-        "-pix_fmt", "yuv420p", target / "old-silent.mp4")
+    if not previous:
+        run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", original,
+            "-map", "0:v:0", "-an", "-vf",
+            f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "18",
+            "-pix_fmt", "yuv420p", target / "old-silent.mp4")
     evidence = {}
-    for kind in ("old", "new"):
+    for kind in (("old", "previous", "new") if previous else ("old", "new")):
         output = target / f"{kind}.mp4"
-        run("ffmpeg", "-nostdin", "-v", "error", "-n",
-            "-i", target / f"{kind}-silent.mp4", "-i", audio,
-            "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
-            "-movflags", "+faststart", output)
+        if not (previous and kind in ("old", "previous")):
+            run("ffmpeg", "-nostdin", "-v", "error", "-n",
+                "-i", target / f"{kind}-silent.mp4", "-i", audio,
+                "-map", "0:v:0", "-map", "1:a:0", "-c", "copy",
+                "-movflags", "+faststart", output)
         probe = json.loads(run("ffprobe", "-v", "error", "-show_streams",
                                "-of", "json", output, capture=True))
         video = next(s for s in probe["streams"] if s["codec_type"] == "video")
@@ -157,8 +195,8 @@ def main():
             "-map", "0:v:0", "-map", "0:a:0", "-f", "null", "-")
         evidence[kind] = {"sha256": sha(output), "audioStreamHash": audio_hash(output),
                           "frames": frames, "durationSec": frames / 30}
-    require(evidence["old"]["audioStreamHash"] == evidence["new"]["audioStreamHash"],
-            "A/B narration streams differ.")
+    require(len({item["audioStreamHash"] for item in evidence.values()}) == 1,
+            "Comparison narration streams differ.")
     require(sha(original) == VIDEO_HASH and sha(manifest_path) == MANIFEST_HASH,
             "Retained reference changed.")
     write(target / "verification.json", {
@@ -167,6 +205,9 @@ def main():
         "sourceFrames": [first, last], "narrationPcmSha256": sha(wav),
         "comparisonAudioIdentical": True,
         "audioReencodedOnceFromOriginal": True, "outputs": evidence,
+        "previousRun": str(previous) if previous else None,
+        "reusedComparisonAudio": bool(previous),
+        "newAudioEncodes": 0 if previous else 1,
         "creativeLlmCalls": 0, "newSpeechRequests": 0,
         "productionChanges": False, "editorialApproval": False,
     })
