@@ -9,6 +9,7 @@ import {
   TECHNICAL_ENTRANCE_VERSION,
   TECHNICAL_LIFECYCLE_VERSION,
   TECHNICAL_DISCONNECT_VERSION,
+  TECHNICAL_CAUSAL_VERSION,
   VideoManifestSchema,
   type VideoFormat,
 } from "@framepilot/schemas";
@@ -801,5 +802,94 @@ describe("caption-anchored route disconnection", () => {
         },
       ),
     ).toThrow("Only departing routes");
+  });
+});
+
+
+describe("causal recovery across technical scenes", () => {
+  function recoveryFixture(format: VideoFormat) {
+    const source = fixture(format);
+    const first = source.scenes[0]!;
+    if (first.scene.type !== "diagram") throw Error("Unexpected fixture");
+    const narrations = [
+      "Server 1 fails and the gateway routes traffic to Server 2.",
+      "The load balancer enters a trial and sends a limited probe to Server 1.",
+      "The trial succeeds. Server 1 is ready again.",
+      "Ordinary traffic resumes to Server 1.",
+    ];
+    let manifest = VideoManifestSchema.parse({
+      ...source,
+      scenes: source.scenes.map((entry, i) => ({
+        ...entry,
+        choreography: undefined,
+        architectureArtwork: first.architectureArtwork,
+        scene: { ...first.scene, id: entry.scene.id, narration: narrations[i]! },
+        captions: [{ ...entry.captions[0]!, text: narrations[i]! }],
+      })),
+    });
+    const anchor = { startCaptionId: "cue", endCaptionId: "cue" };
+    const cues = [
+      [
+        { ...anchor, type: "state", nodeId: "a", status: "failed" },
+        { ...anchor, type: "packet", edge: "lb:b" },
+      ],
+      [
+        { ...anchor, type: "state", nodeId: "lb", status: "trial" },
+        { ...anchor, type: "probe", edge: "lb:a" },
+      ],
+      [
+        { ...anchor, type: "state", nodeId: "lb", status: "succeeded" },
+        { ...anchor, type: "state", nodeId: "a", status: "ready" },
+      ],
+      [{ ...anchor, type: "packet", edge: "lb:a" }],
+    ];
+    for (const [i, entry] of manifest.scenes.entries()) {
+      manifest = bindChoreography(manifest, entry.scene.id, { cues: cues[i]! }, {
+        origin: "creator", continuity: TECHNICAL_CAUSAL_VERSION,
+      });
+    }
+    return manifest;
+  }
+
+  it.each(formats)("renders the failure, redistribution, trial, result and resumed traffic independently at $width px", format => {
+    const manifest = recoveryFixture(format);
+    const original = structuredClone(manifest);
+    const states = resolveTechnicalContinuity(manifest.scenes).starts;
+    const spatial = technicalSpatialLayout(manifest);
+    expect(states.get("scene-2")).toEqual([
+      { nodeId: "a", status: "failed" },
+      { nodeId: "lb", status: "trial", probeCompleted: true },
+    ]);
+    const engines = manifest.scenes.map(entry => {
+      const scene = effectiveScene(entry);
+      if (scene.type !== "diagram") throw Error("Unexpected fixture");
+      return compileObjectAnimation(
+        { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan },
+        format, entry.durationInFrames, states.get(scene.id), spatial.get(scene.id),
+      );
+    });
+    const failure = engines[0]!.at(40);
+    expect(failure.edges.find(edge => edge.id === "lb:a")).toMatchObject({ blocked: true, packet: null });
+    expect(failure.edges.find(edge => edge.id === "lb:b")?.packet).toBeTruthy();
+    const waiting = engines[1]!.at(29);
+    expect(waiting.nodes.find(node => node.id === "lb")?.status).toBe("trial");
+    expect(waiting.edges.find(edge => edge.id === "lb:b")).toMatchObject({ blocked: true, packet: null });
+    const probe = engines[1]!.at(59);
+    expect(probe.edges.find(edge => edge.id === "lb:a")?.packet).toMatchObject({ kind: "probe", progress: 1 });
+    expect(probe.nodes.find(node => node.id === "a")?.status).toBe("failed");
+    expect(probe.nodes.find(node => node.id === "lb")?.status).toBe("trial");
+    expect(engines[2]!.at(0).edges.find(edge => edge.id === "lb:a")?.blocked).toBe(true);
+    const ready = engines[2]!.at(59);
+    expect(ready.nodes.find(node => node.id === "a")?.status).toBe("ready");
+    expect(ready.nodes.find(node => node.id === "lb")?.status).toBe("succeeded");
+    expect(engines[3]!.at(59).edges.find(edge => edge.id === "lb:a")?.packet?.progress).toBe(1);
+    expect(engines[3]!.at(59).edges.find(edge => edge.id === "lb:a")?.blocked).toBeUndefined();
+    for (const frame of [failure, waiting, probe, ready, engines[3]!.at(0)]) {
+      for (const node of frame.nodes)
+        expect(node.rect).toEqual(failure.nodes.find(item => item.id === node.id)?.rect);
+    }
+    engines[1]!.at(0);
+    expect(engines[1]!.at(59)).toEqual(probe);
+    expect(manifest).toEqual(original);
   });
 });
