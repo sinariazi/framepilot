@@ -71,6 +71,7 @@ export const ChoreographyBindingSchema = z.strictObject({
       "adjacent-architecture-v1",
       "adjacent-architecture-topology-v2",
       "adjacent-architecture-entrance-v3",
+      "adjacent-architecture-lifecycle-v4",
     ])
     .optional(),
   cues: ChoreographyCuesSchema.shape.cues,
