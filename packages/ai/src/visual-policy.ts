@@ -1,4 +1,11 @@
-import type { Scene, Storyboard } from "@framepilot/schemas";
+import {
+  architectureArtworkForDiagram,
+  requiresArchitectureArtwork,
+  type CreativeBrief,
+  type Scene,
+  type Storyboard,
+  type VisualSource,
+} from "@framepilot/schemas";
 
 const groupingPolicy =
   "Supply groups: [] when none are needed. A group has id and label, optionally parentId; a node optionally has groupId. Use unique IDs for all nodes and groups, valid group references, no empty groups, no containment cycles, at most four groups and two nesting levels.";
@@ -46,4 +53,65 @@ export function visualQuality(board: Storyboard) {
 export function labelGeneratedChart(scene: Scene): Scene {
   if (scene.type !== "line-chart" && scene.type !== "bar-chart") return scene;
   return { ...scene, props: { ...scene.props, provenance: "illustrative" } };
+}
+
+
+export const VISUAL_SOURCE_POLICY_VERSION = "visual-sources-v1";
+
+const sourceInstructions: Record<VisualSource, string> = {
+  "technical-artwork":
+    "Use diagram with objectVersion: 1, flat groups: [], and two to four nodes whose roles are supported by the standard artwork resolver. Examples when accurate: Load Balancer (api), Server 1 (server), Browser (browser), API Gateway (api), Database (database). Use consistent node IDs, order and layout across related scenes. Do not invent vendor identities or use arbitrary labels as if artwork exists.",
+  characters:
+    "Use stick-figure with the supported character, pose, emotion and action contract. Reuse the same character for related scenes. Supported props appear through existing actions such as reading and computer-work, not arbitrary new artwork.",
+  diagrams:
+    "Use diagram for abstract concepts and mechanisms without standard architecture artwork. Prefer legacy diagrams for conceptual relations; semantic diagrams are allowed when they do not require or resolve to standard artwork.",
+  charts:
+    "Use line-chart or bar-chart only for meaningful illustrative data. Do not invent factual statistics. Chart values require human review before automatic export.",
+  whiteboard:
+    "Use whiteboard or comparison for genuinely explanatory processes or qualitative comparisons.",
+  typography:
+    "Use typography or an original quote in takeaway mode for readable text, without fabricated attribution.",
+};
+
+export function visualSourceInstructions(brief: CreativeBrief): string {
+  if (!brief.visualSources) return "";
+  return [
+    "Explicit visual source selection overrides the default variety and fallback guidance above.",
+    "Allowed visual sources: " + brief.visualSources.join(", ") + ".",
+    ...brief.visualSources.map((source) => source + ": " + sourceInstructions[source]),
+    "Every scene must use one of the selected families. Not all selected families must appear. Typography-only scenes are allowed only if typography was selected; captions remain independent. Do not invent unsupported visuals or use unselected families as fallback.",
+  ].join(" ");
+}
+
+export function initialVisualSource(scene: Scene): VisualSource | undefined {
+  switch (scene.type) {
+    case "diagram":
+      if ("objectVersion" in scene.props) {
+        if (architectureArtworkForDiagram(scene.props, 2)) return "technical-artwork";
+        if (requiresArchitectureArtwork(scene.props)) return undefined;
+      }
+      return "diagrams";
+    case "stick-figure": return "characters";
+    case "line-chart":
+    case "bar-chart": return "charts";
+    case "whiteboard":
+    case "comparison": return "whiteboard";
+    case "typography":
+    case "quote": return "typography";
+  }
+}
+
+// Validate the domain objects after model output has passed the structural
+// schema. A supported role binding is necessary, not proof of usage rights.
+export function initialVisualSourceIssue(board: Storyboard, brief: CreativeBrief): string | undefined {
+  if (!brief.visualSources) return undefined;
+  for (const [index, scene] of board.scenes.entries()) {
+    const source = initialVisualSource(scene);
+    if (!source || !brief.visualSources.includes(source))
+      return "Visual source at scene " + (index + 1) + " is " +
+        (source ?? "unsupported architecture artwork") +
+        ". Allowed visual sources: " + brief.visualSources.join(", ") +
+        ". Regenerate using only these families, keeping every script ID and narration.";
+  }
+  return undefined;
 }
