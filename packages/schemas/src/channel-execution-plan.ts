@@ -14,7 +14,7 @@ const request = z.strictObject({
 });
 export const ExecutionActionSchema = z.enum([
   "send", "accept", "call", "wait", "enqueue", "acknowledge",
-  "start-work", "process", "complete", "reply", "fail-work", "fail-request", "timeout",
+  "request-work", "start-work", "process", "complete", "reply", "fail-work", "fail-request", "timeout",
 ]);
 type Action = z.infer<typeof ExecutionActionSchema>;
 const operation = z.strictObject({
@@ -127,6 +127,9 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
       case "acknowledge":
         check(!sync && pending && ["queued","running","completed","failed"].includes(s.work));
         route(r.service,r.client); s.client="acknowledged"; s.replyFrame=effectiveFrame; client=true; break;
+      case "request-work":
+        check(!sync && s.work==="queued"); route(r.target,r.queue!);
+        owner=r.target; work=true; break;
       case "start-work":
         check(!sync && s.work==="queued"); route(r.queue!,r.target);
         s.work="running"; owner=r.target; work=true; break;
@@ -185,6 +188,7 @@ export function compileExecutionTimeline(graphInput: unknown, eventsInput: unkno
         case "send": endpoints=[r.client,r.service]; break;
         case "call": endpoints=[r.service,r.target]; break;
         case "enqueue": endpoints=[r.service,r.queue!]; break;
+        case "request-work": endpoints=[r.target,r.queue!]; break;
         case "start-work": endpoints=[r.queue!,r.target]; break;
         case "acknowledge": case "reply": case "fail-request": endpoints=[r.service,r.client]; break;
       }
