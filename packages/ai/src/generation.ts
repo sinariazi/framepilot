@@ -285,8 +285,17 @@ function scriptQuality(
         script.segments.length,
         planning,
       );
+  // The preferred range guides the prompt; word count is only a provisional
+  // duration estimate. Accept a bounded near miss in automatic mode and let
+  // measured speech plus the existing duration gate decide export eligibility.
+  const minWords = automatic
+    ? Math.max(1, Math.ceil(budget.targetWords * 0.85))
+    : budget.minWords;
+  const maxWords = automatic
+    ? Math.max(budget.targetWords, Math.floor(budget.targetWords * 1.15))
+    : budget.maxWords;
   return {
-    distance: Math.max(0, budget.minWords - total, total - budget.maxWords),
+    distance: Math.max(0, minWords - total, total - maxWords),
     feedback:
       "Narration contains " +
       total +
@@ -297,7 +306,10 @@ function scriptQuality(
       "–" +
       budget.maxWords +
       "). " +
-      (total > budget.maxWords ? "Shorten" : "Expand") +
+      (automatic
+        ? "Bounded planning range: " + minWords + "–" + maxWords + " words. "
+        : "") +
+      (total > maxWords ? "Shorten" : "Expand") +
       " the narration naturally; preserve the key message.",
   };
 }
@@ -538,7 +550,7 @@ export async function generateScript(
     (data) => scriptQuality(data, brief, options.narrationPlanning, automatic),
   );
   // Review drafts may keep the closest candidate; automatic rendering must
-  // not continue with a known out-of-budget script after bounded repair.
+  // not continue outside the bounded planning range after repair.
   if (automatic) {
     const quality = scriptQuality(accepted.data, brief, undefined, true);
     if (quality.distance !== 0)
@@ -1042,7 +1054,7 @@ export async function generateDraft(
   return {
     promptVersion:
       (options.automaticPrivateProduction
-        ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v1"
+        ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v2"
         : SHORT_DRAFT_PROMPT_VERSION) +
       (standardTechnicalArtworkRequired(
         brief,
