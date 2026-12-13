@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createElement } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ObjectDiagramVisual } from "./ObjectDiagramVisual.tsx";
 import {
@@ -26,6 +26,19 @@ import {
 import { compileObjectAnimation } from "./object-animation-engine.ts";
 import { splitIllustratedNarration } from "./narrated-illustration-contracts.ts";
 import theme from "../../../examples/theme.json";
+
+// Static markup tests do not mount a Remotion Composition. Substitute only
+// the image-loading boundary; keep the real SVG, layout, state evaluator,
+// asset URL selection and all assertions. Real image loading and media output
+// belong to the existing browser/render acceptance, not this unit test.
+vi.mock("remotion", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("remotion")>();
+  return {
+    ...actual,
+    Img: ({ src, alt, style }: ComponentProps<typeof actual.Img>) =>
+      createElement("img", { src, alt, style }),
+  };
+});
 
 const formats: VideoFormat[] = [
   { width: 1920, height: 1080, fps: 30 },
