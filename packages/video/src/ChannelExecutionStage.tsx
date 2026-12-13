@@ -6,6 +6,7 @@ import {
 import { BrandCaption } from "./BrandComposition.tsx";
 import { activeCaption } from "./CaptionLayer.tsx";
 import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
+import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { subtitleLayout, themeTokens } from "./layout.ts";
 import type { CaptionMode } from "./contracts.ts";
 
@@ -295,6 +296,7 @@ export function ChannelExecutionStage({
         {actors.map((a) => {
           if (!visible.has(a.id)) return null;
           const x = center(a.id);
+          const standard = compiled.artwork?.nodes.find(n=>n.nodeId===a.id);
           const emphasized = progressive && focused.has(a.id);
           // The request's client lifecycle is separate from its participant ID.
           const items = current.items.filter((r) =>
@@ -343,13 +345,15 @@ export function ChannelExecutionStage({
                 stroke={emphasized ? accent : "#456077"}
                 strokeWidth={emphasized ? 3 : 2}
               />
-              <DiagramObjectGlyph
+              {standard ? <g transform={`translate(${x} 308)`} data-architecture-artwork={standard.assetId}>
+                <StandardArchitectureArtwork assetId={standard.assetId} kind={artwork[a.kind]} size={94}/>
+              </g> : <DiagramObjectGlyph
                 kind={artwork[a.kind]}
                 x={x - 43}
                 y={264}
                 size={86}
                 color={foreground}
-              />
+              />}
               {label(x, 364, subtitle, 19, muted, "middle", boxWidth - 18)}
               {items.map((r, i) => {
                 const state = a.kind === "client" ? r.client : r.work;
