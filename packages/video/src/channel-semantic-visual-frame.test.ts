@@ -413,6 +413,19 @@ describe("architecture-first execution composition", () => {
     const f = executionFixture();
     f.plan.composition = "architecture-v1";
     f.plan.title = "Background notification delivery";
+    // Synthetic fixture captions, not an actual narration or generated plan.
+    const captions = [
+      "Two clients submit notification requests.",
+      "The service publishes both messages to the queue.",
+      "Both clients receive an accepted response.",
+      "The worker receives the queued messages.",
+      "The illustrative jobs complete.",
+      "Both requests have been acknowledged.",
+      "No messages remain available in the queue.",
+      "The example shows completed background work.",
+      "Acknowledgement and completion are separate events.",
+    ];
+    f.source.captions.forEach((c, i) => { c.text = captions[i]!; });
     f.plan.actors[1]!.label = "Notification service";
     f.plan.actors[3]!.label = "Notification worker";
     f.plan.requests[0]!.label = "Email A";

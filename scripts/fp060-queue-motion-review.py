@@ -330,6 +330,133 @@ def execution_trace_review(manifest, original, manifest_path, shared=False, prev
         run("open", target)
 
 
+def architecture_review():
+    """Distinct authored, silent geometry proof; no measured speech claim."""
+    (ROOT / "tmp").mkdir(exist_ok=True)
+    target = Path(tempfile.mkdtemp(prefix="fp060-architecture-review-", dir=ROOT / "tmp"))
+    print("Evidence:", target, flush=True)
+    profile = json.loads((ROOT / "examples/channel-systems-of-tomorrow-cinematic.json").read_text())
+    captions = [
+        "A client submits two email notification jobs.",
+        "The notification service publishes both messages to Amazon SQS.",
+        "Both submissions are acknowledged before delivery work is complete.",
+        "The notification worker polls the queue and receives both messages.",
+        "The worker processes the two notification jobs.",
+        "In this illustrative example, both jobs finish.",
+    ]
+    duration_ms = len(captions) * 3000
+    frames = duration_ms * 30 // 1000
+    silence = target / "fixture-silence.wav"
+    with wave.open(str(silence), "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(24000)
+        stream.writeframes(bytes(duration_ms * 24 * 2))
+    source = {
+        "version": 1, "revisionId": "architecture-silent-fixture",
+        "sceneId": "notification-delivery", "audioAssetId": "fixture-silence",
+        "audioSha256": sha(silence), "audioDurationMs": duration_ms,
+        "fps": 30, "durationInFrames": frames,
+        "captions": [{"id": f"cue-{i + 1}", "startMs": i * 3000,
+                      "endMs": (i + 1) * 3000, "text": text}
+                     for i, text in enumerate(captions)],
+    }
+    actors = [{"id": ident, "label": label, "kind": kind}
+              for ident, label, kind in [
+                  ("client", "Client", "client"),
+                  ("service", "Notification service", "service"),
+                  ("queue", "Amazon SQS", "queue"),
+                  ("worker", "Notification worker", "worker")]]
+    requests = [{"id": ident, "label": label, "mode": "async",
+                 "client": "client", "service": "service",
+                 "target": "worker", "queue": "queue"}
+                for ident, label in [("email-a", "Email A"), ("email-b", "Email B")]]
+    operations = [{"id": ident, "actor": actor, "text": text}
+                  for ident, actor, text in [
+                      ("receive", "service", "job = receive(request)"),
+                      ("publish", "service", "queue.publish(job)"),
+                      ("reply", "service", "return accepted"),
+                      ("poll", "worker", "message = queue.receive()"),
+                      ("process", "worker", "deliver_email(message)"),
+                      ("finish", "worker", "mark_job_complete()")]]
+    events = []
+    for cue, actions in [
+        (1, [("send", None), ("accept", "receive")]),
+        (2, [("enqueue", "publish")]),
+        (3, [("acknowledge", "reply")]),
+        (4, [("request-work", "poll"), ("start-work", "poll")]),
+        (5, [("process", "process")]),
+        (6, [("complete", "finish")]),
+    ]:
+        for request in requests:
+            events.extend({"request": request["id"], "action": action,
+                           "operation": op, "captionId": f"cue-{cue}"}
+                          for action, op in actions)
+    plan = {
+        "version": 1, "kind": "channel-execution",
+        "composition": "architecture-v1", "artworkPresentation": "standard-v2",
+        "title": "Background notification delivery",
+        "actors": actors, "requests": requests, "operations": operations,
+        "routes": [{"from": a, "to": b} for a, b in [
+            ("client", "service"), ("service", "client"),
+            ("service", "queue"), ("worker", "queue"), ("queue", "worker")]],
+        "events": events,
+        "introductions": [{"actor": "worker", "captionId": "cue-4"}],
+    }
+    staging = target / "public"
+    staging.mkdir(mode=0o700)
+    concepts = ["aws:sqs", "generic:desktop", "generic:server"]
+    receipt = json.loads(run(
+        "python3", "-B", ROOT / "scripts/framepilot-stage-architecture.py",
+        staging, json.dumps(concepts), capture=True))
+    require(receipt["catalogSha256"] ==
+            "bfa787e8cad9f5605057e331b387044dc29e2c5654776e5b7ca589a6ecd767cd" and
+            receipt["editorialApproval"] is False and receipt["rightsApproval"] is False and
+            receipt["publicationAllowed"] is False and
+            sorted(a["concept"] for a in receipt["assets"]) == concepts,
+            "Unexpected retained catalog or artwork receipt.")
+    for asset in receipt["assets"]:
+        image = staging / "icons" / (asset["concept"].replace(":", "-") + ".svg")
+        require(image.is_file() and sha(image) == asset["sha256"],
+                "Staged artwork fingerprint mismatch.")
+    write(target / "artwork-receipt.json", receipt)
+    outputs = {}
+    for orientation, width, height in [("landscape", 1920, 1080), ("portrait", 1080, 1920)]:
+        props = {
+            "profile": profile,
+            "reference": {"presetId": profile["theme"]["id"], "presetVersion": profile["revision"]},
+            "source": source, "plan": plan,
+            "format": {"width": width, "height": height, "fps": 30},
+            "captionMode": "burned-in",
+        }
+        prop_path = target / f"{orientation}-props.json"
+        output = target / f"{orientation}.mp4"
+        write(prop_path, props)
+        run("pnpm", "--filter", "@framepilot/video", "exec", "remotion", "render",
+            "src/channel-semantic-preview-entry.tsx", "FramePilotChannelSemanticPreview",
+            output, f"--props={prop_path}", "--codec=h264", "--pixel-format=yuv420p",
+            "--concurrency=1", "--disallow-parallel-encoding", "--muted",
+            "--public-dir=" + str(staging))
+        probe = json.loads(run("ffprobe", "-v", "error", "-count_frames",
+                               "-show_streams", "-of", "json", output, capture=True))
+        require(len(probe["streams"]) == 1, "Expected silent video only.")
+        video = probe["streams"][0]
+        require(video["codec_type"] == "video" and video["width"] == width and
+                video["height"] == height and video["r_frame_rate"] == "30/1" and
+                int(video["nb_read_frames"]) == frames, "Rendered format or frame count mismatch.")
+        outputs[orientation] = {"sha256": sha(output), "propsSha256": sha(prop_path),
+                                "width": width, "height": height, "frames": frames}
+    write(target / "verification.json", {
+        "sourceCommit": run("git", "rev-parse", "HEAD", capture=True).strip(),
+        "kind": "authored-silent-geometry-fixture", "measuredSpeech": False,
+        "fixtureSilenceSha256": sha(silence), "artworkReceiptSha256": sha(target / "artwork-receipt.json"),
+        "outputs": outputs, "creativeLlmCalls": 0, "newSpeechRequests": 0,
+        "productionChanges": False, "editorialApproval": False, "publicationAllowed": False,
+    })
+    print("Architecture layout renders verified; silent editorial review pending.")
+    print("Evidence:", target)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous-run", type=Path,
@@ -342,7 +469,12 @@ def main():
                         help="Render caption-anchored enqueue, acknowledgement and worker pickup.")
     parser.add_argument("--standard-artwork", action="store_true",
                         help="Use exact retained standard assets on the qualified progressive proof.")
+    parser.add_argument("--architecture-review", action="store_true",
+                        help="Render distinct silent notification geometry in both formats.")
     args = parser.parse_args()
+    require(not args.architecture_review or not (args.previous_run or args.stills_only or
+            args.execution_trace or args.shared_execution or args.standard_artwork),
+            "Architecture review is a distinct proof.")
     require(not args.standard_artwork or (args.shared_execution and args.previous_run),
             "Standard execution artwork requires the retained progressive shared proof.")
     require(not (args.execution_trace and args.shared_execution), "Select one trace proof.")
@@ -357,6 +489,9 @@ def main():
             "At least 20 GiB free required for private visual review.")
     require(not run("ollama", "ps", capture=True).splitlines()[1:],
             "Unload idle Ollama models before rendering; no inference is needed.")
+    if args.architecture_review:
+        architecture_review()
+        return
     manifest_path = REFERENCE / "manifest.json"
     original = REFERENCE / "video.mp4"
     require(sha(manifest_path) == MANIFEST_HASH and sha(original) == VIDEO_HASH,

@@ -151,7 +151,7 @@ export function ArchitectureExecutionDiagram({
           const slotWidth = halfWidth - 14;
           return (
             <g key={a.id} transform={`translate(${p.x} ${p.y})`} data-execution-actor={a.id} data-execution-position={p.x + ":" + p.y}>
-              {text(0, -89, a.label, 25, foreground, "middle", halfWidth * 2)}
+              {text(0, -89, isQueue ? a.label + " · " + items.length + " available" : a.label, 25, foreground, "middle", halfWidth * 2)}
               {focused.has(a.id) ? <circle cy="-38" r="52" stroke={accent} strokeWidth="2" fill={accent} fillOpacity=".08"/> : null}
               {standard ? (
                 <g transform="translate(0 -38)" data-architecture-artwork={standard.assetId}>
@@ -183,7 +183,6 @@ export function ArchitectureExecutionDiagram({
                 );
               })}
               {items.length === 0 && !isQueue ? text(0, 42, a.kind === "client" ? "Ready" : "No active work", 18, "#97A9BB") : null}
-              {isQueue ? text(0, 119, items.length + (items.length === 1 ? " available message" : " available messages"), 17, accent, "middle", halfWidth * 2) : null}
             </g>
           );
         })}
