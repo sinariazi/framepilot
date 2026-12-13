@@ -41,7 +41,7 @@ export function bindChoreography(
   input: VideoManifest,
   sceneId: string,
   cues: unknown,
-  provenance: Pick<ChoreographyBinding, "origin" | "model" | "promptVersion">,
+  provenance: Pick<ChoreographyBinding, "origin" | "model" | "promptVersion" | "continuity">,
 ): VideoManifest {
   const manifest = VideoManifestSchema.parse(input);
   const source = choreographySource(manifest, sceneId);
