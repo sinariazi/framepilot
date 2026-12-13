@@ -1523,6 +1523,7 @@ describe("explicit visual source selection", () => {
       });
       expect(result.brief.visualSources).toEqual(custom.visualSources);
       expect(result.promptVersion).toContain("/visual-sources-v1");
+      expect(result.promptVersion.length).toBeLessThanOrEqual(80);
       expect(result.storyboard.scenes[2]).toMatchObject(technical);
       expect(fetchMock).toHaveBeenCalledTimes(2);
     },
@@ -1769,6 +1770,21 @@ describe("topic-aware existing artwork in new short workflows", () => {
       expect(grammar).not.toContain('"stick-figure"');
     },
   );
+  it("persists automatic technical recovery provenance within the 80-character storage contract", async () => {
+    const { provider, fetchMock } = setup(
+      reply(technicalScript),
+      reply(supported),
+    );
+    const result = await generateDraft(provider, technicalBrief, {
+      automaticPrivateProduction: true,
+    });
+    expect(result.promptVersion).toBe(
+      "short-draft-1.13.2/auto-pacing-v2-visual-v1/mandatory-standard-artwork",
+    );
+    expect(result.promptVersion.length).toBeLessThanOrEqual(80);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("offers only bindable label-kind pairs and flat two-to-four-node diagrams", () => {
     const grammar = ModelStandardArtworkDiagramPropsSchema;
     expect(grammar.safeParse(diagram.props).success).toBe(true);
