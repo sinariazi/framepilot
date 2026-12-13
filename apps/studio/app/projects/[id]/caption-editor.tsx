@@ -126,7 +126,7 @@ export function CaptionEditor({
     );
   }
   const fps = manifest.format.fps;
-  const addition = valid
+  const addition = valid && !entry.illustratedMotion
     ? addCaption(cues, entry.audioDurationMs ?? 0, fps)
     : undefined;
   function replaceCues(next: Caption[] | undefined, id: string | undefined) {
@@ -199,7 +199,9 @@ export function CaptionEditor({
       <p className="notice">
         {entry.choreography
           ? "These edits affect captions and resolved choreography, not the script or spoken audio. Creator cue selections are protected during regeneration."
-          : "These edits affect only on-screen text and timing, not the script or spoken audio. Regenerating this scene’s captions will replace these edits."}
+          : entry.illustratedMotion
+            ? "Illustrated actions are bound to these caption IDs and text. Timing edits recompile the motion; changing text or splitting cues requires media replanning. Regenerate media to rebuild the motion."
+            : "These edits affect only on-screen text and timing, not the script or spoken audio. Regenerating this scene’s captions will replace these edits."}
       </p>
       <p className="muted small">
         Times are milliseconds relative to narration. Maximum 120 characters per
@@ -211,6 +213,7 @@ export function CaptionEditor({
             Caption {i + 1}
             <textarea
               data-cue-id={cue.id}
+              readOnly={Boolean(entry.illustratedMotion)}
               value={cue.text}
               maxLength={120}
               onChange={(e) => change(i, { text: e.target.value })}
@@ -244,7 +247,7 @@ export function CaptionEditor({
             <button
               type="button"
               className="button secondary"
-              disabled={!valid || !splitCaption(cues, i, fps)}
+              disabled={Boolean(entry.illustratedMotion) || !valid || !splitCaption(cues, i, fps)}
               onClick={() => {
                 const next = splitCaption(cues, i, fps);
                 replaceCues(next, next?.[i + 1]?.id);
@@ -255,7 +258,7 @@ export function CaptionEditor({
             <button
               type="button"
               className="button secondary"
-              disabled={cues.length <= 1}
+              disabled={Boolean(entry.illustratedMotion) || cues.length <= 1}
               onClick={() => {
                 const next = removeCaption(cues, i);
                 replaceCues(next, next?.[Math.min(i, next.length - 1)]?.id);
