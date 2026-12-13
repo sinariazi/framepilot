@@ -74,6 +74,12 @@ for (const automatic of [false, true]) {
       expect(
         api.revisionSnapshot(revisionId).revision.brief.visualSources,
       ).toEqual(["illustrated-storytelling"]);
+      if (!automatic) {
+        const generation = page.getByRole("region", { name: "Creative generation" });
+        await generation.getByRole("button", { name: "Generate storyboard", exact: true }).click();
+        await expect(generation.getByRole("button", { name: "Cancel generation" })).toBeEnabled();
+        expect(api.revisionSnapshot(revisionId).revision.brief.visualSources).toEqual(["illustrated-storytelling"]);
+      }
     },
   );
 }
