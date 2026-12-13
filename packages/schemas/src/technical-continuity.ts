@@ -276,7 +276,8 @@ export function technicalEntranceTargets(
     after.type !== "diagram" ||
     !("objectVersion" in before.props) ||
     !("objectVersion" in after.props) ||
-    before.objectAnimation
+    before.objectAnimation ||
+    (version === TECHNICAL_DISCONNECT_VERSION && (before.props.groups.length > 0 || after.props.groups.length > 0))
   )
     return [];
   const ids = new Set(before.props.nodes.map((node) => node.id));
@@ -325,7 +326,8 @@ export function technicalLifecycleTargets(
     !entry ||
     !worldKey(entry) ||
     entry.scene.type !== "diagram" ||
-    !("objectVersion" in entry.scene.props)
+    !("objectVersion" in entry.scene.props) ||
+    (version === TECHNICAL_DISCONNECT_VERSION && entry.scene.props.groups.length > 0)
   )
     return { exitTargets: [], drawTargets: [], ...(version === TECHNICAL_DISCONNECT_VERSION ? { disconnectTargets: [] } : {}) };
   const props = entry.scene.props;
