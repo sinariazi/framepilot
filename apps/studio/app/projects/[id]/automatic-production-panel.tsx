@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { RevisionDetailResponse } from "@framepilot/schemas";
 import { automaticProductionState } from "../../../lib/automatic-production";
+import { visualSourceOptions } from "../../../lib/project-form";
 import {
   cancelGeneration,
   getRevision,
@@ -74,6 +75,11 @@ export function AutomaticProductionPanel({
       <p>
         Private video · {state.revision.brief.targetDurationSec}s target ·
         Ollama · no paid inference
+      </p>
+      <p className="muted small">
+        Visual sources: {state.revision.brief.visualSources
+          ? state.revision.brief.visualSources.map((id) => visualSourceOptions.find((source) => source.id === id)?.label ?? id).join(", ")
+          : "AI selection"}.
       </p>
       <p className="muted small">
         The worker advances the saved stages even when this page is closed. No
