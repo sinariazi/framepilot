@@ -7,6 +7,7 @@ import {
   TECHNICAL_CONTINUITY_VERSION,
   TECHNICAL_TOPOLOGY_VERSION,
   TECHNICAL_ENTRANCE_VERSION,
+  TECHNICAL_LIFECYCLE_VERSION,
   VideoManifestSchema,
   type VideoFormat,
 } from "@framepilot/schemas";
@@ -444,5 +445,118 @@ describe("caption-anchored technical entrances", () => {
         { ...spatial, entranceTargets: [] },
       ),
     ).toThrow("Only newly introduced technical nodes");
+  });
+});
+
+
+describe("caption-anchored technical lifecycle", () => {
+  function lifecycleFixture(format: VideoFormat) {
+    const source = fixture(format);
+    const narration = [
+      "Server 1 fails.",
+      "Server 3 joins. Connect it and forward a request. Remove Server 1.",
+      "Server 2 remains.",
+      "Server 4 joins. Connect it and forward a request.",
+    ];
+    let manifest = VideoManifestSchema.parse({
+      ...source,
+      scenes: source.scenes.map((entry, i) => ({
+        ...entry,
+        choreography: undefined,
+        scene: { ...entry.scene, narration: narration[i]! },
+        captions: [{ ...entry.captions[0]!, startMs: i === 1 ? 200 : 0, text: narration[i]! }],
+      })),
+    });
+    const anchor = { startCaptionId: "cue", endCaptionId: "cue" };
+    const cues = [
+      [{ ...anchor, type: "state", nodeId: "a", status: "failed" }],
+      [
+        { ...anchor, type: "enter", nodeId: "c" },
+        { ...anchor, type: "draw", edge: "lb:c" },
+        { ...anchor, type: "packet", edge: "lb:c" },
+        { ...anchor, type: "exit", nodeId: "a" },
+      ],
+      [{ ...anchor, type: "highlight", nodeId: "b" }],
+      [
+        { ...anchor, type: "enter", nodeId: "d" },
+        { ...anchor, type: "draw", edge: "lb:d" },
+        { ...anchor, type: "packet", edge: "lb:d" },
+      ],
+    ];
+    for (const [i, entry] of manifest.scenes.entries()) {
+      manifest = bindChoreography(manifest, entry.scene.id, { cues: cues[i]! }, {
+        origin: "creator", continuity: TECHNICAL_LIFECYCLE_VERSION,
+      });
+    }
+    return manifest;
+  }
+
+  it.each(formats)("retains geometry while evaluating entrances, draws, packets and exits at $width px", format => {
+    const manifest = lifecycleFixture(format);
+    const before = structuredClone(manifest);
+    const states = resolveTechnicalContinuity(manifest.scenes).starts;
+    const spatial = technicalSpatialLayout(manifest);
+    expect(spatial.get("scene-1")?.lifecycle).toEqual({ exitTargets: ["a"], drawTargets: ["lb:c"] });
+    const engines = manifest.scenes.map(entry => {
+      const scene = effectiveScene(entry);
+      if (scene.type !== "diagram") throw Error("Unexpected fixture");
+      return compileObjectAnimation(
+        { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan },
+        format,
+        entry.durationInFrames,
+        states.get(scene.id),
+        spatial.get(scene.id),
+      );
+    });
+    const [enter, draw, packet, exit] = manifest.scenes[1]!.choreography!.objectAnimation.plan.events;
+    const engine = engines[1]!;
+    const node = (frame: number, id: string) => engine.at(frame).nodes.find(node => node.id === id);
+    const edge = (frame: number, id: string) => engine.at(frame).edges.find(edge => edge.id === id);
+    expect(node(0, "c")?.opacity).toBe(0);
+    expect(node(0, "a")).toMatchObject({ status: "failed", opacity: 1 });
+    expect(node(enter!.endFrame - 1, "c")?.opacity).toBe(1);
+    expect(edge(draw!.startFrame - 1, "lb:c")).toMatchObject({ progress: 0, opacity: 0, packet: null });
+    expect(edge(draw!.startFrame, "lb:c")?.progress).toBeGreaterThan(0);
+    expect(edge(draw!.endFrame - 1, "lb:c")).toMatchObject({ progress: 1, packet: null });
+    expect(edge(packet!.startFrame, "lb:c")?.packet?.progress).toBe(0);
+    expect(edge(packet!.endFrame - 1, "lb:c")?.packet?.progress).toBe(1);
+    expect(node(exit!.startFrame - 1, "a")?.opacity).toBe(1);
+    expect(node(exit!.startFrame, "a")?.opacity).toBeLessThan(1);
+    expect(edge(exit!.startFrame, "lb:a")?.opacity).toBe(node(exit!.startFrame, "a")?.opacity);
+    expect(node(exit!.endFrame - 1, "a")?.opacity).toBe(0);
+    expect(edge(exit!.endFrame - 1, "lb:a")?.opacity).toBe(0);
+    const first = engines[0]!.at(59);
+    const after = engines[2]!.at(0);
+    for (const frame of [0, enter!.startFrame, draw!.startFrame, packet!.startFrame, exit!.startFrame, 59]) {
+      expect(node(frame, "lb")?.rect).toEqual(first.nodes.find(node => node.id === "lb")?.rect);
+      expect(edge(frame, "lb:b")?.points).toEqual(first.edges.find(edge => edge.id === "lb:b")?.points);
+    }
+    expect(after.nodes.some(node => node.id === "a")).toBe(false);
+    expect(after.nodes.find(node => node.id === "c")?.rect).toEqual(node(59, "c")?.rect);
+    expect(engines[3]!.at(59).nodes.find(node => node.id === "d")).toMatchObject({
+      opacity: 1, rect: first.nodes.find(node => node.id === "a")!.rect,
+    });
+    expect(engines[3]!.at(59).nodes.find(node => node.id === "d")?.status).toBeUndefined();
+    const snapshot = engine.at(draw!.startFrame);
+    engine.at(59);
+    expect(engine.at(draw!.startFrame)).toEqual(snapshot);
+    expect(technicalSpatialLayout(splitIllustratedNarration(manifest, "burned-in").narration)).toEqual(spatial);
+    expect(manifest).toEqual(before);
+  });
+
+  it("fails closed when the frame evaluator lacks the derived lifecycle permissions", () => {
+    const manifest = lifecycleFixture(formats[0]!);
+    const entry = manifest.scenes[1]!;
+    const scene = effectiveScene(entry);
+    if (scene.type !== "diagram") throw Error("Unexpected fixture");
+    const states = resolveTechnicalContinuity(manifest.scenes).starts;
+    const spatial = technicalSpatialLayout(manifest).get(scene.id)!;
+    const input = { diagram: scene.props, plan: entry.choreography!.objectAnimation.plan };
+    expect(() => compileObjectAnimation(input, manifest.format, entry.durationInFrames, states.get(scene.id), {
+      ...spatial, lifecycle: undefined,
+    })).toThrow("fixed visible nodes");
+    expect(() => compileObjectAnimation(input, manifest.format, entry.durationInFrames, states.get(scene.id), {
+      ...spatial, lifecycle: { exitTargets: [], drawTargets: ["lb:c"] },
+    })).toThrow("Only departing technical nodes");
   });
 });
