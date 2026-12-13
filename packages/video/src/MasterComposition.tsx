@@ -70,17 +70,25 @@ function SceneLayer({
           transformOrigin: "top center",
         }}
       >
-        {entry.executionBinding ? <ManifestExecutionVisual manifest={manifest} entry={entry} frame={frame} /> : <SceneView
-          scene={effectiveScene(entry)}
-          theme={manifest.theme}
-          format={manifest.format}
-          durationInFrames={entry.durationInFrames}
-          seed={manifest.seed}
-          illustratedMotion={entry.illustratedMotion?.source}
-          illustratedInitialState={initial}
-          technicalState={technicalState}
-          technicalSpatial={technicalSpatial}
-        />}
+        {entry.executionBinding ? (
+          <ManifestExecutionVisual
+            manifest={manifest}
+            entry={entry}
+            frame={frame}
+          />
+        ) : (
+          <SceneView
+            scene={effectiveScene(entry)}
+            theme={manifest.theme}
+            format={manifest.format}
+            durationInFrames={entry.durationInFrames}
+            seed={manifest.seed}
+            illustratedMotion={entry.illustratedMotion?.source}
+            illustratedInitialState={initial}
+            technicalState={technicalState}
+            technicalSpatial={technicalSpatial}
+          />
+        )}
       </AbsoluteFill>
       {captionMode !== undefined && entry.audioAssetId ? (
         <Html5Audio

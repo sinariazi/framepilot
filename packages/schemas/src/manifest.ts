@@ -21,7 +21,10 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
-import { ExecutionBindingSchema, validateExecutionBinding } from "./execution-binding.ts";
+import {
+  ExecutionBindingSchema,
+  validateExecutionBinding,
+} from "./execution-binding.ts";
 import {
   ArchitectureArtworkBindingSchema,
   architectureArtworkForDiagram,
@@ -248,8 +251,14 @@ export const VideoManifestSchema = z
         }
       }
       if (entry.executionBinding) {
-        try { validateExecutionBinding(manifest, entry); }
-        catch { issue([...path, "executionBinding"], "Stale or invalid measured execution binding."); }
+        try {
+          validateExecutionBinding(manifest, entry);
+        } catch {
+          issue(
+            [...path, "executionBinding"],
+            "Stale or invalid measured execution binding.",
+          );
+        }
       }
       if (hasDuplicateIds(entry.captions))
         issue(

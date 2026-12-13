@@ -55,17 +55,30 @@ export function replaceSceneCaptions(
     ),
   });
   if (entry.executionBinding) {
-    if (edit.choreographyCues ||
-        JSON.stringify(entry.captions.map(({ id, text }) => ({ id, text }))) !==
-        JSON.stringify(edit.captions.map(({ id, text }) => ({ id, text }))))
-      throw Error("Execution motion requires unchanged caption text and IDs; regenerate media to replan.");
+    if (
+      edit.choreographyCues ||
+      JSON.stringify(entry.captions.map(({ id, text }) => ({ id, text }))) !==
+        JSON.stringify(edit.captions.map(({ id, text }) => ({ id, text })))
+    )
+      throw Error(
+        "Execution motion requires unchanged caption text and IDs; regenerate media to replan.",
+      );
     return VideoManifestSchema.parse({
       ...next,
-      scenes: next.scenes.map((item) => item.scene.id === edit.sceneId
-        ? { ...item, executionBinding: { ...entry.executionBinding!, source: {
-            ...entry.executionBinding!.source, captions: edit.captions,
-          } } }
-        : item),
+      scenes: next.scenes.map((item) =>
+        item.scene.id === edit.sceneId
+          ? {
+              ...item,
+              executionBinding: {
+                ...entry.executionBinding!,
+                source: {
+                  ...entry.executionBinding!.source,
+                  captions: edit.captions,
+                },
+              },
+            }
+          : item,
+      ),
     });
   }
   if (entry.illustratedMotion) {

@@ -637,9 +637,15 @@ export function compileChannelExecutionPlanV1(
               kind:
                 a.id === plan.cacheAside?.database
                   ? "database"
-                  : a.kind === "client" && ["browser", "web browser"].includes(a.label.trim().toLowerCase())
+                  : a.kind === "client" &&
+                      ["browser", "web browser"].includes(
+                        a.label.trim().toLowerCase(),
+                      )
                     ? "browser"
-                    : a.kind === "service" && ["api", "api gateway"].includes(a.label.trim().toLowerCase())
+                    : a.kind === "service" &&
+                        ["api", "api gateway"].includes(
+                          a.label.trim().toLowerCase(),
+                        )
                       ? "api"
                       : artworkKinds[a.kind],
             })),
@@ -790,7 +796,8 @@ export function compileExecutionLayout(
       : !clients.includes(from) &&
         !clients.includes(to) &&
         Math.abs(ordered.indexOf(from) - ordered.indexOf(to)) === 1);
-  const allowed = allowedAssets === undefined ? undefined : new Set(allowedAssets);
+  const allowed =
+    allowedAssets === undefined ? undefined : new Set(allowedAssets);
   if (
     (!architecture && format.width <= format.height) ||
     clients.length > 2 ||
@@ -813,9 +820,10 @@ export function compileExecutionLayout(
     g.actors.some(
       (a) =>
         !ordered.includes(a.id) ||
-        (allowed !== undefined && !allowed.has(
-          a.id === g.cacheAside?.database ? "database" : artwork[a.kind],
-        )),
+        (allowed !== undefined &&
+          !allowed.has(
+            a.id === g.cacheAside?.database ? "database" : artwork[a.kind],
+          )),
     ) ||
     g.routes.some((r) => !neighbors(r.from, r.to))
   )
@@ -824,4 +832,3 @@ export function compileExecutionLayout(
     );
   return { compiled, format, ordered };
 }
-

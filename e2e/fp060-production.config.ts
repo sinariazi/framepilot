@@ -16,9 +16,13 @@ const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
 const isolated = origin === "http://127.0.0.1:3100";
 const automatic = process.env.FP060_LIVE_AUTO === "1";
 const executionReview = process.env.FP060_ISOLATED_EXECUTION_REVIEW === "1";
-assert.ok(!executionReview || isolated, "Execution qualification must use the isolated origin");
 assert.ok(
-  origin === "http://127.0.0.1:3000" || (isolated && (automatic || executionReview)),
+  !executionReview || isolated,
+  "Execution qualification must use the isolated origin",
+);
+assert.ok(
+  origin === "http://127.0.0.1:3000" ||
+    (isolated && (automatic || executionReview)),
   "Live acceptance requires the approved local Studio origin",
 );
 const executablePath = process.env.FP060_BROWSER_EXECUTABLE;

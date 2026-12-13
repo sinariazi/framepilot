@@ -54,7 +54,9 @@ function IllustratedScene({
       : 1;
   const { theme, format } = manifest;
   const tokens = themeTokens(theme);
-  const measuredEntry = measured?.scenes.find((item) => item.scene.id === entry.scene.id);
+  const measuredEntry = measured?.scenes.find(
+    (item) => item.scene.id === entry.scene.id,
+  );
   const binding = entry.illustration;
   const asset = binding
     ? manifest.assets.find((item) => item.id === binding.assetId)
@@ -64,10 +66,14 @@ function IllustratedScene({
   return (
     <AbsoluteFill style={{ backgroundColor: tokens.background, opacity }}>
       {measured && measuredEntry?.executionBinding ? (
-        <ManifestExecutionVisual manifest={measured} entry={measuredEntry} frame={frame}/>
+        <ManifestExecutionVisual
+          manifest={measured}
+          entry={measuredEntry}
+          frame={frame}
+        />
       ) : binding &&
-      asset?.kind === "image" &&
-      entry.scene.type === "typography" ? (
+        asset?.kind === "image" &&
+        entry.scene.type === "typography" ? (
         <IllustrationVisual
           entry={entry.scene.props}
           asset={asset}

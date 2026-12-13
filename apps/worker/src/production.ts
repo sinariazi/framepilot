@@ -237,7 +237,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
                 : {}),
             },
           );
-        } else if (entry.choreography || entry.illustratedMotion || entry.executionBinding) {
+        } else if (
+          entry.choreography ||
+          entry.illustratedMotion ||
+          entry.executionBinding
+        ) {
           if (entry.executionBinding) assertAutomaticLocalInference(config);
           result = await planMeasuredChoreography(
             new OllamaProvider({
@@ -249,8 +253,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
             regenerated,
             signal,
             sceneId,
-            { technicalContinuity: entry.choreography?.continuity ?? false,
-              executionDirector: !!entry.executionBinding, executionRequired: !!entry.executionBinding },
+            {
+              technicalContinuity: entry.choreography?.continuity ?? false,
+              executionDirector: !!entry.executionBinding,
+              executionRequired: !!entry.executionBinding,
+            },
           );
         }
         selectNarratedRender(result, "burned-in");
@@ -259,7 +266,9 @@ export function productionHandlers(service: WorkflowService): Handlers {
         return service.mediaRegenerationCompletion(job, result);
       } catch (error) {
         if (error instanceof AutomaticChoreographyError)
-          throw new PermanentJobError("Automatic motion regeneration stopped: " + error.code);
+          throw new PermanentJobError(
+            "Automatic motion regeneration stopped: " + error.code,
+          );
         classify(error);
       }
     },
@@ -908,8 +917,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const compactLocal =
           job.input.kind === "prepare-media" &&
           job.input.automaticPrivateExport === true;
-        const executionDirector = process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
-          (requireStandardArtwork || brief.visualSources?.includes("technical-artwork") === true);
+        const executionDirector =
+          process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
+          (requireStandardArtwork ||
+            brief.visualSources?.includes("technical-artwork") === true);
         if (executionDirector) assertAutomaticLocalInference(config);
         const resolved = await planMeasuredChoreography(
           new OllamaProvider({
