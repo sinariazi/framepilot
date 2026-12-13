@@ -3,8 +3,24 @@ import {
   type IllustratedAssetAppearanceV1,
 } from "@framepilot/schemas";
 
-export function compileIllustratedMotionV1(input: unknown) {
+// Internal renderer-derived state only, never model-authored coordinates.
+export type IllustratedInitialState = {
+  id: string;
+  appearance?: IllustratedAssetAppearanceV1;
+  clockAngle?: number;
+};
+
+export function compileIllustratedMotionV1(
+  input: unknown,
+  initial: readonly IllustratedInitialState[] = [],
+) {
   const { source, events } = compileIllustratedChoreographyV1(input);
+  const inherited = new Map(initial.map(item => [item.id, item]));
+  if (inherited.size !== initial.length || initial.some(item => {
+    const object = source.composition.objects.find(candidate => candidate.id === item.id);
+    return !object || (item.appearance !== undefined && item.appearance.kind !== object.kind) ||
+      (item.clockAngle !== undefined && (object.kind !== "clock" || !Number.isFinite(item.clockAngle) || item.clockAngle < 0));
+  })) throw new Error("Invalid derived illustrated initial state.");
 
   function at(frame: number) {
     if (
@@ -16,8 +32,9 @@ export function compileIllustratedMotionV1(input: unknown) {
 
     return source.composition.objects.map((object) => {
       const list = events.filter((event) => event.objectId === object.id);
+      const prior = object.appearance === undefined ? inherited.get(object.id) : undefined;
       let appearance: IllustratedAssetAppearanceV1 | undefined =
-        object.appearance;
+        object.appearance ?? prior?.appearance;
       let clockFrames = 0;
       let clockStart = 0;
       for (const event of list) {
@@ -74,7 +91,7 @@ export function compileIllustratedMotionV1(input: unknown) {
         // Paused clocks retain their accumulated illustrated hand position.
         clockAngle:
           object.kind === "clock"
-            ? (clockFrames * 180) / source.fps
+            ? (prior?.clockAngle ?? 0) + (clockFrames * 180) / source.fps
             : undefined,
       };
     });
