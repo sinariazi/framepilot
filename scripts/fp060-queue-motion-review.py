@@ -52,7 +52,7 @@ def audio_hash(path):
                "-c", "copy", "-f", "hash", "-hash", "sha256", "-", capture=True).strip()
 
 
-def execution_trace_review(manifest, original, manifest_path, shared=False, previous=None):
+def execution_trace_review(manifest, original, manifest_path, shared=False, previous=None, standard_artwork=False):
     """Retained narration; shared comparison and historical proof use the same export path."""
     scene = manifest["scenes"][2]
     first = scene["startFrame"]
@@ -216,10 +216,40 @@ def execution_trace_review(manifest, original, manifest_path, shared=False, prev
             },
         }
     if retained:
+        introductions = [{"actor": "worker", "captionId": "cue-3"}]
+        if standard_artwork:
+            # This gate reuses the already-qualified progressive plan, not
+            # the earlier all-participants-visible presentation.
+            props["plan"]["introductions"] = introductions
         require(json.loads((previous / "props.json").read_text()) == props,
                 "Retained authored execution plan differs from baseline.")
-        # Presentation-only change. The measured events and audio are untouched.
-        props["plan"]["introductions"] = [{"actor": "worker", "captionId": "cue-3"}]
+        props["plan"]["introductions"] = introductions
+    stage_args = ()
+    artwork_evidence = None
+    if standard_artwork:
+        # The retained narration names SQS explicitly. Only this label and
+        # the presentation selector change; the execution events are frozen.
+        props["plan"]["artworkPresentation"] = "standard-v2"
+        next(a for a in props["plan"]["actors"] if a["id"] == "queue")["label"] = "Amazon SQS"
+        staging = target / "public"
+        staging.mkdir(mode=0o700)
+        concepts = ["aws:sqs", "generic:desktop", "generic:server"]
+        artwork_evidence = json.loads(run(
+            "python3", "-B", ROOT / "scripts/framepilot-stage-architecture.py",
+            staging, json.dumps(concepts), capture=True))
+        require(artwork_evidence["catalogSha256"] ==
+                "bfa787e8cad9f5605057e331b387044dc29e2c5654776e5b7ca589a6ecd767cd" and
+                artwork_evidence["editorialApproval"] is False and
+                artwork_evidence["rightsApproval"] is False and
+                artwork_evidence["publicationAllowed"] is False and
+                sorted(a["concept"] for a in artwork_evidence["assets"]) == concepts,
+                "Unexpected retained catalog or artwork receipt.")
+        for asset in artwork_evidence["assets"]:
+            image = staging / "icons" / (asset["concept"].replace(":", "-") + ".svg")
+            require(image.is_file() and sha(image) == asset["sha256"],
+                    "Staged artwork fingerprint mismatch.")
+        write(target / "artwork-receipt.json", artwork_evidence)
+        stage_args = ("--public-dir=" + str(staging),)
     write(target / "props.json", props)
     if not retained:
         run("ffmpeg", "-nostdin", "-v", "error", "-n", "-i", wav,
@@ -228,7 +258,7 @@ def execution_trace_review(manifest, original, manifest_path, shared=False, prev
         "src/channel-semantic-preview-entry.tsx", composition,
         target / "trace-silent.mp4", f"--props={target / 'props.json'}",
         "--codec=h264", "--pixel-format=yuv420p", "--concurrency=1",
-        "--disallow-parallel-encoding", "--muted")
+        "--disallow-parallel-encoding", "--muted", *stage_args)
     # Keep the original excerpt as a direct, same-duration comparator.
     if shared:
         trims = [f"[v{i}]trim=start_frame={a}:end_frame={b},setpts=PTS-STARTPTS[t{i}]"
@@ -289,6 +319,8 @@ def execution_trace_review(manifest, original, manifest_path, shared=False, prev
         "previousRun": str(previous) if retained else None,
         "reusedComparisonAudio": bool(retained), "newAudioEncodes": 0 if retained else 1,
         "traceCaptions": "sidecar", "illustrativeAuthoredRequests": 1 if shared else 4,
+        **({"standardArtwork": True, "artworkReceiptSha256": sha(target / "artwork-receipt.json")}
+           if artwork_evidence else {}),
         "creativeLlmCalls": 0, "newSpeechRequests": 0,
         "productionChanges": False, "editorialApproval": False,
     })
@@ -308,7 +340,11 @@ def main():
                         help="Render the reference-led nine-second execution trace proof.")
     parser.add_argument("--shared-execution", action="store_true",
                         help="Render caption-anchored enqueue, acknowledgement and worker pickup.")
+    parser.add_argument("--standard-artwork", action="store_true",
+                        help="Use exact retained standard assets on the qualified progressive proof.")
     args = parser.parse_args()
+    require(not args.standard_artwork or (args.shared_execution and args.previous_run),
+            "Standard execution artwork requires the retained progressive shared proof.")
     require(not (args.execution_trace and args.shared_execution), "Select one trace proof.")
     require(not (args.execution_trace and (args.previous_run or args.stills_only)) and
             not (args.shared_execution and args.stills_only),
@@ -330,7 +366,7 @@ def main():
             "Unexpected reference format.")
     if args.execution_trace or args.shared_execution:
         execution_trace_review(manifest, original, manifest_path, shared=args.shared_execution,
-                               previous=args.previous_run)
+                               previous=args.previous_run, standard_artwork=args.standard_artwork)
         return
     scenes = manifest["scenes"][40:46]
     require([s["scene"]["id"] for s in scenes] ==
