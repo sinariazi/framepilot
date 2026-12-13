@@ -123,5 +123,7 @@ export const IllustratedMotionBindingSchema = z.strictObject({
   model: z.literal(APPROVED_LOCAL_MODEL),
   promptVersion: z.literal("illustrated-motion-v1/compact-local-v1"),
   timingPrecision: z.literal("caption-segment"),
+  // Absent on previously frozen bindings: keep their scene-local behavior.
+  continuity: z.literal("adjacent-identical-roster-v1").optional(),
 });
 export type IllustratedMotionBinding = z.infer<typeof IllustratedMotionBindingSchema>;
