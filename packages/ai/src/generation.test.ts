@@ -1506,6 +1506,23 @@ describe("explicit reusable illustrated storytelling", () => {
     expect(result.data.scenes.map((scene) => scene.type)).toEqual(["typography", "stick-figure", "diagram"]);
     expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain("illustrated-composition");
   });
+  it("repairs changes to recurring object identity and layout", async () => {
+    const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["illustrated-storytelling"] });
+    const first = illustratedPlan.scenes[0]!;
+    const wrongKind = { ...illustratedPlan, scenes: illustratedPlan.scenes.map((scene, i) => i !== 1 ? scene : {
+      ...scene, props: { ...visual.props, objects: [visual.props.objects[0], { id: "time", kind: "brain", label: "Thoughts" }] },
+    }) };
+    const wrongLayout = { ...illustratedPlan, scenes: illustratedPlan.scenes.map((scene, i) => i !== 1 ? scene : {
+      ...scene, props: { ...visual.props, layout: "comparison", relationships: [] },
+    }) };
+    for (const bad of [wrongKind, wrongLayout]) {
+      const {provider, fetchMock} = setup(reply(bad), reply(illustratedPlan));
+      const result = await generateStoryboard(provider, custom, script);
+      expect(result.attempts).toBe(2);
+      expect(result.data.scenes[1]?.props).toEqual(first.props);
+      expect(bodyAt(fetchMock, 1).messages[1].content).toContain("Visual continuity at scene 2");
+    }
+  });
   it("rejects unregistered objects with a bounded repair", async () => {
     const custom = CreativeBriefSchema.parse({ ...brief, visualSources: ["illustrated-storytelling"] });
     const bad = { scenes: illustratedPlan.scenes.map((scene) => ({
