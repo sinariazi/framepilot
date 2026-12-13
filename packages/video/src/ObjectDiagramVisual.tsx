@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Img, staticFile } from "remotion";
+import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import {
   ObjectDiagramPropsSchema,
   type ObjectDiagramProps,
@@ -539,48 +539,7 @@ export function ObjectDiagramVisual({
                   transform={`translate(${r.x + r.width / 2} ${r.y + size / 2 + (standard ? r.height * 0.045 : 0)})`}
                 >
                   {standard ? (
-                    <g>
-                      {standard.assetId.startsWith("generic:") ? (
-                        <rect
-                          x={-size / 2}
-                          y={-size / 2}
-                          width={size}
-                          height={size}
-                          rx={size * 0.12}
-                          fill={
-                            node.kind === "api"
-                              ? "#50428b"
-                              : node.kind === "database"
-                                ? "#305c72"
-                                : "#274c65"
-                          }
-                        />
-                      ) : null}
-                      <foreignObject
-                        x={-size / 2}
-                        y={-size / 2}
-                        width={size}
-                        height={size}
-                      >
-                        <Img
-                          src={staticFile(
-                            "icons/" +
-                              standard.assetId.replace(":", "-") +
-                              ".svg",
-                          )}
-                          alt=""
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            boxSizing: "border-box",
-                            padding: standard.assetId.startsWith("generic:")
-                              ? "17%"
-                              : 0,
-                            objectFit: "contain",
-                          }}
-                        />
-                      </foreignObject>
-                    </g>
+                    <StandardArchitectureArtwork assetId={standard.assetId} kind={node.kind} size={size} />
                   ) : asset ? (
                     <image
                       x={-size / 2}
