@@ -212,7 +212,10 @@ describe("worker measured choreography integration", () => {
 describe("standard architecture artwork automatic route", () => {
   it.each([
     { policy: undefined, expected: "adjacent-architecture-lifecycle-v4" },
-    { policy: "adjacent-architecture-entrance-v3" as const, expected: "adjacent-architecture-entrance-v3" },
+    {
+      policy: "adjacent-architecture-entrance-v3" as const,
+      expected: "adjacent-architecture-entrance-v3",
+    },
     {
       policy: "adjacent-architecture-topology-v2" as const,
       expected: "adjacent-architecture-topology-v2",
@@ -650,7 +653,132 @@ describe("measured reusable illustration motion", () => {
 });
 
 describe("Measured topology production", () => {
-  it.each([TECHNICAL_ENTRANCE_VERSION, TECHNICAL_LIFECYCLE_VERSION])("plans a scale-out in order and preserves the following entrance during regeneration: %s", async (policy) => {
+  it.each([TECHNICAL_ENTRANCE_VERSION, TECHNICAL_LIFECYCLE_VERSION])(
+    "plans a scale-out in order and preserves the following entrance during regeneration: %s",
+    async (policy) => {
+      const { manifest } = fixture();
+      const first = manifest.scenes[0]!;
+      const second = manifest.scenes[1]!;
+      if (
+        first.scene.type !== "diagram" ||
+        !("objectVersion" in first.scene.props)
+      )
+        throw Error("Unexpected fixture");
+      first.scene.props = {
+        objectVersion: 1,
+        title: "Load balancer",
+        layout: "horizontal",
+        animation: "flow",
+        nodes: [
+          { id: "lb", label: "Load Balancer", kind: "api" },
+          { id: "srv1", label: "Server 1", kind: "server" },
+        ],
+        edges: [{ from: "lb", to: "srv1" }],
+        groups: [],
+      };
+      first.scene.narration = "Server 1 fails.";
+      first.captions[0]!.text = first.scene.narration;
+      second.scene = {
+        ...first.scene,
+        id: second.scene.id,
+        narration: "Server 2 is added and receives a request.",
+        props: {
+          ...first.scene.props,
+          nodes: [
+            ...first.scene.props.nodes,
+            { id: "srv2", label: "Server 2", kind: "server" },
+          ],
+          edges: [...first.scene.props.edges, { from: "lb", to: "srv2" }],
+        },
+      };
+      second.captions[0]!.text = second.scene.narration;
+      const source = VideoManifestSchema.parse(manifest);
+      const before = structuredClone(source);
+      const { ai, fetchImpl } = provider();
+      const anchor = { startCaptionId: "cue-1", endCaptionId: "cue-1" };
+      const failure = {
+        ...anchor,
+        type: "state",
+        nodeId: "srv1",
+        status: "failed",
+      };
+      const enter = { ...anchor, type: "enter", nodeId: "srv2" };
+      const transfer = { ...anchor, type: "packet", edge: "lb:srv2" };
+      function reply(cues: unknown[]) {
+        return new Response(
+          JSON.stringify({
+            model: "gemma4:12b",
+            done: true,
+            done_reason: "stop",
+            message: { role: "assistant", content: JSON.stringify({ cues }) },
+          }),
+        );
+      }
+      fetchImpl
+        .mockResolvedValueOnce(reply([failure]))
+        .mockResolvedValueOnce(reply([enter, transfer]));
+      const signal = new AbortController().signal;
+      const bound = await planMeasuredChoreography(
+        ai,
+        source,
+        signal,
+        undefined,
+        { compactLocal: true, technicalContinuity: policy },
+      );
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      expect(
+        bound.scenes.map((entry) => entry.choreography?.continuity),
+      ).toEqual([policy, policy]);
+      expect(
+        bound.scenes[1]!.choreography!.objectAnimation.plan.events.map(
+          (event) => event.type,
+        ),
+      ).toEqual(["enter", "packet"]);
+      expect(
+        resolveTechnicalContinuity(bound.scenes).starts.get(second.scene.id),
+      ).toEqual([{ nodeId: "srv1", status: "failed" }]);
+      expect(bound.scenes.map((entry) => entry.scene)).toEqual(
+        before.scenes.map((entry) => entry.scene),
+      );
+      expect(source).toEqual(before);
+      const old = bound.assets[0]!;
+      if (old.kind !== "audio") throw Error("Expected audio");
+      const replacement = {
+        ...old,
+        id: "regen-audio",
+        durationMs: 2300,
+        sha256: "b".repeat(64),
+      };
+      const regenerated = replaceRegeneratedScene(
+        bound,
+        first.scene.id,
+        replacement,
+        [{ ...bound.scenes[0]!.captions[0]!, endMs: 2200 }],
+        "regenerated",
+        "narration",
+      );
+      fetchImpl.mockResolvedValueOnce(reply([failure]));
+      const next = await planMeasuredChoreography(
+        ai,
+        regenerated,
+        signal,
+        first.scene.id,
+        {
+          technicalContinuity: bound.scenes[0]!.choreography!.continuity,
+        },
+      );
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+      expect(next.scenes[1]).toEqual({ ...bound.scenes[1], startFrame: 69 });
+      expect(
+        resolveTechnicalContinuity(next.scenes).starts.get(second.scene.id),
+      ).toEqual([{ nodeId: "srv1", status: "failed" }]);
+      expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
+    },
+  );
+});
+
+describe("V4 automatic departure lookahead", () => {
+  it("plans a narrated scale-in before the next artwork binding and preserves it through regeneration", async () => {
     const { manifest } = fixture();
     const first = manifest.scenes[0]!;
     const second = manifest.scenes[1]!;
@@ -667,23 +795,24 @@ describe("Measured topology production", () => {
       nodes: [
         { id: "lb", label: "Load Balancer", kind: "api" },
         { id: "srv1", label: "Server 1", kind: "server" },
+        { id: "srv2", label: "Server 2", kind: "server" },
       ],
-      edges: [{ from: "lb", to: "srv1" }],
+      edges: [
+        { from: "lb", to: "srv1" },
+        { from: "lb", to: "srv2" },
+      ],
       groups: [],
     };
-    first.scene.narration = "Server 1 fails.";
+    first.scene.narration = "Server 1 fails and is removed.";
     first.captions[0]!.text = first.scene.narration;
     second.scene = {
       ...first.scene,
       id: second.scene.id,
-      narration: "Server 2 is added and receives a request.",
+      narration: "The load balancer forwards a request to Server 2.",
       props: {
         ...first.scene.props,
-        nodes: [
-          ...first.scene.props.nodes,
-          { id: "srv2", label: "Server 2", kind: "server" },
-        ],
-        edges: [...first.scene.props.edges, { from: "lb", to: "srv2" }],
+        nodes: first.scene.props.nodes.filter((node) => node.id !== "srv1"),
+        edges: first.scene.props.edges.filter((edge) => edge.to !== "srv1"),
       },
     };
     second.captions[0]!.text = second.scene.narration;
@@ -697,7 +826,7 @@ describe("Measured topology production", () => {
       nodeId: "srv1",
       status: "failed",
     };
-    const enter = { ...anchor, type: "enter", nodeId: "srv2" };
+    const exit = { ...anchor, type: "exit", nodeId: "srv1" };
     const transfer = { ...anchor, type: "packet", edge: "lb:srv2" };
     function reply(cues: unknown[]) {
       return new Response(
@@ -710,28 +839,27 @@ describe("Measured topology production", () => {
       );
     }
     fetchImpl
-      .mockResolvedValueOnce(reply([failure]))
-      .mockResolvedValueOnce(reply([enter, transfer]));
+      .mockResolvedValueOnce(reply([failure, exit]))
+      .mockResolvedValueOnce(reply([transfer]));
     const signal = new AbortController().signal;
-    const bound = await planMeasuredChoreography(
-      ai,
-      source,
-      signal,
-      undefined,
-      { compactLocal: true, technicalContinuity: policy },
-    );
+    const bound = await planMeasuredChoreography(ai, source, signal);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(bound.scenes.map((entry) => entry.choreography?.continuity)).toEqual(
-      [policy, policy],
+      [TECHNICAL_LIFECYCLE_VERSION, TECHNICAL_LIFECYCLE_VERSION],
     );
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
+    expect(JSON.parse(prompt.content).allowedExits).toEqual(["srv1"]);
     expect(
-      bound.scenes[1]!.choreography!.objectAnimation.plan.events.map(
+      bound.scenes[0]!.choreography!.objectAnimation.plan.events.map(
         (event) => event.type,
       ),
-    ).toEqual(["enter", "packet"]);
+    ).toEqual(["state", "exit"]);
     expect(
       resolveTechnicalContinuity(bound.scenes).starts.get(second.scene.id),
-    ).toEqual([{ nodeId: "srv1", status: "failed" }]);
+    ).toEqual([]);
     expect(bound.scenes.map((entry) => entry.scene)).toEqual(
       before.scenes.map((entry) => entry.scene),
     );
@@ -752,7 +880,7 @@ describe("Measured topology production", () => {
       "regenerated",
       "narration",
     );
-    fetchImpl.mockResolvedValueOnce(reply([failure]));
+    fetchImpl.mockResolvedValueOnce(reply([failure, exit]));
     const next = await planMeasuredChoreography(
       ai,
       regenerated,
@@ -765,89 +893,8 @@ describe("Measured topology production", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(3);
     expect(next.scenes[1]).toEqual({ ...bound.scenes[1], startFrame: 69 });
     expect(
-      resolveTechnicalContinuity(next.scenes).starts.get(second.scene.id),
-    ).toEqual([{ nodeId: "srv1", status: "failed" }]);
-    expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
-  });
-});
-
-
-describe("V4 automatic departure lookahead", () => {
-  it("plans a narrated scale-in before the next artwork binding and preserves it through regeneration", async () => {
-    const { manifest } = fixture();
-    const first = manifest.scenes[0]!;
-    const second = manifest.scenes[1]!;
-    if (first.scene.type !== "diagram" || !("objectVersion" in first.scene.props))
-      throw Error("Unexpected fixture");
-    first.scene.props = {
-      objectVersion: 1,
-      title: "Load balancer",
-      layout: "horizontal",
-      animation: "flow",
-      nodes: [
-        { id: "lb", label: "Load Balancer", kind: "api" },
-        { id: "srv1", label: "Server 1", kind: "server" },
-        { id: "srv2", label: "Server 2", kind: "server" },
-      ],
-      edges: [{ from: "lb", to: "srv1" }, { from: "lb", to: "srv2" }],
-      groups: [],
-    };
-    first.scene.narration = "Server 1 fails and is removed.";
-    first.captions[0]!.text = first.scene.narration;
-    second.scene = {
-      ...first.scene,
-      id: second.scene.id,
-      narration: "The load balancer forwards a request to Server 2.",
-      props: {
-        ...first.scene.props,
-        nodes: first.scene.props.nodes.filter(node => node.id !== "srv1"),
-        edges: first.scene.props.edges.filter(edge => edge.to !== "srv1"),
-      },
-    };
-    second.captions[0]!.text = second.scene.narration;
-    const source = VideoManifestSchema.parse(manifest);
-    const before = structuredClone(source);
-    const { ai, fetchImpl } = provider();
-    const anchor = { startCaptionId: "cue-1", endCaptionId: "cue-1" };
-    const failure = { ...anchor, type: "state", nodeId: "srv1", status: "failed" };
-    const exit = { ...anchor, type: "exit", nodeId: "srv1" };
-    const transfer = { ...anchor, type: "packet", edge: "lb:srv2" };
-    function reply(cues: unknown[]) {
-      return new Response(JSON.stringify({
-        model: "gemma4:12b",
-        done: true,
-        done_reason: "stop",
-        message: { role: "assistant", content: JSON.stringify({ cues }) },
-      }));
-    }
-    fetchImpl.mockResolvedValueOnce(reply([failure, exit])).mockResolvedValueOnce(reply([transfer]));
-    const signal = new AbortController().signal;
-    const bound = await planMeasuredChoreography(ai, source, signal);
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(bound.scenes.map(entry => entry.choreography?.continuity)).toEqual([
-      TECHNICAL_LIFECYCLE_VERSION, TECHNICAL_LIFECYCLE_VERSION,
-    ]);
-    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
-    expect(JSON.parse(prompt.content).allowedExits).toEqual(["srv1"]);
-    expect(bound.scenes[0]!.choreography!.objectAnimation.plan.events.map(event => event.type)).toEqual(["state", "exit"]);
-    expect(resolveTechnicalContinuity(bound.scenes).starts.get(second.scene.id)).toEqual([]);
-    expect(bound.scenes.map(entry => entry.scene)).toEqual(before.scenes.map(entry => entry.scene));
-    expect(source).toEqual(before);
-    const old = bound.assets[0]!;
-    if (old.kind !== "audio") throw Error("Expected audio");
-    const replacement = { ...old, id: "regen-audio", durationMs: 2300, sha256: "b".repeat(64) };
-    const regenerated = replaceRegeneratedScene(
-      bound, first.scene.id, replacement,
-      [{ ...bound.scenes[0]!.captions[0]!, endMs: 2200 }], "regenerated", "narration",
-    );
-    fetchImpl.mockResolvedValueOnce(reply([failure, exit]));
-    const next = await planMeasuredChoreography(ai, regenerated, signal, first.scene.id, {
-      technicalContinuity: bound.scenes[0]!.choreography!.continuity,
-    });
-    expect(fetchImpl).toHaveBeenCalledTimes(3);
-    expect(next.scenes[1]).toEqual({ ...bound.scenes[1], startFrame: 69 });
-    expect(next.scenes[0]!.choreography!.objectAnimation.plan.events[1]!.endFrame).toBe(66);
+      next.scenes[0]!.choreography!.objectAnimation.plan.events[1]!.endFrame,
+    ).toBe(66);
     expect(validateNarratedManifest(next, "burned-in")).toEqual(next);
   });
 });

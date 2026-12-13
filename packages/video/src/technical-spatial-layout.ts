@@ -42,9 +42,14 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
     if (
       run.length > 1 ||
       (run.length === 1 &&
-        run[0]!.entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION &&
-        run[0]!.entry.choreography.objectAnimation.plan.events.some(event =>
-          event.type === "enter" || event.type === "exit" || event.type === "draw")) ||
+        run[0]!.entry.choreography?.continuity ===
+          TECHNICAL_LIFECYCLE_VERSION &&
+        run[0]!.entry.choreography.objectAnimation.plan.events.some(
+          (event) =>
+            event.type === "enter" ||
+            event.type === "exit" ||
+            event.type === "draw",
+        )) ||
       (run.length === 1 &&
         run[0]!.entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION &&
         technicalEntranceTargets(manifest.scenes, run[0]!.entry.scene.id)
@@ -75,7 +80,8 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
         result.set(entry.scene.id, {
           template,
           slots: props.nodes.map((node) => next.get(node.id)!),
-          ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION || entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION
+          ...(entry.choreography?.continuity === TECHNICAL_ENTRANCE_VERSION ||
+          entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION
             ? {
                 entranceTargets: technicalEntranceTargets(
                   manifest.scenes,
@@ -84,7 +90,14 @@ export function technicalSpatialLayout(manifest: VideoManifest) {
                 ),
               }
             : {}),
-          ...(entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION ? { lifecycle: technicalLifecycleTargets(manifest.scenes, entry.scene.id) } : {}),
+          ...(entry.choreography?.continuity === TECHNICAL_LIFECYCLE_VERSION
+            ? {
+                lifecycle: technicalLifecycleTargets(
+                  manifest.scenes,
+                  entry.scene.id,
+                ),
+              }
+            : {}),
         });
         previous = next;
       }

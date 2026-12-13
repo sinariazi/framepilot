@@ -127,10 +127,18 @@ export async function proposeNarrationChoreography(
       )
     : [];
   const entrances =
-    continuity === TECHNICAL_ENTRANCE_VERSION || continuity === TECHNICAL_LIFECYCLE_VERSION
-      ? technicalEntranceTargets(ctx.manifest.scenes, ctx.entry.scene.id, continuity)
+    continuity === TECHNICAL_ENTRANCE_VERSION ||
+    continuity === TECHNICAL_LIFECYCLE_VERSION
+      ? technicalEntranceTargets(
+          ctx.manifest.scenes,
+          ctx.entry.scene.id,
+          continuity,
+        )
       : undefined;
-  const lifecycle = continuity === TECHNICAL_LIFECYCLE_VERSION ? technicalLifecycleTargets(ctx.manifest.scenes, ctx.entry.scene.id) : undefined;
+  const lifecycle =
+    continuity === TECHNICAL_LIFECYCLE_VERSION
+      ? technicalLifecycleTargets(ctx.manifest.scenes, ctx.entry.scene.id)
+      : undefined;
   const promptVersion =
     (architecture
       ? "narration-choreography-1.3.0-artwork"
@@ -139,12 +147,12 @@ export async function proposeNarrationChoreography(
     (continuity === TECHNICAL_LIFECYCLE_VERSION
       ? "/technical-lifecycle-v4"
       : continuity === TECHNICAL_ENTRANCE_VERSION
-      ? "/technical-entrance-v3"
-      : continuity === TECHNICAL_TOPOLOGY_VERSION
-        ? "/technical-topology-v2"
-        : persistent
-          ? "/technical-world-v1"
-          : "");
+        ? "/technical-entrance-v3"
+        : continuity === TECHNICAL_TOPOLOGY_VERSION
+          ? "/technical-topology-v2"
+          : persistent
+            ? "/technical-world-v1"
+            : "");
   const flow =
     !architecture && ctx.diagram.animation === "flow" && ctx.edges.size > 0;
   const captionId = z.enum(ctx.captions.map((caption) => caption.id));
@@ -170,7 +178,12 @@ export async function proposeNarrationChoreography(
   const creative = {
     ...(persistent ? { inheritedStates: initialStates } : {}),
     ...(entrances !== undefined ? { requiredEntrances: entrances } : {}),
-    ...(lifecycle ? { allowedExits: lifecycle.exitTargets, allowedDraws: lifecycle.drawTargets } : {}),
+    ...(lifecycle
+      ? {
+          allowedExits: lifecycle.exitTargets,
+          allowedDraws: lifecycle.drawTargets,
+        }
+      : {}),
     narration: ctx.entry.scene.narration,
     captions: ctx.captions.map(({ id, text }) => ({ id, text })),
     nodes: ctx.diagram.nodes.map(({ id, label }) => ({ id, label })),
@@ -254,9 +267,12 @@ export async function proposeNarrationChoreography(
                 ? (lifecycle
                     ? " Maintain the fixed graph, artwork and layout. Do not use move. A component may exit only if listed in allowedExits and its removal is narrated in this scene. A connection may draw only if listed in allowedDraws and its activation is narrated. These are optional permissions, not required actions. Finish all actions on a departing node before exit; finish draw before forwarding traffic. Do not invent actions just because the next or previous graph differs."
                     : entrances !== undefined
-                    ? " Maintain the fixed graph, artwork and layout. Do not use exit, draw or move."
-                    : " Maintain the fixed existing graph, artwork, layout and visible nodes. Do not use enter, exit, draw or move.") +
-                  " Inherited states apply at frame zero until a narrated state cue changes them. Ordinary delivered packet actions must not use blocked or failed endpoints. A probe requires an explicit trial state for the sender in this scene and may test an unavailable destination; do not imply recovery without a narrated result. Route only actual narrated transfers, and use state neutral only for a narrated reset. Keep the failed backend in place and use a healthy route for redistributed traffic." + (lifecycle ? " An explicitly narrated, permitted departure is an exception to retaining the failed backend." : "")
+                      ? " Maintain the fixed graph, artwork and layout. Do not use exit, draw or move."
+                      : " Maintain the fixed existing graph, artwork, layout and visible nodes. Do not use enter, exit, draw or move.") +
+                  " Inherited states apply at frame zero until a narrated state cue changes them. Ordinary delivered packet actions must not use blocked or failed endpoints. A probe requires an explicit trial state for the sender in this scene and may test an unavailable destination; do not imply recovery without a narrated result. Route only actual narrated transfers, and use state neutral only for a narrated reset. Keep the failed backend in place and use a healthy route for redistributed traffic." +
+                  (lifecycle
+                    ? " An explicitly narrated, permitted departure is an exception to retaining the failed backend."
+                    : "")
                 : "") +
               (entrances !== undefined
                 ? " For each ID in requiredEntrances, emit exactly one enter cue anchored to the caption introducing that component. No other node may enter. Complete its entrance before any state, highlight, rejection, probe or packet involving it. If introduction and transfer share a caption, order enter before the transfer. Never invent an introduction not supported by the narration."

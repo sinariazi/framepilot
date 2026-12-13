@@ -1349,7 +1349,6 @@ describe("persistent measured technical architecture", () => {
     );
   });
 
-
   const lifecycleProvenance = {
     ...aiProvenance,
     promptVersion: `${aiProvenance.promptVersion}/technical-lifecycle-v4`,
@@ -1367,12 +1366,15 @@ describe("persistent measured technical architecture", () => {
     const source = pair(false, "remove");
     const first = source.scenes[0]!;
     const second = source.scenes[1]!;
-    first.scene.narration = "Inventory Service fails. We remove Inventory Service.";
+    first.scene.narration =
+      "Inventory Service fails. We remove Inventory Service.";
     first.captions[0]!.text = "Inventory Service fails.";
     first.captions[1]!.text = "We remove Inventory Service.";
-    second.scene.narration = "Server 2 is added. The gateway connects to Server 2 and forwards a request.";
+    second.scene.narration =
+      "Server 2 is added. The gateway connects to Server 2 and forwards a request.";
     second.captions[0]!.text = "Server 2 is added.";
-    second.captions[1]!.text = "The gateway connects to Server 2 and forwards a request.";
+    second.captions[1]!.text =
+      "The gateway connects to Server 2 and forwards a request.";
     // The automatic Worker does not bind the next scene's artwork until it
     // reaches that scene. Lookahead must derive eligibility without mutation.
     delete second.architectureArtwork;
@@ -1383,43 +1385,107 @@ describe("persistent measured technical architecture", () => {
     const source = lifecyclePair();
     const before = structuredClone(source);
     expect(technicalLifecycleTargets(source.scenes, "request")).toEqual({
-      exitTargets: ["api"], drawTargets: [],
+      exitTargets: ["api"],
+      drawTargets: [],
     });
-    const first = bindChoreography(source, "request", { cues: [failed, departure] }, lifecycleProvenance);
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [failed, departure] },
+      lifecycleProvenance,
+    );
     expect(first.scenes[1]!.architectureArtwork).toBeUndefined();
     const prepared = bindArchitectureArtwork(first, "followup", 2);
-    expect(technicalInitialStates(prepared.scenes, "followup", TECHNICAL_LIFECYCLE_VERSION)).toEqual([]);
-    expect(technicalEntranceTargets(prepared.scenes, "followup", TECHNICAL_LIFECYCLE_VERSION)).toEqual(["server2"]);
+    expect(
+      technicalInitialStates(
+        prepared.scenes,
+        "followup",
+        TECHNICAL_LIFECYCLE_VERSION,
+      ),
+    ).toEqual([]);
+    expect(
+      technicalEntranceTargets(
+        prepared.scenes,
+        "followup",
+        TECHNICAL_LIFECYCLE_VERSION,
+      ),
+    ).toEqual(["server2"]);
     expect(technicalLifecycleTargets(prepared.scenes, "followup")).toEqual({
-      exitTargets: [], drawTargets: ["browser:server2"],
+      exitTargets: [],
+      drawTargets: ["browser:server2"],
     });
-    const bound = bindChoreography(prepared, "followup", { cues: [entrance, connect, newRoute] }, lifecycleProvenance);
+    const bound = bindChoreography(
+      prepared,
+      "followup",
+      { cues: [entrance, connect, newRoute] },
+      lifecycleProvenance,
+    );
     const events = bound.scenes[1]!.choreography!.objectAnimation.plan.events;
-    expect(events.map(event => event.type)).toEqual(["enter", "draw", "packet"]);
+    expect(events.map((event) => event.type)).toEqual([
+      "enter",
+      "draw",
+      "packet",
+    ]);
     expect(events[1]!.endFrame).toBe(events[2]!.startFrame);
     expect(resolveTechnicalContinuity(bound.scenes).issues).toEqual([]);
-    expect(VideoManifestSchema.parse(JSON.parse(JSON.stringify(bound)))).toEqual(bound);
+    expect(
+      VideoManifestSchema.parse(JSON.parse(JSON.stringify(bound))),
+    ).toEqual(bound);
     expect(source).toEqual(before);
   });
 
   it("rejects an exit of a surviving node and actions after a departure begins", () => {
     const source = lifecyclePair();
-    expect(() => bindChoreography(source, "request", {
-      cues: [failed, { ...departure, nodeId: "browser" }],
-    }, lifecycleProvenance)).toThrow("Only departing technical nodes");
-    expect(() => bindChoreography(source, "request", {
-      cues: [{ ...departure, startCaptionId: "cue-1", endCaptionId: "cue-1" }, hold],
-    }, lifecycleProvenance)).toThrow("finish before component exit begins");
-    expect(() => bindChoreography(source, "request", {
-      cues: [failed, departure],
-    }, entranceProvenance)).toThrow("fixed visible nodes");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        {
+          cues: [failed, { ...departure, nodeId: "browser" }],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("Only departing technical nodes");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        {
+          cues: [
+            { ...departure, startCaptionId: "cue-1", endCaptionId: "cue-1" },
+            hold,
+          ],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("finish before component exit begins");
+    expect(() =>
+      bindChoreography(
+        source,
+        "request",
+        {
+          cues: [failed, departure],
+        },
+        entranceProvenance,
+      ),
+    ).toThrow("fixed visible nodes");
   });
 
   it("permits a cut without inventing a departure or an explicit connection animation", () => {
     const source = lifecyclePair();
-    const first = bindChoreography(source, "request", { cues: [failed] }, lifecycleProvenance);
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [failed] },
+      lifecycleProvenance,
+    );
     const prepared = bindArchitectureArtwork(first, "followup", 2);
-    const bound = bindChoreography(prepared, "followup", { cues: [entrance, newRoute] }, lifecycleProvenance);
+    const bound = bindChoreography(
+      prepared,
+      "followup",
+      { cues: [entrance, newRoute] },
+      lifecycleProvenance,
+    );
     expect(resolveTechnicalContinuity(bound.scenes).issues).toEqual([]);
   });
 
@@ -1429,28 +1495,74 @@ describe("persistent measured technical architecture", () => {
     if (firstScene.type !== "diagram" || !("objectVersion" in firstScene.props))
       throw Error("Unexpected fixture");
     firstScene.props.edges.pop();
-    const first = bindChoreography(source, "request", { cues: [hold] }, lifecycleProvenance);
-    expect(technicalLifecycleTargets(first.scenes, "followup").drawTargets).toEqual(["api:browser"]);
-    expect(technicalEntranceTargets(first.scenes, "followup", TECHNICAL_LIFECYCLE_VERSION)).toEqual([]);
-    expect(() => bindChoreography(first, "followup", {
-      cues: [{ ...request, type: "draw" }],
-    }, lifecycleProvenance)).toThrow("Only newly introduced technical routes");
-    expect(() => bindChoreography(first, "followup", {
-      cues: [response, { ...response, type: "draw" }],
-    }, lifecycleProvenance)).toThrow();
-    const next = bindChoreography(first, "followup", {
-      cues: [{ ...response, type: "draw" }, response],
-    }, lifecycleProvenance);
+    const first = bindChoreography(
+      source,
+      "request",
+      { cues: [hold] },
+      lifecycleProvenance,
+    );
+    expect(
+      technicalLifecycleTargets(first.scenes, "followup").drawTargets,
+    ).toEqual(["api:browser"]);
+    expect(
+      technicalEntranceTargets(
+        first.scenes,
+        "followup",
+        TECHNICAL_LIFECYCLE_VERSION,
+      ),
+    ).toEqual([]);
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        {
+          cues: [{ ...request, type: "draw" }],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("Only newly introduced technical routes");
+    expect(() =>
+      bindChoreography(
+        first,
+        "followup",
+        {
+          cues: [response, { ...response, type: "draw" }],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow();
+    const next = bindChoreography(
+      first,
+      "followup",
+      {
+        cues: [{ ...response, type: "draw" }, response],
+      },
+      lifecycleProvenance,
+    );
     expect(resolveTechnicalContinuity(next.scenes).issues).toEqual([]);
   });
 
   it("stops lifecycle permissions at an explicitly marked incompatible policy", () => {
     const source = bindArchitectureArtwork(lifecyclePair(), "followup", 2);
-    const legacy = bindChoreography(source, "followup", { cues: [newRoute] }, topologyProvenance);
-    expect(technicalLifecycleTargets(legacy.scenes, "request").exitTargets).toEqual([]);
-    expect(() => bindChoreography(legacy, "request", {
-      cues: [failed, departure],
-    }, lifecycleProvenance)).toThrow("Only departing technical nodes");
+    const legacy = bindChoreography(
+      source,
+      "followup",
+      { cues: [newRoute] },
+      topologyProvenance,
+    );
+    expect(
+      technicalLifecycleTargets(legacy.scenes, "request").exitTargets,
+    ).toEqual([]);
+    expect(() =>
+      bindChoreography(
+        legacy,
+        "request",
+        {
+          cues: [failed, departure],
+        },
+        lifecycleProvenance,
+      ),
+    ).toThrow("Only departing technical nodes");
   });
 
   it("supplies graph permissions to Gemma and repairs an impermissible departure", async () => {
@@ -1459,17 +1571,25 @@ describe("persistent measured technical architecture", () => {
       { cues: [failed, { ...departure, nodeId: "browser" }] },
       { cues: [failed, departure] },
     );
-    const result = await proposeNarrationChoreography(provider, { manifest: source, sceneId: "request" }, {
-      compactLocal: true,
-      technicalContinuity: TECHNICAL_LIFECYCLE_VERSION,
-    });
+    const result = await proposeNarrationChoreography(
+      provider,
+      { manifest: source, sceneId: "request" },
+      {
+        compactLocal: true,
+        technicalContinuity: TECHNICAL_LIFECYCLE_VERSION,
+      },
+    );
     expect(result.attempts).toBe(2);
     expect(result.continuity).toBe(TECHNICAL_LIFECYCLE_VERSION);
     expect(result.promptVersion).toContain("/technical-lifecycle-v4");
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    const prompt = body.messages.find((message: { role: string }) => message.role === "user");
+    const prompt = body.messages.find(
+      (message: { role: string }) => message.role === "user",
+    );
     expect(JSON.parse(prompt.content)).toMatchObject({
-      requiredEntrances: [], allowedExits: ["api"], allowedDraws: [],
+      requiredEntrances: [],
+      allowedExits: ["api"],
+      allowedDraws: [],
     });
     expect(result.cues).toEqual([failed, departure]);
   });
