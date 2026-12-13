@@ -9,7 +9,9 @@ import bar from "../../../examples/registry/bar-chart.json";
 import comparison from "../../../examples/registry/comparison.json";
 import whiteboard from "../../../examples/registry/whiteboard.json";
 import quote from "../../../examples/registry/quote.json";
-import { animationRegistry } from "./registry.tsx";
+import { animationRegistry, SceneView } from "./registry.tsx";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
 import { validateRenderManifest } from "./contracts.ts";
 import {
   chartDomain,
@@ -39,6 +41,7 @@ describe("animation registry", () => {
       "bar-chart",
       "comparison",
       "diagram",
+      "illustrated-composition",
       "line-chart",
       "quote",
       "stick-figure",
@@ -52,6 +55,33 @@ describe("animation registry", () => {
     expect(result.scenes).toHaveLength(1);
     expect(result.scenes[0]?.startFrame).toBe(0);
     expect(result.scenes[0]?.durationInFrames).toBe(60);
+  });
+  it("renders a reusable illustrated composition through the production registry", () => {
+    const manifest = validateRenderManifest(typography.manifest);
+    const entry = manifest.scenes[0]!;
+    const scene = {
+      id: entry.scene.id, type: "illustrated-composition" as const,
+      narration: entry.scene.narration, estimatedDurationSec: entry.scene.estimatedDurationSec,
+      props: {
+        version: 1 as const, packVersion: 1 as const, title: "Attention and time",
+        layout: "character-story" as const,
+        objects: [
+          { id: "person", kind: "person" as const, label: "Person",
+            appearance: { kind: "person" as const, expression: "confused" as const, pose: "thinking" as const } },
+          { id: "clock", kind: "clock" as const, label: "Time" },
+        ],
+        relationships: [{ from: "person", to: "clock" }],
+      },
+    };
+    const accepted = validateRenderManifest({ ...manifest, scenes: [{ ...entry, scene }] });
+    const markup = renderToStaticMarkup(createElement(SceneView, {
+      scene: accepted.scenes[0]!.scene, theme: accepted.theme, format: accepted.format,
+      durationInFrames: entry.durationInFrames, seed: accepted.seed,
+    }));
+    expect(markup).toContain('data-illustrated-composition="1"');
+    expect(markup).toContain('data-illustrated-object="person"');
+    expect(markup).toContain('data-illustrated-object="clock"');
+    expect(markup).toContain("Attention and time");
   });
   it("keeps illustration bindings behind the existing renderer capability gate", () => {
     const value = VideoManifestSchema.parse(typography.manifest);
