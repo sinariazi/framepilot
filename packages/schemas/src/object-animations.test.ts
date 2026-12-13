@@ -232,12 +232,12 @@ describe("directed route disconnection", () => {
     expect(validateObjectAnimationBinding(binding, 90)).toEqual(binding);
   });
   it.each([
-    [{ ...packet, startFrame: 35, endFrame: 45 }],
-    [{ ...packet, startFrame: 50, endFrame: 60 }],
-    [{ ...packet, id: "redraw", type: "draw", startFrame: 50, endFrame: 60 }],
-    [{ ...disconnect, id: "repeat", startFrame: 50, endFrame: 60 }],
-  ])("rejects traffic or reactivation during or after disconnection: %j", (...events) => {
-    expect(ObjectAnimationBindingSchema.safeParse({ diagram, plan: plan([disconnect, ...events]) }).success).toBe(false);
+    { ...packet, startFrame: 35, endFrame: 45 },
+    { ...packet, startFrame: 50, endFrame: 60 },
+    { ...packet, id: "redraw", type: "draw", startFrame: 50, endFrame: 60 },
+    { ...disconnect, id: "repeat", startFrame: 50, endFrame: 60 },
+  ])("rejects traffic or reactivation during or after disconnection: %j", (event) => {
+    expect(ObjectAnimationBindingSchema.safeParse({ diagram, plan: plan([disconnect, event]) }).success).toBe(false);
   });
   it("requires a real directed edge and visible endpoints", () => {
     const missing = { ...disconnect, to: "missing" };
