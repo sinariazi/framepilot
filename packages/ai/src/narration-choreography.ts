@@ -390,10 +390,30 @@ export async function proposeNarrationChoreography(
               lifecycle,
             );
             if (!packetIssue?.startsWith(blockedDelivery)) return cue;
+            // Highlight the unavailable participant, not a healthy
+            // destination that never received the packet.
+            const states = events
+              .filter((item) => item.type === "state")
+              .sort((left, right) => left.startFrame - right.startFrame);
+            const boundaries = [
+              event.startFrame,
+              ...states
+                .filter((item) => item.startFrame > event.startFrame && item.startFrame < event.endFrame)
+                .map((item) => item.startFrame),
+            ];
+            const unavailable = [event.from, event.to].find((id) =>
+              boundaries.some((frame) => {
+                const status = states
+                  .filter((item) => item.nodeId === id && item.startFrame <= frame)
+                  .at(-1)?.status ?? initialStates.find((item) => item.nodeId === id)?.status;
+                return status === "blocked" || status === "failed";
+              }),
+            );
+            if (!unavailable) return cue;
             recoveredPackets++;
             return {
               type: "highlight" as const,
-              nodeId: event.to,
+              nodeId: unavailable,
               startCaptionId: cue.startCaptionId,
               endCaptionId: cue.endCaptionId,
             };
