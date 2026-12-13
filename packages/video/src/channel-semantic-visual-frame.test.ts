@@ -6,6 +6,7 @@ import {
   compileChannelExecutionPlanV1,
 } from "@framepilot/schemas";
 import { executionFixture } from "../../schemas/src/channel-execution-plan.fixture.ts";
+import { cacheExecutionFixture } from "../../schemas/src/channel-cache-execution.fixture.ts";
 import {
   semanticPlan,
   semanticProfile,
@@ -523,4 +524,30 @@ describe("architecture-first execution composition", () => {
       ),
     ).toThrow(/Unsupported execution preview/);
   });
+});
+
+describe("cache and database presentation", () => {
+  for (const format of [{ width: 1920, height: 1080, fps: 30 }, { width: 1080, height: 1920, fps: 30 }]) {
+    it("renders stored data only after arrival at " + format.width, () => {
+      const fixture = cacheExecutionFixture();
+      // Static rendering tests use original eligible glyphs; source assets are
+      // staged only for actual playback.
+      delete fixture.plan.artworkPresentation;
+      const profile = structuredClone(semanticProfile);
+      profile.revision++;
+      profile.channel.visual.editorialPack = { version: 1, allowedAssets: ["database"] };
+      const reference = { ...semanticReference, presetVersion: profile.revision };
+      const compiled = compileChannelExecutionPlanV1(fixture.source, fixture.plan);
+      const render = (frame: number) => renderToStaticMarkup(createElement(ChannelSemanticVisualFrame, {
+        ...fixture, profile, reference, format, frame, captionMode: "sidecar",
+      }));
+      const fill = compiled.events.find((e) => e.action === "cache-fill")!;
+      const hit = compiled.events.find((e) => e.action === "cache-hit")!;
+      expect(render(fill.frame)).toContain('data-execution-store="cache" data-record-count="0"');
+      expect(render(fill.endFrame - 1)).toContain('data-execution-store="cache" data-record-count="1"');
+      expect(render(hit.endFrame - 1)).toContain(">HIT</text>");
+      expect(render(0)).not.toContain('data-execution-actor="db"');
+      expect(render(fill.frame)).toContain('data-execution-store="database" data-record-count="1"');
+    });
+  }
 });

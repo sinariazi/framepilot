@@ -29,7 +29,8 @@ export function architectureExecutionLayout(resolved: Resolved) {
     (id) => compiled.graph.actors.find((a) => a.id === id)?.kind === "client",
   );
   const chain = ordered.filter((id) => !clients.includes(id));
-  const halfWidth = portrait ? 130 : 122;
+  const store = compiled.graph.cacheAside;
+  const halfWidth = store ? (portrait ? 176 : 180) : portrait ? 130 : 122;
   const halfHeight = 109;
   const points = new Map<string, Point>();
   clients.forEach((id, i) => {
@@ -48,6 +49,15 @@ export function architectureExecutionLayout(resolved: Resolved) {
         : { x: 190 + (1220 * (i + 1)) / chain.length, y: 388 },
     );
   });
+  if (store) {
+    const service = compiled.graph.requests[0]!.service;
+    clients.forEach((id, i) => points.set(id, portrait
+      ? { x: clients.length === 1 ? 450 : 225 + i * 450, y: 242 }
+      : { x: 220, y: clients.length === 1 ? 390 : 230 + i * 320 }));
+    points.set(service, portrait ? { x: 450, y: 535 } : { x: 760, y: 390 });
+    points.set(store.cache, portrait ? { x: 225, y: 850 } : { x: 1320, y: 240 });
+    points.set(store.database, portrait ? { x: 675, y: 850 } : { x: 1320, y: 540 });
+  }
   function route(from: string, to: string) {
     const a = points.get(from)!;
     const b = points.get(to)!;
@@ -84,10 +94,10 @@ export function architectureExecutionLayout(resolved: Resolved) {
   return { portrait, width, height, points, halfWidth, halfHeight, route };
 }
 function stateColor(state: string, accent: string) {
-  if (["acknowledged", "succeeded", "completed"].includes(state))
+  if (["acknowledged", "succeeded", "completed", "hit", "filled"].includes(state))
     return "#68D6A3";
   if (["failed", "timed-out"].includes(state)) return "#F17880";
-  if (["pending", "waiting", "queued"].includes(state)) return "#F4BE72";
+  if (["pending", "waiting", "queued", "miss"].includes(state)) return "#F4BE72";
   return accent;
 }
 
@@ -148,8 +158,8 @@ export function ArchitectureExecutionDiagram({
   const code = compiled.graph.operations.filter(
     (op) => active.has(op.id) && visible.has(op.actor),
   );
-  const codeY = portrait ? 1145 : 690;
-  const codeColumn = (width - 100) / 2;
+  const codeY = portrait ? 1145 : 710;
+  const codeColumn = code.length === 1 ? width - 100 : (width - 100) / 2;
   return (
     <div
       style={{
@@ -257,6 +267,13 @@ export function ArchitectureExecutionDiagram({
                       ),
           );
           const isQueue = a.kind === "queue";
+          const isCache = current.dataStore?.cache === a.id;
+          const isDatabase = current.dataStore?.database === a.id;
+          const records = current.dataStore?.records.filter((r) =>
+            isDatabase || (isCache && current.dataStore!.cachedKeys.includes(r.key))) ?? [];
+          const isStore = isCache || isDatabase;
+          const iconKind = isDatabase ? "database" : glyph[a.kind];
+          const iconSize = isStore ? 92 : 88;
           const slotWidth = halfWidth - 14;
           return (
             <g
@@ -271,7 +288,7 @@ export function ArchitectureExecutionDiagram({
                 isQueue
                   ? a.label + " · " + items.length + " available"
                   : a.label,
-                25,
+                30,
                 foreground,
                 "middle",
                 halfWidth * 2,
@@ -279,7 +296,7 @@ export function ArchitectureExecutionDiagram({
               {focused.has(a.id) ? (
                 <circle
                   cy="-38"
-                  r="52"
+                  r="55"
                   stroke={accent}
                   strokeWidth="2"
                   fill={accent}
@@ -293,16 +310,16 @@ export function ArchitectureExecutionDiagram({
                 >
                   <StandardArchitectureArtwork
                     assetId={standard.assetId}
-                    kind={glyph[a.kind]}
-                    size={78}
+                    kind={iconKind}
+                    size={iconSize}
                   />
                 </g>
               ) : (
                 <DiagramObjectGlyph
-                  kind={glyph[a.kind]}
-                  x={-39}
-                  y={-77}
-                  size={78}
+                  kind={iconKind}
+                  x={-iconSize / 2}
+                  y={-38 - iconSize / 2}
+                  size={iconSize}
                   color={foreground}
                 />
               )}
@@ -339,8 +356,24 @@ export function ArchitectureExecutionDiagram({
                   ))}
                 </g>
               ) : null}
-              {items.map((r, i) => {
-                const state = a.kind === "client" ? r.client : r.work;
+              {isStore ? (
+                <g data-execution-store={isCache ? "cache" : "database"} data-record-count={records.length}>
+                  <rect x={-halfWidth + 3} y="14" width={2 * halfWidth - 6} height="87" rx="8"
+                    fill={accent} fillOpacity=".06" stroke={accent} strokeOpacity=".7" strokeWidth="2"/>
+                  {records.map((record, i) => {
+                    const x = -halfWidth + 9 + (i % 2) * halfWidth;
+                    const y = 20 + Math.floor(i / 2) * 39;
+                    return <g key={record.key} data-execution-record={record.key}>
+                      <rect x={x} y={y} width={slotWidth} height="34" rx="4" fill={background} stroke={accent}/>
+                      {text(x + slotWidth / 2, y + 14, record.key, 17, foreground, "middle", slotWidth - 8)}
+                      {text(x + slotWidth / 2, y + 28, record.value, 17, accent, "middle", slotWidth - 8)}
+                    </g>;
+                  })}
+                  {records.length === 0 ? text(0, 62, "Empty cache", 25, "#97A9BB", "middle", halfWidth * 2 - 20) : null}
+                </g>
+              ) : null}
+              {!isStore ? items.map((r, i) => {
+                const state = a.kind === "client" ? r.client : r.cacheStep ?? r.work;
                 const x = -halfWidth + 9 + (i % 2) * halfWidth;
                 const y = 20 + Math.floor(i / 2) * 39;
                 const color = stateColor(state, accent);
@@ -364,7 +397,7 @@ export function ArchitectureExecutionDiagram({
                       x + slotWidth / 2,
                       y + 13,
                       r.label,
-                      15,
+                      18,
                       foreground,
                       "middle",
                       slotWidth - 6,
@@ -373,15 +406,15 @@ export function ArchitectureExecutionDiagram({
                       x + slotWidth / 2,
                       y + 27,
                       state.replaceAll("-", " "),
-                      14,
+                      17,
                       color,
                       "middle",
                       slotWidth - 6,
                     )}
                   </g>
                 );
-              })}
-              {items.length === 0 && !isQueue
+              }) : null}
+              {items.length === 0 && !isQueue && !isStore
                 ? text(
                     0,
                     42,
@@ -396,6 +429,11 @@ export function ArchitectureExecutionDiagram({
         {current.transfers.map((t, i) => {
           const p = layout.route(t.from, t.to).at(t.progress);
           const control =
+            t.action === "cache-lookup" ? "GET" :
+            t.action === "cache-hit" ? "HIT" :
+            t.action === "cache-miss" ? "MISS" :
+            t.action === "database-result" ? "DATA" :
+            t.action === "cache-fill" ? "SET" :
             t.action === "acknowledge"
               ? "ACK"
               : t.action === "request-work"
@@ -456,7 +494,7 @@ export function ArchitectureExecutionDiagram({
                     x + 10,
                     y,
                     op.text,
-                    19,
+                    25,
                     foreground,
                     "start",
                     codeColumn - 24,

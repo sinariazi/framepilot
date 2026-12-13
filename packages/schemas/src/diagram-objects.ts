@@ -254,6 +254,10 @@ export function architectureArtworkForDiagram(
     // These are exact functional role labels, not guessed vendor products.
     // Preserve the historical version-1 resolver and existing display labels.
     if (version === 2) {
+      if (node.kind === "server" && label === "cache") {
+        nodes.push({ nodeId: node.id, assetId: "generic:server" });
+        continue;
+      }
       if (
         ["api", "generic"].includes(node.kind) &&
         ["load balancer", "load balancing gateway"].includes(label)

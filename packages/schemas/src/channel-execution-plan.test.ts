@@ -5,6 +5,7 @@ import {
   compileExecutionTimeline,
 } from "./channel-execution-plan.ts";
 import { executionFixture as fixture } from "./channel-execution-plan.fixture.ts";
+import { cacheExecutionFixture } from "./channel-cache-execution.fixture.ts";
 
 const compile = ({ source, plan } = fixture()) =>
   compileChannelExecutionPlanV1(source, plan);
@@ -240,5 +241,35 @@ describe("caption-anchored channel execution", () => {
     expect(() =>
       compileExecutionTimeline(result.graph, events, result.durationInFrames),
     ).toThrow(/chronology/);
+  });
+});
+
+describe("explicit cache-aside execution", () => {
+  it("only fills on arrival and resolves a later hit without a database call", () => {
+    const f = cacheExecutionFixture();
+    const result = compileChannelExecutionPlanV1(f.source, f.plan);
+    const fill = result.events.find((e) => e.action === "cache-fill")!;
+    const hit = result.events.find((e) => e.action === "cache-hit")!;
+    expect(result.at(fill.frame).dataStore?.cachedKeys).toEqual([]);
+    expect(result.at(fill.endFrame - 1).dataStore?.cachedKeys).toEqual(["product-42"]);
+    expect(result.at(hit.frame).items[1]!.cacheStep).toBe("lookup");
+    expect(result.at(hit.endFrame - 1).items[1]!.cacheStep).toBe("hit");
+    expect(result.events.filter((e) => e.action === "call")).toHaveLength(1);
+    expect(result.at(f.source.durationInFrames - 1).items[1]!.client).toBe("succeeded");
+    expect(result.at(0).dataStore?.cachedKeys).toEqual([]);
+    expect(result.artwork?.nodes.find((n) => n.nodeId === "db")?.assetId).toBe("generic:database");
+  });
+  it("rejects invented hits, false misses and fills without returned data", () => {
+    const early = cacheExecutionFixture();
+    const miss = early.plan.events.find((e) => e.action === "cache-miss")!;
+    miss.action = "cache-hit"; miss.operation = "hit";
+    expect(() => compileChannelExecutionPlanV1(early.source, early.plan)).toThrow(/Impossible/);
+    const late = cacheExecutionFixture();
+    const hit = late.plan.events.find((e) => e.action === "cache-hit")!;
+    hit.action = "cache-miss"; hit.operation = "miss";
+    expect(() => compileChannelExecutionPlanV1(late.source, late.plan)).toThrow(/Impossible/);
+    const noData = cacheExecutionFixture();
+    noData.plan.events = noData.plan.events.filter((e) => e.action !== "database-result");
+    expect(() => compileChannelExecutionPlanV1(noData.source, noData.plan)).toThrow(/Impossible/);
   });
 });

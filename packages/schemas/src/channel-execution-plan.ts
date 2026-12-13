@@ -27,6 +27,7 @@ const request = z.strictObject({
   service: IdSchema,
   target: IdSchema,
   queue: IdSchema.nullable(),
+  recordKey: text(18).optional(),
 });
 export const ExecutionActionSchema = z.enum([
   "send",
@@ -43,6 +44,11 @@ export const ExecutionActionSchema = z.enum([
   "fail-work",
   "fail-request",
   "timeout",
+  "cache-lookup",
+  "cache-hit",
+  "cache-miss",
+  "database-result",
+  "cache-fill",
 ]);
 type Action = z.infer<typeof ExecutionActionSchema>;
 const operation = z.strictObject({
@@ -58,6 +64,13 @@ const graph = z.strictObject({
     .max(24),
   requests: z.array(request).min(1).max(8),
   operations: z.array(operation).max(24),
+  // Bounded illustrative cache-aside reads; no eviction, TTL or database writes.
+  cacheAside: z.strictObject({
+    cache: IdSchema,
+    database: IdSchema,
+    records: z.array(z.strictObject({ key: text(18), value: text(24) })).min(1).max(4),
+    initialCachedKeys: z.array(text(18)).max(4),
+  }).optional(),
 });
 const event = z.strictObject({
   request: IdSchema,
@@ -117,6 +130,7 @@ type RequestState = {
   workAction: Action | null;
   clientEnd: number;
   workEnd: number;
+  cacheStep?: "lookup" | "miss" | "hit" | "database-read" | "database-returned" | "filled";
 };
 function initial(id: string): RequestState {
   return {
@@ -186,6 +200,23 @@ export function compileExecutionTimeline(
     )
       throw new Error("Invalid execution request actor binding.");
   }
+  const store = g.cacheAside;
+  const records = new Map(store?.records.map((r) => [r.key, r.value]) ?? []);
+  const cached = new Set(store?.initialCachedKeys ?? []);
+  if (store && (
+    store.cache === store.database ||
+    actors.get(store.cache)?.kind !== "dependency" ||
+    actors.get(store.database)?.kind !== "dependency" ||
+    records.size !== store.records.length ||
+    cached.size !== store.initialCachedKeys.length ||
+    [...cached].some((k) => !records.has(k)) ||
+    g.requests.some((r) => r.mode !== "sync" || r.target !== store.database ||
+      r.recordKey === undefined || !records.has(r.recordKey))
+  )) throw new Error("Invalid cache/database binding or record identity.");
+  if (!store && g.requests.some((r) => r.recordKey !== undefined))
+    throw new Error("Record identity requires a cache/database binding.");
+  const cacheHistory: { frame: number; keys: string[] }[] = [];
+  let previousCacheEnd = 0;
   const route = (from: string, to: string) => {
     if (!routes.has(key(from, to)))
       throw new Error("Execution action requires an explicit route.");
@@ -208,6 +239,14 @@ export function compileExecutionTimeline(
       throw new Error("Invalid execution event chronology.");
     previousFrame = e.frame;
     lastForRequest.set(e.request, e.endFrame);
+    // Shared cache storage is a serialized teaching trace. No fabricated races.
+    if (store) {
+      if (e.frame < previousCacheEnd ||
+        !["send", "accept", "cache-lookup", "cache-hit", "cache-miss",
+          "call", "database-result", "cache-fill", "reply"].includes(e.action))
+        throw new Error("Unsupported or overlapping cache execution event.");
+      previousCacheEnd = e.endFrame;
+    }
     // A transfer that delivers work or a reply changes its destination
     // state only on arrival. Starting a request or dependency call changes
     // the sender state immediately. One-frame slots remain legal.
@@ -217,6 +256,11 @@ export function compileExecutionTimeline(
       "acknowledge",
       "reply",
       "fail-request",
+      "cache-lookup",
+      "cache-hit",
+      "cache-miss",
+      "database-result",
+      "cache-fill",
     ].includes(e.action);
     const effectiveFrame = arrival ? e.endFrame - 1 : e.frame;
     const pending = s.client === "pending";
@@ -247,9 +291,44 @@ export function compileExecutionTimeline(
         work = true;
         break;
       case "call":
-        check(sync && pending && s.work === "accepted");
+        check(sync && pending && s.work === "accepted" && (!store || s.cacheStep === "miss"));
+        if (store) s.cacheStep = "database-read";
         route(r.service, r.target);
         s.work = "calling";
+        work = true;
+        break;
+      case "cache-lookup":
+        check(!!store && sync && pending && s.work === "accepted" && s.cacheStep === undefined);
+        route(r.service, store!.cache);
+        s.cacheStep = "lookup";
+        s.work = "calling";
+        work = true;
+        break;
+      case "cache-hit":
+      case "cache-miss": {
+        const hit = e.action === "cache-hit";
+        check(!!store && pending && s.cacheStep === "lookup" && cached.has(r.recordKey!) === hit);
+        route(store!.cache, r.service);
+        s.cacheStep = hit ? "hit" : "miss";
+        s.work = hit ? "completed" : "accepted";
+        owner = store!.cache;
+        work = true;
+        break;
+      }
+      case "database-result":
+        check(!!store && pending && s.cacheStep === "database-read" && s.work === "calling");
+        route(store!.database, r.service);
+        s.cacheStep = "database-returned";
+        owner = store!.database;
+        work = true;
+        break;
+      case "cache-fill":
+        check(!!store && pending && s.cacheStep === "database-returned" && !cached.has(r.recordKey!));
+        route(r.service, store!.cache);
+        cached.add(r.recordKey!);
+        cacheHistory.push({ frame: effectiveFrame, keys: [...cached] });
+        s.cacheStep = "filled";
+        s.work = "completed";
         work = true;
         break;
       case "wait":
@@ -393,6 +472,17 @@ export function compileExecutionTimeline(
         case "call":
           endpoints = [r.service, r.target];
           break;
+        case "cache-lookup":
+        case "cache-fill":
+          endpoints = [r.service, store!.cache];
+          break;
+        case "cache-hit":
+        case "cache-miss":
+          endpoints = [store!.cache, r.service];
+          break;
+        case "database-result":
+          endpoints = [store!.database, r.service];
+          break;
         case "enqueue":
           endpoints = [r.service, r.queue!];
           break;
@@ -425,9 +515,20 @@ export function compileExecutionTimeline(
     });
     const count = (state: WorkState) =>
       items.filter((r) => r.work === state).length;
+    const cacheContents = store
+      ? (cacheHistory.filter((h) => h.frame <= frame).at(-1)?.keys ?? store.initialCachedKeys)
+      : undefined;
     return {
       items,
       transfers,
+      ...(store ? {
+        dataStore: {
+          cache: store.cache,
+          database: store.database,
+          records: store.records.map((r) => ({ ...r })),
+          cachedKeys: [...cacheContents!],
+        },
+      } : {}),
       activeOperations: [...activeOperations],
       counts: {
         notStarted: count("not-started"),
@@ -466,6 +567,8 @@ export function compileChannelExecutionPlanV1(
     queue: "queue",
     worker: "server",
   };
+  if (plan.cacheAside && plan.composition !== "architecture-v1")
+    throw new Error("Cache execution requires architecture composition.");
   const artwork =
     plan.artworkPresentation === "standard-v2"
       ? architectureArtworkForDiagram(
@@ -473,7 +576,7 @@ export function compileChannelExecutionPlanV1(
             nodes: plan.actors.map((a) => ({
               id: a.id,
               label: a.label,
-              kind: artworkKinds[a.kind],
+              kind: a.id === plan.cacheAside?.database ? "database" : artworkKinds[a.kind],
             })),
             groups: [],
           },
@@ -521,6 +624,7 @@ export function compileChannelExecutionPlanV1(
       routes: plan.routes,
       requests: plan.requests,
       operations: plan.operations,
+      ...(plan.cacheAside ? { cacheAside: plan.cacheAside } : {}),
     },
     events,
     source.durationInFrames,

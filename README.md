@@ -129,7 +129,7 @@ Gemma 4 12B (`gemma4:12b`) is the only new local generation model for the curren
 
 The private official catalog retains 30 pinned bundles and 4,489 candidate files. Authentic vendor artwork and original/appropriately licensed generic illustrations are preferred. Unsupported roles, unapproved visual assets and ambiguous provenance must not be silently replaced. All examples and simulated counters must be labeled as illustrative unless backed by real measurements.
 
-Private architecture-first geometry review (distinct notification example, synthetic timed captions, silent; not a generated video): `python3 -B scripts/fp060-queue-motion-review.py --architecture-review`. Actual renders and editorial review pending. No new dependencies, rendering engine, model or asset downloads are required for the active execution preview. Blender/Snow/Cycles is retired. Source verification, editorial acceptance and usage rights are distinct.
+Private architecture-first geometry review (distinct notification example, synthetic timed captions, silent; not a generated video): `python3 -B scripts/fp060-queue-motion-review.py --architecture-review`. Notification geometry rendered in both formats at `78a2f91b` (44/44 tests, 540 frames each). Editorial HOLD for readability. Cache-aside source now extends the same timeline with explicit record keys, database return, fill-on-arrival and later hit; branching layout and larger text/artwork. Local cache checks and actual cache playback pending. No new dependencies, rendering engine, model or asset downloads are required for the active execution preview. Blender/Snow/Cycles is retired. Source verification, editorial acceptance and usage rights are distinct.
 
 ## Development and safety
 
