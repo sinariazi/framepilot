@@ -872,7 +872,11 @@ const queueScopeFeedback =
   "In every scene, describe only client, API, message queue and worker; avoid database operations, named vendors, external services and explicit polling or pull routes. Describe a worker receiving jobs from the queue.";
 
 function queueExampleIndex(script: Script) {
-  if (script.segments.some((segment) => unsupportedQueueNarration.test(segment.narration)))
+  if (
+    script.segments.some((segment) =>
+      unsupportedQueueNarration.test(segment.narration),
+    )
+  )
     throw new AiError("SCHEMA_INVALID", queueScopeFeedback);
   const matches = script.segments.flatMap((segment, index) => {
     const text = segment.narration;
@@ -1179,15 +1183,31 @@ export async function generateScript(
     }),
     (data) => {
       if (queueFirst) {
-        const example = data.segments.find((segment) => segment.queueExample)?.queueExample;
+        const example = data.segments.find(
+          (segment) => segment.queueExample,
+        )?.queueExample;
         const feedback: string[] = [];
-        const issue = example ? queueExampleIssue(example) : "Provide the five named worked-example phases.";
+        const issue = example
+          ? queueExampleIssue(example)
+          : "Provide the five named worked-example phases.";
         if (issue) feedback.push(issue);
-        if (new Set(data.segments.map((segment) => segment.id)).size !== data.segments.length)
+        if (
+          new Set(data.segments.map((segment) => segment.id)).size !==
+          data.segments.length
+        )
           feedback.push("Every ordinary segment needs a different ID.");
-        if (data.segments.some((segment) => unsupportedQueueNarration.test(segment.narration)))
+        if (
+          data.segments.some((segment) =>
+            unsupportedQueueNarration.test(segment.narration),
+          )
+        )
           feedback.push(queueScopeFeedback);
-        const pacing = scriptQuality(data, brief, options.narrationPlanning, automatic);
+        const pacing = scriptQuality(
+          data,
+          brief,
+          options.narrationPlanning,
+          automatic,
+        );
         if (feedback.length) {
           if (pacing.distance) feedback.push(pacing.feedback);
           throw new AiError("SCHEMA_INVALID", feedback.join(" "));

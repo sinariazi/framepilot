@@ -392,7 +392,9 @@ describe("bounded Detailed queue authoring", () => {
   });
   const queueWire = {
     ...queueScript,
-    segments: queueScript.segments.filter((s) => s.id !== "queue-worked-example"),
+    segments: queueScript.segments.filter(
+      (s) => s.id !== "queue-worked-example",
+    ),
     queueExample: {
       ...queuePhases,
       heading: "Example",
@@ -416,7 +418,9 @@ describe("bounded Detailed queue authoring", () => {
     expect(scriptBody.messages[1].content).toContain(
       "Create exactly 2 ordinary segments and one separate queueExample object",
     );
-    expect(scriptBody.format.properties.queueExample.properties).not.toHaveProperty("sceneId");
+    expect(
+      scriptBody.format.properties.queueExample.properties,
+    ).not.toHaveProperty("sceneId");
     expect(draft.storyboard.scenes.map((s) => s.narration)).toEqual(
       queueScript.segments.map((s) => s.narration),
     );
@@ -452,7 +456,10 @@ describe("bounded Detailed queue authoring", () => {
       ...queueWire,
       segments: [
         queueWire.segments[0]!,
-        { ...queueWire.segments[1]!, narration: "The worker independently pulls tasks from the queue." },
+        {
+          ...queueWire.segments[1]!,
+          narration: "The worker independently pulls tasks from the queue.",
+        },
       ],
       queueExample: {
         ...queueWire.queueExample,
@@ -462,14 +469,23 @@ describe("bounded Detailed queue authoring", () => {
     };
     const { provider, fetchMock } = setup(bad, queueWire);
     const rejections = vi.fn();
-    const result = await generateScript(provider, queueBrief, { ...queueOptions, onAttemptRejected: rejections });
+    const result = await generateScript(provider, queueBrief, {
+      ...queueOptions,
+      onAttemptRejected: rejections,
+    });
     expect(result.data).toEqual(queueScript);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    const repair = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).messages[1].content;
+    const repair = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))
+      .messages[1].content;
     expect(repair).toContain("include the receiving API");
-    expect(repair).toContain("use a complete sentence saying the worker receives");
+    expect(repair).toContain(
+      "use a complete sentence saying the worker receives",
+    );
     expect(repair).toContain("explicit polling or pull routes");
-    expect(rejections.mock.calls[0]?.[0]).toMatchObject({ stage: "script", code: "SCHEMA_INVALID" });
+    expect(rejections.mock.calls[0]?.[0]).toMatchObject({
+      stage: "script",
+      code: "SCHEMA_INVALID",
+    });
   });
   it("allocates a noncolliding worked-example ID without changing ordinary IDs or prose", async () => {
     const wire = {
@@ -481,8 +497,14 @@ describe("bounded Detailed queue authoring", () => {
     };
     const { provider, fetchMock } = setup(wire, wire);
     const result = await generateScript(provider, queueBrief, queueOptions);
-    expect(result.data.segments.map(segment => segment.id)).toEqual(["queue-worked-example", "queue-worked-example-2", "end"]);
-    expect(result.data.segments.map(segment => segment.narration)).toEqual(queueScript.segments.map(segment => segment.narration));
+    expect(result.data.segments.map((segment) => segment.id)).toEqual([
+      "queue-worked-example",
+      "queue-worked-example-2",
+      "end",
+    ]);
+    expect(result.data.segments.map((segment) => segment.narration)).toEqual(
+      queueScript.segments.map((segment) => segment.narration),
+    );
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(2);
   });
   it("rejects the observed missing database actor before new storyboard inference", async () => {
