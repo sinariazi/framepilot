@@ -13,3 +13,5 @@ export {
   verifyStoredIllustration,
 } from "./illustration-attachment.ts";
 export * from "./channel-scene-audio.ts";
+
+export * from "./caption-reconciliation.ts";

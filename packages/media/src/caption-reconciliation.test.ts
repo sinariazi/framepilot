@@ -1,0 +1,61 @@
+import {createHash} from "node:crypto";
+import {describe,expect,it} from "vitest";
+import {reconcileCaptionRecord} from "./caption-reconciliation.ts";
+import type {CaptionSource,CaptionRecord} from "./caption-record.ts";
+
+function fixture(transcript:string,texts:string[],times?:number[]){
+  const asset={schemaVersion:1 as const,id:"audio",kind:"audio" as const,mimeType:"audio/wav" as const,sha256:"a".repeat(64),sizeBytes:1000,createdAt:"2026-12-13T23:17:33.309Z",durationMs:17278,provenance:{source:"generated" as const,provider:"kokoro-onnx-v1.0"}};
+  const source:CaptionSource={sceneId:"example",narrationHash:createHash("sha256").update(transcript).digest("hex"),language:"en-us",asset,transcript};
+  const record:CaptionRecord={schemaVersion:1,sceneId:source.sceneId,narrationHash:source.narrationHash,language:source.language,audioAssetId:asset.id,audioSha256:asset.sha256,audioDurationMs:asset.durationMs,provider:"whisper-cpp-base.en",cues:texts.map((text,i)=>({id:"cue-"+(i+1),startMs:times?.[i]??i*1000,endMs:times?.[i+1]??(i+1)*1000,text}))};
+  return {source,record};
+}
+describe("bounded script-grounded caption reconciliation",()=>{
+  it("reconciles all four actual technical caption errors with identical measured anchors",()=>{
+    const script="Imagine a user requests a profile. The service checks Redis and finds a miss. It then queries the database, retrieves the record, populates the cache, and returns the data. Subsequent requests for that same profile will result in a cache hit, bypassing the database entirely.";
+    const {source,record}=fixture(script,["Imagine a user request a profile.","The service checks Ritties and finds a miss.","It then queers the database, retrieves the record,","populates the cache, and returns the data.","Subsequent requests for that same profile","will result in a cache hit by passing the database entirely."],[0,2600,5260,8260,11240,13520,16780]);
+    const before=structuredClone(record);
+    const result=reconcileCaptionRecord(record,source);
+    expect(result.raw).toEqual(before);
+    expect(record).toEqual(before);
+    expect(result.changes.map(c=>c.cueId)).toEqual(["cue-1","cue-2","cue-3","cue-6"]);
+    expect(result.corrected.cues.map(c=>c.text).join(" ")).toBe(script);
+    expect(result.corrected.cues.map(({id,startMs,endMs})=>({id,startMs,endMs}))).toEqual(record.cues.map(({id,startMs,endMs})=>({id,startMs,endMs})));
+    expect(result.reviewRequired).toBe(true);
+  });
+  it("handles ordinary nontechnical transcription errors",()=>{
+    const {source,record}=fixture("Small habits matter. Keep going today.",["Small habit matter.","Keep going today."]);
+    expect(reconcileCaptionRecord(record,source).changes).toEqual([{cueId:"cue-1",before:"Small habit matter.",after:"Small habits matter."}]);
+  });
+  it("retains already correct script text",()=>{
+    const {source,record}=fixture("Keep going. Stay focused.",["Keep going.","Stay focused."]);
+    expect(reconcileCaptionRecord(record,source).changes).toEqual([]);
+  });
+  it("rejects unrelated transcript",()=>{
+    const {source,record}=fixture("The database returns the requested record.",["The train arrives at the station."]);
+    expect(()=>reconcileCaptionRecord(record,source)).toThrow(/HOLD/);
+  });
+  it("rejects missing sentence rather than distributing words into unrelated anchors",()=>{
+    const {source,record}=fixture("The client sends a request. The service checks the cache. The database returns the record.",["The client sends a request.","The database returns the record."]);
+    expect(()=>reconcileCaptionRecord(record,source)).toThrow(/HOLD/);
+  });
+  it("refuses numerical or negation differences",()=>{
+    for(const [script,raw] of [["The service returns 5 records.","The service returns 6 records."],["The cache does not contain the record.","The cache does contain the record."]]){
+      const {source,record}=fixture(script!,[raw!]);
+      expect(()=>reconcileCaptionRecord(record,source)).toThrow(/HOLD/);
+    }
+  });
+  it("rejects tied repeated-word partitions",()=>{
+    const {source,record}=fixture("The client sends requests requests and the client sends requests.",["The client sends requests","and the client sends requests."]);
+    // The repeated word has two equally plausible assignments only when
+    // both adjacent raw segments contain the same repeated boundary word.
+    const tied=fixture("The client sends requests requests requests and returns data.",["The client sends requests requests","requests requests and returns data."]);
+    expect(()=>reconcileCaptionRecord(tied.record,tied.source)).toThrow(/HOLD/);
+    expect(source.transcript).toContain("requests requests");
+    expect(record.cues).toHaveLength(2);
+  });
+  it("rejects stale script and non-synthesized audio",()=>{
+    const {source,record}=fixture("Small habits matter.",["Small habits matter."]);
+    expect(()=>reconcileCaptionRecord(record,{...source,transcript:"Changed."})).toThrow(/fingerprint/);
+    expect(()=>reconcileCaptionRecord(record,{...source,asset:{...source.asset,provenance:{source:"imported"}}})).toThrow(/HOLD/);
+  });
+});
