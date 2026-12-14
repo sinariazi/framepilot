@@ -1400,32 +1400,67 @@ async function generateConceptualCacheStoryboard(
   // Each response field has a scene-specific enum. Encode actor/detail
   // compatibility in the same choice; neither an arbitrary detail kind nor
   // a fabricated anchor can enter the compiled scene.
-  const allowed = ordinary.map((segment,index) => {
+  const allowed = ordinary.map((segment, index) => {
     const needsDatabase = /\bdatabase\b/i.test(segment.narration);
-    const needsCache = /\b(?:cache|redis|in-memory store)\b/i.test(segment.narration);
-    const details=conceptualDetailCandidates(segment.narration);
-    const actorSets=conceptualActorSets.filter(set=>(!needsDatabase||set.includes("database"))&&(!needsCache||set.includes("cache")));
-    const views=actorSets.flatMap(actors=>[
-      {key:actors as string,actors,detail:undefined},
-      ...details.filter(detail=>actors.includes("database")&&(detail.kind!=="cache-freshness"||actors.includes("cache")))
-        .map(detail=>({key:actors+"__"+detail.kind,actors,detail})),
+    const needsCache = /\b(?:cache|redis|in-memory store)\b/i.test(
+      segment.narration,
+    );
+    const details = conceptualDetailCandidates(segment.narration);
+    const actorSets = conceptualActorSets.filter(
+      (set) =>
+        (!needsDatabase || set.includes("database")) &&
+        (!needsCache || set.includes("cache")),
+    );
+    const views = actorSets.flatMap((actors) => [
+      { key: actors as string, actors, detail: undefined },
+      ...details
+        .filter(
+          (detail) =>
+            actors.includes("database") &&
+            (detail.kind !== "cache-freshness" || actors.includes("cache")),
+        )
+        .map((detail) => ({
+          key: actors + "__" + detail.kind,
+          actors,
+          detail,
+        })),
     ]);
-    return {key:"scene_"+(index+1),id:segment.id,heading:segment.heading,narration:segment.narration,views};
+    return {
+      key: "scene_" + (index + 1),
+      id: segment.id,
+      heading: segment.heading,
+      narration: segment.narration,
+      views,
+    };
   });
-  const sceneFields=Object.fromEntries(allowed.map(spec=>[spec.key,z.strictObject({
-    title:z.string().min(1).max(64),
-    view:z.enum(spec.views.map(view=>view.key)),
-  })]));
-  const wire=z.strictObject({scenes:z.strictObject(sceneFields)});
-  const schema=z.toJSONSchema(wire,{target:"draft-2020-12"});
-  function compile(data:z.infer<typeof wire>){
-    const checked=wire.safeParse(data);
-    if(!checked.success)throw new AiError("SCHEMA_INVALID","Select one of the enumerated views for each scene.");
-    const selected=new Map(allowed.map(spec=>{
-      const choice=checked.data.scenes[spec.key]!;
-      const view=spec.views.find(view=>view.key===choice.view)!;
-      return [spec.id,{title:choice.title,actors:view.actors,detail:view.detail}] as const;
-    }));
+  const sceneFields = Object.fromEntries(
+    allowed.map((spec) => [
+      spec.key,
+      z.strictObject({
+        title: z.string().min(1).max(64),
+        view: z.enum(spec.views.map((view) => view.key)),
+      }),
+    ]),
+  );
+  const wire = z.strictObject({ scenes: z.strictObject(sceneFields) });
+  const schema = z.toJSONSchema(wire, { target: "draft-2020-12" });
+  function compile(data: z.infer<typeof wire>) {
+    const checked = wire.safeParse(data);
+    if (!checked.success)
+      throw new AiError(
+        "SCHEMA_INVALID",
+        "Select one of the enumerated views for each scene.",
+      );
+    const selected = new Map(
+      allowed.map((spec) => {
+        const choice = checked.data.scenes[spec.key]!;
+        const view = spec.views.find((view) => view.key === choice.view)!;
+        return [
+          spec.id,
+          { title: choice.title, actors: view.actors, detail: view.detail },
+        ] as const;
+      }),
+    );
     const visuals = script.segments.map((segment) => {
       if (segment.cacheExample)
         return { id: segment.id, type: "diagram" as const, props: canonical };
@@ -1510,7 +1545,11 @@ async function generateConceptualCacheStoryboard(
           role: "user",
           content: JSON.stringify({
             service: example.serviceRole,
-            scenes: allowed.map(({views,...spec})=>({...spec,allowedViews:views.map(view=>view.key),illustrativeAnchors:conceptualDetailCandidates(spec.narration)})),
+            scenes: allowed.map(({ views, ...spec }) => ({
+              ...spec,
+              allowedViews: views.map((view) => view.key),
+              illustrativeAnchors: conceptualDetailCandidates(spec.narration),
+            })),
             ...(repair ? { repair } : {}),
           }),
         },

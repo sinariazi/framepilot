@@ -352,8 +352,11 @@ describe("mechanism-first cache authoring", () => {
     const script = await generateScript(setup(raw).provider, brief, options);
     const selection = {
       scenes: {
-        scene_1:{title:"Read latency",view:"database__database-latency"},
-        scene_2:{title:"Record freshness",view:"cache-database__cache-freshness"},
+        scene_1: { title: "Read latency", view: "database__database-latency" },
+        scene_2: {
+          title: "Record freshness",
+          view: "cache-database__cache-freshness",
+        },
       },
     };
     const { provider, fetchImpl } = setup(selection);
@@ -365,33 +368,47 @@ describe("mechanism-first cache authoring", () => {
     );
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.data.scenes[0]).toMatchObject({
-      conceptualDetail: {kind:"database-latency",anchor:"Slow database"},
+      conceptualDetail: { kind: "database-latency", anchor: "Slow database" },
     });
     expect(result.data.scenes[2]).toMatchObject({
-      conceptualDetail: {kind:"cache-freshness",anchor:"hold stale"},
+      conceptualDetail: { kind: "cache-freshness", anchor: "hold stale" },
     });
     expect(result.data.scenes[1]).toMatchObject({ cacheExample: example });
     expect(result.data.scenes[1]).not.toHaveProperty("conceptualDetail");
     const wrong = structuredClone(selection);
-    wrong.scenes.scene_1.view="database__cache-freshness";
+    wrong.scenes.scene_1.view = "database__cache-freshness";
     const rejected = setup(wrong, wrong);
     await expect(
       generateStoryboard(rejected.provider, brief, script.data, options),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(rejected.fetchImpl).toHaveBeenCalledTimes(2);
   });
-  it("exposes no latency lens when the narrated scene has no eligible anchor",async()=>{
-    const script=await generateScript(setup(wire()).provider,brief,options);
-    const good={scenes:{scene_1:{title:"Database load",view:"database"},scene_2:{title:"Trade-offs",view:"cache-database"}}};
-    const invalid=structuredClone(good);
-    invalid.scenes.scene_1.view="database__database-latency";
-    const {provider,fetchImpl}=setup(invalid,good);
-    const result=await generateStoryboard(provider,brief,script.data,options);
+  it("exposes no latency lens when the narrated scene has no eligible anchor", async () => {
+    const script = await generateScript(setup(wire()).provider, brief, options);
+    const good = {
+      scenes: {
+        scene_1: { title: "Database load", view: "database" },
+        scene_2: { title: "Trade-offs", view: "cache-database" },
+      },
+    };
+    const invalid = structuredClone(good);
+    invalid.scenes.scene_1.view = "database__database-latency";
+    const { provider, fetchImpl } = setup(invalid, good);
+    const result = await generateStoryboard(
+      provider,
+      brief,
+      script.data,
+      options,
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(result.data.scenes[0]).not.toHaveProperty("conceptualDetail");
-    const format=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body)).format;
-    const fields=format.properties.scenes.properties;
-    expect(fields.scene_1.properties.view.enum).not.toContain("database__database-latency");
+    const format = JSON.parse(
+      String(fetchImpl.mock.calls[0]?.[1]?.body),
+    ).format;
+    const fields = format.properties.scenes.properties;
+    expect(fields.scene_1.properties.view.enum).not.toContain(
+      "database__database-latency",
+    );
     expect(fields.scene_1.properties.view.enum).not.toContain("client");
     expect(fields.scene_1.additionalProperties).toBe(false);
     expect(format.properties.scenes.additionalProperties).toBe(false);
@@ -400,8 +417,8 @@ describe("mechanism-first cache authoring", () => {
     const script = await generateScript(setup(wire()).provider, brief, options);
     const bad = {
       scenes: {
-        scene_1:{title:"Database load",view:"database",edges:[]},
-        scene_2:{title:"Data freshness",view:"cache-database"},
+        scene_1: { title: "Database load", view: "database", edges: [] },
+        scene_2: { title: "Data freshness", view: "cache-database" },
       },
     };
     const { provider, fetchImpl } = setup(bad, bad);
