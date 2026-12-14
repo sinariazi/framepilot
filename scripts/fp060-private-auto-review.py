@@ -169,7 +169,7 @@ def candidates(parent, source, old_ids, context, target, before, previous):
     return result
 
 
-def launch(service, old, image, name, execution_director=False):
+def launch(service, old, image, name, execution_director=False, mechanism_first=False):
     env = dict(item.split("=", 1) for item in old["Config"]["Env"]
                if item.split("=", 1)[0] in KEYS)
     require("@" + DB + ":5432/framepilot" in env["DATABASE_URL"],
@@ -184,6 +184,7 @@ def launch(service, old, image, name, execution_director=False):
     if service == "worker":
         env["FRAMEPILOT_EXECUTION_DIRECTOR"] = "1" if execution_director else "0"
         env["FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE"] = "1" if execution_director else "0"
+        env["FRAMEPILOT_MECHANISM_FIRST_REVIEW"] = "1" if mechanism_first else "0"
     args = ["docker", "run", "-d", "--pull=never", "--init",
             "--name", name, "--network", NETWORK]
     for key in env:
@@ -228,7 +229,10 @@ def main():
     parser.add_argument("--execution-director", action="store_true",
                         help="Opt in only the isolated worker; require actual execution selection.")
     parser.add_argument("--workflow", choices=("fast", "detailed"), default="fast")
+    parser.add_argument("--mechanism-first", action="store_true", help="Fresh isolated Fast cache-aside authoring qualification")
     args = parser.parse_args()
+    require(not args.mechanism_first or (args.execution_director and args.workflow == "fast" and args.category == "technical" and not args.resume_revision),
+            "Mechanism-first requires one fresh isolated Fast technical project.")
     require(args.workflow == "fast" or (args.execution_director and args.category == "technical"),
             "Detailed execution qualification requires the isolated technical candidate.")
     require(not args.execution_director or not args.resume_revision,
@@ -286,6 +290,7 @@ def main():
         **names, "database": DB, "network": NETWORK,
         "mediaVolume": MEDIA, "databaseVolume": DATABASE,
         "executionDirector": args.execution_director, "workflow": args.workflow,
+        "mechanismFirst": args.mechanism_first,
     })
     started = []
     results = {}
@@ -296,7 +301,7 @@ def main():
                "-U", "framepilot", "-d", "framepilot"])
         require(queue_idle(DB), "Review queue busy")
         for service in ("studio", "worker"):
-            launch(service, old[service], images[service], names[service], args.execution_director)
+            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first)
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
         subjects = [
@@ -310,6 +315,8 @@ def main():
                  "How an asynchronous API accepts an email notification job before its worker finishes"),
                 ("psychology", "Why procrastination increases anxiety"),
             ]
+        if args.mechanism_first:
+            subjects = [("technical", "How a product catalog service uses cache-aside for repeated product reads")]
         subjects = [(category, topic) for category, topic in subjects
                     if args.category in ("both", category)]
         for category, topic in subjects:
@@ -348,6 +355,13 @@ def main():
                 execution_count = sum(bool(entry.get("executionBinding")) for entry in scenes)
                 selection_ok = (not args.execution_director or
                                 (execution_count > 0 if category == "technical" else execution_count == 0))
+                if args.mechanism_first:
+                    authored = [entry for entry in scenes if entry.get("executionBinding", {}).get("promptVersion") == "execution-director-cache-authored-1.0.0"]
+                    concepts = [entry for entry in scenes if entry["scene"].get("visualIntent") == "conceptual-v1"]
+                    selection_ok = (selection_ok and execution_count == 1 and len(authored) == 1
+                                    and len(concepts) == len(scenes) - 1
+                                    and all(entry.get("choreography") and not entry["choreography"].get("continuity")
+                                            and all(event["type"] == "highlight" for event in entry["choreography"]["objectAnimation"]["plan"]["events"]) for entry in concepts))
                 results[category].update(
                     passed=selection_ok, scenes=len(scenes), standardArtworkBindings=bound,
                     executionBindings=execution_count, selectionGate=selection_ok)

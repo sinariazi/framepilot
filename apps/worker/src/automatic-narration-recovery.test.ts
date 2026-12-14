@@ -70,6 +70,15 @@ describe("automatic measured narration recovery", () => {
     expect(deps.rewrite).not.toHaveBeenCalled();
   });
 
+  it("preserves authored conceptual scenes when measured duration is outside tolerance",async()=>{
+    const protectedBoard=StoryboardSchema.parse({...board,scenes:board.scenes.map(scene=>({id:scene.id,type:"diagram",visualIntent:"conceptual-v1",estimatedDurationSec:scene.estimatedDurationSec,narration:scene.narration,props:{objectVersion:1,title:"Context",layout:"horizontal",animation:"reveal",nodes:[{id:"a",kind:"server",label:"Profile Service"},{id:"b",kind:"database",label:"Database"}],groups:[],edges:[{from:"a",to:"b"}]}}))});
+    const deps=fixture();
+    const result=await recoverAutomaticNarration(brief,protectedBoard,deps);
+    expect(result.evidence.withinTarget).toBe(false);
+    expect(result.board).toEqual(protectedBoard);
+    expect(deps.measure).toHaveBeenCalledTimes(6);
+    expect(deps.rewrite).not.toHaveBeenCalled();
+  });
   it("corrects a severe shortfall by measuring only the changed scenes", async () => {
     const before = structuredClone(board);
     const deps = fixture();

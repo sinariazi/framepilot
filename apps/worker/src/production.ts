@@ -7,6 +7,8 @@ import {
   isDocumentaryDuration,
   MODULAR_DOCUMENTARY_ENGINE,
   narratedRenderDeadlines,
+  APPROVED_LOCAL_MODEL,
+  AUTHORED_CACHE_DIRECTOR_VERSION,
 } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
@@ -42,6 +44,7 @@ import {
   synthesizeScene,
   generateCaptionRecord,
   validateCaptionRecord,
+  reconcileCaptionRecord,
   SpeechError,
   CaptionError,
 } from "@framepilot/media";
@@ -430,10 +433,18 @@ export function productionHandlers(service: WorkflowService): Handlers {
           standardTechnicalArtworkRequired(job.input.brief) &&
           !isDocumentaryDuration(job.input.brief.targetDurationSec);
         if (executionPlanning) assertAutomaticLocalInference(config);
+        const mechanismFirstCache=process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW==="1";
+        if(mechanismFirstCache&&(!executionPlanning||!job.input.automaticPrivateExport||
+          config.ollamaModel!==APPROVED_LOCAL_MODEL||
+          !/\bcache[- ]aside\b/i.test(job.input.brief.topic)||
+          !["en","en-us"].includes(job.input.brief.language.toLowerCase())||
+          job.input.brief.targetDurationSec<30||job.input.brief.targetDurationSec>90))
+          throw new PermanentJobError("Mechanism-first review requires a fresh local English cache-aside Fast project.");
         const options = {
           model: config.ollamaModel,
           signal,
           executionPlanning,
+          ...(mechanismFirstCache?{mechanismFirstCache:true,mechanismFirstAutoPacing:true}:{}),
           requireExecutionExample:
             executionPlanning &&
             process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1",
@@ -758,6 +769,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
               )
             : undefined;
         if (visualIssue) throw new WorkflowError(visualIssue);
+        const authoredReview=process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW==="1";
+        if(authoredReview&&(
+          job.input.kind!=="prepare-media"||!job.input.automaticPrivateExport||
+          board.scenes.filter(scene=>scene.type==="diagram"&&scene.cacheExample).length!==1||
+          board.scenes.some(scene=>scene.type!=="diagram"||(!scene.cacheExample&&scene.visualIntent!=="conceptual-v1"))
+        ))throw new PermanentJobError("Mechanism-first review requires the exact authored conceptual/execution storyboard.");
         const requireExecutionExample =
           process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
           process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1" &&
@@ -914,10 +931,20 @@ export function productionHandlers(service: WorkflowService): Handlers {
               audioAssetId: source.asset.id,
             }),
           );
+          // Keep the original raw Whisper record in the existing checkpoint
+          // and cache. The verified reconciliation is a derived render source,
+          // not a replacement for raw recognition evidence.
+          let cues=validated.cues;
+          if(authoredReview){
+            phase="caption-reconciliation";
+            const reconciled=reconcileCaptionRecord(validated,source);
+            cues=reconciled.corrected.cues;
+            console.log(JSON.stringify({event:"media.caption.reconciled",revisionId:job.input.revisionId,sceneId:scene.id,rawSha256:hash(JSON.stringify(reconciled.raw)),correctedSha256:hash(JSON.stringify(reconciled.corrected)),changes:reconciled.changes.length,timingChanged:false,reviewRequired:true}));
+          }
           sources.push({
             sceneId: scene.id,
             asset: source.asset,
-            captions: validated.cues,
+            captions: cues,
             pauseAfterMs: i === board.scenes.length - 1 ? 0 : 250,
           });
           phase = "progress";
@@ -989,6 +1016,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new PermanentJobError(
             "No model-selected execution binding; qualification stopped before rendering.",
           );
+        if(authoredReview){
+          const selected=resolved.scenes.filter(entry=>entry.executionBinding);
+          if(selected.length!==1||selected[0]!.executionBinding?.promptVersion!==AUTHORED_CACHE_DIRECTOR_VERSION||
+            resolved.scenes.some(entry=>entry.scene.type==="diagram"&&entry.scene.visualIntent==="conceptual-v1"&&(!entry.choreography||entry.choreography.continuity||entry.choreography.objectAnimation.plan.events.some(event=>event.type!=="highlight"))))
+            throw new PermanentJobError("Mechanism-first review requires one authored execution binding and conceptual-only highlights.");
+        }
         phase = "pacing-profile-final";
         if (calibrated)
           await verifyCalibratedSpeech(root, speechSettings, signal);
