@@ -14,6 +14,7 @@ import {
 import { safeBounds, themeTokens } from "./layout.ts";
 
 import { fitIllustratedText } from "./illustrated-text-v1.ts";
+import { PsychologyCartoonV1 } from "./PsychologyCartoonV1.tsx";
 
 export function IllustratedCompositionVisualV1({
   input,
@@ -42,6 +43,12 @@ export function IllustratedCompositionVisualV1({
   )
     throw new Error("Illustrated choreography source does not match scene.");
   const states = motion?.at(frame);
+  if (theme.visualStyle === "psychology-cartoon-v1") {
+    if (!composition.cartoonStage) throw new Error("Missing cartoon scene staging.");
+    return <PsychologyCartoonV1 composition={composition} theme={theme} format={format}
+      states={states} frame={frame} durationInFrames={motion?.source.durationInFrames??1}/>;
+  }
+  if(composition.cartoonStage) throw new Error("Cartoon staging requires the saved cartoon theme.");
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const bounds = safeBounds(format);
   const { size: titleSize, lines: titleLines } = fitIllustratedText(

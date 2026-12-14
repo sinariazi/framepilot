@@ -10,6 +10,7 @@ import {
 import themeInput from "../../../examples/theme.json";
 import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
 import { layoutIllustratedCompositionV1 } from "./illustrated-layout-v1.ts";
+import { cartoonStageLayoutV1 } from "./psychology-cartoon-layout-v1.ts";
 
 const theme = ThemeSchema.parse(themeInput);
 const formats: VideoFormat[] = [
@@ -112,5 +113,44 @@ describe("responsive illustrated compositions", () => {
     expect(() =>
       layoutIllustratedCompositionV1({ ...input, objects: [] }, formats[0]!),
     ).toThrow();
+  });
+});
+
+describe("psychology cartoon v1 theme",()=>{
+  const cartoonTheme=ThemeSchema.parse({...theme,visualStyle:"psychology-cartoon-v1"});
+  for(const format of formats){
+    for(const stage of ["portrait","desk-pause","desk-phone","desk-work"] as const){
+      for(const count of [2,3]){
+        it(`${format.width}: ${stage} with ${count} objects is bounded and deterministic`,()=>{
+          const base=fixture("character-story",count);
+          const input=IllustratedCompositionV1Schema.parse({...base,cartoonStage:stage,
+            objects:base.objects.map((object,i)=>i===0?{...object,id:"protagonist",appearance:{kind:"person",expression:"confused",pose:"thinking"}}:object),
+            relationships:base.objects.slice(1).map(object=>({from:"protagonist",to:object.id})),
+          });
+          const plan=cartoonStageLayoutV1(input,format);
+          for(const slot of plan.slots){
+            expect(slot.scale).toBeGreaterThan(0);
+            expect(slot.y+slot.height).toBeLessThan(plan.subtitleTop);
+            expect(slot.art.x-132*slot.scale).toBeGreaterThanOrEqual(slot.x);
+            expect(slot.art.x+132*slot.scale).toBeLessThanOrEqual(slot.x+slot.width);
+            expect(slot.art.y-132*slot.scale).toBeGreaterThanOrEqual(slot.y);
+            expect(slot.art.y+132*slot.scale).toBeLessThanOrEqual(slot.y+slot.height-64);
+          }
+          const render=()=>renderToStaticMarkup(createElement(IllustratedCompositionVisualV1,{input,format,theme:cartoonTheme}));
+          const markup=render();
+          expect(markup).toBe(render());
+          expect(markup).toContain('data-psychology-cartoon="1"');
+          expect(markup).toContain('data-cartoon-stage="'+stage+'"');
+          expect(markup).toContain('data-expression="confused"');
+          expect(markup).not.toContain("data-edge-to=");
+          expect(markup.match(/data-cartoon-object=/g)).toHaveLength(count);
+          if(stage!=="portrait")expect(markup).toContain('data-editorial-desk-action="'+stage.slice(5)+'"');
+          expect(()=>renderToStaticMarkup(createElement(IllustratedCompositionVisualV1,{input,format,theme}))).toThrow(/requires the saved cartoon theme/);
+        });
+      }
+    }
+  }
+  it("does not reinterpret old illustrated compositions as staged cartoons",()=>{
+    expect(()=>renderToStaticMarkup(createElement(IllustratedCompositionVisualV1,{input:fixture("character-story",2),format:formats[0]!,theme:cartoonTheme}))).toThrow(/Missing cartoon scene staging/);
   });
 });

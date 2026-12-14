@@ -1819,6 +1819,7 @@ export class WorkflowService {
         "Review a completed narrated storyboard before approval.",
       );
     if(run.theme.visualStyle === "psychology-cartoon-v1"){
+      if(run.revision.brief.visualStyle !== run.theme.visualStyle)throw new WorkflowError("Draft style must match saved theme.");
       const issue=productionVisualIssue(run.revision.brief,run.revision.storyboard.scenes.map(scene=>({scene})));
       if(issue)throw new WorkflowError("Review a storyboard matching the saved cartoon style before approval.");
     }
