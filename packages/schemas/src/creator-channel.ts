@@ -53,7 +53,8 @@ export function resolveCreatorChannelThemeV1(
       ? undefined
       : CreatorThemeReferenceV1Schema.parse(requestedThemeInput);
   const selected = channel.themes.find(
-    (theme) => theme.presetId === (requested?.presetId ?? channel.defaultPresetId),
+    (theme) =>
+      theme.presetId === (requested?.presetId ?? channel.defaultPresetId),
   );
   if (!selected)
     throw new Error("Requested theme does not belong to this channel.");
