@@ -227,10 +227,12 @@ describe("mechanism-first cache authoring", () => {
   });
   it("compiles canonical storyboard graph from authored metadata, not visual placeholder", async () => {
     const script = await generateScript(setup(wire()).provider, brief, options);
-    const {provider,fetchImpl}=setup({scenes:[
-      {id:"intro",title:"Database load",actors:"database"},
-      {id:"ending",title:"Data freshness",actors:"cache-database"},
-    ]});
+    const { provider, fetchImpl } = setup({
+      scenes: [
+        { id: "intro", title: "Database load", actors: "database" },
+        { id: "ending", title: "Data freshness", actors: "cache-database" },
+      ],
+    });
     const board = (
       await generateStoryboard(provider, brief, script.data, options)
     ).data;
@@ -244,34 +246,66 @@ describe("mechanism-first cache authoring", () => {
     expect(board.scenes[0]).toMatchObject({ visualIntent: "conceptual-v1" });
     expect(board.scenes[2]).toMatchObject({ visualIntent: "conceptual-v1" });
     expect(scene.visualIntent).toBeUndefined();
-    const intro=board.scenes[0]!;
-    if(intro.type!=="diagram"||!("objectVersion" in intro.props))throw Error("Expected conceptual diagram");
-    expect(intro.props.nodes.map(node=>node.id)).toEqual(["conceptual-service","conceptual-database"]);
-    expect(intro.props.edges).toEqual([{from:"conceptual-service",to:"conceptual-database"},{from:"conceptual-database",to:"conceptual-service"}]);
-    const ending=board.scenes[2]!;
-    if(ending.type!=="diagram"||!("objectVersion" in ending.props))throw Error("Expected conceptual diagram");
-    expect(ending.props.nodes.map(node=>node.id)).toEqual(["conceptual-service","conceptual-cache","conceptual-database"]);
+    const intro = board.scenes[0]!;
+    if (intro.type !== "diagram" || !("objectVersion" in intro.props))
+      throw Error("Expected conceptual diagram");
+    expect(intro.props.nodes.map((node) => node.id)).toEqual([
+      "conceptual-service",
+      "conceptual-database",
+    ]);
+    expect(intro.props.edges).toEqual([
+      { from: "conceptual-service", to: "conceptual-database" },
+      { from: "conceptual-database", to: "conceptual-service" },
+    ]);
+    const ending = board.scenes[2]!;
+    if (ending.type !== "diagram" || !("objectVersion" in ending.props))
+      throw Error("Expected conceptual diagram");
+    expect(ending.props.nodes.map((node) => node.id)).toEqual([
+      "conceptual-service",
+      "conceptual-cache",
+      "conceptual-database",
+    ]);
     expect(ending.props.edges).toHaveLength(4);
-    const body=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
     expect(JSON.stringify(body.format)).not.toContain('"edges"');
     expect(JSON.stringify(body.format)).not.toContain('"routes"');
   });
-  it("rejects an actor subset omitting an explicitly narrated database and repairs only the bounded projection selection",async()=>{
-    const script=await generateScript(setup(wire()).provider,brief,options);
-    const good={scenes:[{id:"intro",title:"Database load",actors:"database"},{id:"ending",title:"Data freshness",actors:"cache-database"}]};
-    const bad=structuredClone(good);
-    bad.scenes[0]!.actors="client";
-    const {provider,fetchImpl}=setup(bad,good);
-    const result=await generateStoryboard(provider,brief,script.data,options);
+  it("rejects an actor subset omitting an explicitly narrated database and repairs only the bounded projection selection", async () => {
+    const script = await generateScript(setup(wire()).provider, brief, options);
+    const good = {
+      scenes: [
+        { id: "intro", title: "Database load", actors: "database" },
+        { id: "ending", title: "Data freshness", actors: "cache-database" },
+      ],
+    };
+    const bad = structuredClone(good);
+    bad.scenes[0]!.actors = "client";
+    const { provider, fetchImpl } = setup(bad, good);
+    const result = await generateStoryboard(
+      provider,
+      brief,
+      script.data,
+      options,
+    );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(result.data.scenes[1]).toMatchObject({cacheExample:example});
-    expect(JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body)).messages[1].content).toContain("database");
+    expect(result.data.scenes[1]).toMatchObject({ cacheExample: example });
+    expect(
+      JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body)).messages[1]
+        .content,
+    ).toContain("database");
   });
-  it("rejects unknown actor sets and explicit graph fields rather than adapting them",async()=>{
-    const script=await generateScript(setup(wire()).provider,brief,options);
-    const bad={scenes:[{id:"intro",title:"Database load",actors:"database",edges:[]},{id:"ending",title:"Data freshness",actors:"cache-database"}]};
-    const {provider,fetchImpl}=setup(bad,bad);
-    await expect(generateStoryboard(provider,brief,script.data,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  it("rejects unknown actor sets and explicit graph fields rather than adapting them", async () => {
+    const script = await generateScript(setup(wire()).provider, brief, options);
+    const bad = {
+      scenes: [
+        { id: "intro", title: "Database load", actors: "database", edges: [] },
+        { id: "ending", title: "Data freshness", actors: "cache-database" },
+      ],
+    };
+    const { provider, fetchImpl } = setup(bad, bad);
+    await expect(
+      generateStoryboard(provider, brief, script.data, options),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
   it("rejects stale authored script and diagram mutations", () => {
