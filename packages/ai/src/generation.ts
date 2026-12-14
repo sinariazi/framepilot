@@ -160,7 +160,8 @@ export interface DraftOptions {
   // Opt-in only for the local automatic 30–90 second path.
   automaticPrivateProduction?: boolean;
   executionPlanning?: boolean;
-  // Explicit private qualification only, never inferred for other topics.
+  // Explicit private override; fresh automatic drafts may select the same
+  // authored mechanism through the bounded execution qualification gate.
   mechanismFirstCache?: boolean;
   // One bounded ordinary-prose pacing revision in the fresh private Fast gate.
   mechanismFirstAutoPacing?: boolean;
@@ -2364,12 +2365,41 @@ export async function generatePropertiesDraft(
   };
 }
 
+// Select the qualified authoring contract once, before any creative request.
+// Never retrofit a retained script or change manual/default production paths.
+export function resolveDraftAuthoringOptions(
+  brief: CreativeBrief,
+  options: DraftOptions,
+): DraftOptions {
+  if (
+    options.mechanismFirstCache !== undefined ||
+    options.mechanismFirstAutoPacing !== undefined ||
+    options.mechanismFirstRepair !== undefined ||
+    options.automaticPrivateProduction !== true ||
+    options.executionPlanning !== true ||
+    options.requireExecutionExample !== true ||
+    options.model !== APPROVED_LOCAL_MODEL ||
+    !standardTechnicalArtworkRequired(brief) ||
+    !["en", "en-us"].includes(brief.language.toLowerCase()) ||
+    brief.targetDurationSec < 30 ||
+    brief.targetDurationSec > 90 ||
+    !/\bcache[- ]aside\b/i.test(brief.topic)
+  )
+    return options;
+  return {
+    ...options,
+    mechanismFirstCache: true,
+    mechanismFirstAutoPacing: true,
+  };
+}
+
 export async function generateDraft(
   provider: AiProvider,
   input: unknown,
-  options: DraftOptions = {},
+  requestedOptions: DraftOptions = {},
 ): Promise<CreativeDraft> {
   const brief = checkedBrief(input);
+  const options = resolveDraftAuthoringOptions(brief, requestedOptions);
   const acceptedScript = await generateScript(provider, brief, options);
   const { data: script, ...scriptGeneration } = acceptedScript;
   options.onScriptAccepted?.(structuredClone(acceptedScript));

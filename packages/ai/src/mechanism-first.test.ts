@@ -12,8 +12,10 @@ import {
   APPROVED_LOCAL_MODEL,
 } from "@framepilot/schemas";
 import {
+  generateDraft,
   generateScript,
   generateStoryboard,
+  resolveDraftAuthoringOptions,
   OllamaProvider,
   mechanismNarrationBudget,
   reviseMechanismNarration,
@@ -122,6 +124,63 @@ function source() {
     captions,
   };
 }
+describe("standard Fast authored mechanism routing", () => {
+  const standard = {
+    automaticPrivateProduction: true,
+    executionPlanning: true,
+    requireExecutionExample: true,
+    model: APPROVED_LOCAL_MODEL,
+  };
+  it("uses the existing authored script and conceptual graph compiler without an experimental flag", async () => {
+    const { provider, fetchImpl } = setup(wire(), {
+      scenes: {
+        scene_1: { title: "Database load", view: "database" },
+        scene_2: { title: "Data freshness", view: "cache-database" },
+      },
+    });
+    const onScriptAccepted = vi.fn();
+    const draft = await generateDraft(provider, brief, {
+      ...standard,
+      onScriptAccepted,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(onScriptAccepted).toHaveBeenCalledTimes(1);
+    expect(draft.promptVersion).toContain("/exec-v4");
+    expect(draft.script.segments[1]).toMatchObject({ cacheExample: example });
+    expect(draft.storyboard.scenes[1]).toMatchObject({
+      cacheExample: example,
+      props: cacheExampleDiagram("example", example, false),
+    });
+    expect(draft.storyboard.scenes[0]?.visualIntent).toBe("conceptual-v1");
+    expect(draft.storyboard.scenes[2]?.visualIntent).toBe("conceptual-v1");
+    expect(JSON.stringify(standard)).not.toContain("mechanismFirst");
+    const request = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
+    expect(JSON.stringify(request.format)).not.toContain('"routes"');
+  });
+  it("preserves the qualification boundary, explicit overrides and unrelated topics", () => {
+    expect(resolveDraftAuthoringOptions(brief, standard)).toMatchObject({
+      mechanismFirstCache: true,
+      mechanismFirstAutoPacing: true,
+    });
+    for (const disabled of [
+      { ...standard, automaticPrivateProduction: false },
+      { ...standard, executionPlanning: false },
+      { ...standard, requireExecutionExample: false },
+      { ...standard, model: undefined },
+      { ...standard, mechanismFirstCache: false },
+      { ...standard, mechanismFirstCache: true },
+      { ...standard, mechanismFirstRepair: {} },
+    ])
+      expect(resolveDraftAuthoringOptions(brief, disabled)).toBe(disabled);
+    for (const unrelated of [
+      { ...brief, topic: "Asynchronous email notification queues" },
+      { ...brief, language: "de" },
+      { ...brief, targetDurationSec: 120 },
+    ])
+      expect(resolveDraftAuthoringOptions(unrelated, standard)).toBe(standard);
+  });
+});
+
 describe("mechanism-first cache authoring", () => {
   it("uses one bounded ordinary narration revision for a fresh domain-valid over-budget script", async () => {
     const raw = wire();

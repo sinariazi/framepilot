@@ -355,7 +355,11 @@ def main():
                 execution_count = sum(bool(entry.get("executionBinding")) for entry in scenes)
                 selection_ok = (not args.execution_director or
                                 (execution_count > 0 if category == "technical" else execution_count == 0))
-                if args.mechanism_first:
+                # Both fresh Fast cache-aside subjects must use the same
+                # authored mechanism; standard mode is not a legacy-route retry.
+                authored_required = (args.execution_director and args.workflow == "fast"
+                                     and category == "technical")
+                if authored_required:
                     authored = [entry for entry in scenes if entry.get("executionBinding", {}).get("promptVersion") == "execution-director-cache-authored-1.0.0"]
                     concepts = [entry for entry in scenes if entry["scene"].get("visualIntent") == "conceptual-v1"]
                     selection_ok = (selection_ok and execution_count == 1 and len(authored) == 1
@@ -364,7 +368,8 @@ def main():
                                             and all(event["type"] == "highlight" for event in entry["choreography"]["objectAnimation"]["plan"]["events"]) for entry in concepts))
                 results[category].update(
                     passed=selection_ok, scenes=len(scenes), standardArtworkBindings=bound,
-                    executionBindings=execution_count, selectionGate=selection_ok)
+                    executionBindings=execution_count, authoredMechanismRequired=authored_required,
+                    selectionGate=selection_ok)
                 if not selection_ok:
                     print("Execution selection HOLD; original export retained:", output, flush=True)
                 print(category, "export verified:", len(scenes), "scenes;",

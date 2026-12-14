@@ -180,12 +180,25 @@ async function main() {
     save("eligibility.json", eligibility);
     const issue = executionStoryboardIssue(storyboard.scenes);
     if (issue) throw Error("Authoring acceptance not satisfied.");
+    const authoredExamples = storyboard.scenes.filter(
+      (scene) => scene.cacheExample !== undefined,
+    ).length;
+    const conceptualScenes = storyboard.scenes.filter(
+      (scene) => scene.visualIntent === "conceptual-v1",
+    ).length;
+    if (
+      !scriptReplay &&
+      (authoredExamples !== 1 || conceptualScenes !== storyboard.scenes.length - 1)
+    )
+      throw Error("Fresh standard Fast cache authoring did not select the canonical mechanism.");
     save("outcome.json", {
       passed: true,
       scope: "authoring-only",
       inferenceRequests,
       diagnosticLimit,
       scriptReplay,
+      authoredExamples,
+      conceptualScenes,
       model: APPROVED_LOCAL_MODEL,
       measuredMedia: false,
       executionBinding: false,
