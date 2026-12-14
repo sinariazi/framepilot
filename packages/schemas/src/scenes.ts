@@ -260,26 +260,55 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
 ]);
 
 export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
-  if(scene.type==="diagram"&&scene.visualIntent==="conceptual-v1"){
-    const props=scene.props;
-    if(scene.cacheExample||!("objectVersion" in props)||props.animation!=="reveal"||props.transportPresentation||props.groups.length||props.nodes.length<2){
-      ctx.addIssue({code:"custom",path:["visualIntent"],message:"Conceptual architecture requires a flat reveal diagram, not an execution example."});
-    }else{
-      const reached=new Set([props.nodes[0]!.id]);
-      let changed=true;
-      while(changed){
-        changed=false;
-        for(const edge of props.edges){
-          if(reached.has(edge.from)||reached.has(edge.to)){
-            if(!reached.has(edge.from)||!reached.has(edge.to))changed=true;
-            reached.add(edge.from);reached.add(edge.to);
+  if (scene.type === "diagram" && scene.visualIntent === "conceptual-v1") {
+    const props = scene.props;
+    if (
+      scene.cacheExample ||
+      !("objectVersion" in props) ||
+      props.animation !== "reveal" ||
+      props.transportPresentation ||
+      props.groups.length ||
+      props.nodes.length < 2
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["visualIntent"],
+        message:
+          "Conceptual architecture requires a flat reveal diagram, not an execution example.",
+      });
+    } else {
+      const reached = new Set([props.nodes[0]!.id]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const edge of props.edges) {
+          if (reached.has(edge.from) || reached.has(edge.to)) {
+            if (!reached.has(edge.from) || !reached.has(edge.to))
+              changed = true;
+            reached.add(edge.from);
+            reached.add(edge.to);
           }
         }
       }
-      if(props.nodes.some(node=>!reached.has(node.id)))ctx.addIssue({code:"custom",path:["props","edges"],message:"Conceptual architecture graph must connect every displayed component."});
+      if (props.nodes.some((node) => !reached.has(node.id)))
+        ctx.addIssue({
+          code: "custom",
+          path: ["props", "edges"],
+          message:
+            "Conceptual architecture graph must connect every displayed component.",
+        });
     }
-    if(scene.objectAnimation?.plan.events.some(event=>event.type!=="highlight"))
-      ctx.addIssue({code:"custom",path:["objectAnimation"],message:"Conceptual architecture permits caption-grounded highlights only, not operational states or transfers."});
+    if (
+      scene.objectAnimation?.plan.events.some(
+        (event) => event.type !== "highlight",
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["objectAnimation"],
+        message:
+          "Conceptual architecture permits caption-grounded highlights only, not operational states or transfers.",
+      });
   }
   if (scene.type === "diagram" && scene.cacheExample) {
     const example = scene.cacheExample;

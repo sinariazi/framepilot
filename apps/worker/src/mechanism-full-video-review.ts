@@ -51,9 +51,11 @@ const sha = (data: Uint8Array | string) =>
 // Reuse the qualified worked example. Other scenes use the real storyboard,
 // measured media, and choreography paths; no manual creative replacements.
 async function main() {
-  const reuseMedia=process.argv[3]==="--reuse-measured";
-  assert.ok(process.argv.length===3||(process.argv.length===5&&reuseMedia),
-    "Supply successful pacing evidence directory [--reuse-measured <successful full preparation directory>].");
+  const reuseMedia = process.argv[3] === "--reuse-measured";
+  assert.ok(
+    process.argv.length === 3 || (process.argv.length === 5 && reuseMedia),
+    "Supply successful pacing evidence directory [--reuse-measured <successful full preparation directory>].",
+  );
   const root = findWorkspaceRoot(),
     pacing = resolve(root, process.argv[2]!);
   const read = async (dir: string, name: string) =>
@@ -187,24 +189,34 @@ async function main() {
 
   // The earlier full candidate stays immutable. Reuse its exact local
   // narration and caption records only after matching the accepted script.
-  const reuseDir=reuseMedia?resolve(root,process.argv[4]!):undefined;
-  const previousBytes=reuseDir?await readFile(join(reuseDir,"prepared-manifest.json")):undefined;
-  const previous=previousBytes?VideoManifestSchema.parse(JSON.parse(previousBytes.toString("utf8"))):undefined;
-  if(reuseDir&&previous&&previousBytes){
-    const evidence=await read(reuseDir,"outcome.json");
-    const provenance=await read(reuseDir,"source.json");
-    assert.equal(evidence.scope,"retained-mechanism-full-video-preparation");
-    assert.equal(evidence.passed,true);
-    assert.equal(evidence.productionMutation,false);
-    assert.equal(evidence.manualCreativeEdits,false);
-    assert.equal(evidence.preparedManifestSha256,sha(previousBytes));
-    assert.equal(provenance.acceptedScriptSha256,sha(acceptedBytes));
-    assert.equal(provenance.retainedManifestSha256,sha(bytes));
-    assert.equal(provenance.retainedAudioSha256,sha(wav));
-    assert.deepEqual(previous.scenes.map(({scene:{id,narration}})=>({id,narration})),script.segments.map(({id,narration})=>({id,narration})));
-    assert.deepEqual(previous.format,brief.format);
-    assert.deepEqual(previous.theme,original.theme);
-    assert.equal(previous.scenes.length,6);
+  const reuseDir = reuseMedia ? resolve(root, process.argv[4]!) : undefined;
+  const previousBytes = reuseDir
+    ? await readFile(join(reuseDir, "prepared-manifest.json"))
+    : undefined;
+  const previous = previousBytes
+    ? VideoManifestSchema.parse(JSON.parse(previousBytes.toString("utf8")))
+    : undefined;
+  if (reuseDir && previous && previousBytes) {
+    const evidence = await read(reuseDir, "outcome.json");
+    const provenance = await read(reuseDir, "source.json");
+    assert.equal(evidence.scope, "retained-mechanism-full-video-preparation");
+    assert.equal(evidence.passed, true);
+    assert.equal(evidence.productionMutation, false);
+    assert.equal(evidence.manualCreativeEdits, false);
+    assert.equal(evidence.preparedManifestSha256, sha(previousBytes));
+    assert.equal(provenance.acceptedScriptSha256, sha(acceptedBytes));
+    assert.equal(provenance.retainedManifestSha256, sha(bytes));
+    assert.equal(provenance.retainedAudioSha256, sha(wav));
+    assert.deepEqual(
+      previous.scenes.map(({ scene: { id, narration } }) => ({
+        id,
+        narration,
+      })),
+      script.segments.map(({ id, narration }) => ({ id, narration })),
+    );
+    assert.deepEqual(previous.format, brief.format);
+    assert.deepEqual(previous.theme, original.theme);
+    assert.equal(previous.scenes.length, 6);
   }
 
   await mkdir(join(root, "tmp"), { recursive: true });
@@ -224,9 +236,19 @@ async function main() {
     retainedManifestSha256: sha(bytes),
     retainedAudioSha256: sha(wav),
     manualCreativeEdits: false,
-    ...(reuseDir&&previousBytes?{reusedMeasuredSource:reuseDir,reusedMeasuredManifestSha256:sha(previousBytes)}:{}),
+    ...(reuseDir && previousBytes
+      ? {
+          reusedMeasuredSource: reuseDir,
+          reusedMeasuredManifestSha256: sha(previousBytes),
+        }
+      : {}),
   });
-  if(previousBytes)await writeFile(join(target,"reused-measured-manifest.json"),previousBytes,{flag:"wx",mode:0o600});
+  if (previousBytes)
+    await writeFile(
+      join(target, "reused-measured-manifest.json"),
+      previousBytes,
+      { flag: "wx", mode: 0o600 },
+    );
   await writeFile(join(target, "accepted-script.json"), acceptedBytes, {
     flag: "wx",
     mode: 0o600,
@@ -319,7 +341,13 @@ async function main() {
       (scene) => scene.id === authored.id,
     );
     assert.ok(executionExampleReady(board.scenes, frozenIndex));
-    assert.equal(board.scenes.filter(scene=>scene.type==="diagram"&&scene.visualIntent==="conceptual-v1").length,5);
+    assert.equal(
+      board.scenes.filter(
+        (scene) =>
+          scene.type === "diagram" && scene.visualIntent === "conceptual-v1",
+      ).length,
+      5,
+    );
     const example = board.scenes[frozenIndex]!;
     // Planned duration may change after the accepted pacing revision; graph,
     // authored text and metadata are frozen. Measured local timing is reused.
@@ -355,38 +383,64 @@ async function main() {
       controller.signal.throwIfAborted();
       sceneId = scene.id;
       const name = "media-" + (index + 1);
-      if(reuseDir&&previous){
-        const old=previous.scenes[index]!;
-        assert.equal(old.scene.id,scene.id);
-        assert.equal(old.scene.narration,scene.narration);
-        const oldAsset=previous.assets.find(item=>item.id===old.audioAssetId);
-        assert.ok(oldAsset?.kind==="audio"&&oldAsset.mimeType==="audio/wav");
-        const oldWav=await readFile(join(reuseDir,"audio",oldAsset.id+".wav"));
-        assert.equal(sha(oldWav),oldAsset.sha256);
-        assert.equal(oldWav.length,oldAsset.sizeBytes);
-        const oldPcm=inspectPcmWav(oldWav);
-        assert.equal(oldPcm.durationMs,oldAsset.durationMs);
-        assert.ok(oldPcm.sampleRate===24000&&oldPcm.peak>0);
-        const oldSpeech=await read(reuseDir,name+"-speech.json");
-        const oldReconciliation=await read(reuseDir,name+"-reconciliation.json");
-        const narrationHash=sha(scene.narration);
-        assert.equal(oldSpeech.sceneId,scene.id);
-        assert.equal(oldSpeech.narrationHash,narrationHash);
-        assert.equal(oldSpeech.language,"en-us");
-        assert.equal(oldSpeech.provider,"kokoro-onnx-v1.0");
-        assert.deepEqual(oldSpeech.asset,oldAsset);
-        const recomputed=reconcileCaptionRecord(oldReconciliation.raw,{sceneId:scene.id,narrationHash,language:"en-us",asset:oldAsset,transcript:scene.narration});
-        assert.deepEqual(recomputed,oldReconciliation);
-        assert.deepEqual(recomputed.corrected.cues,old.captions);
-        if(scene.id===authored.id){
-          assert.deepEqual(oldAsset,asset);
-          assert.deepEqual(oldWav,wav);
+      if (reuseDir && previous) {
+        const old = previous.scenes[index]!;
+        assert.equal(old.scene.id, scene.id);
+        assert.equal(old.scene.narration, scene.narration);
+        const oldAsset = previous.assets.find(
+          (item) => item.id === old.audioAssetId,
+        );
+        assert.ok(
+          oldAsset?.kind === "audio" && oldAsset.mimeType === "audio/wav",
+        );
+        const oldWav = await readFile(
+          join(reuseDir, "audio", oldAsset.id + ".wav"),
+        );
+        assert.equal(sha(oldWav), oldAsset.sha256);
+        assert.equal(oldWav.length, oldAsset.sizeBytes);
+        const oldPcm = inspectPcmWav(oldWav);
+        assert.equal(oldPcm.durationMs, oldAsset.durationMs);
+        assert.ok(oldPcm.sampleRate === 24000 && oldPcm.peak > 0);
+        const oldSpeech = await read(reuseDir, name + "-speech.json");
+        const oldReconciliation = await read(
+          reuseDir,
+          name + "-reconciliation.json",
+        );
+        const narrationHash = sha(scene.narration);
+        assert.equal(oldSpeech.sceneId, scene.id);
+        assert.equal(oldSpeech.narrationHash, narrationHash);
+        assert.equal(oldSpeech.language, "en-us");
+        assert.equal(oldSpeech.provider, "kokoro-onnx-v1.0");
+        assert.deepEqual(oldSpeech.asset, oldAsset);
+        const recomputed = reconcileCaptionRecord(oldReconciliation.raw, {
+          sceneId: scene.id,
+          narrationHash,
+          language: "en-us",
+          asset: oldAsset,
+          transcript: scene.narration,
+        });
+        assert.deepEqual(recomputed, oldReconciliation);
+        assert.deepEqual(recomputed.corrected.cues, old.captions);
+        if (scene.id === authored.id) {
+          assert.deepEqual(oldAsset, asset);
+          assert.deepEqual(oldWav, wav);
         }
-        await writeFile(join(audioDir,oldAsset.id+".wav"),oldWav,{flag:"wx",mode:0o600});
-        await save(name+"-speech.json",oldSpeech);
-        await save(name+"-reconciliation.json",recomputed);
-        sources.push({sceneId:scene.id,asset:oldAsset,captions:old.captions,pauseAfterMs:scene.id===authored.id||index===board.scenes.length-1?0:250});
-        console.log("Reused exact measured speech and captions "+scene.id);
+        await writeFile(join(audioDir, oldAsset.id + ".wav"), oldWav, {
+          flag: "wx",
+          mode: 0o600,
+        });
+        await save(name + "-speech.json", oldSpeech);
+        await save(name + "-reconciliation.json", recomputed);
+        sources.push({
+          sceneId: scene.id,
+          asset: oldAsset,
+          captions: old.captions,
+          pauseAfterMs:
+            scene.id === authored.id || index === board.scenes.length - 1
+              ? 0
+              : 250,
+        });
+        console.log("Reused exact measured speech and captions " + scene.id);
         continue;
       }
       if (scene.id === authored.id) {
@@ -456,16 +510,28 @@ async function main() {
     }
     phase = "duration";
     const manifest = compileAudioTimeline(board, original.theme, sources, {
-      manifestId: reuseMedia?"mechanism-conceptual-review":"mechanism-full-video-review",
+      manifestId: reuseMedia
+        ? "mechanism-conceptual-review"
+        : "mechanism-full-video-review",
       projectId: "mechanism-full-review",
-      revisionId: reuseMedia?"conceptual-six-scenes":"paced-six-scenes",
+      revisionId: reuseMedia ? "conceptual-six-scenes" : "paced-six-scenes",
       componentVersion: COMPONENT_VERSION,
       seed: 42,
     });
-    if(previous){
-      assert.deepEqual(manifest.assets,previous.assets);
-      const timing=(entry:VideoManifest["scenes"][number])=>({id:entry.scene.id,startFrame:entry.startFrame,durationInFrames:entry.durationInFrames,audioAssetId:entry.audioAssetId,audioDurationMs:entry.audioDurationMs,captions:entry.captions});
-      assert.deepEqual(manifest.scenes.map(timing),previous.scenes.map(timing));
+    if (previous) {
+      assert.deepEqual(manifest.assets, previous.assets);
+      const timing = (entry: VideoManifest["scenes"][number]) => ({
+        id: entry.scene.id,
+        startFrame: entry.startFrame,
+        durationInFrames: entry.durationInFrames,
+        audioAssetId: entry.audioAssetId,
+        audioDurationMs: entry.audioDurationMs,
+        captions: entry.captions,
+      });
+      assert.deepEqual(
+        manifest.scenes.map(timing),
+        previous.scenes.map(timing),
+      );
     }
     await save("source-manifest.json", manifest);
     const duration = manifest.durationInFrames / manifest.format.fps;
@@ -549,14 +615,18 @@ async function main() {
         prepared.scenes[index]!.choreography,
         "Ordinary scene missing measured choreography.",
       );
-      const motion=prepared.scenes[index]!.choreography!;
-      assert.equal(motion.continuity,undefined);
-      assert.ok(motion.objectAnimation.plan.events.every(event=>event.type==="highlight"));
+      const motion = prepared.scenes[index]!.choreography!;
+      assert.equal(motion.continuity, undefined);
+      assert.ok(
+        motion.objectAnimation.plan.events.every(
+          (event) => event.type === "highlight",
+        ),
+      );
       await save("motion-checkpoint-" + (index + 1) + ".json", prepared);
     }
     phase = "verification";
-    assert.equal(speechRequests, reuseMedia?0:5);
-    assert.equal(whisperRequests, reuseMedia?0:5);
+    assert.equal(speechRequests, reuseMedia ? 0 : 5);
+    assert.equal(whisperRequests, reuseMedia ? 0 : 5);
     assert.equal(
       prepared.scenes.filter((entry) => entry.executionBinding).length,
       1,
@@ -586,10 +656,10 @@ async function main() {
       authoredDirectorRequests: 0,
       speechRequests,
       whisperRequests,
-      reusedSpeech: reuseMedia?6:1,
-      reusedCaptions: reuseMedia?6:1,
-      reusedAllMedia:reuseMedia,
-      conceptualScenes:5,
+      reusedSpeech: reuseMedia ? 6 : 1,
+      reusedCaptions: reuseMedia ? 6 : 1,
+      reusedAllMedia: reuseMedia,
+      conceptualScenes: 5,
       frozenPlanUnchanged: true,
       manualCreativeEdits: false,
       rendered: false,

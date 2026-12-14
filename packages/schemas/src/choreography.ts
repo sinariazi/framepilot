@@ -138,14 +138,20 @@ export function choreographyCueContext(
     ),
     edge: z.enum([...edges.keys()]),
   });
-  const conceptual=scene.visualIntent==="conceptual-v1";
-  const highlight=z.strictObject({...common,type:z.literal("highlight"),nodeId});
+  const conceptual = scene.visualIntent === "conceptual-v1";
+  const highlight = z.strictObject({
+    ...common,
+    type: z.literal("highlight"),
+    nodeId,
+  });
   const wire = z.strictObject({
     cues: z
       .array(
-        conceptual?highlight:edges.size
-          ? z.union([nodeAction, stateAction, moveAction, edgeAction])
-          : z.union([nodeAction, stateAction, moveAction]),
+        conceptual
+          ? highlight
+          : edges.size
+            ? z.union([nodeAction, stateAction, moveAction, edgeAction])
+            : z.union([nodeAction, stateAction, moveAction]),
       )
       .min(1)
       .max(MAX_CHOREOGRAPHY_CUES),
@@ -261,7 +267,9 @@ export function matchesChoreography(
     if (
       JSON.stringify(binding.source) !==
         JSON.stringify(ChoreographySourceSchema.parse(source)) ||
-      (source.scene.type==="diagram"&&source.scene.visualIntent==="conceptual-v1"&&binding.continuity!==undefined)||
+      (source.scene.type === "diagram" &&
+        source.scene.visualIntent === "conceptual-v1" &&
+        binding.continuity !== undefined) ||
       (binding.origin === "ai" && (!binding.model || !binding.promptVersion)) ||
       (binding.origin === "creator" &&
         (binding.model !== undefined || binding.promptVersion !== undefined))

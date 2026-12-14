@@ -93,7 +93,7 @@ export function executionSceneIssue(
   const scene = scenes[index];
   if (!scene || scene.type !== "diagram" || !("objectVersion" in scene.props))
     return "NOT_SEMANTIC_DIAGRAM";
-  if(scene.visualIntent==="conceptual-v1")return "CONCEPTUAL_SCENE";
+  if (scene.visualIntent === "conceptual-v1") return "CONCEPTUAL_SCENE";
   if (scene.objectAnimation) return "CREATOR_ANIMATION";
   const { nodes, groups, title, transportPresentation } = scene.props;
   if (
