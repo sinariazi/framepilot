@@ -451,43 +451,54 @@ describe("automatic compact motion integration", () => {
   it.each([{ compactLocal: true }, { executionDirector: true }])(
     "preserves the scene and error code without retrying an unknown inference completion (%j)",
     async (options) => {
-    const { manifest } = fixture();
-    const before = structuredClone(manifest);
-    const { ai, fetchImpl } = provider();
-    fetchImpl.mockImplementation(async () => new Response("", { status: 500 }));
-    await expect(
-      planMeasuredChoreography(
-        ai,
-        manifest,
-        new AbortController().signal,
-        undefined,
-        options,
-      ),
-    ).rejects.toMatchObject({
-      name: "AutomaticChoreographyError",
-      code: "HTTP_ERROR",
-      sceneId: "agent",
-    });
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    expect(manifest).toEqual(before);
+      const { manifest } = fixture();
+      const before = structuredClone(manifest);
+      const { ai, fetchImpl } = provider();
+      fetchImpl.mockImplementation(
+        async () => new Response("", { status: 500 }),
+      );
+      await expect(
+        planMeasuredChoreography(
+          ai,
+          manifest,
+          new AbortController().signal,
+          undefined,
+          options,
+        ),
+      ).rejects.toMatchObject({
+        name: "AutomaticChoreographyError",
+        code: "HTTP_ERROR",
+        sceneId: "agent",
+      });
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+      expect(manifest).toEqual(before);
     },
   );
   it("stops a Detailed execution-director scene after its two invalid proposals", async () => {
     const { manifest } = fixture();
     const before = structuredClone(manifest);
     const { ai, fetchImpl } = provider();
-    fetchImpl.mockImplementation(async () =>
-      new Response(JSON.stringify({
-        model: "gemma4:12b",
-        done: true,
-        done_reason: "stop",
-        message: { role: "assistant", content: JSON.stringify({ cues: [] }) },
-      })),
+    fetchImpl.mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            model: "gemma4:12b",
+            done: true,
+            done_reason: "stop",
+            message: {
+              role: "assistant",
+              content: JSON.stringify({ cues: [] }),
+            },
+          }),
+        ),
     );
     const onScene = vi.fn();
     await expect(
       planMeasuredChoreography(
-        ai, manifest, new AbortController().signal, undefined,
+        ai,
+        manifest,
+        new AbortController().signal,
+        undefined,
         { executionDirector: true, onScene },
       ),
     ).rejects.toMatchObject({
