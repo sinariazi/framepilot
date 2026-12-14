@@ -151,8 +151,12 @@ describe("standard Fast authored mechanism routing", () => {
       cacheExample: example,
       props: cacheExampleDiagram("example", example, false),
     });
-    expect(draft.storyboard.scenes[0]?.visualIntent).toBe("conceptual-v1");
-    expect(draft.storyboard.scenes[2]?.visualIntent).toBe("conceptual-v1");
+    expect(draft.storyboard.scenes[0]).toMatchObject({
+      visualIntent: "conceptual-v1",
+    });
+    expect(draft.storyboard.scenes[2]).toMatchObject({
+      visualIntent: "conceptual-v1",
+    });
     expect(JSON.stringify(standard)).not.toContain("mechanismFirst");
     const request = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
     expect(JSON.stringify(request.format)).not.toContain('"routes"');

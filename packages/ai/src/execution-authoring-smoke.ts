@@ -181,10 +181,10 @@ async function main() {
     const issue = executionStoryboardIssue(storyboard.scenes);
     if (issue) throw Error("Authoring acceptance not satisfied.");
     const authoredExamples = storyboard.scenes.filter(
-      (scene) => scene.cacheExample !== undefined,
+      (scene) => scene.type === "diagram" && scene.cacheExample !== undefined,
     ).length;
     const conceptualScenes = storyboard.scenes.filter(
-      (scene) => scene.visualIntent === "conceptual-v1",
+      (scene) => scene.type === "diagram" && scene.visualIntent === "conceptual-v1",
     ).length;
     if (
       !scriptReplay &&
