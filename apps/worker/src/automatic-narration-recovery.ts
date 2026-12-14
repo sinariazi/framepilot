@@ -96,8 +96,10 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
         if (
           attempted.has(index) ||
           (scene.type === "diagram" &&
-            (scene.cacheExample || scene.conceptualDetail ||
-             (scene.visualIntent==="conceptual-v1"&&scene.objectAnimation)))
+            (scene.cacheExample ||
+              scene.conceptualDetail ||
+              (scene.visualIntent === "conceptual-v1" &&
+                scene.objectAnimation)))
         )
           return [];
         const words = wordCount(scene.narration, brief.language);
@@ -163,8 +165,11 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
     const bounds = narrationCorrectionBounds(words);
     if (
       !isDeepStrictEqual(scene, proposal.original) ||
-      !isDeepStrictEqual({...scene,narration:""},{...proposal.proposed,narration:""}) ||
-      !!conceptualNarrationRewriteIssue(scene,proposal.proposed.narration) ||
+      !isDeepStrictEqual(
+        { ...scene, narration: "" },
+        { ...proposal.proposed, narration: "" },
+      ) ||
+      !!conceptualNarrationRewriteIssue(scene, proposal.proposed.narration) ||
       proposedWords < bounds.minWords ||
       proposedWords > bounds.maxWords ||
       Math.sign(proposedWords - words) !== Math.sign(next.target - words) ||
