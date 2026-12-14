@@ -13,6 +13,7 @@ import {
   KokoroSpeechProvider,
   loadCaptionSource,
   LocalAssetStore,
+  reconcileCaptionRecord,
   synthesizeScene,
   validateCaptionRecord,
   WhisperCaptionProvider,
@@ -65,12 +66,12 @@ async function main() {
       (process.argv.length === 5 && process.argv[3] === "--resume-media") ||
       (process.argv.length === 6 &&
         process.argv[3] === "--resume-media" &&
-        process.argv[5] === "--replay-proposal"),
-    "Supply retained storyboard-result.json [--resume-media <evidence directory> [--replay-proposal]].",
+        process.argv[5] === "--reconcile-captions"),
+    "Supply retained storyboard-result.json [--resume-media <original raw evidence directory> [--reconcile-captions]]. Historical replay evidence remains readable at its recorded source commit.",
   );
   const resume =
     process.argv.length >= 5 ? resolve(root, process.argv[4]!) : undefined;
-  const replayProposal = process.argv.length === 6;
+  const reconcileCaptions = process.argv.length === 6;
   const sourcePath = resolve(root, process.argv[2]!);
   const bytes = readFileSync(sourcePath);
   const scriptBytes = readFileSync(
@@ -131,7 +132,6 @@ async function main() {
   >[0][] = [];
   let phase = "preflight";
   let inferenceRequests = 0;
-  let proposalReplays = 0;
   try {
     // Capture actual provider-validated creative data before the execution
     // compiler can reject it. No retry or synthetic substitution.
@@ -139,60 +139,6 @@ async function main() {
       override async generate<T>(
         request: GenerationRequest<T>,
       ): Promise<GenerationResult<T>> {
-        if (replayProposal) {
-          assert.ok(resume);
-          assert.equal(++proposalReplays, 1);
-          // Replay only after measured source verification. Retain the exact
-          // original bytes and expose the wire-only flattening separately.
-          // No event, outcome, or caption reference is edited here.
-          const bytes = readFileSync(join(resume, "model-proposal.json"));
-          const original = JSON.parse(bytes.toString("utf8"));
-          const outcome = JSON.parse(
-            readFileSync(join(resume, "outcome.json"), "utf8"),
-          );
-          assert.equal(outcome.passed, false);
-          assert.equal(outcome.phase, "execution-director");
-          assert.equal(outcome.inferenceRequests, 1);
-          assert.equal(original.model, APPROVED_LOCAL_MODEL);
-          assert.equal(original.data.decision, "cache-read");
-          const { requests, ...header } = original.data;
-          assert.ok(
-            Array.isArray(requests) &&
-              requests.length > 0 &&
-              requests.length <= 4,
-          );
-          const adapted = {
-            ...header,
-            steps: requests.flatMap((group: { steps: unknown[] }) => {
-              assert.deepEqual(Object.keys(group), ["steps"]);
-              assert.ok(
-                Array.isArray(group.steps) &&
-                  group.steps.length > 0 &&
-                  group.steps.length <= 7,
-              );
-              return group.steps;
-            }),
-          };
-          const data = request.validator.parse(adapted);
-          assert.deepEqual(data, adapted);
-          save("adapted-proposal.json", adapted);
-          save("proposal-replay.json", {
-            source: resume,
-            sha256: sha(bytes),
-            originalContract: "grouped-cache-milestones",
-            compiledContract: "execution-director-cache-4.0.0",
-            wireAdaptation: "flatten-original-groups-without-changing-steps",
-            originalGroupCount: requests.length,
-            semanticStepCount: adapted.steps.length,
-            newInference: false,
-            manualCreativeEdits: false,
-          });
-          writeFileSync(join(target, "model-proposal.json"), bytes, {
-            flag: "wx",
-            mode: 0o600,
-          });
-          return { data, model: original.model, metrics: original.metrics };
-        }
         assert.equal(
           ++inferenceRequests,
           1,
@@ -384,6 +330,26 @@ async function main() {
         },
       );
     }
+    if(reconcileCaptions){
+      phase="script-caption-reconciliation";
+      const entry=manifest.scenes[0]!;
+      const asset=manifest.assets.find(a=>a.id===entry.audioAssetId);
+      assert.ok(asset?.kind==="audio"&&!entry.executionBinding);
+      const result=reconcileCaptionRecord(captions,{
+        sceneId:scene.id,narrationHash:createHash("sha256").update(scene.narration).digest("hex"),
+        language:"en-us",asset,transcript:scene.narration,
+      });
+      const timing=(cues:typeof captions.cues)=>cues.map(({id,startMs,endMs})=>({id,startMs,endMs}));
+      assert.deepEqual(timing(result.corrected.cues),timing(captions.cues));
+      save("raw-source-manifest.json",manifest);
+      save("caption-reconciliation.json",result);
+      save("corrected-captions.json",result.corrected);
+      // A new candidate from unbound measured source, never a rewrite of a
+      // prior execution binding or an approved production revision.
+      manifest=VideoManifestSchema.parse({...manifest,scenes:[{...entry,captions:result.corrected.cues}]});
+      captions=result.corrected;
+      console.log("Script-grounded caption reconciliation: "+result.changes.length+" changed cues; measured anchors preserved");
+    }
     save("source-manifest.json", manifest);
     phase = "execution-director";
     console.log("Selecting execution with actual measured caption anchors");
@@ -407,8 +373,8 @@ async function main() {
     assert.deepEqual(entry.scene, scene);
     assert.ok(entry.executionBinding, "No automatic execution selection.");
     assert.equal(entry.choreography, undefined);
-    assert.equal(inferenceRequests, replayProposal ? 0 : 1);
-    assert.equal(proposalReplays, replayProposal ? 1 : 0);
+    assert.equal(inferenceRequests,1);
+    assert.equal(entry.executionBinding.promptVersion,"execution-director-cache-5.0.0");
     save("execution-binding.json", entry.executionBinding);
     save("prepared-manifest.json", resolved);
     phase = "lifecycle-coverage";
@@ -427,6 +393,7 @@ async function main() {
       "Narrated miss and subsequent hit are both required.",
     );
     assert.notEqual(miss.request, hit.request, "Distinct requests required.");
+    assert.equal(plan.requests.length,2,"Exactly two illustrated reads required for this retained narration.");
     const missRequest = plan.requests.find(
       (request) => request.id === miss.request,
     )!;
@@ -506,8 +473,10 @@ async function main() {
       model: APPROVED_LOCAL_MODEL,
       inferenceRequests,
       reusedMeasuredMedia: Boolean(resume),
-      proposalReplay: replayProposal,
-      proposalReplays,
+      proposalReplay:false,
+      proposalReplays:0,
+      captionReconciliation:reconcileCaptions,
+      captionEditorialApproval:false,
       audioDurationMs: pcm.durationMs,
       captionCount: captions.cues.length,
       frames: resolved.durationInFrames,
@@ -531,8 +500,10 @@ async function main() {
       phase,
       detail,
       inferenceRequests,
-      proposalReplay: replayProposal,
-      proposalReplays,
+      proposalReplay:false,
+      proposalReplays:0,
+      captionReconciliation:reconcileCaptions,
+      captionEditorialApproval:false,
       rendered: false,
       fullStoryboardApproved: false,
       productionMutation: false,
