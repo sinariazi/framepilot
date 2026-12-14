@@ -38,7 +38,9 @@ export function scriptMessages(
       content:
         system +
         " Write a coherent spoken narrative with an opening, development and conclusion. Use natural speech, not production directions. Each segment must have a unique short ID, a heading and narration." +
-        (mechanismFirstCache?" The worked example is a separate structured object, not an ordinary segment. The application assembles its spoken phrases and inserts it at the selected position.":"") +
+        (mechanismFirstCache
+          ? " The worked example is a separate structured object, not an ordinary segment. The application assembles its spoken phrases and inserts it at the selected position."
+          : "") +
         (standardTechnicalArtworkRequired(brief)
           ? " The standard technical artwork profile supports software and IT architecture. Keep the requested subject in its actual domain; explain concrete component roles, request/data flow, and mechanism states that can be represented with supported architecture assets. Do not invent unrelated physical analogies or claim guarantees."
           : "") +
@@ -58,8 +60,12 @@ export function scriptMessages(
             ? SHORT_DRAFT_PROMPT_VERSION + "/automatic-short-pacing-v3"
             : PROMPT_VERSION),
         (mechanismFirstCache
-          ? "Create exactly "+(count-1)+" ordinary segments and one separate cacheExample object ("+count+" spoken segments in total), approximately "
-          : "Create exactly "+count+" segments, approximately ") +
+          ? "Create exactly " +
+            (count - 1) +
+            " ordinary segments and one separate cacheExample object (" +
+            count +
+            " spoken segments in total), approximately "
+          : "Create exactly " + count + " segments, approximately ") +
           budget.targetWords +
           " spoken words in total, allowing for brief pauses between scenes. Preferred total range: " +
           budget.minWords +

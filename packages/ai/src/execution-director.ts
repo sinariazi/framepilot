@@ -295,14 +295,31 @@ export async function proposeExecutionBinding(
       "INVALID_REQUEST",
       "Execution requires an approved diagram.",
     );
-  if(scene.cacheExample){
+  if (scene.cacheExample) {
     signal.throwIfAborted();
-    try{
-      const source=executionSource(manifest,entry);
-      const binding=ExecutionBindingSchema.parse({version:1,model:APPROVED_LOCAL_MODEL,promptVersion:AUTHORED_CACHE_DIRECTOR_VERSION,source,scene,format:manifest.format,theme:manifest.theme,plan:cacheExamplePlan(scene.id,scene.cacheExample,source.captions)});
-      compileBoundExecution(manifest,entry,binding);
+    try {
+      const source = executionSource(manifest, entry);
+      const binding = ExecutionBindingSchema.parse({
+        version: 1,
+        model: APPROVED_LOCAL_MODEL,
+        promptVersion: AUTHORED_CACHE_DIRECTOR_VERSION,
+        source,
+        scene,
+        format: manifest.format,
+        theme: manifest.theme,
+        plan: cacheExamplePlan(scene.id, scene.cacheExample, source.captions),
+      });
+      compileBoundExecution(manifest, entry, binding);
       return binding;
-    }catch(error){throw new AiError("SCHEMA_INVALID","Pre-authored cache mechanism rejected: "+(error instanceof Error?error.message.slice(0,250):"Unknown error"));}
+    } catch (error) {
+      throw new AiError(
+        "SCHEMA_INVALID",
+        "Pre-authored cache mechanism rejected: " +
+          (error instanceof Error
+            ? error.message.slice(0, 250)
+            : "Unknown error"),
+      );
+    }
   }
   const roster = cacheRoster(entry);
   if (roster)

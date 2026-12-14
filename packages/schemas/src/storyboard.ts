@@ -10,7 +10,11 @@ import {
   hasDuplicateIds,
 } from "./primitives.ts";
 import { SceneSchema, SceneWireSchema, type Scene } from "./scenes.ts";
-import {CacheWorkedExampleSchema,cacheExampleIssue,cacheExampleNarration} from "./cache-worked-example.ts";
+import {
+  CacheWorkedExampleSchema,
+  cacheExampleIssue,
+  cacheExampleNarration,
+} from "./cache-worked-example.ts";
 import {
   architectureArtworkForDiagram,
   requiresArchitectureArtwork,
@@ -112,10 +116,36 @@ export const ScriptWireSchema = z.strictObject({
     .max(LIMITS.maxScenes),
 });
 
-export const ScriptSchema = ScriptWireSchema.extend({segments:z.array(ScriptWireSchema.shape.segments.element.extend({cacheExample:CacheWorkedExampleSchema.optional()})).min(1).max(LIMITS.maxScenes)}).superRefine((script, ctx) => {
-  const examples=script.segments.filter(segment=>segment.cacheExample);
-  if(examples.length>1)ctx.addIssue({code:"custom",path:["segments"],message:"At most one structured cache example per draft."});
-  for(const [index,segment] of script.segments.entries())if(segment.cacheExample){const issue=cacheExampleIssue(segment.cacheExample);if(issue||segment.narration!==cacheExampleNarration(segment.cacheExample))ctx.addIssue({code:"custom",path:["segments",index,"cacheExample"],message:issue??"Narration must preserve the authored phases."});}
+export const ScriptSchema = ScriptWireSchema.extend({
+  segments: z
+    .array(
+      ScriptWireSchema.shape.segments.element.extend({
+        cacheExample: CacheWorkedExampleSchema.optional(),
+      }),
+    )
+    .min(1)
+    .max(LIMITS.maxScenes),
+}).superRefine((script, ctx) => {
+  const examples = script.segments.filter((segment) => segment.cacheExample);
+  if (examples.length > 1)
+    ctx.addIssue({
+      code: "custom",
+      path: ["segments"],
+      message: "At most one structured cache example per draft.",
+    });
+  for (const [index, segment] of script.segments.entries())
+    if (segment.cacheExample) {
+      const issue = cacheExampleIssue(segment.cacheExample);
+      if (
+        issue ||
+        segment.narration !== cacheExampleNarration(segment.cacheExample)
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["segments", index, "cacheExample"],
+          message: issue ?? "Narration must preserve the authored phases.",
+        });
+    }
   if (hasDuplicateIds(script.segments))
     ctx.addIssue({
       code: "custom",

@@ -372,10 +372,20 @@ function buildStoryboard(
     );
   const durations = allocateDurations(script, brief, planning);
   const resolved = scenes.map((scene, index) => {
-    const segment=script.segments[index]!;
+    const segment = script.segments[index]!;
     const full = {
       ...scene,
-      ...(segment.cacheExample?{type:"diagram" as const,props:cacheExampleDiagram(segment.id,segment.cacheExample,brief.format.height>brief.format.width),cacheExample:segment.cacheExample}:{}),
+      ...(segment.cacheExample
+        ? {
+            type: "diagram" as const,
+            props: cacheExampleDiagram(
+              segment.id,
+              segment.cacheExample,
+              brief.format.height > brief.format.width,
+            ),
+            cacheExample: segment.cacheExample,
+          }
+        : {}),
       narration: segment.narration,
       estimatedDurationSec: durations[index]!,
     };
@@ -419,7 +429,12 @@ async function runStage<T, R>(
     stage === "script"
       ? options.finalScriptReasoningRepair
       : options.finalStoryboardReasoningRepair;
-  const maxRepairs = stage==="script"&&options.mechanismFirstCache?0:finalReasoningRepair ? MAX_REPAIRS + 1 : MAX_REPAIRS;
+  const maxRepairs =
+    stage === "script" && options.mechanismFirstCache
+      ? 0
+      : finalReasoningRepair
+        ? MAX_REPAIRS + 1
+        : MAX_REPAIRS;
   options.onStage?.(stage);
   for (let attempt = 1; attempt <= maxRepairs + 1; attempt++) {
     if (options.signal?.aborted)
@@ -523,34 +538,72 @@ export async function generateScript(
   const wire = ScriptWireSchema.extend({
     segments: ScriptWireSchema.shape.segments.length(count),
   });
-  const mechanismFirst=options.mechanismFirstCache===true;
-  if(mechanismFirst&&(!options.executionPlanning||!standardTechnicalArtworkRequired(brief)||!["en","en-us"].includes(brief.language.toLowerCase())||!/\bcache[- ]aside\b/i.test(brief.topic)||count<3||options.model&&options.model!==APPROVED_LOCAL_MODEL))
-    throw new AiError("INVALID_REQUEST","Mechanism-first qualification requires an explicit English cache-aside brief and the approved local model.");
-  const authoredWire=wire.extend({
-    segments:ScriptWireSchema.shape.segments.length(Math.max(1,count-1)),
-    cacheExample:CacheWorkedExampleSchema.omit({version:true}).extend({
-      sceneId:ScriptWireSchema.shape.segments.element.shape.id,
-      heading:ScriptWireSchema.shape.segments.element.shape.heading,
-      position:z.number().int().min(1).max(Math.max(1,count-2)),
+  const mechanismFirst = options.mechanismFirstCache === true;
+  if (
+    mechanismFirst &&
+    (!options.executionPlanning ||
+      !standardTechnicalArtworkRequired(brief) ||
+      !["en", "en-us"].includes(brief.language.toLowerCase()) ||
+      !/\bcache[- ]aside\b/i.test(brief.topic) ||
+      count < 3 ||
+      (options.model && options.model !== APPROVED_LOCAL_MODEL))
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Mechanism-first qualification requires an explicit English cache-aside brief and the approved local model.",
+    );
+  const authoredWire = wire.extend({
+    segments: ScriptWireSchema.shape.segments.length(Math.max(1, count - 1)),
+    cacheExample: CacheWorkedExampleSchema.omit({ version: true }).extend({
+      sceneId: ScriptWireSchema.shape.segments.element.shape.id,
+      heading: ScriptWireSchema.shape.segments.element.shape.heading,
+      position: z
+        .number()
+        .int()
+        .min(1)
+        .max(Math.max(1, count - 2)),
     }),
   });
-  const schema=z.toJSONSchema(mechanismFirst?authoredWire:wire,{target:"draft-2020-12"});
-  const validator: z.ZodType<Script>=mechanismFirst?authoredWire.transform((raw,ctx)=>{
-    const {cacheExample:{sceneId,heading,position,...fields},...script}=raw;
-    if(script.segments.some(s=>s.id===sceneId)){
-      ctx.addIssue({code:"custom",message:"Structured cache example must have a distinct segment ID."});
-      return z.NEVER;
-    }
-    const example={version:1 as const,...fields};
-    const segments=[
-      ...script.segments.slice(0,position),
-      {id:sceneId,heading,narration:cacheExampleNarration(example),cacheExample:example},
-      ...script.segments.slice(position),
-    ];
-    const parsed=ScriptSchema.safeParse({...script,segments});
-    if(!parsed.success){ctx.addIssue({code:"custom",message:"Structured cache example does not satisfy the authoring contract."});return z.NEVER;}
-    return parsed.data;
-  }):ScriptSchema;
+  const schema = z.toJSONSchema(mechanismFirst ? authoredWire : wire, {
+    target: "draft-2020-12",
+  });
+  const validator: z.ZodType<Script> = mechanismFirst
+    ? authoredWire.transform((raw, ctx) => {
+        const {
+          cacheExample: { sceneId, heading, position, ...fields },
+          ...script
+        } = raw;
+        if (script.segments.some((s) => s.id === sceneId)) {
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "Structured cache example must have a distinct segment ID.",
+          });
+          return z.NEVER;
+        }
+        const example = { version: 1 as const, ...fields };
+        const segments = [
+          ...script.segments.slice(0, position),
+          {
+            id: sceneId,
+            heading,
+            narration: cacheExampleNarration(example),
+            cacheExample: example,
+          },
+          ...script.segments.slice(position),
+        ];
+        const parsed = ScriptSchema.safeParse({ ...script, segments });
+        if (!parsed.success) {
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "Structured cache example does not satisfy the authoring contract.",
+          });
+          return z.NEVER;
+        }
+        return parsed.data;
+      })
+    : ScriptSchema;
   const automatic = options.automaticPrivateProduction === true;
   if (
     automatic &&
@@ -566,27 +619,42 @@ export async function generateScript(
   const accepted = await runStage<Script, Script>(
     provider,
     "script",
-    mechanismFirst?{...options,model:APPROVED_LOCAL_MODEL}:automatic ? { ...options, finalScriptReasoningRepair: true } : options,
+    mechanismFirst
+      ? { ...options, model: APPROVED_LOCAL_MODEL }
+      : automatic
+        ? { ...options, finalScriptReasoningRepair: true }
+        : options,
     (repair, bestValidated): GenerationRequest<Script> => ({
-      messages: [...scriptMessages(
-        brief,
-        count,
-        automatic
-          ? automaticShortNarrationBudget(brief.targetDurationSec, count)
-          : productionNarrationBudget(
-              brief.targetDurationSec,
-              brief.language,
-              count,
-              options.narrationPlanning,
-            ),
-        schema,
-        repair,
-        automatic,
-        automatic ? bestValidated : undefined,
-        options.executionPlanning && standardTechnicalArtworkRequired(brief),
-        options.requireExecutionExample,
-        mechanismFirst,
-      ),...(mechanismFirst?[{role:"user" as const,content:"Mechanism-first authoring: the brief asks for cache-aside. Write the ordinary segments and the separate top-level cacheExample with its own distinct sceneId, heading and zero-based insertion position among the ordinary segments. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request and repeatRequest mention the same short recordLabel; repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse explicitly says cache hit, successful response and no database read. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Aim for 45–55 spoken words in the seven sentences; other segments provide context and limitations, and total word count includes all seven sentences. Do not include an ordinary segment for the example or duplicate its prose in the ordinary segments. Return exactly the requested JSON."}]:[])],
+      messages: [
+        ...scriptMessages(
+          brief,
+          count,
+          automatic
+            ? automaticShortNarrationBudget(brief.targetDurationSec, count)
+            : productionNarrationBudget(
+                brief.targetDurationSec,
+                brief.language,
+                count,
+                options.narrationPlanning,
+              ),
+          schema,
+          repair,
+          automatic,
+          automatic ? bestValidated : undefined,
+          options.executionPlanning && standardTechnicalArtworkRequired(brief),
+          options.requireExecutionExample,
+          mechanismFirst,
+        ),
+        ...(mechanismFirst
+          ? [
+              {
+                role: "user" as const,
+                content:
+                  "Mechanism-first authoring: the brief asks for cache-aside. Write the ordinary segments and the separate top-level cacheExample with its own distinct sceneId, heading and zero-based insertion position among the ordinary segments. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request and repeatRequest mention the same short recordLabel; repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse explicitly says cache hit, successful response and no database read. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Aim for 45–55 spoken words in the seven sentences; other segments provide context and limitations, and total word count includes all seven sentences. Do not include an ordinary segment for the example or duplicate its prose in the ordinary segments. Return exactly the requested JSON.",
+              },
+            ]
+          : []),
+      ],
       jsonSchema: schema,
       validator,
       maxTokens: 2048,
@@ -610,7 +678,11 @@ export async function generateScript(
     },
     (data) => scriptQuality(data, brief, options.narrationPlanning, automatic),
   );
-  if(mechanismFirst&&accepted.model!==APPROVED_LOCAL_MODEL)throw new AiError("INVALID_RESPONSE","Unexpected mechanism authoring model.");
+  if (mechanismFirst && accepted.model !== APPROVED_LOCAL_MODEL)
+    throw new AiError(
+      "INVALID_RESPONSE",
+      "Unexpected mechanism authoring model.",
+    );
   // Review drafts may keep the closest candidate; automatic rendering must
   // not continue outside the bounded planning range after repair.
   if (automatic) {
@@ -1065,9 +1137,15 @@ export async function generateStoryboard(
   async function ensureExecution(
     base: StageResult<Storyboard>,
   ): Promise<StageResult<Storyboard>> {
-    const authoredIndex=script.segments.findIndex(segment=>segment.cacheExample);
-    if(authoredIndex>=0){
-      if(!executionExampleReady(base.data.scenes,authoredIndex))throw new AiError("SCHEMA_INVALID","Pre-authored cache example must remain an independent supported graph.");
+    const authoredIndex = script.segments.findIndex(
+      (segment) => segment.cacheExample,
+    );
+    if (authoredIndex >= 0) {
+      if (!executionExampleReady(base.data.scenes, authoredIndex))
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Pre-authored cache example must remain an independent supported graph.",
+        );
       return base;
     }
     if (!requireExample || !executionStoryboardIssue(base.data.scenes))
@@ -1614,7 +1692,11 @@ export async function generateDraft(
         : brief.visualSources
           ? "/" + VISUAL_SOURCE_POLICY_VERSION
           : "") +
-      (options.executionPlanning && standardArtwork ? (options.mechanismFirstCache?"/exec-v4":"/exec-v3") : ""),
+      (options.executionPlanning && standardArtwork
+        ? options.mechanismFirstCache
+          ? "/exec-v4"
+          : "/exec-v3"
+        : ""),
     status: "review",
     brief,
     script,
