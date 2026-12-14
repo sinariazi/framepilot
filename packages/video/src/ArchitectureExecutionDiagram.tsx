@@ -81,18 +81,25 @@ export function architectureExecutionLayout(resolved: Resolved) {
     // Clip two parallel, direction-specific lanes to the actual visible
     // participant rectangle. Opposing directions have separate ports, not
     // arrowheads stacked at the same invisible bounding-box endpoint.
-    const reverse=compiled.graph.routes.some(r=>r.from===to&&r.to===from);
-    const offset=reverse?14:0;
-    const normal={x:-dy/length*offset,y:dx/length*offset};
-    const boundary=(p:Point,vx:number,vy:number)=>{
-      const tx=vx===0?Infinity:(Math.sign(vx)*halfWidth-normal.x)/vx;
-      const ty=vy===0?Infinity:(Math.sign(vy)*halfHeight-normal.y)/vy;
-      const distance=Math.min(tx,ty);
-      return {x:p.x+normal.x+vx*distance,y:p.y+normal.y+vy*distance};
+    const reverse = compiled.graph.routes.some(
+      (r) => r.from === to && r.to === from,
+    );
+    const offset = reverse ? 14 : 0;
+    const normal = { x: (-dy / length) * offset, y: (dx / length) * offset };
+    const boundary = (p: Point, vx: number, vy: number) => {
+      const tx =
+        vx === 0 ? Infinity : (Math.sign(vx) * halfWidth - normal.x) / vx;
+      const ty =
+        vy === 0 ? Infinity : (Math.sign(vy) * halfHeight - normal.y) / vy;
+      const distance = Math.min(tx, ty);
+      return {
+        x: p.x + normal.x + vx * distance,
+        y: p.y + normal.y + vy * distance,
+      };
     };
-    const start=boundary(a,dx,dy);
-    const end=boundary(b,-dx,-dy);
-    const control={x:(start.x+end.x)/2,y:(start.y+end.y)/2};
+    const start = boundary(a, dx, dy);
+    const end = boundary(b, -dx, -dy);
+    const control = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
     return {
       start,
       end,
@@ -111,14 +118,36 @@ export function architectureExecutionLayout(resolved: Resolved) {
 }
 // Labels describe the compiled action in progress, not an outcome that
 // has already occurred. State badges still come exclusively from current.
-const actionLabel:Record<Resolved["compiled"]["events"][number]["action"],string>={
-  send:"Send request",accept:"Accept request",call:"Call dependency",wait:"Wait for result",
-  enqueue:"Enqueue message",acknowledge:"Return acknowledgement","request-work":"Request work","start-work":"Deliver work",
-  process:"Process work",complete:"Complete work",reply:"Return response","fail-work":"Work failure","fail-request":"Return failure",timeout:"Request timeout",
-  "cache-lookup":"Check cache","cache-hit":"Cache hit response","cache-miss":"Cache miss response",
-  "database-result":"Return database record","cache-fill":"Populate cache",
+const actionLabel: Record<
+  Resolved["compiled"]["events"][number]["action"],
+  string
+> = {
+  send: "Send request",
+  accept: "Accept request",
+  call: "Call dependency",
+  wait: "Wait for result",
+  enqueue: "Enqueue message",
+  acknowledge: "Return acknowledgement",
+  "request-work": "Request work",
+  "start-work": "Deliver work",
+  process: "Process work",
+  complete: "Complete work",
+  reply: "Return response",
+  "fail-work": "Work failure",
+  "fail-request": "Return failure",
+  timeout: "Request timeout",
+  "cache-lookup": "Check cache",
+  "cache-hit": "Cache hit response",
+  "cache-miss": "Cache miss response",
+  "database-result": "Return database record",
+  "cache-fill": "Populate cache",
 };
-const stateLabel:Record<string,string>={"database-returned":"Data received","database-read":"Reading DB","timed-out":"Timed out","not-started":"Not started"};
+const stateLabel: Record<string, string> = {
+  "database-returned": "Data received",
+  "database-read": "Reading DB",
+  "timed-out": "Timed out",
+  "not-started": "Not started",
+};
 function stateColor(state: string, accent: string) {
   if (
     ["acknowledged", "succeeded", "completed", "hit", "filled"].includes(state)
@@ -149,25 +178,51 @@ export function ArchitectureExecutionDiagram({
   const { width, height, portrait, points, halfWidth, halfHeight } = layout;
   const visible = new Set(current.visibleActors);
   const active = new Set(current.activeOperations);
-  const phaseEvents=compiled.events.filter(e=>frame>=e.frame&&frame<e.endFrame);
-  const focused=new Set([
-    ...current.transfers.flatMap(t=>[t.from,t.to]),
-    ...compiled.graph.operations.filter(op=>active.has(op.id)).map(op=>op.actor),
-    ...phaseEvents.flatMap(e=>{
-      const request=compiled.graph.requests.find(r=>r.id===e.request)!;
-      if(e.action==="accept")return [request.service];
-      if(e.action==="timeout")return [request.client];
-      if(e.action==="wait")return [request.service];
-      if(e.action==="process"||e.action==="complete"||e.action==="fail-work")return [request.mode==="async"?request.target:request.service];
+  const phaseEvents = compiled.events.filter(
+    (e) => frame >= e.frame && frame < e.endFrame,
+  );
+  const focused = new Set([
+    ...current.transfers.flatMap((t) => [t.from, t.to]),
+    ...compiled.graph.operations
+      .filter((op) => active.has(op.id))
+      .map((op) => op.actor),
+    ...phaseEvents.flatMap((e) => {
+      const request = compiled.graph.requests.find((r) => r.id === e.request)!;
+      if (e.action === "accept") return [request.service];
+      if (e.action === "timeout") return [request.client];
+      if (e.action === "wait") return [request.service];
+      if (
+        e.action === "process" ||
+        e.action === "complete" ||
+        e.action === "fail-work"
+      )
+        return [request.mode === "async" ? request.target : request.service];
       return [];
     }),
   ]);
-  const phaseText=[...new Set(phaseEvents.map(e=>{
-    const request=compiled.graph.requests.find(r=>r.id===e.request)!;
-    const label=e.action==="call"&&current.dataStore?"Read database":actionLabel[e.action];
-    return request.label+" · "+label;
-  }))].join("   /   ");
-  const phaseColor=phaseEvents.some(e=>["fail-work","fail-request","timeout"].includes(e.action))?"#F17880":phaseEvents.some(e=>e.action==="cache-miss")?"#F4BE72":phaseEvents.some(e=>e.action==="cache-hit")?"#68D6A3":accent;
+  const phaseText = [
+    ...new Set(
+      phaseEvents.map((e) => {
+        const request = compiled.graph.requests.find(
+          (r) => r.id === e.request,
+        )!;
+        const label =
+          e.action === "call" && current.dataStore
+            ? "Read database"
+            : actionLabel[e.action];
+        return request.label + " · " + label;
+      }),
+    ),
+  ].join("   /   ");
+  const phaseColor = phaseEvents.some((e) =>
+    ["fail-work", "fail-request", "timeout"].includes(e.action),
+  )
+    ? "#F17880"
+    : phaseEvents.some((e) => e.action === "cache-miss")
+      ? "#F4BE72"
+      : phaseEvents.some((e) => e.action === "cache-hit")
+        ? "#68D6A3"
+        : accent;
   const cue =
     captionMode === "burned-in"
       ? activeCaption(compiled.source.captions, frame, format.fps)
@@ -200,12 +255,20 @@ export function ArchitectureExecutionDiagram({
   const code = compiled.graph.operations.filter(
     (op) => active.has(op.id) && visible.has(op.actor),
   );
-  const panelTop=portrait?(current.dataStore?1108:1150):740;
-  const codeY=panelTop+49;
-  const columns=code.length<=1?1:code.length<=4?2:portrait?3:4;
-  const codeColumn=(width-136)/columns;
-  const rowGap=Math.max(16,Math.min(28,(height-48-codeY-20)/Math.max(1,Math.ceil(code.length/columns)-1)));
-  const operationSize=Math.min(26,Math.max(16,rowGap-2));
+  const panelTop = portrait ? (current.dataStore ? 1108 : 1150) : 740;
+  const codeY = panelTop + 49;
+  const columns =
+    code.length <= 1 ? 1 : code.length <= 4 ? 2 : portrait ? 3 : 4;
+  const codeColumn = (width - 136) / columns;
+  const rowGap = Math.max(
+    16,
+    Math.min(
+      28,
+      (height - 48 - codeY - 20) /
+        Math.max(1, Math.ceil(code.length / columns) - 1),
+    ),
+  );
+  const operationSize = Math.min(26, Math.max(16, rowGap - 2));
   return (
     <div
       style={{
@@ -252,8 +315,18 @@ export function ArchitectureExecutionDiagram({
           const moving = current.transfers.some(
             (t) => t.from === r.from && t.to === r.to,
           );
-          const transfer=current.transfers.find(t=>t.from===r.from&&t.to===r.to);
-          const color=moving?(transfer?.action==="cache-hit"?"#68D6A3":transfer?.action==="cache-miss"?"#F4BE72":transfer?.action==="fail-request"?"#F17880":accent):"#97A9BB";
+          const transfer = current.transfers.find(
+            (t) => t.from === r.from && t.to === r.to,
+          );
+          const color = moving
+            ? transfer?.action === "cache-hit"
+              ? "#68D6A3"
+              : transfer?.action === "cache-miss"
+                ? "#F4BE72"
+                : transfer?.action === "fail-request"
+                  ? "#F17880"
+                  : accent
+            : "#97A9BB";
           const angle =
             (Math.atan2(
               lane.end.y - lane.control.y,
@@ -280,7 +353,7 @@ export function ArchitectureExecutionDiagram({
                 stroke={color}
                 strokeWidth="1.5"
                 fill={color}
-                opacity={moving?1:0.72}
+                opacity={moving ? 1 : 0.72}
               />
             </g>
           );
@@ -326,24 +399,48 @@ export function ArchitectureExecutionDiagram({
             ) ?? [];
           const isStore = isCache || isDatabase;
           const iconKind = isDatabase ? "database" : glyph[a.kind];
-          const iconSize=current.dataStore?(portrait?112:120):94;
-          const iconY=current.dataStore?-20:-33;
-          const slotWidth=halfWidth-14;
-          const emphasis=focused.has(a.id);
-          const role=isCache?"CACHE STORAGE":isDatabase?"PRIMARY STORE":a.kind==="client"?"REQUESTER":a.kind==="service"?"APPLICATION":a.kind.toUpperCase();
-          const roleColor=isCache?"#68D6A3":isDatabase?"#82C8F6":accent;
+          const iconSize = current.dataStore ? (portrait ? 112 : 120) : 94;
+          const iconY = current.dataStore ? -20 : -33;
+          const slotWidth = halfWidth - 14;
+          const emphasis = focused.has(a.id);
+          const role = isCache
+            ? "CACHE STORAGE"
+            : isDatabase
+              ? "PRIMARY STORE"
+              : a.kind === "client"
+                ? "REQUESTER"
+                : a.kind === "service"
+                  ? "APPLICATION"
+                  : a.kind.toUpperCase();
+          const roleColor = isCache
+            ? "#68D6A3"
+            : isDatabase
+              ? "#82C8F6"
+              : accent;
           return (
             <g
               key={a.id}
               transform={`translate(${p.x} ${p.y})`}
               data-execution-actor={a.id}
               data-execution-position={p.x + ":" + p.y}
-              data-execution-focus={emphasis?"active":"idle"}
-              data-execution-role={isCache?"cache":isDatabase?"database":a.kind}
+              data-execution-focus={emphasis ? "active" : "idle"}
+              data-execution-role={
+                isCache ? "cache" : isDatabase ? "database" : a.kind
+              }
             >
-              <rect data-execution-participant-boundary="true" x={-halfWidth} y={-halfHeight} width={2*halfWidth} height={2*halfHeight}
-                rx="16" fill={emphasis?phaseColor:foreground} fillOpacity={emphasis?.11:.045}
-                stroke={emphasis?phaseColor:"#648198"} strokeWidth={emphasis?3.5:1.6} strokeOpacity={emphasis?1:.75}/>
+              <rect
+                data-execution-participant-boundary="true"
+                x={-halfWidth}
+                y={-halfHeight}
+                width={2 * halfWidth}
+                height={2 * halfHeight}
+                rx="16"
+                fill={emphasis ? phaseColor : foreground}
+                fillOpacity={emphasis ? 0.11 : 0.045}
+                stroke={emphasis ? phaseColor : "#648198"}
+                strokeWidth={emphasis ? 3.5 : 1.6}
+                strokeOpacity={emphasis ? 1 : 0.75}
+              />
               {text(
                 0,
                 current.dataStore ? -108 : -83,
@@ -353,13 +450,23 @@ export function ArchitectureExecutionDiagram({
                 current.dataStore ? 34 : 29,
                 foreground,
                 "middle",
-                halfWidth * 2-18,
+                halfWidth * 2 - 18,
               )}
-              {current.dataStore?text(0,-85,role,18,roleColor,"middle",halfWidth*2-20):null}
+              {current.dataStore
+                ? text(
+                    0,
+                    -85,
+                    role,
+                    18,
+                    roleColor,
+                    "middle",
+                    halfWidth * 2 - 20,
+                  )
+                : null}
               {standard ? (
                 <g
                   transform={`translate(0 ${iconY})`}
-                  opacity={focused.size>0&&!emphasis?.78:1}
+                  opacity={focused.size > 0 && !emphasis ? 0.78 : 1}
                   data-architecture-artwork={standard.assetId}
                 >
                   <StandardArchitectureArtwork
@@ -428,38 +535,42 @@ export function ArchitectureExecutionDiagram({
                     strokeWidth="2"
                   />
                   {records.map((record, i) => {
-                    const recordWidth=records.length===1?2*halfWidth-24:slotWidth;
-                    const x=records.length===1?-halfWidth+12:-halfWidth+9+(i%2)*halfWidth;
-                    const y=51+Math.floor(i/2)*36;
+                    const recordWidth =
+                      records.length === 1 ? 2 * halfWidth - 24 : slotWidth;
+                    const x =
+                      records.length === 1
+                        ? -halfWidth + 12
+                        : -halfWidth + 9 + (i % 2) * halfWidth;
+                    const y = 51 + Math.floor(i / 2) * 36;
                     return (
                       <g key={record.key} data-execution-record={record.key}>
                         <rect
                           x={x}
                           y={y}
                           width={recordWidth}
-                          height={records.length===1?70:34}
+                          height={records.length === 1 ? 70 : 34}
                           rx="6"
                           fill={background}
                           stroke={roleColor}
                           strokeWidth="1.5"
                         />
                         {text(
-                          x+recordWidth/2,
-                          y+(records.length===1?29:14),
+                          x + recordWidth / 2,
+                          y + (records.length === 1 ? 29 : 14),
                           record.key,
-                          records.length===1?26:20,
+                          records.length === 1 ? 26 : 20,
                           foreground,
                           "middle",
-                          recordWidth-12,
+                          recordWidth - 12,
                         )}
                         {text(
-                          x+recordWidth/2,
-                          y+(records.length===1?53:28),
+                          x + recordWidth / 2,
+                          y + (records.length === 1 ? 53 : 28),
                           record.value,
-                          records.length===1?22:17,
+                          records.length === 1 ? 22 : 17,
                           roleColor,
                           "middle",
-                          recordWidth-12,
+                          recordWidth - 12,
                         )}
                       </g>
                     );
@@ -481,10 +592,18 @@ export function ArchitectureExecutionDiagram({
                 ? items.map((r, i) => {
                     const state =
                       a.kind === "client" ? r.client : (r.cacheStep ?? r.work);
-                    const itemWidth=!isQueue&&items.length===1?2*halfWidth-24:slotWidth;
-                    const x=!isQueue&&items.length===1?-halfWidth+12:-halfWidth+9+(i%2)*halfWidth;
-                    const y=(current.dataStore?47:20)+Math.floor(i/2)*(current.dataStore?40:39);
-                    const itemHeight=current.dataStore?38:34;
+                    const itemWidth =
+                      !isQueue && items.length === 1
+                        ? 2 * halfWidth - 24
+                        : slotWidth;
+                    const x =
+                      !isQueue && items.length === 1
+                        ? -halfWidth + 12
+                        : -halfWidth + 9 + (i % 2) * halfWidth;
+                    const y =
+                      (current.dataStore ? 47 : 20) +
+                      Math.floor(i / 2) * (current.dataStore ? 40 : 39);
+                    const itemHeight = current.dataStore ? 38 : 34;
                     const color = stateColor(state, accent);
                     return (
                       <g
@@ -503,22 +622,22 @@ export function ArchitectureExecutionDiagram({
                           strokeWidth="2"
                         />
                         {text(
-                          x+itemWidth/2,
-                          y+15,
+                          x + itemWidth / 2,
+                          y + 15,
                           r.label,
                           20,
                           foreground,
                           "middle",
-                          itemWidth-8,
+                          itemWidth - 8,
                         )}
                         {text(
-                          x+itemWidth/2,
-                          y+itemHeight-5,
-                          stateLabel[state]??state.replaceAll("-"," "),
+                          x + itemWidth / 2,
+                          y + itemHeight - 5,
+                          stateLabel[state] ?? state.replaceAll("-", " "),
                           20,
                           color,
                           "middle",
-                          itemWidth-8,
+                          itemWidth - 8,
                         )}
                       </g>
                     );
@@ -527,7 +646,7 @@ export function ArchitectureExecutionDiagram({
               {items.length === 0 && !isQueue && !isStore
                 ? text(
                     0,
-                    current.dataStore?80:47,
+                    current.dataStore ? 80 : 47,
                     a.kind === "client" ? "Ready" : "No active work",
                     22,
                     "#97A9BB",
@@ -557,11 +676,23 @@ export function ArchitectureExecutionDiagram({
                             ? "REPLY"
                             : t.action === "fail-request"
                               ? "FAIL"
-                              : t.action==="send"?"REQ":t.action==="call"?"CALL":t.action==="enqueue"?"PUT":t.action==="start-work"?"WORK":null;
+                              : t.action === "send"
+                                ? "REQ"
+                                : t.action === "call"
+                                  ? "CALL"
+                                  : t.action === "enqueue"
+                                    ? "PUT"
+                                    : t.action === "start-work"
+                                      ? "WORK"
+                                      : null;
           const color =
             control === "FAIL"
               ? "#F17880"
-              : control==="MISS"?"#F4BE72":control==="ACK"||control==="REPLY"||control==="HIT"?"#68D6A3":accent;
+              : control === "MISS"
+                ? "#F4BE72"
+                : control === "ACK" || control === "REPLY" || control === "HIT"
+                  ? "#68D6A3"
+                  : accent;
           return (
             <g
               key={t.request + ":" + t.action + ":" + i}
@@ -569,9 +700,9 @@ export function ArchitectureExecutionDiagram({
               data-execution-transfer={t.action}
             >
               <rect
-                x={control?-40:-18}
+                x={control ? -40 : -18}
                 y="-16"
-                width={control?80:36}
+                width={control ? 80 : 36}
                 height="32"
                 rx="8"
                 stroke={color}
@@ -579,23 +710,49 @@ export function ArchitectureExecutionDiagram({
                 fill={background}
               />
               {control ? (
-                text(0,6,control,19,color,"middle",72,true)
+                text(0, 6, control, 19, color, "middle", 72, true)
               ) : (
                 <path d="M-7 -3 h14 m-14 6 h9" stroke={color} strokeWidth="2" />
               )}
             </g>
           );
         })}
-        <g data-execution-phase={phaseEvents.map(e=>e.action).join(",")}>
-          <rect x="50" y={panelTop} width={width-100} height={height-panelTop-42} rx="14" fill={phaseColor} fillOpacity=".055" stroke={phaseColor} strokeOpacity=".48"/>
-          {text(68,panelTop+30,phaseText||"Execution state",30,phaseColor,"start",width-136)}
+        <g data-execution-phase={phaseEvents.map((e) => e.action).join(",")}>
+          <rect
+            x="50"
+            y={panelTop}
+            width={width - 100}
+            height={height - panelTop - 42}
+            rx="14"
+            fill={phaseColor}
+            fillOpacity=".055"
+            stroke={phaseColor}
+            strokeOpacity=".48"
+          />
+          {text(
+            68,
+            panelTop + 30,
+            phaseText || "Execution state",
+            30,
+            phaseColor,
+            "start",
+            width - 136,
+          )}
         </g>
         {code.length > 0 ? (
           <g data-trace-code="true">
-            {text(68,codeY,"ACTIVE OPERATIONS",15,"#97A9BB","start",width-136)}
+            {text(
+              68,
+              codeY,
+              "ACTIVE OPERATIONS",
+              15,
+              "#97A9BB",
+              "start",
+              width - 136,
+            )}
             {code.map((op, i) => {
-              const x=68+(i%columns)*codeColumn;
-              const y=codeY+20+Math.floor(i/columns)*rowGap;
+              const x = 68 + (i % columns) * codeColumn;
+              const y = codeY + 20 + Math.floor(i / columns) * rowGap;
               return (
                 <g
                   key={op.id}
@@ -614,7 +771,7 @@ export function ArchitectureExecutionDiagram({
                     operationSize,
                     foreground,
                     "start",
-                    codeColumn-24,
+                    codeColumn - 24,
                     false,
                   )}
                 </g>
