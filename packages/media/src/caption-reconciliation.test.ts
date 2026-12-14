@@ -124,6 +124,25 @@ describe("bounded script-grounded caption reconciliation", () => {
       expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
     }
   });
+  it("rejects the actual queue HTTP status mismatch without changing measured cues", () => {
+    const phases = [
+      "A client submits a request to the API.",
+      "The API enqueues the job in the queue.",
+      "The API returns 202 Accepted.",
+      "The worker receives the job from the queue.",
+      "The worker processes the job.",
+    ];
+    const raw = [...phases];
+    raw[2] = "The API returns 200 to accept it.";
+    const { source, record } = fixture(
+      phases.join(" "), raw, [0, 2840, 5520, 8680, 11080, 12960],
+    );
+    source.asset.durationMs = 12969;
+    record.audioDurationMs = 12969;
+    const before = structuredClone(record);
+    expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);
+    expect(record).toEqual(before);
+  });
   it("rejects tied repeated-word partitions", () => {
     const { source, record } = fixture(
       "The client sends the the the and returns data.",
