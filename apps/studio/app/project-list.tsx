@@ -9,8 +9,14 @@ import {
   errorMessage,
 } from "../lib/studio-client";
 import { StudioIcon } from "./studio-shell";
+import { listCreatorProjects } from "../lib/creator-client";
 
-export function ProjectList({ compact = false }: { compact?: boolean }) {
+// undefined retains the original all-projects route. null means standalone.
+export function ProjectList({ compact = false, channelId, createHref = "/projects/new" }: {
+  compact?: boolean;
+  channelId?: string | null;
+  createHref?: string | null;
+}) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +26,9 @@ export function ProjectList({ compact = false }: { compact?: boolean }) {
   useEffect(() => {
     const controller = new AbortController();
     active.current = controller;
-    void listProjects(undefined, controller.signal)
+    void (channelId === undefined
+      ? listProjects(undefined, controller.signal)
+      : listCreatorProjects(channelId, undefined, controller.signal))
       .then((result) => {
         if (controller.signal.aborted) return;
         setProjects(mergeProjects([], result.projects));
@@ -36,7 +44,7 @@ export function ProjectList({ compact = false }: { compact?: boolean }) {
       active.current?.abort();
       controller.abort();
     };
-  }, [refresh]);
+  }, [refresh,channelId]);
   function reload() {
     active.current?.abort();
     setLoading(true);
@@ -50,7 +58,9 @@ export function ProjectList({ compact = false }: { compact?: boolean }) {
     setLoading(true);
     setError("");
     try {
-      const result = await listProjects(cursor, controller.signal);
+      const result = channelId === undefined
+        ? await listProjects(cursor, controller.signal)
+        : await listCreatorProjects(channelId,cursor,controller.signal);
       if (!controller.signal.aborted) {
         setProjects((previous) => mergeProjects(previous, result.projects));
         setCursor(result.nextCursor);
@@ -122,10 +132,10 @@ export function ProjectList({ compact = false }: { compact?: boolean }) {
             Start with a topic and create your first video project. Your work is
             stored locally.
           </p>
-          <Link className="button primary" href="/projects/new">
+          {createHref && <Link className="button primary" href={createHref}>
             <StudioIcon name="plus" />
             Create a project
-          </Link>
+          </Link>}
         </div>
       )}
       {displayed.length > 0 && (

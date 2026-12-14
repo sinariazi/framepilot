@@ -15,6 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <StudioShell
+          creatorWorkflow={process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1"}
           channelAuthoring={
             process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1"
           }

@@ -4,6 +4,7 @@ import { basename, dirname, resolve } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const mode = process.env.FP060_CHANNEL_BROWSER_MODE;
+const creator = process.env.FP060_CREATOR_BROWSER === "1";
 assert.ok(mode === "disabled" || mode === "enabled");
 const role = process.env.FP060_TEST_ROLE ?? "";
 assert.match(role, /^fp060_[a-f0-9]{16}$/);
@@ -23,7 +24,7 @@ const origin = "http://127.0.0.1:3102";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: "studio-channel-real.channel.ts",
+  testMatch: creator ? "studio-creator-real.channel.ts" : "studio-channel-real.channel.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -53,6 +54,7 @@ export default defineConfig({
       FRAMEPILOT_ALLOW_REMOTE_OLLAMA: "0",
       FRAMEPILOT_ALLOW_HOST_OLLAMA: "0",
       FRAMEPILOT_ENABLE_CHANNEL_AUTHORING: mode === "enabled" ? "1" : "0",
+      FRAMEPILOT_ENABLE_CREATOR_WORKFLOW: creator && mode === "enabled" ? "1" : "0",
       FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY: "0",
       FRAMEPILOT_ENABLE_HOSTED_GENERATION: "0",
       FRAMEPILOT_ENABLE_CALIBRATED_PACING: "0",

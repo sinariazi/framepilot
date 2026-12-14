@@ -65,9 +65,11 @@ export function StudioIcon({ name }: { name: IconName }) {
 export function StudioShell({
   children,
   channelAuthoring = false,
+  creatorWorkflow = false,
 }: {
   children: ReactNode;
   channelAuthoring?: boolean;
+  creatorWorkflow?: boolean;
 }) {
   const pathname = usePathname();
   return (
@@ -93,7 +95,7 @@ export function StudioShell({
         <nav aria-label="Main navigation" className="navigation">
           {[
             ...navigation,
-            ...(channelAuthoring
+            ...(channelAuthoring || creatorWorkflow
               ? [
                   {
                     href: "/channels",
@@ -102,6 +104,7 @@ export function StudioShell({
                   },
                 ]
               : []),
+            ...(creatorWorkflow ? [{href:"/standalone",label:"Standalone videos",icon:"projects" as const}] : []),
           ].map((item) => {
             const active =
               item.href === "/"
