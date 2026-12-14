@@ -69,14 +69,16 @@ async function main() {
     authoredQueue
       ? process.argv.length === 4
       : process.argv.length === 3 ||
-        (process.argv.length === 5 && process.argv[3] === "--resume-media") ||
-        (process.argv.length === 6 &&
-          process.argv[3] === "--resume-media" &&
-          process.argv[5] === "--reconcile-captions"),
+          (process.argv.length === 5 && process.argv[3] === "--resume-media") ||
+          (process.argv.length === 6 &&
+            process.argv[3] === "--resume-media" &&
+            process.argv[5] === "--reconcile-captions"),
     "Supply --authored-queue <accepted authoring directory> or retained storyboard-result.json [--resume-media <original raw evidence directory> [--reconcile-captions]].",
   );
   const resume =
-    !authoredQueue && process.argv.length >= 5 ? resolve(root, process.argv[4]!) : undefined;
+    !authoredQueue && process.argv.length >= 5
+      ? resolve(root, process.argv[4]!)
+      : undefined;
   const reconcileCaptions = authoredQueue || process.argv.length === 6;
   const sourcePath = authoredQueue
     ? resolve(root, process.argv[3]!, "draft.json")
@@ -90,7 +92,8 @@ async function main() {
   assert.equal(retained.model, APPROVED_LOCAL_MODEL);
   const script = ScriptSchema.parse(retained.data);
   if (authoredQueue) {
-    const read = (name: string) => JSON.parse(readFileSync(join(dirname(sourcePath), name), "utf8"));
+    const read = (name: string) =>
+      JSON.parse(readFileSync(join(dirname(sourcePath), name), "utf8"));
     const outcome = read("outcome.json");
     assert.equal(outcome.passed, true);
     assert.equal(outcome.scope, "authoring-only");
@@ -104,24 +107,46 @@ async function main() {
     assert.equal(outcome.executionReadyExamples, 1);
     assert.equal(outcome.authoredExamples, 0);
     assert.equal(outcome.model, APPROVED_LOCAL_MODEL);
-    assert.ok(Number.isInteger(outcome.inferenceRequests) && outcome.inferenceRequests >= 2 && outcome.inferenceRequests <= outcome.diagnosticLimit && outcome.diagnosticLimit === 8);
+    assert.ok(
+      Number.isInteger(outcome.inferenceRequests) &&
+        outcome.inferenceRequests >= 2 &&
+        outcome.inferenceRequests <= outcome.diagnosticLimit &&
+        outcome.diagnosticLimit === 8,
+    );
     assert.equal(read("model.json").digest, modelDigest);
     const brief = CreativeBriefSchema.parse(read("brief.json"));
     assert.deepEqual(CreativeBriefSchema.parse(source.brief), brief);
-    assert.equal(brief.topic, "How an asynchronous API accepts an email notification job before its worker finishes");
+    assert.equal(
+      brief.topic,
+      "How an asynchronous API accepts an email notification job before its worker finishes",
+    );
     assert.equal(brief.targetDurationSec, 60);
     assert.equal(source.status, "review");
     assert.ok(String(source.promptVersion).endsWith("/exec-v6"));
     assert.equal(source.generation.script.model, APPROVED_LOCAL_MODEL);
     assert.equal(source.generation.storyboard.model, APPROVED_LOCAL_MODEL);
-    assert.deepEqual(source.generation.script, { model: retained.model, metrics: retained.metrics, attempts: retained.attempts });
+    assert.deepEqual(source.generation.script, {
+      model: retained.model,
+      metrics: retained.metrics,
+      attempts: retained.attempts,
+    });
     assert.deepEqual(ScriptSchema.parse(source.script), script);
   } else {
-    assert.equal(sha(bytes), sourceSha, "Retained storyboard fingerprint mismatch.");
-    assert.equal(sha(scriptBytes), scriptSha, "Retained script fingerprint mismatch.");
+    assert.equal(
+      sha(bytes),
+      sourceSha,
+      "Retained storyboard fingerprint mismatch.",
+    );
+    assert.equal(
+      sha(scriptBytes),
+      scriptSha,
+      "Retained script fingerprint mismatch.",
+    );
     assert.equal(source.model, APPROVED_LOCAL_MODEL);
   }
-  const board = StoryboardSchema.parse(authoredQueue ? source.storyboard : source.data);
+  const board = StoryboardSchema.parse(
+    authoredQueue ? source.storyboard : source.data,
+  );
   assert.deepEqual(
     board.scenes.map(({ id, narration }) => ({ id, narration })),
     script.segments.map(({ id, narration }) => ({ id, narration })),
@@ -136,7 +161,13 @@ async function main() {
     const frozen = script.segments.find((segment) => segment.id === scene.id);
     assert.deepEqual(scene.queueExample, frozen?.queueExample);
     assert.equal(board.scenes.length, 6);
-    assert.equal(board.scenes.filter((item) => item.type === "diagram" && item.visualIntent === "conceptual-v1").length, 5);
+    assert.equal(
+      board.scenes.filter(
+        (item) =>
+          item.type === "diagram" && item.visualIntent === "conceptual-v1",
+      ).length,
+      5,
+    );
   } else {
     assert.equal(scene.id, "worked_example");
   }
@@ -163,9 +194,20 @@ async function main() {
   });
   save("selected-storyboard.json", selected);
   if (authoredQueue) {
-    writeFileSync(join(target, "accepted-draft.json"), bytes, { flag: "wx", mode: 0o600 });
-    writeFileSync(join(target, "accepted-script.json"), scriptBytes, { flag: "wx", mode: 0o600 });
-    save("authoring-outcome.json", JSON.parse(readFileSync(join(dirname(sourcePath), "outcome.json"), "utf8")));
+    writeFileSync(join(target, "accepted-draft.json"), bytes, {
+      flag: "wx",
+      mode: 0o600,
+    });
+    writeFileSync(join(target, "accepted-script.json"), scriptBytes, {
+      flag: "wx",
+      mode: 0o600,
+    });
+    save(
+      "authoring-outcome.json",
+      JSON.parse(
+        readFileSync(join(dirname(sourcePath), "outcome.json"), "utf8"),
+      ),
+    );
   }
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -185,7 +227,9 @@ async function main() {
         assert.equal(
           ++inferenceRequests,
           authoredQueue ? 0 : 1,
-          authoredQueue ? "Authored queue must not call the model." : "Only one new director request is authorized.",
+          authoredQueue
+            ? "Authored queue must not call the model."
+            : "Only one new director request is authorized.",
         );
         const result = await super.generate(request);
         save("model-proposal.json", result);
@@ -432,7 +476,9 @@ async function main() {
     assert.equal(inferenceRequests, authoredQueue ? 0 : 1);
     assert.equal(
       entry.executionBinding.promptVersion,
-      authoredQueue ? AUTHORED_QUEUE_DIRECTOR_VERSION : "execution-director-cache-5.0.0",
+      authoredQueue
+        ? AUTHORED_QUEUE_DIRECTOR_VERSION
+        : "execution-director-cache-5.0.0",
     );
     save("execution-binding.json", entry.executionBinding);
     save("prepared-manifest.json", resolved);
@@ -444,13 +490,21 @@ async function main() {
     ).compiled;
     const plan = entry.executionBinding.plan;
     if (authoredQueue) {
-      assert.deepEqual(plan.events.map((event) => event.action), [
-        "send", "accept", "enqueue", "acknowledge", "start-work", "process",
-      ]);
+      assert.deepEqual(
+        plan.events.map((event) => event.action),
+        ["send", "accept", "enqueue", "acknowledge", "start-work", "process"],
+      );
       assert.equal(plan.requests.length, 1);
-      const ack = compiled.events.find((event) => event.action === "acknowledge")!;
-      const start = compiled.events.find((event) => event.action === "start-work")!;
-      assert.ok(ack.endFrame <= start.frame, "Acknowledgement must precede worker delivery in this illustrative trace.");
+      const ack = compiled.events.find(
+        (event) => event.action === "acknowledge",
+      )!;
+      const start = compiled.events.find(
+        (event) => event.action === "start-work",
+      )!;
+      assert.ok(
+        ack.endFrame <= start.frame,
+        "Acknowledgement must precede worker delivery in this illustrative trace.",
+      );
       const atAcknowledgement = compiled.at(ack.endFrame - 1);
       assert.equal(atAcknowledgement.counts.acknowledged, 1);
       assert.equal(atAcknowledgement.counts.queued, 1);
@@ -459,99 +513,105 @@ async function main() {
       assert.equal(final.counts.running, 1);
       assert.equal(final.counts.completed, 0);
       assert.equal(final.counts.failed, 0);
-      save("lifecycle.json", { events: compiled.events, atAcknowledgement, final });
+      save("lifecycle.json", {
+        events: compiled.events,
+        atAcknowledgement,
+        final,
+      });
     } else {
-    // The spoken example explicitly covers miss, database retrieval, fill,
-    // reply and a later same-record hit. Validate coverage, never author it.
-    const miss = plan.events.find((event) => event.action === "cache-miss");
-    const hit = plan.events.find((event) => event.action === "cache-hit");
-    assert.ok(
-      miss && hit,
-      "Narrated miss and subsequent hit are both required.",
-    );
-    assert.notEqual(miss.request, hit.request, "Distinct requests required.");
-    assert.equal(
-      plan.requests.length,
-      2,
-      "Exactly two illustrated reads required for this retained narration.",
-    );
-    const missRequest = plan.requests.find(
-      (request) => request.id === miss.request,
-    )!;
-    const hitRequest = plan.requests.find(
-      (request) => request.id === hit.request,
-    )!;
-    assert.ok(missRequest.recordKey);
-    assert.equal(missRequest.recordKey, hitRequest.recordKey);
-    const missActions = plan.events
-      .filter((event) => event.request === miss.request)
-      .map((event) => event.action);
-    const hitActions = plan.events
-      .filter((event) => event.request === hit.request)
-      .map((event) => event.action);
-    const ordered = (
-      actual: readonly string[],
-      required: readonly string[],
-    ) => {
-      let index = -1;
-      for (const action of required) {
-        index = actual.indexOf(action, index + 1);
-        if (index < 0) return false;
-      }
-      return true;
-    };
-    assert.ok(
-      ordered(missActions, [
-        "send",
-        "accept",
-        "cache-lookup",
-        "cache-miss",
-        "call",
-        "database-result",
-        "cache-fill",
-        "reply",
-      ]),
-      "Incomplete narrated miss lifecycle.",
-    );
-    assert.ok(
-      ordered(hitActions, [
-        "send",
-        "accept",
-        "cache-lookup",
-        "cache-hit",
-        "reply",
-      ]),
-      "Incomplete narrated hit lifecycle.",
-    );
-    assert.ok(
-      !hitActions.includes("call") &&
-        !hitActions.includes("database-result") &&
-        !hitActions.includes("cache-fill"),
-      "Cache hit must bypass the database.",
-    );
-    assert.ok(
-      plan.events.findIndex(
-        (event) => event.request === miss.request && event.action === "reply",
-      ) <
+      // The spoken example explicitly covers miss, database retrieval, fill,
+      // reply and a later same-record hit. Validate coverage, never author it.
+      const miss = plan.events.find((event) => event.action === "cache-miss");
+      const hit = plan.events.find((event) => event.action === "cache-hit");
+      assert.ok(
+        miss && hit,
+        "Narrated miss and subsequent hit are both required.",
+      );
+      assert.notEqual(miss.request, hit.request, "Distinct requests required.");
+      assert.equal(
+        plan.requests.length,
+        2,
+        "Exactly two illustrated reads required for this retained narration.",
+      );
+      const missRequest = plan.requests.find(
+        (request) => request.id === miss.request,
+      )!;
+      const hitRequest = plan.requests.find(
+        (request) => request.id === hit.request,
+      )!;
+      assert.ok(missRequest.recordKey);
+      assert.equal(missRequest.recordKey, hitRequest.recordKey);
+      const missActions = plan.events
+        .filter((event) => event.request === miss.request)
+        .map((event) => event.action);
+      const hitActions = plan.events
+        .filter((event) => event.request === hit.request)
+        .map((event) => event.action);
+      const ordered = (
+        actual: readonly string[],
+        required: readonly string[],
+      ) => {
+        let index = -1;
+        for (const action of required) {
+          index = actual.indexOf(action, index + 1);
+          if (index < 0) return false;
+        }
+        return true;
+      };
+      assert.ok(
+        ordered(missActions, [
+          "send",
+          "accept",
+          "cache-lookup",
+          "cache-miss",
+          "call",
+          "database-result",
+          "cache-fill",
+          "reply",
+        ]),
+        "Incomplete narrated miss lifecycle.",
+      );
+      assert.ok(
+        ordered(hitActions, [
+          "send",
+          "accept",
+          "cache-lookup",
+          "cache-hit",
+          "reply",
+        ]),
+        "Incomplete narrated hit lifecycle.",
+      );
+      assert.ok(
+        !hitActions.includes("call") &&
+          !hitActions.includes("database-result") &&
+          !hitActions.includes("cache-fill"),
+        "Cache hit must bypass the database.",
+      );
+      assert.ok(
         plan.events.findIndex(
-          (event) => event.request === hit.request && event.action === "send",
-        ),
-      "Subsequent hit must follow the first reply.",
-    );
-    const final = compiled.at(resolved.durationInFrames - 1);
-    assert.ok(final.dataStore?.cachedKeys.includes(missRequest.recordKey));
-    save("lifecycle.json", {
-      missActions,
-      hitActions,
-      recordKey: missRequest.recordKey,
-      final,
-    });
+          (event) => event.request === miss.request && event.action === "reply",
+        ) <
+          plan.events.findIndex(
+            (event) => event.request === hit.request && event.action === "send",
+          ),
+        "Subsequent hit must follow the first reply.",
+      );
+      const final = compiled.at(resolved.durationInFrames - 1);
+      assert.ok(final.dataStore?.cachedKeys.includes(missRequest.recordKey));
+      save("lifecycle.json", {
+        missActions,
+        hitActions,
+        recordKey: missRequest.recordKey,
+        final,
+      });
     }
     validateNarratedManifest(resolved, "burned-in");
     validateNarratedManifest(resolved, "sidecar");
     save("outcome.json", {
       passed: true,
-      scope: authoredQueue ? "isolated-authored-queue-measured-example" : "isolated-measured-worked-example",
+      scope: authoredQueue
+        ? "isolated-authored-queue-measured-example"
+        : "isolated-measured-worked-example",
       authoredQueue,
       model: APPROVED_LOCAL_MODEL,
       inferenceRequests,
@@ -569,7 +629,9 @@ async function main() {
       productionMutation: false,
     });
     console.log(
-      authoredQueue ? "AUTHORED QUEUE MEASURED EXECUTION QUALIFIED; rendering and full storyboard remain on hold" : "MEASURED EXECUTION QUALIFIED; rendering and full storyboard remain on hold",
+      authoredQueue
+        ? "AUTHORED QUEUE MEASURED EXECUTION QUALIFIED; rendering and full storyboard remain on hold"
+        : "MEASURED EXECUTION QUALIFIED; rendering and full storyboard remain on hold",
     );
   } catch (error) {
     const detail =
@@ -579,7 +641,9 @@ async function main() {
         : "Unknown measured execution error";
     save("outcome.json", {
       passed: false,
-      scope: authoredQueue ? "isolated-authored-queue-measured-example" : "isolated-measured-worked-example",
+      scope: authoredQueue
+        ? "isolated-authored-queue-measured-example"
+        : "isolated-measured-worked-example",
       authoredQueue,
       phase,
       detail,
