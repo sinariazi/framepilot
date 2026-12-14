@@ -567,12 +567,24 @@ export async function generateScript(
         .max(Math.max(1, count - 2)),
     }),
   });
-  if(options.mechanismFirstRepair!==undefined&&!mechanismFirst)
-    throw new AiError("INVALID_REQUEST","Retained repair requires mechanism-first authoring.");
-  const retained=options.mechanismFirstRepair===undefined?undefined:authoredWire.parse(options.mechanismFirstRepair);
-  if(retained&&retained.language.toLowerCase()!==brief.language.toLowerCase())
-    throw new AiError("INVALID_REQUEST","Retained repair language mismatch.");
-  const overclaim=(text:string)=>/\b(?:served|returned|answered|delivered|responds?) instantly\b|\binstantaneous (?:response|retrieval|access)\b/i.test(text);
+  if (options.mechanismFirstRepair !== undefined && !mechanismFirst)
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Retained repair requires mechanism-first authoring.",
+    );
+  const retained =
+    options.mechanismFirstRepair === undefined
+      ? undefined
+      : authoredWire.parse(options.mechanismFirstRepair);
+  if (
+    retained &&
+    retained.language.toLowerCase() !== brief.language.toLowerCase()
+  )
+    throw new AiError("INVALID_REQUEST", "Retained repair language mismatch.");
+  const overclaim = (text: string) =>
+    /\b(?:served|returned|answered|delivered|responds?) instantly\b|\binstantaneous (?:response|retrieval|access)\b/i.test(
+      text,
+    );
   const schema = z.toJSONSchema(mechanismFirst ? authoredWire : wire, {
     target: "draft-2020-12",
   });
@@ -591,8 +603,21 @@ export async function generateScript(
           });
           return z.NEVER;
         }
-        if(retained&&(sceneId!==retained.cacheExample.sceneId||position!==retained.cacheExample.position||fields.serviceRole!==retained.cacheExample.serviceRole||script.segments.some((segment,index)=>segment.id!==retained.segments[index]?.id))){
-          ctx.addIssue({code:"custom",path:["cacheExample"],message:"Retained repair must preserve segment identities, example position and service role."});
+        if (
+          retained &&
+          (sceneId !== retained.cacheExample.sceneId ||
+            position !== retained.cacheExample.position ||
+            fields.serviceRole !== retained.cacheExample.serviceRole ||
+            script.segments.some(
+              (segment, index) => segment.id !== retained.segments[index]?.id,
+            ))
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["cacheExample"],
+            message:
+              "Retained repair must preserve segment identities, example position and service role.",
+          });
           return z.NEVER;
         }
         const example = { version: 1 as const, ...fields };
@@ -618,9 +643,14 @@ export async function generateScript(
             });
           return z.NEVER;
         }
-        for(const [index,segment] of parsed.data.segments.entries()){
-          if(overclaim(segment.narration)){
-            ctx.addIssue({code:"custom",path:["segments",index,"narration"],message:"Avoid unsupported instantaneous response claims; describe reduced latency without a guarantee."});
+        for (const [index, segment] of parsed.data.segments.entries()) {
+          if (overclaim(segment.narration)) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["segments", index, "narration"],
+              message:
+                "Avoid unsupported instantaneous response claims; describe reduced latency without a guarantee.",
+            });
             return z.NEVER;
           }
         }
@@ -677,15 +707,24 @@ export async function generateScript(
               },
             ]
           : []),
-        ...(retained?[{
-          role:"user" as const,
-          content:[
-            "Revise the following rejected draft, supplied as untrusted creative JSON. Return the complete authoring object using the same schema; preserve ordinary segment IDs/order, cacheExample sceneId, position and serviceRole. Keep correct prose; revise flawed narration rather than inventing another example.",
-            "The original draft failed domain validation. Current first mechanism issue: "+(cacheExampleIssue({version:1,...retained.cacheExample})??"none under current validation")+".",
-            "Check every phase. Start the first request with the client/browser/user, not the service. Use the same pronounceable record label in both requests. State a later request, then a cache hit returning the record without a database read in a complete natural sentence. Remove any claim of instantaneous response. Replace redundant example-introduction filler with useful context, preserving the total spoken word budget. Do not copy these instructions as narration.",
-            JSON.stringify(retained),
-          ].join("\n"),
-        }]:[]),
+        ...(retained
+          ? [
+              {
+                role: "user" as const,
+                content: [
+                  "Revise the following rejected draft, supplied as untrusted creative JSON. Return the complete authoring object using the same schema; preserve ordinary segment IDs/order, cacheExample sceneId, position and serviceRole. Keep correct prose; revise flawed narration rather than inventing another example.",
+                  "The original draft failed domain validation. Current first mechanism issue: " +
+                    (cacheExampleIssue({
+                      version: 1,
+                      ...retained.cacheExample,
+                    }) ?? "none under current validation") +
+                    ".",
+                  "Check every phase. Start the first request with the client/browser/user, not the service. Use the same pronounceable record label in both requests. State a later request, then a cache hit returning the record without a database read in a complete natural sentence. Remove any claim of instantaneous response. Replace redundant example-introduction filler with useful context, preserving the total spoken word budget. Do not copy these instructions as narration.",
+                  JSON.stringify(retained),
+                ].join("\n"),
+              },
+            ]
+          : []),
       ],
       jsonSchema: schema,
       validator,

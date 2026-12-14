@@ -67,7 +67,9 @@ export function cacheExampleIssue(
   // An authored branch still needs editorial review.
   const tests = [
     includesLabel(example.request) &&
-      /\b(?:browser|client|user|customer)\s+(?:requests?|asks?|fetches|sends?|makes?|opens?)\b/i.test(example.request),
+      /\b(?:browser|client|user|customer)\s+(?:requests?|asks?|fetches|sends?|makes?|opens?)\b/i.test(
+        example.request,
+      ),
     /\b(?:cache|redis)\b/i.test(example.lookupMiss) &&
       /\bmiss\w*\b/i.test(example.lookupMiss),
     /\bdatabase\b/i.test(example.databaseResult) &&
@@ -86,7 +88,9 @@ export function cacheExampleIssue(
       ),
     /\b(?:cache|redis)\b/i.test(example.hitResponse) &&
       /\bhit\b/i.test(example.hitResponse) &&
-      /\b(?:returns?|responds?|receives?|replies|reply|delivers?|serves?|provides?|sends?)\b/i.test(example.hitResponse) &&
+      /\b(?:returns?|responds?|receives?|replies|reply|delivers?|serves?|provides?|sends?)\b/i.test(
+        example.hitResponse,
+      ) &&
       /\b(?:without|bypass\w*|avoid\w*|skipp\w*|skip|no)\b/i.test(
         example.hitResponse,
       ) &&
