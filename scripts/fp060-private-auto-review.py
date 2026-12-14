@@ -334,8 +334,11 @@ def main():
             require(hashlib.sha256(wav).hexdigest() == "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a", "Retained WAV mismatch")
             payload["wav"] = base64.b64encode(wav).decode("ascii")
             with (target / "small-asr-preflight.log").open("wb") as log:
-                check = execute(["docker", "exec", "-i", "-w", "/app", names["worker"], "pnpm", "--filter", "@framepilot/worker", "exec", "tsx", "src/container-media-smoke.ts", "--retained-queue"],
+                check = execute(["docker", "exec", "-i", "-w", "/app/apps/worker", names["worker"], "node", "--import", "tsx", "src/container-media-smoke.ts", "--retained-queue"],
                                 input=json.dumps(payload).encode("utf-8"), stdout=log, stderr=subprocess.STDOUT, timeout=300, check=False)
+            if check.returncode != 0:
+                print("Small ASR preflight diagnostics:", flush=True)
+                print((target / "small-asr-preflight.log").read_text(errors="replace")[-4000:], flush=True)
             require(check.returncode == 0, "Container Small ASR qualification failed; see small-asr-preflight.log")
             print("Actual isolated worker Small ASR preflight PASSED", flush=True)
         subjects = [
