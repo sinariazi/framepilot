@@ -72,31 +72,90 @@ function isolatedApi() {
 describe("creator channel HTTP boundary", () => {
   it("keeps the new routes disabled without the explicit feature flag", async () => {
     const api = isolatedApi();
-    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW","0");
-    for (const route of ["creator-channels","creator-channels/test","creator-channels/test/projects","creator-channels/test/drafts","creator-standalone-projects"])
-      await api.reject(route,404,"NOT_FOUND");
+    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW", "0");
+    for (const route of [
+      "creator-channels",
+      "creator-channels/test",
+      "creator-channels/test/projects",
+      "creator-channels/test/drafts",
+      "creator-standalone-projects",
+    ])
+      await api.reject(route, 404, "NOT_FOUND");
   });
   it("rejects malformed or cross-origin operations before database access", async () => {
     const api = isolatedApi();
-    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW","1");
-    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING","1");
-    const post = (body:unknown,method="POST") => ({
-      method,headers:{"content-type":"application/json"},body:JSON.stringify(body),
+    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW", "1");
+    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING", "1");
+    const post = (body: unknown, method = "POST") => ({
+      method,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
     });
-    const theme={presetId:"test",presetVersion:1,sha256:"a".repeat(64)};
-    const channel={schemaVersion:1,id:"test",name:"Test",themes:[theme],defaultPresetId:"test"};
-    await api.reject("creator-channels",403,"FORBIDDEN",{
-      ...post({channel}),headers:{"content-type":"application/json",origin:"http://remote.example"},
+    const theme = {
+      presetId: "test",
+      presetVersion: 1,
+      sha256: "a".repeat(64),
+    };
+    const channel = {
+      schemaVersion: 1,
+      id: "test",
+      name: "Test",
+      themes: [theme],
+      defaultPresetId: "test",
+    };
+    await api.reject("creator-channels", 403, "FORBIDDEN", {
+      ...post({ channel }),
+      headers: {
+        "content-type": "application/json",
+        origin: "http://remote.example",
+      },
     });
-    await api.reject("creator-channels",400,"INVALID_REQUEST",post({channel:{...channel,themes:[]}}));
-    await api.reject("creator-channels/test",400,"INVALID_REQUEST",post({channel:{...channel,id:"other"},expectedEditVersion:1},"PATCH"));
-    await api.reject("creator-channels/test",400,"INVALID_REQUEST",post({channel,expectedEditVersion:0},"PATCH"));
-    await api.reject("creator-channels?after=",400,"INVALID_REQUEST");
-    await api.reject("creator-channels/test/projects?limit=101",400,"INVALID_REQUEST");
-    await api.reject("creator-standalone-projects",405,"METHOD_NOT_ALLOWED",post({}));
-    await api.reject("creator-channels/test/drafts",400,"INVALID_REQUEST",post({}));
-    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING","0");
-    await api.reject("creator-channels/test/drafts",404,"NOT_FOUND",post({}));
+    await api.reject(
+      "creator-channels",
+      400,
+      "INVALID_REQUEST",
+      post({ channel: { ...channel, themes: [] } }),
+    );
+    await api.reject(
+      "creator-channels/test",
+      400,
+      "INVALID_REQUEST",
+      post(
+        { channel: { ...channel, id: "other" }, expectedEditVersion: 1 },
+        "PATCH",
+      ),
+    );
+    await api.reject(
+      "creator-channels/test",
+      400,
+      "INVALID_REQUEST",
+      post({ channel, expectedEditVersion: 0 }, "PATCH"),
+    );
+    await api.reject("creator-channels?after=", 400, "INVALID_REQUEST");
+    await api.reject(
+      "creator-channels/test/projects?limit=101",
+      400,
+      "INVALID_REQUEST",
+    );
+    await api.reject(
+      "creator-standalone-projects",
+      405,
+      "METHOD_NOT_ALLOWED",
+      post({}),
+    );
+    await api.reject(
+      "creator-channels/test/drafts",
+      400,
+      "INVALID_REQUEST",
+      post({}),
+    );
+    vi.stubEnv("FRAMEPILOT_ENABLE_CHANNEL_AUTHORING", "0");
+    await api.reject(
+      "creator-channels/test/drafts",
+      404,
+      "NOT_FOUND",
+      post({}),
+    );
   });
 });
 

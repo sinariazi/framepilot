@@ -351,79 +351,138 @@ export function createLocalApi(
       // Separate opt-in until migration 024 and the new UI are qualified.
       // No legacy project list, creation or job route changes.
       if (resource === "creator-standalone-projects") {
-        if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" || segments.length !== 1)
+        if (
+          process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" ||
+          segments.length !== 1
+        )
           throw missing();
         if (request.method !== "GET") throw method();
         const { limit, after } = page(request);
-        return json(ProjectListResponseSchema.parse(
-          await repositories(getDatabase()).projects.listByCreatorChannel(null, limit, after),
-        ));
+        return json(
+          ProjectListResponseSchema.parse(
+            await repositories(getDatabase()).projects.listByCreatorChannel(
+              null,
+              limit,
+              after,
+            ),
+          ),
+        );
       }
       if (resource === "creator-channels") {
         if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1")
           throw missing();
         if (segments.length === 1) {
           if (request.method === "GET") {
-            const {limit,after} = page(request);
-            return json(CreatorChannelListResponseSchema.parse(
-              await new CreatorChannelRepository(getDatabase()).list(limit,after),
-            ));
+            const { limit, after } = page(request);
+            return json(
+              CreatorChannelListResponseSchema.parse(
+                await new CreatorChannelRepository(getDatabase()).list(
+                  limit,
+                  after,
+                ),
+              ),
+            );
           }
           if (request.method !== "POST") throw method();
           noQuery(request);
-          const parsed = CreateCreatorChannelRequestSchema.safeParse(await readJson(request));
+          const parsed = CreateCreatorChannelRequestSchema.safeParse(
+            await readJson(request),
+          );
           if (!parsed.success) throw invalid();
-          return json(StoredCreatorChannelV1Schema.parse(
-            await revisionAction(() => new CreatorChannelRepository(getDatabase()).create(parsed.data.channel)),
-          ),201);
+          return json(
+            StoredCreatorChannelV1Schema.parse(
+              await revisionAction(() =>
+                new CreatorChannelRepository(getDatabase()).create(
+                  parsed.data.channel,
+                ),
+              ),
+            ),
+            201,
+          );
         }
         const channelId = id(rawId);
         if (segments.length === 2) {
           if (request.method === "GET") {
             noQuery(request);
-            const saved = await new CreatorChannelRepository(getDatabase()).get(channelId);
+            const saved = await new CreatorChannelRepository(getDatabase()).get(
+              channelId,
+            );
             if (!saved) throw missing();
             return json(StoredCreatorChannelV1Schema.parse(saved));
           }
           if (request.method !== "PATCH") throw method();
           noQuery(request);
-          const parsed = ReplaceCreatorChannelRequestSchema.safeParse(await readJson(request));
-          if (!parsed.success || parsed.data.channel.id !== channelId) throw invalid();
+          const parsed = ReplaceCreatorChannelRequestSchema.safeParse(
+            await readJson(request),
+          );
+          if (!parsed.success || parsed.data.channel.id !== channelId)
+            throw invalid();
           const repo = new CreatorChannelRepository(getDatabase());
           if (!(await repo.get(channelId))) throw missing();
-          return json(StoredCreatorChannelV1Schema.parse(await revisionAction(() =>
-            repo.replace(parsed.data.channel,parsed.data.expectedEditVersion),
-          )));
+          return json(
+            StoredCreatorChannelV1Schema.parse(
+              await revisionAction(() =>
+                repo.replace(
+                  parsed.data.channel,
+                  parsed.data.expectedEditVersion,
+                ),
+              ),
+            ),
+          );
         }
         if (segments.length !== 3) throw missing();
         if (action === "projects") {
           if (request.method !== "GET") throw method();
-          const {limit,after} = page(request);
+          const { limit, after } = page(request);
           const db = getDatabase();
-          if (!(await new CreatorChannelRepository(db).get(channelId))) throw missing();
-          return json(ProjectListResponseSchema.parse(
-            await repositories(db).projects.listByCreatorChannel(channelId,limit,after),
-          ));
+          if (!(await new CreatorChannelRepository(db).get(channelId)))
+            throw missing();
+          return json(
+            ProjectListResponseSchema.parse(
+              await repositories(db).projects.listByCreatorChannel(
+                channelId,
+                limit,
+                after,
+              ),
+            ),
+          );
         }
         if (action === "drafts") {
-          if (process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1") throw missing();
+          if (process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1")
+            throw missing();
           if (request.method !== "POST") throw method();
           noQuery(request);
-          const parsed = CreateChannelDraftRequestSchema.safeParse(await readJson(request));
+          const parsed = CreateChannelDraftRequestSchema.safeParse(
+            await readJson(request),
+          );
           if (!parsed.success) throw invalid();
-          const {title,request:video,expectedSha256} = parsed.data;
-          if (!video.topic.trim() ||
+          const { title, request: video, expectedSha256 } = parsed.data;
+          if (
+            !video.topic.trim() ||
             (video.targetDurationSec !== undefined &&
               (video.kind === "short"
                 ? video.targetDurationSec < 5 || video.targetDurationSec > 120
-                : video.targetDurationSec < 900 || video.targetDurationSec > 1200)))
+                : video.targetDurationSec < 900 ||
+                  video.targetDurationSec > 1200))
+          )
             throw invalid();
           const db = getDatabase();
-          if (!(await new CreatorChannelRepository(db).get(channelId))) throw missing();
+          if (!(await new CreatorChannelRepository(db).get(channelId)))
+            throw missing();
           // Authoring-only: preserve the exact profile lock. No job insertion.
-          return json(CreateChannelDraftResponseSchema.parse(await revisionAction(() =>
-            new WorkflowService(db).createChannelDraft(title,video,expectedSha256,channelId),
-          )),201);
+          return json(
+            CreateChannelDraftResponseSchema.parse(
+              await revisionAction(() =>
+                new WorkflowService(db).createChannelDraft(
+                  title,
+                  video,
+                  expectedSha256,
+                  channelId,
+                ),
+              ),
+            ),
+            201,
+          );
         }
         throw missing();
       }
@@ -1415,9 +1474,15 @@ export function createLocalApi(
       }
     } catch (error) {
       if (error instanceof CreatorChannelConflict)
-        return json(ApiErrorSchema.parse({
-          error: { code: "CONFLICT", message: "Creator channel edit version conflict." },
-        }),409);
+        return json(
+          ApiErrorSchema.parse({
+            error: {
+              code: "CONFLICT",
+              message: "Creator channel edit version conflict.",
+            },
+          }),
+          409,
+        );
       if (error instanceof BrandPresetConflict)
         return json(
           ApiErrorSchema.parse({

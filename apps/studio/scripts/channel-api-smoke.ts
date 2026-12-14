@@ -50,7 +50,12 @@ async function main() {
       Array.from({ length: 24 }, (_, i) => i + 1),
     );
     const api = createLocalApi(() => pool);
-    async function call(path: string, status: number, body?: unknown, method = "POST") {
+    async function call(
+      path: string,
+      status: number,
+      body?: unknown,
+      method = "POST",
+    ) {
       const request = new Request(
         "http://127.0.0.1:3000/api/v1/" + path,
         body === undefined
@@ -163,41 +168,123 @@ async function main() {
     );
     assert.deepEqual(records.rows, [{ projects: 1, jobs: 0 }]);
     process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW = "0";
-    await call("creator-channels",404);
-    await call("creator-standalone-projects",404);
+    await call("creator-channels", 404);
+    await call("creator-standalone-projects", 404);
     process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW = "1";
-    const techRef = {...draft.request.profile,sha256:first.sha256};
-    const humanRef = {presetId:human.theme.id,presetVersion:1,sha256:other.sha256};
-    const group = {schemaVersion:1,id:"systems",name:"Systems",themes:[techRef],defaultPresetId:techRef.presetId};
-    const humanGroup = {schemaVersion:1,id:"human",name:"Human",themes:[humanRef],defaultPresetId:humanRef.presetId};
-    const saved = StoredCreatorChannelV1Schema.parse(await call("creator-channels",201,{channel:group}));
-    const savedHuman = StoredCreatorChannelV1Schema.parse(await call("creator-channels",201,{channel:humanGroup}));
-    await call("creator-channels",409,{channel:group});
-    await call("creator-channels",409,{channel:{...group,id:"wrong-digest",themes:[{...techRef,sha256:"0".repeat(64)}]}});
-    const groupPage = CreatorChannelListResponseSchema.parse(await call("creator-channels?limit=1",200));
-    assert.deepEqual(groupPage,{channels:[savedHuman],nextCursor:"human"});
-    assert.deepEqual(CreatorChannelListResponseSchema.parse(await call("creator-channels?limit=1&after=human",200)).channels,[saved]);
-    const updated = {...group,themes:[techRef,humanRef],defaultPresetId:humanRef.presetId};
-    const replacement = StoredCreatorChannelV1Schema.parse(await call("creator-channels/systems",200,{channel:updated,expectedEditVersion:1},"PATCH"));
-    assert.deepEqual(replacement,{channel:updated,editVersion:2});
-    await call("creator-channels/systems",409,{channel:group,expectedEditVersion:1},"PATCH");
-    assert.deepEqual(await call("creator-channels/systems",200),replacement);
-    await call("creator-channels/missing",404);
-    await call("creator-channels/missing/projects",404);
-    await call("creator-channels/human/drafts",409,draft);
-    const grouped = CreateChannelDraftResponseSchema.parse(await call("creator-channels/systems/drafts",201,draft));
-    assert.deepEqual(grouped.binding,first);
-    await call("creator-channels/systems/drafts",409,{...draft,request:{...draft.request,profile:{presetId:tech.theme.id,presetVersion:2}},expectedSha256:next.sha256});
-    const ids = (data:unknown) => ProjectListResponseSchema.parse(data).projects.map(p=>p.id);
-    assert.deepEqual(ids(await call("creator-channels/systems/projects",200)),[grouped.projectId]);
-    assert.deepEqual(ids(await call("creator-channels/human/projects",200)),[]);
-    assert.deepEqual(ids(await call("creator-standalone-projects",200)),[created.projectId]);
-    assert.deepEqual(new Set(ids(await call("projects",200))),new Set([created.projectId,grouped.projectId]));
-    await call("revisions/"+grouped.revisionId+"/jobs",409,{kind:"generate-storyboard"});
-    assert.deepEqual((await pool.query("SELECT (SELECT count(*)::int FROM projects) AS projects,(SELECT count(*)::int FROM jobs) AS jobs")).rows,[{projects:2,jobs:0}]);
+    const techRef = { ...draft.request.profile, sha256: first.sha256 };
+    const humanRef = {
+      presetId: human.theme.id,
+      presetVersion: 1,
+      sha256: other.sha256,
+    };
+    const group = {
+      schemaVersion: 1,
+      id: "systems",
+      name: "Systems",
+      themes: [techRef],
+      defaultPresetId: techRef.presetId,
+    };
+    const humanGroup = {
+      schemaVersion: 1,
+      id: "human",
+      name: "Human",
+      themes: [humanRef],
+      defaultPresetId: humanRef.presetId,
+    };
+    const saved = StoredCreatorChannelV1Schema.parse(
+      await call("creator-channels", 201, { channel: group }),
+    );
+    const savedHuman = StoredCreatorChannelV1Schema.parse(
+      await call("creator-channels", 201, { channel: humanGroup }),
+    );
+    await call("creator-channels", 409, { channel: group });
+    await call("creator-channels", 409, {
+      channel: {
+        ...group,
+        id: "wrong-digest",
+        themes: [{ ...techRef, sha256: "0".repeat(64) }],
+      },
+    });
+    const groupPage = CreatorChannelListResponseSchema.parse(
+      await call("creator-channels?limit=1", 200),
+    );
+    assert.deepEqual(groupPage, {
+      channels: [savedHuman],
+      nextCursor: "human",
+    });
+    assert.deepEqual(
+      CreatorChannelListResponseSchema.parse(
+        await call("creator-channels?limit=1&after=human", 200),
+      ).channels,
+      [saved],
+    );
+    const updated = {
+      ...group,
+      themes: [techRef, humanRef],
+      defaultPresetId: humanRef.presetId,
+    };
+    const replacement = StoredCreatorChannelV1Schema.parse(
+      await call(
+        "creator-channels/systems",
+        200,
+        { channel: updated, expectedEditVersion: 1 },
+        "PATCH",
+      ),
+    );
+    assert.deepEqual(replacement, { channel: updated, editVersion: 2 });
+    await call(
+      "creator-channels/systems",
+      409,
+      { channel: group, expectedEditVersion: 1 },
+      "PATCH",
+    );
+    assert.deepEqual(await call("creator-channels/systems", 200), replacement);
+    await call("creator-channels/missing", 404);
+    await call("creator-channels/missing/projects", 404);
+    await call("creator-channels/human/drafts", 409, draft);
+    const grouped = CreateChannelDraftResponseSchema.parse(
+      await call("creator-channels/systems/drafts", 201, draft),
+    );
+    assert.deepEqual(grouped.binding, first);
+    await call("creator-channels/systems/drafts", 409, {
+      ...draft,
+      request: {
+        ...draft.request,
+        profile: { presetId: tech.theme.id, presetVersion: 2 },
+      },
+      expectedSha256: next.sha256,
+    });
+    const ids = (data: unknown) =>
+      ProjectListResponseSchema.parse(data).projects.map((p) => p.id);
+    assert.deepEqual(
+      ids(await call("creator-channels/systems/projects", 200)),
+      [grouped.projectId],
+    );
+    assert.deepEqual(
+      ids(await call("creator-channels/human/projects", 200)),
+      [],
+    );
+    assert.deepEqual(ids(await call("creator-standalone-projects", 200)), [
+      created.projectId,
+    ]);
+    assert.deepEqual(
+      new Set(ids(await call("projects", 200))),
+      new Set([created.projectId, grouped.projectId]),
+    );
+    await call("revisions/" + grouped.revisionId + "/jobs", 409, {
+      kind: "generate-storyboard",
+    });
+    assert.deepEqual(
+      (
+        await pool.query(
+          "SELECT (SELECT count(*)::int FROM projects) AS projects,(SELECT count(*)::int FROM jobs) AS jobs",
+        )
+      ).rows,
+      [{ projects: 2, jobs: 0 }],
+    );
     process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW = "0";
-    await call("creator-channels/systems",404);
-    await call("creator-standalone-projects",404);
+    await call("creator-channels/systems", 404);
+    await call("creator-standalone-projects", 404);
     process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING = "0";
     await call("revisions/" + created.revisionId + "/channel-profile", 404);
     console.log(
