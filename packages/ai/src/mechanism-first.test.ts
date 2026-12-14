@@ -432,6 +432,42 @@ describe("mechanism-first cache authoring", () => {
         .content,
     ).toContain("database");
   });
+  it("requires the narrated caching layer in the observed catalog opening", async () => {
+    const raw = wire();
+    raw.segments[0]!.narration =
+      "Large product catalogs face heavy read traffic. To maintain performance, systems often separate the primary database from a high-speed caching layer.";
+    const script = await generateScript(setup(raw).provider, brief, options);
+    const good = {
+      scenes: {
+        scene_1: { title: "Scaling Product Data", view: "cache-database" },
+        scene_2: { title: "Data freshness", view: "cache-database" },
+      },
+    };
+    const bad = structuredClone(good);
+    bad.scenes.scene_1.view = "database";
+    const { provider, fetchImpl } = setup(bad, good);
+    const result = await generateStoryboard(
+      provider,
+      brief,
+      script.data,
+      options,
+    );
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.format.properties.scenes.properties.scene_1.properties.view.enum)
+      .not.toContain("database");
+    const opening = result.data.scenes[0]!;
+    if (opening.type !== "diagram" || !("objectVersion" in opening.props))
+      throw Error("Expected conceptual diagram");
+    expect(opening.props.nodes.map((node) => node.id)).toEqual([
+      "conceptual-service",
+      "conceptual-cache",
+      "conceptual-database",
+    ]);
+    expect(opening.props.edges).toHaveLength(4);
+    expect(opening.narration).toBe(raw.segments[0]!.narration);
+    expect(result.data.scenes[1]).toMatchObject({ cacheExample: example });
+  });
   it("authors explicit illustrative lenses with spoken anchors without changing the execution example", async () => {
     const raw = wire();
     raw.segments[0]!.narration =
