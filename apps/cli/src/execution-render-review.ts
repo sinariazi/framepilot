@@ -19,7 +19,12 @@ import {
   compileBoundExecution,
   type VideoManifest,
 } from "@framepilot/schemas";
-import { inspectPcmWav, reconcileCaptionRecord, validateCaptionRecord, WHISPER_SMALL_ID } from "@framepilot/media";
+import {
+  inspectPcmWav,
+  reconcileCaptionRecord,
+  validateCaptionRecord,
+  WHISPER_SMALL_ID,
+} from "@framepilot/media";
 import { narrationFileName } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { stageStandardArchitecture } from "./stage-standard-architecture.ts";
@@ -93,8 +98,14 @@ async function main() {
     assert.equal(outcome.frames, manifest.durationInFrames);
     assert.equal(outcome.audioDurationMs, asset.durationMs);
     assert.equal(outcome.captionCount, entry.captions.length);
-    assert.equal(executionBinding.promptVersion, AUTHORED_QUEUE_DIRECTOR_VERSION);
-    assert.equal(asset.sha256, "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a");
+    assert.equal(
+      executionBinding.promptVersion,
+      AUTHORED_QUEUE_DIRECTOR_VERSION,
+    );
+    assert.equal(
+      asset.sha256,
+      "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a",
+    );
     assert.equal(asset.durationMs, 12969);
     assert.equal(manifest.durationInFrames, 390);
     const receipt = await read("source.json");
@@ -116,15 +127,29 @@ async function main() {
     const script = ScriptSchema.parse(retained.data);
     assert.deepEqual(ScriptSchema.parse(draft.script), script);
     const board = StoryboardSchema.parse(draft.storyboard);
-    assert.deepEqual(board.scenes.map(({id, narration}) => ({id, narration})), script.segments.map(({id, narration}) => ({id, narration})));
-    const selected = StoryboardSchema.parse(await read("selected-storyboard.json"));
-    assert.deepEqual(selected, StoryboardSchema.parse({...board, scenes: [entry.scene]}));
-    assert.deepEqual(board.scenes.find((scene) => scene.id === entry.scene.id), entry.scene);
+    assert.deepEqual(
+      board.scenes.map(({ id, narration }) => ({ id, narration })),
+      script.segments.map(({ id, narration }) => ({ id, narration })),
+    );
+    const selected = StoryboardSchema.parse(
+      await read("selected-storyboard.json"),
+    );
+    assert.deepEqual(
+      selected,
+      StoryboardSchema.parse({ ...board, scenes: [entry.scene] }),
+    );
+    assert.deepEqual(
+      board.scenes.find((scene) => scene.id === entry.scene.id),
+      entry.scene,
+    );
     assert.ok(entry.scene.type === "diagram" && entry.scene.queueExample);
     const segment = script.segments.find((item) => item.id === entry.scene.id);
     assert.ok(segment?.queueExample);
     assert.deepEqual(entry.scene.queueExample, segment.queueExample);
-    assert.equal(entry.scene.narration, queueExampleNarration(segment.queueExample));
+    assert.equal(
+      entry.scene.narration,
+      queueExampleNarration(segment.queueExample),
+    );
     const speech = await read("speech.json");
     const narrationHash = sha(Buffer.from(entry.scene.narration, "utf8"));
     assert.equal(speech.provider, "kokoro-onnx-v1.0");
@@ -137,25 +162,57 @@ async function main() {
     assert.equal(replay.audioDurationMs, asset.durationMs);
     assert.equal(replay.previousProvider, "whisper-cpp-base.en");
     assert.equal(replay.captionProvider, WHISPER_SMALL_ID);
-    assert.equal(replay.modelSha256, "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d");
+    assert.equal(
+      replay.modelSha256,
+      "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d",
+    );
     assert.equal(replay.newSpeech, false);
     assert.equal(replay.newCaptionAlignment, true);
-    const captionSource = {sceneId: entry.scene.id, narrationHash, language: "en-us", asset, transcript: entry.scene.narration};
-    const previous = validateCaptionRecord(await read("previous-captions.json"), captionSource);
+    const captionSource = {
+      sceneId: entry.scene.id,
+      narrationHash,
+      language: "en-us",
+      asset,
+      transcript: entry.scene.narration,
+    };
+    const previous = validateCaptionRecord(
+      await read("previous-captions.json"),
+      captionSource,
+    );
     assert.equal(previous.provider, "whisper-cpp-base.en");
-    assert.throws(() => reconcileCaptionRecord(previous, captionSource), /HOLD/);
-    const raw = validateCaptionRecord(await read("captions.json"), captionSource);
+    assert.throws(
+      () => reconcileCaptionRecord(previous, captionSource),
+      /HOLD/,
+    );
+    const raw = validateCaptionRecord(
+      await read("captions.json"),
+      captionSource,
+    );
     assert.equal(raw.provider, WHISPER_SMALL_ID);
     const reconciliation = reconcileCaptionRecord(raw, captionSource);
     assert.deepEqual(reconciliation, await read("caption-reconciliation.json"));
-    assert.deepEqual(reconciliation.corrected, await read("corrected-captions.json"));
+    assert.deepEqual(
+      reconciliation.corrected,
+      await read("corrected-captions.json"),
+    );
     assert.deepEqual(entry.captions, reconciliation.corrected.cues);
     assert.deepEqual(await read("execution-binding.json"), executionBinding);
-    assert.deepEqual(executionBinding.plan.events.map((event) => event.action), ["send", "accept", "enqueue", "acknowledge", "start-work", "process"]);
+    assert.deepEqual(
+      executionBinding.plan.events.map((event) => event.action),
+      ["send", "accept", "enqueue", "acknowledge", "start-work", "process"],
+    );
     assert.equal(executionBinding.plan.requests.length, 1);
-    const compiled = compileBoundExecution(manifest, entry, executionBinding).compiled;
-    const ack = compiled.events.find((event) => event.action === "acknowledge")!;
-    const start = compiled.events.find((event) => event.action === "start-work")!;
+    const compiled = compileBoundExecution(
+      manifest,
+      entry,
+      executionBinding,
+    ).compiled;
+    const ack = compiled.events.find(
+      (event) => event.action === "acknowledge",
+    )!;
+    const start = compiled.events.find(
+      (event) => event.action === "start-work",
+    )!;
     assert.ok(ack.endFrame <= start.frame);
     const atAcknowledgement = compiled.at(ack.endFrame - 1);
     const final = compiled.at(entry.durationInFrames - 1);
@@ -165,17 +222,29 @@ async function main() {
     assert.equal(final.counts.running, 1);
     assert.equal(final.counts.completed, 0);
     assert.equal(final.counts.failed, 0);
-    assert.deepEqual(await read("lifecycle.json"), {events: compiled.events, atAcknowledgement, final});
-    return renderPrivateReview(root, source, bytes, manifest, [{id: asset.id, wav}], {
-      scope: "retained-authored-queue-render",
-      authoredDraftSha256: sha(draftBytes),
-      acceptedScriptSha256: sha(scriptBytes),
-      audioSha256: asset.sha256,
-      captionProvider: raw.provider,
-      correctedCues: reconciliation.changes.length,
-      captionAccuracy: "SCRIPT_RECONCILED_REVIEW_REQUIRED",
-      fullStoryboardApproved: false,
-    }, false);
+    assert.deepEqual(await read("lifecycle.json"), {
+      events: compiled.events,
+      atAcknowledgement,
+      final,
+    });
+    return renderPrivateReview(
+      root,
+      source,
+      bytes,
+      manifest,
+      [{ id: asset.id, wav }],
+      {
+        scope: "retained-authored-queue-render",
+        authoredDraftSha256: sha(draftBytes),
+        acceptedScriptSha256: sha(scriptBytes),
+        audioSha256: asset.sha256,
+        captionProvider: raw.provider,
+        correctedCues: reconciliation.changes.length,
+        captionAccuracy: "SCRIPT_RECONCILED_REVIEW_REQUIRED",
+        fullStoryboardApproved: false,
+      },
+      false,
+    );
   }
   let originalProposalSha256: string;
   let correctedCues: number | undefined;
