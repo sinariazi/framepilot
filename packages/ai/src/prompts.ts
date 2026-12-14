@@ -72,7 +72,9 @@ export function scriptMessages(
           "–" +
           budget.maxWords +
           " words. Aim for the target, not the upper limit. Keep sentences concise and natural; avoid repeated ideas, filler and unnecessary introductions. Match the brief's language, audience, tone and topic.",
-        automaticPrivateProduction
+        automaticPrivateProduction && mechanismFirstCache
+          ? "Separate narration budgets: reserve about "+Math.min(50,Math.round(budget.targetWords*.6))+" words for all seven worked-example sentences together; the "+(count-1)+" ordinary segments share the remaining "+(budget.targetWords-Math.min(50,Math.round(budget.targetWords*.6)))+" words (about "+Math.round((budget.targetWords-Math.min(50,Math.round(budget.targetWords*.6)))/(count-1))+" each). Do not allocate an ordinary scene budget to the worked example in addition to this reserve. Avoid repeating its events; ordinary narration supplies context, implications and limitations."
+          : automaticPrivateProduction
           ? "Aim for about " +
             Math.round(budget.targetWords / count) +
             " spoken words per segment; count narration only. Open with a concrete situation and consequence rather than a generic definition. Keep the mechanism in causal order; explicitly signal a reset or alternative example if changing its state. Distinguish testing a possible outcome from an observed result. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."

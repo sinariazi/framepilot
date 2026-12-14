@@ -11,7 +11,7 @@ import {
   CacheWorkedExampleSchema,
   APPROVED_LOCAL_MODEL,
 } from "@framepilot/schemas";
-import { generateScript, generateStoryboard, OllamaProvider } from "./index.ts";
+import { generateScript, generateStoryboard, OllamaProvider,mechanismNarrationBudget,reviseMechanismNarration } from "./index.ts";
 import { standardRoutePairs } from "./model-diagram-schema.ts";
 import { semanticSource } from "../../schemas/src/channel-semantic-plan.fixture.ts";
 
@@ -338,5 +338,52 @@ describe("mechanism-first cache authoring", () => {
     expect(() =>
       cacheExamplePlan("example", example, measured.captions),
     ).toThrow(/exactly match/);
+  });
+});
+
+
+describe("independent mechanism narration pacing",()=>{
+  function rejectedScript(){
+    const raw=wire();
+    return ScriptSchema.parse({schemaVersion:1,title:raw.title,language:raw.language,segments:[{...raw.segments[0]!,narration:raw.segments[0]!.narration.repeat(8)},{id:"example",heading:"Worked example",narration:cacheExampleNarration(example),cacheExample:example},raw.segments[1]!]});
+  }
+  const short={narrations:[{id:"intro",narration:"Repeated database requests increase load on the primary store."},{id:"ending",narration:"Cache freshness requires a strategy when underlying records change."}]};
+  it("allocates separate integer ordinary budgets after reserving the frozen example",()=>{
+    const script=rejectedScript();
+    const budget=mechanismNarrationBudget(script,brief);
+    expect(budget.fixedSceneId).toBe("example");
+    expect(budget.ordinaryTarget+budget.fixedWords).toBe(budget.totalTarget);
+    expect(budget.ordinary.reduce((sum,item)=>sum+item.targetWords,0)).toBe(budget.ordinaryTarget);
+    expect(budget.ordinary.map(item=>item.id)).toEqual(["intro","ending"]);
+  });
+  it("revises only ordinary prose once and preserves the exact authored example",async()=>{
+    const script=rejectedScript(),before=structuredClone(script);
+    const {provider,fetchImpl}=setup(short);
+    const result=await reviseMechanismNarration(provider,brief,script);
+    expect(result.data.segments[1]).toEqual(before.segments[1]);
+    expect(result.data.segments[0]!.narration).toBe(short.narrations[0]!.narration);
+    expect(result.words).toBeGreaterThanOrEqual(result.budget.totalLower);
+    expect(result.words).toBeLessThanOrEqual(result.budget.totalUpper);
+    expect(script).toEqual(before);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const body=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.messages[1].content).toContain("The frozen example already contains");
+    expect(body.format.properties).toHaveProperty("narrations");
+    expect(body.format.properties).not.toHaveProperty("cacheExample");
+  });
+  it("rejects a replacement of the frozen identity and over-budget prose without retries",async()=>{
+    for(const response of [{narrations:[{...short.narrations[0]!,id:"example"},short.narrations[1]!]}, {narrations:[{...short.narrations[0]!,narration:short.narrations[0]!.narration.repeat(20)},short.narrations[1]!]}]){
+      const {provider,fetchImpl}=setup(response);
+      await expect(reviseMechanismNarration(provider,brief,rejectedScript())).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+      expect(fetchImpl).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("does not ask for a revision when the script is already within budget",async()=>{
+    const source=rejectedScript();
+    source.segments[0]!.narration=short.narrations[0]!.narration;
+    source.segments[2]!.narration=short.narrations[1]!.narration;
+    const {provider,fetchImpl}=setup();
+    await expect(reviseMechanismNarration(provider,brief,source)).rejects.toMatchObject({code:"INVALID_REQUEST"});
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });
