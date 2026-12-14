@@ -89,6 +89,7 @@ function IllustratedScene({
           format={format}
           durationInFrames={entry.durationInFrames}
           seed={manifest.seed}
+          captions={measuredEntry?.captions??entry.captions}
           illustratedMotion={
             measured?.scenes.find((item) => item.scene.id === entry.scene.id)
               ?.illustratedMotion?.source

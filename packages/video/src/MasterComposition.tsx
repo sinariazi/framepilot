@@ -83,6 +83,7 @@ function SceneLayer({
             format={manifest.format}
             durationInFrames={entry.durationInFrames}
             seed={manifest.seed}
+            captions={entry.captions}
             illustratedMotion={entry.illustratedMotion?.source}
             illustratedInitialState={initial}
             technicalState={technicalState}

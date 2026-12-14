@@ -294,6 +294,25 @@ describe("mechanism-first cache authoring", () => {
         .content,
     ).toContain("database");
   });
+  it("authors explicit illustrative lenses with spoken anchors without changing the execution example",async()=>{
+    const raw=wire();
+    raw.segments[0]!.narration="Slow database reads create significant latency for the service.";
+    raw.segments[1]!.narration="The cache may hold stale data when the database changes.";
+    const script=await generateScript(setup(raw).provider,brief,options);
+    const selection={scenes:[{id:"intro",title:"Read latency",actors:"database",detail:{kind:"database-latency",anchor:"significant latency"}},{id:"ending",title:"Record freshness",actors:"cache-database",detail:{kind:"cache-freshness",anchor:"stale data"}}]};
+    const {provider,fetchImpl}=setup(selection);
+    const result=await generateStoryboard(provider,brief,script.data,options);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.data.scenes[0]).toMatchObject({conceptualDetail:selection.scenes[0]!.detail});
+    expect(result.data.scenes[2]).toMatchObject({conceptualDetail:selection.scenes[1]!.detail});
+    expect(result.data.scenes[1]).toMatchObject({cacheExample:example});
+    expect(result.data.scenes[1]).not.toHaveProperty("conceptualDetail");
+    const wrong=structuredClone(selection);
+    wrong.scenes[1]!.detail.anchor="fictional older record";
+    const rejected=setup(wrong,wrong);
+    await expect(generateStoryboard(rejected.provider,brief,script.data,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+    expect(rejected.fetchImpl).toHaveBeenCalledTimes(2);
+  });
   it("rejects unknown actor sets and explicit graph fields rather than adapting them", async () => {
     const script = await generateScript(setup(wire()).provider, brief, options);
     const bad = {

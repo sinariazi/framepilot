@@ -1,4 +1,4 @@
-import type { Scene } from "@framepilot/schemas";
+import {conceptualDetailStart,type Scene} from "@framepilot/schemas";
 import { useCurrentFrame } from "remotion";
 import type { SceneViewProps } from "./contracts.ts";
 import { graphLayout, edgeEndpoints, stagedProgress } from "./geometry.ts";
@@ -21,6 +21,7 @@ export function DiagramVisual({
   durationInFrames,
   technicalState,
   technicalSpatial,
+  captions,
   frame,
 }: SceneViewProps<Diagram> & { frame: number }) {
   if ("objectVersion" in scene.props) {
@@ -38,6 +39,8 @@ export function DiagramVisual({
           format={format}
           frame={frame}
           plan={scene.objectAnimation?.plan}
+          detail={scene.conceptualDetail}
+          detailStart={scene.conceptualDetail&&captions?.length?conceptualDetailStart(scene.conceptualDetail,captions,format.fps):undefined}
         />
       );
     if (scene.props.transportPresentation)

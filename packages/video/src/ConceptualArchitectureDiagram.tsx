@@ -1,6 +1,7 @@
 import type {
   ObjectDiagramProps,
   ObjectAnimationPlan,
+  ConceptualDetail,
   Theme,
   VideoFormat,
 } from "@framepilot/schemas";
@@ -139,12 +140,16 @@ export function ConceptualArchitectureDiagram({
   format,
   plan,
   frame,
+  detail,
+  detailStart,
 }: {
   diagram: ObjectDiagramProps;
   theme: Theme;
   format: VideoFormat;
   plan?: ObjectAnimationPlan;
   frame: number;
+  detail?:ConceptualDetail;
+  detailStart?:number;
 }) {
   const {
     width,
@@ -157,6 +162,8 @@ export function ConceptualArchitectureDiagram({
   } = conceptualArchitectureLayout(diagram, format);
   const tokens = themeTokens(theme);
   const focus = conceptualFocus(plan, frame);
+  const showDetail=!!detail&&detailStart!==undefined&&frame>=detailStart;
+  const detailOpacity=detailStart===undefined?0:Math.min(1,Math.max(0,(frame-detailStart+1)/Math.max(1,Math.round(format.fps*.25))));
   const artwork = diagram.artworkPresentation;
   if (artwork?.version !== 2)
     throw Error("Conceptual architecture requires staged standard artwork.");
@@ -279,10 +286,39 @@ export function ConceptualArchitectureDiagram({
             </g>
           );
         })}
+        {showDetail&&detail?(
+          <g data-conceptual-detail={detail.kind} opacity={detailOpacity}>
+            <rect x={50} y={portrait?1080:735} width={width-100} height={portrait?155:110} rx="14" fill={tokens.foreground} fillOpacity=".06" stroke={tokens.accent} strokeOpacity=".5" strokeWidth="2"/>
+            {text(72,portrait?1114:763,detail.kind==="database-latency"?"QUALITATIVE READ LATENCY":"POSSIBLE RECORD MISMATCH",portrait?21:23,width-144,"start",tokens.accent)}
+            {detail.kind==="database-latency"?(
+              <g>
+                {["Database query","Wait for result","Response"].map((label,index)=>{
+                  const cell=(width-180)/3;
+                  const x=90+cell*index;
+                  return <g key={label}>
+                    <rect x={x} y={portrait?1140:780} width={cell-20} height={portrait?56:42} rx="9" stroke={index===1?tokens.accent:tokens.foreground} strokeOpacity={index===1?1:.4} fill={index===1?tokens.accent:tokens.foreground} fillOpacity=".09" strokeWidth={index===1?3:1.5}/>
+                    {text(x+(cell-20)/2,portrait?1175:808,label,portrait?22:25,cell-36)}
+                  </g>;
+                })}
+              </g>
+            ):(
+              <g>
+                {["Cache · earlier copy","Database · newer copy"].map((label,index)=>{
+                  const cell=(width-180)/2;
+                  const x=90+cell*index;
+                  return <g key={label}>
+                    <rect x={x} y={portrait?1140:780} width={cell-20} height={portrait?56:42} rx="9" stroke={tokens.accent} strokeOpacity={index===0?1:.5} fill={tokens.accent} fillOpacity=".08" strokeWidth={index===0?3:1.5}/>
+                    {text(x+(cell-20)/2,portrait?1175:808,label,portrait?24:28,cell-36)}
+                  </g>;
+                })}
+              </g>
+            )}
+          </g>
+        ):null}
         {text(
           50,
-          portrait ? 1240 : 830,
-          "Available connections · not live traffic",
+          showDetail?(portrait?1270:870):(portrait?1240:830),
+          showDetail?"Illustrative explanation · not measured telemetry":"Available connections · not live traffic",
           22,
           width - 100,
           "start",

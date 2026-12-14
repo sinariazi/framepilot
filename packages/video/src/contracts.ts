@@ -1,5 +1,7 @@
 import {
   VideoManifestSchema,
+  conceptualDetailStart,
+  type Caption,
   type VideoManifest,
   type Scene,
   type Theme,
@@ -25,6 +27,7 @@ export type SceneViewProps<T extends Scene = Scene> = {
   format: VideoFormat;
   durationInFrames: number;
   seed: number;
+  captions?:readonly Caption[];
   illustratedMotion?: IllustratedChoreographyV1;
   illustratedInitialState?: readonly IllustratedInitialState[];
   technicalState?: readonly TechnicalNodeState[];
@@ -89,6 +92,10 @@ export function validateNarratedManifest(
         "Narrated rendering requires WAV narration and captions for every scene, without other assets.",
       );
     used.add(id);
+    if(entry.scene.type==="diagram"&&entry.scene.conceptualDetail){
+      const start=conceptualDetailStart(entry.scene.conceptualDetail,entry.captions,manifest.format.fps);
+      if(start>=entry.durationInFrames)throw Error("Conceptual detail anchor outside measured scene.");
+    }
     for (const cue of entry.captions) {
       if (
         !cue.text.trim() ||

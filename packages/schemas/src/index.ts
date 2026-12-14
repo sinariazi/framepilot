@@ -44,3 +44,5 @@ export * from "./technical-continuity.ts";
 export * from "./execution-binding.ts";
 
 export * from "./cache-worked-example.ts";
+
+export * from "./conceptual-detail.ts";
