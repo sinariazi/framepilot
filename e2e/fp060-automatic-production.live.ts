@@ -61,7 +61,9 @@ test(
     }
     const expectedMutation = resumeRevision
       ? "POST /api/v1/revisions/" + resumeRevision + "/jobs"
-      : nativeMode ? "POST /api/v1/creator-native-videos" : "POST /api/v1/projects";
+      : nativeMode
+        ? "POST /api/v1/creator-native-videos"
+        : "POST /api/v1/projects";
     const mutations: string[] = [];
     const browserErrors: string[] = [];
     const blockedOrigins = new Set<string>();
@@ -165,27 +167,66 @@ test(
           const suffix = basename(target).split("-").at(-1)!;
           expect(suffix).toMatch(/^[a-zA-Z0-9_]+$/);
           const preset = {
-            schemaVersion: 1, nativeWorkflow: 1, revision: 1,
-            theme: { schemaVersion: 1, id: "native-review-" + suffix,
-              name: "Native workflow baseline", background: "#172033",
-              foreground: "#F4F6FA", accent: "#A99BF8", font: "sans" },
+            schemaVersion: 1,
+            nativeWorkflow: 1,
+            revision: 1,
+            theme: {
+              schemaVersion: 1,
+              id: "native-review-" + suffix,
+              name: "Native workflow baseline",
+              background: "#172033",
+              foreground: "#F4F6FA",
+              accent: "#A99BF8",
+              font: "sans",
+            },
           };
-          const saved = await page.request.post("/api/v1/creator-native-themes",{data:{preset}});
+          const saved = await page.request.post(
+            "/api/v1/creator-native-themes",
+            { data: { preset } },
+          );
           expect(saved.status()).toBe(201);
           native = StoredNativeThemeV1Schema.parse(await saved.json());
           expect(native.preset).toEqual(preset);
           channelId = "creator-review-" + suffix;
-          const reference = {presetId:preset.theme.id,presetVersion:1,sha256:native.sha256};
-          const group = {schemaVersion:1,id:channelId,name:"Native psychology review",themes:[reference],defaultPresetId:reference.presetId};
-          const configured = await page.request.post("/api/v1/creator-channels",{data:{channel:group}});
+          const reference = {
+            presetId: preset.theme.id,
+            presetVersion: 1,
+            sha256: native.sha256,
+          };
+          const group = {
+            schemaVersion: 1,
+            id: channelId,
+            name: "Native psychology review",
+            themes: [reference],
+            defaultPresetId: reference.presetId,
+          };
+          const configured = await page.request.post(
+            "/api/v1/creator-channels",
+            { data: { channel: group } },
+          );
           expect(configured.status()).toBe(201);
-          expect(StoredCreatorChannelV1Schema.parse(await configured.json()).channel).toEqual(group);
-          const empty = await page.request.get("/api/v1/creator-channels/"+channelId+"/projects");
+          expect(
+            StoredCreatorChannelV1Schema.parse(await configured.json()).channel,
+          ).toEqual(group);
+          const empty = await page.request.get(
+            "/api/v1/creator-channels/" + channelId + "/projects",
+          );
           expect(empty.status()).toBe(200);
-          expect(ProjectListResponseSchema.parse(await empty.json()).projects).toEqual([]);
-          await save("native-theme-setup.json",{native,channel:group,configurationOnly:true});
-          await page.goto("/projects/new?channel="+channelId);
-          await expect(page.getByRole("heading",{name:"Native workflow baseline · v1",exact:true})).toBeVisible();
+          expect(
+            ProjectListResponseSchema.parse(await empty.json()).projects,
+          ).toEqual([]);
+          await save("native-theme-setup.json", {
+            native,
+            channel: group,
+            configurationOnly: true,
+          });
+          await page.goto("/projects/new?channel=" + channelId);
+          await expect(
+            page.getByRole("heading", {
+              name: "Native workflow baseline · v1",
+              exact: true,
+            }),
+          ).toBeVisible();
         } else {
           await page.goto("/projects/new");
         }
@@ -198,7 +239,8 @@ test(
         await page
           .getByLabel("Target duration (seconds)")
           .fill(String(duration));
-        if (!nativeMode) await page.getByLabel("Visual theme").selectOption("midnight");
+        if (!nativeMode)
+          await page.getByLabel("Visual theme").selectOption("midnight");
         const creation = page.waitForResponse(
           (item) =>
             item.request().method() === "POST" &&
@@ -218,13 +260,18 @@ test(
           const created = CreateNativeVideoResponseSchema.parse(raw);
           expect(created.binding).toEqual(native);
           expect(response.request().postDataJSON()).toMatchObject({
-            channelId, reference: {presetId:native.preset.theme.id,presetVersion:1,sha256:native.sha256},
+            channelId,
+            reference: {
+              presetId: native.preset.theme.id,
+              presetVersion: 1,
+              sha256: native.sha256,
+            },
           });
-          ({projectId,revisionId}=created);
+          ({ projectId, revisionId } = created);
         } else {
-          ({projectId,revisionId}=CreateProjectResponseSchema.parse(raw));
+          ({ projectId, revisionId } = CreateProjectResponseSchema.parse(raw));
         }
-        const created = {projectId,revisionId};
+        const created = { projectId, revisionId };
         await save("project.json", created);
         await expect(page).toHaveURL(origin + "/projects/" + projectId);
         await expect(
@@ -404,17 +451,34 @@ test(
       expect(browserErrors).toEqual([]);
       expect(blockedOrigins.size).toBe(0);
       if (native) {
-        const binding = await page.request.get("/api/v1/projects/"+projectId+"/native-theme");
+        const binding = await page.request.get(
+          "/api/v1/projects/" + projectId + "/native-theme",
+        );
         expect(binding.status()).toBe(200);
-        expect(StoredNativeThemeV1Schema.parse(await binding.json())).toEqual(native);
-        const membership = await page.request.get("/api/v1/creator-channels/"+channelId+"/projects");
+        expect(StoredNativeThemeV1Schema.parse(await binding.json())).toEqual(
+          native,
+        );
+        const membership = await page.request.get(
+          "/api/v1/creator-channels/" + channelId + "/projects",
+        );
         expect(membership.status()).toBe(200);
-        expect(ProjectListResponseSchema.parse(await membership.json()).projects.map(p=>p.id)).toEqual([projectId]);
-        await save("native-theme-verified.json",{
-          passed:true, projectId, revisionId, exportId, channelId,
-          sha256:native.sha256, themePinned:true, channelMembership:true,
-          configurationRequests:2, videoCreationRequests:1,
-          actualStyleRedesign:false,
+        expect(
+          ProjectListResponseSchema.parse(await membership.json()).projects.map(
+            (p) => p.id,
+          ),
+        ).toEqual([projectId]);
+        await save("native-theme-verified.json", {
+          passed: true,
+          projectId,
+          revisionId,
+          exportId,
+          channelId,
+          sha256: native.sha256,
+          themePinned: true,
+          channelMembership: true,
+          configurationRequests: 2,
+          videoCreationRequests: 1,
+          actualStyleRedesign: false,
         });
       }
       passed = true;
