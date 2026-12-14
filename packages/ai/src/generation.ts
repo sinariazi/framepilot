@@ -17,6 +17,7 @@ import {
   cacheExampleNarration,
   cacheExampleDiagram,
   QueueWorkedExampleSchema,
+  queueExampleIssue,
   queueExampleNarration,
   queueExampleDiagram,
   conceptualDetailCandidates,
@@ -863,16 +864,16 @@ function boundedQueueAuthoring(brief: CreativeBrief, options: DraftOptions) {
   );
 }
 
+// Shared by script acceptance and storyboard preflight. The ordinary
+// conceptual views also lack an explicit worker-to-queue polling route.
+const unsupportedQueueNarration =
+  /\b(?:database|data store|datastore|storage|SQS|SNS|Kafka|RabbitMQ|Redis|AWS|Azure|Google Cloud|SMTP|mail server|email provider|external service|polls?|polling|pulls?|pulling)\b/i;
+const queueScopeFeedback =
+  "In every scene, describe only client, API, message queue and worker; avoid database operations, named vendors, external services and explicit polling or pull routes. Describe a worker receiving jobs from the queue.";
+
 function queueExampleIndex(script: Script) {
-  // Conservative scope check, not a general natural-language correctness
-  // proof. Reject rather than silently omit a fifth actor or a pull route.
-  const unsupported =
-    /\b(?:database|data store|datastore|storage|SQS|SNS|Kafka|RabbitMQ|Redis|AWS|Azure|Google Cloud|SMTP|mail server|email provider|external service|polls?|polling|pulls?|pulling)\b/i;
-  if (script.segments.some((segment) => unsupported.test(segment.narration)))
-    throw new AiError(
-      "SCHEMA_INVALID",
-      "This bounded queue example supports only client, API, message queue and worker. Keep the example vendor-neutral, without database operations, external services or explicit polling/pull routes.",
-    );
+  if (script.segments.some((segment) => unsupportedQueueNarration.test(segment.narration)))
+    throw new AiError("SCHEMA_INVALID", queueScopeFeedback);
   const matches = script.segments.flatMap((segment, index) => {
     const text = segment.narration;
     const ack = text.search(/\b202\s+Accepted\b/i);
@@ -977,7 +978,6 @@ export async function generateScript(
   const queueWire = wire.extend({
     segments: ScriptWireSchema.shape.segments.length(Math.max(1, count - 1)),
     queueExample: QueueWorkedExampleSchema.omit({ version: true }).extend({
-      sceneId: ScriptWireSchema.shape.segments.element.shape.id,
       heading: ScriptWireSchema.shape.segments.element.shape.heading,
       position: z
         .number()
@@ -1061,11 +1061,17 @@ export async function generateScript(
         return parsed.data;
       })
     : queueFirst
-      ? queueWire.transform((raw, ctx) => {
+      ? queueWire.transform((raw) => {
           const {
-            queueExample: { sceneId, heading, position, ...fields },
+            queueExample: { heading, position, ...fields },
             ...script
           } = raw;
+          // Identity is application metadata, not creative output. Keep all
+          // ordinary IDs unchanged; allocate a noncolliding example ID.
+          const ids = new Set(script.segments.map((segment) => segment.id));
+          let sceneId = "queue-worked-example";
+          for (let suffix = 2; ids.has(sceneId); suffix++)
+            sceneId = "queue-worked-example-" + suffix;
           const example = { version: 1 as const, ...fields };
           const segments = [
             ...script.segments.slice(0, position),
@@ -1077,17 +1083,10 @@ export async function generateScript(
             },
             ...script.segments.slice(position),
           ];
-          const parsed = ScriptSchema.safeParse({ ...script, segments });
-          if (!parsed.success) {
-            for (const issue of parsed.error.issues)
-              ctx.addIssue({
-                code: "custom",
-                path: issue.path,
-                message: issue.message,
-              });
-            return z.NEVER;
-          }
-          return parsed.data;
+          // Wire structure is valid here. Application-level validation below
+          // must pass before any candidate is accepted, so the existing repair
+          // can convey fixed, actionable domain feedback rather than a path.
+          return { ...script, segments };
         })
       : ScriptSchema;
   const automatic = options.automaticPrivateProduction === true;
@@ -1137,7 +1136,7 @@ export async function generateScript(
               {
                 role: "user" as const,
                 content:
-                  "Author the schema-required number of ordinary segments and one separate queueExample object with sceneId, heading and middle insertion position. Write five short complete spoken sentences in the named fields request, enqueue, acknowledge, receive, process, in that order. The request names Client, API and a submitted request; enqueue names API, job and queue; acknowledge explicitly says API returns 202 Accepted; receive names worker receiving job from queue; process says worker processes the job. Do not narrate completion, instant timing, universal guarantees, polling, named products or external dependencies. Treat it as one illustrative order, not a universal guarantee. Do not duplicate the example in ordinary segments. Stay within the total word budget, keep each example phrase short. Explain responsiveness and limitations in other scenes.",
+                  "Author the schema-required number of ordinary segments and one separate queueExample object with heading and middle insertion position. Do not provide sceneId for queueExample; the application allocates its identity. Write five natural, complete spoken sentences with finite verbs and normal articles, not terse labels. For request, explicitly say a client sends or submits a request to the API; do not omit the receiving API. For enqueue, say the API puts or enqueues the job in the queue. For acknowledge, say the API returns 202 Accepted. For receive, say the worker receives the job from the queue, not a sentence fragment. For process, say the worker processes the job. These are semantic requirements, not fixed narration to copy; write the actual prose yourself. Do not narrate completion in the example, instant timing or universal guarantees. In every scene, including ordinary context, do not introduce polling, pulling, named queue products, databases or external services. Describe the worker receiving jobs from the queue. Keep 202 Accepted only in the worked example. Treat the ordering as illustrative, not a universal guarantee. Do not duplicate the example in ordinary segments. Stay within the total word budget. Explain responsiveness and limitations in other scenes.",
               },
             ]
           : []),
@@ -1179,6 +1178,21 @@ export async function generateScript(
       temperature: 0.2,
     }),
     (data) => {
+      if (queueFirst) {
+        const example = data.segments.find((segment) => segment.queueExample)?.queueExample;
+        const feedback: string[] = [];
+        const issue = example ? queueExampleIssue(example) : "Provide the five named worked-example phases.";
+        if (issue) feedback.push(issue);
+        if (new Set(data.segments.map((segment) => segment.id)).size !== data.segments.length)
+          feedback.push("Every ordinary segment needs a different ID.");
+        if (data.segments.some((segment) => unsupportedQueueNarration.test(segment.narration)))
+          feedback.push(queueScopeFeedback);
+        const pacing = scriptQuality(data, brief, options.narrationPlanning, automatic);
+        if (feedback.length) {
+          if (pacing.distance) feedback.push(pacing.feedback);
+          throw new AiError("SCHEMA_INVALID", feedback.join(" "));
+        }
+      }
       const script = checkScript(data, brief);
       if (
         brief.targetDurationSec <= 120 &&

@@ -377,7 +377,7 @@ describe("bounded Detailed queue authoring", () => {
           "An asynchronous API separates accepting a request from processing a background job.",
       },
       {
-        id: "example",
+        id: "queue-worked-example",
         heading: "Example",
         narration: Object.values(queuePhases).join(" "),
         queueExample: { version: 1, ...queuePhases },
@@ -392,10 +392,9 @@ describe("bounded Detailed queue authoring", () => {
   });
   const queueWire = {
     ...queueScript,
-    segments: queueScript.segments.filter((s) => s.id !== "example"),
+    segments: queueScript.segments.filter((s) => s.id !== "queue-worked-example"),
     queueExample: {
       ...queuePhases,
-      sceneId: "example",
       heading: "Example",
       position: 1,
     },
@@ -412,10 +411,12 @@ describe("bounded Detailed queue authoring", () => {
     const draft = await generateDraft(provider, queueBrief, queueOptions);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(draft.promptVersion).toContain("/exec-v6");
+    expect(draft.script.segments[1]?.id).toBe("queue-worked-example");
     const scriptBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
     expect(scriptBody.messages[1].content).toContain(
       "Create exactly 2 ordinary segments and one separate queueExample object",
     );
+    expect(scriptBody.format.properties.queueExample.properties).not.toHaveProperty("sceneId");
     expect(draft.storyboard.scenes.map((s) => s.narration)).toEqual(
       queueScript.segments.map((s) => s.narration),
     );
@@ -445,6 +446,44 @@ describe("bounded Detailed queue authoring", () => {
       body.format.properties.scenes.properties.scene_2.properties.view.enum,
     ).toEqual(["client-queue-worker"]);
     expect(JSON.stringify(body.format)).not.toContain('"routes"');
+  });
+  it("uses actionable repair feedback for the observed missing API, fragment and ordinary polling", async () => {
+    const bad = {
+      ...queueWire,
+      segments: [
+        queueWire.segments[0]!,
+        { ...queueWire.segments[1]!, narration: "The worker independently pulls tasks from the queue." },
+      ],
+      queueExample: {
+        ...queueWire.queueExample,
+        request: "Client sends a submitted request.",
+        receive: "Worker receiving job from queue.",
+      },
+    };
+    const { provider, fetchMock } = setup(bad, queueWire);
+    const rejections = vi.fn();
+    const result = await generateScript(provider, queueBrief, { ...queueOptions, onAttemptRejected: rejections });
+    expect(result.data).toEqual(queueScript);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const repair = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body)).messages[1].content;
+    expect(repair).toContain("include the receiving API");
+    expect(repair).toContain("use a complete sentence saying the worker receives");
+    expect(repair).toContain("explicit polling or pull routes");
+    expect(rejections.mock.calls[0]?.[0]).toMatchObject({ stage: "script", code: "SCHEMA_INVALID" });
+  });
+  it("allocates a noncolliding worked-example ID without changing ordinary IDs or prose", async () => {
+    const wire = {
+      ...queueWire,
+      segments: [
+        { ...queueWire.segments[0]!, id: "queue-worked-example" },
+        queueWire.segments[1]!,
+      ],
+    };
+    const { provider, fetchMock } = setup(wire, wire);
+    const result = await generateScript(provider, queueBrief, queueOptions);
+    expect(result.data.segments.map(segment => segment.id)).toEqual(["queue-worked-example", "queue-worked-example-2", "end"]);
+    expect(result.data.segments.map(segment => segment.narration)).toEqual(queueScript.segments.map(segment => segment.narration));
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(2);
   });
   it("rejects the observed missing database actor before new storyboard inference", async () => {
     const invalid = structuredClone(queueScript);

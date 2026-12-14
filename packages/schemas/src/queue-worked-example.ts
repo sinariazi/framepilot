@@ -46,7 +46,8 @@ export function queueExampleIssue(
     /\bclient\b/i.test(example.request) &&
       /\bAPI\b/i.test(example.request) &&
       /\brequest\b/i.test(example.request) &&
-      /\b(?:submit\w*|send\w*|makes?)\b/i.test(example.request),
+      /\b(?:submits?|sends?|makes?)\b/i.test(example.request) &&
+      /\bto\s+(?:the\s+)?API\b/i.test(example.request),
     /\bAPI\b/i.test(example.enqueue) &&
       /\bjob\b/i.test(example.enqueue) &&
       /\bqueue\b/i.test(example.enqueue) &&
@@ -57,15 +58,20 @@ export function queueExampleIssue(
     /\bworker\b/i.test(example.receive) &&
       /\bqueue\b/i.test(example.receive) &&
       /\bjob\b/i.test(example.receive) &&
-      /\b(?:receiv\w*|gets?)\b/i.test(example.receive),
+      /\b(?:receives?|gets?)\b/i.test(example.receive),
     /\bworker\b/i.test(example.process) &&
       /\b(?:process\w*|executes?|handles?)\b/i.test(example.process) &&
       /\b(?:job|task)\b/i.test(example.process),
   ];
-  const bad = checks.findIndex((value) => !value);
-  return bad < 0
-    ? undefined
-    : "Queue phase " + phases[bad] + " lacks its explicit narrated action.";
+  const requirements = [
+    "request: state that a client sends or submits a request to the API; include the receiving API.",
+    "enqueue: state that the API places or enqueues the job in the queue.",
+    "acknowledge: state that the API returns 202 Accepted.",
+    "receive: use a complete sentence saying the worker receives the job from the queue.",
+    "process: state that the worker processes the job.",
+  ];
+  const bad = requirements.filter((_, index) => !checks[index]);
+  return bad.length ? "Correct the queue phases: " + bad.join(" ") : undefined;
 }
 export function queueExampleDiagram(title: string, portrait = false) {
   const nodes = [

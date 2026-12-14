@@ -97,7 +97,12 @@ export function scriptMessages(
           : mechanismFirstQueue
             ? "Keep the five named worked-example sentences to about " +
               Math.min(42, Math.round(budget.targetWords * 0.6)) +
-              " spoken words in total. The ordinary segments share the remaining word budget. Avoid repeating worked-example events in ordinary scenes. Explain the illustrative architecture, not guarantees of availability, durable enqueue or timing."
+              " spoken words in total. The " + (count - 1) +
+              " ordinary segments share about " +
+              (budget.targetWords - Math.min(42, Math.round(budget.targetWords * 0.6))) +
+              " words in total, approximately " +
+              Math.round((budget.targetWords - Math.min(42, Math.round(budget.targetWords * 0.6))) / (count - 1)) +
+              " words each. Count the five example sentences once. Avoid repeating worked-example events in ordinary scenes. Explain the illustrative architecture, not guarantees of availability, durable enqueue or timing."
             : automaticPrivateProduction
               ? "Aim for about " +
                 Math.round(budget.targetWords / count) +
