@@ -1,6 +1,7 @@
 import type { CreatorThemeReferenceV1 } from "@framepilot/schemas";
 import { listBrands } from "./brand-client";
 import { listChannels } from "./channel-client";
+import { listCreatorChannels } from "./creator-client";
 
 export type CreatorThemeOption = {
   reference: CreatorThemeReferenceV1;
@@ -34,5 +35,23 @@ export async function readCreatorThemeCatalog(authoring:boolean,signal?:AbortSig
       seen.add(result.nextCursor);after=result.nextCursor;
     }
   }
-  return items;
+  // A standalone video may reuse a historical version still pinned by a
+  // channel. Do not silently advance that version to the current head.
+  const byKey=new Map(items.map(item=>[themeReferenceKey(item.reference),item]));
+  const heads=new Map(items.map(item=>[item.reference.presetId,item]));
+  after=undefined;seen.clear();
+  for(let page=0;page<100;page++){
+    const result=await listCreatorChannels(after,signal);
+    for(const saved of result.channels){
+      for(const reference of saved.channel.themes){
+        const head=heads.get(reference.presetId);
+        const key=themeReferenceKey(reference);
+        if(head&&!byKey.has(key))byKey.set(key,{reference,label:head.label,kind:head.kind});
+      }
+    }
+    if(!result.nextCursor)break;
+    if(seen.has(result.nextCursor)||page===99)throw Error("Channel library pagination limit.");
+    seen.add(result.nextCursor);after=result.nextCursor;
+  }
+  return [...byKey.values()];
 }

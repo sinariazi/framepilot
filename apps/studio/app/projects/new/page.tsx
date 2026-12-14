@@ -24,7 +24,7 @@ export default async function NewProjectPage({searchParams}: {
           <h1>Define your video</h1>
           <p className="muted">Choose an exact saved theme profile and prepare a video draft.</p>
         </div></div>
-        <CreatorDraftForm channelId={channel?.success ? channel.data : null} />
+        <CreatorDraftForm key={channel?.success ? channel.data : "standalone"} channelId={channel?.success ? channel.data : null} />
       </>
     );
   }

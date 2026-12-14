@@ -42,6 +42,14 @@ test("actual creator library and shared saved-theme draft form",async({page},inf
   expect(group.channel.themes).toHaveLength(2);
   expect(group.channel.defaultPresetId).toBe(human.profile.theme.id);
   await expect(page.getByText("Channel saved.",{exact:true})).toBeVisible();
+  // A successor must not change the pinned channel selection; standalone
+  // reuse must still offer the historical pinned version as well as v2.
+  const successor=await page.request.post("/api/v1/channel-profiles/"+human.profile.theme.id+"/versions",{
+    data:{expectedVersion:1,profile:{...human.profile,revision:2,theme:{...human.profile.theme,accent:"#123456"}}},
+  });
+  expect(successor.status()).toBe(201);
+  const next=StoredChannelProfileSchema.parse(await successor.json());
+  expect(next.sha256).not.toBe(human.sha256);
   await page.reload();
   await page.getByRole("button",{name:"Systems and stories",exact:true}).click();
   await page.getByRole("link",{name:"Create video draft"}).click();
@@ -61,6 +69,9 @@ test("actual creator library and shared saved-theme draft form",async({page},inf
   await nav.getByRole("link",{name:"Standalone videos",exact:true}).click();
   await expect(page.getByRole("link",{name:/Grouped psychology draft/})).toHaveCount(0);
   await page.getByRole("link",{name:"Reuse a saved theme"}).click();
+  await expect(page.getByLabel("Saved theme").locator("option",{
+    hasText:"The Human Paradox · v2",
+  })).toHaveCount(1);
   await page.getByLabel("Saved theme").selectOption(human.profile.theme.id+":1:"+human.sha256);
   await expect(page.getByRole("heading",{name:"The Human Paradox · v1"})).toBeVisible();
   await page.getByLabel("Project name").fill("Standalone psychology draft");
