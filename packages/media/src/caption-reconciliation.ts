@@ -5,83 +5,169 @@ import { validateCaptionRecord, type CaptionSource } from "./caption-record.ts";
 
 // Review-only reconciliation of verified, synthesized English narration.
 // Measured cue boundaries are fixed. This is not word-level forced alignment.
-const VERSION="script-reconcile-v1";
-const normalized=(text:string)=>text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
-const words=(text:string)=>text.trim().split(/\s+/);
-const normalizedWords=(text:string)=>words(text).map(normalized).filter(Boolean);
-const protectedTerms=(text:string)=>text.toLowerCase().match(/\b(?:not|no|never|without|cannot|\d+(?:\.\d+)?)\b/g)??[];
-function distance(a:string,b:string){
-  let row=Array.from({length:b.length+1},(_,i)=>i);
-  for(let i=1;i<=a.length;i++){
-    const next=[i];
-    for(let j=1;j<=b.length;j++)next.push(Math.min(row[j]!+1,next[j-1]!+1,row[j-1]!+(a[i-1]===b[j-1]?0:1)));
-    row=next;
+const VERSION = "script-reconcile-v1";
+const normalized = (text: string) =>
+  text
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+const words = (text: string) => text.trim().split(/\s+/);
+const normalizedWords = (text: string) =>
+  words(text).map(normalized).filter(Boolean);
+const protectedTerms = (text: string) =>
+  text
+    .toLowerCase()
+    .match(/\b(?:not|no|never|without|cannot|\d+(?:\.\d+)?)\b/g) ?? [];
+function distance(a: string, b: string) {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++)
+      next.push(
+        Math.min(
+          row[j]! + 1,
+          next[j - 1]! + 1,
+          row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+        ),
+      );
+    row = next;
   }
   return row[b.length]!;
 }
-function reject(message:string):never{
-  throw new CaptionError("INVALID_CUES","Script reconciliation HOLD: "+message);
+function reject(message: string): never {
+  throw new CaptionError(
+    "INVALID_CUES",
+    "Script reconciliation HOLD: " + message,
+  );
 }
-type Match={cost:number;ways:number;ends:number[]};
-export function reconcileCaptionRecord(input:unknown,source:CaptionSource){
-  const raw=validateCaptionRecord(input,source);
-  if(!["en","en-us"].includes(source.language.toLowerCase())||source.asset.kind!=="audio"||source.asset.mimeType!=="audio/wav"||source.asset.provenance.source!=="generated"||source.asset.provenance.provider!=="kokoro-onnx-v1.0"||raw.provider!=="whisper-cpp-base.en")
-    reject("Only verified Kokoro English narration and raw Whisper cues are supported.");
-  if(createHash("sha256").update(source.transcript).digest("hex")!==source.narrationHash)
-    throw new CaptionError("STALE","Script fingerprint differs from caption source.");
-  if(!source.transcript.trim()||source.transcript.length>LIMITS.maxNarrationChars||raw.cues.length>64||raw.cues.some(c=>c.text.length>120))
+type Match = { cost: number; ways: number; ends: number[] };
+export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
+  const raw = validateCaptionRecord(input, source);
+  if (
+    !["en", "en-us"].includes(source.language.toLowerCase()) ||
+    source.asset.kind !== "audio" ||
+    source.asset.mimeType !== "audio/wav" ||
+    source.asset.provenance.source !== "generated" ||
+    source.asset.provenance.provider !== "kokoro-onnx-v1.0" ||
+    raw.provider !== "whisper-cpp-base.en"
+  )
+    reject(
+      "Only verified Kokoro English narration and raw Whisper cues are supported.",
+    );
+  if (
+    createHash("sha256").update(source.transcript).digest("hex") !==
+    source.narrationHash
+  )
+    throw new CaptionError(
+      "STALE",
+      "Script fingerprint differs from caption source.",
+    );
+  if (
+    !source.transcript.trim() ||
+    source.transcript.length > LIMITS.maxNarrationChars ||
+    raw.cues.length > 64 ||
+    raw.cues.some((c) => c.text.length > 120)
+  )
     reject("Unsupported reconciliation bounds.");
-  const tokens=words(source.transcript);
-  if(tokens.length>400||tokens.length<raw.cues.length)reject("Unsupported script word count.");
-  const total=normalized(source.transcript).length;
-  if(!total)reject("No spoken script words.");
-  let states=new Map<number,Match>([[0,{cost:0,ways:1,ends:[]}]]);
-  let cells=0,rawCount=0;
-  const drift=Math.min(12,Math.max(3,Math.ceil(tokens.length*.12)));
-  for(const cue of raw.cues){
-    const original=normalized(cue.text);
-    const originalWords=normalizedWords(cue.text);
-    if(!original)reject("Empty normalized cue.");
-    rawCount+=words(cue.text).length;
-    const window=Math.min(3,Math.max(1,Math.ceil(originalWords.length*.2)));
-    const next=new Map<number,Match>();
-    for(const [start,match] of states){
-      for(let end=Math.max(start+1,start+words(cue.text).length-window);end<=Math.min(tokens.length,start+words(cue.text).length+window);end++){
-        if(Math.abs(end-rawCount)>drift)continue;
-        const text=tokens.slice(start,end).join(" ");
-        if(text.length>120||JSON.stringify(protectedTerms(text))!==JSON.stringify(protectedTerms(cue.text)))continue;
-        const candidate=normalized(text);
-        if(!candidate)continue;
-        const bound=Math.floor(Math.max(original.length,candidate.length)*.25);
-        if(Math.abs(original.length-candidate.length)>bound)continue;
-        if(original!==candidate){
+  const tokens = words(source.transcript);
+  if (tokens.length > 400 || tokens.length < raw.cues.length)
+    reject("Unsupported script word count.");
+  const total = normalized(source.transcript).length;
+  if (!total) reject("No spoken script words.");
+  let states = new Map<number, Match>([[0, { cost: 0, ways: 1, ends: [] }]]);
+  let cells = 0,
+    rawCount = 0;
+  const drift = Math.min(12, Math.max(3, Math.ceil(tokens.length * 0.12)));
+  for (const cue of raw.cues) {
+    const original = normalized(cue.text);
+    const originalWords = normalizedWords(cue.text);
+    if (!original) reject("Empty normalized cue.");
+    rawCount += words(cue.text).length;
+    const window = Math.min(
+      3,
+      Math.max(1, Math.ceil(originalWords.length * 0.2)),
+    );
+    const next = new Map<number, Match>();
+    for (const [start, match] of states) {
+      for (
+        let end = Math.max(start + 1, start + words(cue.text).length - window);
+        end <= Math.min(tokens.length, start + words(cue.text).length + window);
+        end++
+      ) {
+        if (Math.abs(end - rawCount) > drift) continue;
+        const text = tokens.slice(start, end).join(" ");
+        if (
+          text.length > 120 ||
+          JSON.stringify(protectedTerms(text)) !==
+            JSON.stringify(protectedTerms(cue.text))
+        )
+          continue;
+        const candidate = normalized(text);
+        if (!candidate) continue;
+        const bound = Math.floor(
+          Math.max(original.length, candidate.length) * 0.25,
+        );
+        if (Math.abs(original.length - candidate.length) > bound) continue;
+        if (original !== candidate) {
           // Require multiple surviving lexical anchors for a changed cue.
-          const anchors=new Set(normalizedWords(text).filter(w=>w.length>=3&&originalWords.includes(w)));
-          if(anchors.size<2)continue;
+          const anchors = new Set(
+            normalizedWords(text).filter(
+              (w) => w.length >= 3 && originalWords.includes(w),
+            ),
+          );
+          if (anchors.size < 2) continue;
         }
-        cells+=original.length*candidate.length;
-        if(cells>12_000_000)reject("Alignment computation limit exceeded.");
-        const cost=original===candidate?0:distance(original,candidate);
-        if(cost>bound||match.cost+cost>Math.floor(total*.12))continue;
-        const combined=match.cost+cost;
-        const previous=next.get(end);
-        if(!previous||combined<previous.cost)next.set(end,{cost:combined,ways:match.ways,ends:[...match.ends,end]});
-        else if(combined===previous.cost)previous.ways=Math.min(2,previous.ways+match.ways);
+        cells += original.length * candidate.length;
+        if (cells > 12_000_000) reject("Alignment computation limit exceeded.");
+        const cost = original === candidate ? 0 : distance(original, candidate);
+        if (cost > bound || match.cost + cost > Math.floor(total * 0.12))
+          continue;
+        const combined = match.cost + cost;
+        const previous = next.get(end);
+        if (!previous || combined < previous.cost)
+          next.set(end, {
+            cost: combined,
+            ways: match.ways,
+            ends: [...match.ends, end],
+          });
+        else if (combined === previous.cost)
+          previous.ways = Math.min(2, previous.ways + match.ways);
       }
     }
-    if(!next.size)reject("No sufficiently close monotonic alignment.");
-    states=next;
+    if (!next.size) reject("No sufficiently close monotonic alignment.");
+    states = next;
   }
-  const best=states.get(tokens.length);
-  if(!best||best.ways!==1)reject("Incomplete or ambiguous full-script alignment.");
-  let start=0;
-  const cues=raw.cues.map((cue,i)=>{
-    const end=best.ends[i]!;
-    const text=tokens.slice(start,end).join(" ");
-    start=end;
-    return {...cue,text};
+  const best = states.get(tokens.length);
+  if (!best || best.ways !== 1)
+    reject("Incomplete or ambiguous full-script alignment.");
+  let start = 0;
+  const cues = raw.cues.map((cue, i) => {
+    const end = best.ends[i]!;
+    const text = tokens.slice(start, end).join(" ");
+    start = end;
+    return { ...cue, text };
   });
-  const corrected=validateCaptionRecord({...raw,provider:raw.provider+"+"+VERSION,cues:validateCaptions(cues,source.asset.durationMs)},source);
-  const changes=corrected.cues.flatMap((cue,i)=>cue.text===raw.cues[i]!.text?[]:[{cueId:cue.id,before:raw.cues[i]!.text,after:cue.text}]);
-  return {version:VERSION,raw,corrected,changes,editDistance:best.cost,normalizedScriptLength:total,timingChanged:false,reviewRequired:true};
+  const corrected = validateCaptionRecord(
+    {
+      ...raw,
+      provider: raw.provider + "+" + VERSION,
+      cues: validateCaptions(cues, source.asset.durationMs),
+    },
+    source,
+  );
+  const changes = corrected.cues.flatMap((cue, i) =>
+    cue.text === raw.cues[i]!.text
+      ? []
+      : [{ cueId: cue.id, before: raw.cues[i]!.text, after: cue.text }],
+  );
+  return {
+    version: VERSION,
+    raw,
+    corrected,
+    changes,
+    editDistance: best.cost,
+    normalizedScriptLength: total,
+    timingChanged: false,
+    reviewRequired: true,
+  };
 }
