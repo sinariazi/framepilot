@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   captionBoundaryFrame,
   compileChannelExecutionPlanV1,
+  compileExecutionLayout,
 } from "@framepilot/schemas";
 import { executionFixture } from "../../schemas/src/channel-execution-plan.fixture.ts";
 import { cacheExecutionFixture } from "../../schemas/src/channel-cache-execution.fixture.ts";
@@ -15,6 +16,7 @@ import {
 } from "../../schemas/src/channel-semantic-plan.fixture.ts";
 import { semanticChoreography } from "../../schemas/src/channel-semantic-choreography.fixture.ts";
 import { ChannelSemanticVisualFrame } from "./ChannelSemanticVisualFrame.tsx";
+import { ArchitectureExecutionDiagram, architectureExecutionLayout } from "./ArchitectureExecutionDiagram.tsx";
 
 describe("semantic composition frame preview", () => {
   for (const format of [
@@ -574,6 +576,66 @@ describe("cache and database presentation", () => {
       expect(render(fill.frame)).toContain(
         'data-execution-store="database" data-record-count="1"',
       );
+    });
+  }
+});
+
+
+describe("connected architecture execution presentation",()=>{
+  for(const format of [{width:1920,height:1080,fps:30},{width:1080,height:1920,fps:30}]){
+    it("anchors opposing directions to separate visible participant ports at "+format.width,()=>{
+      const f=cacheExecutionFixture();
+      const resolved={...compileExecutionLayout(f.source,f.plan,format,"sidecar"),profile:semanticProfile};
+      const layout=architectureExecutionLayout(resolved);
+      for(const {from,to} of f.plan.routes){
+        const lane=layout.route(from,to);
+        const boundary=(id:string,p:{x:number;y:number})=>{
+          const center=layout.points.get(id)!;
+          return Math.max(Math.abs(p.x-center.x)/layout.halfWidth,Math.abs(p.y-center.y)/layout.halfHeight);
+        };
+        expect(boundary(from,lane.start)).toBeCloseTo(1,10);
+        expect(boundary(to,lane.end)).toBeCloseTo(1,10);
+        expect(lane.at(0)).toEqual(lane.start);
+        expect(lane.at(1)).toEqual(lane.end);
+        const reverse=layout.route(to,from);
+        expect(Math.hypot(lane.start.x-reverse.end.x,lane.start.y-reverse.end.y)).toBeGreaterThan(15);
+      }
+      const points=[...layout.points.values()];
+      for(const point of points){
+        expect(point.x-layout.halfWidth).toBeGreaterThan(0);
+        expect(point.x+layout.halfWidth).toBeLessThan(layout.width);
+        expect(point.y-layout.halfHeight).toBeGreaterThan(92);
+        expect(point.y+layout.halfHeight).toBeLessThan(layout.portrait?1108:740);
+      }
+      for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++){
+        const a=points[i]!,b=points[j]!;
+        expect(Math.abs(a.x-b.x)>=2*layout.halfWidth||Math.abs(a.y-b.y)>=2*layout.halfHeight).toBe(true);
+      }
+    });
+    it("emphasizes actual events without changing cache state or the authored plan at "+format.width,()=>{
+      const f=cacheExecutionFixture();delete f.plan.artworkPresentation;
+      const before=structuredClone(f);
+      const resolved={...compileExecutionLayout(f.source,f.plan,format,"sidecar"),profile:semanticProfile};
+      const render=(frame:number)=>renderToStaticMarkup(createElement(ArchitectureExecutionDiagram,{resolved,current:resolved.compiled.at(frame),frame,captionMode:"sidecar"}));
+      const miss=resolved.compiled.events.find(e=>e.action==="cache-miss")!;
+      const fill=resolved.compiled.events.find(e=>e.action==="cache-fill")!;
+      const hit=resolved.compiled.events.find(e=>e.action==="cache-hit")!;
+      const duringMiss=render(miss.frame);
+      expect(duringMiss).toContain('data-execution-participant-boundary="true"');
+      expect(duringMiss).toContain('data-execution-phase="cache-miss"');
+      expect(duringMiss).toContain("Cache miss response");
+      expect(duringMiss).toContain('data-execution-role="cache"');
+      expect(duringMiss).toContain("CACHE STORAGE");
+      expect(duringMiss).toContain('data-execution-focus="active"');
+      expect(duringMiss).toContain("ACTIVE OPERATIONS");
+      expect(duringMiss).not.toContain("ACTIVE PSEUDOCODE");
+      expect(render(fill.frame)).toContain('data-execution-store="cache" data-record-count="0"');
+      expect(render(fill.endFrame-1)).toContain('data-execution-store="cache" data-record-count="1"');
+      expect(render(hit.frame)).toContain('data-execution-phase="cache-hit"');
+      expect(render(hit.frame)).toContain("Cache hit response");
+      expect(render(hit.frame)).not.toContain('data-execution-transfer="call"');
+      expect(render(miss.frame)).toEqual(duringMiss);
+      expect(f).toEqual(before);
     });
   }
 });
