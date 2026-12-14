@@ -1985,11 +1985,26 @@ export async function generateStoryboard(
             "Invalid execution diagram role or route shape.",
           );
         const board = validateBoard(plan.data);
-        if (!executionExampleReady(board.scenes, index))
+        if (!executionExampleReady(board.scenes, index)) {
+          const issue =
+            executionSceneIssue(board.scenes, index) ??
+            "INCOMPLETE_ROUTES_OR_UNSUPPORTED_TOPOLOGY";
+          const selected = standardRoutePairs
+            .filter(([key]) => routes[key])
+            .map(([key]) => key);
           throw new AiError(
             "SCHEMA_INVALID",
-            "Replacement is not a supported complete independent execution graph; check exact role labels, selected routes and actor count.",
+            "Replacement is not a supported complete independent execution graph. Scene " +
+              (index + 1) +
+              ": " +
+              issue +
+              "; actor kinds in slot order: " +
+              roles.map((role) => role.kind).join(", ") +
+              "; selected directed slots: " +
+              (selected.join(", ") || "none") +
+              ". Check supported actor roles and exact narrated return routes.",
           );
+        }
         return board;
       },
     );

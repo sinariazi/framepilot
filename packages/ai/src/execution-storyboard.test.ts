@@ -237,8 +237,18 @@ describe("execution-ready storyboard preflight", () => {
     const { provider, fetchMock } = setup(slotBoard(related), invalid, invalid);
     await expect(
       generateStoryboard(provider, brief, script, options),
-    ).rejects.toMatchObject({ stage: "storyboard", code: "SCHEMA_INVALID" });
+    ).rejects.toMatchObject({
+      stage: "storyboard",
+      code: "SCHEMA_INVALID",
+      message: expect.stringContaining(
+        "Scene 2: INCOMPLETE_ROUTES_OR_UNSUPPORTED_TOPOLOGY",
+      ),
+    });
     expect(fetchMock).toHaveBeenCalledTimes(3);
+    const feedback = JSON.parse(String(fetchMock.mock.calls[2]?.[1]?.body))
+      .messages[1].content;
+    expect(feedback).toContain("actor kinds in slot order: browser, server, server, database");
+    expect(feedback).toContain("selected directed slots:");
   });
   it("retains a valid base with an eligible example without extra inference", async () => {
     const { provider, fetchMock } = setup(

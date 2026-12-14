@@ -12,11 +12,14 @@ import {
   executionStoryboardIssue,
 } from "@framepilot/schemas";
 import {
+  AiError,
   OllamaProvider,
   generateDraft,
   generateStoryboard,
   type DraftOptions,
   type DraftAttemptRejection,
+  type GenerationRequest,
+  type GenerationResult,
 } from "./index.ts";
 
 // Engineering-only authoring qualification. Exactly the same short-draft
@@ -46,7 +49,48 @@ async function main() {
     themeId: "midnight",
     visualSources: ["technical-artwork"],
   });
-  const provider = new OllamaProvider({
+  const diagnosticLimit = 8;
+  let inferenceRequests = 0;
+  let stage: "script" | "storyboard" = "script";
+  class EvidenceProvider extends OllamaProvider {
+    override async generate<T>(
+      request: GenerationRequest<T>,
+    ): Promise<GenerationResult<T>> {
+      if (inferenceRequests >= diagnosticLimit)
+        throw new AiError("INVALID_REQUEST", "Private authoring diagnostic request budget exhausted.");
+      const attempt = ++inferenceRequests;
+      const name = "request-" + String(attempt).padStart(2, "0");
+      save(name + "-config.json", {
+        stage,
+        maxTokens: request.maxTokens,
+        contextTokens: request.contextTokens,
+        think: request.think,
+        maxAttempts: request.maxAttempts,
+      });
+      try {
+        const result = await super.generate({
+          ...request,
+          onStructuredResponse: async (evidence) => {
+            save(name + "-structured-response.json", evidence);
+            await request.onStructuredResponse?.(evidence);
+          },
+        });
+        // Provider/domain validation can pass before whole-board checks.
+        // Retain the actual result even when the caller rejects its graph.
+        save(name + "-provider-result.json", result);
+        return result;
+      } catch (error) {
+        if (error instanceof AiError)
+          save(name + "-provider-error.json", {
+            code: error.code,
+            completionReason: error.completionReason,
+            detail: error.message,
+          });
+        throw error;
+      }
+    }
+  }
+  const provider = new EvidenceProvider({
     baseUrl: "http://127.0.0.1:11434",
     model: APPROVED_LOCAL_MODEL,
     timeoutMs: 180_000,
@@ -57,10 +101,13 @@ async function main() {
     const model = (await provider.listModels(controller.signal)).find(
       (item) => item.name === APPROVED_LOCAL_MODEL,
     );
-    if (!model)
-      throw Error(
-        "Approved local model is not installed; no download attempted.",
-      );
+    if (
+      model?.digest !==
+      "c7597fc90b86aff6965317f37dd5465402284e26382d9b4bf2dfe3ef1491f4b6"
+    )
+      throw Error("Approved installed model mismatch; no download attempted.");
+    if ((await provider.listRunningModels(controller.signal)).length !== 0)
+      throw Error("Another model is active.");
     save("model.json", model);
     const options: DraftOptions = {
       model: APPROVED_LOCAL_MODEL,
@@ -68,7 +115,10 @@ async function main() {
       automaticPrivateProduction: true,
       executionPlanning: true,
       requireExecutionExample: true,
-      onStage: (stage) => console.log("Generating " + stage),
+      onStage: (value) => {
+        stage = value;
+        console.log("Generating " + stage);
+      },
       onScriptAccepted: (script) => save("accepted-script.json", script),
       onAttemptRejected: (rejection) => {
         rejections.push(rejection);
@@ -130,6 +180,8 @@ async function main() {
     save("outcome.json", {
       passed: true,
       scope: "authoring-only",
+      inferenceRequests,
+      diagnosticLimit,
       scriptReplay,
       model: APPROVED_LOCAL_MODEL,
       measuredMedia: false,
@@ -146,6 +198,8 @@ async function main() {
     save("outcome.json", {
       passed: false,
       scope: "authoring-only",
+      inferenceRequests,
+      diagnosticLimit,
       detail,
       measuredMedia: false,
       executionBinding: false,
