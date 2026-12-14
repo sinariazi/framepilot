@@ -6,8 +6,7 @@ import {
 } from "@framepilot/schemas";
 import type { ChatMessage } from "./types.ts";
 import {
-  SHORT_DRAFT_VISUAL_POLICY,
-  VISUAL_POLICY,
+  storyboardVisualPolicy,
   visualSourceInstructions,
   VISUAL_SOURCE_POLICY_VERSION,
 } from "./visual-policy.ts";
@@ -161,9 +160,7 @@ export function visualMessages(
         " Create one visual plan per supplied script segment, in the same order, using its exact ID. Do not repeat narration or change the script. Select the most relevant existing artwork or illustrated objects for the narrated situation. Do not choose graphics merely for variety. Never disguise an unsupported object as a different role. Diagrams must reference existing node IDs; line charts use draw-line and bar charts use grow-bars. " +
         (standardTechnicalArtworkRequired(brief)
           ? "Use a flat diagram with unique node IDs, directed edges connecting distinct existing IDs, no duplicate edges, and horizontal layout for landscape or vertical for portrait. Use reveal for static diagrams and flow only for narrated transfers. Never supply coordinates, SVG, code, styles or URLs."
-          : shortDraft
-            ? SHORT_DRAFT_VISUAL_POLICY
-            : VISUAL_POLICY) +
+          : storyboardVisualPolicy(brief, shortDraft)) +
         (standardTechnicalArtworkRequired(brief) || brief.visualSources
           ? " " + visualSourceInstructions(brief)
           : "") +

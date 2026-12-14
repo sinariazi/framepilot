@@ -293,6 +293,19 @@ function usesRecommendedSources(brief: VisualBrief): boolean {
   );
 }
 
+// The recommended human-content profile excludes standard architecture
+// artwork and rejects unresolved typed diagrams. Offer only the existing
+// plain conceptual diagram contract to its short-form storyboard planner.
+export function recommendedPlainConceptualDiagrams(brief: VisualBrief): boolean {
+  return (
+    brief.targetDurationSec <= 120 &&
+    !!brief.visualSources &&
+    usesRecommendedSources(brief) &&
+    brief.visualSources.includes("diagrams") &&
+    !brief.visualSources.includes("technical-artwork")
+  );
+}
+
 export function standardTechnicalArtworkRequired(
   brief: VisualBrief,
   narrative = "",

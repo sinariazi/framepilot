@@ -1427,6 +1427,55 @@ describe("automatic private production preflight", () => {
   });
 });
 
+describe("recommended human visual planner contract", () => {
+  const human = productionVisualBrief(CreativeBriefSchema.parse({
+    ...brief, topic: "Why procrastination increases anxiety",
+  }));
+  const unsupported = {
+    ...plan,
+    scenes: [...plan.scenes.slice(0, 2), {
+      ...plan.scenes[2],
+      props: {
+        ...plan.scenes[2]!.props,
+        objectVersion: 1, groups: [],
+        nodes: [{id:"a", label:"Avoidance", kind:"generic"},{id:"b", label:"Anxiety", kind:"generic"}],
+      },
+    }],
+  };
+  it("offers plain conceptual diagrams, illustrated storytelling and characters without typed object artwork", async () => {
+    const { provider, fetchMock } = setup(reply(plan));
+    const result = await generateStoryboard(provider, human, script, {shortDraftVisuals: true});
+    expect(result.data.scenes[2]!.props).toEqual(plan.scenes[2]!.props);
+    const request = bodyAt(fetchMock, 0);
+    expect(JSON.stringify(request.format)).not.toContain("objectVersion");
+    expect(JSON.stringify(request.format)).toContain("illustrated-composition");
+    expect(JSON.stringify(request.format)).toContain("stick-figure");
+    expect(request.messages[0].content).toContain("plain conceptual diagram");
+    expect(request.messages[0].content).not.toContain("Prefer semantic objects");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it("retains accepted neighbors and uses the same restricted grammar for individual scene repair", async () => {
+    const { provider, fetchMock } = setup(reply(unsupported), reply({scenes:[plan.scenes[2]]}));
+    const rejected = vi.fn();
+    const result = await generateStoryboard(provider, human, script, {
+      automaticPrivateProduction: true, shortDraftVisuals: true, onAttemptRejected: rejected,
+    });
+    expect(result.data.scenes.map(({id, narration})=>({id,narration}))).toEqual(script.segments.map(({id,narration})=>({id,narration})));
+    expect(result.data.scenes.map(({props})=>props)).toEqual(plan.scenes.map(({props})=>props));
+    expect(rejected).toHaveBeenCalledWith(expect.objectContaining({detail: expect.stringContaining("Unsupported object artwork")}));
+    expect(JSON.stringify(bodyAt(fetchMock, 1).format)).not.toContain("objectVersion");
+    expect(bodyAt(fetchMock, 1).messages.at(-1).content).toContain("Repair only scene 3");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+  it("preserves explicitly selected nonrecommended semantic diagram planning", async () => {
+    const custom = CreativeBriefSchema.parse({...brief, visualSources:["typography","characters","diagrams"]});
+    const {provider, fetchMock} = setup(reply(semanticPlan));
+    const result = await generateStoryboard(provider, custom, script, {shortDraftVisuals:true});
+    expect(result.data.scenes[2]!.props).toEqual(semanticScene.props);
+    expect(JSON.stringify(bodyAt(fetchMock,0).format)).toContain("objectVersion");
+  });
+});
+
 describe("explicit visual source selection", () => {
   const technical = {
     ...semanticScene,

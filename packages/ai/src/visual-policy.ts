@@ -1,6 +1,7 @@
 import {
   architectureArtworkForDiagram,
   standardTechnicalArtworkRequired,
+  recommendedPlainConceptualDiagrams,
   productionVisualIssue,
   visualSourceForScene,
   type CreativeBrief,
@@ -29,6 +30,15 @@ export const VISUAL_POLICY =
   "All AI-produced charts are illustrative, not verified measurements. Never claim their data are measured facts. Prefer diagrams if numbers are not needed. " +
   "Stick figure supports standing, sitting, thinking, pointing and walking; optional action reading or computer-work requires sitting, watering, waving, presenting or celebrating requires standing; walking-cycle requires walking pose. For actions use idle or appear animation. Reading depicts a book, computer-work a laptop, watering a can and plant, waving a raised moving hand, presenting two open gesturing arms, celebrating raised moving arms, walking-cycle alternating articulated arms and legs in place (not travelling across a setting). Use waving for greeting or farewell and presenting for an explanatory gesture; neither depicts a specific object. Only presenting supports an optional presentation object with title (up to 80 characters) and points (one to three concise strings of up to 64 characters each). Use it to explain actual narration with short, relevant takeaways. Do not copy entire narration or invent facts. A label alone cannot depict other actions. " +
   "Use a diagram or honest typography fallback for unsupported actions. Avoid decorative variety that contradicts the narration.";
+
+const plainConceptualDiagramInstructions =
+  "Diagram: use a plain conceptual diagram for abstract concepts, causes, choices and feedback loops. Supply only title, layout (horizontal, vertical or radial), nodes (each with id and label only), edges (from and to), and animation (reveal or flow). Use two to six short meaningful labels; every edge must reference distinct existing node IDs and directed pairs must be unique. For a feedback loop a radial layout is allowed. Do not output objectVersion, kind, groups, groupId, coordinates, SVG, styles, or URLs. A concept label is text, not an illustrated asset. Use the existing illustrated-composition or stick-figure contract for actual supported people and objects. ";
+
+export function storyboardVisualPolicy(brief: CreativeBrief, shortDraft: boolean): string {
+  const policy = shortDraft ? SHORT_DRAFT_VISUAL_POLICY : VISUAL_POLICY;
+  if (!recommendedPlainConceptualDiagrams(brief)) return policy;
+  return policy.replace(/Diagram: use connected nodes[\s\S]*?(?=Comparison:)/, plainConceptualDiagramInstructions);
+}
 
 // Keep the legacy policy unchanged for documentary and scene-proposal paths.
 export const SHORT_DRAFT_VISUAL_POLICY = VISUAL_POLICY.replace(
@@ -90,7 +100,10 @@ export function visualSourceInstructions(brief: CreativeBrief): string {
     "Explicit visual source selection overrides the default variety and fallback guidance above.",
     "Allowed visual sources: " + brief.visualSources.join(", ") + ".",
     ...brief.visualSources.map(
-      (source) => source + ": " + sourceInstructions[source],
+      (source) => source + ": " +
+        (source === "diagrams" && recommendedPlainConceptualDiagrams(brief)
+          ? plainConceptualDiagramInstructions
+          : sourceInstructions[source]),
     ),
     "For consecutive scenes continuing the same mechanism, keep object IDs, kinds, ordering and layout stable. If the roster changes, retain the identity of shared objects. Use new IDs for different entities; do not rename a shared actor merely to change its state. Let later measured choreography express state changes.",
     "Every scene must use one of the selected families. Not all selected families must appear. Typography-only scenes are allowed only if typography was selected; captions remain independent. Do not invent unsupported visuals or use unselected families as fallback.",
