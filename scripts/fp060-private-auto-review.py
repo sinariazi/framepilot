@@ -15,6 +15,7 @@ import re
 import subprocess
 import tempfile
 import time
+from urllib.parse import urlsplit
 
 os.umask(0o077)
 ROOT = Path(__file__).resolve().parents[1]
@@ -72,7 +73,7 @@ def ready(args):
     raise RuntimeError("Private service did not become ready")
 
 
-def overlay(parent, source, context):
+def overlay(parent, source, context, native_theme=False):
     require(not run("git", "diff", "--name-only", parent, source, "--",
                     "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
                     ".npmrc", "Dockerfile", "compose.yaml"),
@@ -81,7 +82,11 @@ def overlay(parent, source, context):
     for entry in run("git", "diff", "--name-status", "--no-renames",
                      parent, source, "--", "apps", "packages").splitlines():
         status, path = entry.split("\t", 1)
-        require(status in ("A", "M") and path.endswith((".ts", ".tsx"))
+        allowed_sql = native_theme and status == "A" and path in {
+            "packages/storage/migrations/024_creator_channels.sql",
+            "packages/storage/migrations/025_creator_native_themes.sql",
+        }
+        require(status in ("A", "M") and (path.endswith((".ts", ".tsx")) or allowed_sql)
                 and re.fullmatch(r"[A-Za-z0-9_./\[\]-]+", path)
                 and ".." not in Path(path).parts
                 and not ({"node_modules", ".next"} & set(Path(path).parts)),
@@ -96,8 +101,8 @@ def overlay(parent, source, context):
     return hashes
 
 
-def candidates(parent, source, old_ids, context, target, before, previous):
-    hashes = overlay(parent, source, context)
+def candidates(parent, source, old_ids, context, target, before, previous, native_theme=False):
+    hashes = overlay(parent, source, context, native_theme)
     if not hashes:
         changed = set(run("git", "diff", "--name-only", parent, source).splitlines())
         require(changed <= {"todo.md", "README.md", "AGENTS.md", "scripts/fp060-private-auto-review.py"},
@@ -170,7 +175,7 @@ def candidates(parent, source, old_ids, context, target, before, previous):
     return result
 
 
-def launch(service, old, image, name, execution_director=False, mechanism_first=False, small_asr=False):
+def launch(service, old, image, name, execution_director=False, mechanism_first=False, small_asr=False, native_theme=False):
     env = dict(item.split("=", 1) for item in old["Config"]["Env"]
                if item.split("=", 1)[0] in KEYS)
     require("@" + DB + ":5432/framepilot" in env["DATABASE_URL"],
@@ -186,6 +191,8 @@ def launch(service, old, image, name, execution_director=False, mechanism_first=
         env["FRAMEPILOT_EXECUTION_DIRECTOR"] = "1" if execution_director else "0"
         env["FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE"] = "1" if execution_director else "0"
         env["FRAMEPILOT_MECHANISM_FIRST_REVIEW"] = "1" if mechanism_first else "0"
+    if native_theme:
+        env["FRAMEPILOT_ENABLE_CREATOR_WORKFLOW"] = "1"
     env["FRAMEPILOT_STUDIO_WHISPER_MODEL"] = "small.en" if small_asr else "base.en"
     args = ["docker", "run", "-d", "--pull=never", "--init",
             "--name", name, "--network", NETWORK]
@@ -210,6 +217,48 @@ def launch(service, old, image, name, execution_director=False, mechanism_first=
     args += (["--memory", "2g", "-p", "127.0.0.1:3100:3000"]
              if service == "studio" else ["--memory", "6g", "--shm-size", "1g"])
     execute(args + [image], env)
+
+
+def migrate_native_review(old_worker, image, target, before):
+    # Apply only qualified additive migrations to the verified private DB.
+    # No production URL, mount, server or worker is used here.
+    env = dict(item.split("=", 1) for item in old_worker["Config"]["Env"])
+    url = env["DATABASE_URL"]
+    parsed = urlsplit(url)
+    require(parsed.scheme in ("postgresql", "postgres") and parsed.hostname == DB
+            and parsed.port == 5432 and parsed.path == "/framepilot"
+            and parsed.username == "framepilot" and not parsed.query and not parsed.fragment,
+            "Private migration URL mismatch")
+    def ledger():
+        return json.loads(run("docker", "exec", DB, "psql", "-X", "-qAt",
+            "-U", "framepilot", "-d", "framepilot", "-c",
+            "SELECT coalesce(json_agg(json_build_object('version',version,'sha256',sha256) ORDER BY version),'[]'::json) FROM framepilot_migrations"))
+    require(snapshot() == before and queue_idle(DB) and queue_idle(PRODUCTION[-1]),
+            "Unsafe migration boundary")
+    prior = ledger()
+    require([r["version"] for r in prior] in [list(range(1, n + 1)) for n in (23, 24, 25)],
+            "Unexpected private migration ledger")
+    expected = []
+    for version in range(1, 26):
+        files = list((ROOT / "packages/storage/migrations").glob(f"{version:03d}_*.sql"))
+        require(len(files) == 1, "Migration file identity mismatch")
+        expected.append({"version": version, "sha256": hashlib.sha256(files[0].read_bytes()).hexdigest()})
+    require(prior == expected[:len(prior)], "Private historical migration checksum mismatch")
+    save(target / "native-migrations-before.json", prior)
+    with (target / "native-migration.log").open("w") as log:
+        result = execute(["docker", "run", "--rm", "--pull=never",
+            "--network", NETWORK, "--entrypoint", "node",
+            "-w", "/app/packages/storage", "--env", "DATABASE_URL", image,
+            "--import", "tsx", "src/cli.ts", "migrate"],
+            {"DATABASE_URL": url}, timeout=120, check=False,
+            stdout=log, stderr=subprocess.STDOUT)
+    require(result.returncode == 0, "Private native migration failed; see native-migration.log")
+    after = ledger()
+    require(after == expected and after[:len(prior)] == prior, "Private migration receipt mismatch")
+    require(snapshot() == before and queue_idle(DB) and queue_idle(PRODUCTION[-1]),
+            "Unsafe post-migration boundary")
+    save(target / "native-migrations-after.json", after)
+    print("Private migration ledger verified through 025; prior checksums preserved.", flush=True)
 
 
 def release_model():
@@ -238,7 +287,14 @@ def main():
     parser.add_argument("--workflow", choices=("fast", "detailed"), default="fast")
     parser.add_argument("--mechanism-first", action="store_true", help="Fresh isolated Fast cache-aside authoring qualification")
     parser.add_argument("--small-asr", action="store_true", help="Opt in Small English for one isolated Detailed technical Studio run.")
+    parser.add_argument("--native-theme", action="store_true",
+                        help="One isolated Fast psychology export using a saved native theme; not cartoon-style acceptance.")
     args = parser.parse_args()
+    require(not args.native_theme or (
+        args.category == "psychology" and args.workflow == "fast" and
+        args.execution_director and not args.resume_revision and
+        not args.mechanism_first and not args.small_asr),
+        "Native theme acceptance requires one fresh Fast psychology project")
     require(not args.small_asr or (args.workflow == "detailed" and args.execution_director and args.category == "technical" and not args.resume_revision),
             "Small ASR review requires one fresh Detailed technical project")
     if args.small_asr:
@@ -297,7 +353,7 @@ def main():
     (target / "production-before.txt").write_text(before + "\n")
     context = target / "build-context"
     context.mkdir()
-    images = candidates(parent, source, old_ids, context, target, before, previous)
+    images = candidates(parent, source, old_ids, context, target, before, previous, args.native_theme)
     b.resources(25)
     names = {s: f"framepilot-review-{target.name.rsplit('-', 1)[-1]}-{s}"
              for s in ("studio", "worker")}
@@ -306,6 +362,7 @@ def main():
         "mediaVolume": MEDIA, "databaseVolume": DATABASE,
         "executionDirector": args.execution_director, "workflow": args.workflow,
         "mechanismFirst": args.mechanism_first,
+        "nativeTheme": args.native_theme,
         "studioWhisperModel": "small.en" if args.small_asr else "base.en",
     })
     started = []
@@ -316,8 +373,10 @@ def main():
         ready(["docker", "exec", DB, "pg_isready", "-h", "127.0.0.1",
                "-U", "framepilot", "-d", "framepilot"])
         require(queue_idle(DB), "Review queue busy")
+        if args.native_theme:
+            migrate_native_review(old["worker"], images["worker"], target, before)
         for service in ("studio", "worker"):
-            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr)
+            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr, args.native_theme)
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
         if args.small_asr:
@@ -412,9 +471,15 @@ def main():
                     "FP060_LIVE_TARGET": str(output), "FP060_TOPIC": topic,
                     "FP060_DURATION": "60",
                     "FP060_LIVE_RESUME_REVISION": args.resume_revision or "",
+                    "FP060_LIVE_NATIVE_THEME": "1" if args.native_theme else "0",
                 }, timeout=3000, check=False)
             if completed.returncode == 0:
                 require((output / "video.mp4").is_file(), "Missing video")
+                if args.native_theme:
+                    receipt = json.loads((output / "native-theme-verified.json").read_text())
+                    require(receipt["passed"] is True and receipt["themePinned"] is True
+                            and receipt["channelMembership"] is True and receipt["actualStyleRedesign"] is False,
+                            "Missing native theme production receipt")
                 manifest = json.loads(
                     (output / "prepared-manifest.json").read_text())["manifest"]
                 scenes = manifest["scenes"]
