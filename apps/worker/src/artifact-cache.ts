@@ -92,6 +92,7 @@ export async function providerFingerprints(
   ffmpeg: string,
   whisper: string,
   signal: AbortSignal,
+  captionModelPath = resolve(root, "models", "whisper", "ggml-base.en.bin"),
 ) {
   const media = resolve(root, "packages", "media", "src");
   const ffmpegPath = await executable(ffmpeg),
@@ -102,20 +103,23 @@ export async function providerFingerprints(
     maxBuffer: 256 * 1024,
   });
   const captionFiles = [
-    resolve(root, "models", "whisper", "ggml-base.en.bin"),
+    captionModelPath,
     whisperPath,
     ffmpegPath,
     resolve(media, "whisper.ts"),
     resolve(media, "captions.ts"),
     resolve(media, "caption-record.ts"),
   ];
+  const captionDigests = await digests(captionFiles, signal);
+  if (captionModelPath === resolve(root, "models", "whisper", "ggml-small.en.bin") && captionDigests[0] !== "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d")
+    throw new Error("Whisper Small English fingerprint mismatch.");
   return {
     speech: await speechFingerprint(root, signal),
     caption: artifactHash({
       version: 1,
       environment: { platform: process.platform, arch: process.arch },
       ffmpeg: ffmpegInfo.stdout.trim(),
-      files: await digests(captionFiles, signal),
+      files: captionDigests,
     }),
   };
 }

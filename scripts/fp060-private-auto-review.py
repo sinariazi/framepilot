@@ -5,6 +5,7 @@ Engineering qualification only: never deploy, publish, mutate production data,
 download models or add a new generation path.
 """
 import argparse
+import base64
 import hashlib
 import importlib.util
 import json
@@ -169,7 +170,7 @@ def candidates(parent, source, old_ids, context, target, before, previous):
     return result
 
 
-def launch(service, old, image, name, execution_director=False, mechanism_first=False):
+def launch(service, old, image, name, execution_director=False, mechanism_first=False, small_asr=False):
     env = dict(item.split("=", 1) for item in old["Config"]["Env"]
                if item.split("=", 1)[0] in KEYS)
     require("@" + DB + ":5432/framepilot" in env["DATABASE_URL"],
@@ -185,6 +186,7 @@ def launch(service, old, image, name, execution_director=False, mechanism_first=
         env["FRAMEPILOT_EXECUTION_DIRECTOR"] = "1" if execution_director else "0"
         env["FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE"] = "1" if execution_director else "0"
         env["FRAMEPILOT_MECHANISM_FIRST_REVIEW"] = "1" if mechanism_first else "0"
+    env["FRAMEPILOT_STUDIO_WHISPER_MODEL"] = "small.en" if small_asr else "base.en"
     args = ["docker", "run", "-d", "--pull=never", "--init",
             "--name", name, "--network", NETWORK]
     for key in env:
@@ -196,10 +198,15 @@ def launch(service, old, image, name, execution_director=False, mechanism_first=
                      f"type=volume,source={MEDIA},target={mount['Destination']}"]
         elif mount["Type"] == "bind":
             require(not mount["RW"], "Writable host mount refused")
+            if mount["Destination"] == "/app/models/whisper/ggml-small.en.bin":
+                continue
             args += ["--mount", f"type=bind,src={mount['Source']},"
                      f"dst={mount['Destination']},readonly"]
         else:
             raise RuntimeError("Unexpected mount type")
+    if small_asr:
+        model = ROOT / "models/whisper/ggml-small.en.bin"
+        args += ["--mount", f"type=bind,src={model},dst=/app/models/whisper/ggml-small.en.bin,readonly"]
     args += (["--memory", "2g", "-p", "127.0.0.1:3100:3000"]
              if service == "studio" else ["--memory", "6g", "--shm-size", "1g"])
     execute(args + [image], env)
@@ -230,7 +237,15 @@ def main():
                         help="Opt in only the isolated worker; require actual execution selection.")
     parser.add_argument("--workflow", choices=("fast", "detailed"), default="fast")
     parser.add_argument("--mechanism-first", action="store_true", help="Fresh isolated Fast cache-aside authoring qualification")
+    parser.add_argument("--small-asr", action="store_true", help="Opt in Small English for one isolated Detailed technical Studio run.")
     args = parser.parse_args()
+    require(not args.small_asr or (args.workflow == "detailed" and args.execution_director and args.category == "technical" and not args.resume_revision),
+            "Small ASR review requires one fresh Detailed technical project")
+    if args.small_asr:
+        model = ROOT / "models/whisper/ggml-small.en.bin"
+        require(model.is_file() and not model.is_symlink(), "Missing verified Small model")
+        with model.open("rb") as file:
+            require(hashlib.file_digest(file, "sha256").hexdigest() == "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d", "Small model fingerprint mismatch")
     require(not args.mechanism_first or (args.execution_director and args.workflow == "fast" and args.category == "technical" and not args.resume_revision),
             "Mechanism-first requires one fresh isolated Fast technical project.")
     require(args.workflow == "fast" or (args.execution_director and args.category == "technical"),
@@ -291,6 +306,7 @@ def main():
         "mediaVolume": MEDIA, "databaseVolume": DATABASE,
         "executionDirector": args.execution_director, "workflow": args.workflow,
         "mechanismFirst": args.mechanism_first,
+        "studioWhisperModel": "small.en" if args.small_asr else "base.en",
     })
     started = []
     results = {}
@@ -301,9 +317,27 @@ def main():
                "-U", "framepilot", "-d", "framepilot"])
         require(queue_idle(DB), "Review queue busy")
         for service in ("studio", "worker"):
-            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first)
+            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr)
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
+        if args.small_asr:
+            require(snapshot() == before and queue_idle(DB) and queue_idle(PRODUCTION[-1]), "Unsafe preflight runtime")
+            release_model()
+            b.resources(25)
+            for name in names.values():
+                mounted = [m for m in container(name)["Mounts"] if m["Destination"] == "/app/models/whisper/ggml-small.en.bin"]
+                require(len(mounted) == 1 and not mounted[0]["RW"], "Small model mount not read-only")
+            retained = ROOT / "tmp/fp060-execution-measured-42KRko"
+            payload = {key: json.loads((retained / filename).read_text()) for key, filename in (
+                ("storyboard", "selected-storyboard.json"), ("speech", "speech.json"), ("previous", "previous-captions.json"))}
+            wav = (retained / "narration.wav").read_bytes()
+            require(hashlib.sha256(wav).hexdigest() == "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a", "Retained WAV mismatch")
+            payload["wav"] = base64.b64encode(wav).decode("ascii")
+            with (target / "small-asr-preflight.log").open("wb") as log:
+                check = execute(["docker", "exec", "-i", "-w", "/app", names["worker"], "pnpm", "--filter", "@framepilot/worker", "exec", "tsx", "src/container-media-smoke.ts", "--retained-queue"],
+                                input=json.dumps(payload).encode("utf-8"), stdout=log, stderr=subprocess.STDOUT, timeout=300, check=False)
+            require(check.returncode == 0, "Container Small ASR qualification failed; see small-asr-preflight.log")
+            print("Actual isolated worker Small ASR preflight PASSED", flush=True)
         subjects = [
             ("technical", "How a circuit breaker prevents cascading failures"),
             ("psychology", "Why procrastination increases anxiety"),

@@ -60,7 +60,7 @@ import {
 } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { brandCompositionInputs } from "@framepilot/video/brand-composition-contracts";
-import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
+import { findWorkspaceRoot, loadRuntimeConfig, studioWhisperModel } from "@framepilot/runtime";
 import {
   WorkflowService,
   WorkflowError,
@@ -200,7 +200,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           new WhisperCaptionProvider({
             whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
             ffmpegPath: config.ffmpegPath,
-            modelPath: resolve(root, "models", "whisper", "ggml-base.en.bin"),
+            ...studioWhisperModel(root),
           }),
           store,
           {
@@ -839,7 +839,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const captionProvider = new WhisperCaptionProvider({
           whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
           ffmpegPath: config.ffmpegPath,
-          modelPath: resolve(root, "models", "whisper", "ggml-base.en.bin"),
+          ...studioWhisperModel(root),
         });
         phase = "fingerprints";
         const fingerprints = await providerFingerprints(
@@ -847,6 +847,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           config.ffmpegPath,
           process.env.WHISPER_PATH ?? "whisper-cli",
           signal,
+          studioWhisperModel(root).modelPath,
         );
         const sources: VerifiedSceneAudio[] = [];
         for (const [i, scene] of board.scenes.entries()) {
