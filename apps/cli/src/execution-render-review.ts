@@ -9,10 +9,14 @@ import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
   APPROVED_LOCAL_MODEL,
   FLAT_CACHE_DIRECTOR_VERSION,
+  AUTHORED_CACHE_DIRECTOR_VERSION,
+  ScriptSchema,
+  StoryboardSchema,
+  cacheExampleNarration,
   VideoManifestSchema,
   compileBoundExecution,
 } from "@framepilot/schemas";
-import { inspectPcmWav } from "@framepilot/media";
+import { inspectPcmWav, reconcileCaptionRecord } from "@framepilot/media";
 import { narrationFileName } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { stageStandardArchitecture } from "./stage-standard-architecture.ts";
@@ -34,44 +38,120 @@ async function main() {
   const read = async (name: string) =>
     JSON.parse(await readFile(join(source, name), "utf8"));
   const outcome = await read("outcome.json");
-  const receipt = await read("proposal-replay.json");
-  const originalBytes = await readFile(join(source, "model-proposal.json"));
-  const original = JSON.parse(originalBytes.toString("utf8"));
-  const adapted = await read("adapted-proposal.json");
-  const prior = VideoManifestSchema.parse(await read("source-manifest.json"));
-  const manifest = VideoManifestSchema.parse(
-    JSON.parse(bytes.toString("utf8")),
-  );
-  assert.equal(outcome.passed, true);
-  assert.equal(outcome.scope, "isolated-measured-worked-example");
-  assert.equal(outcome.proposalReplay, true);
-  assert.equal(outcome.inferenceRequests, 0);
-  assert.equal(outcome.rendered, false);
-  assert.equal(outcome.productionMutation, false);
-  assert.equal(receipt.sha256, sha(originalBytes));
-  assert.equal(receipt.compiledContract, FLAT_CACHE_DIRECTOR_VERSION);
-  assert.equal(receipt.newInference, false);
-  assert.equal(receipt.manualCreativeEdits, false);
-  assert.equal(original.model, APPROVED_LOCAL_MODEL);
-  const { requests, ...header } = original.data;
-  assert.ok(Array.isArray(requests));
-  assert.deepEqual(adapted, {
-    ...header,
-    steps: requests.flatMap((group: { steps: unknown[] }) => group.steps),
-  });
-  assert.equal(manifest.scenes.length, 1);
-  assert.equal(manifest.durationInFrames, 519);
-  assert.deepEqual(manifest.format, { width: 1920, height: 1080, fps: 30 });
-  const entry = manifest.scenes[0]!;
-  assert.equal(entry.scene.id, "worked_example");
+  const authored=outcome.scope==="retained-domain-valid-pacing-rejected-worked-example";
+  const prior=VideoManifestSchema.parse(await read("source-manifest.json"));
+  const manifest=VideoManifestSchema.parse(JSON.parse(bytes.toString("utf8")));
+  assert.equal(outcome.passed,true);
+  assert.equal(outcome.inferenceRequests,0);
+  assert.equal(outcome.rendered,false);
+  assert.equal(outcome.productionMutation,false);
+  assert.equal(manifest.scenes.length,1);
+  assert.deepEqual(manifest.format,{width:1920,height:1080,fps:30});
+  const entry=manifest.scenes[0]!;
   assert.ok(entry.executionBinding);
-  assert.equal(
-    entry.executionBinding.promptVersion,
-    FLAT_CACHE_DIRECTOR_VERSION,
-  );
-  const { executionBinding, architectureArtwork, ...unchanged } = entry;
+  const {executionBinding,architectureArtwork,...unchanged}=entry;
   assert.ok(architectureArtwork);
-  assert.deepEqual({ ...manifest, scenes: [unchanged] }, prior);
+  assert.deepEqual({...manifest,scenes:[unchanged]},prior);
+  const asset=manifest.assets.find(item=>item.id===entry.audioAssetId);
+  assert.ok(asset?.kind==="audio"&&asset.mimeType==="audio/wav");
+  const wav=await readFile(join(source,"narration.wav"));
+  assert.equal(sha(wav),asset.sha256);
+  assert.equal(wav.byteLength,asset.sizeBytes);
+  const pcm=inspectPcmWav(wav);
+  assert.equal(pcm.durationMs,asset.durationMs);
+  assert.equal(pcm.sampleRate,24000);
+  assert.ok(pcm.peak>0);
+  let originalProposalSha256:string;
+  let correctedCues:number|undefined;
+  let recordKey:string;
+  if(authored){
+    assert.equal(outcome.retainedExampleReview,true);
+    assert.equal(outcome.fullScriptAccepted,false);
+    assert.equal(outcome.fullStoryboardApproved,false);
+    assert.equal(outcome.editorialApproval,false);
+    assert.equal(outcome.directorRequests,0);
+    assert.equal(outcome.speechRequests,1);
+    assert.equal(outcome.whisperRequests,1);
+    assert.equal(outcome.frames,manifest.durationInFrames);
+    assert.equal(outcome.audioDurationMs,asset.durationMs);
+    assert.equal(executionBinding.promptVersion,AUTHORED_CACHE_DIRECTOR_VERSION);
+    const receipt=await read("retained-example-source.json");
+    const originalBytes=await readFile(join(source,"prior-structured-response.json"));
+    const modelBytes=await readFile(join(source,"prior-model-result.json"));
+    const outcomeBytes=await readFile(join(source,"prior-outcome.json"));
+    originalProposalSha256=sha(originalBytes);
+    assert.equal(receipt.structuredResponseSha256,originalProposalSha256);
+    assert.equal(receipt.modelResultSha256,sha(modelBytes));
+    assert.equal(receipt.outcomeSha256,sha(outcomeBytes));
+    assert.equal(receipt.fullScriptAccepted,false);
+    assert.equal(receipt.manualCreativeEdits,false);
+    assert.equal(receipt.newInference,0);
+    const original=JSON.parse(originalBytes.toString("utf8"));
+    const modelResult=JSON.parse(modelBytes.toString("utf8"));
+    const previousOutcome=JSON.parse(outcomeBytes.toString("utf8"));
+    assert.equal(original.model,APPROVED_LOCAL_MODEL);
+    assert.deepEqual(original.validation,{passed:true});
+    assert.equal(modelResult.model,APPROVED_LOCAL_MODEL);
+    assert.equal(previousOutcome.passed,false);
+    assert.equal(previousOutcome.phase,"script");
+    assert.ok(previousOutcome.detail.startsWith("script: Automatic narration budget not satisfied."));
+    const script=ScriptSchema.parse(await read("domain-validated-script-pacing-rejected.json"));
+    assert.deepEqual(script,ScriptSchema.parse(modelResult.data));
+    const segments=script.segments.filter(segment=>segment.cacheExample);
+    assert.equal(segments.length,1);
+    const segment=segments[0]!;
+    assert.ok(segment.cacheExample);
+    assert.equal(entry.scene.type,"diagram");
+    if(entry.scene.type!=="diagram")throw Error("Expected authored diagram.");
+    assert.equal(entry.scene.id,segment.id);
+    assert.deepEqual(entry.scene.cacheExample,segment.cacheExample);
+    assert.equal(entry.scene.narration,segment.narration);
+    assert.equal(segment.narration,cacheExampleNarration(segment.cacheExample));
+    const {sceneId,heading,position,...fields}=original.value.cacheExample;
+    assert.equal(sceneId,segment.id);
+    assert.equal(heading,segment.heading);
+    assert.equal(position,script.segments.indexOf(segment));
+    assert.deepEqual({...fields,version:1},segment.cacheExample);
+    const board=StoryboardSchema.parse(await read("selected-storyboard.json"));
+    assert.deepEqual(board.scenes,[entry.scene]);
+    assert.deepEqual(board.format,manifest.format);
+    assert.equal(board.themeId,manifest.theme.id);
+    const speech=await read("speech.json");
+    const narrationHash=sha(Buffer.from(segment.narration,"utf8"));
+    assert.equal(speech.provider,"kokoro-onnx-v1.0");
+    assert.equal(speech.sceneId,segment.id);
+    assert.equal(speech.narrationHash,narrationHash);
+    assert.equal(speech.language,"en-us");
+    assert.deepEqual(speech.asset,asset);
+    const reconciliation=reconcileCaptionRecord(await read("raw-captions.json"),{sceneId:segment.id,narrationHash,language:"en-us",asset,transcript:segment.narration});
+    assert.deepEqual(reconciliation,await read("caption-reconciliation.json"));
+    assert.deepEqual(reconciliation.corrected,await read("corrected-captions.json"));
+    assert.deepEqual(entry.captions,reconciliation.corrected.cues);
+    correctedCues=reconciliation.changes.length;
+    assert.equal(outcome.correctedCues,correctedCues);
+    recordKey=segment.cacheExample.recordLabel;
+  }else{
+    assert.equal(outcome.scope,"isolated-measured-worked-example");
+    assert.equal(outcome.proposalReplay,true);
+    const receipt=await read("proposal-replay.json");
+    const originalBytes=await readFile(join(source,"model-proposal.json"));
+    const original=JSON.parse(originalBytes.toString("utf8"));
+    const adapted=await read("adapted-proposal.json");
+    originalProposalSha256=sha(originalBytes);
+    assert.equal(receipt.sha256,originalProposalSha256);
+    assert.equal(receipt.compiledContract,FLAT_CACHE_DIRECTOR_VERSION);
+    assert.equal(receipt.newInference,false);
+    assert.equal(receipt.manualCreativeEdits,false);
+    assert.equal(original.model,APPROVED_LOCAL_MODEL);
+    const {requests,...header}=original.data;
+    assert.ok(Array.isArray(requests));
+    assert.deepEqual(adapted,{...header,steps:requests.flatMap((group:{steps:unknown[]})=>group.steps)});
+    assert.equal(manifest.durationInFrames,519);
+    assert.equal(entry.scene.id,"worked_example");
+    assert.equal(executionBinding.promptVersion,FLAT_CACHE_DIRECTOR_VERSION);
+    assert.equal(sha(wav),"d038d41334868283a945d46c8e307493a2e06c0b23a246c9964e205cee835d66");
+    assert.equal(pcm.durationMs,17278);
+    recordKey="profile";
   // All non-mechanical milestones and anchors must be the same as the
   // retained model proposal. Only the documented expansions may differ.
   const explicit = adapted.steps as {
@@ -100,33 +180,16 @@ async function main() {
     actual.map(({ action, captionId }) => ({ action, captionId })),
     expected,
   );
-  const compiled = compileBoundExecution(
-    manifest,
-    entry,
-    executionBinding,
-  ).compiled;
-  const final = compiled.at(518);
-  assert.equal(final.counts.completed, 2);
-  assert.equal(final.counts.failed, 0);
-  assert.deepEqual(final.dataStore?.cachedKeys, ["profile"]);
-  assert.deepEqual(
-    final.items.map((item) => item.client),
-    ["succeeded", "succeeded"],
-  );
-  const asset = manifest.assets.find((item) => item.id === entry.audioAssetId);
-  assert.ok(asset?.kind === "audio" && asset.mimeType === "audio/wav");
-  const wav = await readFile(join(source, "narration.wav"));
-  assert.equal(
-    sha(wav),
-    "d038d41334868283a945d46c8e307493a2e06c0b23a246c9964e205cee835d66",
-  );
-  assert.equal(sha(wav), asset.sha256);
-  assert.equal(wav.byteLength, asset.sizeBytes);
-  const pcm = inspectPcmWav(wav);
-  assert.equal(pcm.durationMs, 17278);
-  assert.equal(pcm.durationMs, asset.durationMs);
-  assert.equal(pcm.sampleRate, 24000);
-  assert.ok(pcm.peak > 0);
+  }
+  const compiled=compileBoundExecution(manifest,entry,executionBinding).compiled;
+  const final=compiled.at(entry.durationInFrames-1);
+  assert.equal(final.counts.completed,2);
+  assert.equal(final.counts.failed,0);
+  assert.deepEqual(final.dataStore?.cachedKeys,[recordKey]);
+  assert.deepEqual(final.items.map(item=>item.client),["succeeded","succeeded"]);
+  if(authored){
+    assert.deepEqual(await read("lifecycle.json"),{events:compiled.events,final});
+  }
   const captionMode = "burned-in" as const;
   const selection = selectNarratedRender(manifest, captionMode);
   assert.equal(selection.compositionId, "FramePilot");
@@ -288,10 +351,13 @@ async function main() {
     );
     await save("verification.json", {
       passed: true,
-      scope: "retained-ai-execution-render",
+      scope:authored?"retained-authored-mechanism-render":"retained-ai-execution-render",
       source,
       sourceManifestSha256: sha(bytes),
-      originalProposalSha256: sha(originalBytes),
+      originalProposalSha256,
+      authoredMechanism:authored,
+      fullScriptAccepted:false,
+      ...(authored?{correctedCues}:{}),
       audioSha256: sha(wav),
       videoSha256: sha(await readFile(output)),
       ...verified,
@@ -304,10 +370,10 @@ async function main() {
       productionMutation: false,
       editorialApproval: false,
       publicationAllowed: false,
-      captionAccuracy: "HOLD",
+      captionAccuracy:authored?"SCRIPT_RECONCILED_REVIEW_REQUIRED":"HOLD",
     });
     console.log(
-      "RETAINED AI EXECUTION RENDER VERIFIED; editorial and fresh generation HOLD",
+      authored?"RETAINED AUTHORED MECHANISM RENDER VERIFIED; full script pacing and editorial HOLD":"RETAINED AI EXECUTION RENDER VERIFIED; editorial and fresh generation HOLD",
     );
   } catch (error) {
     await save("outcome.json", {
