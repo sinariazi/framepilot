@@ -20,7 +20,7 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | Shared standard artwork | `8e8f3fc4`; 41/41 focused tests, static checks and 589-frame render passed; editorial and rights HOLD |
 | Architecture and cache execution | `78a2f91b`, `f940ba72`; 44/44 and 48/48 tests, both formats rendered; editorial HOLD |
 | Accepted technical baseline | Owner accepted technical outcomes on 2026-12-14; source checkpoint `467cd3e1`, Detailed candidate `817f51c6`, frozen Fast references; see [preservation contract](docs/creator-workflow.md) |
-| Active development | Unified channel/theme/standalone workflow; independent original psychology cartoon theme; creator-channel reference contract started |
+| Active development | Unified channel/theme/standalone workflow; independent original psychology cartoon theme; creator-channel schema qualified; additive storage and membership implemented, isolated verification pending |
 | Publication / activation | Not approved |
 
 [todo.md](todo.md) is the sole active roadmap. [AGENTS.md](AGENTS.md) defines development and preservation rules. Historical qualification is evidence, not an instruction to repeat completed work. See [runtime details](todo.md#current-runtime).
