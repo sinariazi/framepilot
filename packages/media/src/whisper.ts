@@ -13,10 +13,12 @@ import type { AlignmentRequest, CaptionProvider } from "./types.ts";
 
 const run = promisify(execFile);
 export const WHISPER_ID = "whisper-cpp-base.en";
+export const WHISPER_SMALL_ID = "whisper-cpp-small.en";
 export interface WhisperOptions {
   whisperPath: string;
   ffmpegPath: string;
   modelPath: string;
+  modelVariant?: "base.en" | "small.en";
   timeoutMs?: number;
 }
 
@@ -26,9 +28,10 @@ function checkAbort(signal?: AbortSignal) {
 }
 
 export class WhisperCaptionProvider implements CaptionProvider {
-  readonly id = WHISPER_ID;
+  readonly id: typeof WHISPER_ID | typeof WHISPER_SMALL_ID;
   private readonly timeoutMs: number;
   constructor(private readonly options: WhisperOptions) {
+    this.id = options.modelVariant === "small.en" ? WHISPER_SMALL_ID : WHISPER_ID;
     this.timeoutMs = options.timeoutMs ?? 120000;
     if (
       !options.whisperPath.trim() ||
@@ -202,6 +205,11 @@ export class WhisperCaptionProvider implements CaptionProvider {
         );
       }
       checkAbort(request.signal);
+      if (this.id === WHISPER_SMALL_ID) {
+        const model = (report as { model?: { type?: unknown; multilingual?: unknown } } | null)?.model;
+        if (model?.type !== "small" || model.multilingual !== false)
+          throw new CaptionError("INVALID_CUES", "Unexpected Whisper Small English model identity.");
+      }
       return parseWhisperCaptions(report, pcm.durationMs);
     } finally {
       await rm(dir, { recursive: true, force: true });

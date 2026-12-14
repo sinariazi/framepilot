@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createReadStream, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import {
   OllamaProvider,
@@ -22,6 +22,7 @@ import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
   APPROVED_LOCAL_MODEL,
   AUTHORED_QUEUE_DIRECTOR_VERSION,
+  AssetSchema,
   CreativeBriefSchema,
   ScriptSchema,
   VideoManifestSchema,
@@ -67,14 +68,15 @@ async function main() {
   const authoredQueue = process.argv[2] === "--authored-queue";
   assert.ok(
     authoredQueue
-      ? process.argv.length === 4
+      ? process.argv.length === 4 || (process.argv.length === 6 && process.argv[4] === "--realign-small")
       : process.argv.length === 3 ||
           (process.argv.length === 5 && process.argv[3] === "--resume-media") ||
           (process.argv.length === 6 &&
             process.argv[3] === "--resume-media" &&
             process.argv[5] === "--reconcile-captions"),
-    "Supply --authored-queue <accepted authoring directory> or retained storyboard-result.json [--resume-media <original raw evidence directory> [--reconcile-captions]].",
+    "Supply --authored-queue <accepted authoring directory> [--realign-small <failed measured directory>] or retained storyboard-result.json [--resume-media <original raw evidence directory> [--reconcile-captions]].",
   );
+  const smallReplay = authoredQueue && process.argv.length === 6 ? resolve(root, process.argv[5]!) : undefined;
   const resume =
     !authoredQueue && process.argv.length >= 5
       ? resolve(root, process.argv[4]!)
@@ -259,7 +261,84 @@ async function main() {
     let manifest: ReturnType<typeof compileAudioTimeline>;
     let pcm: ReturnType<typeof inspectPcmWav>;
     let captions: ReturnType<typeof validateCaptionRecord>;
-    if (resume) {
+    if (smallReplay) {
+      phase = "retained-queue-audio-verification";
+      const read = (name: string) => JSON.parse(readFileSync(join(smallReplay, name), "utf8"));
+      const prior = read("source.json");
+      assert.equal(prior.sourceSha, sha(bytes));
+      assert.equal(prior.scriptSha, sha(scriptBytes));
+      assert.equal(prior.modelDigest, modelDigest);
+      assert.equal(prior.authoredQueue, true);
+      assert.equal(prior.sceneId, scene.id);
+      assert.deepEqual(StoryboardSchema.parse(read("selected-storyboard.json")), selected);
+      const oldOutcome = read("outcome.json");
+      assert.equal(oldOutcome.passed, false);
+      assert.equal(oldOutcome.phase, "script-caption-reconciliation");
+      assert.equal(oldOutcome.inferenceRequests, 0);
+      assert.equal(oldOutcome.rendered, false);
+      const speech = read("speech.json");
+      const asset = AssetSchema.parse(speech.asset);
+      assert.ok(asset.kind === "audio" && asset.mimeType === "audio/wav");
+      assert.equal(asset.sha256, "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a");
+      assert.equal(asset.durationMs, 12969);
+      const wav = readFileSync(join(smallReplay, "narration.wav"));
+      assert.equal(sha(wav), asset.sha256);
+      assert.equal(wav.byteLength, asset.sizeBytes);
+      pcm = inspectPcmWav(wav);
+      assert.equal(pcm.durationMs, asset.durationMs);
+      assert.equal(pcm.sampleRate, 24000);
+      assert.ok(pcm.peak > 0);
+      const narrationHash = createHash("sha256").update(scene.narration).digest("hex");
+      assert.equal(speech.schemaVersion, 1);
+      assert.equal(speech.sceneId, scene.id);
+      assert.equal(speech.language, "en-us");
+      assert.equal(speech.narrationHash, narrationHash);
+      assert.equal(speech.provider, "kokoro-onnx-v1.0");
+      const captionSource = { sceneId: scene.id, narrationHash, language: "en-us", asset, transcript: scene.narration };
+      const previous = validateCaptionRecord(read("captions.json"), captionSource);
+      assert.equal(previous.provider, "whisper-cpp-base.en");
+      save("previous-captions.json", previous);
+      save("speech.json", speech);
+      save("pcm.json", pcm);
+      writeFileSync(join(target, "narration.wav"), wav, { flag: "wx", mode: 0o600 });
+      phase = "small-caption-alignment";
+      const modelPath = resolve(root, "models/whisper/ggml-small.en.bin");
+      const modelHash = createHash("sha256");
+      for await (const chunk of createReadStream(modelPath)) modelHash.update(chunk);
+      const digest = modelHash.digest("hex");
+      assert.equal(digest, "c6138d6d58ecc8322097e0f987c32f1be8bb0a18532a3f88f734d1bbf9c41e5d");
+      const captionProvider = new WhisperCaptionProvider({
+        whisperPath: process.env.WHISPER_PATH ?? "whisper-cli",
+        ffmpegPath: "ffmpeg",
+        modelPath,
+        modelVariant: "small.en",
+      });
+      const cues = await captionProvider.align({
+        audio: { asset, bytes: wav },
+        transcript: scene.narration,
+        language: "en-us",
+        signal: controller.signal,
+      });
+      captions = validateCaptionRecord({ ...previous, provider: captionProvider.id, cues }, captionSource);
+      save("captions.json", captions);
+      save("media-replay.json", {
+        source: smallReplay,
+        audioSha256: asset.sha256,
+        audioDurationMs: asset.durationMs,
+        previousProvider: previous.provider,
+        captionProvider: captions.provider,
+        modelSha256: digest,
+        newSpeech: false,
+        newCaptionAlignment: true,
+      });
+      manifest = compileAudioTimeline(selected, theme, [{ sceneId: scene.id, asset, captions: captions.cues, pauseAfterMs: 0 }], {
+        manifestId: "fp060-measured-example",
+        projectId: "fp060-measured-review",
+        revisionId: "retained-authoring-review",
+        componentVersion: COMPONENT_VERSION,
+        seed: 42,
+      });
+    } else if (resume) {
       phase = "retained-media-verification";
       const read = (name: string) =>
         JSON.parse(readFileSync(join(resume, name), "utf8"));
@@ -616,6 +695,8 @@ async function main() {
       model: APPROVED_LOCAL_MODEL,
       inferenceRequests,
       reusedMeasuredMedia: Boolean(resume),
+      reusedMeasuredAudio: Boolean(resume || smallReplay),
+      realignedWithSmall: Boolean(smallReplay),
       proposalReplay: false,
       proposalReplays: 0,
       captionReconciliation: reconcileCaptions,

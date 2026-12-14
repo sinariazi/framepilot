@@ -49,7 +49,7 @@ export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
     source.asset.mimeType !== "audio/wav" ||
     source.asset.provenance.source !== "generated" ||
     source.asset.provenance.provider !== "kokoro-onnx-v1.0" ||
-    raw.provider !== "whisper-cpp-base.en"
+    !["whisper-cpp-base.en", "whisper-cpp-small.en"].includes(raw.provider)
   )
     reject(
       "Only verified Kokoro English narration and raw Whisper cues are supported.",
