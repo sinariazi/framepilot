@@ -1,12 +1,12 @@
 -- Versioned native themes use the existing append-only registry. Preserve all
 -- prior bytes, record types, and the locked channel-profile production guard.
-DO $
+DO $native_preflight$
 BEGIN
   IF EXISTS (SELECT 1 FROM brand_preset_versions WHERE preset ? 'nativeWorkflow') THEN
     RAISE EXCEPTION 'Existing native theme marker requires operator review' USING ERRCODE='23514';
   END IF;
 END;
-$;
+$native_preflight$;
 
 CREATE OR REPLACE FUNCTION guard_brand_preset_insert() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE

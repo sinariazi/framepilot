@@ -115,7 +115,23 @@ async function main() {
     const ledger = (
       await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")
     ).rows;
-    assert.deepEqual(await migrate(pool), [24, 25]);
+    try {
+      assert.deepEqual(await migrate(pool), [24, 25]);
+    } catch (error) {
+      // Preserve the transaction rollback check and report only safe SQL
+      // diagnostics, never the connection URL or row payload.
+      assert.deepEqual(
+        (
+          await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")
+        ).rows,
+        ledger,
+      );
+      if (typeof error === "object" && error !== null && "position" in error &&
+        typeof error.position === "string" && /^\d+$/.test(error.position))
+        console.error("Migration SQL error position:", error.position);
+      console.error("Failed upgrade ledger preserved.");
+      throw error;
+    }
     assert.deepEqual(await migrate(pool), []);
     assert.deepEqual(
       (
