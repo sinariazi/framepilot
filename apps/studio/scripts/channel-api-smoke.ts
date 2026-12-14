@@ -316,7 +316,7 @@ async function main() {
       await assert.rejects(pool.query("UPDATE revisions SET brief=jsonb_set(brief,'{themeId}',to_jsonb('changed'::text)) WHERE id=$1",[saved.revisionId]),{code:"23514"});
       await assert.rejects(pool.query("DELETE FROM creator_native_project_themes WHERE project_id=$1",[saved.projectId]),{code:"23514"});
     }
-    await call("revisions/"+nativeManual.revisionId+"/jobs",201,{kind:"generate-storyboard"});
+    await call("revisions/"+nativeManual.revisionId+"/jobs",202,{kind:"generate-storyboard"});
     const jobs=await pool.query<{input:{automaticPrivateExport?:boolean;generationSelection?:{provider:string}};status:string}>("SELECT input,status FROM jobs WHERE project_id=$1",[nativeFast.projectId]);
     assert.equal(jobs.rows.length,1);
     assert.equal(jobs.rows[0]!.status,"queued");

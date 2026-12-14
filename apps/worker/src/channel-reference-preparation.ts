@@ -81,7 +81,7 @@ async function main() {
     );
     assert.deepEqual(
       await migrate(pool),
-      Array.from({ length: 24 }, (_, i) => i + 1),
+      Array.from({ length: 25 }, (_, i) => i + 1),
     );
     await writeFile(join(out, "private-receipt.key"), key, {
       flag: "wx",

@@ -80,7 +80,7 @@ async function main() {
     if (process.argv[2] === "seed") {
       assert.deepEqual(
         await migrate(pool),
-        Array.from({ length: 24 }, (_, i) => i + 1),
+        Array.from({ length: 25 }, (_, i) => i + 1),
       );
       const project = await service.create(
         "FP-059 micro documentary fixture",

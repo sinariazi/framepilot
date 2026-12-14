@@ -25,7 +25,7 @@ async function main() {
   try {
     const db = await pool.query("SELECT current_database() AS name");
     assert.equal(db.rows[0]?.name, "framepilot_test");
-    assert.deepEqual(await migrate(pool), [19, 20, 21, 22, 23, 24]);
+    assert.deepEqual(await migrate(pool), [19, 20, 21, 22, 23, 24, 25]);
     assert.deepEqual(await migrate(pool), []);
     const original = await pool.query("SELECT * FROM jobs WHERE id=$1", [
       sourceJobId,

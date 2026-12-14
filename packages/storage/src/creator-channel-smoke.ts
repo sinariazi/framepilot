@@ -115,7 +115,7 @@ async function main() {
     const ledger = (
       await pool.query("SELECT * FROM framepilot_migrations ORDER BY version")
     ).rows;
-    assert.deepEqual(await migrate(pool), [24]);
+    assert.deepEqual(await migrate(pool), [24, 25]);
     assert.deepEqual(await migrate(pool), []);
     assert.deepEqual(
       (
@@ -299,6 +299,7 @@ async function main() {
         {
           passed: true,
           migration: 24,
+          migrationsApplied: [24, 25],
           priorLedgerPreserved: true,
           legacyProjectUnchanged: true,
           channelDefaults: true,
