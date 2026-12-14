@@ -169,7 +169,7 @@ describe("mechanism-first cache authoring", () => {
     const result=await generateScript(provider,brief,{...options,mechanismFirstRepair:rejected});
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     const request=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(request.messages.at(-1).content).toContain(JSON.stringify(rejected));
+    expect(JSON.parse(request.messages.at(-1).content.split("\n").at(-1))).toEqual(rejected);
     expect(request.messages.at(-1).content).toContain("Phase request");
     expect(result.data.segments[1]!.cacheExample).toEqual(example);
     expect(rejected).toEqual(before);
