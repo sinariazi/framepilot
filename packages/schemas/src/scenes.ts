@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IllustratedCompositionV1Schema } from "./illustrated-composition.ts";
+import {CacheWorkedExampleSchema,cacheExampleNarration,cacheExampleIssue,cacheExampleDiagram} from "./cache-worked-example.ts";
 import {
   IdSchema,
   LIMITS,
@@ -239,7 +240,7 @@ const [
 const SceneDomainWireSchema = z.discriminatedUnion("type", [
   typography,
   figure,
-  diagram.extend({ objectAnimation: SceneObjectAnimationSchema.optional() }),
+  diagram.extend({ objectAnimation: SceneObjectAnimationSchema.optional(),cacheExample:CacheWorkedExampleSchema.optional() }),
   line,
   bar,
   comparison,
@@ -249,6 +250,13 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
 ]);
 
 export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
+  if(scene.type==="diagram"&&scene.cacheExample){
+    const example=scene.cacheExample;
+    const expected=cacheExampleDiagram(scene.id,example,scene.props.layout==="vertical");
+    const issue=cacheExampleIssue(example);
+    if(issue||scene.narration!==cacheExampleNarration(example)||scene.objectAnimation||!("objectVersion" in scene.props)||scene.props.layout!==expected.layout||scene.props.title!==expected.title||scene.props.animation!=="flow"||scene.props.groups.length||scene.props.transportPresentation||scene.props.nodes.length!==expected.nodes.length||scene.props.nodes.some((node,index)=>{const wanted=expected.nodes[index]!;return node.id!==wanted.id||node.label!==wanted.label||node.kind!==wanted.kind||node.groupId!==undefined;})||scene.props.edges.length!==expected.edges.length||scene.props.edges.some((edge,index)=>edge.from!==expected.edges[index]!.from||edge.to!==expected.edges[index]!.to))
+      ctx.addIssue({code:"custom",path:["cacheExample"],message:issue??"Cache example must preserve its authored narration and canonical graph."});
+  }
   if (scene.type === "stick-figure" && scene.props.action) {
     const { action, pose, animation } = scene.props;
     if (

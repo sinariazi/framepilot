@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {cacheExamplePlan} from "./cache-worked-example.ts";
 import { APPROVED_LOCAL_MODEL } from "./ai-models.ts";
 import {
   ChannelExecutionPlanV1Schema,
@@ -25,6 +26,7 @@ export const FLAT_CACHE_DIRECTOR_VERSION =
   "execution-director-cache-4.0.0" as const;
 export const DECLARATIVE_CACHE_DIRECTOR_VERSION =
   "execution-director-cache-5.0.0" as const;
+export const AUTHORED_CACHE_DIRECTOR_VERSION = "execution-director-cache-authored-1.0.0" as const;
 export const ExecutionBindingSchema = z.strictObject({
   version: z.literal(1),
   model: z.literal(APPROVED_LOCAL_MODEL),
@@ -34,6 +36,7 @@ export const ExecutionBindingSchema = z.strictObject({
     SEMANTIC_CACHE_DIRECTOR_VERSION,
     FLAT_CACHE_DIRECTOR_VERSION,
     DECLARATIVE_CACHE_DIRECTOR_VERSION,
+    AUTHORED_CACHE_DIRECTOR_VERSION,
   ]),
   source: VisualPlanningSourceV1Schema,
   scene: SceneSchema,
@@ -244,6 +247,9 @@ export function compileBoundExecution(
     throw Error("Execution requires the approved semantic diagram.");
   const { nodes, edges, title } = scene.props;
   const plan = binding.plan;
+  if(scene.cacheExample){
+    if(binding.promptVersion!==AUTHORED_CACHE_DIRECTOR_VERSION||!same(ChannelExecutionPlanV1Schema.parse(cacheExamplePlan(scene.id,scene.cacheExample,binding.source.captions)),plan))throw Error("Execution differs from the pre-authored mechanism.");
+  }else if(binding.promptVersion===AUTHORED_CACHE_DIRECTOR_VERSION)throw Error("Missing pre-authored mechanism.");
   const approvedArtwork = architectureArtworkForDiagram(scene.props, 2);
   // Renderer must preserve exact approved actor roster, labels, ordered route
   // identities and catalog concepts. No hidden substitution of visual source.

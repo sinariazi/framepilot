@@ -1,0 +1,73 @@
+import {describe,expect,it,vi} from "vitest";
+import {CreativeBriefSchema,ScriptSchema,SceneSchema,cacheExampleNarration,cacheExampleDiagram,cacheExamplePlan,compileExecutionLayout,CacheWorkedExampleSchema,APPROVED_LOCAL_MODEL} from "@framepilot/schemas";
+import {generateScript,generateStoryboard,OllamaProvider} from "./index.ts";
+import {standardRoutePairs} from "./model-diagram-schema.ts";
+import {semanticSource} from "../../schemas/src/channel-semantic-plan.fixture.ts";
+
+const brief=CreativeBriefSchema.parse({schemaVersion:1,topic:"Cache-aside repeated database reads",audience:"Adults",tone:"educational",language:"en",targetDurationSec:30,format:{width:1920,height:1080,fps:30},themeId:"midnight",visualSources:["technical-artwork"]});
+const example=CacheWorkedExampleSchema.parse({version:1,title:"Cache-aside reads",recordLabel:"product",serviceRole:"Product Service",request:"A browser requests a product.",lookupMiss:"The service checks the cache and finds a miss.",databaseResult:"The database returns the product record.",fill:"The service stores it in the cache.",response:"The browser receives the response.",repeatRequest:"A second request asks for the same product.",hitResponse:"A cache hit returns the record without another database read."});
+const options={mechanismFirstCache:true,executionPlanning:true,requireExecutionExample:true,automaticPrivateProduction:true,model:APPROVED_LOCAL_MODEL};
+function setup(...outputs:unknown[]){
+ const fetchImpl=vi.fn<typeof fetch>();
+ for(const output of outputs)fetchImpl.mockResolvedValueOnce(new Response(JSON.stringify({model:APPROVED_LOCAL_MODEL,done:true,done_reason:"stop",message:{role:"assistant",content:JSON.stringify(output)}})));
+ return {provider:new OllamaProvider({baseUrl:"http://localhost:11434",model:APPROVED_LOCAL_MODEL,fetchImpl}),fetchImpl};
+}
+function wire(){
+ const {version,...fields}=example;void version;
+ return {schemaVersion:1,title:"Cache-aside",language:"en",segments:[{id:"intro",heading:"Context",narration:"Repeated database reads create unnecessary load on the primary store."},{id:"example",heading:"Worked example",narration:""},{id:"ending",heading:"Tradeoff",narration:"The service must manage freshness when the underlying data changes."}],cacheExample:{sceneId:"example",...fields}};
+}
+function source(){
+ const {version,title,recordLabel,serviceRole,...phrases}=example;void version;void title;void recordLabel;void serviceRole;
+ const captions=Object.values(phrases).map((text,index)=>({id:"cue-"+(index+1),startMs:index*3000,endMs:(index+1)*3000,text}));
+ return {...semanticSource,sceneId:"example",audioDurationMs:21000,durationInFrames:630,captions};
+}
+describe("mechanism-first cache authoring",()=>{
+ it("authors one example from named prose slots and preserves all other segments",async()=>{
+  const data=wire();
+  const {provider,fetchImpl}=setup(data);
+  const result=await generateScript(provider,brief,options);
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+  expect(result.data.segments[1]!.cacheExample).toEqual(example);
+  expect(result.data.segments[1]!.narration).toBe(cacheExampleNarration(example));
+  expect(result.data.segments[0]).toEqual(data.segments[0]);
+  expect(result.data.segments[2]).toEqual(data.segments[2]);
+  expect(ScriptSchema.safeParse(result.data).success).toBe(true);
+ });
+ it("rejects duplicated narration in a structured slot without another inference",async()=>{
+  const data=wire();data.segments[1]!.narration="Duplicated example.";
+  const {provider,fetchImpl}=setup(data);
+  await expect(generateScript(provider,brief,options)).rejects.toThrow();
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+ });
+ it("compiles canonical storyboard graph from authored metadata, not visual placeholder",async()=>{
+  const script=await generateScript(setup(wire()).provider,brief,options);
+  const visual=(id:string)=>({id,type:"diagram",props:{objectVersion:1,title:"Context",layout:"horizontal",animation:"reveal",nodes:[{id:id+"-service",kind:"server",label:"Product Service"},{id:id+"-db",kind:"database",label:"Database"}],groups:[],routes:Object.fromEntries(standardRoutePairs.map(([key,from,to])=>[key,from===0&&to===1]))}});
+  const {provider,fetchImpl}=setup({scenes:script.data.segments.map(s=>visual(s.id))});
+  const board=(await generateStoryboard(provider,brief,script.data,options)).data;
+  expect(fetchImpl).toHaveBeenCalledTimes(1);
+  const scene=board.scenes[1]!;
+  expect(scene.type).toBe("diagram");
+  if(scene.type!=="diagram")throw Error();
+  expect(scene.cacheExample).toEqual(example);
+  expect(scene.props).toMatchObject(cacheExampleDiagram(scene.id,example));
+  expect(board.scenes[0]!.narration).toBe(script.data.segments[0]!.narration);
+ });
+ it("rejects stale authored script and diagram mutations",()=>{
+  const scene={id:"example",type:"diagram",estimatedDurationSec:21,narration:cacheExampleNarration(example),cacheExample:example,props:cacheExampleDiagram("example",example)};
+  expect(SceneSchema.safeParse(scene).success).toBe(true);
+  expect(SceneSchema.safeParse({...scene,narration:"Changed."}).success).toBe(false);
+  expect(SceneSchema.safeParse({...scene,props:{...scene.props,edges:scene.props.edges.slice(1)}}).success).toBe(false);
+ });
+ it("aligns exact measured phrases and compiles miss then hit without model action choices",()=>{
+  const measured=source(),plan=cacheExamplePlan("example",example,measured.captions);
+  const compiled=compileExecutionLayout(measured,plan,brief.format,"burned-in").compiled;
+  expect(plan.events.map(e=>e.action)).toEqual(["send","accept","cache-lookup","cache-miss","call","database-result","cache-fill","reply","send","accept","cache-lookup","cache-hit","reply"]);
+  expect(compiled.at(629).counts.completed).toBe(2);
+  expect(compiled.at(629).dataStore?.cachedKeys).toEqual(["product"]);
+ });
+ it("fails closed on uncorrected or incomplete measured source",()=>{
+  const measured=source();
+  measured.captions[1]!.text="The service checks the cash.";
+  expect(()=>cacheExamplePlan("example",example,measured.captions)).toThrow(/exactly match/);
+ });
+});

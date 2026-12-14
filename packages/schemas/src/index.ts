@@ -42,3 +42,5 @@ export * from "./channel-visual-beats.ts";
 export * from "./technical-continuity.ts";
 
 export * from "./execution-binding.ts";
+
+export * from "./cache-worked-example.ts";
