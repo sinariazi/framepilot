@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { OllamaProvider } from "@framepilot/ai";
 import {
   VideoManifestSchema,
+  CacheWorkedExampleSchema,
+  cacheExampleDiagram,
+  cacheExampleNarration,
+  AUTHORED_CACHE_DIRECTOR_VERSION,
   compileBoundExecution,
   executionEligible,
   replaceSceneCaptions,
@@ -635,5 +639,44 @@ describe("declarative single-record read contract", () => {
     expect(final.dataStore?.cachedKeys).toEqual(["profile"]);
     expect(final.counts.completed).toBe(2);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe("pre-authored measured mechanism",()=>{
+  function authoredFixture(){
+    const {manifest}=fixture();
+    const example=CacheWorkedExampleSchema.parse({version:1,title:"Cache-aside reads",recordLabel:"product",serviceRole:"Product Service",request:"A browser requests a product.",lookupMiss:"The service checks the cache and finds a miss.",databaseResult:"The database returns the product record.",fill:"The service stores it in the cache.",response:"The browser receives the response.",repeatRequest:"A second request asks for the same product.",hitResponse:"A cache hit returns the record without another database read."});
+    const entry=manifest.scenes[0]!;
+    entry.scene={id:entry.scene.id,type:"diagram",estimatedDurationSec:21,narration:cacheExampleNarration(example),cacheExample:example,props:cacheExampleDiagram(entry.scene.id,example)};
+    const {version,title,recordLabel,serviceRole,...phrases}=example;void version;void title;void recordLabel;void serviceRole;
+    entry.captions=Object.values(phrases).map((text,index)=>({id:"cue-"+(index+1),startMs:index*3000,endMs:(index+1)*3000,text}));
+    entry.audioDurationMs=21000;
+    entry.durationInFrames=630;
+    manifest.durationInFrames=630;
+    const asset=manifest.assets[0]!;
+    if(asset.kind!=="audio")throw Error("Expected audio");
+    asset.durationMs=21000;
+    return VideoManifestSchema.parse(manifest);
+  }
+  it("uses the actual worker path without asking the model to rediscover the mechanism",async()=>{
+    const manifest=authoredFixture();
+    const {provider,fetchImpl}=mockProvider();
+    const result=await planMeasuredChoreography(provider,manifest,signal(),undefined,{...options,executionRequired:true});
+    const entry=result.scenes[0]!;
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(entry.executionBinding?.promptVersion).toBe(AUTHORED_CACHE_DIRECTOR_VERSION);
+    expect(entry.scene).toEqual(manifest.scenes[0]!.scene);
+    expect(compileBoundExecution(result,entry,entry.executionBinding).compiled.at(629).counts.completed).toBe(2);
+    const changed=structuredClone(result);
+    changed.scenes[0]!.executionBinding!.plan.events[0]!.captionId="cue-2";
+    expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
+  });
+  it("rejects a raw caption mismatch without inference or a fallback",async()=>{
+    const manifest=authoredFixture();
+    manifest.scenes[0]!.captions[1]!.text="The service checks the cash.";
+    const {provider,fetchImpl}=mockProvider();
+    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,{...options,executionRequired:true})).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

@@ -47,6 +47,8 @@ export function cacheExampleIssue(example:CacheWorkedExample):string|undefined{
     /\b(?:cache|redis)\b/i.test(example.hitResponse)&&/\bhit\b/i.test(example.hitResponse)&&/\b(?:return\w*|respond\w*|response|receiv\w*|repl\w*|deliver\w*)\b/i.test(example.hitResponse)&&/\b(?:without|bypass\w*|avoid\w*|skipp\w*|skip|no)\b/i.test(example.hitResponse)&&/\bdatabase\b/i.test(example.hitResponse),
   ];
   if(tests.some(ok=>!ok))return "Each phase must explicitly describe its declared request, miss, retrieval, fill, response, repeated same-record request or successful hit without a database read.";
+  if(phases.slice(0,-1).some(key=>/\b(?:not|never|cannot|might|may|could|if)\b/i.test(example[key]))||/\bhit\b/i.test(example.lookupMiss)||/\bmiss\w*\b/i.test(example.hitResponse)||/\b(?:might|may|could|if)\b/i.test(example.hitResponse))
+    return "Named phases describe concrete illustrative outcomes, not conditions or contradictory outcomes.";
   if(/\b(?:evict\w*|expir\w*|invalidat\w*|timed? out|timeout\w*|fail\w*|concurrent\w*)\b/i.test(cacheExampleNarration(example)))
     return "This worked example only supports serialized successful reads without eviction or failure.";
   return undefined;
