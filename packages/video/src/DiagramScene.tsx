@@ -6,6 +6,7 @@ import { frameProgress } from "./animation.ts";
 import { diagramViewport, fitText, themeTokens } from "./layout.ts";
 import { SceneCanvas } from "./SceneCanvas.tsx";
 import { ObjectDiagramVisual } from "./ObjectDiagramVisual.tsx";
+import {ConceptualArchitectureDiagram,isCacheConceptualProjection} from "./ConceptualArchitectureDiagram.tsx";
 import { IllustratedTransportVisual } from "./IllustratedTransportVisual.tsx";
 
 type Diagram = Extract<Scene, { type: "diagram" }>;
@@ -22,6 +23,8 @@ export function DiagramVisual({
   if ("objectVersion" in scene.props) {
     if (scene.objectAnimation && scene.objectAnimation.fps !== format.fps)
       throw new Error("Animation frame rate does not match the scene format.");
+    if(scene.visualIntent==="conceptual-v1"&&scene.props.artworkPresentation?.version===2&&isCacheConceptualProjection(scene.props))
+      return <ConceptualArchitectureDiagram diagram={scene.props} theme={theme} format={format} frame={frame} plan={scene.objectAnimation?.plan}/>;
     if (scene.props.transportPresentation)
       return (
         <IllustratedTransportVisual
