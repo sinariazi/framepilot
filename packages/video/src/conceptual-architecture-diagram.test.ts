@@ -1,8 +1,9 @@
 import {createElement,type ComponentProps} from "react";
 import {renderToStaticMarkup} from "react-dom/server";
 import {describe,it,expect,vi} from "vitest";
-import {ObjectDiagramPropsSchema,architectureArtworkForDiagram,type ObjectAnimationPlan,type VideoFormat} from "@framepilot/schemas";
-import theme from "../../../examples/theme.json";
+import {ObjectDiagramPropsSchema,architectureArtworkForDiagram,ThemeSchema,type ObjectAnimationPlan,type VideoFormat} from "@framepilot/schemas";
+import themeInput from "../../../examples/theme.json";
+const theme=ThemeSchema.parse(themeInput);
 import {ConceptualArchitectureDiagram,conceptualArchitectureLayout,conceptualFocus,isCacheConceptualProjection} from "./ConceptualArchitectureDiagram.tsx";
 
 vi.mock("remotion",async(importOriginal)=>{
