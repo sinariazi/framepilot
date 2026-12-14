@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { reconcileCaptionRecord } from "./caption-reconciliation.ts";
 import type { CaptionSource, CaptionRecord } from "./caption-record.ts";
-import { WhisperCaptionProvider, WHISPER_ID, WHISPER_SMALL_ID } from "./whisper.ts";
+import {
+  WhisperCaptionProvider,
+  WHISPER_ID,
+  WHISPER_SMALL_ID,
+} from "./whisper.ts";
 
 function fixture(transcript: string, texts: string[], times?: number[]) {
   const asset = {
@@ -147,15 +151,27 @@ describe("bounded script-grounded caption reconciliation", () => {
     expect(record).toEqual(before);
   });
   it("keeps explicit Small provenance and numerical protection", () => {
-    const options = { whisperPath: "whisper-cli", ffmpegPath: "ffmpeg", modelPath: "/tmp/model.bin" };
+    const options = {
+      whisperPath: "whisper-cli",
+      ffmpegPath: "ffmpeg",
+      modelPath: "/tmp/model.bin",
+    };
     expect(new WhisperCaptionProvider(options).id).toBe(WHISPER_ID);
-    expect(new WhisperCaptionProvider({ ...options, modelVariant: "small.en" }).id).toBe(WHISPER_SMALL_ID);
-    const { source, record } = fixture("The API returns 202 Accepted.", ["The API returns 202 accepted."]);
+    expect(
+      new WhisperCaptionProvider({ ...options, modelVariant: "small.en" }).id,
+    ).toBe(WHISPER_SMALL_ID);
+    const { source, record } = fixture("The API returns 202 Accepted.", [
+      "The API returns 202 accepted.",
+    ]);
     record.provider = WHISPER_SMALL_ID;
     const result = reconcileCaptionRecord(record, source);
     expect(result.raw).toEqual(record);
-    expect(result.corrected.provider).toBe(WHISPER_SMALL_ID + "+script-reconcile-v1");
-    expect(result.corrected.cues).toEqual([{ ...record.cues[0], text: source.transcript }]);
+    expect(result.corrected.provider).toBe(
+      WHISPER_SMALL_ID + "+script-reconcile-v1",
+    );
+    expect(result.corrected.cues).toEqual([
+      { ...record.cues[0], text: source.transcript },
+    ]);
     expect(result.timingChanged).toBe(false);
     record.cues[0]!.text = "The API returns 200 to accept it.";
     expect(() => reconcileCaptionRecord(record, source)).toThrow(/HOLD/);

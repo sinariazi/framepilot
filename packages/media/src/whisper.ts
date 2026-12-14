@@ -31,7 +31,8 @@ export class WhisperCaptionProvider implements CaptionProvider {
   readonly id: typeof WHISPER_ID | typeof WHISPER_SMALL_ID;
   private readonly timeoutMs: number;
   constructor(private readonly options: WhisperOptions) {
-    this.id = options.modelVariant === "small.en" ? WHISPER_SMALL_ID : WHISPER_ID;
+    this.id =
+      options.modelVariant === "small.en" ? WHISPER_SMALL_ID : WHISPER_ID;
     this.timeoutMs = options.timeoutMs ?? 120000;
     if (
       !options.whisperPath.trim() ||
@@ -206,9 +207,16 @@ export class WhisperCaptionProvider implements CaptionProvider {
       }
       checkAbort(request.signal);
       if (this.id === WHISPER_SMALL_ID) {
-        const model = (report as { model?: { type?: unknown; multilingual?: unknown } } | null)?.model;
+        const model = (
+          report as {
+            model?: { type?: unknown; multilingual?: unknown };
+          } | null
+        )?.model;
         if (model?.type !== "small" || model.multilingual !== false)
-          throw new CaptionError("INVALID_CUES", "Unexpected Whisper Small English model identity.");
+          throw new CaptionError(
+            "INVALID_CUES",
+            "Unexpected Whisper Small English model identity.",
+          );
       }
       return parseWhisperCaptions(report, pcm.durationMs);
     } finally {
