@@ -524,22 +524,30 @@ export async function generateScript(
     segments: ScriptWireSchema.shape.segments.length(count),
   });
   const mechanismFirst=options.mechanismFirstCache===true;
-  if(mechanismFirst&&(!options.executionPlanning||!standardTechnicalArtworkRequired(brief)||!["en","en-us"].includes(brief.language.toLowerCase())||!/\bcache[- ]aside\b/i.test(brief.topic)||options.model&&options.model!==APPROVED_LOCAL_MODEL))
+  if(mechanismFirst&&(!options.executionPlanning||!standardTechnicalArtworkRequired(brief)||!["en","en-us"].includes(brief.language.toLowerCase())||!/\bcache[- ]aside\b/i.test(brief.topic)||count<3||options.model&&options.model!==APPROVED_LOCAL_MODEL))
     throw new AiError("INVALID_REQUEST","Mechanism-first qualification requires an explicit English cache-aside brief and the approved local model.");
   const authoredWire=wire.extend({
-    segments:z.array(ScriptWireSchema.shape.segments.element.extend({narration:z.string().max(2400)})).length(count),
-    cacheExample:CacheWorkedExampleSchema.omit({version:true}).extend({sceneId:z.string().min(1).max(64)}),
+    segments:ScriptWireSchema.shape.segments.length(Math.max(1,count-1)),
+    cacheExample:CacheWorkedExampleSchema.omit({version:true}).extend({
+      sceneId:ScriptWireSchema.shape.segments.element.shape.id,
+      heading:ScriptWireSchema.shape.segments.element.shape.heading,
+      position:z.number().int().min(1).max(Math.max(1,count-2)),
+    }),
   });
   const schema=z.toJSONSchema(mechanismFirst?authoredWire:wire,{target:"draft-2020-12"});
   const validator: z.ZodType<Script>=mechanismFirst?authoredWire.transform((raw,ctx)=>{
-    const {cacheExample:{sceneId,...fields},...script}=raw;
-    const matches=script.segments.filter(s=>s.id===sceneId&&s.narration==="");
-    if(matches.length!==1||script.segments.some(s=>s.id!==sceneId&&!s.narration.trim())){
-      ctx.addIssue({code:"custom",message:"Exactly one empty narration slot must identify the structured cache example."});
+    const {cacheExample:{sceneId,heading,position,...fields},...script}=raw;
+    if(script.segments.some(s=>s.id===sceneId)){
+      ctx.addIssue({code:"custom",message:"Structured cache example must have a distinct segment ID."});
       return z.NEVER;
     }
     const example={version:1 as const,...fields};
-    const parsed=ScriptSchema.safeParse({...script,segments:script.segments.map(s=>s.id===sceneId?{...s,narration:cacheExampleNarration(example),cacheExample:example}:s)});
+    const segments=[
+      ...script.segments.slice(0,position),
+      {id:sceneId,heading,narration:cacheExampleNarration(example),cacheExample:example},
+      ...script.segments.slice(position),
+    ];
+    const parsed=ScriptSchema.safeParse({...script,segments});
     if(!parsed.success){ctx.addIssue({code:"custom",message:"Structured cache example does not satisfy the authoring contract."});return z.NEVER;}
     return parsed.data;
   }):ScriptSchema;
@@ -577,7 +585,8 @@ export async function generateScript(
         automatic ? bestValidated : undefined,
         options.executionPlanning && standardTechnicalArtworkRequired(brief),
         options.requireExecutionExample,
-      ),...(mechanismFirst?[{role:"user" as const,content:"Mechanism-first authoring: the brief asks for cache-aside. In exactly one segment, write an empty narration string and use that segment ID in the top-level cacheExample.sceneId. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request and repeatRequest mention the same short recordLabel; repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse explicitly says cache hit, successful response and no database read. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Aim for 45–55 spoken words in the seven sentences; other segments provide context and limitations, and total word count includes all seven sentences. Do not duplicate example prose in segments. Return exactly the requested JSON."}]:[])],
+        mechanismFirst,
+      ),...(mechanismFirst?[{role:"user" as const,content:"Mechanism-first authoring: the brief asks for cache-aside. Write the ordinary segments and the separate top-level cacheExample with its own distinct sceneId, heading and zero-based insertion position among the ordinary segments. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request and repeatRequest mention the same short recordLabel; repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse explicitly says cache hit, successful response and no database read. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Aim for 45–55 spoken words in the seven sentences; other segments provide context and limitations, and total word count includes all seven sentences. Do not include an ordinary segment for the example or duplicate its prose in the ordinary segments. Return exactly the requested JSON."}]:[])],
       jsonSchema: schema,
       validator,
       maxTokens: 2048,

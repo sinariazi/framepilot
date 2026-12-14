@@ -14,7 +14,7 @@ function setup(...outputs:unknown[]){
 }
 function wire(){
  const {version,...fields}=example;void version;
- return {schemaVersion:1,title:"Cache-aside",language:"en",segments:[{id:"intro",heading:"Context",narration:"Repeated database reads create unnecessary load on the primary store."},{id:"example",heading:"Worked example",narration:""},{id:"ending",heading:"Tradeoff",narration:"The service must manage freshness when the underlying data changes."}],cacheExample:{sceneId:"example",...fields}};
+ return {schemaVersion:1,title:"Cache-aside",language:"en",segments:[{id:"intro",heading:"Context",narration:"Repeated database reads create unnecessary load on the primary store."},{id:"ending",heading:"Tradeoff",narration:"The service must manage freshness when the underlying data changes."}],cacheExample:{sceneId:"example",heading:"Worked example",position:1,...fields}};
 }
 function source(){
  const {version,title,recordLabel,serviceRole,...phrases}=example;void version;void title;void recordLabel;void serviceRole;
@@ -30,11 +30,11 @@ describe("mechanism-first cache authoring",()=>{
   expect(result.data.segments[1]!.cacheExample).toEqual(example);
   expect(result.data.segments[1]!.narration).toBe(cacheExampleNarration(example));
   expect(result.data.segments[0]).toEqual(data.segments[0]);
-  expect(result.data.segments[2]).toEqual(data.segments[2]);
+  expect(result.data.segments[2]).toEqual(data.segments[1]);
   expect(ScriptSchema.safeParse(result.data).success).toBe(true);
  });
- it("rejects duplicated narration in a structured slot without another inference",async()=>{
-  const data=wire();data.segments[1]!.narration="Duplicated example.";
+ it("rejects duplicate scene identity without another inference",async()=>{
+  const data=wire();data.cacheExample.sceneId=data.segments[0]!.id;
   const {provider,fetchImpl}=setup(data);
   await expect(generateScript(provider,brief,options)).rejects.toThrow();
   expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -64,6 +64,19 @@ describe("mechanism-first cache authoring",()=>{
   expect(plan.events.map(e=>e.action)).toEqual(["send","accept","cache-lookup","cache-miss","call","database-result","cache-fill","reply","send","accept","cache-lookup","cache-hit","reply"]);
   expect(compiled.at(629).counts.completed).toBe(2);
   expect(compiled.at(629).dataStore?.cachedKeys).toEqual(["product"]);
+ });
+ it("aligns named phases when captions merge or split sentence boundaries",()=>{
+  const measured=source();
+  const tokens=cacheExampleNarration(example).split(" ");
+  const ends=[8,18,29,39,tokens.length];
+  let start=0;
+  measured.captions=ends.map((end,index)=>{
+    const text=tokens.slice(start,end).join(" ");start=end;
+    return {id:"cue-"+(index+1),startMs:index*4200,endMs:(index+1)*4200,text};
+  });
+  const plan=cacheExamplePlan("example",example,measured.captions);
+  expect(compileExecutionLayout(measured,plan,brief.format,"burned-in").compiled.at(629).counts.completed).toBe(2);
+  expect(new Set(plan.events.map(e=>e.captionId)).size).toBeGreaterThan(1);
  });
  it("fails closed on uncorrected or incomplete measured source",()=>{
   const measured=source();
