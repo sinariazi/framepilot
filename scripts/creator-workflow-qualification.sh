@@ -20,7 +20,7 @@ image="$(docker inspect --format '{{.Image}}' framepilot-db-1)"
 cid=""
 stop_database() {
   if [ -n "$cid" ]; then
-    docker rm -f "$cid" >/dev/null
+    docker rm -f "$cid" >/dev/null || return 1
     cid=""
   fi
 }
@@ -28,8 +28,8 @@ stop_database() {
 # only verified generated boilerplate; never discard an unrelated edit.
 restore_generated_next_env() {
   if git diff --quiet -- apps/studio/next-env.d.ts; then return; fi
-  git diff --cached --quiet -- apps/studio/next-env.d.ts
-  python3 -B - <<'PY'
+  git diff --cached --quiet -- apps/studio/next-env.d.ts || return 1
+  python3 -B - <<'PY' || return 1
 from pathlib import Path
 import subprocess
 path = "apps/studio/next-env.d.ts"
@@ -47,8 +47,8 @@ if not lines or any(line not in allowed for line in lines):
 if not any(line.startswith('import "./.next/') for line in lines):
     raise SystemExit("Unrecognized generated entry; inspect manually.")
 PY
-  git diff -- apps/studio/next-env.d.ts > "$target/generated-next-env.diff"
-  git restore --worktree -- apps/studio/next-env.d.ts
+  git diff -- apps/studio/next-env.d.ts > "$target/generated-next-env.diff" || return 1
+  git restore --worktree -- apps/studio/next-env.d.ts || return 1
   echo "Restored verified generated next-env.d.ts boilerplate."
 }
 finish() {
