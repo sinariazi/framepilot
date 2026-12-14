@@ -7,13 +7,22 @@ export const metadata: Metadata = { title: "Theme profiles" };
 export const dynamic = "force-dynamic";
 export default function ThemeProfilesPage() {
   if (process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1") notFound();
-  return <>
-    <Link className="back-link" href="/channels">← Channels</Link>
-    <div className="page-heading"><div>
-      <p className="eyebrow">Versioned visual identity</p>
-      <h1>Theme profiles</h1>
-      <p className="muted">Reuse the existing immutable profile editor. Saving a successor does not change any channel or project selection.</p>
-    </div></div>
-    <ChannelManager />
-  </>;
+  return (
+    <>
+      <Link className="back-link" href="/channels">
+        ← Channels
+      </Link>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Versioned visual identity</p>
+          <h1>Theme profiles</h1>
+          <p className="muted">
+            Reuse the existing immutable profile editor. Saving a successor does
+            not change any channel or project selection.
+          </p>
+        </div>
+      </div>
+      <ChannelManager />
+    </>
+  );
 }

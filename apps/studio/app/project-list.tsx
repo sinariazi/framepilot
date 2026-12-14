@@ -12,7 +12,11 @@ import { StudioIcon } from "./studio-shell";
 import { listCreatorProjects } from "../lib/creator-client";
 
 // undefined retains the original all-projects route. null means standalone.
-export function ProjectList({ compact = false, channelId, createHref = "/projects/new" }: {
+export function ProjectList({
+  compact = false,
+  channelId,
+  createHref = "/projects/new",
+}: {
   compact?: boolean;
   channelId?: string | null;
   createHref?: string | null;
@@ -26,9 +30,11 @@ export function ProjectList({ compact = false, channelId, createHref = "/project
   useEffect(() => {
     const controller = new AbortController();
     active.current = controller;
-    void (channelId === undefined
-      ? listProjects(undefined, controller.signal)
-      : listCreatorProjects(channelId, undefined, controller.signal))
+    void (
+      channelId === undefined
+        ? listProjects(undefined, controller.signal)
+        : listCreatorProjects(channelId, undefined, controller.signal)
+    )
       .then((result) => {
         if (controller.signal.aborted) return;
         setProjects(mergeProjects([], result.projects));
@@ -44,7 +50,7 @@ export function ProjectList({ compact = false, channelId, createHref = "/project
       active.current?.abort();
       controller.abort();
     };
-  }, [refresh,channelId]);
+  }, [refresh, channelId]);
   function reload() {
     active.current?.abort();
     setLoading(true);
@@ -58,9 +64,10 @@ export function ProjectList({ compact = false, channelId, createHref = "/project
     setLoading(true);
     setError("");
     try {
-      const result = channelId === undefined
-        ? await listProjects(cursor, controller.signal)
-        : await listCreatorProjects(channelId,cursor,controller.signal);
+      const result =
+        channelId === undefined
+          ? await listProjects(cursor, controller.signal)
+          : await listCreatorProjects(channelId, cursor, controller.signal);
       if (!controller.signal.aborted) {
         setProjects((previous) => mergeProjects(previous, result.projects));
         setCursor(result.nextCursor);
@@ -132,10 +139,12 @@ export function ProjectList({ compact = false, channelId, createHref = "/project
             Start with a topic and create your first video project. Your work is
             stored locally.
           </p>
-          {createHref && <Link className="button primary" href={createHref}>
-            <StudioIcon name="plus" />
-            Create a project
-          </Link>}
+          {createHref && (
+            <Link className="button primary" href={createHref}>
+              <StudioIcon name="plus" />
+              Create a project
+            </Link>
+          )}
         </div>
       )}
       {displayed.length > 0 && (

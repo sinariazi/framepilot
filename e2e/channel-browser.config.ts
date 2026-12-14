@@ -24,7 +24,9 @@ const origin = "http://127.0.0.1:3102";
 
 export default defineConfig({
   testDir: ".",
-  testMatch: creator ? "studio-creator-real.channel.ts" : "studio-channel-real.channel.ts",
+  testMatch: creator
+    ? "studio-creator-real.channel.ts"
+    : "studio-channel-real.channel.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -54,7 +56,8 @@ export default defineConfig({
       FRAMEPILOT_ALLOW_REMOTE_OLLAMA: "0",
       FRAMEPILOT_ALLOW_HOST_OLLAMA: "0",
       FRAMEPILOT_ENABLE_CHANNEL_AUTHORING: mode === "enabled" ? "1" : "0",
-      FRAMEPILOT_ENABLE_CREATOR_WORKFLOW: creator && mode === "enabled" ? "1" : "0",
+      FRAMEPILOT_ENABLE_CREATOR_WORKFLOW:
+        creator && mode === "enabled" ? "1" : "0",
       FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY: "0",
       FRAMEPILOT_ENABLE_HOSTED_GENERATION: "0",
       FRAMEPILOT_ENABLE_CALIBRATED_PACING: "0",

@@ -16,9 +16,15 @@ export default function ChannelsPage() {
           <div>
             <p className="eyebrow">Creator workspace</p>
             <h1>Channels</h1>
-            <p className="muted">Organize videos and choose exact theme versions for each channel.</p>
+            <p className="muted">
+              Organize videos and choose exact theme versions for each channel.
+            </p>
           </div>
-          {authoring && <Link className="button secondary" href="/channels/profiles">Manage theme profiles</Link>}
+          {authoring && (
+            <Link className="button secondary" href="/channels/profiles">
+              Manage theme profiles
+            </Link>
+          )}
         </div>
         <CreatorChannelLibrary authoring={authoring} />
       </>

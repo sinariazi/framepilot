@@ -8,14 +8,29 @@ export const dynamic = "force-dynamic";
 export default function StandalonePage() {
   if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1") notFound();
   const authoring = process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1";
-  return <>
-    <div className="page-heading">
-      <div><p className="eyebrow">Video library</p><h1>Standalone videos</h1>
-        <p className="muted">Independent projects, including videos that reuse a channel theme without joining that channel.</p>
+  return (
+    <>
+      <div className="page-heading">
+        <div>
+          <p className="eyebrow">Video library</p>
+          <h1>Standalone videos</h1>
+          <p className="muted">
+            Independent projects, including videos that reuse a channel theme
+            without joining that channel.
+          </p>
+        </div>
+        <Link className="button primary" href="/projects/new">
+          New standalone video
+        </Link>
       </div>
-      <Link className="button primary" href="/projects/new">New standalone video</Link>
-    </div>
-    {authoring && <p><Link className="button secondary" href="/projects/new?savedTheme=1">Reuse a saved theme</Link></p>}
-    <ProjectList channelId={null} />
-  </>;
+      {authoring && (
+        <p>
+          <Link className="button secondary" href="/projects/new?savedTheme=1">
+            Reuse a saved theme
+          </Link>
+        </p>
+      )}
+      <ProjectList channelId={null} />
+    </>
+  );
 }

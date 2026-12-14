@@ -5,26 +5,52 @@ import { CreatorDraftForm } from "./creator-draft-form";
 import { IdSchema } from "@framepilot/schemas";
 import { notFound } from "next/navigation";
 export const metadata: Metadata = { title: "New project" };
-export default async function NewProjectPage({searchParams}: {
-  searchParams: Promise<{channel?:string|string[];savedTheme?:string|string[]}>;
+export default async function NewProjectPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    channel?: string | string[];
+    savedTheme?: string | string[];
+  }>;
 }) {
   const params = await searchParams;
   if (params.channel !== undefined || params.savedTheme !== undefined) {
-    if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" ||
-      process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1") notFound();
-    const channel = params.channel === undefined ? undefined : IdSchema.safeParse(params.channel);
-    if ((channel && !channel.success) ||
+    if (
+      process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" ||
+      process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1"
+    )
+      notFound();
+    const channel =
+      params.channel === undefined
+        ? undefined
+        : IdSchema.safeParse(params.channel);
+    if (
+      (channel && !channel.success) ||
       (channel && params.savedTheme !== undefined) ||
-      (!channel && params.savedTheme !== "1")) notFound();
+      (!channel && params.savedTheme !== "1")
+    )
+      notFound();
     return (
       <>
-        <Link className="back-link" href={channel?.success ? "/channels" : "/standalone"}>← Video library</Link>
-        <div className="page-heading"><div>
-          <p className="eyebrow">Saved theme</p>
-          <h1>Define your video</h1>
-          <p className="muted">Choose an exact saved theme profile and prepare a video draft.</p>
-        </div></div>
-        <CreatorDraftForm key={channel?.success ? channel.data : "standalone"} channelId={channel?.success ? channel.data : null} />
+        <Link
+          className="back-link"
+          href={channel?.success ? "/channels" : "/standalone"}
+        >
+          ← Video library
+        </Link>
+        <div className="page-heading">
+          <div>
+            <p className="eyebrow">Saved theme</p>
+            <h1>Define your video</h1>
+            <p className="muted">
+              Choose an exact saved theme profile and prepare a video draft.
+            </p>
+          </div>
+        </div>
+        <CreatorDraftForm
+          key={channel?.success ? channel.data : "standalone"}
+          channelId={channel?.success ? channel.data : null}
+        />
       </>
     );
   }

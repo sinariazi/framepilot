@@ -60,10 +60,18 @@ export const createChannelDraft = (input: unknown) =>
     CreateChannelDraftResponseSchema,
     post(CreateChannelDraftRequestSchema.parse(input)),
   );
-export const getChannelProfileVersion = (id: string, version: number, signal?: AbortSignal) => {
+export const getChannelProfileVersion = (
+  id: string,
+  version: number,
+  signal?: AbortSignal,
+) => {
   if (!Number.isInteger(version) || version < 1 || version > 2147483647)
     throw Error("Invalid profile version.");
-  return apiRequest("channel-profiles/" + path(id) + "/versions/" + version,StoredChannelProfileSchema,{signal});
+  return apiRequest(
+    "channel-profiles/" + path(id) + "/versions/" + version,
+    StoredChannelProfileSchema,
+    { signal },
+  );
 };
 export const getChannelBinding = (id: string, signal?: AbortSignal) =>
   apiRequest(

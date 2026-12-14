@@ -104,7 +104,15 @@ export function StudioShell({
                   },
                 ]
               : []),
-            ...(creatorWorkflow ? [{href:"/standalone",label:"Standalone videos",icon:"projects" as const}] : []),
+            ...(creatorWorkflow
+              ? [
+                  {
+                    href: "/standalone",
+                    label: "Standalone videos",
+                    icon: "projects" as const,
+                  },
+                ]
+              : []),
           ].map((item) => {
             const active =
               item.href === "/"
