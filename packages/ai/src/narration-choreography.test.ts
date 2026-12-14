@@ -2230,3 +2230,43 @@ describe("persistent measured technical architecture", () => {
     expect(updated.scenes[1]).toEqual(result.scenes[1]);
   });
 });
+
+
+describe("conceptual architecture emphasis",()=>{
+  function conceptualInput(){
+    const data=input();
+    const scene=data.manifest.scenes[0]!.scene;
+    if(scene.type!=="diagram"||!("objectVersion" in scene.props))throw Error("Expected diagram fixture");
+    scene.visualIntent="conceptual-v1";scene.props.animation="reveal";
+    data.manifest=bindArchitectureArtwork(VideoManifestSchema.parse(data.manifest),data.sceneId,2);
+    return data;
+  }
+  const highlight={type:"highlight",nodeId:"api",startCaptionId:"cue-1",endCaptionId:"cue-1"} as const;
+  const state={...highlight,type:"state",status:"failed"};
+  it("offers a highlight-only provider grammar and persists no inherited states",async()=>{
+    const data=conceptualInput(),{provider,fetchImpl}=setup({cues:[highlight]});
+    const result=await proposeNarrationChoreography(provider,data,{compactLocal:true});
+    expect(result.cues).toEqual([highlight]);
+    expect(result.continuity).toBeUndefined();
+    expect(result.promptVersion).toContain("conceptual-v1");
+    const body=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(body.messages[0].content).toContain("NOT a live execution");
+    expect(JSON.stringify(body.format)).not.toContain('"packet"');
+    expect(JSON.stringify(body.format)).not.toContain('"state"');
+    const bound=bindChoreography(data.manifest,data.sceneId,{cues:result.cues},{origin:"ai",model:result.model,promptVersion:result.promptVersion});
+    expect(VideoManifestSchema.safeParse(bound).success).toBe(true);
+    expect(()=>bindChoreography(data.manifest,data.sceneId,{cues:[highlight]},{origin:"ai",model:result.model,promptVersion:result.promptVersion,continuity:TECHNICAL_CAUSAL_VERSION})).toThrow();
+    expect(()=>bindChoreography(data.manifest,data.sceneId,{cues:[state]},{origin:"creator"})).toThrow();
+    expect(()=>bindChoreography(data.manifest,data.sceneId,{cues:[request]},{origin:"creator"})).toThrow();
+  });
+  it("rejects failed-state and packet proposals before compilation, with two bounded attempts",async()=>{
+    const data=conceptualInput(),{provider,fetchImpl}=setup({cues:[state]},{cues:[request]});
+    await expect(proposeNarrationChoreography(provider,data,{compactLocal:true})).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+  it("rejects attempts to use operational continuity for conceptual scenes without inference",async()=>{
+    const data=conceptualInput(),{provider,fetchImpl}=setup();
+    await expect(proposeNarrationChoreography(provider,data,{technicalContinuity:TECHNICAL_CAUSAL_VERSION})).rejects.toMatchObject({code:"INVALID_REQUEST"});
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});

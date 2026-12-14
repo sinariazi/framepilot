@@ -229,6 +229,7 @@ export async function planMeasuredChoreography(
             detail: rejection.detail,
           }),
         technicalContinuity:
+          scene.type==="diagram"&&scene.visualIntent==="conceptual-v1"?false:
           next.scenes.find((item) => item.scene.id === scene.id)
             ?.architectureArtwork?.version === 2
             ? (options.technicalContinuity ?? TECHNICAL_CAUSAL_VERSION)

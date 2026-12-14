@@ -357,6 +357,7 @@ function buildStoryboard(
   script: Script,
   brief: CreativeBrief,
   planning?: NarrationPlanning,
+  conceptualContext=false,
 ): Storyboard {
   const parsed = VisualPlanSchema.safeParse(plan);
   if (!parsed.success)
@@ -388,7 +389,7 @@ function buildStoryboard(
             ),
             cacheExample: segment.cacheExample,
           }
-        : {}),
+        : conceptualContext?{visualIntent:"conceptual-v1" as const}:{}),
       narration: segment.narration,
       estimatedDurationSec: durations[index]!,
     };
@@ -1266,6 +1267,7 @@ export async function generateStoryboard(
 ): Promise<StageResult<Storyboard>> {
   const originalBrief = checkedBrief(input);
   const script = checkScript(scriptInput, originalBrief);
+  const authoredContext=options.mechanismFirstCache?script.segments.find(segment=>segment.cacheExample)?.cacheExample:undefined;
   const brief = storyboardVisualBrief(
     originalBrief,
     script.segments.map((segment) => segment.narration).join(" "),
@@ -1400,6 +1402,7 @@ export async function generateStoryboard(
       options.executionPlanning && standardTechnicalArtworkRequired(brief),
       options.requireExecutionExample,
       slotPlanning,
+      authoredContext?.serviceRole,
     ),
     jsonSchema: schema,
     validator: contract.validator,
@@ -1417,7 +1420,36 @@ export async function generateStoryboard(
       selectedScript,
       selectedBrief,
       options.narrationPlanning,
+      !!authoredContext,
     );
+    if(authoredContext){
+      for(const scene of storyboard.scenes){
+        if(scene.type!=="diagram")throw new AiError("SCHEMA_INVALID","Mechanism-first context requires a conceptual architecture diagram.");
+        if(scene.cacheExample)continue;
+        if(!("objectVersion" in scene.props)||scene.visualIntent!=="conceptual-v1")throw new AiError("SCHEMA_INVALID","Ordinary mechanism-first scenes require explicit conceptual intent.");
+        const {nodes,edges}=scene.props;
+        const service=nodes.find(node=>node.kind==="server"&&node.label===authoredContext.serviceRole);
+        const roles=nodes.map(node=>node===service?"service":node.kind==="browser"&&node.label==="Browser"||node.kind==="computer"&&["Client","Desktop Client"].includes(node.label)?"client":node.kind==="server"&&node.label==="Cache"?"cache":node.kind==="database"&&node.label==="Database"?"database":"unsupported");
+        if(!service||roles.includes("unsupported")||new Set(roles).size!==roles.length||edges.some(edge=>edge.from!==service.id&&edge.to!==service.id))
+          throw new AiError("SCHEMA_INVALID","Conceptual cache-aside graph must use only distinct canonical roles connected through "+authoredContext.serviceRole+".");
+        // A conceptual edge is an available relationship, not an observed
+        // transfer. Require truthful role coverage for explicit named stores.
+        if(/\bdatabase\b/i.test(scene.narration)&&!roles.includes("database")||/\b(?:cache|redis|in-memory store)\b/i.test(scene.narration)&&!roles.includes("cache"))
+          throw new AiError("SCHEMA_INVALID","Conceptual graph must include the explicitly narrated database/cache roles.");
+        if(/\b(?:quer\w*|fetch\w*|retriev\w*)\b[^.!?]*\bdatabase\b/i.test(scene.narration)){
+          const db=nodes[roles.indexOf("database")];
+          if(!db||!edges.some(edge=>edge.from===service.id&&edge.to===db.id))
+            throw new AiError("SCHEMA_INVALID","Narrated database queries require the service-to-database relationship.");
+          if(/\b(?:fetch\w*|retriev\w*)\b[^.!?]*\bdatabase\b/i.test(scene.narration)&&!edges.some(edge=>edge.from===db.id&&edge.to===service.id))
+            throw new AiError("SCHEMA_INVALID","Narrated retrieval requires the database-to-service relationship.");
+        }
+        if(/\b(?:populat\w*|stor\w*|fill\w*)\b[^.!?]*\bcache\b/i.test(scene.narration)){
+          const cache=nodes[roles.indexOf("cache")];
+          if(!cache||!edges.some(edge=>edge.from===service.id&&edge.to===cache.id))
+            throw new AiError("SCHEMA_INVALID","Narrated population requires the service-to-cache relationship.");
+        }
+      }
+    }
     const sourceIssue = initialVisualSourceIssue(storyboard, brief);
     if (sourceIssue) throw new AiError("SCHEMA_INVALID", sourceIssue);
     if (options.requireSemanticDiagrams || options.documentaryVisualPlanning)
@@ -1805,6 +1837,7 @@ export async function generateStoryboard(
               standardTechnicalArtworkRequired(brief),
             false,
             slotPlanning,
+            authoredContext?.serviceRole,
           ),
           {
             role: "user",

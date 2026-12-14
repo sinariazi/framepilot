@@ -262,6 +262,9 @@ describe("mechanism-first cache authoring", () => {
     expect(scene.cacheExample).toEqual(example);
     expect(scene.props).toMatchObject(cacheExampleDiagram(scene.id, example));
     expect(board.scenes[0]!.narration).toBe(script.data.segments[0]!.narration);
+    expect(board.scenes[0]).toMatchObject({visualIntent:"conceptual-v1"});
+    expect(board.scenes[2]).toMatchObject({visualIntent:"conceptual-v1"});
+    expect(scene.visualIntent).toBeUndefined();
   });
   it("rejects stale authored script and diagram mutations", () => {
     const scene = {
@@ -447,5 +450,21 @@ describe("independent mechanism narration pacing", () => {
       reviseMechanismNarration(provider, brief, source),
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("conceptual scene domain",()=>{
+  const base={id:"concept",type:"diagram",visualIntent:"conceptual-v1",estimatedDurationSec:5,narration:"The cache reduces load on the database.",props:{...cacheExampleDiagram("concept",example),animation:"reveal"}};
+  it("keeps historical operational scenes readable and rejects disconnected explanatory graphs",()=>{
+    expect(SceneSchema.safeParse(base).success).toBe(true);
+    const disconnected={...base,props:{...base.props,edges:base.props.edges.filter(edge=>!edge.from.endsWith("-db")&&!edge.to.endsWith("-db"))}};
+    expect(SceneSchema.safeParse(disconnected).success).toBe(false);
+    const {visualIntent,...legacy}=disconnected;void visualIntent;
+    expect(SceneSchema.safeParse(legacy).success).toBe(true);
+    expect(SceneSchema.safeParse({...base,props:{...base.props,animation:"flow"}}).success).toBe(false);
+  });
+  it("does not allow the authored mechanism to be misclassified as conceptual",()=>{
+    expect(SceneSchema.safeParse({...base,cacheExample:example,narration:cacheExampleNarration(example)}).success).toBe(false);
   });
 });

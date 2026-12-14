@@ -129,6 +129,7 @@ export function visualMessages(
   executionPlanning = false,
   requireExecutionExample = false,
   routeSlots = false,
+  mechanismServiceRole?: string,
 ): ChatMessage[] {
   return [
     {
@@ -146,7 +147,8 @@ export function visualMessages(
           : "") +
         (routeSlots
           ? " Wire-format override for this request: use props.routes, NOT props.edges. Keep the approved node array order and exact IDs for related roles. The route object has twelve named boolean fields: oneToTwo means node at position 1 sends to node at position 2; twoToOne means the reverse. All non-narrated relationships and every field referencing an absent position must be false. Do not output an edges array, endpoint strings, or extra route fields. FramePilot compiles the selected slots into the validated canonical graph. All earlier factual and continuity rules still apply."
-          : ""),
+          : "")+
+        (mechanismServiceRole?" Mechanism-first exception: ordinary segments are conceptual explanations, not live execution. Use animation reveal, a connected flat graph, distinct canonical roles only: "+mechanismServiceRole+" (server), Browser (browser) or Client (computer), Cache (server), Database (database). Include the service and relevant actors only; every displayed actor must connect through the service. Include explicitly narrated stores. For database queries include service to database; for retrieval include database to service; for cache population include service to cache. Connections represent available relationships, not observed traffic. No direct cache/database or client/database edges. Do not show failure, recovery, state or transfers in conceptual scenes. The application preserves the separately authored worked example as its own operational graph.":""),
     },
     {
       role: "user",

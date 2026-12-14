@@ -1222,3 +1222,21 @@ it("binds real artwork even for reveal scenes under the required catalog policy"
     source.scenes.map((entry) => entry.scene),
   );
 });
+
+
+describe("worker conceptual intent",()=>{
+  it("does not inherit operational state even when the ordinary technical continuity default is enabled",async()=>{
+    const {manifest}=fixture();
+    const entry=manifest.scenes[0]!;
+    if(entry.scene.type!=="diagram"||!("objectVersion" in entry.scene.props))throw Error("Expected diagram");
+    entry.scene.visualIntent="conceptual-v1";
+    entry.scene.props.animation="reveal";
+    const source=VideoManifestSchema.parse(manifest);
+    const fetchImpl=vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({model:"gemma4:12b",done:true,done_reason:"stop",message:{role:"assistant",content:JSON.stringify({cues:[{type:"highlight",nodeId:entry.scene.props.nodes[0]!.id,startCaptionId:"cue-1",endCaptionId:"cue-1"}]})}})));
+    const provider=new OllamaProvider({baseUrl:"http://localhost:11434",model:"gemma4:12b",fetchImpl});
+    const result=await planMeasuredChoreography(provider,source,new AbortController().signal,entry.scene.id,{compactLocal:true,technicalContinuity:TECHNICAL_CAUSAL_VERSION});
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(result.scenes[0]!.choreography?.continuity).toBeUndefined();
+    expect(result.scenes[0]!.choreography?.objectAnimation.plan.events.map(event=>event.type)).toEqual(["highlight"]);
+  });
+});
