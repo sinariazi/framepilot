@@ -6,7 +6,7 @@ import {
   executionExampleReady,
   executionStoryboardIssue,
 } from "@framepilot/schemas";
-import { OllamaProvider, generateStoryboard } from "./index.ts";
+import { OllamaProvider, generateStoryboard, generateScript, generateDraft } from "./index.ts";
 import {
   standardRoutePairs,
   ModelStandardArtworkSlotPropsSchema,
@@ -339,5 +339,81 @@ describe("constrained technical base graph authoring", () => {
     expect(executionExampleReady(result.data.scenes, 1)).toBe(true);
     expect(result.data.scenes[0]?.props).toEqual(related.scenes[0]!.props);
     expect(result.data.scenes[2]?.props).toEqual(related.scenes[2]!.props);
+  });
+});
+
+describe("bounded Detailed queue authoring", () => {
+  const queueBrief = CreativeBriefSchema.parse({
+    ...brief,
+    topic: "How an asynchronous API accepts an email notification job before its worker finishes",
+  });
+  const queueOptions = {
+    executionPlanning: true,
+    requireExecutionExample: true,
+    model: "gemma4:12b",
+  };
+  const queueScript = ScriptSchema.parse({
+    schemaVersion: 1,
+    title: "Asynchronous jobs",
+    language: "en",
+    segments: [
+      { id: "intro", heading: "Context", narration: "An asynchronous API separates accepting a request from processing a background job." },
+      { id: "example", heading: "Example", narration: "A client submits an email request. The API enqueues the job and replies with 202 Accepted. The worker receives the job from the queue, processes it and finishes." },
+      { id: "end", heading: "Scaling", narration: "The client does not wait for the worker to finish. Workers can be scaled independently when job volume increases." },
+    ],
+  });
+  const views = {
+    exampleTitle: "Accept before completion",
+    scenes: {
+      scene_1: { title: "Background jobs", view: "queue-worker" },
+      scene_2: { title: "Independent scaling", view: "client-queue-worker" },
+    },
+  };
+  it("uses the existing draft path with a connected conceptual remainder and one canonical queue example", async () => {
+    const { provider, fetchMock } = setup(queueScript, views);
+    const draft = await generateDraft(provider, queueBrief, queueOptions);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(draft.promptVersion).toContain("/exec-v5");
+    expect(draft.storyboard.scenes.map(s => s.narration)).toEqual(queueScript.segments.map(s => s.narration));
+    const scenes = draft.storyboard.scenes;
+    expect(scenes[0]).toMatchObject({ visualIntent: "conceptual-v1" });
+    expect(scenes[2]).toMatchObject({ visualIntent: "conceptual-v1" });
+    expect(executionExampleReady(scenes, 1)).toBe(true);
+    expect(scenes[1]).toMatchObject({
+      props: {
+        nodes: [
+          { label: "Client", kind: "computer" },
+          { label: "API", kind: "api" },
+          { label: "Message Queue", kind: "queue" },
+          { label: "Worker", kind: "server" },
+        ],
+        edges: [
+          { from: "queue-example-client", to: "queue-example-service" },
+          { from: "queue-example-service", to: "queue-example-client" },
+          { from: "queue-example-service", to: "queue-example-queue" },
+          { from: "queue-example-queue", to: "queue-example-worker" },
+        ],
+      },
+    });
+    const body = JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body));
+    expect(body.format.properties.scenes.properties.scene_2.properties.view.enum).toEqual(["client-queue-worker"]);
+    expect(JSON.stringify(body.format)).not.toContain('"routes"');
+  });
+  it("rejects the observed missing database actor before new storyboard inference", async () => {
+    const invalid = structuredClone(queueScript);
+    invalid.segments[1]!.narration = "A user submits a 'Send Email' request. The API validates the input, generates a unique job ID, and pushes the payload to a queue. The API immediately returns a 202 Accepted status. Meanwhile, a worker pulls the job, processes the email, and updates the database.";
+    const { provider, fetchMock } = setup();
+    await expect(generateStoryboard(provider, queueBrief, invalid, queueOptions))
+      .rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    const { provider: scriptProvider, fetchMock: scriptFetch } = setup(invalid, queueScript);
+    const result = await generateScript(scriptProvider, queueBrief, queueOptions);
+    expect(scriptFetch).toHaveBeenCalledTimes(2);
+    expect(result.data).toEqual(queueScript);
+    const { provider: boardProvider } = setup(views);
+    const resultBoard = await generateStoryboard(boardProvider, queueBrief, queueScript, queueOptions);
+    const changed = structuredClone(resultBoard.data.scenes);
+    changed[1]!.narration = invalid.segments[1]!.narration;
+    expect(executionExampleReady(changed, 1)).toBe(false);
   });
 });

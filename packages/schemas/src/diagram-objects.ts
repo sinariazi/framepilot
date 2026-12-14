@@ -254,7 +254,12 @@ export function architectureArtworkForDiagram(
     // These are exact functional role labels, not guessed vendor products.
     // Preserve the historical version-1 resolver and existing display labels.
     if (version === 2) {
-      if (node.kind === "server" && label === "cache") {
+      // Generic queue infrastructure uses the existing neutral server asset.
+      // No named queue product is implied by a generic functional label.
+      if (
+        (node.kind === "server" && label === "cache") ||
+        (node.kind === "queue" && label === "message queue")
+      ) {
         nodes.push({ nodeId: node.id, assetId: "generic:server" });
         continue;
       }

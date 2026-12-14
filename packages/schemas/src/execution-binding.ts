@@ -198,6 +198,8 @@ export function executionExampleReady(
     if (
       queue &&
       worker &&
+      // The four-role queue contract cannot represent a narrated database.
+      !/\b(?:database|data store|datastore)\b/i.test(scene.narration) &&
       edge(service.id, queue.id) &&
       edge(queue.id, worker.id) &&
       neighbors([...clientPairs, [service.id, queue.id], [queue.id, worker.id]])

@@ -38,10 +38,15 @@ async function main() {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   process.once("SIGINT", cancel);
+  const detailedQueue = process.argv[2] === "--detailed-queue";
   const brief = CreativeBriefSchema.parse({
     schemaVersion: 1,
-    topic: "How a profile service uses cache-aside for repeated database reads",
-    audience: "Curious adult learners",
+    topic: detailedQueue
+      ? "How an asynchronous API accepts an email notification job before its worker finishes"
+      : "How a profile service uses cache-aside for repeated database reads",
+    audience: detailedQueue
+      ? "Software developers and curious technology learners"
+      : "Curious adult learners",
     tone: "educational",
     language: "en",
     targetDurationSec: 60,
@@ -115,7 +120,7 @@ async function main() {
     const options: DraftOptions = {
       model: APPROVED_LOCAL_MODEL,
       signal: controller.signal,
-      automaticPrivateProduction: true,
+      automaticPrivateProduction: !detailedQueue,
       executionPlanning: true,
       requireExecutionExample: true,
       onStage: (value) => {
@@ -159,9 +164,9 @@ async function main() {
         throw Error("Storyboard model mismatch.");
       storyboard = result.data;
     } else {
-      if (process.argv.length !== 2)
+      if (process.argv.length !== 2 && !(detailedQueue && process.argv.length === 3))
         throw Error(
-          "Expected no arguments or --resume-script <accepted-script.json>",
+          "Expected no arguments, --detailed-queue, or --resume-script <accepted-script.json>",
         );
       const draft = await generateDraft(provider, brief, options);
       save("draft.json", draft);
@@ -189,11 +194,12 @@ async function main() {
     ).length;
     if (
       !scriptReplay &&
-      (authoredExamples !== 1 ||
+      (authoredExamples !== (detailedQueue ? 0 : 1) ||
+        eligibility.filter((entry) => entry.exampleReady).length !== 1 ||
         conceptualScenes !== storyboard.scenes.length - 1)
     )
       throw Error(
-        "Fresh standard Fast cache authoring did not select the canonical mechanism.",
+        "Fresh qualification did not select the required canonical mechanism and conceptual remainder.",
       );
     save("outcome.json", {
       passed: true,
@@ -201,6 +207,8 @@ async function main() {
       inferenceRequests,
       diagnosticLimit,
       scriptReplay,
+      detailedQueue,
+      executionReadyExamples: eligibility.filter((entry) => entry.exampleReady).length,
       authoredExamples,
       conceptualScenes,
       model: APPROVED_LOCAL_MODEL,
