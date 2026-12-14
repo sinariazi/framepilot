@@ -105,8 +105,11 @@ def candidates(parent, source, old_ids, context, target, before, previous, nativ
     hashes = overlay(parent, source, context, native_theme)
     if not hashes:
         changed = set(run("git", "diff", "--name-only", parent, source).splitlines())
-        require(changed <= {"todo.md", "README.md", "AGENTS.md", "scripts/fp060-private-auto-review.py"},
-                "Only documentation and review-runner changes permit exact image reuse")
+        allowed = {"todo.md", "README.md", "AGENTS.md", "scripts/fp060-private-auto-review.py"}
+        if native_theme:
+            allowed |= {"docs/creator-workflow.md", "e2e/fp060-automatic-production.live.ts"}
+        require(changed <= allowed,
+                "Only documentation and host review-test changes permit exact image reuse")
         retained = json.loads((previous / "source-hashes.json").read_text())
         require(retained and all(
             hashlib.sha256(run("git", "show", parent + ":" + path, binary=True)).hexdigest() == digest
@@ -259,6 +262,35 @@ def migrate_native_review(old_worker, image, target, before):
             "Unsafe post-migration boundary")
     save(target / "native-migrations-after.json", after)
     print("Private migration ledger verified through 025; prior checksums preserved.", flush=True)
+
+
+def native_failure_diagnostics(target, names):
+    # Best-effort observation before shutdown; no credentials, query text,
+    # new jobs or writes to the database. Keep cleanup independent.
+    commands = [
+        ("memory-pressure", ["memory_pressure"]),
+        ("swap", ["sysctl", "vm.swapusage"]),
+        ("docker-stats", ["docker", "stats", "--no-stream", "--format",
+            "{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.MemPerc}}",
+            names["studio"], names["worker"], DB]),
+        ("container-state", ["docker", "inspect", "--format",
+            "{{.Name}} {{.State.Running}} {{.State.OOMKilled}} {{.State.ExitCode}}",
+            names["studio"], names["worker"], DB]),
+        ("database-waits", ["docker", "exec", DB, "psql", "-X", "-qAt",
+            "-U", "framepilot", "-d", "framepilot", "-c",
+            "SELECT state,wait_event_type,wait_event,count(*) FROM pg_stat_activity WHERE datname=current_database() GROUP BY 1,2,3 ORDER BY 1,2,3"]),
+        ("queue-status", ["docker", "exec", DB, "psql", "-X", "-qAt",
+            "-U", "framepilot", "-d", "framepilot", "-c",
+            "SELECT kind,status,count(*) FROM jobs WHERE queue_managed AND status IN ('queued','running') GROUP BY 1,2 ORDER BY 1,2"]),
+    ]
+    for label, command in commands:
+        with (target / ("failure-" + label + ".log")).open("w") as log:
+            try:
+                result = execute(command, timeout=10, check=False,
+                                 stdout=log, stderr=subprocess.STDOUT)
+                log.write("\nExit: " + str(result.returncode) + "\n")
+            except (OSError, subprocess.TimeoutExpired) as error:
+                log.write("\nDiagnostic unavailable: " + type(error).__name__ + "\n")
 
 
 def release_model():
@@ -512,6 +544,8 @@ def main():
                       "execution bindings", flush=True)
             else:
                 print(category, "failed; retained evidence:", output, flush=True)
+                if args.native_theme:
+                    native_failure_diagnostics(target, names)
                 # Independent subjects can still be tested when the previous
                 # job is terminal and all resource/queue fences remain safe.
                 require(queue_idle(DB), "Failed review job is still active")

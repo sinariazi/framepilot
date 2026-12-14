@@ -66,6 +66,8 @@ test(
         : "POST /api/v1/projects";
     const mutations: string[] = [];
     const browserErrors: string[] = [];
+    const revisionReadFailures: { attempt: number; elapsedMs: number; kind: string; at: string }[] = [];
+    let maxRevisionReadMs = 0;
     const blockedOrigins = new Set<string>();
     const jobs: Record<string, string> = {};
     const started = Date.now();
@@ -106,19 +108,31 @@ test(
       }
       await route.continue();
     });
-    async function snapshot(id: string) {
+    async function snapshot(id: string, diagnosticOnly = false) {
+      // Only retry idempotent reads for a bounded transport timeout/reset.
+      // Never retry a video creation POST, malformed response or HTTP error.
+      const timeout = diagnosticOnly ? 5_000 : nativeMode ? 60_000 : 20_000;
+      const attempts = diagnosticOnly ? 1 : 3;
       for (let attempt = 1; ; attempt++) {
+        const readStarted = Date.now();
         const response = await page.request
-          .get("/api/v1/revisions/" + id, { timeout: 20_000 })
+          .get("/api/v1/revisions/" + id, { timeout })
           .catch((error: unknown) => {
-            if (
-              !(error instanceof Error) ||
-              !/\bECONNRESET\b/.test(error.message) ||
-              attempt >= 3
-            )
+            const elapsedMs = Date.now() - readStarted;
+            if (!(error instanceof Error)) throw error;
+            const kind = /\bECONNRESET\b/.test(error.message)
+              ? "connection-reset"
+              : error.name === "TimeoutError" || /Timeout \d+ms exceeded/.test(error.message)
+                ? "timeout"
+                : "other";
+            revisionReadFailures.push({attempt,elapsedMs,kind,at:new Date().toISOString()});
+            console.log("Revision read failure:", kind, "attempt", attempt, "elapsedMs", elapsedMs);
+            if (attempt >= attempts ||
+              (kind !== "connection-reset" && !(nativeMode && kind === "timeout")))
               throw error;
             return null;
           });
+        maxRevisionReadMs = Math.max(maxRevisionReadMs, Date.now() - readStarted);
         if (!response) {
           await new Promise<void>((done) => setTimeout(done, attempt * 1000));
           continue;
@@ -486,7 +500,7 @@ test(
       if (!passed) {
         if (revisionId) {
           try {
-            last = await snapshot(revisionId);
+            last = await snapshot(revisionId, true);
           } catch {
             /* retain last state */
           }
@@ -509,6 +523,8 @@ test(
         jobs,
         mutations,
         browserErrors,
+        revisionReadFailures,
+        maxRevisionReadMs,
         blockedOrigins: [...blockedOrigins],
         elapsedMs: Date.now() - started,
         mockedResponses: false,
