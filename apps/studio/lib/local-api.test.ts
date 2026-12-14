@@ -71,20 +71,42 @@ function isolatedApi() {
 
 describe("native creator HTTP boundary", () => {
   it("keeps all native routes disabled without the creator flag", async () => {
-    const api=isolatedApi();
-    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW","0");
-    for (const route of ["creator-native-themes","creator-native-videos","projects/test/native-theme"])
-      await api.reject(route,404,"NOT_FOUND");
+    const api = isolatedApi();
+    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW", "0");
+    for (const route of [
+      "creator-native-themes",
+      "creator-native-videos",
+      "projects/test/native-theme",
+    ])
+      await api.reject(route, 404, "NOT_FOUND");
   });
-  it("rejects malformed or paid native submissions before database access", async()=>{
-    const api=isolatedApi();
-    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW","1");
-    const post=(body:unknown)=>({method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
-    await api.reject("creator-native-videos",400,"INVALID_REQUEST",post({}));
-    await api.reject("creator-native-themes",400,"INVALID_REQUEST",post({preset:{...themeFixture,nativeWorkflow:2}}));
-    await api.reject("creator-native-themes/test/versions/0",400,"INVALID_REQUEST");
-    await api.reject("creator-native-themes?limit=101",400,"INVALID_REQUEST");
-    await api.reject("projects/test/native-theme",405,"METHOD_NOT_ALLOWED",post({}));
+  it("rejects malformed or paid native submissions before database access", async () => {
+    const api = isolatedApi();
+    vi.stubEnv("FRAMEPILOT_ENABLE_CREATOR_WORKFLOW", "1");
+    const post = (body: unknown) => ({
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    await api.reject("creator-native-videos", 400, "INVALID_REQUEST", post({}));
+    await api.reject(
+      "creator-native-themes",
+      400,
+      "INVALID_REQUEST",
+      post({ preset: { ...themeFixture, nativeWorkflow: 2 } }),
+    );
+    await api.reject(
+      "creator-native-themes/test/versions/0",
+      400,
+      "INVALID_REQUEST",
+    );
+    await api.reject("creator-native-themes?limit=101", 400, "INVALID_REQUEST");
+    await api.reject(
+      "projects/test/native-theme",
+      405,
+      "METHOD_NOT_ALLOWED",
+      post({}),
+    );
   });
 });
 

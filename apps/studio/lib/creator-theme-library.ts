@@ -64,16 +64,26 @@ export async function readCreatorThemeCatalog(
       after = result.nextCursor;
     }
   }
-  after=undefined;seen.clear();
-  for(let page=0;page<100;page++){
-    const result=await listNativeThemes(after,signal);
-    items.push(...result.presets.map(({preset,sha256})=>({
-      reference:{presetId:preset.theme.id,presetVersion:preset.revision,sha256},
-      label:preset.theme.name,kind:"native" as const,
-    })));
-    if(!result.nextCursor)break;
-    if(seen.has(result.nextCursor)||page===99)throw Error("Native theme library pagination limit.");
-    seen.add(result.nextCursor);after=result.nextCursor;
+  after = undefined;
+  seen.clear();
+  for (let page = 0; page < 100; page++) {
+    const result = await listNativeThemes(after, signal);
+    items.push(
+      ...result.presets.map(({ preset, sha256 }) => ({
+        reference: {
+          presetId: preset.theme.id,
+          presetVersion: preset.revision,
+          sha256,
+        },
+        label: preset.theme.name,
+        kind: "native" as const,
+      })),
+    );
+    if (!result.nextCursor) break;
+    if (seen.has(result.nextCursor) || page === 99)
+      throw Error("Native theme library pagination limit.");
+    seen.add(result.nextCursor);
+    after = result.nextCursor;
   }
   // A standalone video may reuse a historical version still pinned by a
   // channel. Do not silently advance that version to the current head.

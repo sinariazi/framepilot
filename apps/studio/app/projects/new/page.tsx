@@ -15,10 +15,7 @@ export default async function NewProjectPage({
 }) {
   const params = await searchParams;
   if (params.channel !== undefined || params.savedTheme !== undefined) {
-    if (
-      process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1"
-    )
-      notFound();
+    if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1") notFound();
     const channel =
       params.channel === undefined
         ? undefined

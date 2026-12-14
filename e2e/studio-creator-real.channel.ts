@@ -229,53 +229,142 @@ test("actual creator library and shared saved-theme draft form", async ({
   // Actual native theme editor, then the existing production form through both
   // origins. No Worker is started: verify the queue contract, not AI output.
   await page.goto("/channels/native-themes");
-  await page.getByRole("button",{name:"Use Minimal Ink",exact:true}).click();
-  await page.getByLabel("Theme name",{exact:true}).fill("Native technical test");
-  const themeSave=page.waitForResponse(r=>r.request().method()==="POST"&&new URL(r.url()).pathname==="/api/v1/creator-native-themes");
-  await page.getByRole("button",{name:"Save production theme",exact:true}).click();
-  const nativeSaved=await themeSave;expect(nativeSaved.status()).toBe(201);
-  const native=StoredNativeThemeV1Schema.parse(await nativeSaved.json());
-  await expect(page.getByText("Saved production theme version 1.",{exact:true})).toBeVisible();
-  const nativeKey=native.preset.theme.id+":1:"+native.sha256;
+  await page
+    .getByRole("button", { name: "Use Minimal Ink", exact: true })
+    .click();
+  await page
+    .getByLabel("Theme name", { exact: true })
+    .fill("Native technical test");
+  const themeSave = page.waitForResponse(
+    (r) =>
+      r.request().method() === "POST" &&
+      new URL(r.url()).pathname === "/api/v1/creator-native-themes",
+  );
+  await page
+    .getByRole("button", { name: "Save production theme", exact: true })
+    .click();
+  const nativeSaved = await themeSave;
+  expect(nativeSaved.status()).toBe(201);
+  const native = StoredNativeThemeV1Schema.parse(await nativeSaved.json());
+  await expect(
+    page.getByText("Saved production theme version 1.", { exact: true }),
+  ).toBeVisible();
+  const nativeKey = native.preset.theme.id + ":1:" + native.sha256;
   await page.goto("/channels");
-  await page.getByRole("button",{name:"Systems and stories",exact:true}).click();
-  await page.getByRole("button",{name:"Edit channel",exact:true}).click();
+  await page
+    .getByRole("button", { name: "Systems and stories", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Edit channel", exact: true }).click();
   await page.getByLabel("Available saved themes").selectOption(nativeKey);
-  await page.getByRole("button",{name:"Add or update theme"}).click();
+  await page.getByRole("button", { name: "Add or update theme" }).click();
   await page.getByLabel("Default theme").selectOption(native.preset.theme.id);
-  const nativePatch=page.waitForResponse(r=>r.request().method()==="PATCH"&&new URL(r.url()).pathname==="/api/v1/creator-channels/systems");
-  await page.getByRole("button",{name:"Save channel",exact:true}).click();
+  const nativePatch = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PATCH" &&
+      new URL(r.url()).pathname === "/api/v1/creator-channels/systems",
+  );
+  await page.getByRole("button", { name: "Save channel", exact: true }).click();
   expect((await nativePatch).status()).toBe(200);
-  const nativeResults=[];
-  for(const groupedOrigin of [true,false]){
-    for(const automatic of [false,true]){
-      await page.goto(groupedOrigin?"/projects/new?channel=systems":"/projects/new?savedTheme=1");
-      if(!groupedOrigin)await page.getByLabel("Saved theme").selectOption(nativeKey);
-      await expect(page.getByRole("heading",{name:"Native technical test · v1",exact:true})).toBeVisible();
-      if(automatic)await page.getByRole("checkbox",{name:"Create a private video automatically (local AI)"}).check();
-      await page.getByLabel("Project name").fill((groupedOrigin?"Grouped ":"Standalone ")+(automatic?"Fast":"Manual"));
-      await page.getByLabel("Video topic").fill("How a queue decouples an API and a worker");
+  const nativeResults = [];
+  for (const groupedOrigin of [true, false]) {
+    for (const automatic of [false, true]) {
+      await page.goto(
+        groupedOrigin
+          ? "/projects/new?channel=systems"
+          : "/projects/new?savedTheme=1",
+      );
+      if (!groupedOrigin)
+        await page.getByLabel("Saved theme").selectOption(nativeKey);
+      await expect(
+        page.getByRole("heading", {
+          name: "Native technical test · v1",
+          exact: true,
+        }),
+      ).toBeVisible();
+      if (automatic)
+        await page
+          .getByRole("checkbox", {
+            name: "Create a private video automatically (local AI)",
+          })
+          .check();
+      await page
+        .getByLabel("Project name")
+        .fill(
+          (groupedOrigin ? "Grouped " : "Standalone ") +
+            (automatic ? "Fast" : "Manual"),
+        );
+      await page
+        .getByLabel("Video topic")
+        .fill("How a queue decouples an API and a worker");
       await page.getByLabel("Target audience").fill("Software engineers");
       await page.getByLabel("Target duration (seconds)").fill("60");
-      const submitted=page.waitForResponse(r=>r.request().method()==="POST"&&new URL(r.url()).pathname==="/api/v1/creator-native-videos");
-      await page.getByRole("button",{name:automatic?"Create video":"Create project",exact:true}).click();
-      const result=await submitted;expect(result.status()).toBe(201);
-      const project=CreateNativeVideoResponseSchema.parse(await result.json());
+      const submitted = page.waitForResponse(
+        (r) =>
+          r.request().method() === "POST" &&
+          new URL(r.url()).pathname === "/api/v1/creator-native-videos",
+      );
+      await page
+        .getByRole("button", {
+          name: automatic ? "Create video" : "Create project",
+          exact: true,
+        })
+        .click();
+      const result = await submitted;
+      expect(result.status()).toBe(201);
+      const project = CreateNativeVideoResponseSchema.parse(
+        await result.json(),
+      );
       expect(project.binding).toEqual(native);
-      await page.waitForURL("**/projects/"+project.projectId);
-      const state=RevisionDetailResponseSchema.parse(await (await page.request.get("/api/v1/revisions/"+project.revisionId)).json());
+      await page.waitForURL("**/projects/" + project.projectId);
+      const state = RevisionDetailResponseSchema.parse(
+        await (
+          await page.request.get("/api/v1/revisions/" + project.revisionId)
+        ).json(),
+      );
       expect(state.theme).toEqual(native.preset.theme);
-      expect(state.automaticPrivateExport??false).toBe(automatic);
-      if(automatic)expect(state.generation?.status).toBe("queued");
+      expect(state.automaticPrivateExport ?? false).toBe(automatic);
+      if (automatic) expect(state.generation?.status).toBe("queued");
       else expect(state.generation).toBeNull();
-      expect(StoredNativeThemeV1Schema.parse(await (await page.request.get("/api/v1/projects/"+project.projectId+"/native-theme")).json())).toEqual(native);
-      nativeResults.push({projectId:project.projectId,revisionId:project.revisionId,groupedOrigin,automatic,sha256:native.sha256});
+      expect(
+        StoredNativeThemeV1Schema.parse(
+          await (
+            await page.request.get(
+              "/api/v1/projects/" + project.projectId + "/native-theme",
+            )
+          ).json(),
+        ),
+      ).toEqual(native);
+      nativeResults.push({
+        projectId: project.projectId,
+        revisionId: project.revisionId,
+        groupedOrigin,
+        automatic,
+        sha256: native.sha256,
+      });
     }
   }
-  const groupIds=ProjectListResponseSchema.parse(await (await page.request.get("/api/v1/creator-channels/systems/projects")).json()).projects.map(p=>p.id);
-  const soloIds=ProjectListResponseSchema.parse(await (await page.request.get("/api/v1/creator-standalone-projects")).json()).projects.map(p=>p.id);
-  expect(new Set(groupIds)).toEqual(new Set([groupedDraft.projectId,...nativeResults.filter(p=>p.groupedOrigin).map(p=>p.projectId)]));
-  expect(new Set(soloIds)).toEqual(new Set([standaloneDraft.projectId,...nativeResults.filter(p=>!p.groupedOrigin).map(p=>p.projectId)]));
+  const groupIds = ProjectListResponseSchema.parse(
+    await (
+      await page.request.get("/api/v1/creator-channels/systems/projects")
+    ).json(),
+  ).projects.map((p) => p.id);
+  const soloIds = ProjectListResponseSchema.parse(
+    await (
+      await page.request.get("/api/v1/creator-standalone-projects")
+    ).json(),
+  ).projects.map((p) => p.id);
+  expect(new Set(groupIds)).toEqual(
+    new Set([
+      groupedDraft.projectId,
+      ...nativeResults.filter((p) => p.groupedOrigin).map((p) => p.projectId),
+    ]),
+  );
+  expect(new Set(soloIds)).toEqual(
+    new Set([
+      standaloneDraft.projectId,
+      ...nativeResults.filter((p) => !p.groupedOrigin).map((p) => p.projectId),
+    ]),
+  );
   expect(errors).toEqual([]);
   await writeFile(
     info.outputPath("creator-browser-report.json"),

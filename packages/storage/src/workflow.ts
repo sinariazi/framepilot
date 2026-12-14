@@ -437,9 +437,15 @@ export class WorkflowService {
     return transaction(this.pool, async (client) => {
       const stored = await readExactNativeTheme(client, request.reference);
       if (!stored || stored.sha256 !== request.reference.sha256)
-        throw new WorkflowError("Reviewed native theme version or digest mismatch.");
+        throw new WorkflowError(
+          "Reviewed native theme version or digest mismatch.",
+        );
       if (request.channelId !== undefined)
-        await lockCreatorChannelSelection(client, request.channelId, request.reference);
+        await lockCreatorChannelSelection(
+          client,
+          request.channelId,
+          request.reference,
+        );
       const validated = CreateProjectRequestSchema.parse({
         title: request.title,
         brief: request.brief,
@@ -447,19 +453,29 @@ export class WorkflowService {
         automaticPrivateExport: request.automaticPrivateExport,
       });
       const brief = productionVisualBrief(validated.brief);
-      const created = await this.createDraft(client, validated.title, brief, validated.theme);
+      const created = await this.createDraft(
+        client,
+        validated.title,
+        brief,
+        validated.theme,
+      );
       if (request.channelId !== undefined)
         await client.query(
           "INSERT INTO creator_channel_projects(project_id,channel_id) VALUES ($1,$2)",
-          [created.projectId,request.channelId],
+          [created.projectId, request.channelId],
         );
       await client.query(
         "INSERT INTO creator_native_project_themes(project_id,preset_id,version,sha256) VALUES ($1,$2,$3,$4)",
-        [created.projectId,request.reference.presetId,request.reference.presetVersion,request.reference.sha256],
+        [
+          created.projectId,
+          request.reference.presetId,
+          request.reference.presetVersion,
+          request.reference.sha256,
+        ],
       );
       if (validated.automaticPrivateExport)
         await this.enqueueInitialAutomatic(client, created, brief);
-      return {...created, binding:stored};
+      return { ...created, binding: stored };
     });
   }
 

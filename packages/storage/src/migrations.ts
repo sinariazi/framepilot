@@ -129,7 +129,10 @@ const migrations = [
   },
   {
     version: 25,
-    file: new URL("../migrations/025_creator_native_themes.sql", import.meta.url),
+    file: new URL(
+      "../migrations/025_creator_native_themes.sql",
+      import.meta.url,
+    ),
   },
 ];
 export async function migrate(pool: Pool): Promise<number[]> {

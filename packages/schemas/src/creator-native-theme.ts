@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { VersionSchema, IdSchema, TimestampSchema } from "./primitives.ts";
 import { ThemeSchema } from "./storyboard.ts";
-import { CreateProjectRequestSchema, CreateProjectResponseSchema } from "./api.ts";
+import {
+  CreateProjectRequestSchema,
+  CreateProjectResponseSchema,
+} from "./api.ts";
 import { CreatorThemeReferenceV1Schema } from "./creator-channel.ts";
 
 // Separate native-production record kind in the SAME immutable preset registry.
@@ -22,35 +25,54 @@ export type NativeThemeV1 = z.infer<typeof NativeThemeV1Schema>;
 export type StoredNativeThemeV1 = z.infer<typeof StoredNativeThemeV1Schema>;
 
 export const NativeThemeListResponseSchema = z.strictObject({
-  presets:z.array(StoredNativeThemeV1Schema).max(100),
-  nextCursor:IdSchema.nullable(),
+  presets: z.array(StoredNativeThemeV1Schema).max(100),
+  nextCursor: IdSchema.nullable(),
 });
 export const CreateNativeThemeRequestSchema = z.strictObject({
-  preset:NativeThemeV1Schema,
+  preset: NativeThemeV1Schema,
 });
 export const AppendNativeThemeRequestSchema = z.strictObject({
-  preset:NativeThemeV1Schema,
-  expectedVersion:NativeThemeV1Schema.shape.revision,
+  preset: NativeThemeV1Schema,
+  expectedVersion: NativeThemeV1Schema.shape.revision,
 });
-export const CreateNativeVideoRequestSchema = z.strictObject({
-  title:CreateProjectRequestSchema.shape.title,
-  brief:CreateProjectRequestSchema.shape.brief,
-  reference:CreatorThemeReferenceV1Schema,
-  channelId:IdSchema.optional(),
-  automaticPrivateExport:CreateProjectRequestSchema.shape.automaticPrivateExport,
-}).superRefine((request,ctx)=>{
-  // Reuse the existing production request validator, including duration,
-  // topic, language, audience and Fast-mode restrictions. The actual saved
-  // theme is verified and supplied on the server in the transaction.
-  const validated=CreateProjectRequestSchema.safeParse({
-    title:request.title,brief:request.brief,
-    theme:{schemaVersion:1,id:request.reference.presetId,name:"Validation",background:"#FFFFFF",foreground:"#000000",accent:"#000000",font:"sans"},
-    automaticPrivateExport:request.automaticPrivateExport,
+export const CreateNativeVideoRequestSchema = z
+  .strictObject({
+    title: CreateProjectRequestSchema.shape.title,
+    brief: CreateProjectRequestSchema.shape.brief,
+    reference: CreatorThemeReferenceV1Schema,
+    channelId: IdSchema.optional(),
+    automaticPrivateExport:
+      CreateProjectRequestSchema.shape.automaticPrivateExport,
+  })
+  .superRefine((request, ctx) => {
+    // Reuse the existing production request validator, including duration,
+    // topic, language, audience and Fast-mode restrictions. The actual saved
+    // theme is verified and supplied on the server in the transaction.
+    const validated = CreateProjectRequestSchema.safeParse({
+      title: request.title,
+      brief: request.brief,
+      theme: {
+        schemaVersion: 1,
+        id: request.reference.presetId,
+        name: "Validation",
+        background: "#FFFFFF",
+        foreground: "#000000",
+        accent: "#000000",
+        font: "sans",
+      },
+      automaticPrivateExport: request.automaticPrivateExport,
+    });
+    if (!validated.success)
+      ctx.addIssue({
+        code: "custom",
+        path: ["brief"],
+        message: "Invalid native production brief or theme identity.",
+      });
   });
-  if(!validated.success)
-    ctx.addIssue({code:"custom",path:["brief"],message:"Invalid native production brief or theme identity."});
-});
-export type CreateNativeVideoRequest = z.infer<typeof CreateNativeVideoRequestSchema>;
-export const CreateNativeVideoResponseSchema = CreateProjectResponseSchema.extend({
-  binding:StoredNativeThemeV1Schema,
-});
+export type CreateNativeVideoRequest = z.infer<
+  typeof CreateNativeVideoRequestSchema
+>;
+export const CreateNativeVideoResponseSchema =
+  CreateProjectResponseSchema.extend({
+    binding: StoredNativeThemeV1Schema,
+  });

@@ -26,13 +26,19 @@ import { errorMessage, StudioApiError } from "../../../lib/studio-client";
 import { getNativeTheme } from "../../../lib/native-theme-client";
 import { NewProjectForm } from "./new-project-form";
 
-export function CreatorDraftForm({ channelId, authoring }: { channelId: string | null; authoring:boolean }) {
+export function CreatorDraftForm({
+  channelId,
+  authoring,
+}: {
+  channelId: string | null;
+  authoring: boolean;
+}) {
   const router = useRouter();
   const [channel, setChannel] = useState<StoredCreatorChannelV1 | null>(null);
   const [options, setOptions] = useState<CreatorThemeOption[]>([]);
   const [selection, setSelection] = useState("");
   const [profile, setProfile] = useState<StoredChannel | null>(null);
-  const [native,setNative]=useState<StoredNativeThemeV1|null>(null);
+  const [native, setNative] = useState<StoredNativeThemeV1 | null>(null);
   const [title, setTitle] = useState("");
   const [topic, setTopic] = useState("");
   const [orientation, setOrientation] = useState("landscape");
@@ -46,17 +52,26 @@ export function CreatorDraftForm({ channelId, authoring }: { channelId: string |
     const controller = new AbortController();
     void (async () => {
       try {
-        const catalog = await readCreatorThemeCatalog(authoring, controller.signal);
-        const profiles = catalog.filter((t) => t.kind === "profile" || t.kind === "native");
+        const catalog = await readCreatorThemeCatalog(
+          authoring,
+          controller.signal,
+        );
+        const profiles = catalog.filter(
+          (t) => t.kind === "profile" || t.kind === "native",
+        );
         const saved =
           channelId === null
             ? null
             : await getCreatorChannel(channelId, controller.signal);
         const choices = saved
-          ? saved.channel.themes.flatMap(reference=>{
-            const option=profiles.find(p=>themeReferenceKey(p.reference)===themeReferenceKey(reference));
-            return option?[option]:[];
-          })
+          ? saved.channel.themes.flatMap((reference) => {
+              const option = profiles.find(
+                (p) =>
+                  themeReferenceKey(p.reference) ===
+                  themeReferenceKey(reference),
+              );
+              return option ? [option] : [];
+            })
           : profiles;
         if (controller.signal.aborted) return;
         setChannel(saved);
@@ -73,22 +88,33 @@ export function CreatorDraftForm({ channelId, authoring }: { channelId: string |
       }
     })();
     return () => controller.abort();
-  }, [channelId,authoring]);
+  }, [channelId, authoring]);
   const selected = options.find(
     (t) => themeReferenceKey(t.reference) === selection,
   );
   useEffect(() => {
     if (!selected) return;
     const controller = new AbortController();
-    if(selected.kind==="native"){
-      void getNativeTheme(selected.reference.presetId,selected.reference.presetVersion,controller.signal)
-        .then(stored=>{
-          if(controller.signal.aborted)return;
-          if(stored.sha256!==selected.reference.sha256||stored.preset.theme.id!==selected.reference.presetId||stored.preset.revision!==selected.reference.presetVersion)
+    if (selected.kind === "native") {
+      void getNativeTheme(
+        selected.reference.presetId,
+        selected.reference.presetVersion,
+        controller.signal,
+      )
+        .then((stored) => {
+          if (controller.signal.aborted) return;
+          if (
+            stored.sha256 !== selected.reference.sha256 ||
+            stored.preset.theme.id !== selected.reference.presetId ||
+            stored.preset.revision !== selected.reference.presetVersion
+          )
             throw Error("Saved native theme fingerprint mismatch.");
           setNative(stored);
-        }).catch(e=>{if(!controller.signal.aborted)setError(errorMessage(e));});
-      return ()=>controller.abort();
+        })
+        .catch((e) => {
+          if (!controller.signal.aborted) setError(errorMessage(e));
+        });
+      return () => controller.abort();
     }
     void getChannelProfileVersion(
       selected.reference.presetId,
@@ -163,16 +189,39 @@ export function CreatorDraftForm({ channelId, authoring }: { channelId: string |
       setError(errorMessage(e));
     }
   }
-  if(native&&selected?.kind==="native"&&native.sha256===selected.reference.sha256&&native.preset.theme.id===selected.reference.presetId&&native.preset.revision===selected.reference.presetVersion)
-    return <>
-      <section className="panel">
-        <h2>{channel?.channel.name??"Standalone video"}</h2>
-        <p>Native production theme: {native.preset.theme.name} · v{native.preset.revision}</p>
-        <p className="muted small">Fast uses the existing local automatic workflow; Manual uses the detailed editing workflow. The exact theme remains pinned to this project.</p>
-      </section>
-      <NewProjectForm key={native.sha256} nativeTheme={native} channelId={channelId??undefined}
-        onChangeTheme={()=>{setNative(null);setSelection("");setError("");}}/>
-    </>;
+  if (
+    native &&
+    selected?.kind === "native" &&
+    native.sha256 === selected.reference.sha256 &&
+    native.preset.theme.id === selected.reference.presetId &&
+    native.preset.revision === selected.reference.presetVersion
+  )
+    return (
+      <>
+        <section className="panel">
+          <h2>{channel?.channel.name ?? "Standalone video"}</h2>
+          <p>
+            Native production theme: {native.preset.theme.name} · v
+            {native.preset.revision}
+          </p>
+          <p className="muted small">
+            Fast uses the existing local automatic workflow; Manual uses the
+            detailed editing workflow. The exact theme remains pinned to this
+            project.
+          </p>
+        </section>
+        <NewProjectForm
+          key={native.sha256}
+          nativeTheme={native}
+          channelId={channelId ?? undefined}
+          onChangeTheme={() => {
+            setNative(null);
+            setSelection("");
+            setError("");
+          }}
+        />
+      </>
+    );
   return (
     <form className="creation-layout" onSubmit={submit}>
       <section className="panel form-panel">
@@ -181,14 +230,16 @@ export function CreatorDraftForm({ channelId, authoring }: { channelId: string |
             (channelId === null ? "Standalone video" : "Channel video")}
         </h2>
         <p className="notice">
-          Choose a native production theme for Fast or Manual, or an older saved profile for an authoring-only draft. Locked profiles cannot submit AI jobs.
+          Choose a native production theme for Fast or Manual, or an older saved
+          profile for an authoring-only draft. Locked profiles cannot submit AI
+          jobs.
         </p>
         {loading && <p role="status">Loading saved themes…</p>}
         {!loading && !options.length && (
           <p className="notice">
             No compatible saved theme.{" "}
-            <Link href="/channels/native-themes">Manage production themes</Link>.
-            Brand-only presets remain library references.
+            <Link href="/channels/native-themes">Manage production themes</Link>
+            . Brand-only presets remain library references.
           </p>
         )}
         <fieldset disabled={loading || pending || uncertain}>
@@ -210,7 +261,8 @@ export function CreatorDraftForm({ channelId, authoring }: { channelId: string |
                   key={themeReferenceKey(t.reference)}
                   value={themeReferenceKey(t.reference)}
                 >
-                  {t.label} · v{t.reference.presetVersion}{t.kind==="native"?" (production)":""}
+                  {t.label} · v{t.reference.presetVersion}
+                  {t.kind === "native" ? " (production)" : ""}
                 </option>
               ))}
             </select>

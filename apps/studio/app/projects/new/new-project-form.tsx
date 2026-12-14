@@ -23,14 +23,20 @@ import {
   StudioApiError,
 } from "../../../lib/studio-client";
 
-export function NewProjectForm({nativeTheme, channelId, onChangeTheme}: {
+export function NewProjectForm({
+  nativeTheme,
+  channelId,
+  onChangeTheme,
+}: {
   nativeTheme?: StoredNativeThemeV1;
   channelId?: string;
   onChangeTheme?: () => void;
 } = {}) {
-  const [values, setValues] = useState(() => nativeTheme
-    ? {...initialProjectForm,themeId:nativeTheme.preset.theme.id}
-    : initialProjectForm);
+  const [values, setValues] = useState(() =>
+    nativeTheme
+      ? { ...initialProjectForm, themeId: nativeTheme.preset.theme.id }
+      : initialProjectForm,
+  );
   const [automatic, setAutomatic] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -38,7 +44,9 @@ export function NewProjectForm({nativeTheme, channelId, onChangeTheme}: {
   const locked = useRef(false);
   const router = useRouter();
   const theme =
-    nativeTheme?.preset.theme ?? themes.find((item) => item.id === values.themeId) ?? defaultTheme;
+    nativeTheme?.preset.theme ??
+    themes.find((item) => item.id === values.themeId) ??
+    defaultTheme;
   const short = Number(values.duration) <= 120;
   const technicalTopic = short && softwareArchitectureTopic(values.topic);
   const recommended = recommendedVisualSources(values.topic);
@@ -104,12 +112,16 @@ export function NewProjectForm({nativeTheme, channelId, onChangeTheme}: {
     try {
       if (nativeTheme) {
         const created = await createNativeVideo({
-            title: result.data.title,
-            brief: result.data.brief,
-            reference: {presetId:nativeTheme.preset.theme.id,presetVersion:nativeTheme.preset.revision,sha256:nativeTheme.sha256},
-            ...(channelId === undefined ? {} : {channelId}),
-            ...(automatic ? {automaticPrivateExport:true as const} : {}),
-          });
+          title: result.data.title,
+          brief: result.data.brief,
+          reference: {
+            presetId: nativeTheme.preset.theme.id,
+            presetVersion: nativeTheme.preset.revision,
+            sha256: nativeTheme.sha256,
+          },
+          ...(channelId === undefined ? {} : { channelId }),
+          ...(automatic ? { automaticPrivateExport: true as const } : {}),
+        });
         if (created.binding.sha256 !== nativeTheme.sha256)
           throw Error("Unexpected saved native theme.");
         router.push("/projects/" + encodeURIComponent(created.projectId));
@@ -276,11 +288,13 @@ export function NewProjectForm({nativeTheme, channelId, onChangeTheme}: {
                 disabled={!!nativeTheme}
                 onChange={(e) => update("themeId", e.target.value)}
               >
-                {(nativeTheme ? [nativeTheme.preset.theme] : themes).map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
+                {(nativeTheme ? [nativeTheme.preset.theme] : themes).map(
+                  (item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ),
+                )}
               </select>
             </label>
           </div>
@@ -420,10 +434,28 @@ export function NewProjectForm({nativeTheme, channelId, onChangeTheme}: {
           </div>
         )}
         <div className="form-actions">
-          <Link className="button secondary" href={nativeTheme ? channelId ? "/channels" : "/standalone" : "/projects"}>
+          <Link
+            className="button secondary"
+            href={
+              nativeTheme
+                ? channelId
+                  ? "/channels"
+                  : "/standalone"
+                : "/projects"
+            }
+          >
             Back to projects
           </Link>
-          {onChangeTheme && <button className="button secondary" type="button" disabled={pending||uncertain} onClick={onChangeTheme}>Change saved theme</button>}
+          {onChangeTheme && (
+            <button
+              className="button secondary"
+              type="button"
+              disabled={pending || uncertain}
+              onClick={onChangeTheme}
+            >
+              Change saved theme
+            </button>
+          )}
           <button
             className="button primary"
             type="submit"
@@ -444,8 +476,18 @@ export function NewProjectForm({nativeTheme, channelId, onChangeTheme}: {
       </section>
       <aside className="panel form-preview" aria-label="Production settings">
         <p className="eyebrow">Production settings</p>
-        <h2>{theme.name}{nativeTheme ? " · v"+nativeTheme.preset.revision : ""}</h2>
-        {nativeTheme && <details><summary>Saved theme fingerprint</summary><code style={{overflowWrap:"anywhere"}}>{nativeTheme.sha256}</code></details>}
+        <h2>
+          {theme.name}
+          {nativeTheme ? " · v" + nativeTheme.preset.revision : ""}
+        </h2>
+        {nativeTheme && (
+          <details>
+            <summary>Saved theme fingerprint</summary>
+            <code style={{ overflowWrap: "anywhere" }}>
+              {nativeTheme.sha256}
+            </code>
+          </details>
+        )}
         <div
           className={"theme-preview " + values.orientation}
           style={{

@@ -139,10 +139,9 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
       setBusy(false);
     }
   }
-  const selectedHref =
-    selected
-      ? "/projects/new?channel=" + encodeURIComponent(selected.channel.id)
-      : null;
+  const selectedHref = selected
+    ? "/projects/new?channel=" + encodeURIComponent(selected.channel.id)
+    : null;
   return (
     <>
       <div className="brand-layout">
@@ -201,7 +200,9 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
           <p>
             <Link href="/standalone">Standalone videos</Link>
           </p>
-          <p><Link href="/channels/native-themes">Manage production themes</Link></p>
+          <p>
+            <Link href="/channels/native-themes">Manage production themes</Link>
+          </p>
           <p>
             <Link href="/brand-presets">Manage brand presets</Link>
           </p>
@@ -264,7 +265,11 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
                         value={themeReferenceKey(item.reference)}
                       >
                         {item.label} · v{item.reference.presetVersion}
-                        {item.kind === "brand" ? " (brand preset)" : item.kind==="native"?" (production)":""}
+                        {item.kind === "brand"
+                          ? " (brand preset)"
+                          : item.kind === "native"
+                            ? " (production)"
+                            : ""}
                       </option>
                     ))}
                   </select>
@@ -358,8 +363,8 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
                 )}
               </div>
               <p className="muted small">
-                Native themes use the existing production engine. Older
-                saved profiles remain authoring-only.
+                Native themes use the existing production engine. Older saved
+                profiles remain authoring-only.
               </p>
             </>
           ) : (

@@ -104,7 +104,10 @@ export const initialProjectForm: ProjectFormValues = {
   themeId: defaultTheme.id,
   language: "en",
 };
-export function buildProjectRequest(values: ProjectFormValues, savedTheme?: Theme) {
+export function buildProjectRequest(
+  values: ProjectFormValues,
+  savedTheme?: Theme,
+) {
   const theme = savedTheme ?? themes.find((item) => item.id === values.themeId);
   const result = CreateProjectRequestSchema.safeParse({
     title: values.title.trim(),

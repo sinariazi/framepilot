@@ -84,7 +84,11 @@ export async function appendPresetVersion<
       // another immutable record family.
       const kind = (value: unknown) =>
         typeof value === "object" && value !== null
-          ? "channel" in value ? "channel" : "nativeWorkflow" in value ? "native" : "brand"
+          ? "channel" in value
+            ? "channel"
+            : "nativeWorkflow" in value
+              ? "native"
+              : "brand"
           : "invalid";
       if (kind(head.preset) !== kind(preset)) throw new BrandPresetConflict();
       decode(head);

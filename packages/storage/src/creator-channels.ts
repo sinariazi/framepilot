@@ -71,7 +71,11 @@ async function verifyTheme(db: DB, reference: CreatorThemeReferenceV1) {
     "channel" in row.preset
   )
     decodeChannelProfileRow(row);
-  else if (typeof row.preset === "object" && row.preset !== null && "nativeWorkflow" in row.preset)
+  else if (
+    typeof row.preset === "object" &&
+    row.preset !== null &&
+    "nativeWorkflow" in row.preset
+  )
     decodeNativeThemeRow(row);
   else decodeBrandPresetRow(row);
 }

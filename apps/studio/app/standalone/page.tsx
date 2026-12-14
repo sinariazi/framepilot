@@ -22,8 +22,14 @@ export default function StandalonePage() {
           New standalone video
         </Link>
       </div>
-      <p><Link className="button secondary" href="/projects/new?savedTheme=1">Reuse a saved theme</Link>{" "}
-        <Link className="button secondary" href="/channels/native-themes">Manage production themes</Link></p>
+      <p>
+        <Link className="button secondary" href="/projects/new?savedTheme=1">
+          Reuse a saved theme
+        </Link>{" "}
+        <Link className="button secondary" href="/channels/native-themes">
+          Manage production themes
+        </Link>
+      </p>
       <ProjectList channelId={null} />
     </>
   );

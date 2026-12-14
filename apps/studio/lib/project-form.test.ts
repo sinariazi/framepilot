@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildProjectRequest, initialProjectForm, defaultTheme } from "./project-form.ts";
+import {
+  buildProjectRequest,
+  initialProjectForm,
+  defaultTheme,
+} from "./project-form.ts";
 import { apiRequest, mergeProjects, StudioApiError } from "./studio-client.ts";
 import {
   CreateProjectRequestSchema,
@@ -14,12 +18,18 @@ const input = {
   topic: " Local AI ",
   audience: " Beginners ",
 };
-describe("saved native theme form",()=>{
-  it("uses the supplied exact theme and rejects a different brief identity",()=>{
-    const theme={...defaultTheme,id:"saved-production",name:"Saved production"};
-    const result=buildProjectRequest({...input,themeId:theme.id},theme);
-    expect(result.success&&result.data.theme).toEqual(theme);
-    expect(buildProjectRequest({...input,themeId:"other"},theme).success).toBe(false);
+describe("saved native theme form", () => {
+  it("uses the supplied exact theme and rejects a different brief identity", () => {
+    const theme = {
+      ...defaultTheme,
+      id: "saved-production",
+      name: "Saved production",
+    };
+    const result = buildProjectRequest({ ...input, themeId: theme.id }, theme);
+    expect(result.success && result.data.theme).toEqual(theme);
+    expect(
+      buildProjectRequest({ ...input, themeId: "other" }, theme).success,
+    ).toBe(false);
   });
 });
 
