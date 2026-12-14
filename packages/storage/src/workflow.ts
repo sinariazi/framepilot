@@ -78,6 +78,7 @@ import { artifactHash, checkedCacheKey, type CacheKind } from "./cache.ts";
 import { RenderAttemptRegistry } from "./render-attempts.ts";
 import { readBrandBinding, readExactBrandPreset } from "./brand-presets.ts";
 import { prepareChannelVideo, readChannelBinding } from "./channel-profiles.ts";
+import { lockCreatorChannelSelection } from "./creator-channels.ts";
 import {
   freezeBrandPlan,
   FrozenBrandPlanRepository,
@@ -453,6 +454,7 @@ export class WorkflowService {
     title: string,
     requestInput: unknown,
     expectedSha256: string,
+    creatorChannelId?: string,
   ) {
     return transaction(this.pool, async (client) => {
       const prepared = await prepareChannelVideo(
@@ -460,6 +462,11 @@ export class WorkflowService {
         requestInput,
         expectedSha256,
       );
+      if (creatorChannelId !== undefined)
+        await lockCreatorChannelSelection(client, creatorChannelId, {
+          ...prepared.reference,
+          sha256: prepared.profileSha256,
+        });
       if (!prepared.brief.topic.trim() || !prepared.brief.audience.trim())
         throw new WorkflowError(
           "Channel topic and audience must not be blank.",
@@ -483,6 +490,11 @@ export class WorkflowService {
       );
       if (binding.sha256 !== prepared.profileSha256)
         throw new WorkflowError("Channel binding digest mismatch.");
+      if (creatorChannelId !== undefined)
+        await client.query(
+          "INSERT INTO creator_channel_projects(project_id,channel_id) VALUES ($1,$2)",
+          [created.projectId, creatorChannelId],
+        );
       return { ...created, binding };
     });
   }

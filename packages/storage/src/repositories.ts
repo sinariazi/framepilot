@@ -138,6 +138,19 @@ export class ProjectRepository {
       nextCursor: result.rows.length > page.limit ? projects.at(-1)!.id : null,
     };
   }
+  // New creator libraries only. Keep the existing unfiltered list contract.
+  async listByCreatorChannel(channelId: string | null, limit = 50, after?: string) {
+    const page = ListRequestSchema.parse({ limit, after });
+    const result = await this.db.query<ProjectRow>(
+      'SELECT p.* FROM projects p LEFT JOIN creator_channel_projects m ON m.project_id=p.id WHERE m.channel_id IS NOT DISTINCT FROM $1::text AND ($2::text IS NULL OR p.id COLLATE "C" > $2::text COLLATE "C") ORDER BY p.id COLLATE "C" LIMIT $3',
+      [channelId === null ? null : IdSchema.parse(channelId), page.after ?? null, page.limit + 1],
+    );
+    const projects = result.rows.slice(0, page.limit).map(project);
+    return {
+      projects,
+      nextCursor: result.rows.length > page.limit ? projects.at(-1)!.id : null,
+    };
+  }
   async updateTitle(id: string, name: string) {
     const r = await this.db.query<ProjectRow>(
       "UPDATE projects SET title=$2,updated_at=now() WHERE id=$1 RETURNING *",

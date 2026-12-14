@@ -35,6 +35,12 @@ export const CreatorChannelV1Schema = z
       });
   });
 
+export const StoredCreatorChannelV1Schema = z.strictObject({
+  channel: CreatorChannelV1Schema,
+  editVersion: z.number().int().min(1).max(2147483647),
+});
+export type StoredCreatorChannelV1 = z.infer<typeof StoredCreatorChannelV1Schema>;
+
 export type CreatorChannelV1 = z.infer<typeof CreatorChannelV1Schema>;
 export type CreatorThemeReferenceV1 = z.infer<
   typeof CreatorThemeReferenceV1Schema
