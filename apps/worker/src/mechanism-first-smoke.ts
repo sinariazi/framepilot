@@ -38,16 +38,19 @@ import {
   validateNarratedManifest,
 } from "@framepilot/video/contracts";
 import { planMeasuredChoreography } from "./measured-choreography.ts";
-import {retainedPacingRejectedScript} from "./retained-mechanism.ts";
+import { retainedPacingRejectedScript } from "./retained-mechanism.ts";
 
 // One fresh actual script request. Only the structured scene is measured;
 // the remainder of the generated script is retained, not approved/rendered.
 // Measured execution uses the same worker path and cannot call the model.
 async function main() {
-  const reviewOnly=process.argv[2]==="--review-paced-rejected-example";
-  const repair=process.argv[2]==="--repair-rejected";
-  assert.ok(process.argv.length===2||(process.argv.length===4&&(reviewOnly||repair)),
-    "Use no arguments, --repair-rejected <prior evidence directory>, or --review-paced-rejected-example <prior evidence directory>.");
+  const reviewOnly = process.argv[2] === "--review-paced-rejected-example";
+  const repair = process.argv[2] === "--repair-rejected";
+  assert.ok(
+    process.argv.length === 2 ||
+      (process.argv.length === 4 && (reviewOnly || repair)),
+    "Use no arguments, --repair-rejected <prior evidence directory>, or --review-paced-rejected-example <prior evidence directory>.",
+  );
 
   const root = findWorkspaceRoot();
   await mkdir(join(root, "tmp"), { recursive: true });
@@ -71,7 +74,8 @@ async function main() {
       override async generate<T>(
         request: GenerationRequest<T>,
       ): Promise<GenerationResult<T>> {
-        if(reviewOnly)throw Error("No inference authorized for retained example review.");
+        if (reviewOnly)
+          throw Error("No inference authorized for retained example review.");
         if (phase !== "script") {
           directorRequests++;
           throw Error("Unexpected inference after authoring.");
@@ -132,7 +136,8 @@ async function main() {
     };
     await save("brief.json", brief);
     let retainedRepair: unknown;
-    let retainedScript:ReturnType<typeof retainedPacingRejectedScript>|undefined;
+    let retainedScript:
+      ReturnType<typeof retainedPacingRejectedScript> | undefined;
     if (process.argv.length === 4) {
       const prior = resolve(root, process.argv[3]!);
       const priorBrief = JSON.parse(
@@ -157,54 +162,98 @@ async function main() {
       assert.equal(priorOutcome.speechRequests, 0);
       assert.equal(priorOutcome.directorRequests, 0);
       assert.equal(evidence.model, APPROVED_LOCAL_MODEL);
-      if(reviewOnly){
-        const modelBytes=await readFile(join(prior,"model-result.json"));
-        const outcomeBytes=await readFile(join(prior,"outcome.json"));
-        retainedScript=retainedPacingRejectedScript(evidence,JSON.parse(modelBytes.toString("utf8")),priorOutcome,brief);
-        await writeFile(join(target,"prior-model-result.json"),modelBytes,{flag:"wx",mode:0o600});
-        await writeFile(join(target,"prior-outcome.json"),outcomeBytes,{flag:"wx",mode:0o600});
-        await save("retained-example-source.json",{source:prior,structuredResponseSha256:createHash("sha256").update(bytes).digest("hex"),modelResultSha256:createHash("sha256").update(modelBytes).digest("hex"),outcomeSha256:createHash("sha256").update(outcomeBytes).digest("hex"),words:retainedScript.words,targetWords:retainedScript.targetWords,lower:retainedScript.lower,upper:retainedScript.upper,fullScriptAccepted:false,manualCreativeEdits:false,newInference:0});
-        await save("domain-validated-script-pacing-rejected.json",retainedScript.script);
-      }else{
-        assert.equal(evidence.validation.passed,false);
-        assert.ok(evidence.value&&typeof evidence.value==="object");
-        retainedRepair=evidence.value;
-        await save("repair-source.json",{source:prior,sha256:createHash("sha256").update(bytes).digest("hex"),originalRejected:true,manualCreativeEdits:false});
+      if (reviewOnly) {
+        const modelBytes = await readFile(join(prior, "model-result.json"));
+        const outcomeBytes = await readFile(join(prior, "outcome.json"));
+        retainedScript = retainedPacingRejectedScript(
+          evidence,
+          JSON.parse(modelBytes.toString("utf8")),
+          priorOutcome,
+          brief,
+        );
+        await writeFile(join(target, "prior-model-result.json"), modelBytes, {
+          flag: "wx",
+          mode: 0o600,
+        });
+        await writeFile(join(target, "prior-outcome.json"), outcomeBytes, {
+          flag: "wx",
+          mode: 0o600,
+        });
+        await save("retained-example-source.json", {
+          source: prior,
+          structuredResponseSha256: createHash("sha256")
+            .update(bytes)
+            .digest("hex"),
+          modelResultSha256: createHash("sha256")
+            .update(modelBytes)
+            .digest("hex"),
+          outcomeSha256: createHash("sha256")
+            .update(outcomeBytes)
+            .digest("hex"),
+          words: retainedScript.words,
+          targetWords: retainedScript.targetWords,
+          lower: retainedScript.lower,
+          upper: retainedScript.upper,
+          fullScriptAccepted: false,
+          manualCreativeEdits: false,
+          newInference: 0,
+        });
+        await save(
+          "domain-validated-script-pacing-rejected.json",
+          retainedScript.script,
+        );
+      } else {
+        assert.equal(evidence.validation.passed, false);
+        assert.ok(evidence.value && typeof evidence.value === "object");
+        retainedRepair = evidence.value;
+        await save("repair-source.json", {
+          source: prior,
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          originalRejected: true,
+          manualCreativeEdits: false,
+        });
       }
-      await writeFile(join(target,"prior-structured-response.json"),bytes,{flag:"wx",mode:0o600});
+      await writeFile(join(target, "prior-structured-response.json"), bytes, {
+        flag: "wx",
+        mode: 0o600,
+      });
     }
-    phase="script";
+    phase = "script";
     let script;
-    if(retainedScript){
-      script=retainedScript.script;
-      console.log("Reviewing exact domain-validated retained example; full script pacing remains rejected.");
-    }else{
-    console.log(
-      retainedRepair === undefined
-        ? "Authoring fresh script and structured mechanism together"
-        : "Revising the retained rejected script with one local AI request",
-    );
-    const result = await generateScript(provider, brief, {
-      model: APPROVED_LOCAL_MODEL,
-      signal: controller.signal,
-      mechanismFirstCache: true,
-      ...(retainedRepair === undefined
-        ? {}
-        : { mechanismFirstRepair: retainedRepair }),
-      executionPlanning: true,
-      requireExecutionExample: true,
-      automaticPrivateProduction: true,
-      onAttemptRejected: (event) => console.log(JSON.stringify(event)),
-    });
-    await save("accepted-script.json", result);
-    script=result.data;
+    if (retainedScript) {
+      script = retainedScript.script;
+      console.log(
+        "Reviewing exact domain-validated retained example; full script pacing remains rejected.",
+      );
+    } else {
+      console.log(
+        retainedRepair === undefined
+          ? "Authoring fresh script and structured mechanism together"
+          : "Revising the retained rejected script with one local AI request",
+      );
+      const result = await generateScript(provider, brief, {
+        model: APPROVED_LOCAL_MODEL,
+        signal: controller.signal,
+        mechanismFirstCache: true,
+        ...(retainedRepair === undefined
+          ? {}
+          : { mechanismFirstRepair: retainedRepair }),
+        executionPlanning: true,
+        requireExecutionExample: true,
+        automaticPrivateProduction: true,
+        onAttemptRejected: (event) => console.log(JSON.stringify(event)),
+      });
+      await save("accepted-script.json", result);
+      script = result.data;
     }
-    const authored=script.segments.filter(segment=>segment.cacheExample);
+    const authored = script.segments.filter((segment) => segment.cacheExample);
     assert.equal(authored.length, 1);
     const segment = authored[0]!,
       example = segment.cacheExample!;
     assert.equal(segment.narration, cacheExampleNarration(example));
-    const duration=allocateDurations(script,brief)[script.segments.indexOf(segment)]!;
+    const duration = allocateDurations(script, brief)[
+      script.segments.indexOf(segment)
+    ]!;
     const scene = SceneSchema.parse({
       id: segment.id,
       type: "diagram",
@@ -339,7 +388,7 @@ async function main() {
       ["succeeded", "succeeded"],
     );
     assert.deepEqual(final.dataStore?.cachedKeys, [example.recordLabel]);
-    assert.equal(inferenceRequests, reviewOnly?0:1);
+    assert.equal(inferenceRequests, reviewOnly ? 0 : 1);
     assert.equal(directorRequests, 0);
     await save("prepared-manifest.json", bound);
     await save("lifecycle.json", { events: compiled.events, final });
@@ -347,10 +396,14 @@ async function main() {
     validateNarratedManifest(bound, "burned-in");
     await save("outcome.json", {
       passed: true,
-      scope:reviewOnly?"retained-domain-valid-pacing-rejected-worked-example":repair?"revised-mechanism-first-worked-example":"fresh-mechanism-first-worked-example",
-      retainedRepair:repair,
-      retainedExampleReview:reviewOnly,
-      fullScriptAccepted:!reviewOnly,
+      scope: reviewOnly
+        ? "retained-domain-valid-pacing-rejected-worked-example"
+        : repair
+          ? "revised-mechanism-first-worked-example"
+          : "fresh-mechanism-first-worked-example",
+      retainedRepair: repair,
+      retainedExampleReview: reviewOnly,
+      fullScriptAccepted: !reviewOnly,
       inferenceRequests,
       directorRequests,
       speechRequests,
@@ -364,7 +417,9 @@ async function main() {
       productionMutation: false,
     });
     console.log(
-      reviewOnly?"RETAINED AUTHORED EXAMPLE MEASURED EXECUTION QUALIFIED; full script pacing, storyboard and export remain HOLD":"FRESH MECHANISM-FIRST AUTHORING AND MEASURED EXECUTION QUALIFIED; full storyboard and export remain HOLD",
+      reviewOnly
+        ? "RETAINED AUTHORED EXAMPLE MEASURED EXECUTION QUALIFIED; full script pacing, storyboard and export remain HOLD"
+        : "FRESH MECHANISM-FIRST AUTHORING AND MEASURED EXECUTION QUALIFIED; full storyboard and export remain HOLD",
     );
   } catch (error) {
     const detail =
@@ -374,9 +429,9 @@ async function main() {
         : "Unknown qualification failure";
     await save("outcome.json", {
       passed: false,
-      retainedRepair:repair,
-      retainedExampleReview:reviewOnly,
-      fullScriptAccepted:false,
+      retainedRepair: repair,
+      retainedExampleReview: reviewOnly,
+      fullScriptAccepted: false,
       phase,
       detail,
       inferenceRequests,
