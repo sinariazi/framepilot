@@ -104,8 +104,7 @@ async function main() {
         try {
           const result = await super.generate({
             ...request,
-            onStructuredResponse: (evidence) =>
-              save(evidenceName, evidence),
+            onStructuredResponse: (evidence) => save(evidenceName, evidence),
           });
           await save(resultName, result);
           return result;

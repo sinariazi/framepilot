@@ -244,7 +244,9 @@ describe("mechanism-first cache authoring", () => {
       stage: "script",
       attempt: 2,
       code: "GENERATION_FAILED",
-      detail: expect.stringContaining("output tokens: 2048, prompt tokens: 634"),
+      detail: expect.stringContaining(
+        "output tokens: 2048, prompt tokens: 634",
+      ),
     });
   });
   it("allows a retrospective conclusion about the worked example", async () => {
