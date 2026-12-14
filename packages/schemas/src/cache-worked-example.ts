@@ -49,7 +49,7 @@ export function cacheExampleIssue(
   const includesLabel = (value: string) =>
     value.toLowerCase().includes(example.recordLabel.toLowerCase());
   if (
-    !/^[a-zA-Z0-9][a-zA-Z0-9 -]*$/.test(example.recordLabel) ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/.test(example.recordLabel) ||
     example.recordLabel !== example.recordLabel.trim() ||
     !example.title.trim() ||
     /[<>\r\n]/.test(example.title)
@@ -67,7 +67,7 @@ export function cacheExampleIssue(
   // An authored branch still needs editorial review.
   const tests = [
     includesLabel(example.request) &&
-      /\b(?:request\w*|ask\w*|fetch\w*)\b/i.test(example.request),
+      /\b(?:browser|client|user|customer)\s+(?:requests?|asks?|fetches|sends?|makes?|opens?)\b/i.test(example.request),
     /\b(?:cache|redis)\b/i.test(example.lookupMiss) &&
       /\bmiss\w*\b/i.test(example.lookupMiss),
     /\bdatabase\b/i.test(example.databaseResult) &&
@@ -81,14 +81,12 @@ export function cacheExampleIssue(
     ),
     includesLabel(example.repeatRequest) &&
       /\b(?:request\w*|ask\w*|fetch\w*)\b/i.test(example.repeatRequest) &&
-      /\b(?:same|again|second|another|next|subsequent|repeat\w*)\b/i.test(
+      /\b(?:same|again|second|another|next|later|subsequent|repeat\w*)\b/i.test(
         example.repeatRequest,
       ),
     /\b(?:cache|redis)\b/i.test(example.hitResponse) &&
       /\bhit\b/i.test(example.hitResponse) &&
-      /\b(?:return\w*|respond\w*|response|receiv\w*|repl\w*|deliver\w*)\b/i.test(
-        example.hitResponse,
-      ) &&
+      /\b(?:returns?|responds?|receives?|replies|reply|delivers?|serves?|provides?|sends?)\b/i.test(example.hitResponse) &&
       /\b(?:without|bypass\w*|avoid\w*|skipp\w*|skip|no)\b/i.test(
         example.hitResponse,
       ) &&

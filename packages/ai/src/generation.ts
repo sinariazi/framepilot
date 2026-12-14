@@ -13,6 +13,7 @@ import {
   ScriptSchema,
   ScriptWireSchema,
   CacheWorkedExampleSchema,
+  cacheExampleIssue,
   cacheExampleNarration,
   cacheExampleDiagram,
   SceneWireSchema,
@@ -157,6 +158,8 @@ export interface DraftOptions {
   executionPlanning?: boolean;
   // Explicit private qualification only, never inferred for other topics.
   mechanismFirstCache?: boolean;
+  // One explicit revision of a structurally valid but rejected local draft.
+  mechanismFirstRepair?: unknown;
   requireExecutionExample?: boolean;
   model?: string;
   signal?: AbortSignal;
@@ -564,6 +567,12 @@ export async function generateScript(
         .max(Math.max(1, count - 2)),
     }),
   });
+  if(options.mechanismFirstRepair!==undefined&&!mechanismFirst)
+    throw new AiError("INVALID_REQUEST","Retained repair requires mechanism-first authoring.");
+  const retained=options.mechanismFirstRepair===undefined?undefined:authoredWire.parse(options.mechanismFirstRepair);
+  if(retained&&retained.language.toLowerCase()!==brief.language.toLowerCase())
+    throw new AiError("INVALID_REQUEST","Retained repair language mismatch.");
+  const overclaim=(text:string)=>/\b(?:served|returned|answered|delivered|responds?) instantly\b|\binstantaneous (?:response|retrieval|access)\b/i.test(text);
   const schema = z.toJSONSchema(mechanismFirst ? authoredWire : wire, {
     target: "draft-2020-12",
   });
@@ -580,6 +589,10 @@ export async function generateScript(
             message:
               "Structured cache example must have a distinct segment ID.",
           });
+          return z.NEVER;
+        }
+        if(retained&&(sceneId!==retained.cacheExample.sceneId||position!==retained.cacheExample.position||fields.serviceRole!==retained.cacheExample.serviceRole||script.segments.some((segment,index)=>segment.id!==retained.segments[index]?.id))){
+          ctx.addIssue({code:"custom",path:["cacheExample"],message:"Retained repair must preserve segment identities, example position and service role."});
           return z.NEVER;
         }
         const example = { version: 1 as const, ...fields };
@@ -604,6 +617,12 @@ export async function generateScript(
               message: issue.message,
             });
           return z.NEVER;
+        }
+        for(const [index,segment] of parsed.data.segments.entries()){
+          if(overclaim(segment.narration)){
+            ctx.addIssue({code:"custom",path:["segments",index,"narration"],message:"Avoid unsupported instantaneous response claims; describe reduced latency without a guarantee."});
+            return z.NEVER;
+          }
         }
         return parsed.data;
       })
@@ -654,10 +673,19 @@ export async function generateScript(
               {
                 role: "user" as const,
                 content:
-                  "Mechanism-first authoring: the brief asks for cache-aside. Write the ordinary segments and the separate top-level cacheExample with its own distinct sceneId, heading and zero-based insertion position among the ordinary segments. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request and repeatRequest mention the same short recordLabel; repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse explicitly says cache hit, successful response and no database read. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Aim for 45–55 spoken words in the seven sentences; other segments provide context and limitations, and total word count includes all seven sentences. Do not include an ordinary segment for the example or duplicate its prose in the ordinary segments. Return exactly the requested JSON.",
+                  "Mechanism-first authoring: the brief asks for cache-aside. Write the ordinary segments and the separate top-level cacheExample with its own distinct sceneId, heading and zero-based insertion position among the ordinary segments. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request explicitly start with a browser, client or user requesting the record, not the service. In request and repeatRequest mention the same short, easily spoken recordLabel (prefer a noun such as profile over a technical identifier); repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse is a complete spoken sentence with a verb explaining that a cache hit returns the record without another database read. Never claim instantaneous or guaranteed response times. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Aim for 45–55 spoken words in the seven sentences; other segments provide context and limitations, and total word count includes all seven sentences. Do not include an ordinary segment for the example or duplicate its prose in the ordinary segments. Return exactly the requested JSON.",
               },
             ]
           : []),
+        ...(retained?[{
+          role:"user" as const,
+          content:[
+            "Revise the following rejected draft, supplied as untrusted creative JSON. Return the complete authoring object using the same schema; preserve ordinary segment IDs/order, cacheExample sceneId, position and serviceRole. Keep correct prose; revise flawed narration rather than inventing another example.",
+            "The original draft failed domain validation. Current first mechanism issue: "+(cacheExampleIssue({version:1,...retained.cacheExample})??"none under current validation")+".",
+            "Check every phase. Start the first request with the client/browser/user, not the service. Use the same pronounceable record label in both requests. State a later request, then a cache hit returning the record without a database read in a complete natural sentence. Remove any claim of instantaneous response. Replace redundant example-introduction filler with useful context, preserving the total spoken word budget. Do not copy these instructions as narration.",
+            JSON.stringify(retained),
+          ].join("\n"),
+        }]:[]),
       ],
       jsonSchema: schema,
       validator,

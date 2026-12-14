@@ -4,6 +4,7 @@ import {
   ScriptSchema,
   SceneSchema,
   cacheExampleNarration,
+  cacheExampleIssue,
   cacheExampleDiagram,
   cacheExamplePlan,
   compileExecutionLayout,
@@ -147,6 +148,45 @@ describe("mechanism-first cache authoring", () => {
       /segments.1.cacheExample/,
     );
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+  it("accepts a technical record identifier and a later same-record request",()=>{
+    const candidate={...example,recordLabel:"User_101",request:"A browser requests User_101.",repeatRequest:"A later request for User_101 arrives."};
+    expect(cacheExampleIssue(candidate)).toBeUndefined();
+  });
+  it("rejects the observed service-led request and fragment independently",()=>{
+    const candidate={...example,recordLabel:"User_101",request:"The service requests record User_101.",repeatRequest:"A later request for User_101 arrives.",hitResponse:"Cache hit, successful response and no database read."};
+    expect(cacheExampleIssue(candidate)).toContain("Phase request");
+    expect(cacheExampleIssue({...candidate,request:"A browser requests User_101."})).toContain("Phase hitResponse");
+  });
+  it("passes the exact rejected candidate to one AI revision and accepts only validated replacement",async()=>{
+    const rejected=wire();
+    rejected.cacheExample.request="The service requests a product.";
+    rejected.cacheExample.repeatRequest="A later request for the product arrives.";
+    rejected.cacheExample.hitResponse="Cache hit, successful response and no database read.";
+    const replacement=wire();
+    const before=structuredClone(rejected);
+    const {provider,fetchImpl}=setup(replacement);
+    const result=await generateScript(provider,brief,{...options,mechanismFirstRepair:rejected});
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const request=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(request.messages.at(-1).content).toContain(JSON.stringify(rejected));
+    expect(request.messages.at(-1).content).toContain("Phase request");
+    expect(result.data.segments[1]!.cacheExample).toEqual(example);
+    expect(rejected).toEqual(before);
+  });
+  it("rejects a repair that changes the retained identity without a second inference",async()=>{
+    const rejected=wire(),changed=wire();
+    rejected.cacheExample.request="The service requests a product.";
+    changed.cacheExample.sceneId="different-example";
+    const {provider,fetchImpl}=setup(changed);
+    await expect(generateScript(provider,brief,{...options,mechanismFirstRepair:rejected})).rejects.toThrow(/cacheExample/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+  it("rejects unsupported instant response claims during authoring",async()=>{
+    const candidate=wire();
+    candidate.segments[0]!.narration="Every cached request is served instantly.";
+    const {provider}=setup(candidate);
+    await expect(generateScript(provider,brief,options)).rejects.toThrow(/segments.0.narration/);
   });
   it("compiles canonical storyboard graph from authored metadata, not visual placeholder", async () => {
     const script = await generateScript(setup(wire()).provider, brief, options);

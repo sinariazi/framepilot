@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
   OllamaProvider,
@@ -43,9 +44,9 @@ import { planMeasuredChoreography } from "./measured-choreography.ts";
 // Measured execution uses the same worker path and cannot call the model.
 async function main() {
   assert.equal(
-    process.argv.length,
-    2,
-    "No extra arguments; this is a fresh isolated engineering qualification.",
+    process.argv.length===2||(process.argv.length===4&&process.argv[2]==="--repair-rejected"),
+    true,
+    "Use no arguments or --repair-rejected <prior evidence directory>.",
   );
   const root = findWorkspaceRoot();
   await mkdir(join(root, "tmp"), { recursive: true });
@@ -128,12 +129,35 @@ async function main() {
       font: "sans",
     };
     await save("brief.json", brief);
+    let retainedRepair:unknown;
+    if(process.argv.length===4){
+      const prior=resolve(root,process.argv[3]!);
+      const priorBrief=JSON.parse(await readFile(join(prior,"brief.json"),"utf8"));
+      const priorOutcome=JSON.parse(await readFile(join(prior,"outcome.json"),"utf8"));
+      const priorModel=JSON.parse(await readFile(join(prior,"model.json"),"utf8"));
+      const bytes=await readFile(join(prior,"structured-response.json"));
+      const evidence=JSON.parse(bytes.toString("utf8"));
+      assert.ok(isDeepStrictEqual(priorBrief,brief),"Retained brief mismatch.");
+      assert.equal(priorModel.digest,model!.digest);
+      assert.equal(priorOutcome.passed,false);
+      assert.equal(priorOutcome.phase,"script");
+      assert.equal(priorOutcome.inferenceRequests,1);
+      assert.equal(priorOutcome.speechRequests,0);
+      assert.equal(priorOutcome.directorRequests,0);
+      assert.equal(evidence.model,APPROVED_LOCAL_MODEL);
+      assert.equal(evidence.validation.passed,false);
+      assert.ok(evidence.value&&typeof evidence.value==="object");
+      retainedRepair=evidence.value;
+      await writeFile(join(target,"prior-structured-response.json"),bytes,{flag:"wx",mode:0o600});
+      await save("repair-source.json",{source:prior,sha256:createHash("sha256").update(bytes).digest("hex"),originalRejected:true,manualCreativeEdits:false});
+    }
     phase = "script";
-    console.log("Authoring fresh script and structured mechanism together");
+    console.log(retainedRepair===undefined?"Authoring fresh script and structured mechanism together":"Revising the retained rejected script with one local AI request");
     const result = await generateScript(provider, brief, {
       model: APPROVED_LOCAL_MODEL,
       signal: controller.signal,
       mechanismFirstCache: true,
+      ...(retainedRepair===undefined?{}:{mechanismFirstRepair:retainedRepair}),
       executionPlanning: true,
       requireExecutionExample: true,
       automaticPrivateProduction: true,
@@ -292,7 +316,8 @@ async function main() {
     validateNarratedManifest(bound, "burned-in");
     await save("outcome.json", {
       passed: true,
-      scope: "fresh-mechanism-first-worked-example",
+      scope: process.argv.length===4?"revised-mechanism-first-worked-example":"fresh-mechanism-first-worked-example",
+      retainedRepair:process.argv.length===4,
       inferenceRequests,
       directorRequests,
       speechRequests,
@@ -316,6 +341,7 @@ async function main() {
         : "Unknown qualification failure";
     await save("outcome.json", {
       passed: false,
+      retainedRepair:process.argv.length===4,
       phase,
       detail,
       inferenceRequests,
