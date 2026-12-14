@@ -743,12 +743,24 @@ describe("pre-authored measured queue mechanism", () => {
     });
     const entry = manifest.scenes[0]!;
     entry.scene = {
-      id: entry.scene.id, type: "diagram", estimatedDurationSec: 15,
-      narration: queueExampleNarration(example), queueExample: example,
+      id: entry.scene.id,
+      type: "diagram",
+      estimatedDurationSec: 15,
+      narration: queueExampleNarration(example),
+      queueExample: example,
       props: queueExampleDiagram("Async request", portrait),
     };
-    entry.captions = [example.request, example.enqueue, example.acknowledge, example.receive, example.process].map((text, index) => ({
-      id: "cue-" + (index + 1), startMs: index * 3000, endMs: (index + 1) * 3000, text,
+    entry.captions = [
+      example.request,
+      example.enqueue,
+      example.acknowledge,
+      example.receive,
+      example.process,
+    ].map((text, index) => ({
+      id: "cue-" + (index + 1),
+      startMs: index * 3000,
+      endMs: (index + 1) * 3000,
+      text,
     }));
     entry.audioDurationMs = 15000;
     entry.durationInFrames = 450;
@@ -758,28 +770,51 @@ describe("pre-authored measured queue mechanism", () => {
     asset.durationMs = 15000;
     return VideoManifestSchema.parse(manifest);
   }
-  it.each([false, true])("compiles the narrated queue without inference or invented completion (portrait=%s)", async portrait => {
-    const manifest = queueFixture(portrait);
-    const { provider, fetchImpl } = mockProvider();
-    const result = await planMeasuredChoreography(provider, manifest, signal(), undefined, { ...options, executionRequired: true });
-    const entry = result.scenes[0]!;
-    const binding = entry.executionBinding!;
-    expect(fetchImpl).not.toHaveBeenCalled();
-    expect(binding.promptVersion).toBe(AUTHORED_QUEUE_DIRECTOR_VERSION);
-    expect(binding.plan.events.map(e => e.action)).toEqual(["send", "accept", "enqueue", "acknowledge", "start-work", "process"]);
-    const state = compileBoundExecution(result, entry, binding).compiled.at(449);
-    expect(state.counts.acknowledged).toBe(1);
-    expect(state.counts.running).toBe(1);
-    expect(state.counts.completed).toBe(0);
-    const changed = structuredClone(result);
-    changed.scenes[0]!.executionBinding!.plan.events[0]!.captionId = "cue-2";
-    expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
-  });
+  it.each([false, true])(
+    "compiles the narrated queue without inference or invented completion (portrait=%s)",
+    async (portrait) => {
+      const manifest = queueFixture(portrait);
+      const { provider, fetchImpl } = mockProvider();
+      const result = await planMeasuredChoreography(
+        provider,
+        manifest,
+        signal(),
+        undefined,
+        { ...options, executionRequired: true },
+      );
+      const entry = result.scenes[0]!;
+      const binding = entry.executionBinding!;
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(binding.promptVersion).toBe(AUTHORED_QUEUE_DIRECTOR_VERSION);
+      expect(binding.plan.events.map((e) => e.action)).toEqual([
+        "send",
+        "accept",
+        "enqueue",
+        "acknowledge",
+        "start-work",
+        "process",
+      ]);
+      const state = compileBoundExecution(result, entry, binding).compiled.at(
+        449,
+      );
+      expect(state.counts.acknowledged).toBe(1);
+      expect(state.counts.running).toBe(1);
+      expect(state.counts.completed).toBe(0);
+      const changed = structuredClone(result);
+      changed.scenes[0]!.executionBinding!.plan.events[0]!.captionId = "cue-2";
+      expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
+    },
+  );
   it("fails closed on unmatched captions, without requesting an AI replacement", async () => {
     const manifest = queueFixture();
     manifest.scenes[0]!.captions[2]!.text = "The API returns an error.";
     const { provider, fetchImpl } = mockProvider();
-    await expect(planMeasuredChoreography(provider, manifest, signal(), undefined, { ...options, executionRequired: true })).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    await expect(
+      planMeasuredChoreography(provider, manifest, signal(), undefined, {
+        ...options,
+        executionRequired: true,
+      }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

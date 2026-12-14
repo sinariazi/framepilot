@@ -957,7 +957,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
           // and cache. The verified reconciliation is a derived render source,
           // not a replacement for raw recognition evidence.
           let cues = validated.cues;
-          if (authoredReview || (scene.type === "diagram" && scene.queueExample)) {
+          if (
+            authoredReview ||
+            (scene.type === "diagram" && scene.queueExample)
+          ) {
             phase = "caption-reconciliation";
             const reconciled = reconcileCaptionRecord(validated, source);
             cues = reconciled.corrected.cues;

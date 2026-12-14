@@ -392,8 +392,13 @@ describe("bounded Detailed queue authoring", () => {
   });
   const queueWire = {
     ...queueScript,
-    segments: queueScript.segments.filter(s => s.id !== "example"),
-    queueExample: { ...queuePhases, sceneId: "example", heading: "Example", position: 1 },
+    segments: queueScript.segments.filter((s) => s.id !== "example"),
+    queueExample: {
+      ...queuePhases,
+      sceneId: "example",
+      heading: "Example",
+      position: 1,
+    },
   };
   const views = {
     exampleTitle: "Accept before completion",
@@ -408,7 +413,9 @@ describe("bounded Detailed queue authoring", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(draft.promptVersion).toContain("/exec-v6");
     const scriptBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
-    expect(scriptBody.messages[1].content).toContain("Create exactly 2 ordinary segments and one separate queueExample object");
+    expect(scriptBody.messages[1].content).toContain(
+      "Create exactly 2 ordinary segments and one separate queueExample object",
+    );
     expect(draft.storyboard.scenes.map((s) => s.narration)).toEqual(
       queueScript.segments.map((s) => s.narration),
     );
@@ -450,7 +457,13 @@ describe("bounded Detailed queue authoring", () => {
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchMock).not.toHaveBeenCalled();
     const { provider: scriptProvider, fetchMock: scriptFetch } = setup(
-      { ...queueWire, queueExample: { ...queueWire.queueExample, process: "The worker updates the database." } },
+      {
+        ...queueWire,
+        queueExample: {
+          ...queueWire.queueExample,
+          process: "The worker updates the database.",
+        },
+      },
       queueWire,
     );
     const result = await generateScript(

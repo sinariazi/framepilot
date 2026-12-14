@@ -15,7 +15,11 @@ import {
   cacheExampleIssue,
   cacheExampleNarration,
 } from "./cache-worked-example.ts";
-import { QueueWorkedExampleSchema, queueExampleIssue, queueExampleNarration } from "./queue-worked-example.ts";
+import {
+  QueueWorkedExampleSchema,
+  queueExampleIssue,
+  queueExampleNarration,
+} from "./queue-worked-example.ts";
 import {
   architectureArtworkForDiagram,
   requiresArchitectureArtwork,
@@ -128,7 +132,9 @@ export const ScriptSchema = ScriptWireSchema.extend({
     .min(1)
     .max(LIMITS.maxScenes),
 }).superRefine((script, ctx) => {
-  const examples = script.segments.flatMap((segment) => [segment.cacheExample, segment.queueExample].filter(Boolean));
+  const examples = script.segments.flatMap((segment) =>
+    [segment.cacheExample, segment.queueExample].filter(Boolean),
+  );
   if (examples.length > 1)
     ctx.addIssue({
       code: "custom",
@@ -151,8 +157,16 @@ export const ScriptSchema = ScriptWireSchema.extend({
   for (const [index, segment] of script.segments.entries())
     if (segment.queueExample) {
       const issue = queueExampleIssue(segment.queueExample);
-      if (issue || segment.narration !== queueExampleNarration(segment.queueExample))
-        ctx.addIssue({ code: "custom", path: ["segments", index, "queueExample"], message: issue ?? "Narration must preserve the authored queue phases." });
+      if (
+        issue ||
+        segment.narration !== queueExampleNarration(segment.queueExample)
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["segments", index, "queueExample"],
+          message:
+            issue ?? "Narration must preserve the authored queue phases.",
+        });
     }
   if (hasDuplicateIds(script.segments))
     ctx.addIssue({

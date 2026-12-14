@@ -402,10 +402,10 @@ function buildStoryboard(
         : segment.queueExample
           ? { queueExample: segment.queueExample }
           : conceptualContext === true ||
-            (typeof conceptualContext !== "boolean" &&
-              conceptualContext.has(segment.id))
-          ? { visualIntent: "conceptual-v1" as const }
-          : {}),
+              (typeof conceptualContext !== "boolean" &&
+                conceptualContext.has(segment.id))
+            ? { visualIntent: "conceptual-v1" as const }
+            : {}),
       narration: segment.narration,
       estimatedDurationSec: durations[index]!,
     };
@@ -901,7 +901,10 @@ function queueExampleIndex(script: Script) {
       "Author exactly one separate middle worked example: a client submits a request, the API enqueues the job and returns 202 Accepted, then a worker receives and processes the queued job. Keep the explanation before it and the implications after it.",
     );
   if (!script.segments[matches[0]!]!.queueExample)
-    throw new AiError("SCHEMA_INVALID", "Fresh queue authoring requires the frozen named phases.");
+    throw new AiError(
+      "SCHEMA_INVALID",
+      "Fresh queue authoring requires the frozen named phases.",
+    );
   return matches[0]!;
 }
 
@@ -976,12 +979,19 @@ export async function generateScript(
     queueExample: QueueWorkedExampleSchema.omit({ version: true }).extend({
       sceneId: ScriptWireSchema.shape.segments.element.shape.id,
       heading: ScriptWireSchema.shape.segments.element.shape.heading,
-      position: z.number().int().min(1).max(Math.max(1, count - 2)),
+      position: z
+        .number()
+        .int()
+        .min(1)
+        .max(Math.max(1, count - 2)),
     }),
   });
-  const schema = z.toJSONSchema(mechanismFirst ? authoredWire : queueFirst ? queueWire : wire, {
-    target: "draft-2020-12",
-  });
+  const schema = z.toJSONSchema(
+    mechanismFirst ? authoredWire : queueFirst ? queueWire : wire,
+    {
+      target: "draft-2020-12",
+    },
+  );
   const validator: z.ZodType<Script> = mechanismFirst
     ? authoredWire.transform((raw, ctx) => {
         const {
@@ -1052,21 +1062,33 @@ export async function generateScript(
       })
     : queueFirst
       ? queueWire.transform((raw, ctx) => {
-        const { queueExample: { sceneId, heading, position, ...fields }, ...script } = raw;
-        const example = { version: 1 as const, ...fields };
-        const segments = [
-          ...script.segments.slice(0, position),
-          { id: sceneId, heading, narration: queueExampleNarration(example), queueExample: example },
-          ...script.segments.slice(position),
-        ];
-        const parsed = ScriptSchema.safeParse({ ...script, segments });
-        if (!parsed.success) {
-          for (const issue of parsed.error.issues)
-            ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
-          return z.NEVER;
-        }
-        return parsed.data;
-      })
+          const {
+            queueExample: { sceneId, heading, position, ...fields },
+            ...script
+          } = raw;
+          const example = { version: 1 as const, ...fields };
+          const segments = [
+            ...script.segments.slice(0, position),
+            {
+              id: sceneId,
+              heading,
+              narration: queueExampleNarration(example),
+              queueExample: example,
+            },
+            ...script.segments.slice(position),
+          ];
+          const parsed = ScriptSchema.safeParse({ ...script, segments });
+          if (!parsed.success) {
+            for (const issue of parsed.error.issues)
+              ctx.addIssue({
+                code: "custom",
+                path: issue.path,
+                message: issue.message,
+              });
+            return z.NEVER;
+          }
+          return parsed.data;
+        })
       : ScriptSchema;
   const automatic = options.automaticPrivateProduction === true;
   if (
@@ -1742,7 +1764,10 @@ async function generateConceptualQueueStoryboard(
   const exampleIndex = queueExampleIndex(script);
   const worked = script.segments[exampleIndex]!;
   const roles = ["client", "service", "queue", "worker"] as const;
-  const canonical = queueExampleDiagram("Asynchronous job", brief.format.height > brief.format.width);
+  const canonical = queueExampleDiagram(
+    "Asynchronous job",
+    brief.format.height > brief.format.width,
+  );
   const nodes = canonical.nodes;
   const views = [
     "client",

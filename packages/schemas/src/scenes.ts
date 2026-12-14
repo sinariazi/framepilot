@@ -10,7 +10,12 @@ import {
   cacheExampleIssue,
   cacheExampleDiagram,
 } from "./cache-worked-example.ts";
-import { QueueWorkedExampleSchema, queueExampleNarration, queueExampleIssue, queueExampleDiagram } from "./queue-worked-example.ts";
+import {
+  QueueWorkedExampleSchema,
+  queueExampleNarration,
+  queueExampleIssue,
+  queueExampleDiagram,
+} from "./queue-worked-example.ts";
 import {
   IdSchema,
   LIMITS,
@@ -380,17 +385,43 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
   }
   if (scene.type === "diagram" && scene.queueExample) {
     const props = scene.props;
-    const expected = queueExampleDiagram(props.title, props.layout === "vertical");
+    const expected = queueExampleDiagram(
+      props.title,
+      props.layout === "vertical",
+    );
     const issue = queueExampleIssue(scene.queueExample);
-    if (issue || scene.cacheExample || scene.visualIntent || scene.objectAnimation ||
-        scene.narration !== queueExampleNarration(scene.queueExample) ||
-        !("objectVersion" in props) || props.animation !== "flow" ||
-        props.groups.length || props.transportPresentation ||
-        props.nodes.length !== expected.nodes.length ||
-        props.nodes.some((node, i) => node.id !== expected.nodes[i]!.id || node.kind !== expected.nodes[i]!.kind || node.label !== expected.nodes[i]!.label || node.groupId !== undefined) ||
-        props.edges.length !== expected.edges.length ||
-        props.edges.some((edge, i) => edge.from !== expected.edges[i]!.from || edge.to !== expected.edges[i]!.to))
-      ctx.addIssue({ code: "custom", path: ["queueExample"], message: issue ?? "Queue example must preserve its authored phases and canonical graph." });
+    if (
+      issue ||
+      scene.cacheExample ||
+      scene.visualIntent ||
+      scene.objectAnimation ||
+      scene.narration !== queueExampleNarration(scene.queueExample) ||
+      !("objectVersion" in props) ||
+      props.animation !== "flow" ||
+      props.groups.length ||
+      props.transportPresentation ||
+      props.nodes.length !== expected.nodes.length ||
+      props.nodes.some(
+        (node, i) =>
+          node.id !== expected.nodes[i]!.id ||
+          node.kind !== expected.nodes[i]!.kind ||
+          node.label !== expected.nodes[i]!.label ||
+          node.groupId !== undefined,
+      ) ||
+      props.edges.length !== expected.edges.length ||
+      props.edges.some(
+        (edge, i) =>
+          edge.from !== expected.edges[i]!.from ||
+          edge.to !== expected.edges[i]!.to,
+      )
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["queueExample"],
+        message:
+          issue ??
+          "Queue example must preserve its authored phases and canonical graph.",
+      });
   }
   if (scene.type === "stick-figure" && scene.props.action) {
     const { action, pose, animation } = scene.props;

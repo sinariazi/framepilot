@@ -29,7 +29,8 @@ export const DECLARATIVE_CACHE_DIRECTOR_VERSION =
   "execution-director-cache-5.0.0" as const;
 export const AUTHORED_CACHE_DIRECTOR_VERSION =
   "execution-director-cache-authored-1.0.0" as const;
-export const AUTHORED_QUEUE_DIRECTOR_VERSION = "execution-director-queue-authored-1.0.0" as const;
+export const AUTHORED_QUEUE_DIRECTOR_VERSION =
+  "execution-director-queue-authored-1.0.0" as const;
 export const ExecutionBindingSchema = z.strictObject({
   version: z.literal(1),
   model: z.literal(APPROVED_LOCAL_MODEL),
@@ -272,8 +273,15 @@ export function compileBoundExecution(
   } else if (binding.promptVersion === AUTHORED_CACHE_DIRECTOR_VERSION)
     throw Error("Missing pre-authored mechanism.");
   if (scene.queueExample) {
-    if (binding.promptVersion !== AUTHORED_QUEUE_DIRECTOR_VERSION ||
-        !same(ChannelExecutionPlanV1Schema.parse(queueExamplePlan(title, scene.queueExample, binding.source.captions)), plan))
+    if (
+      binding.promptVersion !== AUTHORED_QUEUE_DIRECTOR_VERSION ||
+      !same(
+        ChannelExecutionPlanV1Schema.parse(
+          queueExamplePlan(title, scene.queueExample, binding.source.captions),
+        ),
+        plan,
+      )
+    )
       throw Error("Execution differs from the pre-authored queue mechanism.");
   } else if (binding.promptVersion === AUTHORED_QUEUE_DIRECTOR_VERSION)
     throw Error("Missing pre-authored queue mechanism.");
