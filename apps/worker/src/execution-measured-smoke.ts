@@ -21,6 +21,8 @@ import {
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
   APPROVED_LOCAL_MODEL,
+  AUTHORED_QUEUE_DIRECTOR_VERSION,
+  CreativeBriefSchema,
   ScriptSchema,
   VideoManifestSchema,
   StoryboardSchema,
@@ -38,8 +40,9 @@ import {
 } from "./measured-choreography.ts";
 
 // Evidence-specific engineering test, not a second production workflow.
-// This pins the real Gemma-authored example reviewed at 20aca193. Other
-// scenes are excluded from this test, not approved or changed.
+// Historical mode pins the real Gemma-authored example reviewed at 20aca193.
+// Authored queue mode consumes the unchanged accepted local draft and checks
+// its authoring receipts. Other scenes are excluded, not approved or changed.
 const sourceSha =
   "d8fe064f1c84f1b6ff653aa094a7ea83b90c1596c8eff787ec19e407e6eee965";
 const scriptSha =
@@ -61,38 +64,64 @@ const theme = {
 
 async function main() {
   const root = findWorkspaceRoot();
+  const authoredQueue = process.argv[2] === "--authored-queue";
   assert.ok(
-    process.argv.length === 3 ||
-      (process.argv.length === 5 && process.argv[3] === "--resume-media") ||
-      (process.argv.length === 6 &&
-        process.argv[3] === "--resume-media" &&
-        process.argv[5] === "--reconcile-captions"),
-    "Supply retained storyboard-result.json [--resume-media <original raw evidence directory> [--reconcile-captions]]. Historical replay evidence remains readable at its recorded source commit.",
+    authoredQueue
+      ? process.argv.length === 4
+      : process.argv.length === 3 ||
+        (process.argv.length === 5 && process.argv[3] === "--resume-media") ||
+        (process.argv.length === 6 &&
+          process.argv[3] === "--resume-media" &&
+          process.argv[5] === "--reconcile-captions"),
+    "Supply --authored-queue <accepted authoring directory> or retained storyboard-result.json [--resume-media <original raw evidence directory> [--reconcile-captions]].",
   );
   const resume =
-    process.argv.length >= 5 ? resolve(root, process.argv[4]!) : undefined;
-  const reconcileCaptions = process.argv.length === 6;
-  const sourcePath = resolve(root, process.argv[2]!);
+    !authoredQueue && process.argv.length >= 5 ? resolve(root, process.argv[4]!) : undefined;
+  const reconcileCaptions = authoredQueue || process.argv.length === 6;
+  const sourcePath = authoredQueue
+    ? resolve(root, process.argv[3]!, "draft.json")
+    : resolve(root, process.argv[2]!);
   const bytes = readFileSync(sourcePath);
   const scriptBytes = readFileSync(
     join(dirname(sourcePath), "accepted-script.json"),
   );
-  assert.equal(
-    sha(bytes),
-    sourceSha,
-    "Retained storyboard fingerprint mismatch.",
-  );
-  assert.equal(
-    sha(scriptBytes),
-    scriptSha,
-    "Retained script fingerprint mismatch.",
-  );
   const source = JSON.parse(bytes.toString("utf8"));
   const retained = JSON.parse(scriptBytes.toString("utf8"));
-  assert.equal(source.model, APPROVED_LOCAL_MODEL);
   assert.equal(retained.model, APPROVED_LOCAL_MODEL);
-  const board = StoryboardSchema.parse(source.data);
   const script = ScriptSchema.parse(retained.data);
+  if (authoredQueue) {
+    const read = (name: string) => JSON.parse(readFileSync(join(dirname(sourcePath), name), "utf8"));
+    const outcome = read("outcome.json");
+    assert.equal(outcome.passed, true);
+    assert.equal(outcome.scope, "authoring-only");
+    assert.equal(outcome.detailedQueue, true);
+    assert.equal(outcome.scriptReplay, false);
+    assert.equal(outcome.manualCreativeEdits, false);
+    assert.equal(outcome.measuredMedia, false);
+    assert.equal(outcome.executionBinding, false);
+    assert.equal(outcome.rendered, false);
+    assert.equal(outcome.authoredQueueExamples, 1);
+    assert.equal(outcome.executionReadyExamples, 1);
+    assert.equal(outcome.authoredExamples, 0);
+    assert.equal(outcome.model, APPROVED_LOCAL_MODEL);
+    assert.ok(Number.isInteger(outcome.inferenceRequests) && outcome.inferenceRequests >= 2 && outcome.inferenceRequests <= outcome.diagnosticLimit && outcome.diagnosticLimit === 8);
+    assert.equal(read("model.json").digest, modelDigest);
+    const brief = CreativeBriefSchema.parse(read("brief.json"));
+    assert.deepEqual(CreativeBriefSchema.parse(source.brief), brief);
+    assert.equal(brief.topic, "How an asynchronous API accepts an email notification job before its worker finishes");
+    assert.equal(brief.targetDurationSec, 60);
+    assert.equal(source.status, "review");
+    assert.ok(String(source.promptVersion).endsWith("/exec-v6"));
+    assert.equal(source.generation.script.model, APPROVED_LOCAL_MODEL);
+    assert.equal(source.generation.storyboard.model, APPROVED_LOCAL_MODEL);
+    assert.deepEqual(source.generation.script, { model: retained.model, metrics: retained.metrics, attempts: retained.attempts });
+    assert.deepEqual(ScriptSchema.parse(source.script), script);
+  } else {
+    assert.equal(sha(bytes), sourceSha, "Retained storyboard fingerprint mismatch.");
+    assert.equal(sha(scriptBytes), scriptSha, "Retained script fingerprint mismatch.");
+    assert.equal(source.model, APPROVED_LOCAL_MODEL);
+  }
+  const board = StoryboardSchema.parse(authoredQueue ? source.storyboard : source.data);
   assert.deepEqual(
     board.scenes.map(({ id, narration }) => ({ id, narration })),
     script.segments.map(({ id, narration }) => ({ id, narration })),
@@ -102,7 +131,15 @@ async function main() {
   );
   assert.equal(eligible.length, 1);
   const scene = eligible[0]!;
-  assert.equal(scene.id, "worked_example");
+  if (authoredQueue) {
+    assert.ok(scene.type === "diagram" && scene.queueExample);
+    const frozen = script.segments.find((segment) => segment.id === scene.id);
+    assert.deepEqual(scene.queueExample, frozen?.queueExample);
+    assert.equal(board.scenes.length, 6);
+    assert.equal(board.scenes.filter((item) => item.type === "diagram" && item.visualIntent === "conceptual-v1").length, 5);
+  } else {
+    assert.equal(scene.id, "worked_example");
+  }
   assert.equal(board.themeId, theme.id);
   const selected = StoryboardSchema.parse({ ...board, scenes: [scene] });
   mkdirSync(join(root, "tmp"), { recursive: true });
@@ -115,8 +152,9 @@ async function main() {
   console.log("Evidence: " + target);
   save("source.json", {
     sourcePath,
-    sourceSha,
-    scriptSha,
+    sourceSha: sha(bytes),
+    scriptSha: sha(scriptBytes),
+    authoredQueue,
     modelDigest,
     sceneId: scene.id,
     excludedScenes: board.scenes
@@ -124,6 +162,11 @@ async function main() {
       .map((item) => item.id),
   });
   save("selected-storyboard.json", selected);
+  if (authoredQueue) {
+    writeFileSync(join(target, "accepted-draft.json"), bytes, { flag: "wx", mode: 0o600 });
+    writeFileSync(join(target, "accepted-script.json"), scriptBytes, { flag: "wx", mode: 0o600 });
+    save("authoring-outcome.json", JSON.parse(readFileSync(join(dirname(sourcePath), "outcome.json"), "utf8")));
+  }
   const controller = new AbortController();
   const cancel = () => controller.abort();
   process.once("SIGINT", cancel);
@@ -141,8 +184,8 @@ async function main() {
       ): Promise<GenerationResult<T>> {
         assert.equal(
           ++inferenceRequests,
-          1,
-          "Only one new director request is authorized.",
+          authoredQueue ? 0 : 1,
+          authoredQueue ? "Authored queue must not call the model." : "Only one new director request is authorized.",
         );
         const result = await super.generate(request);
         save("model-proposal.json", result);
@@ -386,10 +429,10 @@ async function main() {
     assert.deepEqual(entry.scene, scene);
     assert.ok(entry.executionBinding, "No automatic execution selection.");
     assert.equal(entry.choreography, undefined);
-    assert.equal(inferenceRequests, 1);
+    assert.equal(inferenceRequests, authoredQueue ? 0 : 1);
     assert.equal(
       entry.executionBinding.promptVersion,
-      "execution-director-cache-5.0.0",
+      authoredQueue ? AUTHORED_QUEUE_DIRECTOR_VERSION : "execution-director-cache-5.0.0",
     );
     save("execution-binding.json", entry.executionBinding);
     save("prepared-manifest.json", resolved);
@@ -400,6 +443,24 @@ async function main() {
       entry.executionBinding,
     ).compiled;
     const plan = entry.executionBinding.plan;
+    if (authoredQueue) {
+      assert.deepEqual(plan.events.map((event) => event.action), [
+        "send", "accept", "enqueue", "acknowledge", "start-work", "process",
+      ]);
+      assert.equal(plan.requests.length, 1);
+      const ack = compiled.events.find((event) => event.action === "acknowledge")!;
+      const start = compiled.events.find((event) => event.action === "start-work")!;
+      assert.ok(ack.endFrame <= start.frame, "Acknowledgement must precede worker delivery in this illustrative trace.");
+      const atAcknowledgement = compiled.at(ack.endFrame - 1);
+      assert.equal(atAcknowledgement.counts.acknowledged, 1);
+      assert.equal(atAcknowledgement.counts.queued, 1);
+      const final = compiled.at(resolved.durationInFrames - 1);
+      assert.equal(final.counts.acknowledged, 1);
+      assert.equal(final.counts.running, 1);
+      assert.equal(final.counts.completed, 0);
+      assert.equal(final.counts.failed, 0);
+      save("lifecycle.json", { events: compiled.events, atAcknowledgement, final });
+    } else {
     // The spoken example explicitly covers miss, database retrieval, fill,
     // reply and a later same-record hit. Validate coverage, never author it.
     const miss = plan.events.find((event) => event.action === "cache-miss");
@@ -485,11 +546,13 @@ async function main() {
       recordKey: missRequest.recordKey,
       final,
     });
+    }
     validateNarratedManifest(resolved, "burned-in");
     validateNarratedManifest(resolved, "sidecar");
     save("outcome.json", {
       passed: true,
-      scope: "isolated-measured-worked-example",
+      scope: authoredQueue ? "isolated-authored-queue-measured-example" : "isolated-measured-worked-example",
+      authoredQueue,
       model: APPROVED_LOCAL_MODEL,
       inferenceRequests,
       reusedMeasuredMedia: Boolean(resume),
@@ -506,7 +569,7 @@ async function main() {
       productionMutation: false,
     });
     console.log(
-      "MEASURED EXECUTION QUALIFIED; rendering and full storyboard remain on hold",
+      authoredQueue ? "AUTHORED QUEUE MEASURED EXECUTION QUALIFIED; rendering and full storyboard remain on hold" : "MEASURED EXECUTION QUALIFIED; rendering and full storyboard remain on hold",
     );
   } catch (error) {
     const detail =
@@ -516,7 +579,8 @@ async function main() {
         : "Unknown measured execution error";
     save("outcome.json", {
       passed: false,
-      scope: "isolated-measured-worked-example",
+      scope: authoredQueue ? "isolated-authored-queue-measured-example" : "isolated-measured-worked-example",
+      authoredQueue,
       phase,
       detail,
       inferenceRequests,
