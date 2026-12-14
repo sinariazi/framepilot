@@ -1451,9 +1451,10 @@ async function generateConceptualCacheStoryboard(
   // a fabricated anchor can enter the compiled scene.
   const allowed = ordinary.map((segment, index) => {
     const needsDatabase = /\bdatabase\b/i.test(segment.narration);
-    const needsCache = /\b(?:cache|cached|caching|redis|in-memory store)\b/i.test(
-      segment.narration,
-    );
+    const needsCache =
+      /\b(?:cache|cached|caching|redis|in-memory store)\b/i.test(
+        segment.narration,
+      );
     const details = conceptualDetailCandidates(segment.narration);
     const actorSets = conceptualActorSets.filter(
       (set) =>

@@ -454,8 +454,9 @@ describe("mechanism-first cache authoring", () => {
     );
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(body.format.properties.scenes.properties.scene_1.properties.view.enum)
-      .not.toContain("database");
+    expect(
+      body.format.properties.scenes.properties.scene_1.properties.view.enum,
+    ).not.toContain("database");
     const opening = result.data.scenes[0]!;
     if (opening.type !== "diagram" || !("objectVersion" in opening.props))
       throw Error("Expected conceptual diagram");
