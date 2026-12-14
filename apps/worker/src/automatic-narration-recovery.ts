@@ -1,5 +1,6 @@
 import {
   applyNarrationRewrite,
+  conceptualNarrationRewriteIssue,
   wordCount,
   AiError,
   type NarrationRewrite,
@@ -89,13 +90,14 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
     const missingMs = ((targetFrames - currentFrames) * 1000) / fps;
     const candidates = board.scenes
       .flatMap((scene, index) => {
-        // Authored mechanism and conceptual anchors form one frozen creative
-        // contract. The first Fast qualification must fail its measured
-        // duration gate rather than silently invalidate that contract.
+        // Freeze authored execution and explicit illustrative anchors.
+        // Unanchored conceptual narration can be revised before the board
+        // is approved, with the original graph and protected terms intact.
         if (
           attempted.has(index) ||
           (scene.type === "diagram" &&
-            (scene.cacheExample || scene.visualIntent === "conceptual-v1"))
+            (scene.cacheExample || scene.conceptualDetail ||
+             (scene.visualIntent==="conceptual-v1"&&scene.objectAnimation)))
         )
           return [];
         const words = wordCount(scene.narration, brief.language);
@@ -161,6 +163,8 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
     const bounds = narrationCorrectionBounds(words);
     if (
       !isDeepStrictEqual(scene, proposal.original) ||
+      !isDeepStrictEqual({...scene,narration:""},{...proposal.proposed,narration:""}) ||
+      !!conceptualNarrationRewriteIssue(scene,proposal.proposed.narration) ||
       proposedWords < bounds.minWords ||
       proposedWords > bounds.maxWords ||
       Math.sign(proposedWords - words) !== Math.sign(next.target - words) ||

@@ -18,6 +18,29 @@ import { AiError, type AiErrorCode, type AiProvider } from "./types.ts";
 
 export const NARRATION_REWRITE_PROMPT_VERSION = "narration-rewrite-1.2.0";
 
+// Narrow, conservative lexical check for a narration-only revision of an
+// already selected cache conceptual view. Not a proof of semantic equivalence.
+export function conceptualNarrationRewriteIssue(original: Scene, narration: string): string | undefined {
+  if(original.type!=="diagram"||original.visualIntent!=="conceptual-v1")return undefined;
+  if(original.conceptualDetail||original.cacheExample||original.objectAnimation)return "Protected conceptual source cannot be automatically rewritten.";
+  if(!("objectVersion" in original.props))return "Expected typed conceptual architecture.";
+  const mentions=[
+    {term:/\bdatabase\b/i,actor:"conceptual-database"},
+    {term:/\b(?:cache|redis|in-memory store)\b/i,actor:"conceptual-cache"},
+  ];
+  for(const {term,actor} of mentions){
+    if(term.test(original.narration)!==term.test(narration))
+      return "Preserve explicit database and cache references in the original narration.";
+    if(term.test(narration)&&!original.props.nodes.some(node=>node.id===actor))
+      return "Revised narration refers to a store outside the selected conceptual view.";
+  }
+  if(/\b(?:served|returned|answered|delivered|responds?) instantly\b|\binstantaneous (?:response|retrieval|access)\b/i.test(narration))
+    return "Avoid unsupported instantaneous response claims.";
+  if(/\b(?:let['’]s|let us|we will now|we'll now|now (?:we|let us))\s+(?:look|observe|examine|see|walk through|illustrate|demonstrate)\b[^.!?]*\b(?:example|specific record|request flow|mechanism handles)\b/i.test(narration))
+    return "Do not replace an explanation with an example announcement.";
+  return undefined;
+}
+
 const inputSchema = z.strictObject({
   brief: CreativeBriefSchema,
   storyboard: StoryboardSchema,
@@ -132,7 +155,8 @@ export async function proposeNarrationRewrite(
       "Requested word target is outside the bounded correction range.",
     );
   const documentary = isDocumentaryDuration(brief.targetDurationSec);
-  const promptVersion = documentary
+  const conceptual = original.type==="diagram"&&original.visualIntent==="conceptual-v1"&&!original.conceptualDetail&&!original.cacheExample&&!original.objectAnimation;
+  const promptVersion = conceptual?"narration-rewrite-1.2.0/conceptual-anchors-v1":documentary
     ? DOCUMENTARY_REWRITE_VERSION
     : NARRATION_REWRITE_PROMPT_VERSION;
   const expanding = targetWords > currentWords;
@@ -194,11 +218,12 @@ export async function proposeNarrationRewrite(
     expanding
       ? "Add natural explanation of the existing idea, not new claims or filler."
       : "Remove redundant wording while retaining the essential meaning and qualifiers. Do not reduce it to a slogan.",
-    ...(documentary
+    ...(documentary||conceptual
       ? [
           "For this documentary, retain every explicit numeric expression, number word, unit, negation, quantifier and modal qualifier in its original order and spelling. Do not introduce any new such markers. Prefer editing surrounding words rather than changing the factual anchors.",
         ]
       : []),
+    ...(conceptual?["Preserve the exact explicit database/cache references and the meaning of the selected architecture; do not introduce new stores, timings, guarantees, failure states or a new example announcement. Keep all numeric expressions and qualifiers in order."]:[]),
     'Return only {"candidates":[{"narration":"..."},{"narration":"..."},{"narration":"..."}]} with the rewritten spoken texts.',
   ].join("\n");
   let best: NarrationRewrite | undefined;
@@ -287,7 +312,7 @@ export async function proposeNarrationRewrite(
           );
           continue;
         }
-        if (documentary) {
+        if (documentary||conceptual) {
           const issues = documentaryRewriteAnchorIssues(
             original.narration,
             candidate.narration,
@@ -305,6 +330,14 @@ export async function proposeNarrationRewrite(
                 issues.join(" and ") +
                 ". Retain the original markers; edit surrounding wording only.",
             );
+            continue;
+          }
+        }
+        if(conceptual){
+          const issue=conceptualNarrationRewriteIssue(original,candidate.narration);
+          if(issue){
+            report("rejected","SCHEMA_INVALID",proposedWords,candidateIndex);
+            observations.push(issue);
             continue;
           }
         }
