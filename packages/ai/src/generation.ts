@@ -16,6 +16,9 @@ import {
   cacheExampleIssue,
   cacheExampleNarration,
   cacheExampleDiagram,
+  QueueWorkedExampleSchema,
+  queueExampleNarration,
+  queueExampleDiagram,
   conceptualDetailCandidates,
   conceptualDetailIssue,
   SceneWireSchema,
@@ -24,7 +27,6 @@ import {
   StoryboardSchema,
   type CreativeBrief,
   type CacheWorkedExample,
-  type ObjectDiagramProps,
   type Script,
   type Storyboard,
 } from "@framepilot/schemas";
@@ -397,7 +399,9 @@ function buildStoryboard(
             ),
             cacheExample: segment.cacheExample,
           }
-        : conceptualContext === true ||
+        : segment.queueExample
+          ? { queueExample: segment.queueExample }
+          : conceptualContext === true ||
             (typeof conceptualContext !== "boolean" &&
               conceptualContext.has(segment.id))
           ? { visualIntent: "conceptual-v1" as const }
@@ -896,6 +900,8 @@ function queueExampleIndex(script: Script) {
       "SCHEMA_INVALID",
       "Author exactly one separate middle worked example: a client submits a request, the API enqueues the job and returns 202 Accepted, then a worker receives and processes the queued job. Keep the explanation before it and the implications after it.",
     );
+  if (!script.segments[matches[0]!]!.queueExample)
+    throw new AiError("SCHEMA_INVALID", "Fresh queue authoring requires the frozen named phases.");
   return matches[0]!;
 }
 
@@ -964,7 +970,16 @@ export async function generateScript(
     /\b(?:served|returned|answered|delivered|responds?) instantly\b|\binstantaneous (?:response|retrieval|access)\b/i.test(
       text,
     );
-  const schema = z.toJSONSchema(mechanismFirst ? authoredWire : wire, {
+  const queueFirst = boundedQueueAuthoring(brief, options);
+  const queueWire = wire.extend({
+    segments: ScriptWireSchema.shape.segments.length(Math.max(1, count - 1)),
+    queueExample: QueueWorkedExampleSchema.omit({ version: true }).extend({
+      sceneId: ScriptWireSchema.shape.segments.element.shape.id,
+      heading: ScriptWireSchema.shape.segments.element.shape.heading,
+      position: z.number().int().min(1).max(Math.max(1, count - 2)),
+    }),
+  });
+  const schema = z.toJSONSchema(mechanismFirst ? authoredWire : queueFirst ? queueWire : wire, {
     target: "draft-2020-12",
   });
   const validator: z.ZodType<Script> = mechanismFirst
@@ -1035,7 +1050,24 @@ export async function generateScript(
         }
         return parsed.data;
       })
-    : ScriptSchema;
+    : queueFirst
+      ? queueWire.transform((raw, ctx) => {
+        const { queueExample: { sceneId, heading, position, ...fields }, ...script } = raw;
+        const example = { version: 1 as const, ...fields };
+        const segments = [
+          ...script.segments.slice(0, position),
+          { id: sceneId, heading, narration: queueExampleNarration(example), queueExample: example },
+          ...script.segments.slice(position),
+        ];
+        const parsed = ScriptSchema.safeParse({ ...script, segments });
+        if (!parsed.success) {
+          for (const issue of parsed.error.issues)
+            ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
+          return z.NEVER;
+        }
+        return parsed.data;
+      })
+      : ScriptSchema;
   const automatic = options.automaticPrivateProduction === true;
   if (
     automatic &&
@@ -1082,7 +1114,7 @@ export async function generateScript(
               {
                 role: "user" as const,
                 content:
-                  "Use a bounded, vendor-neutral asynchronous job example. In exactly one separate middle segment narrate, in this order: a client submits a request, the API enqueues the job, the API returns 202 Accepted, then a worker receives and processes the queued job. Include the literal spoken phrase 202 Accepted in that segment only. The acknowledgement is not proof of completion; illustrate this ordering without implying universal timing or reliability guarantees. Only four participants are supported: client, API, message queue and worker. Keep the task itself abstract; do not introduce a database, storage, email delivery provider, named queue vendor, explicit polling/pull or other external system. Explain responsiveness, decoupling and independent scaling in other segments. Stay within the existing word budget. Do not copy these directions as narration.",
+                  "The JSON schema overrides the ordinary segment count above. Author the schema-required number of ordinary segments and one separate queueExample object with sceneId, heading and middle insertion position. Write five short complete spoken sentences in the named fields request, enqueue, acknowledge, receive, process, in that order. The request names Client, API and a submitted request; enqueue names API, job and queue; acknowledge explicitly says API returns 202 Accepted; receive names worker receiving job from queue; process says worker processes the job. Do not narrate completion, instant timing, universal guarantees, polling, named products or external dependencies. Treat it as one illustrative order, not a universal guarantee. Do not duplicate the example in ordinary segments. Stay within the total word budget, keep each example phrase short. Explain responsiveness and limitations in other scenes.",
               },
             ]
           : []),
@@ -1709,30 +1741,8 @@ async function generateConceptualQueueStoryboard(
   const exampleIndex = queueExampleIndex(script);
   const worked = script.segments[exampleIndex]!;
   const roles = ["client", "service", "queue", "worker"] as const;
-  const nodes: ObjectDiagramProps["nodes"] = [
-    { id: "queue-example-client", label: "Client", kind: "computer" },
-    { id: "queue-example-service", label: "API", kind: "api" },
-    { id: "queue-example-queue", label: "Message Queue", kind: "queue" },
-    { id: "queue-example-worker", label: "Worker", kind: "server" },
-  ];
-  const canonical: ObjectDiagramProps = {
-    objectVersion: 1,
-    title: "Asynchronous job",
-    layout:
-      brief.format.height > brief.format.width ? "vertical" : "horizontal",
-    animation: "flow",
-    nodes,
-    groups: [],
-    edges: [
-      [0, 1],
-      [1, 0],
-      [1, 2],
-      [2, 3],
-    ].map(([from, to]) => ({
-      from: nodes[from!]!.id,
-      to: nodes[to!]!.id,
-    })),
-  };
+  const canonical = queueExampleDiagram("Asynchronous job", brief.format.height > brief.format.width);
+  const nodes = canonical.nodes;
   const views = [
     "client",
     "queue",
@@ -2686,7 +2696,7 @@ export async function generateDraft(
         ? options.mechanismFirstCache
           ? "/exec-v4"
           : boundedQueueAuthoring(brief, options)
-            ? "/exec-v5"
+            ? "/exec-v6"
             : "/exec-v3"
         : ""),
     status: "review",

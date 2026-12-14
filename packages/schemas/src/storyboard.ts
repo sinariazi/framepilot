@@ -15,6 +15,7 @@ import {
   cacheExampleIssue,
   cacheExampleNarration,
 } from "./cache-worked-example.ts";
+import { QueueWorkedExampleSchema, queueExampleIssue, queueExampleNarration } from "./queue-worked-example.ts";
 import {
   architectureArtworkForDiagram,
   requiresArchitectureArtwork,
@@ -121,17 +122,18 @@ export const ScriptSchema = ScriptWireSchema.extend({
     .array(
       ScriptWireSchema.shape.segments.element.extend({
         cacheExample: CacheWorkedExampleSchema.optional(),
+        queueExample: QueueWorkedExampleSchema.optional(),
       }),
     )
     .min(1)
     .max(LIMITS.maxScenes),
 }).superRefine((script, ctx) => {
-  const examples = script.segments.filter((segment) => segment.cacheExample);
+  const examples = script.segments.flatMap((segment) => [segment.cacheExample, segment.queueExample].filter(Boolean));
   if (examples.length > 1)
     ctx.addIssue({
       code: "custom",
       path: ["segments"],
-      message: "At most one structured cache example per draft.",
+      message: "At most one structured mechanism example per draft.",
     });
   for (const [index, segment] of script.segments.entries())
     if (segment.cacheExample) {
@@ -145,6 +147,12 @@ export const ScriptSchema = ScriptWireSchema.extend({
           path: ["segments", index, "cacheExample"],
           message: issue ?? "Narration must preserve the authored phases.",
         });
+    }
+  for (const [index, segment] of script.segments.entries())
+    if (segment.queueExample) {
+      const issue = queueExampleIssue(segment.queueExample);
+      if (issue || segment.narration !== queueExampleNarration(segment.queueExample))
+        ctx.addIssue({ code: "custom", path: ["segments", index, "queueExample"], message: issue ?? "Narration must preserve the authored queue phases." });
     }
   if (hasDuplicateIds(script.segments))
     ctx.addIssue({

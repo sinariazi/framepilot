@@ -10,6 +10,7 @@ import {
   cacheExampleIssue,
   cacheExampleDiagram,
 } from "./cache-worked-example.ts";
+import { QueueWorkedExampleSchema, queueExampleNarration, queueExampleIssue, queueExampleDiagram } from "./queue-worked-example.ts";
 import {
   IdSchema,
   LIMITS,
@@ -252,6 +253,7 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
   diagram.extend({
     objectAnimation: SceneObjectAnimationSchema.optional(),
     cacheExample: CacheWorkedExampleSchema.optional(),
+    queueExample: QueueWorkedExampleSchema.optional(),
     // Explicit explanatory world: emphasis, not simulated runtime state.
     visualIntent: z.literal("conceptual-v1").optional(),
     conceptualDetail: ConceptualDetailSchema.optional(),
@@ -286,6 +288,7 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
     const props = scene.props;
     if (
       scene.cacheExample ||
+      scene.queueExample ||
       !("objectVersion" in props) ||
       props.animation !== "reveal" ||
       props.transportPresentation ||
@@ -374,6 +377,20 @@ export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
           issue ??
           "Cache example must preserve its authored narration and canonical graph.",
       });
+  }
+  if (scene.type === "diagram" && scene.queueExample) {
+    const props = scene.props;
+    const expected = queueExampleDiagram(props.title, props.layout === "vertical");
+    const issue = queueExampleIssue(scene.queueExample);
+    if (issue || scene.cacheExample || scene.visualIntent || scene.objectAnimation ||
+        scene.narration !== queueExampleNarration(scene.queueExample) ||
+        !("objectVersion" in props) || props.animation !== "flow" ||
+        props.groups.length || props.transportPresentation ||
+        props.nodes.length !== expected.nodes.length ||
+        props.nodes.some((node, i) => node.id !== expected.nodes[i]!.id || node.kind !== expected.nodes[i]!.kind || node.label !== expected.nodes[i]!.label || node.groupId !== undefined) ||
+        props.edges.length !== expected.edges.length ||
+        props.edges.some((edge, i) => edge.from !== expected.edges[i]!.from || edge.to !== expected.edges[i]!.to))
+      ctx.addIssue({ code: "custom", path: ["queueExample"], message: issue ?? "Queue example must preserve its authored phases and canonical graph." });
   }
   if (scene.type === "stick-figure" && scene.props.action) {
     const { action, pose, animation } = scene.props;

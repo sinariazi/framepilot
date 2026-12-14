@@ -6,6 +6,10 @@ import {
   cacheExampleDiagram,
   cacheExampleNarration,
   AUTHORED_CACHE_DIRECTOR_VERSION,
+  AUTHORED_QUEUE_DIRECTOR_VERSION,
+  QueueWorkedExampleSchema,
+  queueExampleDiagram,
+  queueExampleNarration,
   compileBoundExecution,
   executionEligible,
   replaceSceneCaptions,
@@ -722,6 +726,60 @@ describe("pre-authored measured mechanism", () => {
         executionRequired: true,
       }),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("pre-authored measured queue mechanism", () => {
+  function queueFixture(portrait = false) {
+    const { manifest } = fixture(portrait);
+    const example = QueueWorkedExampleSchema.parse({
+      version: 1,
+      request: "A client submits a request to the API.",
+      enqueue: "The API enqueues the job in the message queue.",
+      acknowledge: "The API returns 202 Accepted.",
+      receive: "The worker receives the job from the queue.",
+      process: "The worker processes the job.",
+    });
+    const entry = manifest.scenes[0]!;
+    entry.scene = {
+      id: entry.scene.id, type: "diagram", estimatedDurationSec: 15,
+      narration: queueExampleNarration(example), queueExample: example,
+      props: queueExampleDiagram("Async request", portrait),
+    };
+    entry.captions = [example.request, example.enqueue, example.acknowledge, example.receive, example.process].map((text, index) => ({
+      id: "cue-" + (index + 1), startMs: index * 3000, endMs: (index + 1) * 3000, text,
+    }));
+    entry.audioDurationMs = 15000;
+    entry.durationInFrames = 450;
+    manifest.durationInFrames = 450;
+    const asset = manifest.assets[0]!;
+    if (asset.kind !== "audio") throw Error("Expected audio");
+    asset.durationMs = 15000;
+    return VideoManifestSchema.parse(manifest);
+  }
+  it.each([false, true])("compiles the narrated queue without inference or invented completion (portrait=%s)", async portrait => {
+    const manifest = queueFixture(portrait);
+    const { provider, fetchImpl } = mockProvider();
+    const result = await planMeasuredChoreography(provider, manifest, signal(), undefined, { ...options, executionRequired: true });
+    const entry = result.scenes[0]!;
+    const binding = entry.executionBinding!;
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(binding.promptVersion).toBe(AUTHORED_QUEUE_DIRECTOR_VERSION);
+    expect(binding.plan.events.map(e => e.action)).toEqual(["send", "accept", "enqueue", "acknowledge", "start-work", "process"]);
+    const state = compileBoundExecution(result, entry, binding).compiled.at(449);
+    expect(state.counts.acknowledged).toBe(1);
+    expect(state.counts.running).toBe(1);
+    expect(state.counts.completed).toBe(0);
+    const changed = structuredClone(result);
+    changed.scenes[0]!.executionBinding!.plan.events[0]!.captionId = "cue-2";
+    expect(VideoManifestSchema.safeParse(changed).success).toBe(false);
+  });
+  it("fails closed on unmatched captions, without requesting an AI replacement", async () => {
+    const manifest = queueFixture();
+    manifest.scenes[0]!.captions[2]!.text = "The API returns an error.";
+    const { provider, fetchImpl } = mockProvider();
+    await expect(planMeasuredChoreography(provider, manifest, signal(), undefined, { ...options, executionRequired: true })).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

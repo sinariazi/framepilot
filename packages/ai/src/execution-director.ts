@@ -6,6 +6,8 @@ import {
   DECLARATIVE_CACHE_DIRECTOR_VERSION,
   AUTHORED_CACHE_DIRECTOR_VERSION,
   cacheExamplePlan,
+  queueExamplePlan,
+  AUTHORED_QUEUE_DIRECTOR_VERSION,
   type ResolvedScene,
   type ChannelExecutionPlanV1,
   ExecutionBindingSchema,
@@ -319,6 +321,22 @@ export async function proposeExecutionBinding(
             ? error.message.slice(0, 250)
             : "Unknown error"),
       );
+    }
+  }
+  if (scene.queueExample) {
+    signal.throwIfAborted();
+    try {
+      const source = executionSource(manifest, entry);
+      const binding = ExecutionBindingSchema.parse({
+        version: 1, model: APPROVED_LOCAL_MODEL,
+        promptVersion: AUTHORED_QUEUE_DIRECTOR_VERSION,
+        source, scene, format: manifest.format, theme: manifest.theme,
+        plan: queueExamplePlan(scene.props.title, scene.queueExample, source.captions),
+      });
+      compileBoundExecution(manifest, entry, binding);
+      return binding;
+    } catch (error) {
+      throw new AiError("SCHEMA_INVALID", "Pre-authored queue mechanism rejected: " + (error instanceof Error ? error.message.slice(0, 250) : "Unknown error"));
     }
   }
   const roster = cacheRoster(entry);

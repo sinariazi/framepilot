@@ -358,6 +358,13 @@ describe("bounded Detailed queue authoring", () => {
     requireExecutionExample: true,
     model: "gemma4:12b",
   };
+  const queuePhases = {
+    request: "A client submits an email request to the API.",
+    enqueue: "The API enqueues the job in the message queue.",
+    acknowledge: "The API returns 202 Accepted.",
+    receive: "The worker receives the job from the queue.",
+    process: "The worker processes the job.",
+  };
   const queueScript = ScriptSchema.parse({
     schemaVersion: 1,
     title: "Asynchronous jobs",
@@ -372,8 +379,8 @@ describe("bounded Detailed queue authoring", () => {
       {
         id: "example",
         heading: "Example",
-        narration:
-          "A client submits an email request. The API enqueues the job and replies with 202 Accepted. The worker receives the job from the queue, processes it and finishes.",
+        narration: Object.values(queuePhases).join(" "),
+        queueExample: { version: 1, ...queuePhases },
       },
       {
         id: "end",
@@ -383,6 +390,11 @@ describe("bounded Detailed queue authoring", () => {
       },
     ],
   });
+  const queueWire = {
+    ...queueScript,
+    segments: queueScript.segments.filter(s => s.id !== "example"),
+    queueExample: { ...queuePhases, sceneId: "example", heading: "Example", position: 1 },
+  };
   const views = {
     exampleTitle: "Accept before completion",
     scenes: {
@@ -391,10 +403,10 @@ describe("bounded Detailed queue authoring", () => {
     },
   };
   it("uses the existing draft path with a connected conceptual remainder and one canonical queue example", async () => {
-    const { provider, fetchMock } = setup(queueScript, views);
+    const { provider, fetchMock } = setup(queueWire, views);
     const draft = await generateDraft(provider, queueBrief, queueOptions);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(draft.promptVersion).toContain("/exec-v5");
+    expect(draft.promptVersion).toContain("/exec-v6");
     expect(draft.storyboard.scenes.map((s) => s.narration)).toEqual(
       queueScript.segments.map((s) => s.narration),
     );
@@ -403,6 +415,7 @@ describe("bounded Detailed queue authoring", () => {
     expect(scenes[2]).toMatchObject({ visualIntent: "conceptual-v1" });
     expect(executionExampleReady(scenes, 1)).toBe(true);
     expect(scenes[1]).toMatchObject({
+      queueExample: { version: 1, ...queuePhases },
       props: {
         nodes: [
           { label: "Client", kind: "computer" },
@@ -426,6 +439,7 @@ describe("bounded Detailed queue authoring", () => {
   });
   it("rejects the observed missing database actor before new storyboard inference", async () => {
     const invalid = structuredClone(queueScript);
+    delete invalid.segments[1]!.queueExample;
     invalid.segments[1]!.narration =
       "A user submits a 'Send Email' request. The API validates the input, generates a unique job ID, and pushes the payload to a queue. The API immediately returns a 202 Accepted status. Meanwhile, a worker pulls the job, processes the email, and updates the database.";
     const { provider, fetchMock } = setup();
@@ -434,8 +448,8 @@ describe("bounded Detailed queue authoring", () => {
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchMock).not.toHaveBeenCalled();
     const { provider: scriptProvider, fetchMock: scriptFetch } = setup(
-      invalid,
-      queueScript,
+      { ...queueWire, queueExample: { ...queueWire.queueExample, process: "The worker updates the database." } },
+      queueWire,
     );
     const result = await generateScript(
       scriptProvider,

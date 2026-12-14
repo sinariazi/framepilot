@@ -191,6 +191,9 @@ async function main() {
     const authoredExamples = storyboard.scenes.filter(
       (scene) => scene.type === "diagram" && scene.cacheExample !== undefined,
     ).length;
+    const authoredQueueExamples = storyboard.scenes.filter(
+      (scene) => scene.type === "diagram" && scene.queueExample !== undefined,
+    ).length;
     const conceptualScenes = storyboard.scenes.filter(
       (scene) =>
         scene.type === "diagram" && scene.visualIntent === "conceptual-v1",
@@ -198,6 +201,7 @@ async function main() {
     if (
       !scriptReplay &&
       (authoredExamples !== (detailedQueue ? 0 : 1) ||
+        authoredQueueExamples !== (detailedQueue ? 1 : 0) ||
         eligibility.filter((entry) => entry.exampleReady).length !== 1 ||
         conceptualScenes !== storyboard.scenes.length - 1)
     )
@@ -214,6 +218,7 @@ async function main() {
       executionReadyExamples: eligibility.filter((entry) => entry.exampleReady)
         .length,
       authoredExamples,
+      authoredQueueExamples,
       conceptualScenes,
       model: APPROVED_LOCAL_MODEL,
       measuredMedia: false,
