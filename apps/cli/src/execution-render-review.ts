@@ -22,7 +22,7 @@ import { narrationFileName } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { stageStandardArchitecture } from "./stage-standard-architecture.ts";
 import { videoCaptions, verifyNarratedProbe } from "./narrated-render.ts";
-import {fullMechanismRenderSource} from "./full-mechanism-render-source.ts";
+import { fullMechanismRenderSource } from "./full-mechanism-render-source.ts";
 
 // Private review only. Use the same composition, staging and probe gate as
 // narrated export, without declaring editorial approval or creating a project.
@@ -40,9 +40,17 @@ async function main() {
   const read = async (name: string) =>
     JSON.parse(await readFile(join(source, name), "utf8"));
   const outcome = await read("outcome.json");
-  if(outcome.scope==="retained-mechanism-full-video-preparation"){
-    const review=await fullMechanismRenderSource(source,bytes);
-    return renderPrivateReview(root,source,bytes,review.manifest,review.audio,review.metadata,true);
+  if (outcome.scope === "retained-mechanism-full-video-preparation") {
+    const review = await fullMechanismRenderSource(source, bytes);
+    return renderPrivateReview(
+      root,
+      source,
+      bytes,
+      review.manifest,
+      review.audio,
+      review.metadata,
+      true,
+    );
   }
   const authored =
     outcome.scope === "retained-domain-valid-pacing-rejected-worked-example";
@@ -245,10 +253,36 @@ async function main() {
       final,
     });
   }
-  return renderPrivateReview(root,source,bytes,manifest,[{id:asset.id,wav}],{scope:authored?"retained-authored-mechanism-render":"retained-ai-execution-render",originalProposalSha256,authoredMechanism:authored,fullScriptAccepted:false,...(authored?{correctedCues}:{}),audioSha256:sha(wav),captionAccuracy:authored?"SCRIPT_RECONCILED_REVIEW_REQUIRED":"HOLD"},false);
+  return renderPrivateReview(
+    root,
+    source,
+    bytes,
+    manifest,
+    [{ id: asset.id, wav }],
+    {
+      scope: authored
+        ? "retained-authored-mechanism-render"
+        : "retained-ai-execution-render",
+      originalProposalSha256,
+      authoredMechanism: authored,
+      fullScriptAccepted: false,
+      ...(authored ? { correctedCues } : {}),
+      audioSha256: sha(wav),
+      captionAccuracy: authored ? "SCRIPT_RECONCILED_REVIEW_REQUIRED" : "HOLD",
+    },
+    false,
+  );
 }
 
-async function renderPrivateReview(root:string,source:string,bytes:Buffer,manifest:VideoManifest,audio:readonly {id:string;wav:Uint8Array}[],metadata:Record<string,unknown>,full:boolean){
+async function renderPrivateReview(
+  root: string,
+  source: string,
+  bytes: Buffer,
+  manifest: VideoManifest,
+  audio: readonly { id: string; wav: Uint8Array }[],
+  metadata: Record<string, unknown>,
+  full: boolean,
+) {
   const captionMode = "burned-in" as const;
   const selection = selectNarratedRender(manifest, captionMode);
   assert.equal(selection.compositionId, "FramePilot");
@@ -277,10 +311,10 @@ async function renderPrivateReview(root:string,source:string,bytes:Buffer,manife
       mode: 0o600,
     });
     const staging = join(target, "public");
-    for(const item of audio){
-      const audioPath=join(staging,narrationFileName(item.id));
-      await mkdir(dirname(audioPath),{recursive:true,mode:0o700});
-      await writeFile(audioPath,item.wav,{flag:"wx",mode:0o600});
+    for (const item of audio) {
+      const audioPath = join(staging, narrationFileName(item.id));
+      await mkdir(dirname(audioPath), { recursive: true, mode: 0o700 });
+      await writeFile(audioPath, item.wav, { flag: "wx", mode: 0o600 });
     }
     const artwork = await stageStandardArchitecture(root, manifest, staging);
     assert.ok(artwork);
@@ -313,9 +347,11 @@ async function renderPrivateReview(root:string,source:string,bytes:Buffer,manife
       return result.stdout;
     };
     phase = "render";
-    const output = join(target, full?"video.mp4":"scene.mp4");
+    const output = join(target, full ? "video.mp4" : "scene.mp4");
     console.log(
-      full?"Rendering six-scene measured candidate":"Rendering exact retained execution binding with original measured audio",
+      full
+        ? "Rendering six-scene measured candidate"
+        : "Rendering exact retained execution binding with original measured audio",
     );
     const render = spawnSync(
       "pnpm",
@@ -415,7 +451,13 @@ async function renderPrivateReview(root:string,source:string,bytes:Buffer,manife
       ...metadata,
       source,
       sourceManifestSha256: sha(bytes),
-      ...(full?{audioSha256ByAsset:Object.fromEntries(audio.map(item=>[item.id,sha(item.wav)]))}:{}),
+      ...(full
+        ? {
+            audioSha256ByAsset: Object.fromEntries(
+              audio.map((item) => [item.id, sha(item.wav)]),
+            ),
+          }
+        : {}),
       videoSha256: sha(await readFile(output)),
       ...verified,
       decodedPeakDbfs: Number(peak[1]),
@@ -427,10 +469,11 @@ async function renderPrivateReview(root:string,source:string,bytes:Buffer,manife
       productionMutation: false,
       editorialApproval: false,
       publicationAllowed: false,
-
     });
     console.log(
-      full?"FULL SIX-SCENE MECHANISM VIDEO RENDER VERIFIED; editorial and Studio activation HOLD":"RETAINED AI EXECUTION RENDER VERIFIED; editorial and fresh generation HOLD",
+      full
+        ? "FULL SIX-SCENE MECHANISM VIDEO RENDER VERIFIED; editorial and Studio activation HOLD"
+        : "RETAINED AI EXECUTION RENDER VERIFIED; editorial and fresh generation HOLD",
     );
   } catch (error) {
     await save("outcome.json", {
