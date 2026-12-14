@@ -23,9 +23,10 @@ import {
   StudioApiError,
 } from "../../../lib/studio-client";
 
-export function NewProjectForm({nativeTheme, channelId}: {
+export function NewProjectForm({nativeTheme, channelId, onChangeTheme}: {
   nativeTheme?: StoredNativeThemeV1;
   channelId?: string;
+  onChangeTheme?: () => void;
 } = {}) {
   const [values, setValues] = useState(() => nativeTheme
     ? {...initialProjectForm,themeId:nativeTheme.preset.theme.id}
@@ -101,21 +102,24 @@ export function NewProjectForm({nativeTheme, channelId}: {
     setError("");
     setUncertain(false);
     try {
-      const created = nativeTheme
-        ? await createNativeVideo({
+      if (nativeTheme) {
+        const created = await createNativeVideo({
             title: result.data.title,
             brief: result.data.brief,
             reference: {presetId:nativeTheme.preset.theme.id,presetVersion:nativeTheme.preset.revision,sha256:nativeTheme.sha256},
             ...(channelId === undefined ? {} : {channelId}),
             ...(automatic ? {automaticPrivateExport:true as const} : {}),
-          })
-        : await createProject({
-            ...result.data,
-            ...(automatic ? { automaticPrivateExport: true as const } : {}),
           });
-      if ("binding" in created && nativeTheme && created.binding.sha256 !== nativeTheme.sha256)
-        throw Error("Unexpected saved native theme.");
-      router.push("/projects/" + encodeURIComponent(created.projectId));
+        if (created.binding.sha256 !== nativeTheme.sha256)
+          throw Error("Unexpected saved native theme.");
+        router.push("/projects/" + encodeURIComponent(created.projectId));
+      } else {
+        const created = await createProject({
+          ...result.data,
+          ...(automatic ? { automaticPrivateExport: true as const } : {}),
+        });
+        router.push("/projects/" + encodeURIComponent(created.projectId));
+      }
     } catch (e) {
       setError(errorMessage(e));
       const unknown = !(e instanceof StudioApiError) || e.status >= 500;
@@ -416,9 +420,10 @@ export function NewProjectForm({nativeTheme, channelId}: {
           </div>
         )}
         <div className="form-actions">
-          <Link className="button secondary" href="/projects">
+          <Link className="button secondary" href={nativeTheme ? channelId ? "/channels" : "/standalone" : "/projects"}>
             Back to projects
           </Link>
+          {onChangeTheme && <button className="button secondary" type="button" disabled={pending||uncertain} onClick={onChangeTheme}>Change saved theme</button>}
           <button
             className="button primary"
             type="submit"

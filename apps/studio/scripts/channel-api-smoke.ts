@@ -7,10 +7,16 @@ import {
   ChannelProfileHistoryResponseSchema,
   CreateChannelDraftResponseSchema,
   StoredCreatorChannelV1Schema,
+  StoredNativeThemeV1Schema,
+  CreateNativeVideoResponseSchema,
+  RevisionDetailResponseSchema,
+  NativeThemeListResponseSchema,
   CreatorChannelListResponseSchema,
   ProjectListResponseSchema,
 } from "@framepilot/schemas";
 import { createPool, migrate } from "@framepilot/storage";
+import themeInput from "../../../examples/theme.json" with {type:"json"};
+import briefInput from "../../../examples/creative-brief.json" with {type:"json"};
 import techInput from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import humanInput from "../../../examples/channel-the-human-paradox.json" with { type: "json" };
 import { createLocalApi } from "../lib/local-api.ts";
@@ -47,7 +53,7 @@ async function main() {
     const migrations = await migrate(pool);
     assert.deepEqual(
       migrations,
-      Array.from({ length: 24 }, (_, i) => i + 1),
+      Array.from({ length: 25 }, (_, i) => i + 1),
     );
     const api = createLocalApi(() => pool);
     async function call(
@@ -282,8 +288,46 @@ async function main() {
       ).rows,
       [{ projects: 2, jobs: 0 }],
     );
+    const nativePreset={schemaVersion:1,nativeWorkflow:1,revision:1,theme:{...themeInput,id:"native-technical-test",name:"Native technical test"}};
+    const native=StoredNativeThemeV1Schema.parse(await call("creator-native-themes",201,{preset:nativePreset}));
+    const nativeRef={presetId:nativePreset.theme.id,presetVersion:1,sha256:native.sha256};
+    await call("creator-native-themes",409,{preset:nativePreset});
+    assert.deepEqual(NativeThemeListResponseSchema.parse(await call("creator-native-themes",200)).presets,[native]);
+    const nextNative=StoredNativeThemeV1Schema.parse(await call("creator-native-themes/"+nativeRef.presetId+"/versions",201,{expectedVersion:1,preset:{...nativePreset,revision:2,theme:{...nativePreset.theme,accent:"#123456"}}}));
+    assert.deepEqual(await call("creator-native-themes/"+nativeRef.presetId+"/versions/1",200),native);
+    await call("brand-presets/"+nativeRef.presetId,404);
+    await call("channel-profiles/"+nativeRef.presetId,404);
+    const nativeGroup={...updated,themes:[...updated.themes,nativeRef],defaultPresetId:nativeRef.presetId};
+    await call("creator-channels/systems",200,{channel:nativeGroup,expectedEditVersion:2},"PATCH");
+    const nativeRequest={title:"Native production",brief:{...briefInput,themeId:nativeRef.presetId,targetDurationSec:60},reference:nativeRef};
+    await call("creator-native-videos",409,{...nativeRequest,reference:{...nativeRef,sha256:"0".repeat(64)}});
+    await call("creator-native-videos",409,{...nativeRequest,channelId:"human"});
+    await call("creator-native-videos",409,{...nativeRequest,channelId:"systems",reference:{...nativeRef,presetVersion:2,sha256:nextNative.sha256}});
+    const nativeManual=CreateNativeVideoResponseSchema.parse(await call("creator-native-videos",201,{...nativeRequest,channelId:"systems"}));
+    const nativeFast=CreateNativeVideoResponseSchema.parse(await call("creator-native-videos",201,{...nativeRequest,automaticPrivateExport:true}));
+    for(const saved of [nativeManual,nativeFast]){
+      assert.deepEqual(saved.binding,native);
+      assert.deepEqual(await call("projects/"+saved.projectId+"/native-theme",200),native);
+      const state=RevisionDetailResponseSchema.parse(await call("revisions/"+saved.revisionId,200));
+      assert.deepEqual(state.theme,native.preset.theme);
+      assert.equal(state.automaticPrivateExport??false,saved===nativeFast);
+      assert.equal(state.generation?.status??null,saved===nativeFast?"queued":null);
+      await assert.rejects(pool.query("UPDATE workflow_runs SET theme=jsonb_set(theme,'{accent}',to_jsonb('#654321'::text)) WHERE revision_id=$1",[saved.revisionId]),{code:"23514"});
+      await assert.rejects(pool.query("UPDATE revisions SET brief=jsonb_set(brief,'{themeId}',to_jsonb('changed'::text)) WHERE id=$1",[saved.revisionId]),{code:"23514"});
+      await assert.rejects(pool.query("DELETE FROM creator_native_project_themes WHERE project_id=$1",[saved.projectId]),{code:"23514"});
+    }
+    await call("revisions/"+nativeManual.revisionId+"/jobs",201,{kind:"generate-storyboard"});
+    const jobs=await pool.query<{input:{automaticPrivateExport?:boolean;generationSelection?:{provider:string}};status:string}>("SELECT input,status FROM jobs WHERE project_id=$1",[nativeFast.projectId]);
+    assert.equal(jobs.rows.length,1);
+    assert.equal(jobs.rows[0]!.status,"queued");
+    assert.equal(jobs.rows[0]!.input.automaticPrivateExport,true);
+    assert.equal(jobs.rows[0]!.input.generationSelection?.provider,"ollama");
+    assert.deepEqual(new Set(ids(await call("creator-channels/systems/projects",200))),new Set([grouped.projectId,nativeManual.projectId]));
+    assert.deepEqual(new Set(ids(await call("creator-standalone-projects",200))),new Set([created.projectId,nativeFast.projectId]));
+    assert.deepEqual((await pool.query("SELECT (SELECT count(*)::int FROM projects) AS projects,(SELECT count(*)::int FROM jobs) AS jobs")).rows,[{projects:4,jobs:2}]);
     process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW = "0";
     await call("creator-channels/systems", 404);
+    await call("creator-native-themes",404);
     await call("creator-standalone-projects", 404);
     process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING = "0";
     await call("revisions/" + created.revisionId + "/channel-profile", 404);
@@ -303,8 +347,12 @@ async function main() {
         groupedAndStandaloneLibraries: true,
         staleMembershipRejected: true,
         creatorFeatureFlag: true,
-        projects: 2,
-        jobs: 0,
+        nativeThemeIdentity: true,
+        nativeFastAndManualQueue: true,
+        nativeThemeDriftRejected: true,
+        projects: 4,
+        jobs: 2,
+        workerStarted: false,
         browser: false,
       }),
     );

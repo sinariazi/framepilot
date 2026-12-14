@@ -169,9 +169,9 @@ export function CreatorDraftForm({ channelId, authoring }: { channelId: string |
         <h2>{channel?.channel.name??"Standalone video"}</h2>
         <p>Native production theme: {native.preset.theme.name} · v{native.preset.revision}</p>
         <p className="muted small">Fast uses the existing local automatic workflow; Manual uses the detailed editing workflow. The exact theme remains pinned to this project.</p>
-        <button type="button" className="button secondary" onClick={()=>{setNative(null);setSelection("");setError("");}}>Change saved theme</button>
       </section>
-      <NewProjectForm key={native.sha256} nativeTheme={native} channelId={channelId??undefined}/>
+      <NewProjectForm key={native.sha256} nativeTheme={native} channelId={channelId??undefined}
+        onChangeTheme={()=>{setNative(null);setSelection("");setError("");}}/>
     </>;
   return (
     <form className="creation-layout" onSubmit={submit}>
