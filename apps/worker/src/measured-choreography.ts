@@ -237,7 +237,13 @@ export async function planMeasuredChoreography(
               : false,
       },
     ).catch((error: unknown) => {
-      if (options.compactLocal && error instanceof AiError && !signal.aborted)
+      // Detailed execution qualification also exhausts its bounded scene
+      // repair here. Do not restart the entire media job after that failure.
+      if (
+        (options.compactLocal || options.executionDirector) &&
+        error instanceof AiError &&
+        !signal.aborted
+      )
         throw new AutomaticChoreographyError(scene.id, error);
       throw error;
     });

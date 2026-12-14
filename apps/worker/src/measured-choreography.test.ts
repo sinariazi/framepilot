@@ -448,7 +448,9 @@ describe("automatic compact motion integration", () => {
     ]);
     expect(manifest).toEqual(before);
   });
-  it("preserves the scene and error code without retrying an unknown inference completion", async () => {
+  it.each([{ compactLocal: true }, { executionDirector: true }])(
+    "preserves the scene and error code without retrying an unknown inference completion (%j)",
+    async (options) => {
     const { manifest } = fixture();
     const before = structuredClone(manifest);
     const { ai, fetchImpl } = provider();
@@ -459,7 +461,7 @@ describe("automatic compact motion integration", () => {
         manifest,
         new AbortController().signal,
         undefined,
-        { compactLocal: true },
+        options,
       ),
     ).rejects.toMatchObject({
       name: "AutomaticChoreographyError",
@@ -467,6 +469,37 @@ describe("automatic compact motion integration", () => {
       sceneId: "agent",
     });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(manifest).toEqual(before);
+    },
+  );
+  it("stops a Detailed execution-director scene after its two invalid proposals", async () => {
+    const { manifest } = fixture();
+    const before = structuredClone(manifest);
+    const { ai, fetchImpl } = provider();
+    fetchImpl.mockImplementation(async () =>
+      new Response(JSON.stringify({
+        model: "gemma4:12b",
+        done: true,
+        done_reason: "stop",
+        message: { role: "assistant", content: JSON.stringify({ cues: [] }) },
+      })),
+    );
+    const onScene = vi.fn();
+    await expect(
+      planMeasuredChoreography(
+        ai, manifest, new AbortController().signal, undefined,
+        { executionDirector: true, onScene },
+      ),
+    ).rejects.toMatchObject({
+      name: "AutomaticChoreographyError",
+      code: "SCHEMA_INVALID",
+      sceneId: "agent",
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(onScene.mock.calls[0]?.[0]).toMatchObject({
+      executionDecision: "ineligible",
+      detail: "UNSUPPORTED_EXECUTION_ROSTER",
+    });
     expect(manifest).toEqual(before);
   });
 });
