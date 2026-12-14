@@ -151,6 +151,12 @@ describe("mechanism-first cache authoring", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(result.attempts).toBe(2);
     expect(result.metrics.attempts).toBe(2);
+    const repairRequest = JSON.parse(
+      String(fetchImpl.mock.calls[1]?.[1]?.body),
+    );
+    expect(repairRequest.options.num_predict).toBe(2048);
+    expect(repairRequest.options.num_ctx).toBe(8192);
+    expect(repairRequest.think).toBe(false);
     expect(result.data.segments[1]).toMatchObject({
       cacheExample: example,
       narration: cacheExampleNarration(example),
@@ -205,6 +211,41 @@ describe("mechanism-first cache authoring", () => {
       }),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID", attempts: 2 });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+  it("reports a length-terminated pacing repair without retrying or accepting partial JSON", async () => {
+    const raw = wire();
+    raw.segments[0]!.narration =
+      "Repeated database reads create unnecessary load on the primary store. "
+        .repeat(5)
+        .trim();
+    const { provider, fetchImpl } = setup(raw);
+    fetchImpl.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          model: APPROVED_LOCAL_MODEL,
+          done: true,
+          done_reason: "length",
+          eval_count: 2048,
+          prompt_eval_count: 634,
+          message: { role: "assistant", content: '{"narrations":' },
+        }),
+      ),
+    );
+    const rejected = vi.fn();
+    await expect(
+      generateScript(provider, brief, {
+        ...options,
+        mechanismFirstAutoPacing: true,
+        onAttemptRejected: rejected,
+      }),
+    ).rejects.toMatchObject({ code: "GENERATION_FAILED", attempts: 2 });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(rejected).toHaveBeenLastCalledWith({
+      stage: "script",
+      attempt: 2,
+      code: "GENERATION_FAILED",
+      detail: expect.stringContaining("output tokens: 2048, prompt tokens: 634"),
+    });
   });
   it("allows a retrospective conclusion about the worked example", async () => {
     const raw = wire();

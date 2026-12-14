@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { findWorkspaceRoot } from "@framepilot/runtime";
 import {
+  AiError,
   OllamaProvider,
   generateScript,
   allocateDurations,
@@ -46,10 +47,12 @@ import { retainedPacingRejectedScript } from "./retained-mechanism.ts";
 async function main() {
   const reviewOnly = process.argv[2] === "--review-paced-rejected-example";
   const repair = process.argv[2] === "--repair-rejected";
+  const scriptOnly = process.argv[2] === "--script-only";
   assert.ok(
     process.argv.length === 2 ||
+      (process.argv.length === 3 && scriptOnly) ||
       (process.argv.length === 4 && (reviewOnly || repair)),
-    "Use no arguments, --repair-rejected <prior evidence directory>, or --review-paced-rejected-example <prior evidence directory>.",
+    "Use no arguments, --script-only, --repair-rejected <prior evidence directory>, or --review-paced-rejected-example <prior evidence directory>.",
   );
 
   const root = findWorkspaceRoot();
@@ -80,18 +83,41 @@ async function main() {
           directorRequests++;
           throw Error("Unexpected inference after authoring.");
         }
-        assert.equal(
-          ++inferenceRequests,
-          1,
-          "Only one fresh script inference is authorized.",
+        const attempt = ++inferenceRequests;
+        assert.ok(
+          attempt <= (scriptOnly ? 2 : 1),
+          "Unexpected additional script inference.",
         );
-        const result = await super.generate({
-          ...request,
-          onStructuredResponse: (evidence) =>
-            save("structured-response.json", evidence),
-        });
-        await save("model-result.json", result);
-        return result;
+        const evidenceName = scriptOnly
+          ? "structured-response-" + attempt + ".json"
+          : "structured-response.json";
+        const resultName = scriptOnly
+          ? "model-result-" + attempt + ".json"
+          : "model-result.json";
+        if (scriptOnly)
+          await save("request-" + attempt + ".json", {
+            maxTokens: request.maxTokens,
+            contextTokens: request.contextTokens,
+            think: request.think,
+            maxAttempts: request.maxAttempts,
+          });
+        try {
+          const result = await super.generate({
+            ...request,
+            onStructuredResponse: (evidence) =>
+              save(evidenceName, evidence),
+          });
+          await save(resultName, result);
+          return result;
+        } catch (error) {
+          if (scriptOnly && error instanceof AiError)
+            await save("provider-error-" + attempt + ".json", {
+              code: error.code,
+              completionReason: error.completionReason,
+              detail: error.message,
+            });
+          throw error;
+        }
       }
     }
     const provider = new EvidenceProvider({
@@ -115,8 +141,9 @@ async function main() {
     await save("model.json", model);
     const brief = CreativeBriefSchema.parse({
       schemaVersion: 1,
-      topic:
-        "How a profile service uses cache-aside for repeated database reads",
+      topic: scriptOnly
+        ? "How a product catalog service uses cache-aside for repeated product reads"
+        : "How a profile service uses cache-aside for repeated database reads",
       audience: "Curious adult learners",
       tone: "educational",
       language: "en",
@@ -235,6 +262,7 @@ async function main() {
         model: APPROVED_LOCAL_MODEL,
         signal: controller.signal,
         mechanismFirstCache: true,
+        ...(scriptOnly ? { mechanismFirstAutoPacing: true } : {}),
         ...(retainedRepair === undefined
           ? {}
           : { mechanismFirstRepair: retainedRepair }),
@@ -251,6 +279,23 @@ async function main() {
     const segment = authored[0]!,
       example = segment.cacheExample!;
     assert.equal(segment.narration, cacheExampleNarration(example));
+    if (scriptOnly) {
+      await save("outcome.json", {
+        passed: true,
+        phase: "script",
+        scriptOnly: true,
+        fullScriptAccepted: true,
+        inferenceRequests,
+        directorRequests,
+        speechRequests,
+        whisperRequests,
+        rendered: false,
+        fullStoryboardApproved: false,
+        productionMutation: false,
+      });
+      console.log("SCRIPT-ONLY QUALIFIED; storyboard and export remain HOLD");
+      return;
+    }
     const duration = allocateDurations(script, brief)[
       script.segments.indexOf(segment)
     ]!;
@@ -431,6 +476,7 @@ async function main() {
       passed: false,
       retainedRepair: repair,
       retainedExampleReview: reviewOnly,
+      scriptOnly,
       fullScriptAccepted: false,
       phase,
       detail,

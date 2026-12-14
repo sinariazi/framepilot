@@ -777,7 +777,9 @@ export async function reviseMechanismNarration(
     ],
     jsonSchema: schema,
     validator,
-    maxTokens: 1024,
+    // Give the automatic narrative-order repair the same bounded output
+    // allowance as initial authoring. The spoken-word gate stays unchanged.
+    maxTokens: repairNarrativeOrder ? 2048 : 1024,
     contextTokens: 8192,
     temperature: 0.2,
     think: false,
@@ -1119,13 +1121,28 @@ export async function generateScript(
           metrics,
         };
       } catch (error) {
-        if (error instanceof AiError)
+        if (error instanceof AiError) {
+          options.onAttemptRejected?.({
+            stage: "script",
+            attempt: accepted.attempts + 1,
+            code: error.code,
+            detail:
+              error.completionReason === "length"
+                ? error.message.slice(0, 500)
+                : error.code === "GENERATION_FAILED"
+                  ? "Provider did not complete generation normally."
+                  : error.code === "SCHEMA_INVALID" ||
+                      error.code === "INVALID_JSON"
+                    ? error.message.slice(0, 500)
+                    : error.code,
+          });
           throw new DraftGenerationError(
             "script",
             accepted.attempts + 1,
             error.code,
             error.message,
           );
+        }
         throw error;
       }
     }
