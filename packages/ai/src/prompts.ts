@@ -31,6 +31,7 @@ export function scriptMessages(
   executionPlanning = false,
   requireExecutionExample = false,
   mechanismFirstCache = false,
+  mechanismFirstQueue = false,
 ): ChatMessage[] {
   return [
     {
@@ -38,7 +39,7 @@ export function scriptMessages(
       content:
         system +
         " Write a coherent spoken narrative with an opening, development and conclusion. Use natural speech, not production directions. Each segment must have a unique short ID, a heading and narration." +
-        (mechanismFirstCache
+        (mechanismFirstCache || mechanismFirstQueue
           ? " The worked example is a separate structured object, not an ordinary segment. The application assembles its spoken phrases and inserts it at the selected position."
           : "") +
         (standardTechnicalArtworkRequired(brief)
@@ -65,7 +66,9 @@ export function scriptMessages(
             " ordinary segments and one separate cacheExample object (" +
             count +
             " spoken segments in total), approximately "
-          : "Create exactly " + count + " segments, approximately ") +
+          : mechanismFirstQueue
+            ? "Create exactly " + (count - 1) + " ordinary segments and one separate queueExample object (" + count + " spoken segments in total), approximately "
+            : "Create exactly " + count + " segments, approximately ") +
           budget.targetWords +
           " spoken words in total, allowing for brief pauses between scenes. Preferred total range: " +
           budget.minWords +
@@ -87,7 +90,9 @@ export function scriptMessages(
                 (count - 1),
             ) +
             " each). Do not allocate an ordinary scene budget to the worked example in addition to this reserve. Avoid repeating its events; ordinary narration supplies context, implications and limitations."
-          : automaticPrivateProduction
+          : mechanismFirstQueue
+            ? "Keep the five named worked-example sentences to about " + Math.min(42, Math.round(budget.targetWords * 0.6)) + " spoken words in total. The ordinary segments share the remaining word budget. Avoid repeating worked-example events in ordinary scenes. Explain the illustrative architecture, not guarantees of availability, durable enqueue or timing."
+            : automaticPrivateProduction
             ? "Aim for about " +
               Math.round(budget.targetWords / count) +
               " spoken words per segment; count narration only. Open with a concrete situation and consequence rather than a generic definition. Keep the mechanism in causal order; explicitly signal a reset or alternative example if changing its state. Distinguish testing a possible outcome from an observed result. Expand with relevant mechanism, conditions and consequences, not filler. Distinguish typical behavior from guarantees; qualify implementation-dependent claims and avoid promising error-free outcomes or universal timing."
@@ -95,7 +100,7 @@ export function scriptMessages(
         automaticPrivateProduction && softwareArchitectureTopic(brief.topic)
           ? "Resolved subject domain: software/IT architecture. The words of the original topic refer to the software mechanism, not a physical electrical device."
           : "",
-        executionPlanning && !mechanismFirstCache
+        executionPlanning && !mechanismFirstCache && !mechanismFirstQueue
           ? "For suitable lifecycle subjects, explain a concrete, explicitly separate illustrative worked example in one segment with its complete spoken causal sequence. Allow that segment roughly twice the ordinary per-segment word budget when needed, with shorter context and takeaway segments; preserve the total word budget. As appropriate, narrate the request and response, acknowledgement before worker completion, or cache lookup, miss, database return, fill and repeated hit. Give the example enough words; place conceptual context and limitations in other segments. Never reset an ongoing example to fit a visual or invent benchmark figures. " +
             (requireExecutionExample
               ? "This isolated qualification requires one self-contained worked example within the total narration budget."

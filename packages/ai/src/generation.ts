@@ -1108,13 +1108,14 @@ export async function generateScript(
           options.executionPlanning && standardTechnicalArtworkRequired(brief),
           options.requireExecutionExample,
           mechanismFirst,
+          queueFirst,
         ),
-        ...(boundedQueueAuthoring(brief, options)
+        ...(queueFirst
           ? [
               {
                 role: "user" as const,
                 content:
-                  "The JSON schema overrides the ordinary segment count above. Author the schema-required number of ordinary segments and one separate queueExample object with sceneId, heading and middle insertion position. Write five short complete spoken sentences in the named fields request, enqueue, acknowledge, receive, process, in that order. The request names Client, API and a submitted request; enqueue names API, job and queue; acknowledge explicitly says API returns 202 Accepted; receive names worker receiving job from queue; process says worker processes the job. Do not narrate completion, instant timing, universal guarantees, polling, named products or external dependencies. Treat it as one illustrative order, not a universal guarantee. Do not duplicate the example in ordinary segments. Stay within the total word budget, keep each example phrase short. Explain responsiveness and limitations in other scenes.",
+                  "Author the schema-required number of ordinary segments and one separate queueExample object with sceneId, heading and middle insertion position. Write five short complete spoken sentences in the named fields request, enqueue, acknowledge, receive, process, in that order. The request names Client, API and a submitted request; enqueue names API, job and queue; acknowledge explicitly says API returns 202 Accepted; receive names worker receiving job from queue; process says worker processes the job. Do not narrate completion, instant timing, universal guarantees, polling, named products or external dependencies. Treat it as one illustrative order, not a universal guarantee. Do not duplicate the example in ordinary segments. Stay within the total word budget, keep each example phrase short. Explain responsiveness and limitations in other scenes.",
               },
             ]
           : []),

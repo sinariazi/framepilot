@@ -407,6 +407,8 @@ describe("bounded Detailed queue authoring", () => {
     const draft = await generateDraft(provider, queueBrief, queueOptions);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(draft.promptVersion).toContain("/exec-v6");
+    const scriptBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(scriptBody.messages[1].content).toContain("Create exactly 2 ordinary segments and one separate queueExample object");
     expect(draft.storyboard.scenes.map((s) => s.narration)).toEqual(
       queueScript.segments.map((s) => s.narration),
     );
