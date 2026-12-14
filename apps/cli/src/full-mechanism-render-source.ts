@@ -33,10 +33,11 @@ export async function fullMechanismRenderSource(source: string, bytes: Buffer) {
     assert.equal(outcome[key], false);
   assert.equal(outcome.scriptRequests, 0);
   assert.equal(outcome.authoredDirectorRequests, 0);
-  assert.equal(outcome.speechRequests, 5);
-  assert.equal(outcome.whisperRequests, 5);
-  assert.equal(outcome.reusedSpeech, 1);
-  assert.equal(outcome.reusedCaptions, 1);
+  const reusedAllMedia=outcome.reusedAllMedia===true;
+  assert.equal(outcome.speechRequests, reusedAllMedia?0:5);
+  assert.equal(outcome.whisperRequests, reusedAllMedia?0:5);
+  assert.equal(outcome.reusedSpeech, reusedAllMedia?6:1);
+  assert.equal(outcome.reusedCaptions, reusedAllMedia?6:1);
   assert.equal(outcome.frozenPlanUnchanged, true);
   const manifest = VideoManifestSchema.parse(
     JSON.parse(bytes.toString("utf8")),
@@ -64,6 +65,15 @@ export async function fullMechanismRenderSource(source: string, bytes: Buffer) {
   );
   const receipt = await read("source.json");
   assert.equal(receipt.manualCreativeEdits, false);
+  if(reusedAllMedia){
+    const oldBytes=await readFile(join(source,"reused-measured-manifest.json"));
+    assert.equal(sha(oldBytes),receipt.reusedMeasuredManifestSha256);
+    const old=VideoManifestSchema.parse(JSON.parse(oldBytes.toString("utf8")));
+    assert.deepEqual(old.assets,manifest.assets);
+    const timing=(entry:typeof manifest.scenes[number])=>({id:entry.scene.id,narration:entry.scene.narration,startFrame:entry.startFrame,durationInFrames:entry.durationInFrames,audioAssetId:entry.audioAssetId,audioDurationMs:entry.audioDurationMs,captions:entry.captions});
+    assert.deepEqual(old.scenes.map(timing),manifest.scenes.map(timing));
+    assert.equal(outcome.conceptualScenes,5);
+  }
   const acceptedBytes = await readFile(join(source, "accepted-script.json"));
   const originalBytes = await readFile(join(source, "retained-manifest.json"));
   assert.equal(sha(acceptedBytes), receipt.acceptedScriptSha256);
@@ -116,7 +126,14 @@ export async function fullMechanismRenderSource(source: string, bytes: Buffer) {
   const audio: { id: string; wav: Uint8Array }[] = [];
   let correctedCues = 0;
   for (const [index, item] of manifest.scenes.entries()) {
-    if (item.scene.id !== frozen.scene.id) assert.ok(item.choreography);
+    if (item.scene.id !== frozen.scene.id){
+      assert.ok(item.choreography);
+      if(outcome.conceptualScenes===5){
+        assert.ok(item.scene.type==="diagram"&&item.scene.visualIntent==="conceptual-v1");
+        assert.equal(item.choreography.continuity,undefined);
+        assert.ok(item.choreography.objectAnimation.plan.events.every(event=>event.type==="highlight"));
+      }
+    }
     assert.ok(item.architectureArtwork);
     const asset = manifest.assets.find((a) => a.id === item.audioAssetId);
     assert.ok(asset?.kind === "audio" && asset.mimeType === "audio/wav");
@@ -164,8 +181,9 @@ export async function fullMechanismRenderSource(source: string, bytes: Buffer) {
       correctedCues,
       preparationStoryboardRequests: outcome.storyboardRequests,
       preparationMotionRequests: outcome.motionRequests,
-      preparationSpeechRequests: 5,
-      preparationWhisperRequests: 5,
+      preparationSpeechRequests: outcome.speechRequests,
+      preparationWhisperRequests: outcome.whisperRequests,
+      ...(reusedAllMedia?{reusedAllMedia:true,reusedMeasuredManifestSha256:receipt.reusedMeasuredManifestSha256,conceptualScenes:5}:{}),
       captionAccuracy: "SCRIPT_RECONCILED_REVIEW_REQUIRED",
     },
   };
