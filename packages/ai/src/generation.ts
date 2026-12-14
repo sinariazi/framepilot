@@ -2011,13 +2011,17 @@ export async function generateStoryboard(
       }
     }),
   );
-  const plainConceptual = recommendedPlainConceptualDiagrams(brief) &&
-    !options.requireSemanticDiagrams && !options.documentaryVisualPlanning;
+  const plainConceptual =
+    recommendedPlainConceptualDiagrams(brief) &&
+    !options.requireSemanticDiagrams &&
+    !options.documentaryVisualPlanning;
   const filtered = allowedModelScene.options
     .filter((option) => allowedTypes.has(option.shape.type.value))
-    .map((option) => plainConceptual && option.shape.type.value === "diagram"
-      ? diagramVisual.extend({ props: LegacyDiagramPropsSchema })
-      : option);
+    .map((option) =>
+      plainConceptual && option.shape.type.value === "diagram"
+        ? diagramVisual.extend({ props: LegacyDiagramPropsSchema })
+        : option,
+    );
   const providerScene = standardTechnicalArtworkRequired(brief)
     ? diagramVisual.extend({ props: ModelStandardArtworkDiagramPropsSchema })
     : brief.visualSources

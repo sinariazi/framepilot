@@ -34,10 +34,16 @@ export const VISUAL_POLICY =
 const plainConceptualDiagramInstructions =
   "Diagram: use a plain conceptual diagram for abstract concepts, causes, choices and feedback loops. Supply only title, layout (horizontal, vertical or radial), nodes (each with id and label only), edges (from and to), and animation (reveal or flow). Use two to six short meaningful labels; every edge must reference distinct existing node IDs and directed pairs must be unique. For a feedback loop a radial layout is allowed. Do not output objectVersion, kind, groups, groupId, coordinates, SVG, styles, or URLs. A concept label is text, not an illustrated asset. Use the existing illustrated-composition or stick-figure contract for actual supported people and objects. ";
 
-export function storyboardVisualPolicy(brief: CreativeBrief, shortDraft: boolean): string {
+export function storyboardVisualPolicy(
+  brief: CreativeBrief,
+  shortDraft: boolean,
+): string {
   const policy = shortDraft ? SHORT_DRAFT_VISUAL_POLICY : VISUAL_POLICY;
   if (!recommendedPlainConceptualDiagrams(brief)) return policy;
-  return policy.replace(/Diagram: use connected nodes[\s\S]*?(?=Comparison:)/, plainConceptualDiagramInstructions);
+  return policy.replace(
+    /Diagram: use connected nodes[\s\S]*?(?=Comparison:)/,
+    plainConceptualDiagramInstructions,
+  );
 }
 
 // Keep the legacy policy unchanged for documentary and scene-proposal paths.
@@ -100,7 +106,9 @@ export function visualSourceInstructions(brief: CreativeBrief): string {
     "Explicit visual source selection overrides the default variety and fallback guidance above.",
     "Allowed visual sources: " + brief.visualSources.join(", ") + ".",
     ...brief.visualSources.map(
-      (source) => source + ": " +
+      (source) =>
+        source +
+        ": " +
         (source === "diagrams" && recommendedPlainConceptualDiagrams(brief)
           ? plainConceptualDiagramInstructions
           : sourceInstructions[source]),
