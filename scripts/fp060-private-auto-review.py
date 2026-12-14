@@ -99,7 +99,7 @@ def candidates(parent, source, old_ids, context, target, before, previous):
     hashes = overlay(parent, source, context)
     if not hashes:
         changed = set(run("git", "diff", "--name-only", parent, source).splitlines())
-        require(changed <= {"todo.md", "README.md", "scripts/fp060-private-auto-review.py"},
+        require(changed <= {"todo.md", "README.md", "AGENTS.md", "scripts/fp060-private-auto-review.py"},
                 "Only documentation and review-runner changes permit exact image reuse")
         retained = json.loads((previous / "source-hashes.json").read_text())
         require(retained and all(
