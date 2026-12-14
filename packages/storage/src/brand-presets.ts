@@ -126,7 +126,7 @@ export class BrandPresetRepository {
   async latest(idInput: string): Promise<StoredBrandPreset | undefined> {
     const id = IdSchema.parse(idInput);
     const result = await this.pool.query<PresetRow>(
-      `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 ORDER BY version DESC LIMIT 1`,
+      `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 AND NOT (preset ? 'nativeWorkflow') ORDER BY version DESC LIMIT 1`,
       [id],
     );
     return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;
@@ -137,7 +137,7 @@ export class BrandPresetRepository {
     const result = await this.pool.query<PresetRow>(
       `SELECT DISTINCT ON (preset_id COLLATE "C") ${presetColumns}
        FROM brand_preset_versions
-       WHERE NOT (preset ? 'channel')
+       WHERE NOT (preset ? 'channel') AND NOT (preset ? 'nativeWorkflow')
        AND ($1::text IS NULL OR preset_id COLLATE "C" > $1::text COLLATE "C")
        ORDER BY preset_id COLLATE "C",version DESC LIMIT $2`,
       [page.after ?? null, page.limit + 1],
@@ -162,7 +162,7 @@ export class BrandPresetRepository {
       throw new Error("Invalid brand preset page limit.");
     const result = await this.pool.query<PresetRow>(
       `SELECT ${presetColumns} FROM brand_preset_versions
-       WHERE preset_id=$1 AND ($2::integer IS NULL OR version<$2)
+       WHERE preset_id=$1 AND NOT (preset ? 'nativeWorkflow') AND ($2::integer IS NULL OR version<$2)
        ORDER BY version DESC LIMIT $3`,
       [id, before === undefined ? null : versionNumber(before), limit],
     );
@@ -190,7 +190,7 @@ export async function readExactBrandPreset(
   version: number,
 ): Promise<StoredBrandPreset | undefined> {
   const result = await db.query<PresetRow>(
-    `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2`,
+    `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2 AND NOT (preset ? 'nativeWorkflow')`,
     [IdSchema.parse(idInput), versionNumber(version)],
   );
   return result.rows[0] ? decodeBrandPresetRow(result.rows[0]) : undefined;

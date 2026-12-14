@@ -16,6 +16,7 @@ import {
   type PresetRow,
 } from "./brand-presets.ts";
 import { decodeChannelProfileRow } from "./channel-profiles.ts";
+import { decodeNativeThemeRow } from "./creator-native-themes.ts";
 import { transaction } from "./database.ts";
 
 type DB = Pool | PoolClient;
@@ -62,7 +63,7 @@ async function verifyTheme(db: DB, reference: CreatorThemeReferenceV1) {
   const row = result.rows[0];
   if (!row || row.sha256 !== reference.sha256)
     throw new Error("Creator theme version or digest mismatch.");
-  // Both preset kinds are permitted as library references; do not strip a
+  // All preset kinds are permitted as library references; do not strip a
   // profile to a legacy brand or interpret this as production compatibility.
   if (
     typeof row.preset === "object" &&
@@ -70,6 +71,8 @@ async function verifyTheme(db: DB, reference: CreatorThemeReferenceV1) {
     "channel" in row.preset
   )
     decodeChannelProfileRow(row);
+  else if (typeof row.preset === "object" && row.preset !== null && "nativeWorkflow" in row.preset)
+    decodeNativeThemeRow(row);
   else decodeBrandPresetRow(row);
 }
 

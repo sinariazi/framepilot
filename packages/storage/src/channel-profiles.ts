@@ -44,7 +44,7 @@ export async function readExactChannelProfile(
   const reference = ChannelProfileRefV1Schema.parse(referenceInput);
   const result = await db.query<PresetRow>(
     `SELECT ${presetColumns} FROM brand_preset_versions
-     WHERE preset_id=$1 AND version=$2`,
+     WHERE preset_id=$1 AND version=$2 AND NOT (preset ? 'nativeWorkflow')`,
     [reference.presetId, reference.presetVersion],
   );
   return result.rows[0] ? decodeChannelProfileRow(result.rows[0]) : undefined;
@@ -115,7 +115,7 @@ export class ChannelProfileRepository {
     const id = IdSchema.parse(idInput);
     const result = await this.pool.query<PresetRow>(
       `SELECT ${presetColumns} FROM brand_preset_versions
-       WHERE preset_id=$1 ORDER BY version DESC LIMIT 1`,
+       WHERE preset_id=$1 AND NOT (preset ? 'nativeWorkflow') ORDER BY version DESC LIMIT 1`,
       [id],
     );
     return result.rows[0] ? decodeChannelProfileRow(result.rows[0]) : undefined;
@@ -153,7 +153,7 @@ export class ChannelProfileRepository {
       throw new Error("Invalid channel profile page limit.");
     const result = await this.pool.query<PresetRow>(
       `SELECT ${presetColumns} FROM brand_preset_versions
-       WHERE preset_id=$1 AND ($2::integer IS NULL OR version<$2)
+       WHERE preset_id=$1 AND NOT (preset ? 'nativeWorkflow') AND ($2::integer IS NULL OR version<$2)
        ORDER BY version DESC LIMIT $3`,
       [id, before === undefined ? null : versionNumber(before), limit],
     );

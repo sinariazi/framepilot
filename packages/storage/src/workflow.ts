@@ -3,6 +3,8 @@ import { isDeepStrictEqual } from "node:util";
 import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
+  CreateNativeVideoRequestSchema,
+  CreateProjectRequestSchema,
   productionVisualBrief,
   productionVisualIssue,
   isDocumentaryDuration,
@@ -79,6 +81,7 @@ import { RenderAttemptRegistry } from "./render-attempts.ts";
 import { readBrandBinding, readExactBrandPreset } from "./brand-presets.ts";
 import { prepareChannelVideo, readChannelBinding } from "./channel-profiles.ts";
 import { lockCreatorChannelSelection } from "./creator-channels.ts";
+import { readExactNativeTheme } from "./creator-native-themes.ts";
 import {
   freezeBrandPlan,
   FrozenBrandPlanRepository,
@@ -401,21 +404,62 @@ export class WorkflowService {
       );
     return transaction(this.pool, async (client) => {
       const created = await this.createDraft(client, title, brief, theme);
-      if (automaticPrivateExport) {
-        await client.query(
-          "UPDATE workflow_runs SET generation_version=(SELECT edit_version FROM revisions WHERE id=$1) WHERE revision_id=$1",
-          [created.revisionId],
-        );
-        await enqueueAutomaticStage(client, {
-          schemaVersion: 1,
-          ...created,
-          kind: "generate-storyboard",
-          brief,
-          generationSelection: { provider: "ollama" },
-          automaticPrivateExport: true,
-        });
-      }
+      if (automaticPrivateExport)
+        await this.enqueueInitialAutomatic(client, created, brief);
       return created;
+    });
+  }
+
+  private async enqueueInitialAutomatic(
+    client: PoolClient,
+    created: { projectId: string; revisionId: string },
+    brief: CreativeBrief,
+  ) {
+    await client.query(
+      "UPDATE workflow_runs SET generation_version=(SELECT edit_version FROM revisions WHERE id=$1) WHERE revision_id=$1",
+      [created.revisionId],
+    );
+    await enqueueAutomaticStage(client, {
+      schemaVersion: 1,
+      ...created,
+      kind: "generate-storyboard",
+      brief,
+      generationSelection: { provider: "ollama" },
+      automaticPrivateExport: true,
+    });
+  }
+
+  // Native themes deliberately represent exactly the existing Theme contract,
+  // not a projection of a locked channel profile or a branded render plan.
+  // The original job route and automatic progression are unchanged.
+  async createNativeVideo(input: unknown) {
+    const request = CreateNativeVideoRequestSchema.parse(input);
+    return transaction(this.pool, async (client) => {
+      const stored = await readExactNativeTheme(client, request.reference);
+      if (!stored || stored.sha256 !== request.reference.sha256)
+        throw new WorkflowError("Reviewed native theme version or digest mismatch.");
+      if (request.channelId !== undefined)
+        await lockCreatorChannelSelection(client, request.channelId, request.reference);
+      const validated = CreateProjectRequestSchema.parse({
+        title: request.title,
+        brief: request.brief,
+        theme: stored.preset.theme,
+        automaticPrivateExport: request.automaticPrivateExport,
+      });
+      const brief = productionVisualBrief(validated.brief);
+      const created = await this.createDraft(client, validated.title, brief, validated.theme);
+      if (request.channelId !== undefined)
+        await client.query(
+          "INSERT INTO creator_channel_projects(project_id,channel_id) VALUES ($1,$2)",
+          [created.projectId,request.channelId],
+        );
+      await client.query(
+        "INSERT INTO creator_native_project_themes(project_id,preset_id,version,sha256) VALUES ($1,$2,$3,$4)",
+        [created.projectId,request.reference.presetId,request.reference.presetVersion,request.reference.sha256],
+      );
+      if (validated.automaticPrivateExport)
+        await this.enqueueInitialAutomatic(client, created, brief);
+      return {...created, binding:stored};
     });
   }
 
