@@ -61,7 +61,7 @@ export function cacheExampleIssue(
       /[<>\x00-\x1f\x7f]/.test(example[key]) ||
       !/[.!?]$/.test(example[key].trim())
     )
-      return "Every named phase needs a complete plain spoken sentence.";
+      return "Phase "+key+" needs a complete plain spoken sentence.";
   }
   // Narrow lexical guardrails, not a general factual/narrative verifier.
   // An authored branch still needs editorial review.
@@ -94,8 +94,9 @@ export function cacheExampleIssue(
       ) &&
       /\bdatabase\b/i.test(example.hitResponse),
   ];
-  if (tests.some((ok) => !ok))
-    return "Each phase must explicitly describe its declared request, miss, retrieval, fill, response, repeated same-record request or successful hit without a database read.";
+  const failedPhase=tests.findIndex(ok=>!ok);
+  if(failedPhase>=0)
+    return "Phase "+phases[failedPhase]+" must explicitly describe its declared outcome and required narration anchors.";
   if (
     phases
       .slice(0, -1)

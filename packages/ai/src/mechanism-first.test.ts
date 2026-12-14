@@ -134,7 +134,14 @@ describe("mechanism-first cache authoring", () => {
     const data = wire();
     data.cacheExample.sceneId = data.segments[0]!.id;
     const { provider, fetchImpl } = setup(data);
-    await expect(generateScript(provider, brief, options)).rejects.toThrow();
+    await expect(generateScript(provider, brief, options)).rejects.toThrow(/cacheExample.sceneId/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+  it("preserves domain error location for a rejected named phase",async()=>{
+    const data=wire();
+    data.cacheExample.hitResponse="A cache hit returns the record.";
+    const {provider,fetchImpl}=setup(data);
+    await expect(generateScript(provider,brief,options)).rejects.toThrow(/segments.1.cacheExample/);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("compiles canonical storyboard graph from authored metadata, not visual placeholder", async () => {

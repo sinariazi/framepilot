@@ -576,6 +576,7 @@ export async function generateScript(
         if (script.segments.some((s) => s.id === sceneId)) {
           ctx.addIssue({
             code: "custom",
+            path:["cacheExample","sceneId"],
             message:
               "Structured cache example must have a distinct segment ID.",
           });
@@ -594,10 +595,10 @@ export async function generateScript(
         ];
         const parsed = ScriptSchema.safeParse({ ...script, segments });
         if (!parsed.success) {
-          ctx.addIssue({
-            code: "custom",
-            message:
-              "Structured cache example does not satisfy the authoring contract.",
+          // Preserve domain issue locations and reasons for opt-in local
+          // evidence. Ollama's public error still reports only safe paths/codes.
+          for(const issue of parsed.error.issues)ctx.addIssue({
+            code:"custom",path:issue.path,message:issue.message,
           });
           return z.NEVER;
         }

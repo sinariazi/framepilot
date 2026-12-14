@@ -78,7 +78,10 @@ async function main() {
           1,
           "Only one fresh script inference is authorized.",
         );
-        const result = await super.generate(request);
+        const result = await super.generate({
+          ...request,
+          onStructuredResponse: evidence=>save("structured-response.json",evidence),
+        });
         await save("model-result.json", result);
         return result;
       }

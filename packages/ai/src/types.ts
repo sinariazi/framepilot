@@ -37,7 +37,15 @@ export interface ModelInfo {
   sizeBytes?: number;
   digest?: string;
 }
+// Opt-in local qualification evidence, never sent to the model or logged by
+// the provider. Includes parsed creative JSON (not reasoning or HTTP data).
+export interface StructuredResponseEvidence {
+  model:string;
+  value:unknown;
+  validation: {passed:true}|{passed:false;issues:{path:string[];code:string;message:string}[]};
+}
 export interface GenerationRequest<T> {
+  onStructuredResponse?: (evidence:StructuredResponseEvidence)=>void|Promise<void>;
   model?: string;
   messages: readonly ChatMessage[];
   jsonSchema: Record<string, unknown>;
