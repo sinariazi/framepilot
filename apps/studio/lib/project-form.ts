@@ -123,7 +123,10 @@ export function buildProjectRequest(
           ? { width: 1080, height: 1920, fps: 30 }
           : { width: 1920, height: 1080, fps: 30 },
       themeId: values.themeId,
-      ...(values.visualSources === undefined
+      ...(theme?.visualStyle ? {visualStyle:theme.visualStyle} : {}),
+      ...(theme?.visualStyle==="psychology-cartoon-v1"
+        ? {visualSources:["illustrated-storytelling"]}
+        : values.visualSources === undefined
         ? {}
         : { visualSources: values.visualSources }),
       ...(values.instructions.trim()

@@ -34,10 +34,14 @@ export const VISUAL_POLICY =
 const plainConceptualDiagramInstructions =
   "Diagram: use a plain conceptual diagram for abstract concepts, causes, choices and feedback loops. Supply only title, layout (horizontal, vertical or radial), nodes (each with id and label only), edges (from and to), and animation (reveal or flow). Use two to six short meaningful labels; every edge must reference distinct existing node IDs and directed pairs must be unique. For a feedback loop a radial layout is allowed. Do not output objectVersion, kind, groups, groupId, coordinates, SVG, styles, or URLs. A concept label is text, not an illustrated asset. Use the existing illustrated-composition or stick-figure contract for actual supported people and objects. ";
 
+const cartoonPolicy =
+  "Psychology cartoon v1: use only illustrated-composition, version 1, packVersion 1, layout character-story. Each scene is a meaningful vignette featuring the same person (id protagonist, label Person) with explicit matching person appearance. Use expression neutral, happy, sad, confused or determined and pose neutral, thinking, pointing, explaining or concerned. Choose one explicit cartoonStage: portrait for general explanation, desk-pause for a narrated moment of sitting at a work desk, desk-phone for a narrated phone distraction, desk-work for narrated laptop work. Desk stages visibly include a desk, laptop and phone; do not select them for unrelated situations. Use only one or two supporting brain (symbolic thoughts), clock (time) or browser (screen) objects, with truthful short labels and stable IDs. Do not invent other props or use server artwork. Each relationship goes from protagonist to its supporting object, in object order. Titles are concise and grounded in narration. Do not invent speech, diagnoses, data or unsupported actions. Vary stage and emotion when narration warrants it; never force a desk action. Measured appearance and emphasis are planned later; do not add timing, coordinates or SVG.";
+
 export function storyboardVisualPolicy(
   brief: CreativeBrief,
   shortDraft: boolean,
 ): string {
+  if (brief.visualStyle === "psychology-cartoon-v1") return cartoonPolicy;
   const policy = shortDraft ? SHORT_DRAFT_VISUAL_POLICY : VISUAL_POLICY;
   if (!recommendedPlainConceptualDiagrams(brief)) return policy;
   return policy.replace(
@@ -94,6 +98,7 @@ const sourceInstructions: Record<VisualSource, string> = {
 };
 
 export function visualSourceInstructions(brief: CreativeBrief): string {
+  if (brief.visualStyle === "psychology-cartoon-v1") return cartoonPolicy;
   if (standardTechnicalArtworkRequired(brief))
     return (
       "MANDATORY standard technical artwork. Every scene, including the opening and closing, must use a flat typed diagram with two to four real architecture roles resolved from the existing catalog. No typography-only, whiteboard, comparison, stick figure, generic cube, magnifier, wrench or substitute glyph. Choose only exact label/kind pairs from the following existing catalog vocabulary: " +

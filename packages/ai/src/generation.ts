@@ -10,6 +10,7 @@ import {
   storyboardVisualBrief,
   recommendedPlainConceptualDiagrams,
   LegacyDiagramPropsSchema,
+  CartoonStageV1Schema,
   softwareArchitectureTopic,
   requiresArchitectureArtwork,
   ScriptSchema,
@@ -2022,7 +2023,9 @@ export async function generateStoryboard(
         ? diagramVisual.extend({ props: LegacyDiagramPropsSchema })
         : option,
     );
-  const providerScene = standardTechnicalArtworkRequired(brief)
+  const providerScene = brief.visualStyle === "psychology-cartoon-v1"
+    ? illustratedVisual.extend({props:illustratedVisual.shape.props.safeExtend({layout:z.literal("character-story"),cartoonStage:CartoonStageV1Schema})})
+    : standardTechnicalArtworkRequired(brief)
     ? diagramVisual.extend({ props: ModelStandardArtworkDiagramPropsSchema })
     : brief.visualSources
       ? z.union(filtered)

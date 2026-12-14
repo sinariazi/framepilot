@@ -47,9 +47,10 @@ export function NewProjectForm({
     nativeTheme?.preset.theme ??
     themes.find((item) => item.id === values.themeId) ??
     defaultTheme;
+  const cartoon=theme.visualStyle === "psychology-cartoon-v1";
   const short = Number(values.duration) <= 120;
   const technicalTopic = short && softwareArchitectureTopic(values.topic);
-  const recommended = recommendedVisualSources(values.topic);
+  const recommended = cartoon ? ["illustrated-storytelling" as const] : recommendedVisualSources(values.topic);
   const manual = values.visualSources !== undefined;
   const selectedSources = technicalTopic
     ? recommended
@@ -97,6 +98,10 @@ export function NewProjectForm({
           ? "Select at least one visual source, or let AI choose."
           : "Explicit visual source selection currently supports short videos up to 120 seconds. Choose automatic visual selection for documentaries.",
       );
+      return;
+    }
+    if (cartoon && (!short || technicalTopic)) {
+      setError("Psychology cartoon v1 supports non-architecture topics and videos up to 120 seconds.");
       return;
     }
     if (!result.success) {
@@ -300,6 +305,7 @@ export function NewProjectForm({
           </div>
           <fieldset>
             <legend>Visual sources</legend>
+            {cartoon && <p className="notice small">The saved psychology cartoon style fixes the visual family to illustrated character stories. Other families are unavailable in this theme.</p>}
             {mandatoryArtwork && (
               <p className="notice small">
                 Standard technical artwork is mandatory for this technical
@@ -309,15 +315,14 @@ export function NewProjectForm({
               </p>
             )}
             <p className="muted small">
-              Independent of the production mode and visual theme. Your
-              selection is saved with the brief and constrains initial
-              storyboard generation.
+              For ordinary themes, choose visual families independently of production mode. The selection is saved with the brief and constrains generation.
             </p>
             <label>
               <input
                 type="radio"
                 name="visual-source-mode"
                 checked={!manual}
+                disabled={cartoon}
                 onChange={() => update("visualSources", undefined)}
               />
               Let AI choose appropriate visuals
@@ -327,7 +332,7 @@ export function NewProjectForm({
                 type="radio"
                 name="visual-source-mode"
                 checked={manual}
-                disabled={Number(values.duration) > 120}
+                disabled={cartoon || Number(values.duration) > 120}
                 onChange={() =>
                   update(
                     "visualSources",

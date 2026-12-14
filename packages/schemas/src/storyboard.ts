@@ -26,6 +26,8 @@ import {
   type ArchitectureArtworkBinding,
 } from "./diagram-objects.ts";
 
+// Opt-in art direction. No default field: retain all historic theme digests.
+export const PsychologyCartoonStyleSchema = z.literal("psychology-cartoon-v1");
 export const ThemeSchema = z.strictObject({
   schemaVersion: VersionSchema,
   id: IdSchema,
@@ -34,6 +36,7 @@ export const ThemeSchema = z.strictObject({
   foreground: ColorSchema,
   accent: ColorSchema,
   font: z.enum(["sans", "serif", "mono"]),
+  visualStyle: PsychologyCartoonStyleSchema.optional(),
 });
 
 // Optional, explicit initial generation allowlist. Absence preserves legacy
@@ -75,8 +78,14 @@ export const CreativeBriefSchema = z
     themeId: IdSchema,
     instructions: z.string().max(2000).optional(),
     visualSources: VisualSourcesSchema.optional(),
+    visualStyle: PsychologyCartoonStyleSchema.optional(),
   })
   .superRefine((brief, ctx) => {
+    if (brief.visualStyle === "psychology-cartoon-v1" &&
+      (brief.targetDurationSec > 120 || softwareArchitectureTopic(brief.topic) ||
+       (brief.visualSources !== undefined &&
+        (brief.visualSources.length !== 1 || brief.visualSources[0] !== "illustrated-storytelling"))))
+      ctx.addIssue({code:"custom",path:["visualStyle"],message:"Psychology cartoon v1 requires a short non-architecture video with illustrated storytelling."});
     if (brief.visualSources && brief.targetDurationSec > 120)
       ctx.addIssue({
         code: "custom",
@@ -270,7 +279,7 @@ const HUMAN_VISUAL_SOURCES: readonly VisualSource[] = [
 ];
 type VisualBrief = Pick<
   CreativeBrief,
-  "topic" | "visualSources" | "targetDurationSec"
+  "topic" | "visualSources" | "targetDurationSec" | "visualStyle"
 >;
 
 export function recommendedVisualSources(topic: string): VisualSource[] {
@@ -312,6 +321,7 @@ export function standardTechnicalArtworkRequired(
   brief: VisualBrief,
   narrative = "",
 ): boolean {
+  if (brief.visualStyle === "psychology-cartoon-v1") return false;
   if (brief.targetDurationSec > 120) return false;
   return (
     softwareArchitectureTopic(brief.topic) ||
@@ -328,6 +338,8 @@ export function standardTechnicalArtworkRequired(
 // subjects whose mandatory catalog-only policy is shown before submission.
 // Historical stored briefs are not rewritten.
 export function productionVisualBrief(brief: CreativeBrief): CreativeBrief {
+  if (brief.visualStyle === "psychology-cartoon-v1")
+    return CreativeBriefSchema.parse({...brief,visualSources:["illustrated-storytelling"]});
   if (brief.targetDurationSec > 120) return brief;
   const visualSources = standardTechnicalArtworkRequired(brief)
     ? ["technical-artwork"]
@@ -383,6 +395,14 @@ export function productionVisualIssue(
   }[],
   requireBinding = false,
 ): string | undefined {
+  // Style validation is independent of the topic classifier and is also
+  // used for one-scene repair, manual approval and measured export.
+  for (const [index,{scene}] of entries.entries()) {
+    const staged=scene.type==="illustrated-composition" && scene.props.cartoonStage !== undefined;
+    if (brief.visualStyle==="psychology-cartoon-v1" ? !staged : staged)
+      return "Cartoon staging mismatch at scene "+(index+1)+
+        ". Use explicit supported cartoon stages only for the psychology cartoon theme; preserve the script.";
+  }
   const narrative = entries.map(({ scene }) => scene.narration).join(" ");
   if (standardTechnicalArtworkRequired(brief, narrative))
     return standardTechnicalArtworkIssue(entries, requireBinding);

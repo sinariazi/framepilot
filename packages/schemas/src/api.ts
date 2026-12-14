@@ -239,6 +239,7 @@ export const CreateProjectRequestSchema = z
       });
     if (
       brief.themeId !== theme.id ||
+      brief.visualStyle !== theme.visualStyle ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
       !supportsInitialDraftDuration(brief.targetDurationSec) ||
       !brief.topic.trim() ||

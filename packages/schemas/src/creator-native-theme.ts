@@ -59,6 +59,7 @@ export const CreateNativeVideoRequestSchema = z
         foreground: "#000000",
         accent: "#000000",
         font: "sans",
+        ...(request.brief.visualStyle ? {visualStyle:request.brief.visualStyle} : {}),
       },
       automaticPrivateExport: request.automaticPrivateExport,
     });

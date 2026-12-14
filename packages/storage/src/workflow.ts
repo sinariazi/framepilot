@@ -387,6 +387,7 @@ export class WorkflowService {
       theme = ThemeSchema.parse(themeInput);
     if (
       brief.themeId !== theme.id ||
+      brief.visualStyle !== theme.visualStyle ||
       !["en", "en-us"].includes(brief.language.toLowerCase()) ||
       !supportsInitialDraftDuration(brief.targetDurationSec) ||
       !brief.topic.trim() ||
@@ -1817,6 +1818,10 @@ export class WorkflowService {
       throw new WorkflowError(
         "Review a completed narrated storyboard before approval.",
       );
+    if(run.theme.visualStyle === "psychology-cartoon-v1"){
+      const issue=productionVisualIssue(run.revision.brief,run.revision.storyboard.scenes.map(scene=>({scene})));
+      if(issue)throw new WorkflowError("Review a storyboard matching the saved cartoon style before approval.");
+    }
     return this.lifecycle.approve(
       run.projectId,
       revisionId,
