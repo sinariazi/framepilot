@@ -853,7 +853,9 @@ function boundedQueueAuthoring(brief: CreativeBrief, options: DraftOptions) {
     /\basynchronous API\b/i.test(brief.topic) &&
     /\bjobs?\b/i.test(brief.topic) &&
     /\bworkers?\b/i.test(brief.topic) &&
-    !/\b(?:database|storage|SQS|SNS|Kafka|RabbitMQ|Redis|AWS|Azure|Google Cloud|SMTP)\b/i.test(brief.topic)
+    !/\b(?:database|storage|SQS|SNS|Kafka|RabbitMQ|Redis|AWS|Azure|Google Cloud|SMTP)\b/i.test(
+      brief.topic,
+    )
   );
 }
 
@@ -878,7 +880,9 @@ function queueExampleIndex(script: Script) {
       !/\brequests?\b/i.test(before) ||
       !/\b(?:queue|enqueues?|queued)\b/i.test(before) ||
       !/\bworkers?\b/i.test(after) ||
-      !/\b(?:process(?:es|ed|ing)?|finish(?:es|ed|ing)?|complet(?:e|es|ed|ing)|send(?:s|ing)?|executes?|handles?)\b/i.test(after)
+      !/\b(?:process(?:es|ed|ing)?|finish(?:es|ed|ing)?|complet(?:e|es|ed|ing)|send(?:s|ing)?|executes?|handles?)\b/i.test(
+        after,
+      )
     )
       return [];
     return [index];
@@ -1714,43 +1718,75 @@ async function generateConceptualQueueStoryboard(
   const canonical: ObjectDiagramProps = {
     objectVersion: 1,
     title: "Asynchronous job",
-    layout: brief.format.height > brief.format.width ? "vertical" : "horizontal",
+    layout:
+      brief.format.height > brief.format.width ? "vertical" : "horizontal",
     animation: "flow",
     nodes,
     groups: [],
-    edges: [[0, 1], [1, 0], [1, 2], [2, 3]].map(([from, to]) => ({
+    edges: [
+      [0, 1],
+      [1, 0],
+      [1, 2],
+      [2, 3],
+    ].map(([from, to]) => ({
       from: nodes[from!]!.id,
       to: nodes[to!]!.id,
     })),
   };
-  const views = ["client", "queue", "client-queue", "queue-worker", "client-queue-worker"];
+  const views = [
+    "client",
+    "queue",
+    "client-queue",
+    "queue-worker",
+    "client-queue-worker",
+  ];
   const ordinary = script.segments.filter((_, index) => index !== exampleIndex);
   const allowed = ordinary.map((segment, index) => {
-    const needsClient = /\b(?:clients?|users?|browsers?|responsiveness|decoupling|decoupled|decouples)\b/i.test(segment.narration);
-    const needsWorker = /\b(?:workers?|background|task execution|decoupling|decoupled|decouples)\b/i.test(segment.narration);
-    const needsQueue = needsWorker || /\b(?:queue|queued|queues|enqueues?)\b/i.test(segment.narration);
+    const needsClient =
+      /\b(?:clients?|users?|browsers?|responsiveness|decoupling|decoupled|decouples)\b/i.test(
+        segment.narration,
+      );
+    const needsWorker =
+      /\b(?:workers?|background|task execution|decoupling|decoupled|decouples)\b/i.test(
+        segment.narration,
+      );
+    const needsQueue =
+      needsWorker ||
+      /\b(?:queue|queued|queues|enqueues?)\b/i.test(segment.narration);
     return {
       key: "scene_" + (index + 1),
       id: segment.id,
       narration: segment.narration,
-      allowedViews: views.filter((view) =>
-        (!needsClient || view.includes("client")) &&
-        (!needsQueue || view.includes("queue")) &&
-        (!needsWorker || view.includes("worker")),
+      allowedViews: views.filter(
+        (view) =>
+          (!needsClient || view.includes("client")) &&
+          (!needsQueue || view.includes("queue")) &&
+          (!needsWorker || view.includes("worker")),
       ),
     };
   });
   const wire = z.strictObject({
     exampleTitle: z.string().min(1).max(64),
-    scenes: z.strictObject(Object.fromEntries(allowed.map((spec) => [
-      spec.key,
-      z.strictObject({ title: z.string().min(1).max(64), view: z.enum(spec.allowedViews) }),
-    ]))),
+    scenes: z.strictObject(
+      Object.fromEntries(
+        allowed.map((spec) => [
+          spec.key,
+          z.strictObject({
+            title: z.string().min(1).max(64),
+            view: z.enum(spec.allowedViews),
+          }),
+        ]),
+      ),
+    ),
   });
   const result = await runStage(
     provider,
     "storyboard",
-    { ...options, model: APPROVED_LOCAL_MODEL, finalStoryboardReasoningRepair: false },
+    {
+      ...options,
+      model: APPROVED_LOCAL_MODEL,
+      finalStoryboardReasoningRepair: false,
+    },
     (repair): GenerationRequest<z.infer<typeof wire>> => ({
       validator: wire,
       jsonSchema: z.toJSONSchema(wire, { target: "draft-2020-12" }),
@@ -1766,18 +1802,31 @@ async function generateConceptualQueueStoryboard(
         },
         {
           role: "user",
-          content: JSON.stringify({ worked, scenes: allowed, ...(repair ? { repair } : {}) }),
+          content: JSON.stringify({
+            worked,
+            scenes: allowed,
+            ...(repair ? { repair } : {}),
+          }),
         },
       ],
     }),
     (data) => {
-      const selection = new Map(allowed.map((spec) => [
-        spec.id, data.scenes[spec.key]!,
-      ]));
-      const ids = new Map(nodes.map((node, index) => [node.id, "conceptual-queue-" + roles[index]!]));
+      const selection = new Map(
+        allowed.map((spec) => [spec.id, data.scenes[spec.key]!]),
+      );
+      const ids = new Map(
+        nodes.map((node, index) => [
+          node.id,
+          "conceptual-queue-" + roles[index]!,
+        ]),
+      );
       const visuals = script.segments.map((segment) => {
         if (segment.id === worked.id)
-          return { id: segment.id, type: "diagram" as const, props: { ...canonical, title: data.exampleTitle } };
+          return {
+            id: segment.id,
+            type: "diagram" as const,
+            props: { ...canonical, title: data.exampleTitle },
+          };
         const choice = selection.get(segment.id)!;
         const chosen = new Set(["service", ...choice.view.split("-")]);
         const subset = nodes.filter((_, index) => chosen.has(roles[index]!));
@@ -1790,19 +1839,31 @@ async function generateConceptualQueueStoryboard(
             title: choice.title,
             animation: "reveal" as const,
             nodes: subset.map((node) => ({ ...node, id: ids.get(node.id)! })),
-            edges: canonical.edges.filter((edge) => retained.has(edge.from) && retained.has(edge.to))
-              .map((edge) => ({ from: ids.get(edge.from)!, to: ids.get(edge.to)! })),
+            edges: canonical.edges
+              .filter(
+                (edge) => retained.has(edge.from) && retained.has(edge.to),
+              )
+              .map((edge) => ({
+                from: ids.get(edge.from)!,
+                to: ids.get(edge.to)!,
+              })),
           },
         };
       });
       const board = buildStoryboard(
-        { scenes: visuals }, script, brief, options.narrationPlanning,
+        { scenes: visuals },
+        script,
+        brief,
+        options.narrationPlanning,
         new Set(ordinary.map((segment) => segment.id)),
       );
       const issue = initialVisualSourceIssue(board, brief);
       if (issue) throw new AiError("SCHEMA_INVALID", issue);
       if (!executionExampleReady(board.scenes, exampleIndex))
-        throw new AiError("SCHEMA_INVALID", "Canonical queue example is not executable.");
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Canonical queue example is not executable.",
+        );
       return board;
     },
   );

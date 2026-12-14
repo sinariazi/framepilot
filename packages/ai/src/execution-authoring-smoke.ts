@@ -164,7 +164,10 @@ async function main() {
         throw Error("Storyboard model mismatch.");
       storyboard = result.data;
     } else {
-      if (process.argv.length !== 2 && !(detailedQueue && process.argv.length === 3))
+      if (
+        process.argv.length !== 2 &&
+        !(detailedQueue && process.argv.length === 3)
+      )
         throw Error(
           "Expected no arguments, --detailed-queue, or --resume-script <accepted-script.json>",
         );
@@ -208,7 +211,8 @@ async function main() {
       diagnosticLimit,
       scriptReplay,
       detailedQueue,
-      executionReadyExamples: eligibility.filter((entry) => entry.exampleReady).length,
+      executionReadyExamples: eligibility.filter((entry) => entry.exampleReady)
+        .length,
       authoredExamples,
       conceptualScenes,
       model: APPROVED_LOCAL_MODEL,
