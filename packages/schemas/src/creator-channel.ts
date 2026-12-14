@@ -43,6 +43,18 @@ export type StoredCreatorChannelV1 = z.infer<
   typeof StoredCreatorChannelV1Schema
 >;
 
+export const CreatorChannelListResponseSchema = z.strictObject({
+  channels: z.array(StoredCreatorChannelV1Schema).max(100),
+  nextCursor: IdSchema.nullable(),
+});
+export const CreateCreatorChannelRequestSchema = z.strictObject({
+  channel: CreatorChannelV1Schema,
+});
+export const ReplaceCreatorChannelRequestSchema = z.strictObject({
+  channel: CreatorChannelV1Schema,
+  expectedEditVersion: StoredCreatorChannelV1Schema.shape.editVersion,
+});
+
 export type CreatorChannelV1 = z.infer<typeof CreatorChannelV1Schema>;
 export type CreatorThemeReferenceV1 = z.infer<
   typeof CreatorThemeReferenceV1Schema
