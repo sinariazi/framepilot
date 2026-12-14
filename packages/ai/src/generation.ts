@@ -790,10 +790,17 @@ export async function reviseMechanismNarration(
 
 // Narrow guard for the observed late introduction defect; not a general
 // semantic or editorial classifier. Preserve the author's actual scene order.
-function lateMechanismIntroduction(script:Script){
-  const index=script.segments.findIndex(segment=>segment.cacheExample);
-  return index>=0&&script.segments.slice(index+1).some(segment=>
-    /\b(?:let['’]s|let us|we will now|we'll now|now (?:we|let us))\s+(?:look|observe|examine|see|walk through|illustrate|demonstrate)\b[^.!?]*\b(?:example|specific record|request flow|mechanism handles)\b/i.test(segment.narration)
+function lateMechanismIntroduction(script: Script) {
+  const index = script.segments.findIndex((segment) => segment.cacheExample);
+  return (
+    index >= 0 &&
+    script.segments
+      .slice(index + 1)
+      .some((segment) =>
+        /\b(?:let['’]s|let us|we will now|we'll now|now (?:we|let us))\s+(?:look|observe|examine|see|walk through|illustrate|demonstrate)\b[^.!?]*\b(?:example|specific record|request flow|mechanism handles)\b/i.test(
+          segment.narration,
+        ),
+      )
   );
 }
 
@@ -808,8 +815,17 @@ export async function generateScript(
     segments: ScriptWireSchema.shape.segments.length(count),
   });
   const mechanismFirst = options.mechanismFirstCache === true;
-  const autoPacing=options.mechanismFirstAutoPacing===true;
-  if(autoPacing&&(!mechanismFirst||!options.automaticPrivateProduction||options.mechanismFirstRepair!==undefined))throw new AiError("INVALID_REQUEST","Fresh mechanism pacing is restricted to automatic authored cache qualification.");
+  const autoPacing = options.mechanismFirstAutoPacing === true;
+  if (
+    autoPacing &&
+    (!mechanismFirst ||
+      !options.automaticPrivateProduction ||
+      options.mechanismFirstRepair !== undefined)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Fresh mechanism pacing is restricted to automatic authored cache qualification.",
+    );
   if (
     mechanismFirst &&
     (!options.executionPlanning ||
@@ -971,7 +987,11 @@ export async function generateScript(
               {
                 role: "user" as const,
                 content:
-                  "Mechanism-first authoring: the brief asks for cache-aside. Write the ordinary segments and the separate top-level cacheExample with its own distinct sceneId, heading and zero-based insertion position among the ordinary segments. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request explicitly start with a browser, client or user requesting the record, not the service. In request and repeatRequest mention the same short, easily spoken recordLabel (prefer a noun such as profile over a technical identifier); repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse is a complete spoken sentence with a verb explaining that a cache hit returns the record without another database read. Never claim instantaneous or guaranteed response times. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Use the separate worked-example and ordinary-segment word allowances specified above; other segments provide context and limitations, and total word count includes all seven sentences. Do not include an ordinary segment for the example or duplicate its prose in the ordinary segments. "+ (autoPacing?"Place the concrete bottleneck and strategy before the worked example; after it, discuss implications, limitations and the takeaway. Never announce or introduce the worked example after it has already occurred. Do not spend a scene solely announcing an example. ":"") + "Return exactly the requested JSON.",
+                  "Mechanism-first authoring: the brief asks for cache-aside. Write the ordinary segments and the separate top-level cacheExample with its own distinct sceneId, heading and zero-based insertion position among the ordinary segments. Author the spoken worked example ONLY in the named cacheExample fields: request, lookupMiss, databaseResult, fill, response, repeatRequest, hitResponse, in that exact order. The application joins these seven sentences and owns the graph and execution mechanics. Each sentence must be concise, natural, complete, explicitly describe its phase and end in punctuation. In request explicitly start with a browser, client or user requesting the record, not the service. In request and repeatRequest mention the same short, easily spoken recordLabel (prefer a noun such as profile over a technical identifier); repeatRequest explicitly introduces a later request for the same record. lookupMiss says cache miss; databaseResult says the database returns the requested record; fill says the service stores it in the cache; response says the client receives the response; hitResponse is a complete spoken sentence with a verb explaining that a cache hit returns the record without another database read. Never claim instantaneous or guaranteed response times. Use a matching approved serviceRole. Keep this illustrative example independent, no eviction, concurrent requests, writes or failure. Use the separate worked-example and ordinary-segment word allowances specified above; other segments provide context and limitations, and total word count includes all seven sentences. Do not include an ordinary segment for the example or duplicate its prose in the ordinary segments. " +
+                  (autoPacing
+                    ? "Place the concrete bottleneck and strategy before the worked example; after it, discuss implications, limitations and the takeaway. Never announce or introduce the worked example after it has already occurred. Do not spend a scene solely announcing an example. "
+                    : "") +
+                  "Return exactly the requested JSON.",
               },
             ]
           : []),
@@ -1012,7 +1032,11 @@ export async function generateScript(
           "SCHEMA_INVALID",
           "Stay in the requested software/infrastructure domain. Explain the actual computing components and mechanism, not an unrelated physical device.",
         );
-      if(autoPacing&&lateMechanismIntroduction(script))throw new AiError("SCHEMA_INVALID","Do not introduce the worked example after it has occurred.");
+      if (autoPacing && lateMechanismIntroduction(script))
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Do not introduce the worked example after it has occurred.",
+        );
       options.validateScript?.(script);
       return script;
     },
@@ -1027,23 +1051,50 @@ export async function generateScript(
   // not continue outside the bounded planning range after repair.
   if (automatic) {
     const quality = scriptQuality(accepted.data, brief, undefined, true);
-    if(quality.distance!==0&&autoPacing){
-      try{
-        const revised=await reviseMechanismNarration(provider,brief,accepted.data,{signal:options.signal});
-        if(lateMechanismIntroduction(revised.data))throw new AiError("SCHEMA_INVALID","Do not introduce the worked example after it has occurred.");
+    if (quality.distance !== 0 && autoPacing) {
+      try {
+        const revised = await reviseMechanismNarration(
+          provider,
+          brief,
+          accepted.data,
+          { signal: options.signal },
+        );
+        if (lateMechanismIntroduction(revised.data))
+          throw new AiError(
+            "SCHEMA_INVALID",
+            "Do not introduce the worked example after it has occurred.",
+          );
         options.validateScript?.(revised.data);
-        const first=accepted.metrics,second=revised.metrics;
-        const metrics:StageResult<Script>["metrics"]={
-          elapsedMs:first.elapsedMs+second.elapsedMs,
-          attempts:first.attempts+second.attempts,
-          reasoningRemoved:first.reasoningRemoved||second.reasoningRemoved,
+        const first = accepted.metrics,
+          second = revised.metrics;
+        const metrics: StageResult<Script>["metrics"] = {
+          elapsedMs: first.elapsedMs + second.elapsedMs,
+          attempts: first.attempts + second.attempts,
+          reasoningRemoved: first.reasoningRemoved || second.reasoningRemoved,
         };
-        for(const key of ["serverTotalMs","loadMs","promptTokens","outputTokens"] as const){
-          if(first[key]!==undefined&&second[key]!==undefined)metrics[key]=first[key]+second[key];
+        for (const key of [
+          "serverTotalMs",
+          "loadMs",
+          "promptTokens",
+          "outputTokens",
+        ] as const) {
+          if (first[key] !== undefined && second[key] !== undefined)
+            metrics[key] = first[key] + second[key];
         }
-        return {data:revised.data,model:revised.model,attempts:accepted.attempts+revised.attempts,metrics};
-      }catch(error){
-        if(error instanceof AiError)throw new DraftGenerationError("script",accepted.attempts+1,error.code,error.message);
+        return {
+          data: revised.data,
+          model: revised.model,
+          attempts: accepted.attempts + revised.attempts,
+          metrics,
+        };
+      } catch (error) {
+        if (error instanceof AiError)
+          throw new DraftGenerationError(
+            "script",
+            accepted.attempts + 1,
+            error.code,
+            error.message,
+          );
         throw error;
       }
     }

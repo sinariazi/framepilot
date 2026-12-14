@@ -92,7 +92,12 @@ export async function recoverAutomaticNarration<T extends MeasuredSpeech>(
         // Authored mechanism and conceptual anchors form one frozen creative
         // contract. The first Fast qualification must fail its measured
         // duration gate rather than silently invalidate that contract.
-        if (attempted.has(index) || (scene.type === "diagram" && (scene.cacheExample || scene.visualIntent === "conceptual-v1"))) return [];
+        if (
+          attempted.has(index) ||
+          (scene.type === "diagram" &&
+            (scene.cacheExample || scene.visualIntent === "conceptual-v1"))
+        )
+          return [];
         const words = wordCount(scene.narration, brief.language);
         if (!words) return [];
         const ms = measured[index]!.durationMs;

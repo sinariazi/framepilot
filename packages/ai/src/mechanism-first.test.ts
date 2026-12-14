@@ -123,23 +123,53 @@ function source() {
   };
 }
 describe("mechanism-first cache authoring", () => {
-  it("uses one bounded ordinary narration revision for a fresh domain-valid over-budget script",async()=>{
-    const raw=wire();
-    raw.segments[0]!.narration="Repeated database reads create unnecessary load on the primary store. ".repeat(5).trim();
-    const revised={narrations:[{id:"intro",narration:"Repeated database requests increase load on the primary store."},{id:"ending",narration:"Cache freshness requires a strategy when underlying records change."}]};
-    const {provider,fetchImpl}=setup(raw,revised);
-    const result=await generateScript(provider,brief,{...options,mechanismFirstAutoPacing:true});
+  it("uses one bounded ordinary narration revision for a fresh domain-valid over-budget script", async () => {
+    const raw = wire();
+    raw.segments[0]!.narration =
+      "Repeated database reads create unnecessary load on the primary store. "
+        .repeat(5)
+        .trim();
+    const revised = {
+      narrations: [
+        {
+          id: "intro",
+          narration:
+            "Repeated database requests increase load on the primary store.",
+        },
+        {
+          id: "ending",
+          narration:
+            "Cache freshness requires a strategy when underlying records change.",
+        },
+      ],
+    };
+    const { provider, fetchImpl } = setup(raw, revised);
+    const result = await generateScript(provider, brief, {
+      ...options,
+      mechanismFirstAutoPacing: true,
+    });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(result.attempts).toBe(2);
     expect(result.metrics.attempts).toBe(2);
-    expect(result.data.segments[1]).toMatchObject({cacheExample:example,narration:cacheExampleNarration(example)});
-    expect(result.data.segments[0]!.narration).toBe(revised.narrations[0]!.narration);
+    expect(result.data.segments[1]).toMatchObject({
+      cacheExample: example,
+      narration: cacheExampleNarration(example),
+    });
+    expect(result.data.segments[0]!.narration).toBe(
+      revised.narrations[0]!.narration,
+    );
   });
-  it("rejects a late introduction in the fresh gate without asking for a second draft",async()=>{
-    const raw=wire();
-    raw.segments[1]!.narration="Let's observe how this mechanism handles a specific record request.";
-    const {provider,fetchImpl}=setup(raw);
-    await expect(generateScript(provider,brief,{...options,mechanismFirstAutoPacing:true})).rejects.toThrow(/after it has occurred/);
+  it("rejects a late introduction in the fresh gate without asking for a second draft", async () => {
+    const raw = wire();
+    raw.segments[1]!.narration =
+      "Let's observe how this mechanism handles a specific record request.";
+    const { provider, fetchImpl } = setup(raw);
+    await expect(
+      generateScript(provider, brief, {
+        ...options,
+        mechanismFirstAutoPacing: true,
+      }),
+    ).rejects.toThrow(/after it has occurred/);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
   it("authors one example from named prose slots and preserves all other segments", async () => {
