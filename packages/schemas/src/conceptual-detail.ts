@@ -42,6 +42,25 @@ export function availableConceptualDetails(
       : []),
   ];
 }
+// A bounded menu of exact, unique spoken spans. These are candidates for
+// the author's explicit visual selection, not automatic visual assertions.
+export function conceptualDetailCandidates(narration:string):ConceptualDetail[]{
+  const words=[...narration.matchAll(/[\p{L}\p{N}]+/gu)];
+  const all=tokens(narration);
+  return availableConceptualDetails(narration).flatMap(kind=>{
+    const term=kind==="database-latency"?latency:freshness;
+    for(let width=2;width<=4;width++){
+      for(let index=0;index+width<=words.length;index++){
+        const first=words[index]!,last=words[index+width-1]!;
+        const anchor=narration.slice(first.index,last.index+last[0].length);
+        if(/[.!?;\r\n]/.test(anchor)||!term.test(anchor)||matches(all,tokens(anchor)).length!==1)continue;
+        const parsed=ConceptualDetailSchema.safeParse({kind,anchor});
+        if(parsed.success)return [parsed.data];
+      }
+    }
+    return [];
+  });
+}
 export function conceptualDetailIssue(
   detail: ConceptualDetail,
   narration: string,

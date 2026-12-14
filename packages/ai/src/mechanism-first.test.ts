@@ -277,10 +277,10 @@ describe("mechanism-first cache authoring", () => {
   it("compiles canonical storyboard graph from authored metadata, not visual placeholder", async () => {
     const script = await generateScript(setup(wire()).provider, brief, options);
     const { provider, fetchImpl } = setup({
-      scenes: [
-        { id: "intro", title: "Database load", actors: "database" },
-        { id: "ending", title: "Data freshness", actors: "cache-database" },
-      ],
+      scenes: {
+        scene_1: { title: "Database load", view: "database" },
+        scene_2: { title: "Data freshness", view: "cache-database" },
+      },
     });
     const board = (
       await generateStoryboard(provider, brief, script.data, options)
@@ -322,13 +322,13 @@ describe("mechanism-first cache authoring", () => {
   it("rejects an actor subset omitting an explicitly narrated database and repairs only the bounded projection selection", async () => {
     const script = await generateScript(setup(wire()).provider, brief, options);
     const good = {
-      scenes: [
-        { id: "intro", title: "Database load", actors: "database" },
-        { id: "ending", title: "Data freshness", actors: "cache-database" },
-      ],
+      scenes: {
+        scene_1: { title: "Database load", view: "database" },
+        scene_2: { title: "Data freshness", view: "cache-database" },
+      },
     };
     const bad = structuredClone(good);
-    bad.scenes[0]!.actors = "client";
+    bad.scenes.scene_1.view = "client";
     const { provider, fetchImpl } = setup(bad, good);
     const result = await generateStoryboard(
       provider,
@@ -351,20 +351,10 @@ describe("mechanism-first cache authoring", () => {
       "The cache may hold stale data when the database changes.";
     const script = await generateScript(setup(raw).provider, brief, options);
     const selection = {
-      scenes: [
-        {
-          id: "intro",
-          title: "Read latency",
-          actors: "database",
-          detail: { kind: "database-latency", anchor: "significant latency" },
-        },
-        {
-          id: "ending",
-          title: "Record freshness",
-          actors: "cache-database",
-          detail: { kind: "cache-freshness", anchor: "stale data" },
-        },
-      ],
+      scenes: {
+        scene_1:{title:"Read latency",view:"database__database-latency"},
+        scene_2:{title:"Record freshness",view:"cache-database__cache-freshness"},
+      },
     };
     const { provider, fetchImpl } = setup(selection);
     const result = await generateStoryboard(
@@ -375,28 +365,44 @@ describe("mechanism-first cache authoring", () => {
     );
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.data.scenes[0]).toMatchObject({
-      conceptualDetail: selection.scenes[0]!.detail,
+      conceptualDetail: {kind:"database-latency",anchor:"Slow database"},
     });
     expect(result.data.scenes[2]).toMatchObject({
-      conceptualDetail: selection.scenes[1]!.detail,
+      conceptualDetail: {kind:"cache-freshness",anchor:"hold stale"},
     });
     expect(result.data.scenes[1]).toMatchObject({ cacheExample: example });
     expect(result.data.scenes[1]).not.toHaveProperty("conceptualDetail");
     const wrong = structuredClone(selection);
-    wrong.scenes[1]!.detail.anchor = "fictional older record";
+    wrong.scenes.scene_1.view="database__cache-freshness";
     const rejected = setup(wrong, wrong);
     await expect(
       generateStoryboard(rejected.provider, brief, script.data, options),
     ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(rejected.fetchImpl).toHaveBeenCalledTimes(2);
   });
+  it("exposes no latency lens when the narrated scene has no eligible anchor",async()=>{
+    const script=await generateScript(setup(wire()).provider,brief,options);
+    const good={scenes:{scene_1:{title:"Database load",view:"database"},scene_2:{title:"Trade-offs",view:"cache-database"}}};
+    const invalid=structuredClone(good);
+    invalid.scenes.scene_1.view="database__database-latency";
+    const {provider,fetchImpl}=setup(invalid,good);
+    const result=await generateStoryboard(provider,brief,script.data,options);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(result.data.scenes[0]).not.toHaveProperty("conceptualDetail");
+    const format=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body)).format;
+    const fields=format.properties.scenes.properties;
+    expect(fields.scene_1.properties.view.enum).not.toContain("database__database-latency");
+    expect(fields.scene_1.properties.view.enum).not.toContain("client");
+    expect(fields.scene_1.additionalProperties).toBe(false);
+    expect(format.properties.scenes.additionalProperties).toBe(false);
+  });
   it("rejects unknown actor sets and explicit graph fields rather than adapting them", async () => {
     const script = await generateScript(setup(wire()).provider, brief, options);
     const bad = {
-      scenes: [
-        { id: "intro", title: "Database load", actors: "database", edges: [] },
-        { id: "ending", title: "Data freshness", actors: "cache-database" },
-      ],
+      scenes: {
+        scene_1:{title:"Database load",view:"database",edges:[]},
+        scene_2:{title:"Data freshness",view:"cache-database"},
+      },
     };
     const { provider, fetchImpl } = setup(bad, bad);
     await expect(
