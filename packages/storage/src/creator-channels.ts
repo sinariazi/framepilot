@@ -9,7 +9,12 @@ import {
   type CreatorChannelV1,
   type CreatorThemeReferenceV1,
 } from "@framepilot/schemas";
-import { decodeBrandPresetRow, presetColumns, versionNumber, type PresetRow } from "./brand-presets.ts";
+import {
+  decodeBrandPresetRow,
+  presetColumns,
+  versionNumber,
+  type PresetRow,
+} from "./brand-presets.ts";
 import { decodeChannelProfileRow } from "./channel-profiles.ts";
 import { transaction } from "./database.ts";
 
@@ -43,10 +48,9 @@ function decode(row: ChannelRow) {
 }
 
 async function readChannel(db: DB, id: string) {
-  const result = await db.query<ChannelRow>(
-    selectChannel + " WHERE c.id=$1",
-    [IdSchema.parse(id)],
-  );
+  const result = await db.query<ChannelRow>(selectChannel + " WHERE c.id=$1", [
+    IdSchema.parse(id),
+  ]);
   return result.rows[0] ? decode(result.rows[0]) : undefined;
 }
 
@@ -60,10 +64,13 @@ async function verifyTheme(db: DB, reference: CreatorThemeReferenceV1) {
     throw new Error("Creator theme version or digest mismatch.");
   // Both preset kinds are permitted as library references; do not strip a
   // profile to a legacy brand or interpret this as production compatibility.
-  if (typeof row.preset === "object" && row.preset !== null && "channel" in row.preset)
+  if (
+    typeof row.preset === "object" &&
+    row.preset !== null &&
+    "channel" in row.preset
+  )
     decodeChannelProfileRow(row);
-  else
-    decodeBrandPresetRow(row);
+  else decodeBrandPresetRow(row);
 }
 
 async function writeThemes(client: PoolClient, channel: CreatorChannelV1) {
@@ -71,7 +78,13 @@ async function writeThemes(client: PoolClient, channel: CreatorChannelV1) {
     await verifyTheme(client, reference);
     await client.query(
       "INSERT INTO creator_channel_themes(channel_id,preset_id,version,sha256,position) VALUES ($1,$2,$3,$4,$5)",
-      [channel.id,reference.presetId,reference.presetVersion,reference.sha256,index+1],
+      [
+        channel.id,
+        reference.presetId,
+        reference.presetVersion,
+        reference.sha256,
+        index + 1,
+      ],
     );
   }
 }
@@ -91,11 +104,11 @@ export class CreatorChannelRepository {
     return transaction(this.pool, async (client) => {
       const result = await client.query(
         "INSERT INTO creator_channels(id,name,default_preset_id) VALUES ($1,$2,$3) ON CONFLICT(id) DO NOTHING",
-        [channel.id,channel.name,channel.defaultPresetId],
+        [channel.id, channel.name, channel.defaultPresetId],
       );
       if (result.rowCount !== 1) throw new CreatorChannelConflict();
-      await writeThemes(client,channel);
-      return (await readChannel(client,channel.id))!;
+      await writeThemes(client, channel);
+      return (await readChannel(client, channel.id))!;
     });
   }
 
@@ -105,29 +118,39 @@ export class CreatorChannelRepository {
     return transaction(this.pool, async (client) => {
       const result = await client.query(
         "UPDATE creator_channels SET name=$2,default_preset_id=$3,edit_version=edit_version+1 WHERE id=$1 AND edit_version=$4 AND edit_version<2147483647",
-        [channel.id,channel.name,channel.defaultPresetId,expectedEditVersion],
+        [
+          channel.id,
+          channel.name,
+          channel.defaultPresetId,
+          expectedEditVersion,
+        ],
       );
       if (result.rowCount !== 1) throw new CreatorChannelConflict();
-      await client.query("DELETE FROM creator_channel_themes WHERE channel_id=$1",[channel.id]);
-      await writeThemes(client,channel);
-      return (await readChannel(client,channel.id))!;
+      await client.query(
+        "DELETE FROM creator_channel_themes WHERE channel_id=$1",
+        [channel.id],
+      );
+      await writeThemes(client, channel);
+      return (await readChannel(client, channel.id))!;
     });
   }
 
   async get(id: string) {
-    return readChannel(this.pool,id);
+    return readChannel(this.pool, id);
   }
 
   async list(limit = 50, after?: string) {
-    const page = ListRequestSchema.parse({limit,after});
+    const page = ListRequestSchema.parse({ limit, after });
     const result = await this.pool.query<ChannelRow>(
-      selectChannel + ' WHERE ($1::text IS NULL OR c.id COLLATE "C" > $1::text COLLATE "C") ORDER BY c.id COLLATE "C" LIMIT $2',
-      [page.after ?? null,page.limit+1],
+      selectChannel +
+        ' WHERE ($1::text IS NULL OR c.id COLLATE "C" > $1::text COLLATE "C") ORDER BY c.id COLLATE "C" LIMIT $2',
+      [page.after ?? null, page.limit + 1],
     );
-    const channels = result.rows.slice(0,page.limit).map(decode);
+    const channels = result.rows.slice(0, page.limit).map(decode);
     return {
       channels,
-      nextCursor: result.rows.length > page.limit ? channels.at(-1)!.channel.id : null,
+      nextCursor:
+        result.rows.length > page.limit ? channels.at(-1)!.channel.id : null,
     };
   }
 }
@@ -147,9 +170,9 @@ export async function lockCreatorChannelSelection(
     [id],
   );
   if (lock.rowCount !== 1) throw new Error("Creator channel not found.");
-  const stored = await readChannel(client,id);
+  const stored = await readChannel(client, id);
   if (!stored) throw new Error("Creator channel not found.");
-  const selected = resolveCreatorChannelThemeV1(stored.channel,reference);
-  await verifyTheme(client,selected);
+  const selected = resolveCreatorChannelThemeV1(stored.channel, reference);
+  await verifyTheme(client, selected);
   return selected;
 }
