@@ -184,13 +184,17 @@ async function main() {
       (scene) => scene.type === "diagram" && scene.cacheExample !== undefined,
     ).length;
     const conceptualScenes = storyboard.scenes.filter(
-      (scene) => scene.type === "diagram" && scene.visualIntent === "conceptual-v1",
+      (scene) =>
+        scene.type === "diagram" && scene.visualIntent === "conceptual-v1",
     ).length;
     if (
       !scriptReplay &&
-      (authoredExamples !== 1 || conceptualScenes !== storyboard.scenes.length - 1)
+      (authoredExamples !== 1 ||
+        conceptualScenes !== storyboard.scenes.length - 1)
     )
-      throw Error("Fresh standard Fast cache authoring did not select the canonical mechanism.");
+      throw Error(
+        "Fresh standard Fast cache authoring did not select the canonical mechanism.",
+      );
     save("outcome.json", {
       passed: true,
       scope: "authoring-only",
