@@ -16,8 +16,7 @@ export default async function NewProjectPage({
   const params = await searchParams;
   if (params.channel !== undefined || params.savedTheme !== undefined) {
     if (
-      process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" ||
-      process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING !== "1"
+      process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1"
     )
       notFound();
     const channel =
@@ -43,13 +42,14 @@ export default async function NewProjectPage({
             <p className="eyebrow">Saved theme</p>
             <h1>Define your video</h1>
             <p className="muted">
-              Choose an exact saved theme profile and prepare a video draft.
+              Choose an exact saved theme and production workflow.
             </p>
           </div>
         </div>
         <CreatorDraftForm
           key={channel?.success ? channel.data : "standalone"}
           channelId={channel?.success ? channel.data : null}
+          authoring={process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1"}
         />
       </>
     );

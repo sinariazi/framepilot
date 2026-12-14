@@ -7,7 +7,6 @@ export const metadata: Metadata = { title: "Standalone videos" };
 export const dynamic = "force-dynamic";
 export default function StandalonePage() {
   if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1") notFound();
-  const authoring = process.env.FRAMEPILOT_ENABLE_CHANNEL_AUTHORING === "1";
   return (
     <>
       <div className="page-heading">
@@ -23,13 +22,8 @@ export default function StandalonePage() {
           New standalone video
         </Link>
       </div>
-      {authoring && (
-        <p>
-          <Link className="button secondary" href="/projects/new?savedTheme=1">
-            Reuse a saved theme
-          </Link>
-        </p>
-      )}
+      <p><Link className="button secondary" href="/projects/new?savedTheme=1">Reuse a saved theme</Link>{" "}
+        <Link className="button secondary" href="/channels/native-themes">Manage production themes</Link></p>
       <ProjectList channelId={null} />
     </>
   );

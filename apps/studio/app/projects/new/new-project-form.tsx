@@ -2,10 +2,12 @@
 
 import { useState, useRef, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { createNativeVideo } from "../../../lib/native-theme-client";
 import Link from "next/link";
 import {
   softwareArchitectureTopic,
   recommendedVisualSources,
+  type StoredNativeThemeV1,
 } from "@framepilot/schemas";
 import {
   buildProjectRequest,
@@ -21,8 +23,13 @@ import {
   StudioApiError,
 } from "../../../lib/studio-client";
 
-export function NewProjectForm() {
-  const [values, setValues] = useState(initialProjectForm);
+export function NewProjectForm({nativeTheme, channelId}: {
+  nativeTheme?: StoredNativeThemeV1;
+  channelId?: string;
+} = {}) {
+  const [values, setValues] = useState(() => nativeTheme
+    ? {...initialProjectForm,themeId:nativeTheme.preset.theme.id}
+    : initialProjectForm);
   const [automatic, setAutomatic] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -30,7 +37,7 @@ export function NewProjectForm() {
   const locked = useRef(false);
   const router = useRouter();
   const theme =
-    themes.find((item) => item.id === values.themeId) ?? defaultTheme;
+    nativeTheme?.preset.theme ?? themes.find((item) => item.id === values.themeId) ?? defaultTheme;
   const short = Number(values.duration) <= 120;
   const technicalTopic = short && softwareArchitectureTopic(values.topic);
   const recommended = recommendedVisualSources(values.topic);
@@ -63,6 +70,7 @@ export function NewProjectForm() {
         : technicalTopic
           ? { ...values, visualSources: recommended }
           : values,
+      nativeTheme?.preset.theme,
     );
     if (
       automatic &&
@@ -93,10 +101,20 @@ export function NewProjectForm() {
     setError("");
     setUncertain(false);
     try {
-      const created = await createProject({
-        ...result.data,
-        ...(automatic ? { automaticPrivateExport: true as const } : {}),
-      });
+      const created = nativeTheme
+        ? await createNativeVideo({
+            title: result.data.title,
+            brief: result.data.brief,
+            reference: {presetId:nativeTheme.preset.theme.id,presetVersion:nativeTheme.preset.revision,sha256:nativeTheme.sha256},
+            ...(channelId === undefined ? {} : {channelId}),
+            ...(automatic ? {automaticPrivateExport:true as const} : {}),
+          })
+        : await createProject({
+            ...result.data,
+            ...(automatic ? { automaticPrivateExport: true as const } : {}),
+          });
+      if ("binding" in created && nativeTheme && created.binding.sha256 !== nativeTheme.sha256)
+        throw Error("Unexpected saved native theme.");
       router.push("/projects/" + encodeURIComponent(created.projectId));
     } catch (e) {
       setError(errorMessage(e));
@@ -251,9 +269,10 @@ export function NewProjectForm() {
               Visual theme
               <select
                 value={values.themeId}
+                disabled={!!nativeTheme}
                 onChange={(e) => update("themeId", e.target.value)}
               >
-                {themes.map((item) => (
+                {(nativeTheme ? [nativeTheme.preset.theme] : themes).map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
@@ -420,7 +439,8 @@ export function NewProjectForm() {
       </section>
       <aside className="panel form-preview" aria-label="Production settings">
         <p className="eyebrow">Production settings</p>
-        <h2>{theme.name}</h2>
+        <h2>{theme.name}{nativeTheme ? " · v"+nativeTheme.preset.revision : ""}</h2>
+        {nativeTheme && <details><summary>Saved theme fingerprint</summary><code style={{overflowWrap:"anywhere"}}>{nativeTheme.sha256}</code></details>}
         <div
           className={"theme-preview " + values.orientation}
           style={{

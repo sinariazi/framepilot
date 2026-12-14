@@ -140,7 +140,7 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
     }
   }
   const selectedHref =
-    selected && authoring
+    selected
       ? "/projects/new?channel=" + encodeURIComponent(selected.channel.id)
       : null;
   return (
@@ -201,6 +201,7 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
           <p>
             <Link href="/standalone">Standalone videos</Link>
           </p>
+          <p><Link href="/channels/native-themes">Manage production themes</Link></p>
           <p>
             <Link href="/brand-presets">Manage brand presets</Link>
           </p>
@@ -263,7 +264,7 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
                         value={themeReferenceKey(item.reference)}
                       >
                         {item.label} · v{item.reference.presetVersion}
-                        {item.kind === "brand" ? " (brand preset)" : ""}
+                        {item.kind === "brand" ? " (brand preset)" : item.kind==="native"?" (production)":""}
                       </option>
                     ))}
                   </select>
@@ -357,9 +358,8 @@ export function CreatorChannelLibrary({ authoring }: { authoring: boolean }) {
                 )}
               </div>
               <p className="muted small">
-                Saved-profile video drafts are currently authoring-only.
-                Existing technical production remains available through
-                Projects.
+                Native themes use the existing production engine. Older
+                saved profiles remain authoring-only.
               </p>
             </>
           ) : (
