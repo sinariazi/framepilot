@@ -45,13 +45,8 @@ describe("bounded script-grounded caption reconciliation",()=>{
     }
   });
   it("rejects tied repeated-word partitions",()=>{
-    const {source,record}=fixture("The client sends requests requests and the client sends requests.",["The client sends requests","and the client sends requests."]);
-    // The repeated word has two equally plausible assignments only when
-    // both adjacent raw segments contain the same repeated boundary word.
-    const tied=fixture("The client sends requests requests requests and returns data.",["The client sends requests requests","requests requests and returns data."]);
-    expect(()=>reconcileCaptionRecord(tied.record,tied.source)).toThrow(/HOLD/);
-    expect(source.transcript).toContain("requests requests");
-    expect(record.cues).toHaveLength(2);
+    const {source,record}=fixture("The client sends the the the and returns data.",["The client sends the the","the the and returns data."]);
+    expect(()=>reconcileCaptionRecord(record,source)).toThrow(/ambiguous/);
   });
   it("rejects stale script and non-synthesized audio",()=>{
     const {source,record}=fixture("Small habits matter.",["Small habits matter."]);
