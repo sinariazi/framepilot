@@ -178,29 +178,89 @@ describe("canonical conceptual architecture presentation", () => {
   });
 });
 
-describe("explicit illustrative conceptual details",()=>{
-  const latency:ConceptualDetail={kind:"database-latency",anchor:"significant latency"};
-  const freshness:ConceptualDetail={kind:"cache-freshness",anchor:"stale data"};
-  it("validates the spoken anchor and required canonical stores",()=>{
-    expect(conceptualDetailIssue(latency,"Database reads create significant latency.",diagram())).toBeUndefined();
-    expect(conceptualDetailIssue(freshness,"The cache may hold stale data.",diagram())).toBeUndefined();
-    expect(conceptualDetailIssue(freshness,"The cache may hold stale data.",diagram(["conceptual-service","conceptual-cache"]))).toMatch(/database/);
-    expect(conceptualDetailIssue(latency,"Database reads are efficient.",diagram())).toBeDefined();
-    expect(conceptualDetailIssue(latency,"Database reads create significant latency. Significant latency persists.",diagram())).toMatch(/unique/);
+describe("explicit illustrative conceptual details", () => {
+  const latency: ConceptualDetail = {
+    kind: "database-latency",
+    anchor: "significant latency",
+  };
+  const freshness: ConceptualDetail = {
+    kind: "cache-freshness",
+    anchor: "stale data",
+  };
+  it("validates the spoken anchor and required canonical stores", () => {
+    expect(
+      conceptualDetailIssue(
+        latency,
+        "Database reads create significant latency.",
+        diagram(),
+      ),
+    ).toBeUndefined();
+    expect(
+      conceptualDetailIssue(
+        freshness,
+        "The cache may hold stale data.",
+        diagram(),
+      ),
+    ).toBeUndefined();
+    expect(
+      conceptualDetailIssue(
+        freshness,
+        "The cache may hold stale data.",
+        diagram(["conceptual-service", "conceptual-cache"]),
+      ),
+    ).toMatch(/database/);
+    expect(
+      conceptualDetailIssue(
+        latency,
+        "Database reads are efficient.",
+        diagram(),
+      ),
+    ).toBeDefined();
+    expect(
+      conceptualDetailIssue(
+        latency,
+        "Database reads create significant latency. Significant latency persists.",
+        diagram(),
+      ),
+    ).toMatch(/unique/);
   });
-  it("aligns a phrase split between measured caption cues, never guessed word times",()=>{
-    const captions=[{id:"one",text:"Database reads create significant",startMs:1500,endMs:2200},{id:"two",text:"latency.",startMs:2200,endMs:3000}];
-    expect(conceptualDetailStart(latency,captions,30)).toBe(45);
-    expect(()=>conceptualDetailStart(freshness,captions,30)).toThrow(/unique/);
+  it("aligns a phrase split between measured caption cues, never guessed word times", () => {
+    const captions = [
+      {
+        id: "one",
+        text: "Database reads create significant",
+        startMs: 1500,
+        endMs: 2200,
+      },
+      { id: "two", text: "latency.", startMs: 2200, endMs: 3000 },
+    ];
+    expect(conceptualDetailStart(latency, captions, 30)).toBe(45);
+    expect(() => conceptualDetailStart(freshness, captions, 30)).toThrow(
+      /unique/,
+    );
   });
-  it.each(formats)("renders only the chosen qualitative lens after the measured anchor at $width",format=>{
-    const render=(detail:ConceptualDetail,frame:number)=>renderToStaticMarkup(createElement(ConceptualArchitectureDiagram,{diagram:diagram(),theme,format,plan,frame,detail,detailStart:20}));
-    expect(render(latency,19)).not.toContain("QUALITATIVE READ LATENCY");
-    expect(render(latency,20)).toContain("Wait for result");
-    expect(render(latency,20)).not.toContain("Newer copy");
-    expect(render(freshness,20)).toContain("POSSIBLE RECORD MISMATCH");
-    expect(render(freshness,20)).toContain("Database · newer copy");
-    expect(render(freshness,20)).toContain("not measured telemetry");
-    expect(render(freshness,20)).not.toContain("Wait for result");
-  });
+  it.each(formats)(
+    "renders only the chosen qualitative lens after the measured anchor at $width",
+    (format) => {
+      const render = (detail: ConceptualDetail, frame: number) =>
+        renderToStaticMarkup(
+          createElement(ConceptualArchitectureDiagram, {
+            diagram: diagram(),
+            theme,
+            format,
+            plan,
+            frame,
+            detail,
+            detailStart: 20,
+          }),
+        );
+      expect(render(latency, 19)).not.toContain("QUALITATIVE READ LATENCY");
+      expect(render(latency, 20)).toContain("Wait for result");
+      expect(render(latency, 20)).not.toContain("Newer copy");
+      expect(render(freshness, 20)).toContain("POSSIBLE RECORD MISMATCH");
+      expect(render(freshness, 20)).toContain("Database · newer copy");
+      expect(render(freshness, 20)).toContain("not measured telemetry");
+      expect(render(freshness, 20)).not.toContain("Wait for result");
+    },
+  );
 });

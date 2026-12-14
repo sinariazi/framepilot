@@ -1,5 +1,8 @@
 import { z } from "zod";
-import {ConceptualDetailSchema,conceptualDetailIssue} from "./conceptual-detail.ts";
+import {
+  ConceptualDetailSchema,
+  conceptualDetailIssue,
+} from "./conceptual-detail.ts";
 import { IllustratedCompositionV1Schema } from "./illustrated-composition.ts";
 import {
   CacheWorkedExampleSchema,
@@ -262,9 +265,22 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
 ]);
 
 export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
-  if(scene.type==="diagram"&&scene.conceptualDetail){
-    const issue=scene.visualIntent!=="conceptual-v1"||!("objectVersion" in scene.props)?"Illustrative details require a conceptual architecture scene.":conceptualDetailIssue(scene.conceptualDetail,scene.narration,scene.props);
-    if(issue)ctx.addIssue({code:"custom",path:["conceptualDetail"],message:issue});
+  if (scene.type === "diagram" && scene.conceptualDetail) {
+    const issue =
+      scene.visualIntent !== "conceptual-v1" ||
+      !("objectVersion" in scene.props)
+        ? "Illustrative details require a conceptual architecture scene."
+        : conceptualDetailIssue(
+            scene.conceptualDetail,
+            scene.narration,
+            scene.props,
+          );
+    if (issue)
+      ctx.addIssue({
+        code: "custom",
+        path: ["conceptualDetail"],
+        message: issue,
+      });
   }
   if (scene.type === "diagram" && scene.visualIntent === "conceptual-v1") {
     const props = scene.props;

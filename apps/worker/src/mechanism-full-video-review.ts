@@ -349,10 +349,30 @@ async function main() {
       ).length,
       5,
     );
-    const availableDetails=new Set(script.segments.filter(segment=>!segment.cacheExample).flatMap(segment=>availableConceptualDetails(segment.narration)));
-    const chosenDetails=board.scenes.flatMap(scene=>scene.type==="diagram"&&scene.conceptualDetail?[scene.conceptualDetail.kind]:[]);
-    for(const kind of availableDetails)assert.ok(chosenDetails.includes(kind),"Private editorial qualification requires the supported illustrative detail: "+kind);
-    await save("conceptual-details.json",board.scenes.flatMap(scene=>scene.type==="diagram"&&scene.conceptualDetail?[{sceneId:scene.id,...scene.conceptualDetail}]:[]));
+    const availableDetails = new Set(
+      script.segments
+        .filter((segment) => !segment.cacheExample)
+        .flatMap((segment) => availableConceptualDetails(segment.narration)),
+    );
+    const chosenDetails = board.scenes.flatMap((scene) =>
+      scene.type === "diagram" && scene.conceptualDetail
+        ? [scene.conceptualDetail.kind]
+        : [],
+    );
+    for (const kind of availableDetails)
+      assert.ok(
+        chosenDetails.includes(kind),
+        "Private editorial qualification requires the supported illustrative detail: " +
+          kind,
+      );
+    await save(
+      "conceptual-details.json",
+      board.scenes.flatMap((scene) =>
+        scene.type === "diagram" && scene.conceptualDetail
+          ? [{ sceneId: scene.id, ...scene.conceptualDetail }]
+          : [],
+      ),
+    );
     const example = board.scenes[frozenIndex]!;
     // Planned duration may change after the accepted pacing revision; graph,
     // authored text and metadata are frozen. Measured local timing is reused.
@@ -665,7 +685,7 @@ async function main() {
       reusedCaptions: reuseMedia ? 6 : 1,
       reusedAllMedia: reuseMedia,
       conceptualScenes: 5,
-      conceptualDetails:chosenDetails,
+      conceptualDetails: chosenDetails,
       frozenPlanUnchanged: true,
       manualCreativeEdits: false,
       rendered: false,

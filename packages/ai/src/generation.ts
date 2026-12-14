@@ -1322,7 +1322,7 @@ async function generateConceptualCacheStoryboard(
       id: segment.id,
       heading: segment.heading,
       narration: segment.narration,
-      allowedDetails:availableConceptualDetails(segment.narration),
+      allowedDetails: availableConceptualDetails(segment.narration),
       allowedActorSets: conceptualActorSets.filter(
         (set) =>
           (!needsDatabase || set.includes("database")) &&
@@ -1337,7 +1337,7 @@ async function generateConceptualCacheStoryboard(
           id: z.enum(ordinary.map((segment) => segment.id)),
           title: z.string().min(1).max(64),
           actors: z.enum(conceptualActorSets),
-          detail:ConceptualDetailSchema.optional(),
+          detail: ConceptualDetailSchema.optional(),
         }),
       )
       .length(ordinary.length),
@@ -1399,15 +1399,20 @@ async function generateConceptualCacheStoryboard(
       options.narrationPlanning,
       true,
     );
-    const decorated=baseBoard.scenes.map(scene=>{
-      const detail=selected.get(scene.id)?.detail;
-      if(!detail)return scene;
-      if(scene.type!=="diagram"||!("objectVersion" in scene.props))throw new AiError("SCHEMA_INVALID","Detail requires a canonical diagram.");
-      const issue=conceptualDetailIssue(detail,scene.narration,scene.props);
-      if(issue)throw new AiError("SCHEMA_INVALID","Scene "+scene.id+": "+issue);
-      return {...scene,conceptualDetail:detail};
+    const decorated = baseBoard.scenes.map((scene) => {
+      const detail = selected.get(scene.id)?.detail;
+      if (!detail) return scene;
+      if (scene.type !== "diagram" || !("objectVersion" in scene.props))
+        throw new AiError(
+          "SCHEMA_INVALID",
+          "Detail requires a canonical diagram.",
+        );
+      const issue = conceptualDetailIssue(detail, scene.narration, scene.props);
+      if (issue)
+        throw new AiError("SCHEMA_INVALID", "Scene " + scene.id + ": " + issue);
+      return { ...scene, conceptualDetail: detail };
     });
-    const board=StoryboardSchema.parse({...baseBoard,scenes:decorated});
+    const board = StoryboardSchema.parse({ ...baseBoard, scenes: decorated });
     const issue = initialVisualSourceIssue(board, brief);
     if (issue) throw new AiError("SCHEMA_INVALID", issue);
     if (
