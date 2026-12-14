@@ -66,7 +66,12 @@ test(
         : "POST /api/v1/projects";
     const mutations: string[] = [];
     const browserErrors: string[] = [];
-    const revisionReadFailures: { attempt: number; elapsedMs: number; kind: string; at: string }[] = [];
+    const revisionReadFailures: {
+      attempt: number;
+      elapsedMs: number;
+      kind: string;
+      at: string;
+    }[] = [];
     let maxRevisionReadMs = 0;
     const blockedOrigins = new Set<string>();
     const jobs: Record<string, string> = {};
@@ -122,17 +127,36 @@ test(
             if (!(error instanceof Error)) throw error;
             const kind = /\bECONNRESET\b/.test(error.message)
               ? "connection-reset"
-              : error.name === "TimeoutError" || /Timeout \d+ms exceeded/.test(error.message)
+              : error.name === "TimeoutError" ||
+                  /Timeout \d+ms exceeded/.test(error.message)
                 ? "timeout"
                 : "other";
-            revisionReadFailures.push({attempt,elapsedMs,kind,at:new Date().toISOString()});
-            console.log("Revision read failure:", kind, "attempt", attempt, "elapsedMs", elapsedMs);
-            if (attempt >= attempts ||
-              (kind !== "connection-reset" && !(nativeMode && kind === "timeout")))
+            revisionReadFailures.push({
+              attempt,
+              elapsedMs,
+              kind,
+              at: new Date().toISOString(),
+            });
+            console.log(
+              "Revision read failure:",
+              kind,
+              "attempt",
+              attempt,
+              "elapsedMs",
+              elapsedMs,
+            );
+            if (
+              attempt >= attempts ||
+              (kind !== "connection-reset" &&
+                !(nativeMode && kind === "timeout"))
+            )
               throw error;
             return null;
           });
-        maxRevisionReadMs = Math.max(maxRevisionReadMs, Date.now() - readStarted);
+        maxRevisionReadMs = Math.max(
+          maxRevisionReadMs,
+          Date.now() - readStarted,
+        );
         if (!response) {
           await new Promise<void>((done) => setTimeout(done, attempt * 1000));
           continue;
