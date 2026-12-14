@@ -333,9 +333,41 @@ def main():
             wav = (retained / "narration.wav").read_bytes()
             require(hashlib.sha256(wav).hexdigest() == "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a", "Retained WAV mismatch")
             payload["wav"] = base64.b64encode(wav).decode("ascii")
-            with (target / "small-asr-preflight.log").open("wb") as log:
-                check = execute(["docker", "exec", "-i", "-w", "/app/apps/worker", names["worker"], "node", "--import", "tsx", "src/container-media-smoke.ts", "--retained-queue"],
-                                input=json.dumps(payload).encode("utf-8"), stdout=log, stderr=subprocess.STDOUT, timeout=300, check=False)
+            # The existing diagnostic reads fd 0 synchronously. Docker exec's
+            # attached stdin can be nonblocking (EAGAIN), so stage complete
+            # evidence in a regular file, not a pipe. Both temporary directories
+            # are private; the copied file is readable by the node user even
+            # when docker cp assigns root ownership.
+            payload_bytes = json.dumps(payload).encode("utf-8")
+            require(len(payload_bytes) < 2 * 1024 * 1024, "ASR evidence exceeds input bound")
+            worker = names["worker"]
+            remote = run("docker", "exec", worker, "mktemp", "-d", "/tmp/framepilot-small-asr-XXXXXXXX")
+            require(re.fullmatch(r"/tmp/framepilot-small-asr-[A-Za-z0-9]{8}", remote),
+                    "Unexpected private temporary directory")
+            remote_file = remote + "/input.json"
+            try:
+                with tempfile.TemporaryDirectory(prefix="small-asr-input-", dir=target) as staging:
+                    local = Path(staging) / "input.json"
+                    local.write_bytes(payload_bytes)
+                    local.chmod(0o644)
+                    execute(["docker", "cp", str(local), worker + ":" + remote_file])
+                    copied_digest = run("docker", "exec", worker, "sha256sum", remote_file).split()[0]
+                    require(copied_digest == hashlib.sha256(payload_bytes).hexdigest(),
+                            "ASR evidence copy fingerprint mismatch")
+                    save(target / "small-asr-input-receipt.json", {
+                        "sha256": copied_digest, "bytes": len(payload_bytes),
+                        "transport": "private-regular-file", "worker": worker,
+                    })
+                with (target / "small-asr-preflight.log").open("wb") as log:
+                    check = execute(["docker", "exec", "-w", "/app/apps/worker", worker,
+                                     "sh", "-c",
+                                     'exec node --import tsx src/container-media-smoke.ts --retained-queue < "$1"',
+                                     "framepilot-asr", remote_file],
+                                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                                    timeout=300, check=False)
+            finally:
+                execute(["docker", "exec", worker, "rm", "-f", "--", remote_file])
+                execute(["docker", "exec", worker, "rmdir", "--", remote])
             if check.returncode != 0:
                 print("Small ASR preflight diagnostics:", flush=True)
                 print((target / "small-asr-preflight.log").read_text(errors="replace")[-4000:], flush=True)
