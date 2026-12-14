@@ -79,7 +79,16 @@ export async function appendPresetVersion<
     const head = current.rows[0];
     if ((head?.version ?? 0) !== expectedVersion)
       throw new BrandPresetConflict();
-    if (head) decode(head);
+    if (head) {
+      // Reject a cross-kind append before invoking a decoder intended for
+      // another immutable record family.
+      const kind = (value: unknown) =>
+        typeof value === "object" && value !== null
+          ? "channel" in value ? "channel" : "nativeWorkflow" in value ? "native" : "brand"
+          : "invalid";
+      if (kind(head.preset) !== kind(preset)) throw new BrandPresetConflict();
+      decode(head);
+    }
     const result = await client.query<PresetRow>(
       `INSERT INTO brand_preset_versions(preset_id,version,preset,sha256)
        VALUES ($1,$2,$3,$4) RETURNING ${presetColumns}`,

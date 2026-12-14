@@ -7,7 +7,7 @@ import {
   IdSchema,
   type StoredNativeThemeV1,
 } from "@framepilot/schemas";
-import { appendPresetVersion, presetColumns, type PresetRow } from "./brand-presets.ts";
+import { appendPresetVersion, presetColumns, versionNumber, type PresetRow } from "./brand-presets.ts";
 import { artifactHash } from "./cache.ts";
 
 type DB=Pool|PoolClient;
@@ -47,7 +47,7 @@ export class NativeThemeRepository{
   async get(id:string,version:number){
     const result=await this.pool.query<PresetRow>(
       `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2 AND preset ? 'nativeWorkflow'`,
-      [IdSchema.parse(id),version],
+      [IdSchema.parse(id),versionNumber(version)],
     );
     return result.rows[0]?decodeNativeThemeRow(result.rows[0]):undefined;
   }

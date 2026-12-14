@@ -2,6 +2,12 @@ import {
   ApiErrorSchema,
   StoredChannelProfileSchema,
   StoredCreatorChannelV1Schema,
+  StoredNativeThemeV1Schema,
+  NativeThemeListResponseSchema,
+  CreateNativeThemeRequestSchema,
+  AppendNativeThemeRequestSchema,
+  CreateNativeVideoRequestSchema,
+  CreateNativeVideoResponseSchema,
   CreatorChannelListResponseSchema,
   CreateCreatorChannelRequestSchema,
   ReplaceCreatorChannelRequestSchema,
@@ -65,6 +71,8 @@ import {
   BrandPresetRepository,
   ChannelProfileRepository,
   CreatorChannelRepository,
+  NativeThemeRepository,
+  readNativeProjectTheme,
   CreatorChannelConflict,
   BrandPresetConflict,
   BrandRenderQueue,
@@ -124,6 +132,7 @@ const lifecycleConflicts = new Set([
   "Requested theme does not belong to this channel.",
   "Requested channel theme version or digest changed.",
   "Creator channel not found.",
+  "Reviewed native theme version or digest mismatch.",
   "Brand application requires the current reviewed draft version.",
   "Resolve active jobs and current proposals.",
   "Revision is not the current draft.",
@@ -350,6 +359,54 @@ export function createLocalApi(
       const [resource, rawId, action, filename] = segments;
       // Separate opt-in until migration 024 and the new UI are qualified.
       // No legacy project list, creation or job route changes.
+      if (resource === "creator-native-themes") {
+        if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1") throw missing();
+        if (segments.length === 1) {
+          if (request.method === "GET") {
+            const {limit,after}=page(request);
+            return json(NativeThemeListResponseSchema.parse(await new NativeThemeRepository(getDatabase()).list(limit,after)));
+          }
+          if (request.method !== "POST") throw method();
+          noQuery(request);
+          const parsed=CreateNativeThemeRequestSchema.safeParse(await readJson(request));
+          if (!parsed.success) throw invalid();
+          return json(StoredNativeThemeV1Schema.parse(await new NativeThemeRepository(getDatabase()).create(parsed.data.preset)),201);
+        }
+        const presetId=id(rawId);
+        if (action !== "versions") throw missing();
+        if (segments.length === 3 && request.method === "POST") {
+          noQuery(request);
+          const parsed=AppendNativeThemeRequestSchema.safeParse(await readJson(request));
+          if (!parsed.success||parsed.data.preset.theme.id!==presetId) throw invalid();
+          return json(StoredNativeThemeV1Schema.parse(await new NativeThemeRepository(getDatabase()).append(parsed.data.preset,parsed.data.expectedVersion)),201);
+        }
+        if (segments.length !== 4) throw missing();
+        if (request.method !== "GET") throw method();
+        noQuery(request);
+        const version=presetVersion(filename);
+        const saved=await new NativeThemeRepository(getDatabase()).get(presetId,version);
+        if (!saved) throw missing();
+        return json(StoredNativeThemeV1Schema.parse(saved));
+      }
+      if (resource === "creator-native-videos") {
+        if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" || segments.length !== 1) throw missing();
+        if (request.method !== "POST") throw method();
+        noQuery(request);
+        const parsed=CreateNativeVideoRequestSchema.safeParse(await readJson(request));
+        if (!parsed.success) throw invalid();
+        return json(CreateNativeVideoResponseSchema.parse(await revisionAction(()=>
+          new WorkflowService(getDatabase()).createNativeVideo(parsed.data),
+        )),201);
+      }
+      if (resource === "projects" && segments.length === 3 && action === "native-theme") {
+        if (process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1") throw missing();
+        if (request.method !== "GET") throw method();
+        noQuery(request);
+        const projectId=id(rawId),db=getDatabase();
+        if (!(await repositories(db).projects.get(projectId))) throw missing();
+        const saved=await readNativeProjectTheme(db,projectId);
+        return json(saved?StoredNativeThemeV1Schema.parse(saved):null);
+      }
       if (resource === "creator-standalone-projects") {
         if (
           process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW !== "1" ||
@@ -1473,6 +1530,9 @@ export function createLocalApi(
         throw error;
       }
     } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "23514" &&
+        ["Native project theme cannot drift","Native project theme is immutable","Native theme does not match creator channel selection"].includes(error.message))
+        return json(ApiErrorSchema.parse({error:{code:"CONFLICT",message:"Native theme selection is immutable."}}),409);
       if (error instanceof CreatorChannelConflict)
         return json(
           ApiErrorSchema.parse({

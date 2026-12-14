@@ -1,5 +1,13 @@
 -- Versioned native themes use the existing append-only registry. Preserve all
 -- prior bytes, record types, and the locked channel-profile production guard.
+DO $
+BEGIN
+  IF EXISTS (SELECT 1 FROM brand_preset_versions WHERE preset ? 'nativeWorkflow') THEN
+    RAISE EXCEPTION 'Existing native theme marker requires operator review' USING ERRCODE='23514';
+  END IF;
+END;
+$;
+
 CREATE OR REPLACE FUNCTION guard_brand_preset_insert() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   previous_version integer;
@@ -49,6 +57,8 @@ CREATE FUNCTION guard_native_project_theme_insert() RETURNS trigger LANGUAGE plp
 DECLARE selected jsonb; selected_digest text; draft_id text; group_id text;
 BEGIN
   SELECT current_draft_revision_id INTO draft_id FROM projects WHERE id=NEW.project_id FOR UPDATE;
+  -- Lock the initial revision as well, matching the existing job guard.
+  PERFORM 1 FROM revisions WHERE id=draft_id FOR UPDATE;
   SELECT preset,sha256 INTO selected,selected_digest FROM brand_preset_versions
     WHERE preset_id=NEW.preset_id AND version=NEW.version;
   IF selected->'nativeWorkflow' IS DISTINCT FROM '1'::jsonb OR selected_digest IS DISTINCT FROM NEW.sha256
@@ -127,3 +137,21 @@ END;
 $$;
 CREATE TRIGGER native_brand_binding_guard BEFORE INSERT ON revision_brand_presets
 FOR EACH ROW EXECUTE FUNCTION guard_native_brand_binding();
+
+-- The existing frozen manifest contract checks the storyboard theme ID.
+-- Native projects additionally require the full saved theme bytes, not just
+-- its identifier. Legacy frozen manifests are unaffected.
+CREATE FUNCTION guard_native_frozen_theme() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE selected_theme jsonb;
+BEGIN
+  SELECT p.preset->'theme' INTO selected_theme FROM creator_native_project_themes b
+    JOIN brand_preset_versions p ON p.preset_id=b.preset_id AND p.version=b.version
+    WHERE b.project_id=NEW.project_id;
+  IF FOUND AND NEW.manifest->'theme' IS DISTINCT FROM selected_theme THEN
+    RAISE EXCEPTION 'Native project theme cannot drift' USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER native_frozen_theme_guard BEFORE INSERT ON frozen_manifests
+FOR EACH ROW EXECUTE FUNCTION guard_native_frozen_theme();
