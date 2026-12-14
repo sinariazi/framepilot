@@ -84,13 +84,33 @@ function fixture(portrait = false) {
       },
     ],
   });
-  const execution={
-    decision:"cache-read" as const,recordLabel:"product",initiallyCached:false,
-    reads:plan.requests.map(request=>{
-      const anchor=(action:string)=>plan.events.find(e=>e.request===request.id&&e.action===action)!.captionId;
-      const miss=plan.events.some(e=>e.request===request.id&&e.action==="cache-miss");
-      const base={requestCaptionId:anchor("send"),lookupCaptionId:anchor("cache-lookup"),outcomeCaptionId:anchor(miss?"cache-miss":"cache-hit"),responseCaptionId:anchor("reply")};
-      return miss?{...base,outcome:"miss-filled" as const,databaseReadCaptionId:anchor("call"),databaseResultCaptionId:anchor("database-result"),fillCaptionId:anchor("cache-fill")}:{...base,outcome:"hit" as const};
+  const execution = {
+    decision: "cache-read" as const,
+    recordLabel: "product",
+    initiallyCached: false,
+    reads: plan.requests.map((request) => {
+      const anchor = (action: string) =>
+        plan.events.find(
+          (e) => e.request === request.id && e.action === action,
+        )!.captionId;
+      const miss = plan.events.some(
+        (e) => e.request === request.id && e.action === "cache-miss",
+      );
+      const base = {
+        requestCaptionId: anchor("send"),
+        lookupCaptionId: anchor("cache-lookup"),
+        outcomeCaptionId: anchor(miss ? "cache-miss" : "cache-hit"),
+        responseCaptionId: anchor("reply"),
+      };
+      return miss
+        ? {
+            ...base,
+            outcome: "miss-filled" as const,
+            databaseReadCaptionId: anchor("call"),
+            databaseResultCaptionId: anchor("database-result"),
+            fillCaptionId: anchor("cache-fill"),
+          }
+        : { ...base, outcome: "hit" as const };
     }),
   };
   return { manifest, execution };
@@ -186,8 +206,14 @@ describe("measured automatic execution director", () => {
 
   it("fails closed on a model-invented cache hit without further inference", async () => {
     const { manifest, execution } = fixture();
-    const first=execution.reads[0]!;
-    execution.reads[0]={outcome:"hit",requestCaptionId:first.requestCaptionId,lookupCaptionId:first.lookupCaptionId,outcomeCaptionId:first.outcomeCaptionId,responseCaptionId:first.responseCaptionId};
+    const first = execution.reads[0]!;
+    execution.reads[0] = {
+      outcome: "hit",
+      requestCaptionId: first.requestCaptionId,
+      lookupCaptionId: first.lookupCaptionId,
+      outcomeCaptionId: first.outcomeCaptionId,
+      responseCaptionId: first.responseCaptionId,
+    };
     const { provider, fetchImpl } = mockProvider(execution);
     const before = structuredClone(manifest);
     await expect(
@@ -378,113 +404,234 @@ describe("measured automatic execution director", () => {
   });
 });
 
-describe("declarative single-record read contract",()=>{
-  async function reject(manifest:VideoManifest,data:unknown){
-    const {provider,fetchImpl}=mockProvider(data);
-    const before=structuredClone(manifest);
-    await expect(planMeasuredChoreography(provider,manifest,signal(),undefined,options)).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+describe("declarative single-record read contract", () => {
+  async function reject(manifest: VideoManifest, data: unknown) {
+    const { provider, fetchImpl } = mockProvider(data);
+    const before = structuredClone(manifest);
+    await expect(
+      planMeasuredChoreography(
+        provider,
+        manifest,
+        signal(),
+        undefined,
+        options,
+      ),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(manifest).toEqual(before);
   }
-  it("uses authoritative narration and preserves noisy measured caption text",async()=>{
-    const {manifest,execution}=fixture();
-    const altered=structuredClone(manifest);
-    altered.scenes[0]!.captions[1]!.text="The cash misses because the record is not stored there.";
-    const {provider,fetchImpl}=mockProvider(execution);
-    const result=await planMeasuredChoreography(provider,altered,signal(),undefined,options);
-    expect(result.scenes[0]!.executionBinding?.source.captions).toEqual(altered.scenes[0]!.captions);
-    const request=JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
-    expect(request.messages[0].content).toContain("exact approved narration is authoritative");
+  it("uses authoritative narration and preserves noisy measured caption text", async () => {
+    const { manifest, execution } = fixture();
+    const altered = structuredClone(manifest);
+    altered.scenes[0]!.captions[1]!.text =
+      "The cash misses because the record is not stored there.";
+    const { provider, fetchImpl } = mockProvider(execution);
+    const result = await planMeasuredChoreography(
+      provider,
+      altered,
+      signal(),
+      undefined,
+      options,
+    );
+    expect(result.scenes[0]!.executionBinding?.source.captions).toEqual(
+      altered.scenes[0]!.captions,
+    );
+    const request = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body));
+    expect(request.messages[0].content).toContain(
+      "exact approved narration is authoritative",
+    );
     expect(request.options.num_predict).toBe(1024);
-    const events=result.scenes[0]!.executionBinding!.plan.events;
-    expect(events.map(e=>e.action)).toEqual(cacheExecutionFixture().plan.events.map(e=>e.action));
-    expect(events.map(e=>e.captionId)).toEqual(cacheExecutionFixture().plan.events.map(e=>e.captionId));
+    const events = result.scenes[0]!.executionBinding!.plan.events;
+    expect(events.map((e) => e.action)).toEqual(
+      cacheExecutionFixture().plan.events.map((e) => e.action),
+    );
+    expect(events.map((e) => e.captionId)).toEqual(
+      cacheExecutionFixture().plan.events.map((e) => e.captionId),
+    );
   });
-  it("rejects a fabricated record label",async()=>{
-    const {manifest,execution}=fixture();
-    await reject(manifest,{...execution,recordLabel:"customer-927"});
+  it("rejects a fabricated record label", async () => {
+    const { manifest, execution } = fixture();
+    await reject(manifest, { ...execution, recordLabel: "customer-927" });
   });
-  it("requires a complete miss declaration, including cache population",async()=>{
-    const {manifest,execution}=fixture();
-    const {fillCaptionId,...incomplete}=execution.reads[0]!;
+  it("requires a complete miss declaration, including cache population", async () => {
+    const { manifest, execution } = fixture();
+    const first = execution.reads[0]!;
+    if (first.outcome !== "miss-filled")
+      throw Error("Expected cache miss fixture.");
+    const { fillCaptionId, ...incomplete } = first;
     expect(fillCaptionId).toBeDefined();
-    await reject(manifest,{...execution,reads:[incomplete,execution.reads[1]]});
+    await reject(manifest, {
+      ...execution,
+      reads: [incomplete, execution.reads[1]],
+    });
   });
-  it("requires an explicit response anchor",async()=>{
-    const {manifest,execution}=fixture();
-    const {responseCaptionId,...incomplete}=execution.reads[1]!;
+  it("requires an explicit response anchor", async () => {
+    const { manifest, execution } = fixture();
+    const { responseCaptionId, ...incomplete } = execution.reads[1]!;
     expect(responseCaptionId).toBeDefined();
-    await reject(manifest,{...execution,reads:[execution.reads[0],incomplete]});
+    await reject(manifest, {
+      ...execution,
+      reads: [execution.reads[0], incomplete],
+    });
   });
-  it("rejects database work on a hit rather than discarding it",async()=>{
-    const {manifest,execution}=fixture();
-    await reject(manifest,{...execution,reads:[execution.reads[0],{...execution.reads[1],databaseResultCaptionId:"cue-8"}]});
+  it("rejects database work on a hit rather than discarding it", async () => {
+    const { manifest, execution } = fixture();
+    await reject(manifest, {
+      ...execution,
+      reads: [
+        execution.reads[0],
+        { ...execution.reads[1], databaseResultCaptionId: "cue-8" },
+      ],
+    });
   });
-  it("rejects the obsolete arbitrary action-list wire",async()=>{
-    const {manifest,execution}=fixture();
-    await reject(manifest,{decision:execution.decision,recordLabel:execution.recordLabel,initiallyCached:false,steps:[{action:"send",captionId:"cue-1"},{action:"reply",captionId:"cue-1"}]});
+  it("rejects the obsolete arbitrary action-list wire", async () => {
+    const { manifest, execution } = fixture();
+    await reject(manifest, {
+      decision: execution.decision,
+      recordLabel: execution.recordLabel,
+      initiallyCached: false,
+      steps: [
+        { action: "send", captionId: "cue-1" },
+        { action: "reply", captionId: "cue-1" },
+      ],
+    });
   });
-  it("rejects a premature response anchor before fill",async()=>{
-    const {manifest,execution}=fixture();
-    execution.reads[0]!.responseCaptionId=execution.reads[0]!.requestCaptionId;
-    await reject(manifest,execution);
+  it("rejects a premature response anchor before fill", async () => {
+    const { manifest, execution } = fixture();
+    execution.reads[0]!.responseCaptionId =
+      execution.reads[0]!.requestCaptionId;
+    await reject(manifest, execution);
   });
-  it("rejects overlapping or non-distinct request anchors",async()=>{
-    const {manifest,execution}=fixture();
-    execution.reads[1]!.requestCaptionId=execution.reads[0]!.responseCaptionId;
-    await reject(manifest,execution);
+  it("rejects overlapping or non-distinct request anchors", async () => {
+    const { manifest, execution } = fixture();
+    execution.reads[1]!.requestCaptionId =
+      execution.reads[0]!.responseCaptionId;
+    await reject(manifest, execution);
   });
-  it("rejects a second miss without eviction after a completed fill",async()=>{
-    const {manifest,execution}=fixture();
-    const second=execution.reads[1]!;
-    execution.reads[1]={...second,outcome:"miss-filled",databaseResultCaptionId:second.outcomeCaptionId,fillCaptionId:second.outcomeCaptionId,databaseReadCaptionId:second.outcomeCaptionId};
-    await reject(manifest,execution);
+  it("rejects a second miss without eviction after a completed fill", async () => {
+    const { manifest, execution } = fixture();
+    const second = execution.reads[1]!;
+    execution.reads[1] = {
+      ...second,
+      outcome: "miss-filled",
+      databaseResultCaptionId: second.outcomeCaptionId,
+      fillCaptionId: second.outcomeCaptionId,
+      databaseReadCaptionId: second.outcomeCaptionId,
+    };
+    await reject(manifest, execution);
   });
-  it("rejects a database initiation anchor after the selected return",async()=>{
-    const {manifest,execution}=fixture();
-    execution.reads[0]!.databaseReadCaptionId=manifest.scenes[0]!.captions[4]!.id;
-    await reject(manifest,execution);
+  it("rejects a database initiation anchor after the selected return", async () => {
+    const { manifest, execution } = fixture();
+    const first = execution.reads[0]!;
+    if (first.outcome !== "miss-filled")
+      throw Error("Expected cache miss fixture.");
+    first.databaseReadCaptionId = manifest.scenes[0]!.captions[4]!.id;
+    await reject(manifest, execution);
   });
-  it("compiles a declared already-cached successful read without database activity",async()=>{
-    const {manifest,execution}=fixture();
-    const hit=execution.reads[1]!;
-    const {provider}=mockProvider({...execution,initiallyCached:true,reads:[hit]});
-    const result=await planMeasuredChoreography(provider,manifest,signal(),undefined,options);
-    expect(result.scenes[0]!.executionBinding!.plan.events.map(e=>e.action)).toEqual(["send","accept","cache-lookup","cache-hit","reply"]);
+  it("compiles a declared already-cached successful read without database activity", async () => {
+    const { manifest, execution } = fixture();
+    const hit = execution.reads[1]!;
+    const { provider } = mockProvider({
+      ...execution,
+      initiallyCached: true,
+      reads: [hit],
+    });
+    const result = await planMeasuredChoreography(
+      provider,
+      manifest,
+      signal(),
+      undefined,
+      options,
+    );
+    expect(
+      result.scenes[0]!.executionBinding!.plan.events.map((e) => e.action),
+    ).toEqual(["send", "accept", "cache-lookup", "cache-hit", "reply"]);
   });
-  it("compiles the real measured six-cue worked-example shape, with separate semantic choices",async()=>{
-    const {manifest}=fixture();
-    const actual=structuredClone(manifest);
-    const entry=actual.scenes[0]!;
-    entry.scene.narration="Imagine a user requests a profile. The service checks Redis and finds a miss. It then queries the database, retrieves the record, populates the cache, and returns the data. Subsequent requests for that same profile will result in a cache hit, bypassing the database entirely.";
+  it("compiles the real measured six-cue worked-example shape, with separate semantic choices", async () => {
+    const { manifest } = fixture();
+    const actual = structuredClone(manifest);
+    const entry = actual.scenes[0]!;
+    entry.scene.narration =
+      "Imagine a user requests a profile. The service checks Redis and finds a miss. It then queries the database, retrieves the record, populates the cache, and returns the data. Subsequent requests for that same profile will result in a cache hit, bypassing the database entirely.";
     // Retained measured timings, corrected text from the qualified alignment.
     // These are synthetic model choices in a source test, not fresh inference.
-    const cues=[
-      [0,2600,"Imagine a user requests a profile."],
-      [2600,5260,"The service checks Redis and finds a miss."],
-      [5260,8260,"It then queries the database, retrieves the record,"],
-      [8260,11240,"populates the cache, and returns the data."],
-      [11240,13520,"Subsequent requests for that same profile"],
-      [13520,16780,"will result in a cache hit, bypassing the database entirely."],
+    const cues = [
+      [0, 2600, "Imagine a user requests a profile."],
+      [2600, 5260, "The service checks Redis and finds a miss."],
+      [5260, 8260, "It then queries the database, retrieves the record,"],
+      [8260, 11240, "populates the cache, and returns the data."],
+      [11240, 13520, "Subsequent requests for that same profile"],
+      [
+        13520,
+        16780,
+        "will result in a cache hit, bypassing the database entirely.",
+      ],
     ] as const;
-    entry.captions=cues.map(([startMs,endMs,text],index)=>({id:"cue-"+(index+1),startMs,endMs,text}));
-    entry.audioDurationMs=17278;entry.durationInFrames=519;actual.durationInFrames=519;
-    const asset=actual.assets[0]!;
-    if(asset.kind!=="audio")throw Error("Expected audio");
-    asset.durationMs=17278;
-    const data={decision:"cache-read",recordLabel:"profile",initiallyCached:false,reads:[
-      {outcome:"miss-filled",requestCaptionId:"cue-1",outcomeCaptionId:"cue-2",databaseResultCaptionId:"cue-3",fillCaptionId:"cue-4",responseCaptionId:"cue-4"},
-      {outcome:"hit",requestCaptionId:"cue-5",outcomeCaptionId:"cue-6",responseCaptionId:"cue-6"},
-    ]};
-    const {provider,fetchImpl}=mockProvider(data);
-    const result=await planMeasuredChoreography(provider,VideoManifestSchema.parse(actual),signal(),undefined,options);
-    const bound=result.scenes[0]!,binding=bound.executionBinding!;
+    entry.captions = cues.map(([startMs, endMs, text], index) => ({
+      id: "cue-" + (index + 1),
+      startMs,
+      endMs,
+      text,
+    }));
+    entry.audioDurationMs = 17278;
+    entry.durationInFrames = 519;
+    actual.durationInFrames = 519;
+    const asset = actual.assets[0]!;
+    if (asset.kind !== "audio") throw Error("Expected audio");
+    asset.durationMs = 17278;
+    const data = {
+      decision: "cache-read",
+      recordLabel: "profile",
+      initiallyCached: false,
+      reads: [
+        {
+          outcome: "miss-filled",
+          requestCaptionId: "cue-1",
+          outcomeCaptionId: "cue-2",
+          databaseResultCaptionId: "cue-3",
+          fillCaptionId: "cue-4",
+          responseCaptionId: "cue-4",
+        },
+        {
+          outcome: "hit",
+          requestCaptionId: "cue-5",
+          outcomeCaptionId: "cue-6",
+          responseCaptionId: "cue-6",
+        },
+      ],
+    };
+    const { provider, fetchImpl } = mockProvider(data);
+    const result = await planMeasuredChoreography(
+      provider,
+      VideoManifestSchema.parse(actual),
+      signal(),
+      undefined,
+      options,
+    );
+    const bound = result.scenes[0]!,
+      binding = bound.executionBinding!;
     expect(binding.plan.requests).toHaveLength(2);
     expect(binding.plan.events).toHaveLength(13);
-    expect(binding.plan.events.map(({action,captionId})=>[action,captionId])).toEqual([
-      ["send","cue-1"],["accept","cue-1"],["cache-lookup","cue-2"],["cache-miss","cue-2"],["call","cue-3"],["database-result","cue-3"],["cache-fill","cue-4"],["reply","cue-4"],["send","cue-5"],["accept","cue-5"],["cache-lookup","cue-6"],["cache-hit","cue-6"],["reply","cue-6"],
+    expect(
+      binding.plan.events.map(({ action, captionId }) => [action, captionId]),
+    ).toEqual([
+      ["send", "cue-1"],
+      ["accept", "cue-1"],
+      ["cache-lookup", "cue-2"],
+      ["cache-miss", "cue-2"],
+      ["call", "cue-3"],
+      ["database-result", "cue-3"],
+      ["cache-fill", "cue-4"],
+      ["reply", "cue-4"],
+      ["send", "cue-5"],
+      ["accept", "cue-5"],
+      ["cache-lookup", "cue-6"],
+      ["cache-hit", "cue-6"],
+      ["reply", "cue-6"],
     ]);
-    const final=compileBoundExecution(result,bound,binding).compiled.at(518);
+    const final = compileBoundExecution(result, bound, binding).compiled.at(
+      518,
+    );
     expect(final.dataStore?.cachedKeys).toEqual(["profile"]);
     expect(final.counts.completed).toBe(2);
     expect(fetchImpl).toHaveBeenCalledTimes(1);

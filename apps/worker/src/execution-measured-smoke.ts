@@ -330,25 +330,38 @@ async function main() {
         },
       );
     }
-    if(reconcileCaptions){
-      phase="script-caption-reconciliation";
-      const entry=manifest.scenes[0]!;
-      const asset=manifest.assets.find(a=>a.id===entry.audioAssetId);
-      assert.ok(asset?.kind==="audio"&&!entry.executionBinding);
-      const result=reconcileCaptionRecord(captions,{
-        sceneId:scene.id,narrationHash:createHash("sha256").update(scene.narration).digest("hex"),
-        language:"en-us",asset,transcript:scene.narration,
+    if (reconcileCaptions) {
+      phase = "script-caption-reconciliation";
+      const entry = manifest.scenes[0]!;
+      const asset = manifest.assets.find((a) => a.id === entry.audioAssetId);
+      assert.ok(asset?.kind === "audio" && !entry.executionBinding);
+      const result = reconcileCaptionRecord(captions, {
+        sceneId: scene.id,
+        narrationHash: createHash("sha256")
+          .update(scene.narration)
+          .digest("hex"),
+        language: "en-us",
+        asset,
+        transcript: scene.narration,
       });
-      const timing=(cues:typeof captions.cues)=>cues.map(({id,startMs,endMs})=>({id,startMs,endMs}));
-      assert.deepEqual(timing(result.corrected.cues),timing(captions.cues));
-      save("raw-source-manifest.json",manifest);
-      save("caption-reconciliation.json",result);
-      save("corrected-captions.json",result.corrected);
+      const timing = (cues: typeof captions.cues) =>
+        cues.map(({ id, startMs, endMs }) => ({ id, startMs, endMs }));
+      assert.deepEqual(timing(result.corrected.cues), timing(captions.cues));
+      save("raw-source-manifest.json", manifest);
+      save("caption-reconciliation.json", result);
+      save("corrected-captions.json", result.corrected);
       // A new candidate from unbound measured source, never a rewrite of a
       // prior execution binding or an approved production revision.
-      manifest=VideoManifestSchema.parse({...manifest,scenes:[{...entry,captions:result.corrected.cues}]});
-      captions=result.corrected;
-      console.log("Script-grounded caption reconciliation: "+result.changes.length+" changed cues; measured anchors preserved");
+      manifest = VideoManifestSchema.parse({
+        ...manifest,
+        scenes: [{ ...entry, captions: result.corrected.cues }],
+      });
+      captions = result.corrected;
+      console.log(
+        "Script-grounded caption reconciliation: " +
+          result.changes.length +
+          " changed cues; measured anchors preserved",
+      );
     }
     save("source-manifest.json", manifest);
     phase = "execution-director";
@@ -373,8 +386,11 @@ async function main() {
     assert.deepEqual(entry.scene, scene);
     assert.ok(entry.executionBinding, "No automatic execution selection.");
     assert.equal(entry.choreography, undefined);
-    assert.equal(inferenceRequests,1);
-    assert.equal(entry.executionBinding.promptVersion,"execution-director-cache-5.0.0");
+    assert.equal(inferenceRequests, 1);
+    assert.equal(
+      entry.executionBinding.promptVersion,
+      "execution-director-cache-5.0.0",
+    );
     save("execution-binding.json", entry.executionBinding);
     save("prepared-manifest.json", resolved);
     phase = "lifecycle-coverage";
@@ -393,7 +409,11 @@ async function main() {
       "Narrated miss and subsequent hit are both required.",
     );
     assert.notEqual(miss.request, hit.request, "Distinct requests required.");
-    assert.equal(plan.requests.length,2,"Exactly two illustrated reads required for this retained narration.");
+    assert.equal(
+      plan.requests.length,
+      2,
+      "Exactly two illustrated reads required for this retained narration.",
+    );
     const missRequest = plan.requests.find(
       (request) => request.id === miss.request,
     )!;
@@ -473,10 +493,10 @@ async function main() {
       model: APPROVED_LOCAL_MODEL,
       inferenceRequests,
       reusedMeasuredMedia: Boolean(resume),
-      proposalReplay:false,
-      proposalReplays:0,
-      captionReconciliation:reconcileCaptions,
-      captionEditorialApproval:false,
+      proposalReplay: false,
+      proposalReplays: 0,
+      captionReconciliation: reconcileCaptions,
+      captionEditorialApproval: false,
       audioDurationMs: pcm.durationMs,
       captionCount: captions.cues.length,
       frames: resolved.durationInFrames,
@@ -500,10 +520,10 @@ async function main() {
       phase,
       detail,
       inferenceRequests,
-      proposalReplay:false,
-      proposalReplays:0,
-      captionReconciliation:reconcileCaptions,
-      captionEditorialApproval:false,
+      proposalReplay: false,
+      proposalReplays: 0,
+      captionReconciliation: reconcileCaptions,
+      captionEditorialApproval: false,
       rendered: false,
       fullStoryboardApproved: false,
       productionMutation: false,

@@ -69,26 +69,38 @@ async function proposeDeclarativeCacheBinding(
     throw new AiError("INVALID_REQUEST", "Cache diagram required.");
   const source = executionSource(manifest, entry);
   const captionId = z.enum(source.captions.map((c) => c.id));
-  const anchors={
-    requestCaptionId:captionId,
-    lookupCaptionId:captionId.optional(),
-    outcomeCaptionId:captionId,
-    responseCaptionId:captionId,
+  const anchors = {
+    requestCaptionId: captionId,
+    lookupCaptionId: captionId.optional(),
+    outcomeCaptionId: captionId,
+    responseCaptionId: captionId,
   };
-  const read=z.discriminatedUnion("outcome",[
-    z.strictObject({...anchors,outcome:z.literal("hit")}),
-    z.strictObject({...anchors,outcome:z.literal("miss-filled"),
-      databaseReadCaptionId:captionId.optional(),
-      databaseResultCaptionId:captionId,
-      fillCaptionId:captionId,
+  const read = z.discriminatedUnion("outcome", [
+    z.strictObject({ ...anchors, outcome: z.literal("hit") }),
+    z.strictObject({
+      ...anchors,
+      outcome: z.literal("miss-filled"),
+      databaseReadCaptionId: captionId.optional(),
+      databaseResultCaptionId: captionId,
+      fillCaptionId: captionId,
     }),
   ]);
-  const wire=z.discriminatedUnion("decision",[
-    z.strictObject({decision:z.literal("decline"),reason:z.enum([
-      "not-single-record","unsupported-mechanism","insufficient-narration","uncertain-caption-alignment","other",
-    ])}),
-    z.strictObject({decision:z.literal("cache-read"),recordLabel:z.string().min(1).max(18),
-      initiallyCached:z.boolean(),reads:z.array(read).min(1).max(4),
+  const wire = z.discriminatedUnion("decision", [
+    z.strictObject({
+      decision: z.literal("decline"),
+      reason: z.enum([
+        "not-single-record",
+        "unsupported-mechanism",
+        "insufficient-narration",
+        "uncertain-caption-alignment",
+        "other",
+      ]),
+    }),
+    z.strictObject({
+      decision: z.literal("cache-read"),
+      recordLabel: z.string().min(1).max(18),
+      initiallyCached: z.boolean(),
+      reads: z.array(read).min(1).max(4),
     }),
   ]);
   signal.throwIfAborted();
@@ -159,28 +171,44 @@ async function proposeDeclarativeCacheBinding(
     // branch. No missing or invalid event list is repaired. The compiler
     // owns the canonical lifecycle; the existing state machine validates
     // all transitions, route ownership, caption order and frame capacity.
-    const events:ChannelExecutionPlanV1["events"]=[];
-    const captionOrder=new Map(source.captions.map((cue,index)=>[cue.id,index]));
-    let previousResponse=-1;
-    for(const [index,read] of decision.reads.entries()){
-      const start=captionOrder.get(read.requestCaptionId)!;
-      if(start<=previousResponse)throw Error("Separate narrated requests require separate later caption anchors.");
-      const emit=(action:ChannelExecutionPlanV1["events"][number]["action"],captionId:string)=>{
-        events.push({request:"request-"+(index+1),action,captionId,operation:operationFor(action)?action:null});
+    const events: ChannelExecutionPlanV1["events"] = [];
+    const captionOrder = new Map(
+      source.captions.map((cue, index) => [cue.id, index]),
+    );
+    let previousResponse = -1;
+    for (const [index, read] of decision.reads.entries()) {
+      const start = captionOrder.get(read.requestCaptionId)!;
+      if (start <= previousResponse)
+        throw Error(
+          "Separate narrated requests require separate later caption anchors.",
+        );
+      const emit = (
+        action: ChannelExecutionPlanV1["events"][number]["action"],
+        captionId: string,
+      ) => {
+        events.push({
+          request: "request-" + (index + 1),
+          action,
+          captionId,
+          operation: operationFor(action) ? action : null,
+        });
       };
-      emit("send",read.requestCaptionId);
-      emit("accept",read.requestCaptionId);
-      emit("cache-lookup",read.lookupCaptionId??read.outcomeCaptionId);
-      if(read.outcome==="miss-filled"){
-        emit("cache-miss",read.outcomeCaptionId);
-        emit("call",read.databaseReadCaptionId??read.databaseResultCaptionId);
-        emit("database-result",read.databaseResultCaptionId);
-        emit("cache-fill",read.fillCaptionId);
-      }else{
-        emit("cache-hit",read.outcomeCaptionId);
+      emit("send", read.requestCaptionId);
+      emit("accept", read.requestCaptionId);
+      emit("cache-lookup", read.lookupCaptionId ?? read.outcomeCaptionId);
+      if (read.outcome === "miss-filled") {
+        emit("cache-miss", read.outcomeCaptionId);
+        emit(
+          "call",
+          read.databaseReadCaptionId ?? read.databaseResultCaptionId,
+        );
+        emit("database-result", read.databaseResultCaptionId);
+        emit("cache-fill", read.fillCaptionId);
+      } else {
+        emit("cache-hit", read.outcomeCaptionId);
       }
-      emit("reply",read.responseCaptionId);
-      previousResponse=captionOrder.get(read.responseCaptionId)!;
+      emit("reply", read.responseCaptionId);
+      previousResponse = captionOrder.get(read.responseCaptionId)!;
     }
     const operations = [
       ...new Set(
