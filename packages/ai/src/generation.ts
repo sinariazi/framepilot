@@ -576,7 +576,7 @@ export async function generateScript(
         if (script.segments.some((s) => s.id === sceneId)) {
           ctx.addIssue({
             code: "custom",
-            path:["cacheExample","sceneId"],
+            path: ["cacheExample", "sceneId"],
             message:
               "Structured cache example must have a distinct segment ID.",
           });
@@ -597,9 +597,12 @@ export async function generateScript(
         if (!parsed.success) {
           // Preserve domain issue locations and reasons for opt-in local
           // evidence. Ollama's public error still reports only safe paths/codes.
-          for(const issue of parsed.error.issues)ctx.addIssue({
-            code:"custom",path:issue.path,message:issue.message,
-          });
+          for (const issue of parsed.error.issues)
+            ctx.addIssue({
+              code: "custom",
+              path: issue.path,
+              message: issue.message,
+            });
           return z.NEVER;
         }
         return parsed.data;

@@ -53,23 +53,72 @@ describe("Ollama adapter", () => {
       keep_alive: 0,
     });
   });
-  it("captures opt-in parsed JSON and domain issues before rejection without exposing reasoning in evidence",async()=>{
-    const raw={answer:"no"};
-    const mock=vi.fn<typeof fetch>().mockResolvedValue(response({...envelope(JSON.stringify(raw)),message:{...envelope(JSON.stringify(raw)).message,thinking:"private reasoning"}}));
-    const observe=vi.fn();
-    const constrained=validator.superRefine((_value,ctx)=>ctx.addIssue({code:"custom",path:["answer"],message:"Expected approved answer."}));
-    await expect(setup(mock).generate({...input,validator:constrained,onStructuredResponse:observe})).rejects.toMatchObject({code:"SCHEMA_INVALID"});
+  it("captures opt-in parsed JSON and domain issues before rejection without exposing reasoning in evidence", async () => {
+    const raw = { answer: "no" };
+    const mock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        response({
+          ...envelope(JSON.stringify(raw)),
+          message: {
+            ...envelope(JSON.stringify(raw)).message,
+            thinking: "private reasoning",
+          },
+        }),
+      );
+    const observe = vi.fn();
+    const constrained = validator.superRefine((_value, ctx) =>
+      ctx.addIssue({
+        code: "custom",
+        path: ["answer"],
+        message: "Expected approved answer.",
+      }),
+    );
+    await expect(
+      setup(mock).generate({
+        ...input,
+        validator: constrained,
+        onStructuredResponse: observe,
+      }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(mock).toHaveBeenCalledTimes(1);
-    expect(observe).toHaveBeenCalledExactlyOnceWith({model:"gemma4:12b",value:raw,validation:{passed:false,issues:[{path:["answer"],code:"custom",message:"Expected approved answer."}]}});
-    expect(JSON.stringify(observe.mock.calls)).not.toContain("private reasoning");
-    expect(JSON.parse(String(mock.mock.calls[0]?.[1]?.body))).not.toHaveProperty("onStructuredResponse");
+    expect(observe).toHaveBeenCalledExactlyOnceWith({
+      model: "gemma4:12b",
+      value: raw,
+      validation: {
+        passed: false,
+        issues: [
+          {
+            path: ["answer"],
+            code: "custom",
+            message: "Expected approved answer.",
+          },
+        ],
+      },
+    });
+    expect(JSON.stringify(observe.mock.calls)).not.toContain(
+      "private reasoning",
+    );
+    expect(
+      JSON.parse(String(mock.mock.calls[0]?.[1]?.body)),
+    ).not.toHaveProperty("onStructuredResponse");
   });
-  it("captures raw accepted JSON independently of validation transforms",async()=>{
-    const mock=vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
-    const observe=vi.fn();
-    const result=await setup(mock).generate({...input,validator:validator.transform(value=>({answer:value.answer.toUpperCase()})),onStructuredResponse:observe});
-    expect(result.data).toEqual({answer:"YES"});
-    expect(observe).toHaveBeenCalledExactlyOnceWith({model:"gemma4:12b",value:{answer:"yes"},validation:{passed:true}});
+  it("captures raw accepted JSON independently of validation transforms", async () => {
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(response(envelope()));
+    const observe = vi.fn();
+    const result = await setup(mock).generate({
+      ...input,
+      validator: validator.transform((value) => ({
+        answer: value.answer.toUpperCase(),
+      })),
+      onStructuredResponse: observe,
+    });
+    expect(result.data).toEqual({ answer: "YES" });
+    expect(observe).toHaveBeenCalledExactlyOnceWith({
+      model: "gemma4:12b",
+      value: { answer: "yes" },
+      validation: { passed: true },
+    });
   });
   it("supports opt-in reasoning without exposing reasoning text", async () => {
     const mock = vi.fn<typeof fetch>().mockResolvedValue(

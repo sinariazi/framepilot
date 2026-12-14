@@ -80,7 +80,8 @@ async function main() {
         );
         const result = await super.generate({
           ...request,
-          onStructuredResponse: evidence=>save("structured-response.json",evidence),
+          onStructuredResponse: (evidence) =>
+            save("structured-response.json", evidence),
         });
         await save("model-result.json", result);
         return result;

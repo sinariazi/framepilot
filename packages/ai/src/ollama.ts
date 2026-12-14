@@ -494,15 +494,27 @@ export class OllamaProvider implements AiProvider {
       // Capture the raw parsed creative value only in explicit diagnostic
       // callers. Snapshot before transforms; no rejected data becomes a
       // successful generation, and ordinary calls retain no such evidence.
-      const evidenceValue=request.onStructuredResponse?structuredClone(value):undefined;
+      const evidenceValue = request.onStructuredResponse
+        ? structuredClone(value)
+        : undefined;
       const validated = request.validator.safeParse(value);
-      if(request.onStructuredResponse){
+      if (request.onStructuredResponse) {
         await request.onStructuredResponse({
-          model:output.model,
-          value:evidenceValue,
-          validation:validated.success?{passed:true}:{passed:false,issues:validated.error.issues.map(issue=>({path:issue.path.map(String),code:issue.code,message:issue.message}))},
+          model: output.model,
+          value: evidenceValue,
+          validation: validated.success
+            ? { passed: true }
+            : {
+                passed: false,
+                issues: validated.error.issues.map((issue) => ({
+                  path: issue.path.map(String),
+                  code: issue.code,
+                  message: issue.message,
+                })),
+              },
         });
-        if(request.signal?.aborted)throw new AiError("ABORTED","Generation cancelled.");
+        if (request.signal?.aborted)
+          throw new AiError("ABORTED", "Generation cancelled.");
       }
       if (!validated.success)
         throw new AiError(
