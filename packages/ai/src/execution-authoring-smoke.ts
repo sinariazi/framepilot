@@ -57,7 +57,10 @@ async function main() {
       request: GenerationRequest<T>,
     ): Promise<GenerationResult<T>> {
       if (inferenceRequests >= diagnosticLimit)
-        throw new AiError("INVALID_REQUEST", "Private authoring diagnostic request budget exhausted.");
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Private authoring diagnostic request budget exhausted.",
+        );
       const attempt = ++inferenceRequests;
       const name = "request-" + String(attempt).padStart(2, "0");
       save(name + "-config.json", {
