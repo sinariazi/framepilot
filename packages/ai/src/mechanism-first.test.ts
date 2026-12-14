@@ -162,31 +162,59 @@ describe("mechanism-first cache authoring", () => {
   it.each([
     "Let's observe how this mechanism handles a specific record request.",
     "Observe how this flow handles a specific product request.",
-  ])("repairs a late introduction using the existing single ordinary revision: %s",async(narration)=>{
-    const raw=wire();
-    raw.segments[1]!.narration=narration;
-    const revised={narrations:wire().segments.map(({id,narration})=>({id,narration}))};
-    const {provider,fetchImpl}=setup(raw,revised);
-    const result=await generateScript(provider,brief,{...options,mechanismFirstAutoPacing:true});
+  ])(
+    "repairs a late introduction using the existing single ordinary revision: %s",
+    async (narration) => {
+      const raw = wire();
+      raw.segments[1]!.narration = narration;
+      const revised = {
+        narrations: wire().segments.map(({ id, narration }) => ({
+          id,
+          narration,
+        })),
+      };
+      const { provider, fetchImpl } = setup(raw, revised);
+      const result = await generateScript(provider, brief, {
+        ...options,
+        mechanismFirstAutoPacing: true,
+      });
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+      expect(result.data.segments[1]).toMatchObject({
+        cacheExample: example,
+        narration: cacheExampleNarration(example),
+      });
+      expect(result.data.segments[2]!.narration).toBe(
+        revised.narrations[1]!.narration,
+      );
+      const body = JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
+      expect(body.messages[1].content).toContain("after it has occurred");
+    },
+  );
+  it("fails closed when the single ordinary revision retains the late introduction", async () => {
+    const raw = wire();
+    raw.segments[1]!.narration =
+      "Observe how this flow handles a specific product request.";
+    const revised = {
+      narrations: raw.segments.map(({ id, narration }) => ({ id, narration })),
+    };
+    const { provider, fetchImpl } = setup(raw, revised);
+    await expect(
+      generateScript(provider, brief, {
+        ...options,
+        mechanismFirstAutoPacing: true,
+      }),
+    ).rejects.toMatchObject({ code: "SCHEMA_INVALID", attempts: 2 });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
-    expect(result.data.segments[1]).toMatchObject({cacheExample:example,narration:cacheExampleNarration(example)});
-    expect(result.data.segments[2]!.narration).toBe(revised.narrations[1]!.narration);
-    const body=JSON.parse(String(fetchImpl.mock.calls[1]?.[1]?.body));
-    expect(body.messages[1].content).toContain("after it has occurred");
   });
-  it("fails closed when the single ordinary revision retains the late introduction",async()=>{
-    const raw=wire();
-    raw.segments[1]!.narration="Observe how this flow handles a specific product request.";
-    const revised={narrations:raw.segments.map(({id,narration})=>({id,narration}))};
-    const {provider,fetchImpl}=setup(raw,revised);
-    await expect(generateScript(provider,brief,{...options,mechanismFirstAutoPacing:true})).rejects.toMatchObject({code:"SCHEMA_INVALID",attempts:2});
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-  });
-  it("allows a retrospective conclusion about the worked example",async()=>{
-    const raw=wire();
-    raw.segments[1]!.narration="The example showed how cached reads avoid repeated database lookups.";
-    const {provider,fetchImpl}=setup(raw);
-    const result=await generateScript(provider,brief,{...options,mechanismFirstAutoPacing:true});
+  it("allows a retrospective conclusion about the worked example", async () => {
+    const raw = wire();
+    raw.segments[1]!.narration =
+      "The example showed how cached reads avoid repeated database lookups.";
+    const { provider, fetchImpl } = setup(raw);
+    const result = await generateScript(provider, brief, {
+      ...options,
+      mechanismFirstAutoPacing: true,
+    });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(result.data.segments[2]!.narration).toBe(raw.segments[1]!.narration);
   });

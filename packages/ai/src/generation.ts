@@ -623,11 +623,14 @@ export async function reviseMechanismNarration(
     "signal" | "onStructuredResponse"
   > & { repairNarrativeOrder?: boolean } = {},
 ) {
-  const {repairNarrativeOrder=false,...providerOptions}=options;
+  const { repairNarrativeOrder = false, ...providerOptions } = options;
   const brief = checkedBrief(briefInput);
   const script = checkScript(scriptInput, brief);
   const budget = mechanismNarrationBudget(script, brief);
-  if (scriptQuality(script, brief, undefined, true).distance === 0 && !(repairNarrativeOrder&&lateMechanismIntroduction(script)))
+  if (
+    scriptQuality(script, brief, undefined, true).distance === 0 &&
+    !(repairNarrativeOrder && lateMechanismIntroduction(script))
+  )
     throw new AiError("INVALID_REQUEST", "No pacing revision required.");
   const ordinary = script.segments.filter((segment) => !segment.cacheExample);
   const frozen = script.segments.find((segment) => segment.cacheExample)!;
@@ -692,8 +695,12 @@ export async function reviseMechanismNarration(
       });
       return z.NEVER;
     }
-    if(repairNarrativeOrder&&lateMechanismIntroduction(candidate.data)){
-      ctx.addIssue({code:"custom",path:["narrations"],message:"Do not introduce the worked example after it has occurred."});
+    if (repairNarrativeOrder && lateMechanismIntroduction(candidate.data)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["narrations"],
+        message: "Do not introduce the worked example after it has occurred.",
+      });
       return z.NEVER;
     }
     const quality = scriptQuality(candidate.data, brief, undefined, true);
@@ -738,16 +745,30 @@ export async function reviseMechanismNarration(
             budget.ordinaryUpper +
             " words. Aim for each listed target; avoid repeating the worked example. Count only narration.",
           "Keep a concise concrete opening, explain the cache-aside pattern and its consequences, and retain consistency limitations. Replace empty transitions with useful context.",
-          ...(repairNarrativeOrder?[
-            "The worked example already appears at position "+(script.segments.findIndex(segment=>segment.cacheExample)+1)+". Replace any later announcement of that example with a useful consequence, limitation or takeaway. Never announce the example after it has occurred.",
-          ]:[]),
+          ...(repairNarrativeOrder
+            ? [
+                "The worked example already appears at position " +
+                  (script.segments.findIndex(
+                    (segment) => segment.cacheExample,
+                  ) +
+                    1) +
+                  ". Replace any later announcement of that example with a useful consequence, limitation or takeaway. Never announce the example after it has occurred.",
+              ]
+            : []),
           "Frozen worked example, context only: " +
             JSON.stringify(frozen.narration),
           "Ordinary segments to revise: " +
             JSON.stringify(
               ordinary.map((segment, index) => ({
                 ...segment,
-                ...(repairNarrativeOrder?{position:script.segments.findIndex(item=>item.id===segment.id)+1}:{}),
+                ...(repairNarrativeOrder
+                  ? {
+                      position:
+                        script.segments.findIndex(
+                          (item) => item.id === segment.id,
+                        ) + 1,
+                    }
+                  : {}),
                 targetWords: budget.ordinary[index]!.targetWords,
               })),
             ),
@@ -779,7 +800,7 @@ export async function reviseMechanismNarration(
   });
   if (
     JSON.stringify(accepted) !== JSON.stringify(expected) ||
-    (repairNarrativeOrder&&lateMechanismIntroduction(accepted)) ||
+    (repairNarrativeOrder && lateMechanismIntroduction(accepted)) ||
     scriptQuality(accepted, brief, undefined, true).distance !== 0
   )
     throw new AiError(
@@ -1052,15 +1073,22 @@ export async function generateScript(
   // not continue outside the bounded planning range after repair.
   if (automatic) {
     const quality = scriptQuality(accepted.data, brief, undefined, true);
-    const lateIntroduction=autoPacing&&lateMechanismIntroduction(accepted.data);
-    if(lateIntroduction)options.onAttemptRejected?.({stage:"script",attempt:accepted.attempts,code:"QUALITY",detail:"Do not introduce the worked example after it has occurred."});
+    const lateIntroduction =
+      autoPacing && lateMechanismIntroduction(accepted.data);
+    if (lateIntroduction)
+      options.onAttemptRejected?.({
+        stage: "script",
+        attempt: accepted.attempts,
+        code: "QUALITY",
+        detail: "Do not introduce the worked example after it has occurred.",
+      });
     if (autoPacing && (quality.distance !== 0 || lateIntroduction)) {
       try {
         const revised = await reviseMechanismNarration(
           provider,
           brief,
           accepted.data,
-          { signal: options.signal,repairNarrativeOrder:true },
+          { signal: options.signal, repairNarrativeOrder: true },
         );
         if (lateMechanismIntroduction(revised.data))
           throw new AiError(
