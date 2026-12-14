@@ -135,7 +135,9 @@ describe("bounded script-grounded caption reconciliation", () => {
     const raw = [...phases];
     raw[2] = "The API returns 200 to accept it.";
     const { source, record } = fixture(
-      phases.join(" "), raw, [0, 2840, 5520, 8680, 11080, 12960],
+      phases.join(" "),
+      raw,
+      [0, 2840, 5520, 8680, 11080, 12960],
     );
     source.asset.durationMs = 12969;
     record.audioDurationMs = 12969;
