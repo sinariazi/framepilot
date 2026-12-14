@@ -28,7 +28,7 @@ function matches(words: readonly string[], needle: readonly string[]) {
   );
 }
 const latency = /\b(?:latency|slow(?:er)?|delay(?:s|ed)?|wait(?:ing)?)\b/i;
-const freshness = /\b(?:stale|out[- ]of[- ]date|outdated|older|freshness)\b/i;
+const freshness = /\b(?:stale|staleness|out[- ]of[- ]date|outdated|older|freshness)\b/i;
 export function availableConceptualDetails(
   narration: string,
 ): ConceptualDetail["kind"][] {

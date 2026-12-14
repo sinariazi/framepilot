@@ -6,6 +6,7 @@ import {
   architectureArtworkForDiagram,
   ThemeSchema,
   conceptualDetailStart,
+  conceptualDetailCandidates,
   conceptualDetailIssue,
   type ConceptualDetail,
   type ObjectAnimationPlan,
@@ -223,6 +224,14 @@ describe("explicit illustrative conceptual details", () => {
         diagram(),
       ),
     ).toMatch(/unique/);
+  });
+  it("offers a grounded freshness lens for the observed data staleness phrasing",()=>{
+    const narration="However, cache-aside risks data staleness. The system must invalidate or update the cache whenever the database changes.";
+    const detail={kind:"cache-freshness",anchor:"data staleness"} as const;
+    expect(conceptualDetailCandidates(narration)).toContainEqual(detail);
+    expect(conceptualDetailIssue(detail,narration,diagram())).toBeUndefined();
+    expect(conceptualDetailCandidates("The cache stores frequently requested records.")).toEqual([]);
+    expect(conceptualDetailStart(detail,[{id:"one",text:"However, cache-aside risks data staleness.",startMs:0,endMs:3080}],30)).toBe(0);
   });
   it("aligns a phrase split between measured caption cues, never guessed word times", () => {
     const captions = [

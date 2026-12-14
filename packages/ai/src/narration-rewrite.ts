@@ -13,6 +13,7 @@ import {
   type Storyboard,
 } from "@framepilot/schemas";
 import { wordCount } from "./generation.ts";
+import { introducesWorkedExample } from "./mechanism-narrative.ts";
 import { applySceneProposal, type SceneProposal } from "./scene-proposal.ts";
 import { AiError, type AiErrorCode, type AiProvider } from "./types.ts";
 
@@ -53,11 +54,7 @@ export function conceptualNarrationRewriteIssue(
     )
   )
     return "Avoid unsupported instantaneous response claims.";
-  if (
-    /\b(?:let['’]s|let us|we will now|we'll now|now (?:we|let us))\s+(?:look|observe|examine|see|walk through|illustrate|demonstrate)\b[^.!?]*\b(?:example|specific record|request flow|mechanism handles)\b/i.test(
-      narration,
-    )
-  )
+  if (introducesWorkedExample(narration))
     return "Do not replace an explanation with an example announcement.";
   return undefined;
 }
