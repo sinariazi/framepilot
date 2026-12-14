@@ -60,7 +60,11 @@ import {
 } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { brandCompositionInputs } from "@framepilot/video/brand-composition-contracts";
-import { findWorkspaceRoot, loadRuntimeConfig, studioWhisperModel } from "@framepilot/runtime";
+import {
+  findWorkspaceRoot,
+  loadRuntimeConfig,
+  studioWhisperModel,
+} from "@framepilot/runtime";
 import {
   WorkflowService,
   WorkflowError,

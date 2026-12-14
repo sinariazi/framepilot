@@ -37,15 +37,28 @@ describe("media prerequisite checks", () => {
       expect(
         (await mediaReadiness(root, env)).map((check) => check.status),
       ).toEqual(["ok", "ok"]);
-      const selected = {...env, FRAMEPILOT_STUDIO_WHISPER_MODEL: "small.en"};
-      expect(studioWhisperModel(root, env)).toEqual({modelVariant: "base.en", modelPath: join(root, "models/whisper/ggml-base.en.bin")});
-      expect(studioWhisperModel(root, selected)).toEqual({modelVariant: "small.en", modelPath: join(root, "models/whisper/ggml-small.en.bin")});
-      expect((await mediaReadiness(root, selected))[1]?.status).toBe("unavailable");
-      await writeFile(join(root, "models/whisper/ggml-small.en.bin"), "fixture");
+      const selected = { ...env, FRAMEPILOT_STUDIO_WHISPER_MODEL: "small.en" };
+      expect(studioWhisperModel(root, env)).toEqual({
+        modelVariant: "base.en",
+        modelPath: join(root, "models/whisper/ggml-base.en.bin"),
+      });
+      expect(studioWhisperModel(root, selected)).toEqual({
+        modelVariant: "small.en",
+        modelPath: join(root, "models/whisper/ggml-small.en.bin"),
+      });
+      expect((await mediaReadiness(root, selected))[1]?.status).toBe(
+        "unavailable",
+      );
+      await writeFile(
+        join(root, "models/whisper/ggml-small.en.bin"),
+        "fixture",
+      );
       expect((await mediaReadiness(root, selected))[1]?.status).toBe("ok");
-      const invalid = {...env, FRAMEPILOT_STUDIO_WHISPER_MODEL: "../unknown"};
+      const invalid = { ...env, FRAMEPILOT_STUDIO_WHISPER_MODEL: "../unknown" };
       expect(() => studioWhisperModel(root, invalid)).toThrow(/must be/);
-      expect((await mediaReadiness(root, invalid))[1]?.status).toBe("unavailable");
+      expect((await mediaReadiness(root, invalid))[1]?.status).toBe(
+        "unavailable",
+      );
       const linuxPython = join(root, "linux-python");
       await writeFile(linuxPython, "fixture", { mode: 0o700 });
       await rm(join(root, "models/kokoro/.venv/bin/python"));

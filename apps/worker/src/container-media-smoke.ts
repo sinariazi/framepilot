@@ -5,7 +5,11 @@ import { createHash } from "node:crypto";
 import { AssetSchema, StoryboardSchema } from "@framepilot/schemas";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { findWorkspaceRoot, loadRuntimeConfig, studioWhisperModel } from "@framepilot/runtime";
+import {
+  findWorkspaceRoot,
+  loadRuntimeConfig,
+  studioWhisperModel,
+} from "@framepilot/runtime";
 import {
   KokoroSpeechProvider,
   WhisperCaptionProvider,
@@ -33,8 +37,12 @@ async function retainedQueue(root: string, ffmpegPath: string) {
   const asset = AssetSchema.parse(evidence.speech.asset);
   assert.ok(asset.kind === "audio" && asset.mimeType === "audio/wav");
   const wav = Buffer.from(evidence.wav, "base64");
-  const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-  assert.equal(sha(wav), "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a");
+  const sha = (bytes: Uint8Array) =>
+    createHash("sha256").update(bytes).digest("hex");
+  assert.equal(
+    sha(wav),
+    "fdb001e322c7d99996ce6927b824a08cb1b16cc7f0ce883013b07ab0a6bcf51a",
+  );
   assert.equal(asset.sha256, sha(wav));
   assert.equal(asset.durationMs, 12969);
   const pcm = inspectPcmWav(wav);
@@ -46,22 +54,70 @@ async function retainedQueue(root: string, ffmpegPath: string) {
   assert.equal(evidence.speech.sceneId, scene.id);
   assert.equal(evidence.speech.provider, "kokoro-onnx-v1.0");
   assert.equal(evidence.speech.language, "en-us");
-  const source = {sceneId: scene.id, narrationHash, language: "en-us", asset, transcript: scene.narration};
+  const source = {
+    sceneId: scene.id,
+    narrationHash,
+    language: "en-us",
+    asset,
+    transcript: scene.narration,
+  };
   const previous = validateCaptionRecord(evidence.previous, source);
   assert.equal(previous.provider, "whisper-cpp-base.en");
   assert.throws(() => reconcileCaptionRecord(previous, source), /HOLD/);
   const whisperPath = process.env.WHISPER_PATH ?? "whisper-cli";
   const signal = new AbortController().signal;
-  const fingerprints = await providerFingerprints(root, ffmpegPath, whisperPath, signal, model.modelPath);
-  const provider = new WhisperCaptionProvider({whisperPath, ffmpegPath, ...model});
+  const fingerprints = await providerFingerprints(
+    root,
+    ffmpegPath,
+    whisperPath,
+    signal,
+    model.modelPath,
+  );
+  const provider = new WhisperCaptionProvider({
+    whisperPath,
+    ffmpegPath,
+    ...model,
+  });
   assert.equal(provider.id, WHISPER_SMALL_ID);
   const start = performance.now();
-  const cues = await provider.align({audio: {asset, bytes: wav}, transcript: scene.narration, language: "en-us", signal});
-  const raw = validateCaptionRecord({...previous, provider: provider.id, cues}, source);
+  const cues = await provider.align({
+    audio: { asset, bytes: wav },
+    transcript: scene.narration,
+    language: "en-us",
+    signal,
+  });
+  const raw = validateCaptionRecord(
+    { ...previous, provider: provider.id, cues },
+    source,
+  );
   const result = reconcileCaptionRecord(raw, source);
-  assert.equal(result.corrected.cues.map((cue) => cue.text).join(" "), scene.narration);
+  assert.equal(
+    result.corrected.cues.map((cue) => cue.text).join(" "),
+    scene.narration,
+  );
   assert.equal(result.timingChanged, false);
-  console.log(JSON.stringify({passed: true, scope: "retained-queue-container-asr", provider: provider.id, platform: process.platform, arch: process.arch, audioSha256: asset.sha256, audioDurationMs: pcm.durationMs, captionFingerprint: fingerprints.caption, alignmentMs: Math.round(performance.now()-start), raw, reconciliation: result, newSpeech: 0, newInference: 0, productionMutation: false}, null, 2));
+  console.log(
+    JSON.stringify(
+      {
+        passed: true,
+        scope: "retained-queue-container-asr",
+        provider: provider.id,
+        platform: process.platform,
+        arch: process.arch,
+        audioSha256: asset.sha256,
+        audioDurationMs: pcm.durationMs,
+        captionFingerprint: fingerprints.caption,
+        alignmentMs: Math.round(performance.now() - start),
+        raw,
+        reconciliation: result,
+        newSpeech: 0,
+        newInference: 0,
+        productionMutation: false,
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 async function main() {

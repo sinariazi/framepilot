@@ -30,11 +30,24 @@ async function executableExists(
 
 // Explicit Studio worker selection. Channel narration and historical CLI paths
 // retain their own Base provider unless separately migrated.
-export function studioWhisperModel(root: string, env: NodeJS.ProcessEnv = process.env) {
+export function studioWhisperModel(
+  root: string,
+  env: NodeJS.ProcessEnv = process.env,
+) {
   const modelVariant = env.FRAMEPILOT_STUDIO_WHISPER_MODEL ?? "base.en";
   if (modelVariant !== "base.en" && modelVariant !== "small.en")
-    throw new Error("FRAMEPILOT_STUDIO_WHISPER_MODEL must be base.en or small.en.");
-  return { modelVariant, modelPath: resolve(root, "models", "whisper", "ggml-" + modelVariant + ".bin") } as const;
+    throw new Error(
+      "FRAMEPILOT_STUDIO_WHISPER_MODEL must be base.en or small.en.",
+    );
+  return {
+    modelVariant,
+    modelPath: resolve(
+      root,
+      "models",
+      "whisper",
+      "ggml-" + modelVariant + ".bin",
+    ),
+  } as const;
 }
 
 // Lightweight prerequisites only: do not load models or contend with the worker.
@@ -55,7 +68,9 @@ export async function mediaReadiness(
       usableFile(resolve(kokoro, "kokoro-v1.0.onnx")),
       usableFile(resolve(kokoro, "voices-v1.0.bin")),
       executableExists(env.WHISPER_PATH ?? "whisper-cli", env.PATH ?? ""),
-      Promise.resolve().then(() => usableFile(studioWhisperModel(root, env).modelPath)).catch(() => false),
+      Promise.resolve()
+        .then(() => usableFile(studioWhisperModel(root, env).modelPath))
+        .catch(() => false),
     ]);
   const speechReady = python && script && model && voices;
   const captionReady = whisper && whisperModel;
