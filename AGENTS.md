@@ -4,7 +4,7 @@ Read [todo.md](todo.md) first; it is the sole active delivery queue. [README.md]
 
 ## Delivery and duplication control
 
-- Consolidation/freeze precedes new visual work. Preserve accepted technical direction, current creator contracts and original evidence; do not move existing accepted tags. Future psychology work is explicitly versioned and opt-in.
+- Foundation freeze is complete. Current P0 is the first publishable Systems of Tomorrow technical documentary, using existing production modules and private qualification as described in [technical channel launch](docs/technical-channel-launch.md). Defer psychology development until the initial channel launch. Preserve accepted technical direction, current creator contracts, original evidence and immutable tags; future psychology work remains explicitly versioned and opt-in.
 - Search existing code, tests, scripts and completed task IDs before implementing. Extend canonical Studio/worker/schemas/storage/timeline/media/renderer; no competing production engine, duplicate state machine, topic-specific production components or silent authored creative fallback.
 - Update current status in README and the active roadmap, not a new repeated history paragraph. Historical evidence remains in Git and local receipts.
 

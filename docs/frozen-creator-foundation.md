@@ -15,7 +15,7 @@ This record freezes the existing engineering-qualified implementation, not a new
 | Original branded export | `tmp/fp060-studio-live-psychology-qkbtg4uy`; revision `d2dd32ad-52d8-4179-8b03-cdebcb9e9df6` |
 | Pre-consolidation source/history | [`b7d367f6`](https://github.com/sinariazi/framepilot/blob/b7d367f685e64feef40efc2b722eb9d76184b634/todo.md) |
 
-Use the new annotated source tag `fp060-creator-foundation-2026-12-15` at the exact branded candidate `0ee9e5b18ed22739a122af58cfc11676d857e74c`. The tag is to be created and pushed by the operator; it is not claimed to exist until verified. Never move existing tags.
+The operator confirmed the annotated source tag `fp060-creator-foundation-2026-12-15` was created and pushed at exact branded candidate `0ee9e5b18ed22739a122af58cfc11676d857e74c` on 2026-12-15. Clean main, original video hash and exact candidate image IDs were verified. Never move existing tags.
 
 Branded candidate image identities:
 
