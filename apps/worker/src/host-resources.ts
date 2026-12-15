@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { PermanentJobError, type HandlerContext, type JobHandler } from "./worker.ts";
+import {
+  PermanentJobError,
+  type HandlerContext,
+  type JobHandler,
+} from "./worker.ts";
 
 const guardedKinds = new Set([
   "generate-storyboard",
@@ -105,9 +109,17 @@ export async function withHostResources(
           await readFile(responsePath, "utf8"),
           request,
         );
-        console.log(JSON.stringify({ event: "host.resources.preflight", jobId: job.id, ...response }));
+        console.log(
+          JSON.stringify({
+            event: "host.resources.preflight",
+            jobId: job.id,
+            ...response,
+          }),
+        );
         if (response.phase !== "preflight" || !response.ready)
-          throw new PermanentJobError("Host resource preparation blocked production.");
+          throw new PermanentJobError(
+            "Host resource preparation blocked production.",
+          );
         ready = true;
         break;
       } catch (error) {
@@ -117,7 +129,9 @@ export async function withHostResources(
       await sleep(500, undefined, { signal });
     }
     if (!ready) {
-      console.error(JSON.stringify({ event: "host.resources.unavailable", jobId: job.id }));
+      console.error(
+        JSON.stringify({ event: "host.resources.unavailable", jobId: job.id }),
+      );
       throw new PermanentJobError("Host resource manager unavailable.");
     }
     monitor = (async () => {
@@ -131,10 +145,21 @@ export async function withHostResources(
             request,
           );
           if (!response.ready)
-            console.warn(JSON.stringify({ event: "host.resources.warning", jobId: job.id, ...response }));
+            console.warn(
+              JSON.stringify({
+                event: "host.resources.warning",
+                jobId: job.id,
+                ...response,
+              }),
+            );
         } catch {
           if (!stop.signal.aborted)
-            console.warn(JSON.stringify({ event: "host.resources.monitor-unavailable", jobId: job.id }));
+            console.warn(
+              JSON.stringify({
+                event: "host.resources.monitor-unavailable",
+                jobId: job.id,
+              }),
+            );
         }
       }
     })();

@@ -34,7 +34,11 @@ describe("production heartbeat faults", () => {
     const handler = vi.fn(async ({ signal }: { signal: AbortSignal }) => {
       await sleep(2500, undefined, { signal });
     });
-    await runWorker(queue as unknown as DurableJobQueue, { "generate-storyboard": handler }, options());
+    await runWorker(
+      queue as unknown as DurableJobQueue,
+      { "generate-storyboard": handler },
+      options(),
+    );
     expect(queue.heartbeat).toHaveBeenCalledTimes(2);
     expect(queue.complete).toHaveBeenCalledOnce();
     expect(queue.fail).not.toHaveBeenCalled();
@@ -46,7 +50,11 @@ describe("production heartbeat faults", () => {
     const handler = vi.fn(async ({ signal }: { signal: AbortSignal }) => {
       await sleep(5000, undefined, { signal });
     });
-    await runWorker(queue as unknown as DurableJobQueue, { "generate-storyboard": handler }, options());
+    await runWorker(
+      queue as unknown as DurableJobQueue,
+      { "generate-storyboard": handler },
+      options(),
+    );
     expect(queue.heartbeat).toHaveBeenCalledOnce();
     expect(queue.complete).not.toHaveBeenCalled();
     expect(queue.fail).not.toHaveBeenCalled();

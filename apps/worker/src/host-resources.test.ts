@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { parseResourceResponse, withHostResources, type ResourceRequest } from "./host-resources.ts";
+import {
+  parseResourceResponse,
+  withHostResources,
+  type ResourceRequest,
+} from "./host-resources.ts";
 import type { HandlerContext } from "./worker.ts";
 
 const request: ResourceRequest = {
@@ -15,8 +19,13 @@ const request: ResourceRequest = {
 const metrics = { diskFreeGiB: 41, memoryFreePercent: 45, swapUsedMiB: 8775 };
 function response(overrides = {}) {
   return JSON.stringify({
-    ...request, phase: "preflight", sampledAt: 100000,
-    ready: true, reasons: [], sample: metrics, ...overrides,
+    ...request,
+    phase: "preflight",
+    sampledAt: 100000,
+    ready: true,
+    reasons: [],
+    sample: metrics,
+    ...overrides,
   });
 }
 afterEach(() => vi.unstubAllEnvs());
@@ -31,10 +40,17 @@ describe("host resource readiness", () => {
       response({ nonce: "other" }),
       response({ sample: { ...metrics, memoryFreePercent: 10 } }),
       response({ sample: { ...metrics, diskFreeGiB: 10 } }),
-    ]) expect(() => parseResourceResponse(raw, request, 100000)).toThrow();
+    ])
+      expect(() => parseResourceResponse(raw, request, 100000)).toThrow();
   });
   it("reports blocked readiness without requiring successful metrics", () => {
-    expect(parseResourceResponse(response({ ready: false, sample: {}, reasons: ["unavailable"] }), request, 100000).ready).toBe(false);
+    expect(
+      parseResourceResponse(
+        response({ ready: false, sample: {}, reasons: ["unavailable"] }),
+        request,
+        100000,
+      ).ready,
+    ).toBe(false);
   });
   it("does not call generation when the native agent refuses readiness", async () => {
     vi.stubEnv("FRAMEPILOT_HOST_RESOURCES", "1");
@@ -57,9 +73,15 @@ describe("host resource readiness", () => {
       }
       if (!name) throw new Error("Missing host request");
       const nonce = name.split(".")[1];
-      await writeFile(join(bridge, name.replace(".request.", ".response.")), response({
-        nonce, sampledAt: Date.now(), ready: false, reasons: ["memory pressure"],
-      }));
+      await writeFile(
+        join(bridge, name.replace(".request.", ".response.")),
+        response({
+          nonce,
+          sampledAt: Date.now(),
+          ready: false,
+          reasons: ["memory pressure"],
+        }),
+      );
       await rejected;
       expect(handler).not.toHaveBeenCalled();
       expect(await readdir(bridge)).toEqual([]);

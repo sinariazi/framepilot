@@ -58,7 +58,8 @@ async function main() {
         for (const kind of Object.keys(handlers) as (keyof typeof handlers)[]) {
           const handler = handlers[kind];
           if (handler)
-            handlers[kind] = (context) => withHostResources(config.dataDir, context, handler);
+            handlers[kind] = (context) =>
+              withHostResources(config.dataDir, context, handler);
         }
       }
       console.log("Workflow worker ready.");

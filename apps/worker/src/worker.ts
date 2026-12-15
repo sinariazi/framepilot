@@ -100,13 +100,17 @@ export async function runWorker(
             !(error instanceof LeaseLostError) &&
             performance.now() - lastRenewed < claim.leaseMs - 2000;
           const code = (error as { code?: unknown } | null)?.code;
-          console.error(JSON.stringify({
-            event: "worker.heartbeat.failed",
-            jobId: job.id,
-            errorType: error instanceof Error ? error.name : "Unknown",
-            ...(typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? { code } : {}),
-            retry,
-          }));
+          console.error(
+            JSON.stringify({
+              event: "worker.heartbeat.failed",
+              jobId: job.id,
+              errorType: error instanceof Error ? error.name : "Unknown",
+              ...(typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code)
+                ? { code }
+                : {}),
+              retry,
+            }),
+          );
           if (retry) continue;
           lost = true;
           controller.abort();
