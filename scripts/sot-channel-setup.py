@@ -22,6 +22,8 @@ JOBS = (
 )
 MEDIA = "framepilot-review-dwsj0per-media"
 DB = "framepilot-db-1"
+FIRST_FILM_PROJECT = "d8c15eef-438c-46bd-a708-062cdb628799"
+FIRST_FILM_INITIAL_JOB = "f8d321d6-9b83-418f-82d5-7b39bbc432e1"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -80,13 +82,39 @@ def remaining_budget():
     # The retained journals live on the media volume, not in an old application image.
     # Use the already deployed PostgreSQL image only as a read-only cat utility.
     image = subprocess.check_output(["docker", "inspect", "--format", "{{.Image}}", DB], text=True).strip()
+    # Discover every hosted submission for the real first-film project, not
+    # only the four historical private jobs. Refuse to authorize while active.
+    sql = (
+        "SELECT id, status FROM jobs WHERE project_id = '" + FIRST_FILM_PROJECT
+        + "' AND kind = 'generate-storyboard' "
+        "AND input->'generationSelection'->>'provider' = 'vercel-ai-gateway' "
+        "ORDER BY created_at, id"
+    )
+    live_rows = subprocess.check_output([
+        "docker", "exec", DB, "psql", "-X", "-U", "framepilot", "-d", "framepilot",
+        "-v", "ON_ERROR_STOP=1", "-At", "-F", "|", "-c", sql,
+    ], text=True, cwd=ROOT).splitlines()
+    live_jobs = {}
+    for row in live_rows:
+        job, status = row.split("|")
+        if status not in {"completed", "failed", "cancelled"}:
+            raise RuntimeError("First-film hosted job still active; no fresh authorization")
+        if job in live_jobs or job in JOBS:
+            raise RuntimeError("Duplicate first-film job identity")
+        live_jobs[job] = status
+    if FIRST_FILM_INITIAL_JOB not in live_jobs:
+        raise RuntimeError("Known production job missing from first-film accounting")
+
     total_reserved = total_estimated = 0
-    for job in JOBS:
-        raw = subprocess.check_output([
-            "docker", "run", "--rm", "--pull=never", "--network", "none",
-            "--read-only", "--mount", f"type=volume,source={MEDIA},target=/evidence,readonly",
-            "--entrypoint", "cat", image, f"/evidence/hosted-generation/{job}.jsonl",
-        ], text=True, cwd=ROOT)
+    for job in (*JOBS, *live_jobs):
+        if job in live_jobs:
+            raw = (ROOT / "data" / "hosted-generation" / f"{job}.jsonl").read_text()
+        else:
+            raw = subprocess.check_output([
+                "docker", "run", "--rm", "--pull=never", "--network", "none",
+                "--read-only", "--mount", f"type=volume,source={MEDIA},target=/evidence,readonly",
+                "--entrypoint", "cat", image, f"/evidence/hosted-generation/{job}.jsonl",
+            ], text=True, cwd=ROOT)
         events = [json.loads(line) for line in raw.splitlines()]
         header = events[0]
         if (header["event"] != "authorized" or header["jobId"] != job
