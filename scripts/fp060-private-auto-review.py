@@ -178,7 +178,7 @@ def candidates(parent, source, old_ids, context, target, before, previous, nativ
     return result
 
 
-def launch(service, old, image, name, execution_director=False, mechanism_first=False, small_asr=False, native_theme=False, documentary_author=False):
+def launch(service, old, image, name, execution_director=False, mechanism_first=False, small_asr=False, native_theme=False, documentary_author=False, hosted_documentary=False, hosted_key=None):
     env = dict(item.split("=", 1) for item in old["Config"]["Env"]
                if item.split("=", 1)[0] in KEYS)
     require("@" + DB + ":5432/framepilot" in env["DATABASE_URL"],
@@ -196,6 +196,13 @@ def launch(service, old, image, name, execution_director=False, mechanism_first=
         env["FRAMEPILOT_MECHANISM_FIRST_REVIEW"] = "1" if mechanism_first else "0"
     if documentary_author:
         env["FRAMEPILOT_ENABLE_CALIBRATED_PACING"] = "1"
+    if hosted_documentary:
+        require(documentary_author, "Hosted review requires documentary authoring")
+        env["FRAMEPILOT_ENABLE_HOSTED_GENERATION"] = "1"
+        if service == "worker":
+            require(bool(hosted_key), "Missing authorized Worker credential")
+            env["AI_GATEWAY_API_KEY"] = hosted_key
+            env["FRAMEPILOT_INFERENCE_TIMEOUT_MS"] = "300000"
     if native_theme:
         env["FRAMEPILOT_ENABLE_CREATOR_WORKFLOW"] = "1"
     env["FRAMEPILOT_STUDIO_WHISPER_MODEL"] = "small.en" if small_asr else "base.en"
@@ -326,7 +333,12 @@ def main():
     parser.add_argument("--storybook", action="store_true", help="One actual original illustrated psychology essay, using the native workflow.")
     parser.add_argument("--brand-presentation", action="store_true", help="One actual native Fast export with an exact saved brand caption/fade preset.")
     parser.add_argument("--documentary-author", action="store_true", help="Author the actual first 900-second technical documentary; stop before approval or media.")
+    parser.add_argument("--hosted-documentary-budget-usd", help="Explicit maximum reservation for one GPT-5 documentary; uses existing Studio authorization")
+    parser.add_argument("--hosted-rate-date", help="UTC date of verified GPT-5 prices")
     args = parser.parse_args()
+    hosted_documentary = args.hosted_documentary_budget_usd is not None
+    require(not hosted_documentary or (args.documentary_author and re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", args.hosted_documentary_budget_usd) and 0.01 <= float(args.hosted_documentary_budget_usd) <= 100 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.hosted_rate_date or "")), "Hosted documentary requires explicit budget and verified UTC rate date")
+    require(not args.hosted_rate_date or hosted_documentary, "Rate date requires hosted documentary budget")
     require(not args.documentary_author or (args.category == "technical" and args.workflow == "detailed" and args.execution_director and not (args.resume_revision or args.mechanism_first or args.small_asr or args.native_theme or args.storybook or args.brand_presentation)), "Documentary authoring requires one fresh isolated Detailed technical project")
     require(not args.brand_presentation or args.native_theme, "Brand presentation requires the native theme route")
     require(not args.storybook or args.native_theme, "Storybook requires the native theme route")
@@ -405,10 +417,19 @@ def main():
         "nativeTheme": args.native_theme,
         "brandPresentation": args.brand_presentation,
         "documentaryAuthor": args.documentary_author,
+        "hostedDocumentary": hosted_documentary,
+        "hostedBudgetUsd": args.hosted_documentary_budget_usd,
         "studioWhisperModel": "small.en" if args.small_asr else "base.en",
     })
     started = []
     results = {}
+    hosted_key = None
+    if hosted_documentary:
+        # Reuse the canonical credential loader; never print or save the key.
+        key_result = execute(["pnpm", "--filter", "@framepilot/ai", "exec", "node", "--import", "tsx", "--input-type=module", "-e", 'import {loadGatewayApiKey} from "./src/index.ts"; process.stdout.write(loadGatewayApiKey(process.argv[1]));', str(ROOT)], capture_output=True, text=True, check=False)
+        require(key_result.returncode == 0 and bool(key_result.stdout) and not re.search(r"\s", key_result.stdout), "Cannot load Gateway key via existing credential loader")
+        hosted_key = key_result.stdout
+        del key_result
     try:
         execute(["docker", "start", DB])
         started.append(DB)
@@ -418,7 +439,7 @@ def main():
         if args.native_theme:
             migrate_native_review(old["worker"], images["worker"], target, before)
         for service in ("studio", "worker"):
-            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr, args.native_theme, args.documentary_author)
+            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr, args.native_theme, args.documentary_author, hosted_documentary, hosted_key if service == "worker" else None)
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
         if args.small_asr:
@@ -517,6 +538,8 @@ def main():
                     "FP060_LIVE_TARGET": str(output), "FP060_TOPIC": topic,
                     "FP060_DURATION": "900" if args.documentary_author else "60",
                     "FP060_LIVE_DOCUMENTARY_AUTHOR": "1" if args.documentary_author else "0",
+                    "FP060_LIVE_HOSTED_BUDGET": args.hosted_documentary_budget_usd or "",
+                    "FP060_LIVE_HOSTED_RATE_DATE": args.hosted_rate_date or "",
                     "FP060_LIVE_RESUME": "",
                     "FP060_LIVE_RESUME_REVISION": args.resume_revision or "",
                     "FP060_LIVE_NATIVE_THEME": "1" if args.native_theme else "0",
@@ -600,6 +623,10 @@ def main():
         require(after == before, "Production runtime changed")
         require(all(not container(name)["State"]["Running"] for name in started),
                 "Review service did not stop")
+        # Remove only the new credential-bearing stopped Worker, never its image or volumes.
+        # Database checkpoints, usage journal and logs remain on the existing private volume/evidence.
+        if hosted_documentary and names["worker"] in started:
+            execute(["docker", "rm", names["worker"]])
         worker_log = target / f"{names['worker']}.log"
         if worker_log.exists():
             print("\nRecent worker diagnostics:")

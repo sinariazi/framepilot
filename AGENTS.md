@@ -18,7 +18,7 @@ Read [the capability catalog](docs/capability-catalog.md) and [todo.md](todo.md)
 
 ## Runtime and data protection
 
-- Gemma 4 12B only for new authorized local generation; compact bounded planning, Kokoro/Whisper and existing Remotion. Hosted inference requires fresh explicit owner authorization and budget. No new dependencies, engine, downloads, infrastructure or publication without authorization.
+- Gemma 4 12B only for new authorized local generation; compact bounded planning, Kokoro/Whisper and existing Remotion. Hosted inference requires fresh explicit owner authorization and budget. GPT-5 live structured-output qualification passed; use the existing hosted job, Gateway adapter and reservation journal for the first actual technical film. Do not repeat generic model experiments, build a second authorization/cost system or reopen completed provider qualification without a demonstrated defect. No new dependencies, engine, downloads, infrastructure or publication without authorization.
 - One heavy workload at a time; follow [storage cleanup](docs/storage-cleanup.md) and scratch-adjusted floor (at least 20 GiB; higher gates where specified).
 - Protect deployed/frozen/rollback images, live database/media, models, registered assets, credentials, backups and evidence. No blanket removal, git clean -fdx, global prune, Docker volume pruning or forced image removal. Preserve uncommitted changes and stashes. Audit exact dependencies before deleting experimental code.
 - Preserve security gates, cost ceilings, immutable revisions, provenance, asset rights and human publication approval.

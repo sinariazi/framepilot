@@ -12,6 +12,7 @@ import {
   ActiveHostedGenerationIdentitySchema,
   HistoricalHostedGenerationIdentitySchema,
   HOSTED_MODEL_CATALOG,
+  isTechnicalDocumentaryHostedModel,
   LEGACY_HOSTED_RUN_BUDGET_NANO_USD,
   MAX_HOSTED_RUN_BUDGET_NANO_USD,
 } from "./ai-models.ts";
@@ -244,7 +245,8 @@ export const JobInputSchema = z
       input.kind === "generate-storyboard" &&
       input.brief.documentaryVisualPolicy ===
         TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
-      (input.generationSelection?.provider !== "ollama" ||
+      (!input.generationSelection ||
+        (input.generationSelection.provider === "vercel-ai-gateway" && !isTechnicalDocumentaryHostedModel(input.generationSelection.model)) ||
         input.generationSelection.documentaryEngine ||
         input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID ||
         input.automaticPrivateExport)
@@ -253,7 +255,7 @@ export const JobInputSchema = z
         code: "custom",
         path: ["generationSelection"],
         message:
-          "Technical documentaries require local section generation and calibrated pacing.",
+          "Technical documentaries require local or approved hosted section generation and calibrated pacing.",
       });
     if (
       input.kind === "generate-storyboard" &&

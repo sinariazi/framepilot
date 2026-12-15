@@ -398,7 +398,7 @@ export function NewProjectForm({
                             update("visualSources", undefined);
                         }}
                       />{" "}
-                      Technical documentary (local, calibrated, standard
+                      Technical documentary (calibrated, standard
                       architecture artwork)
                     </label>
                   )}

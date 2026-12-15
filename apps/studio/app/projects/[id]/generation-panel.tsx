@@ -13,6 +13,7 @@ import {
   MODULAR_DOCUMENTARY_ENGINE,
   supportsCalibratedPacing,
   isApprovedHostedModel,
+  isTechnicalDocumentaryHostedModel,
   type ApprovedHostedModel,
   type RevisionDetailResponse,
   type Scene,
@@ -188,9 +189,10 @@ export function GenerationPanel({
     verifiedDate: rateDate,
   };
   const selection = ActiveGenerationSelectionSchema.safeParse(
-    technicalDocumentary || provider === "ollama"
+    provider === "ollama"
       ? labels.localEnabled && { provider: "ollama", documentaryEngine }
       : model &&
+          (!technicalDocumentary || isTechnicalDocumentaryHostedModel(hostedModel)) &&
           hostedEnabled &&
           authorized &&
           verifiedRateDate(rateDate) && {
@@ -465,8 +467,7 @@ export function GenerationPanel({
             <label>
               <select
                 aria-label="Generation provider"
-                disabled={technicalDocumentary}
-                value={technicalDocumentary ? "ollama" : provider}
+                value={provider}
                 onChange={(event) => {
                   setProvider(
                     event.target.value === "vercel-ai-gateway"
@@ -536,10 +537,11 @@ export function GenerationPanel({
                 </p>
                 {technicalDocumentary && (
                   <p className="notice small">
-                    This saved technical documentary uses the existing local
-                    Detailed section generator with mandatory standard artwork
-                    and measured execution planning. Hosted and micro/modular
-                    authoring are not used.
+                    This technical documentary uses the existing Detailed
+                    section generator with mandatory standard artwork and calibrated
+                    pacing. GPT-5 and GPT-5.2 may author a fresh revision under an
+                    explicit hosted grant; media remains local. Micro/modular
+                    authoring and cross-provider checkpoint resume are not used.
                   </p>
                 )}
                 {calibrated && !technicalDocumentary && (
@@ -593,7 +595,7 @@ export function GenerationPanel({
                 )}
               </>
             )}
-            {!technicalDocumentary && provider === "vercel-ai-gateway" && (
+            {provider === "vercel-ai-gateway" && (
               <>
                 <label>
                   Hosted model
@@ -609,7 +611,7 @@ export function GenerationPanel({
                     }}
                   >
                     <option value="">Select a model</option>
-                    {APPROVED_HOSTED_MODELS.map((id) => (
+                    {APPROVED_HOSTED_MODELS.filter((id) => !technicalDocumentary || isTechnicalDocumentaryHostedModel(id)).map((id) => (
                       <option key={id} value={id}>
                         {HOSTED_MODEL_CATALOG[id].label} ·{" "}
                         {HOSTED_MODEL_CATALOG[id].role}

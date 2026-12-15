@@ -9,6 +9,7 @@ import {
   narratedRenderDeadlines,
   APPROVED_LOCAL_MODEL,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
   AUTHORED_CACHE_DIRECTOR_VERSION,
 } from "@framepilot/schemas";
@@ -374,16 +375,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
         if (technicalDocumentary) {
           if (
-            config.ollamaModel !== APPROVED_LOCAL_MODEL ||
-            job.input.generationSelection?.provider !== "ollama" ||
+            !job.input.generationSelection ||
+            (job.input.generationSelection.provider === "ollama" ? config.ollamaModel !== APPROVED_LOCAL_MODEL : !isTechnicalDocumentaryHostedModel(job.input.generationSelection.model)) ||
             job.input.generationSelection.documentaryEngine ||
             job.input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID ||
             job.input.automaticPrivateExport
           )
             throw new PermanentJobError(
-              "Technical documentary requires local calibrated section generation.",
+              "Technical documentary requires approved calibrated section generation.",
             );
-          assertAutomaticLocalInference(config);
+          if (job.input.generationSelection.provider === "ollama") assertAutomaticLocalInference(config);
         }
         await progress(5);
         if (
@@ -502,6 +503,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           resume.hostedIdentity !== undefined
             ? undefined
             : resume;
+        if (technicalDocumentary && resume && localResume === undefined)
+          throw new PermanentJobError("Hosted technical checkpoint cannot be replaced with a local run.");
         shortDraft = !isDocumentaryDuration(job.input.brief.targetDurationSec);
         if (job.input.automaticPrivateExport) {
           const draft = await generateDraft(provider, job.input.brief, {

@@ -87,6 +87,11 @@ export function isApprovedHostedModel(
   return Object.hasOwn(HOSTED_MODEL_CATALOG, model);
 }
 
+// Professional authoring choices for the shared technical documentary route.
+export function isTechnicalDocumentaryHostedModel(model: string) {
+  return model === GPT5_DIRECTOR_MODEL || model === GPT52_DIRECTOR_MODEL;
+}
+
 export const ActiveHostedGenerationIdentitySchema = z.object({
   model: ApprovedHostedModelSchema,
   upstream: z.literal(gatewayDefaults.upstream),

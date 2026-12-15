@@ -24,6 +24,7 @@ import {
 } from "./pacing.ts";
 import {
   GatewayProvider,
+  GPT5_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
 } from "./gateway.ts";
@@ -223,6 +224,39 @@ describe("bounded documentary generation", () => {
     await expect(
       generateDocumentaryDraft(next.ai, brief, { ...options, resume: saved }),
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+  });
+  it("uses the authorized GPT-5 Gateway with the same technical slot planner and original pacing contract", async () => {
+    const input = { ...brief, documentaryVisualPolicy: TECHNICAL_DOCUMENTARY_VISUAL_POLICY };
+    const fixture = provider(undefined, undefined, true, true);
+    const usage = vi.fn();
+    const requests: { max_tokens: number; reasoning: { effort: string }; messages: { role: string; content: string }[] }[] = [];
+    const gateway = new GatewayProvider({
+      authorized: true, apiKey: "test-key-not-real", model: GPT5_DIRECTOR_MODEL,
+      rates: { inputNanoUsd: 1250, outputNanoUsd: 10000, verifiedDate: new Date().toISOString().slice(0, 10) },
+      budgetNanoUsd: 4_000_000_000, recordUsage: usage,
+      fetchImpl: async (_url, init) => {
+        const body = JSON.parse(String(init?.body));
+        requests.push(body);
+        const result = await fixture.ai.generate({ messages: body.messages.slice(-2), validator: z.unknown(), jsonSchema: {} });
+        return new Response(JSON.stringify({ model: GPT5_DIRECTOR_MODEL, choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(result.data) } }], usage: { prompt_tokens: 100, completion_tokens: 20 } }));
+      },
+    });
+    let saved: DocumentaryCheckpoint | undefined;
+    const options = { model: GPT5_DIRECTOR_MODEL, hosted: true as const, pacingProfileId: DOCUMENTARY_PACING_PROFILE.id };
+    const result = await generateDocumentaryDraft(gateway, input, { ...options, onCheckpoint: async (value) => { saved = value; } });
+    expect(result.storyboard.scenes).toHaveLength(64);
+    expect(result.promptVersion).toContain(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+    expect(result.promptVersion.length).toBeLessThanOrEqual(80);
+    expect(result.generation.storyboard.model).toBe(GPT5_DIRECTOR_MODEL);
+    expect(result.documentary.hostedIdentity?.provider).toBe("vercel-ai-gateway");
+    expect(saved?.modelDigest).toBeUndefined();
+    expect(saved?.sections).toHaveLength(8);
+    expect(standardTechnicalArtworkIssue(result.storyboard.scenes.map((scene) => ({ scene })))).toBeUndefined();
+    expect(requests).toHaveLength(17);
+    expect(requests.every((request) => request.max_tokens === 8192 && request.reasoning.effort === "medium")).toBe(true);
+    expect(usage).toHaveBeenCalledTimes(34);
+    await expect(generateDocumentaryDraft(gateway, input, { ...options, resume: saved })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(requests).toHaveLength(17);
   });
   it.each([900, 901, 1050, 1200])(
     "partitions %i seconds exactly",

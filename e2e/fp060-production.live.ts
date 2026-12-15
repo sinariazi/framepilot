@@ -15,10 +15,15 @@ import {
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   DOCUMENTARY_PACING_PROFILE_ID,
   productionVisualIssue,
+  GPT5_DIRECTOR_MODEL,
+  HOSTED_MODEL_CATALOG,
 } from "../packages/schemas/src/index";
 
 const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
-const model = "gemma4:12b";
+const hostedBudget = process.env.FP060_LIVE_HOSTED_BUDGET || "";
+const hostedRateDate = process.env.FP060_LIVE_HOSTED_RATE_DATE || "";
+const model = hostedBudget ? GPT5_DIRECTOR_MODEL : "gemma4:12b";
+const hostedSelection = { provider: "vercel-ai-gateway", model: GPT5_DIRECTOR_MODEL, upstream: HOSTED_MODEL_CATALOG[GPT5_DIRECTOR_MODEL].upstream, authorized: true, budgetNanoUsd: Math.round(Number(hostedBudget) * 1e9), rates: { inputNanoUsd: HOSTED_MODEL_CATALOG[GPT5_DIRECTOR_MODEL].inputNanoUsd, outputNanoUsd: HOSTED_MODEL_CATALOG[GPT5_DIRECTOR_MODEL].outputNanoUsd, verifiedDate: hostedRateDate } };
 const execute = promisify(execFile);
 const GiB = 1024 ** 3;
 const target = process.env.FP060_LIVE_TARGET!;
@@ -82,12 +87,12 @@ async function submit(
   if (kind === "generate-storyboard") {
     expect(body).toMatchObject({
       kind,
-      generationSelection: { provider: "ollama" },
+      generationSelection: hostedBudget ? hostedSelection : { provider: "ollama" },
     });
     if (documentaryAuthor)
       expect(body).toEqual({
         kind,
-        generationSelection: { provider: "ollama" },
+        generationSelection: hostedBudget ? hostedSelection : { provider: "ollama" },
         pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
       });
   } else {
@@ -266,7 +271,7 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       if (documentaryAuthor) {
         await page
           .getByRole("checkbox", {
-            name: /Technical documentary \(local, calibrated, standard/,
+            name: /Technical documentary \(calibrated, standard/,
           })
           .check();
         await page
@@ -298,14 +303,22 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
           TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
         );
 
-      mark("real local storyboard generation");
+      mark(hostedBudget ? "actual authorized GPT-5 storyboard generation" : "real local storyboard generation");
       const generation = page.getByRole("region", {
         name: "Creative generation",
       });
       const provider = generation.getByLabel("Generation provider");
-      if (!documentaryAuthor) await provider.selectOption("ollama");
-      // Deployed Studio may display a generic provider label; model identity is verified by provenance.
-      await expect(provider).toHaveValue("ollama");
+      if (hostedBudget) {
+        expect(documentaryAuthor && !resumeReceipt).toBe(true);
+        await provider.selectOption("vercel-ai-gateway");
+        await generation.getByLabel("Hosted model").selectOption(GPT5_DIRECTOR_MODEL);
+        await generation.getByLabel("Date prices verified (UTC)").fill(hostedRateDate);
+        await generation.getByLabel("Input USD per million tokens").fill(String(hostedSelection.rates.inputNanoUsd / 1000));
+        await generation.getByLabel("Output USD per million tokens").fill(String(hostedSelection.rates.outputNanoUsd / 1000));
+        await generation.getByLabel(/Maximum estimated reservation/).fill(hostedBudget);
+        await generation.getByRole("checkbox", { name: /I verified current prices/ }).check();
+      } else if (!documentaryAuthor) await provider.selectOption("ollama");
+      await expect(provider).toHaveValue(hostedBudget ? "vercel-ai-gateway" : "ollama");
       jobs.generation = await submit(
         page,
         generation.getByRole("button", {
@@ -326,7 +339,8 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       await page.goto("/projects/" + projectId);
       await expect(page).toHaveURL(origin + "/projects/" + projectId);
     }
-    expect(generated.generationSelection?.provider).toBe("ollama");
+    expect(generated.generationSelection?.provider).toBe(hostedBudget ? "vercel-ai-gateway" : "ollama");
+    if (hostedBudget) expect(generated.generationSelection).toEqual(hostedSelection);
     expect(generated.provenance.model).toBe(model);
     const board = generated.revision.storyboard;
     expect(board).toBeDefined();

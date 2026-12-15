@@ -8,7 +8,7 @@ Only the following models are intended for new ordinary work.
 | `gemma4:12b`          | Sole active local model for all new creative generation        |
 | `openai/gpt-oss-120b` | Economical structured generation where qualified               |
 | `openai/gpt-5-mini`   | Routine hosted creative generation where qualified             |
-| `openai/gpt-5`        | Technical authoring candidate; live adapter qualification pending |
+| `openai/gpt-5`        | Technical documentary authoring; live structured-output probe passed |
 | `openai/gpt-5.2`      | Demanding narrative, visual direction and documentary planning |
 
 ## Selection and qualification
@@ -101,6 +101,8 @@ current model choices, instructions or live authorizations.
 
 Historical Qwen artifacts remain readable. Qwen live generation is retired; old pinned benchmark commands must not be rerun as new Gemma qualification. The Gemma core cutover requires a full local workspace regression and new runtime qualification before replacing deployed images.
 
-## GPT-5 availability check (2026-12-15)
+## GPT-5 live qualification and first-film route (2026-12-15)
 
-The owner reports a successful GPT-5 Playground request using free credit despite the retirement notification. The [current Vercel GPT-5 catalog](https://vercel.com/ai-gateway/models/openai/gpt-5) lists Azure routing and $1.25/$10 per million input/output tokens. The existing Gateway catalog adds this exact model ID and conservative rate floors, preserving the existing transport, identity checks, limits, and reservation journal. The 16,384-token application cap is deliberately below the provider maximum. No automatic fallback or production activation. A single explicitly authorized structured-output probe is required before actual creative authoring; a passing probe does not establish documentary quality or remaining account credit. GPT-5 mini's retirement remains an outstanding active-catalog cleanup; historical identities are not changed here. The technical documentary policy still requires the local engine until a separate narrow hosted routing integration is qualified.
+Owner verified 60 focused Gateway/schema tests at `41d1f4da`. Live probe `tmp/gpt5-live-probe-4gfff0` reached the exact model but exhausted 2,048 output tokens (1,856 reasoning). Corrected probe `tmp/gpt5-live-probe-4Lshx3` passed strict structured output, 128 input and 4,541 output tokens, 59,494 ms, one settled request and no unknowns; reported-usage estimate USD 0.04557, reservation USD 0.12288. Combined probe estimate USD 0.06621. Owner reports free-credit eligibility; remaining credit and invoice not verified. Do not repeat generic probes.
+
+For the first technical documentary, reuse `ActiveGenerationSelectionSchema`, Studio's existing explicit budget/consent controls, `WorkflowService.submit`, `hostedGeneration`, `GatewayProvider` and its original private fsynced journal. The exact model is `openai/gpt-5`, catalog floors USD 1.25/10 per million tokens (Vercel catalog, 2026-12-15), 8,192 output-token allowance and medium reasoning for the marked technical sections. The shared technical slot planner stays in use; the old property-only hosted generator remains for unmarked projects. The provider identity, per-stage metrics and budget are stored normally. A fresh revision is required; Gemma's five-section checkpoint remains unchanged. No cross-model resume or automatic paid recovery, no new credential/authorization/billing architecture. GPT-5.2 is the existing alternative, not a fallback. GPT-5 mini retirement cleanup remains deferred. No further generic model experiments before the actual film.
