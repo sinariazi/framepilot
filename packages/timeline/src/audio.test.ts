@@ -336,7 +336,7 @@ describe("native brand audio timeline",()=>{
     const branded=compileAudioTimeline(story(),{...theme,brandPresentation:presentation},sources(),options);
     expect(branded.theme.brandPresentation).toEqual(presentation);
     expect(branded.scenes.map(s=>s.transition)).toEqual(branded.scenes.map(()=>({type:"fade",durationFrames:12})));
-    expect(branded.scenes.map(({transition:_,...scene})=>scene)).toEqual(ordinary.scenes.map(({transition:_,...scene})=>scene));
+    expect(branded.scenes.map(scene=>({...scene,transition:undefined}))).toEqual(ordinary.scenes.map(scene=>({...scene,transition:undefined})));
     expect(branded.assets).toEqual(ordinary.assets);
     expect(branded.durationInFrames).toBe(ordinary.durationInFrames);
     expect(VideoManifestSchema.safeParse({...branded,scenes:branded.scenes.map(s=>({...s,transition:{type:"cut"}}))}).success).toBe(false);
