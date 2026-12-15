@@ -15,6 +15,7 @@ import {
   StoredCreatorChannelV1Schema,
   ProjectListResponseSchema,
   type StoredNativeThemeV1,
+  type NativeBrandPresentationV1,
   SubmitJobResponseSchema,
   recommendedVisualSources,
   productionVisualIssue,
@@ -218,7 +219,7 @@ test(
           // creation POST. Brand presentation is an explicit opt-in.
           const suffix = basename(target).split("-").at(-1)!;
           expect(suffix).toMatch(/^[a-zA-Z0-9_]+$/);
-          let presentation;
+          let presentation: NativeBrandPresentationV1 | undefined;
           if (brandMode) {
             const response = await page.request.post("/api/v1/brand-presets", {
               data: {
@@ -601,23 +602,28 @@ test(
         if (!fade || fade.transition.type !== "fade")
           throw Error("Missing fade scene");
         const fps = frozen.manifest.format.fps;
-        const caption = frozen.manifest.scenes.flatMap((entry) =>
-          entry.captions.map((cue) => ({
-            frame: entry.startFrame + Math.ceil((cue.startMs * fps) / 1000),
-            end: entry.startFrame + Math.ceil((cue.endMs * fps) / 1000),
-            text: cue.text,
-          })),
-        ).find((cue) => cue.end - cue.frame >= 2 &&
-          cue.frame >= 0 && cue.end <= frozen.manifest.durationInFrames);
+        const caption = frozen.manifest.scenes
+          .flatMap((entry) =>
+            entry.captions.map((cue) => ({
+              frame: entry.startFrame + Math.ceil((cue.startMs * fps) / 1000),
+              end: entry.startFrame + Math.ceil((cue.endMs * fps) / 1000),
+              text: cue.text,
+            })),
+          )
+          .find(
+            (cue) =>
+              cue.end - cue.frame >= 2 &&
+              cue.frame >= 0 &&
+              cue.end <= frozen.manifest.durationInFrames,
+          );
         if (!caption) throw Error("Missing measurable caption");
         const samples = [
           { name: "brand-fade-start.png", frame: fade.startFrame },
           {
             name: "brand-fade-settled.png",
-            frame: fade.startFrame + Math.min(
-              fade.durationInFrames - 1,
-              fade.transition.durationFrames,
-            ),
+            frame:
+              fade.startFrame +
+              Math.min(fade.durationInFrames - 1, fade.transition.durationFrames),
           },
           {
             name: "brand-caption.png",
@@ -628,13 +634,23 @@ test(
           await execute(
             "ffmpeg",
             [
-              "-nostdin", "-v", "error", "-n", "-i", video,
-              "-vf", "select=eq(n\\," + sample.frame + ")",
-              "-frames:v", "1", resolve(target, sample.name),
+              "-nostdin",
+              "-v",
+              "error",
+              "-n",
+              "-i",
+              video,
+              "-vf",
+              "select=eq(n\\," + sample.frame + ")",
+              "-frames:v",
+              "1",
+              resolve(target, sample.name),
             ],
             { timeout: 120_000 },
           );
-          expect((await readFile(resolve(target, sample.name))).length).toBeGreaterThan(0);
+          expect(
+            (await readFile(resolve(target, sample.name))).length,
+          ).toBeGreaterThan(0);
         }
         await save("brand-presentation-review.json", {
           passed: true,
