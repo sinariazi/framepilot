@@ -589,7 +589,10 @@ function sectionProvider(
         contextTokens: hostedTechnicalStoryboard ? 32768 : MAX_CONTEXT_TOKENS,
         maxTokens: technical
           ? checkpoint.hostedIdentity
-            ? hostedOutputLimit(checkpoint.model, hostedTechnicalStoryboard ? 16384 : 8192)
+            ? hostedOutputLimit(
+                checkpoint.model,
+                hostedTechnicalStoryboard ? 16384 : 8192,
+              )
             : request.maxTokens
           : hostedOutputLimit(
               checkpoint.model,
