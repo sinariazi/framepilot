@@ -35,6 +35,7 @@ import { findWorkspaceRoot, loadRuntimeConfig } from "@framepilot/runtime";
 import {
   architectureArtworkForDiagram,
   CreativeBriefSchema,
+  DOCUMENTARY_PACING_PROFILE_ID,
   narratedRenderDeadlines,
   ScriptSchema,
   StoryboardSchema,
@@ -69,7 +70,7 @@ async function read(path: string): Promise<unknown> {
 
 async function save(path: string, value: unknown) {
   if (existsSync(path)) {
-    assert.deepEqual(await read(path), value, "Retained record differs: " + path);
+    assert.deepEqual(await read(path), JSON.parse(serial(value)), "Retained record differs: " + path);
     return;
   }
   await writeFile(path, serial(value), { flag: "wx", mode: 0o600 });
@@ -149,6 +150,7 @@ async function main() {
     themeId: theme.id,
     instructions: "Explain concrete request and message flows. Use clear vendor-neutral examples. Separate acknowledgement from completion, delivery from processing, and retries from duplicate handling. Distinguish broker-specific guarantees from general concepts. No invented measurements or universal claims.",
   });
+  await preflightGenerationPacing(root, brief, DOCUMENTARY_PACING_PROFILE_ID, signal);
   const planPath = join(modular, "plan.json");
   if (fresh) {
     await save(join(target, "outline-intent.json"), { brief, identity, runId, theme });
@@ -167,7 +169,7 @@ async function main() {
   assert.equal(plan.runId, runId);
   assert.equal(stored.planDigest, modularPlanDigest(plan));
   initializeModularProduction(modular, plan);
-  await preflightGenerationPacing(root, brief, plan.pacingProfileId, signal);
+  assert.equal(plan.pacingProfileId, DOCUMENTARY_PACING_PROFILE_ID);
   await save(join(target, "outline.json"), plan.outline);
 
   if (mode === "--author-pilot") {
