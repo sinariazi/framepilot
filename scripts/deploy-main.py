@@ -5,6 +5,7 @@ Reuse the existing security, backup and restore checks. No schema migration,
 inference, render, production data import or public deployment.
 """
 import argparse
+from datetime import datetime, timedelta, timezone
 import fcntl
 import gzip
 import hashlib
@@ -31,6 +32,49 @@ SERVICES = ("studio", "worker")
 DB = "framepilot-db-1"
 ORIGIN = "http://127.0.0.1:3000"
 APP_REPOS = {"framepilot-studio", "framepilot-worker", "framepilot/studio", "framepilot/worker"}
+# Owner-authorized local-only exception for the exact December 15 candidates.
+LOCAL_REVIEWED_IMAGES = {
+    "studio": "sha256:746983f3a87b8a40e7c0714733d4501023186b67b4e36bd71a94110efd4197a0",
+    "worker": "sha256:0d8f3fc8f3165384802a433d5751dae19c03d7a2761e107207ea9a288ebd5deb",
+}
+LOCAL_REVIEWED_CVES = frozenset({
+    "CVE-2026-116741", "CVE-2026-117610", "CVE-2026-118370",
+    "CVE-2026-137992", "CVE-2026-141595", "CVE-2026-141596",
+    "CVE-2026-148636", "CVE-2026-151019", "CVE-2026-151021",
+    "CVE-2026-151025", "CVE-2026-151029", "CVE-2026-151034",
+    "CVE-2026-151035", "CVE-2026-151036", "CVE-2026-151040",
+    "CVE-2026-151041", "CVE-2026-151042",
+})
+
+
+def qualify_security(out, security, images, accept_local):
+    candidates = security["candidates"]
+    require(set(candidates) == set(SERVICES) and
+            all(item["imageId"] == images[s] for s, item in candidates.items()),
+            "Security report image identity mismatch")
+    if all(item["high-critical"]["totalRecords"] == 0 for item in candidates.values()):
+        return False
+    require(accept_local and images == LOCAL_REVIEWED_IMAGES,
+            "New image security review required; current runtime and all old images retained")
+    for item in candidates.values():
+        findings = item["high-critical"]
+        ids = set(findings["ruleIds"])
+        require(item["critical"]["totalRecords"] == 0 and
+                item["fixable-high-critical"]["totalRecords"] == 0 and
+                findings["totalRecords"] == len(ids) and
+                ids == set(findings["cveIds"]) and ids <= LOCAL_REVIEWED_CVES,
+                "Unreviewed or fixable security finding; activation refused")
+    now = datetime.now(timezone.utc)
+    save(out / "security-risk-acceptance.json", {
+        "riskAccepted": True, "scope": "local-only; trusted media only",
+        "images": images, "findings": candidates,
+        "acceptedAt": now.isoformat(),
+        "reviewBy": (now + timedelta(days=7)).isoformat(),
+        "publicDeploymentAuthorized": False,
+        "remediated": False,
+    })
+    print("Local-only risk accepted for the exact reviewed images; not remediated.", flush=True)
+    return True
 
 
 def env_of(obj):
@@ -189,6 +233,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activate", action="store_true", required=True)
     parser.add_argument("--retire-old-images", action="store_true")
+    parser.add_argument("--reuse-image-revision", help="Reuse an ancestor build when only this deployment script changed")
+    parser.add_argument("--accept-local-unfixable-high", action="store_true",
+                        help="Accept only the documented unfixable HIGH findings on the exact reviewed local images")
     args = parser.parse_args()
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux",
             "Expected the existing Apple Silicon Docker Desktop")
@@ -200,6 +247,14 @@ def main():
     require(run("git", "branch", "--show-current") == "main" and
             source == run("git", "rev-parse", "origin/main") and
             not run("git", "status", "--porcelain"), "Expected clean synchronized main")
+    image_source = source
+    if args.reuse_image_revision:
+        require(re.fullmatch(r"[a-f0-9]{40}", args.reuse_image_revision), "Full image source SHA required")
+        image_source = args.reuse_image_revision
+        run("git", "merge-base", "--is-ancestor", image_source, source)
+        changed_paths = set(run("git", "diff", "--name-only", image_source, source).splitlines())
+        require(changed_paths <= {"scripts/deploy-main.py"},
+                "Application source differs; reuse refused")
     old = {s: a.info("framepilot-" + s + "-1") for s in ("db", *SERVICES)}
     require(all(obj["State"]["Running"] for obj in old.values()), "Expected existing running main stack")
     require(old["db"]["State"]["Health"]["Status"] == "healthy" and
@@ -231,8 +286,8 @@ def main():
     save(out / "original-runtime.json", {s: capture(obj) for s, obj in old.items()})
     previous = {s: env_of(old[s]) for s in SERVICES}
     key = key_from_workspace()
-    tag = "main-" + source[:12]
-    env = dict(os.environ, FRAMEPILOT_IMAGE_TAG=tag, FRAMEPILOT_SOURCE_REVISION=source,
+    tag = "main-" + image_source[:12]
+    env = dict(os.environ, FRAMEPILOT_IMAGE_TAG=tag, FRAMEPILOT_SOURCE_REVISION=image_source,
                OLLAMA_MODEL="gemma4:12b", DOCKER_OLLAMA_BASE_URL="http://host.docker.internal:11434",
                FRAMEPILOT_ALLOW_REMOTE_OLLAMA="0", FRAMEPILOT_ENABLE_CALIBRATED_PACING="1",
                FRAMEPILOT_ENABLE_HOSTED_GENERATION="1" if key else "0",
@@ -263,23 +318,24 @@ def main():
         actual = {(m["Source"], m["Destination"], not m["RW"]) for m in old[service]["Mounts"]}
         require(expected == actual, "Compose mount changes refused: " + service)
     del config
-    print("Building the normal Studio and Worker images from", source, flush=True)
-    subprocess.run(base + ["build", "studio", "worker"], cwd=ROOT, env=env,
-                   timeout=3600, check=True)
+    if args.reuse_image_revision:
+        print("Reusing existing Studio and Worker images from", image_source, flush=True)
+    else:
+        print("Building the normal Studio and Worker images from", image_source, flush=True)
+        subprocess.run(base + ["build", "studio", "worker"], cwd=ROOT, env=env,
+                       timeout=3600, check=True)
     tags = {s: "framepilot-" + s + ":" + tag for s in SERVICES}
     images = {s: image_info(ref)["Id"] for s, ref in tags.items()}
     for service in SERVICES:
         obj = image_info(tags[service])
-        require(obj["Config"]["Labels"]["org.opencontainers.image.revision"] == source and
+        require(obj["Config"]["Labels"]["org.opencontainers.image.revision"] == image_source and
                 obj["Config"]["User"] == "node" and obj["Architecture"] == "arm64" and
                 obj["Os"] == "linux", "Unexpected new image identity")
     save(out / "candidate-images.json", images)
     # Reuse the exact-image security gate. Earlier reviewed exceptions do not transfer.
     a.p.CANDIDATES, a.p.TAGS = images, tags
     security = a.p.security_scan(out)
-    require(all(item["high-critical"]["totalRecords"] == 0
-                for item in security["candidates"].values()),
-            "New image security review required; current runtime and all old images retained")
+    risk_accepted = qualify_security(out, security, images, args.accept_local_unfixable_high)
     rollback = {s: "framepilot-" + s + ":rollback-" + source[:12] for s in SERVICES}
     for service in SERVICES:
         run("docker", "image", "tag", old[service]["Image"], rollback[service])
@@ -359,7 +415,8 @@ def main():
         save(out / "active-runtime.json", {s: capture(a.info("framepilot-" + s + "-1"))
                                             for s in ("db", *SERVICES)})
         save(out / "activation-summary.json", {
-            "passed": True, "source": source, "images": images, "rollback": rollback,
+            "passed": True, "source": source, "imageSource": image_source,
+            "images": images, "rollback": rollback, "securityRiskAccepted": risk_accepted,
             "schema": 25, "migrationPerformed": False, "hostedEnabled": bool(key),
             "newInferenceRequests": 0, "mediaPreserved": True,
             "databasePreserved": True, "editorialApproval": False})
