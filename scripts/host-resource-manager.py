@@ -9,6 +9,8 @@ import argparse
 import fcntl
 import json
 import os
+import plistlib
+import sys
 from pathlib import Path
 import re
 import shutil
@@ -32,7 +34,7 @@ def command(*args):
 
 
 def measure():
-    pressure = command("/usr/bin/memory_pressure", "-Q")
+    pressure = command("/usr/bin/memory_pressure")
     swap = command("/usr/sbin/sysctl", "vm.swapusage")
     free = re.search(r"System-wide memory free percentage:\s*(\d+)%", pressure)
     used = re.search(r"used\s*=\s*([\d.]+)\s*([KMGTP])", swap)
@@ -183,14 +185,57 @@ def serve():
                 assertion.wait(timeout=5)
 
 
+LABEL = "io.framepilot.host-resources"
+
+
+def launch_agent(install):
+    home = Path.home() / "Library" / "LaunchAgents"
+    path = home / (LABEL + ".plist")
+    domain = f"gui/{os.getuid()}"
+    service = domain + "/" + LABEL
+    if path.is_symlink():
+        raise RuntimeError("Unexpected launch agent symlink")
+    program = [sys.executable, "-B", str(Path(__file__).resolve()), "--serve"]
+    if path.exists():
+        with path.open("rb") as stream:
+            old = plistlib.load(stream)
+        if old.get("Label") != LABEL or old.get("ProgramArguments", [])[2:] != program[2:]:
+            raise RuntimeError("Existing launch agent is not this workspace's service")
+        subprocess.run(["/bin/launchctl", "bootout", service], capture_output=True, timeout=15)
+    if not install:
+        path.unlink(missing_ok=True)
+        print("FramePilot host resource manager uninstalled.")
+        return
+    home.mkdir(parents=True, exist_ok=True)
+    log = ROOT / "tmp" / "host-resource-manager.log"
+    if log.is_symlink():
+        raise RuntimeError("Unexpected host resource log symlink")
+    config = {
+        "Label": LABEL, "ProgramArguments": program,
+        "WorkingDirectory": str(ROOT), "RunAtLoad": True, "KeepAlive": True,
+        "ThrottleInterval": 10, "StandardOutPath": str(log),
+        "StandardErrorPath": str(log),
+    }
+    with path.open("wb") as stream:
+        plistlib.dump(config, stream)
+    os.chmod(path, 0o600)
+    subprocess.run(["/bin/launchctl", "bootstrap", domain, str(path)], check=True, timeout=15)
+    print("FramePilot host resource manager installed:", service)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--serve", action="store_true")
+    mode.add_argument("--install", action="store_true")
+    mode.add_argument("--uninstall", action="store_true")
     args = parser.parse_args()
     if command("/usr/bin/uname", "-s").strip() != "Darwin":
         raise RuntimeError("Run on the macOS host")
+    if args.install or args.uninstall:
+        launch_agent(args.install)
+        return 0
     if args.check:
         sample, reasons = prepare()
         print(json.dumps({"ready": not reasons, "sample": sample, "reasons": reasons}, indent=2))
