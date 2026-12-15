@@ -63,6 +63,8 @@ export interface GenerationRequest<T> {
   contextTokens?: number;
   temperature?: number;
   think?: boolean;
+  // Explicit lower effort for GPT-5 Gateway authoring; not an Ollama setting.
+  gatewayReasoningEffort?: "low" | "minimal";
   keepAlive?: 0 | "2m" | "5m";
   maxAttempts?: 1 | 2;
 }

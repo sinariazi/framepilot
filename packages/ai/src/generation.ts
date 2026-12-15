@@ -184,6 +184,9 @@ export interface DraftOptions {
   documentaryVisualPlanning?: boolean;
   finalScriptReasoningRepair?: boolean;
   finalStoryboardReasoningRepair?: boolean;
+  // The explicitly authorized GPT-5 technical route may repair one settled
+  // output-length failure inside the existing stage attempt/budget limits.
+  retrySettledOutputLength?: boolean;
   shortDraftVisuals?: boolean;
   onScriptAccepted?: (result: StageResult<Script>) => void;
   onTechnicalVisualAccepted?: (
@@ -449,6 +452,7 @@ async function runStage<T, R>(
 ): Promise<StageResult<R>> {
   let repair: string | undefined;
   let best: { result: StageResult<R>; distance: number } | undefined;
+  let lengthRepair = false;
   const finalReasoningRepair =
     stage === "script"
       ? options.finalScriptReasoningRepair
@@ -485,6 +489,12 @@ async function runStage<T, R>(
                 contextTokens: 12288,
               }
             : {}),
+        ...(lengthRepair ? {
+          gatewayReasoningEffort: "minimal" as const,
+          think: false,
+          maxTokens: hostedOutputLimit(options.model, 16384),
+          contextTokens: 32768,
+        } : {}),
       });
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Generation cancelled.");
@@ -511,6 +521,7 @@ async function runStage<T, R>(
       return { ...best.result, attempts: attempt };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
+      const exhausted = error.code === "GENERATION_FAILED" && error.completionReason === "length";
       options.onAttemptRejected?.({
         stage,
         attempt,
@@ -518,8 +529,13 @@ async function runStage<T, R>(
         detail:
           error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID"
             ? error.message.slice(0, 500)
-            : error.code,
+            : exhausted ? "Output token limit reached (settled response)." : error.code,
       });
+      if (options.retrySettledOutputLength && exhausted && !lengthRepair && attempt <= maxRepairs) {
+        lengthRepair = true;
+        repair = "The prior response reached its output limit. Return the complete required JSON with concise fields, exact scene/segment count, and no extra explanation. Preserve all original validation constraints.";
+        continue;
+      }
       if (
         attempt <= maxRepairs &&
         (error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID")

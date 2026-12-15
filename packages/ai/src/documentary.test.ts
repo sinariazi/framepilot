@@ -225,7 +225,7 @@ describe("bounded documentary generation", () => {
       generateDocumentaryDraft(next.ai, brief, { ...options, resume: saved }),
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
   });
-  it("uses the authorized GPT-5 Gateway with the same technical slot planner and original pacing contract", async () => {
+  it.each([false, true])("uses the authorized GPT-5 Gateway with the same technical slot planner and original pacing contract (settled length repair=%s)", async (truncate) => {
     const input = {
       ...brief,
       documentaryVisualPolicy: TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
@@ -251,6 +251,9 @@ describe("bounded documentary generation", () => {
       fetchImpl: async (_url, init) => {
         const body = JSON.parse(String(init?.body));
         requests.push(body);
+        if (truncate && [2, 4].includes(requests.length)) {
+          return new Response(JSON.stringify({ model: GPT5_DIRECTOR_MODEL, choices: [{ finish_reason: "length", message: { role: "assistant", content: "" } }], usage: { prompt_tokens: 100, completion_tokens: body.max_tokens, completion_tokens_details: { reasoning_tokens: body.max_tokens } } }));
+        }
         const result = await fixture.ai.generate({
           messages: body.messages.slice(-2),
           validator: z.unknown(),
@@ -299,19 +302,19 @@ describe("bounded documentary generation", () => {
         result.storyboard.scenes.map((scene) => ({ scene })),
       ),
     ).toBeUndefined();
-    expect(requests).toHaveLength(17);
-    expect(requests.map((request) => request.max_tokens)).toEqual([
-      8192,
-      ...Array.from({ length: 8 }, () => [8192, 16384]).flat(),
-    ]);
-    expect(
-      requests.every((request) => request.reasoning.effort === "medium"),
-    ).toBe(true);
-    expect(usage).toHaveBeenCalledTimes(34);
+    const count = truncate ? 19 : 17;
+    expect(requests).toHaveLength(count);
+    expect(requests.map((request) => request.max_tokens)).toEqual(truncate ? [8192, 8192, 16384, 16384, 16384, ...Array.from({ length: 7 }, () => [8192, 16384]).flat()] : [8192, ...Array.from({ length: 8 }, () => [8192, 16384]).flat()]);
+    expect(requests.map((request) => request.reasoning.effort)).toEqual(truncate ? ["medium", "low", "minimal", "low", "minimal", ...Array(14).fill("low")] : ["medium", ...Array(16).fill("low")]);
+    expect(usage).toHaveBeenCalledTimes(count * 2);
+    if (truncate) {
+      expect(saved?.sections[0]?.generation.script.attempts).toBe(2);
+      expect(saved?.sections[0]?.generation.storyboard.attempts).toBe(2);
+    }
     await expect(
       generateDocumentaryDraft(gateway, input, { ...options, resume: saved }),
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
-    expect(requests).toHaveLength(17);
+    expect(requests).toHaveLength(count);
   });
   it.each([900, 901, 1050, 1200])(
     "partitions %i seconds exactly",
