@@ -96,7 +96,7 @@ function Preview({
           frame={frame}
         />
       )}
-      {caption && <CaptionLayer text={caption.text} format={format} />}
+      {caption && <CaptionLayer text={caption.text} format={format} theme={theme}/>}
     </AbsoluteFill>
   );
 }

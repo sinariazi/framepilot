@@ -102,6 +102,7 @@ export function NewProjectForm({
       );
       return;
     }
+    if(theme.brandPresentation&&!short){setError("Native brand presentation currently supports short videos only (5–120 seconds).");return;}
     if (cartoon && (!short || technicalTopic)) {
       setError(
         "Psychology cartoon v1 supports non-architecture topics and videos up to 120 seconds.",
@@ -158,6 +159,7 @@ export function NewProjectForm({
           The initial brief is stored with this draft. Review it before creating
           the project.
         </p>
+        {theme.brandPresentation&&<p className="notice small">Brand presentation: {theme.brandPresentation.source.presetId} · v{theme.brandPresentation.source.presetVersion}. Captions and transitions are fixed by the saved theme; short videos only.</p>}
         <fieldset disabled={pending || uncertain}>
           <label>
             <input
@@ -246,7 +248,7 @@ export function NewProjectForm({
                 type="number"
                 name="duration"
                 min={automatic ? 30 : 5}
-                max={automatic ? 90 : 1200}
+                max={automatic ? 90 : theme.brandPresentation ? 120 : 1200}
                 step={1}
                 required
                 value={values.duration}

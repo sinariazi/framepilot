@@ -1,4 +1,5 @@
-import type { Caption, VideoFormat } from "@framepilot/schemas";
+import {BrandCaption} from "./BrandCaption.tsx";
+import type { Caption, VideoFormat,Theme } from "@framepilot/schemas";
 import { captionFrameRange } from "@framepilot/timeline";
 import { fitText, subtitleLayout } from "./layout.ts";
 
@@ -19,10 +20,13 @@ export function activeCaption(
 export function CaptionLayer({
   text,
   format,
+  theme,
 }: {
   text: string;
   format: VideoFormat;
+  theme?:Theme;
 }) {
+  if(theme?.brandPresentation)return <BrandCaption text={text} format={format} theme={theme} style={theme.brandPresentation.captions}/>;
   const band = subtitleLayout(format);
   const size = fitText(
     text,

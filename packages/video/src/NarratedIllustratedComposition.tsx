@@ -41,7 +41,7 @@ function AudioAndCaption({
             : staticFile(narrationFileName(entry.audioAssetId))
         }
       />
-      {cue ? <CaptionLayer text={cue.text} format={manifest.format} /> : null}
+      {cue ? <CaptionLayer text={cue.text} format={manifest.format} theme={manifest.theme}/> : null}
     </>
   );
 }

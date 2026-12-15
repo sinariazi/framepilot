@@ -6,6 +6,7 @@ import {
   ThemeSchema,
   TransitionSchema,
   VideoManifestSchema,
+  resolveNativeBrandTransition,
   type ResolvedScene,
   type VideoManifest,
   type VideoFormat,
@@ -110,9 +111,10 @@ export function compileSilentTimeline(
       overrides.set(id, parsed.data);
     }
   }
+  if(theme.data.brandPresentation && overrides.size)throw new TimelineError("Saved brand presentation forbids separate transition overrides.");
   const scenes: ResolvedScene[] = storyboard.data.scenes.map((scene, index) => {
     const range = frames[index]!;
-    const transition: Transition = overrides.get(scene.id) ?? { type: "cut" };
+    const transition: Transition = theme.data.brandPresentation ? resolveNativeBrandTransition(theme.data.brandPresentation,range.durationInFrames,storyboard.data.format.fps) : overrides.get(scene.id) ?? { type: "cut" };
     // A fade is a fade-in from the theme background inside this scene, not a
     // crossfade. It never consumes frames from an adjacent scene.
     if (
