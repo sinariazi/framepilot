@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Create Systems of Tomorrow through the existing local creator API.
+No inference, direct database writes, deployment or provider changes.
+"""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+CHANNEL_ID = "systems-of-tomorrow"
+THEME_ID = "systems-of-tomorrow-architecture"
+CAP = 4_000_000_000
+JOBS = (
+    "a5cb5ff0-a671-42da-9aa7-1540823e311e",
+    "0c565192-54b1-4e08-83aa-742f7bdec82b",
+    "ebbebd40-576d-4ae1-92bb-70b4dd381acf",
+)
+MEDIA = "framepilot-review-dwsj0per-media"
+IMAGE = "sha256:22b0c39cffcf7b731ceb64c2e5037c902c519d6ce263a097a9f607255629b3ed"
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RuntimeError("Unexpected local API redirect")
+
+
+def api(origin, route, body=None, missing=False):
+    request = urllib.request.Request(
+        origin + "/api/v1/" + route,
+        data=None if body is None else json.dumps(body).encode(),
+        headers={"Content-Type": "application/json", "Origin": origin},
+        method="GET" if body is None else "POST",
+    )
+    try:
+        with urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), NoRedirect()
+        ).open(request, timeout=30) as response:
+            return json.load(response)
+    except urllib.error.HTTPError as error:
+        if missing and error.code == 404:
+            return None
+        raise RuntimeError(f"Local API {route}: HTTP {error.code}") from error
+
+
+def setup(origin):
+    template = json.loads(
+        (ROOT / "examples/channel-systems-of-tomorrow.json").read_text()
+    )
+    theme = {**template["theme"], "id": THEME_ID, "name": "Systems of Tomorrow — Architecture"}
+    preset = {"schemaVersion": 1, "nativeWorkflow": 1, "revision": 1, "theme": theme}
+    stored = api(origin, f"creator-native-themes/{THEME_ID}/versions/1", missing=True)
+    if stored is None:
+        stored = api(origin, "creator-native-themes", {"preset": preset})
+    if stored["preset"] != preset:
+        raise RuntimeError("Existing native theme differs; do not overwrite it")
+    reference = {"presetId": THEME_ID, "presetVersion": 1, "sha256": stored["sha256"]}
+    channel = {
+        "schemaVersion": 1, "id": CHANNEL_ID, "name": "Systems of Tomorrow",
+        "themes": [reference], "defaultPresetId": THEME_ID,
+    }
+    saved = api(origin, f"creator-channels/{CHANNEL_ID}", missing=True)
+    if saved is None:
+        saved = api(origin, "creator-channels", {"channel": channel})
+    existing = saved["channel"]
+    if (existing["name"] != channel["name"] or reference not in existing["themes"]
+            or existing["defaultPresetId"] != THEME_ID):
+        raise RuntimeError("Existing channel configuration differs; no automatic overwrite")
+    print(json.dumps({"origin": origin, "channel": saved, "theme": stored}, indent=2))
+    return saved
+
+
+def remaining_budget():
+    if subprocess.check_output(["docker", "context", "show"], text=True).strip() != "desktop-linux":
+        raise RuntimeError("Unexpected Docker context")
+    total_reserved = total_estimated = 0
+    for job in JOBS:
+        raw = subprocess.check_output([
+            "docker", "run", "--rm", "--pull=never", "--network", "none",
+            "--read-only", "--mount", f"type=volume,source={MEDIA},target=/evidence,readonly",
+            "--entrypoint", "cat", IMAGE, f"/evidence/hosted-generation/{job}.jsonl",
+        ], text=True, cwd=ROOT)
+        events = [json.loads(line) for line in raw.splitlines()]
+        header = events[0]
+        if (header["event"] != "authorized" or header["jobId"] != job
+                or header["selection"]["model"] != "openai/gpt-5"
+                or header["selection"]["rates"]["inputNanoUsd"] != 1250
+                or header["selection"]["rates"]["outputNanoUsd"] != 10000):
+            raise RuntimeError("Hosted grant identity changed")
+        reservations = {}
+        settlements = {}
+        for event in events:
+            kind = event["event"]
+            if kind == "unknown":
+                raise RuntimeError("Unsettled request; no additional paid authorization")
+            if kind == "reserved":
+                request = event["request"]
+                if request in reservations or request != len(reservations) + 1:
+                    raise RuntimeError("Duplicate or unordered reservation")
+                expected = event["inputTokenAllowance"] * 1250 + event["outputTokenAllowance"] * 10000
+                if expected != event["reservedNanoUsd"]:
+                    raise RuntimeError("Reservation accounting mismatch")
+                reservations[request] = event
+            elif kind == "settled":
+                request = event["request"]
+                if request in settlements or request not in reservations:
+                    raise RuntimeError("Settlement ordering mismatch")
+                reserved = reservations[request]
+                expected = event["promptTokens"] * 1250 + event["outputTokens"] * 10000
+                if (expected != event["estimatedNanoUsd"]
+                        or event["promptTokens"] > reserved["inputTokenAllowance"]
+                        or event["outputTokens"] > reserved["outputTokenAllowance"]):
+                    raise RuntimeError("Settlement accounting mismatch")
+                settlements[request] = event
+        if not reservations or reservations.keys() != settlements.keys():
+            raise RuntimeError("Incomplete hosted journal")
+        reserved = sum(e["reservedNanoUsd"] for e in reservations.values())
+        estimated = sum(e["estimatedNanoUsd"] for e in settlements.values())
+        if reserved > header["selection"]["budgetNanoUsd"]:
+            raise RuntimeError("Prior grant exceeded")
+        total_reserved += reserved
+        total_estimated += estimated
+        print(f"{job}: reserved USD {reserved/1e9:.8f}, estimated USD {estimated/1e9:.8f}", file=sys.stderr)
+    remaining = CAP - total_reserved
+    print(f"Prior film reservations: USD {total_reserved/1e9:.8f}; estimated usage: USD {total_estimated/1e9:.8f}", file=sys.stderr)
+    cents = remaining // 10_000_000
+    if cents * 10_000_000 < 9 * (32768 * 1250 + 8192 * 10000):
+        raise RuntimeError("Remaining original USD 4 reservation cannot fund baseline authoring")
+    print(f"Remaining film reservation: USD {cents/100:.2f}", file=sys.stderr)
+    return f"{cents/100:.2f}"
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--origin", choices=("http://127.0.0.1:3000", "http://127.0.0.1:3100"))
+    mode.add_argument("--remaining-budget", action="store_true")
+    args = parser.parse_args()
+    if args.remaining_budget:
+        print(remaining_budget())
+    else:
+        setup(args.origin)

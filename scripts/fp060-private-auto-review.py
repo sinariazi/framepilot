@@ -335,8 +335,13 @@ def main():
     parser.add_argument("--documentary-author", action="store_true", help="Author the actual first 900-second technical documentary; stop before approval or media.")
     parser.add_argument("--hosted-documentary-budget-usd", help="Explicit maximum reservation for one GPT-5 documentary; uses existing Studio authorization")
     parser.add_argument("--hosted-rate-date", help="UTC date of verified GPT-5 prices")
+    parser.add_argument("--systems-of-tomorrow", action="store_true", help="Author the first named channel film and open the private Studio for review/export.")
     args = parser.parse_args()
     hosted_documentary = args.hosted_documentary_budget_usd is not None
+    require(not args.systems_of_tomorrow or (args.documentary_author and hosted_documentary), "Systems of Tomorrow requires actual authorized technical authoring")
+    if args.systems_of_tomorrow:
+        remaining = run("python3", "-B", "scripts/sot-channel-setup.py", "--remaining-budget")
+        require(round(float(args.hosted_documentary_budget_usd) * 100) <= round(float(remaining) * 100), "Film reservation exceeds retained aggregate ceiling")
     require(not hosted_documentary or (args.documentary_author and re.fullmatch(r"[0-9]+(?:\.[0-9]{1,2})?", args.hosted_documentary_budget_usd) and 0.01 <= float(args.hosted_documentary_budget_usd) <= 100 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.hosted_rate_date or "")), "Hosted documentary requires explicit budget and verified UTC rate date")
     require(not args.hosted_rate_date or hosted_documentary, "Rate date requires hosted documentary budget")
     require(not args.documentary_author or (args.category == "technical" and args.workflow == "detailed" and args.execution_director and not (args.resume_revision or args.mechanism_first or args.small_asr or args.native_theme or args.storybook or args.brand_presentation)), "Documentary authoring requires one fresh isolated Detailed technical project")
@@ -436,12 +441,15 @@ def main():
         ready(["docker", "exec", DB, "pg_isready", "-h", "127.0.0.1",
                "-U", "framepilot", "-d", "framepilot"])
         require(queue_idle(DB), "Review queue busy")
-        if args.native_theme:
+        if args.native_theme or args.systems_of_tomorrow:
             migrate_native_review(old["worker"], images["worker"], target, before)
         for service in ("studio", "worker"):
-            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr, args.native_theme, args.documentary_author, hosted_documentary, hosted_key if service == "worker" else None)
+            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr, args.native_theme or args.systems_of_tomorrow, args.documentary_author, hosted_documentary, hosted_key if service == "worker" else None)
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
+        if args.systems_of_tomorrow:
+            with (target / "systems-of-tomorrow-channel.json").open("x") as receipt:
+                execute(["python3", "-B", "scripts/sot-channel-setup.py", "--origin", "http://127.0.0.1:3100"], stdout=receipt)
         if args.small_asr:
             require(snapshot() == before and queue_idle(DB) and queue_idle(PRODUCTION[-1]), "Unsafe preflight runtime")
             release_model()
@@ -538,6 +546,7 @@ def main():
                     "FP060_LIVE_TARGET": str(output), "FP060_TOPIC": topic,
                     "FP060_DURATION": "900" if args.documentary_author else "60",
                     "FP060_LIVE_DOCUMENTARY_AUTHOR": "1" if args.documentary_author else "0",
+                    "FP060_LIVE_SOT_CHANNEL": "1" if args.systems_of_tomorrow else "0",
                     "FP060_LIVE_HOSTED_BUDGET": args.hosted_documentary_budget_usd or "",
                     "FP060_LIVE_HOSTED_RATE_DATE": args.hosted_rate_date or "",
                     "FP060_LIVE_RESUME": "",
@@ -552,6 +561,14 @@ def main():
                 require(receipt["passed"] is True and receipt["phase"] == "documentary authoring complete; review pending" and set(receipt["jobs"]) == {"generation"} and receipt.get("exportId") is None and state["revision"]["status"] == "draft" and state["generation"]["status"] == "completed" and state["revision"]["brief"]["documentaryVisualPolicy"] == "technical-documentary-v1" and len(state["revision"]["storyboard"]["scenes"]) == 64 and not state.get("media") and not state.get("render") and queue_idle(DB), "Documentary authoring receipt mismatch")
                 results[category].update(passed=True, authoringOnly=True, scenes=64, revisionId=receipt["revisionId"], generationJobId=receipt["jobs"]["generation"])
                 print("Actual documentary storyboard retained; approval and media pending:", output, flush=True)
+                if args.systems_of_tomorrow:
+                    print("Review the actual draft in the private Studio. Approve only after factual review; then prepare narration/captions and render/download the MP4 using the existing UI. No automatic editorial approval or publication.", flush=True)
+                    execute(["open", "http://127.0.0.1:3100/projects/" + receipt["projectId"]], check=False)
+                    while True:
+                        input("Press Enter after completing or deferring private review/export (no new generation): ")
+                        if queue_idle(DB):
+                            break
+                        print("Media/render is still running. Leave the private Studio open.", flush=True)
             elif completed.returncode == 0:
                 require((output / "video.mp4").is_file(), "Missing video")
                 if args.native_theme:

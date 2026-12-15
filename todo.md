@@ -51,3 +51,5 @@ Use only the existing production pipeline. No speculative model changes, paid in
 ## Historical records
 
 [Full pre-consolidation tracker](https://github.com/sinariazi/framepilot/blob/b7d367f685e64feef40efc2b722eb9d76184b634/todo.md) preserves all earlier milestones, task IDs, qualification results, failed attempts, exact artifact paths and deferred gates. Earlier frozen records: [functional history](https://github.com/sinariazi/framepilot/blob/42f8bb13c0c8ddf05d51cf8b73cd798a76026ff4/todo.md), [editorial history](https://github.com/sinariazi/framepilot/blob/b9cd35565f26c4d1fa2c78b2d42efdfa3732a813/todo.md).
+
+First-film execution: use `scripts/sot-channel-setup.py` to create/reuse the real Systems of Tomorrow channel and pinned architecture palette in local Studio; the existing isolated Detailed authoring path supports `--systems-of-tomorrow` for the actual channel-member 900-second first film, bounded by the reconciled remaining original reservation. Review and export through the normal private Studio; no generic probes or duplicate projects. No claim of completed film until the actual MP4 exists.
