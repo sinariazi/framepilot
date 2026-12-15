@@ -9,7 +9,7 @@ test "$(git rev-parse 'fp060-technical-accepted-2026-12-14^{commit}')" = "467cd3
 # brand-presentation changes are intentional, not technical requalification.
 # Pin this isolated gate to the exact staged candidate after source formatting;
 # do not accept arbitrary changes to runtime code or browser test inputs.
-candidate="989caf73606550dda487c3151270018e8d17d74f"
+candidate="2690d3e7ef035d7f1e4858b12e9a04d64f26dc09"
 git merge-base --is-ancestor 467cd3e119130ae9e0e967a603ef3640bcef19ac "$candidate"
 git merge-base --is-ancestor "$candidate" HEAD
 protected=(apps packages examples local-assets e2e Dockerfile compose.yaml
