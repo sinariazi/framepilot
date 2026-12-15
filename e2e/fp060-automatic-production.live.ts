@@ -8,6 +8,10 @@ import {
   CreateProjectResponseSchema,
   CreateNativeVideoResponseSchema,
   StoredNativeThemeV1Schema,
+  StoredBrandPresetSchema,
+  nativeBrandPresentationFromPreset,
+  resolveNativeBrandTransition,
+  VideoManifestSchema,
   StoredCreatorChannelV1Schema,
   ProjectListResponseSchema,
   type StoredNativeThemeV1,
@@ -18,6 +22,7 @@ import {
   FrozenManifestResponseSchema,
   RevisionDetailResponseSchema,
 } from "../packages/schemas/src/index";
+import brandInput from "../examples/brand-preset.json" with { type: "json" };
 
 const target = process.env.FP060_LIVE_TARGET!;
 const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
@@ -27,6 +32,7 @@ const duration = Number(process.env.FP060_DURATION ?? "60");
 const resumeRevision = process.env.FP060_LIVE_RESUME_REVISION;
 const nativeMode = process.env.FP060_LIVE_NATIVE_THEME === "1";
 const storybookMode = process.env.FP060_LIVE_STORYBOOK === "1";
+const brandMode = process.env.FP060_LIVE_BRAND_PRESENTATION === "1";
 const nativeThemeName = storybookMode
   ? "The Human Paradox — Illustrated essay"
   : "Native workflow baseline";
@@ -62,7 +68,7 @@ test(
       expect(origin).toBe("http://127.0.0.1:3100");
       expect(resumeRevision).toMatch(/^[a-f0-9-]{36}$/);
     }
-    if (storybookMode) expect(nativeMode).toBe(true);
+    if (storybookMode || brandMode) expect(nativeMode).toBe(true);
     if (nativeMode) {
       expect(origin).toBe("http://127.0.0.1:3100");
       expect(resumeRevision).toBeFalsy();
@@ -209,9 +215,38 @@ test(
       } else {
         if (nativeMode) {
           // Explicit configuration-only requests precede the one video
-          // creation POST. Existing Midnight palette, not a cartoon style.
+          // creation POST. Brand presentation is an explicit opt-in.
           const suffix = basename(target).split("-").at(-1)!;
           expect(suffix).toMatch(/^[a-zA-Z0-9_]+$/);
+          let presentation;
+          if (brandMode) {
+            const response = await page.request.post("/api/v1/brand-presets", {
+              data: {
+                preset: {
+                  ...brandInput,
+                  theme: {
+                    ...brandInput.theme,
+                    id: "brand-review-" + suffix,
+                    name: "Brand presentation review",
+                  },
+                  captions: {
+                    background: "#48285E",
+                    foreground: "#FFF4CF",
+                    font: "serif",
+                    size: "large",
+                  },
+                  transition: { type: "fade", durationMs: 400 },
+                },
+              },
+            });
+            expect(response.status()).toBe(201);
+            const source = StoredBrandPresetSchema.parse(await response.json());
+            presentation = nativeBrandPresentationFromPreset(
+              source.preset,
+              source.sha256,
+            );
+            await save("brand-presentation-source.json", source);
+          }
           const preset = {
             schemaVersion: 1,
             nativeWorkflow: 1,
@@ -224,6 +259,7 @@ test(
               foreground: storybookMode ? "#302D2A" : "#F4F6FA",
               accent: storybookMode ? "#477D70" : "#A99BF8",
               font: "sans",
+              ...(presentation ? { brandPresentation: presentation } : {}),
               ...(storybookMode
                 ? { visualStyle: "psychology-cartoon-v1" }
                 : {}),
@@ -394,6 +430,23 @@ test(
       );
       expect(frozen.manifest.id).toBe(last.manifestId);
       if (native) expect(frozen.manifest.theme).toEqual(native.preset.theme);
+      if (brandMode) {
+        const presentation = native?.preset.theme.brandPresentation;
+        if (!presentation) throw Error("Missing exact brand presentation");
+        expect(frozen.manifest.theme.brandPresentation).toEqual(presentation);
+        for (const entry of frozen.manifest.scenes) {
+          expect(entry.transition).toEqual(
+            resolveNativeBrandTransition(
+              presentation,
+              entry.durationInFrames,
+              frozen.manifest.format.fps,
+            ),
+          );
+        }
+        expect(
+          frozen.manifest.scenes.some((entry) => entry.transition.type === "fade"),
+        ).toBe(true);
+      }
       expect(last.revision.brief.visualSources).toEqual(expectedSources);
       expect(
         productionVisualIssue(
@@ -530,6 +583,71 @@ test(
         ["-nostdin", "-v", "error", "-xerror", "-i", video, "-f", "null", "-"],
         { timeout: 120_000 },
       );
+      if (brandMode) {
+        const presentation = native?.preset.theme.brandPresentation;
+        if (!presentation) throw Error("Missing exact brand presentation");
+        const props = JSON.parse(
+          await readFile(resolve(target, "render-props.json"), "utf8"),
+        );
+        expect(props.captionMode).toBe("burned-in");
+        const rendered = VideoManifestSchema.parse(props.manifest);
+        expect(rendered.theme).toEqual(frozen.manifest.theme);
+        expect(rendered.scenes.map((entry) => entry.transition)).toEqual(
+          frozen.manifest.scenes.map((entry) => entry.transition),
+        );
+        const fade = frozen.manifest.scenes.find(
+          (entry) => entry.transition.type === "fade",
+        );
+        if (!fade || fade.transition.type !== "fade")
+          throw Error("Missing fade scene");
+        const fps = frozen.manifest.format.fps;
+        const caption = frozen.manifest.scenes.flatMap((entry) =>
+          entry.captions.map((cue) => ({
+            frame: entry.startFrame + Math.ceil((cue.startMs * fps) / 1000),
+            end: entry.startFrame + Math.ceil((cue.endMs * fps) / 1000),
+            text: cue.text,
+          })),
+        ).find((cue) => cue.end - cue.frame >= 2 &&
+          cue.frame >= 0 && cue.end <= frozen.manifest.durationInFrames);
+        if (!caption) throw Error("Missing measurable caption");
+        const samples = [
+          { name: "brand-fade-start.png", frame: fade.startFrame },
+          {
+            name: "brand-fade-settled.png",
+            frame: fade.startFrame + Math.min(
+              fade.durationInFrames - 1,
+              fade.transition.durationFrames,
+            ),
+          },
+          {
+            name: "brand-caption.png",
+            frame: Math.floor((caption.frame + caption.end - 1) / 2),
+          },
+        ];
+        for (const sample of samples) {
+          await execute(
+            "ffmpeg",
+            [
+              "-nostdin", "-v", "error", "-n", "-i", video,
+              "-vf", "select=eq(n\\," + sample.frame + ")",
+              "-frames:v", "1", resolve(target, sample.name),
+            ],
+            { timeout: 120_000 },
+          );
+          expect((await readFile(resolve(target, sample.name))).length).toBeGreaterThan(0);
+        }
+        await save("brand-presentation-review.json", {
+          passed: true,
+          themePinned: true,
+          renderPropsVerified: true,
+          originalExport: true,
+          presentation,
+          transitions: rendered.scenes.map((entry) => entry.transition),
+          caption: caption.text,
+          samples,
+          pixelOrEditorialApproval: false,
+        });
+      }
       await page.screenshot({ path: resolve(target, "automatic-export.png") });
       expect(mutations).toEqual([expectedMutation]);
       expect(browserErrors).toEqual([]);
@@ -560,7 +678,7 @@ test(
           sha256: native.sha256,
           themePinned: true,
           channelMembership: true,
-          configurationRequests: 2,
+          configurationRequests: brandMode ? 3 : 2,
           videoCreationRequests: 1,
           actualStyleRedesign: storybookMode,
         });
