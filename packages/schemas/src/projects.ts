@@ -12,6 +12,7 @@ import {
   ActiveHostedGenerationIdentitySchema,
   HistoricalHostedGenerationIdentitySchema,
   HOSTED_MODEL_CATALOG,
+  GPT5_DIRECTOR_MODEL,
   isTechnicalDocumentaryHostedModel,
   LEGACY_HOSTED_RUN_BUDGET_NANO_USD,
   MAX_HOSTED_RUN_BUDGET_NANO_USD,
@@ -195,6 +196,8 @@ export const JobInputSchema = z
       automaticPrivateExport: z.literal(true).optional(),
       generationSelection: GenerationSelectionSchema.optional(),
       pacingProfileId: PacingProfileIdSchema.optional(),
+      // Server-derived predecessor, never supplied by a generation form.
+      technicalRecoverySourceJobId: IdSchema.optional(),
     }),
     z.strictObject({
       ...job,
@@ -241,6 +244,16 @@ export const JobInputSchema = z
     }),
   ])
   .superRefine((input, ctx) => {
+    if (
+      input.kind === "generate-storyboard" &&
+      input.technicalRecoverySourceJobId &&
+      (input.brief.documentaryVisualPolicy !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY ||
+        input.generationSelection?.provider !== "vercel-ai-gateway" ||
+        input.generationSelection.model !== GPT5_DIRECTOR_MODEL ||
+        input.generationSelection.documentaryEngine ||
+        input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID ||
+        input.automaticPrivateExport)
+    ) ctx.addIssue({ code: "custom", path: ["technicalRecoverySourceJobId"], message: "Technical recovery requires the calibrated GPT-5 hybrid route." });
     if (
       input.kind === "generate-storyboard" &&
       input.brief.documentaryVisualPolicy ===
