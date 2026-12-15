@@ -9,7 +9,7 @@ Source inventory: 2026-12-15, reviewed at `b6fee134a696d7fce35889cb4da81d7dcdd60
 - **Internal (I):** maintained operator, research, replay, fixture or benchmark capability; not a normal creator workflow. Historical receipts may be qualified for a narrower purpose.
 - **Gap (G):** missing integration, unqualified operation or deferred feature. Do not build a duplicate engine to fill it.
 
-The original technical direction was owner-accepted at `fp060-technical-accepted-2026-12-14` (`467cd3e1`). The creator foundation was verified and tagged at `fp060-creator-foundation-2026-12-15` (`0ee9e5b1`); the original brand short and candidate images were verified on the Mac. The actual running Studio/Worker image IDs, migration level and flags are a **separate operational question**. Latest candidate activation and unmarked technical AV compatibility remain open. No source audit can certify runtime installation or publication readiness.
+The original technical direction was owner-accepted at `fp060-technical-accepted-2026-12-14` (`467cd3e1`). The creator foundation was verified and tagged at `fp060-creator-foundation-2026-12-15` (`0ee9e5b1`); the original brand short and candidate images were verified on the Mac. The actual running Studio/Worker image IDs, migration level and flags were inspected on the Mac; see the [observed runtime receipt](frozen-creator-foundation.md#observed-local-runtime--2026-12-15-1104-utc). Latest candidate activation and unmarked technical AV compatibility remain open. No source audit can certify runtime installation or publication readiness.
 
 ## 1. Canonical architecture and entry points
 

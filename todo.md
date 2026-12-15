@@ -11,9 +11,11 @@ Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritize
 
 ## Immediate — finalize the freeze
 
+- [x] Consolidation at dda210f5 verified locally: clean source matches frozen creator foundation, retired runner absent, Worker typecheck/lint passed, existing b929669b application images running, migration count/max 25, creator workflow enabled; health has expected storage warning. [Observed runtime](docs/frozen-creator-foundation.md#observed-local-runtime--2026-12-15-1104-utc).
+
 - [x] Operator verified clean synchronized main, original branded export, exact candidate images and pushed annotated freeze tag at 0ee9e5b1. Preserve current runtime, rollback, stashes, data and backups.
 - [ ] Retained unmarked technical compatibility comparison: use original manifests/media and targeted source/render behavior checks, not fresh AI generation. Only a bounded render if needed to establish a changed shared renderer contract.
-- [ ] Before any activation: verify exact new candidate security, backups, migration and rollback; explicit owner approval. Prior security HOLD and reviewed exception remain scoped to previous images. Existing activation script does not deploy the branded candidate. No automatic release.
+- [ ] Reconcile the earlier b929669b activation/security receipt with observed runtime; do not repeat activation or migrations. Before any new activation: verify exact new candidate security, backups, migration and rollback; explicit owner approval. Prior security HOLD and reviewed exception remain scoped to previous images. Existing activation script does not deploy the branded candidate. No automatic release.
 
 ## P0 — Systems of Tomorrow first publishable technical documentary
 
