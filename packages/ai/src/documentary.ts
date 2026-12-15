@@ -112,7 +112,10 @@ export const DocumentaryCheckpointSchema = z
     promptVersion: z.literal(DOCUMENTARY_PROMPT_VERSION),
     pacingProfileId: z.literal(DOCUMENTARY_PACING_PROFILE.id).optional(),
     visualPlanningVersion: z
-      .enum([DOCUMENTARY_VISUAL_PLANNING_VERSION, TECHNICAL_DOCUMENTARY_VISUAL_POLICY])
+      .enum([
+        DOCUMENTARY_VISUAL_PLANNING_VERSION,
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+      ])
       .optional(),
     brief: CreativeBriefSchema,
     model: boundedText(200),
@@ -143,11 +146,23 @@ export const DocumentaryCheckpointSchema = z
         : value.modelDigest !== undefined,
     { message: "Invalid documentary provider identity." },
   )
-  .refine((value) => {
-    const technical = value.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
-    return technical === (value.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY) &&
-      (!technical || (!value.hostedIdentity && value.model === APPROVED_LOCAL_MODEL && value.pacingProfileId === DOCUMENTARY_PACING_PROFILE.id));
-  }, { message: "Invalid technical documentary policy or pacing identity." });
+  .refine(
+    (value) => {
+      const technical =
+        value.brief.documentaryVisualPolicy ===
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+      return (
+        technical ===
+          (value.visualPlanningVersion ===
+            TECHNICAL_DOCUMENTARY_VISUAL_POLICY) &&
+        (!technical ||
+          (!value.hostedIdentity &&
+            value.model === APPROVED_LOCAL_MODEL &&
+            value.pacingProfileId === DOCUMENTARY_PACING_PROFILE.id))
+      );
+    },
+    { message: "Invalid technical documentary policy or pacing identity." },
+  );
 
 export type DocumentaryCheckpoint = z.infer<typeof DocumentaryCheckpointSchema>;
 type Outline = z.infer<typeof OutlineSchema>;
@@ -470,8 +485,12 @@ function verifySections(
         "Documentary section source or duration changed.",
       );
     validateNewSectionScript(checkpoint, section.script, index);
-    if (checkpoint.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY) {
-      const issue = standardTechnicalArtworkIssue(section.storyboard.scenes.map((scene) => ({ scene })));
+    if (
+      checkpoint.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY
+    ) {
+      const issue = standardTechnicalArtworkIssue(
+        section.storyboard.scenes.map((scene) => ({ scene })),
+      );
       if (issue) throw new AiError("SCHEMA_INVALID", issue);
     } else if (checkpoint.visualPlanningVersion) {
       validateDocumentaryVisuals(section.storyboard);
@@ -514,7 +533,8 @@ function sectionProvider(
   index: number,
 ): AiProvider {
   const previous = checkpoint.sections[index - 1];
-  const technical = checkpoint.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+  const technical =
+    checkpoint.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
   const context = JSON.stringify({
     documentaryTitle: checkpoint.outline.title,
     thesis: checkpoint.outline.thesis,
@@ -550,14 +570,16 @@ function sectionProvider(
       return provider.generate({
         ...request,
         contextTokens: MAX_CONTEXT_TOKENS,
-        maxTokens: technical ? request.maxTokens : hostedOutputLimit(
-          checkpoint.model,
-          checkpoint.hostedIdentity && singleVisual
-            ? 2048
-            : request.think === true
-              ? 8192
-              : 4096,
-        ),
+        maxTokens: technical
+          ? request.maxTokens
+          : hostedOutputLimit(
+              checkpoint.model,
+              checkpoint.hostedIdentity && singleVisual
+                ? 2048
+                : request.think === true
+                  ? 8192
+                  : 4096,
+            ),
         think: request.think === true,
         messages: request.messages.map((message) => {
           if (message.role !== "system")
@@ -574,10 +596,12 @@ function sectionProvider(
           if (technical)
             return {
               ...message,
-              content: message.content.replace(
-                "Write a coherent spoken narrative with an opening, development and conclusion.",
-                "Write a continuous section of an existing documentary, with distinct narration for every segment.",
-              ) + " Stay within the current section objective. Use the existing technical artwork and route contracts exactly. Carry consistent terminology and the same recurring actors when they describe the same mechanism. Do not restart the film or repeat earlier explanations. Do not invent actions, measurements, guarantees or components. Preserve the spoken script exactly during visual planning.",
+              content:
+                message.content.replace(
+                  "Write a coherent spoken narrative with an opening, development and conclusion.",
+                  "Write a continuous section of an existing documentary, with distinct narration for every segment.",
+                ) +
+                " Stay within the current section objective. Use the existing technical artwork and route contracts exactly. Carry consistent terminology and the same recurring actors when they describe the same mechanism. Do not restart the film or repeat earlier explanations. Do not invent actions, measurements, guarantees or components. Preserve the spoken script exactly during visual planning.",
             };
           if (singleVisual)
             return {
@@ -749,7 +773,8 @@ async function generateScopedSection(
   const targetDurationSec = documentarySectionDurations(
     checkpoint.brief.targetDurationSec,
   )[index]!;
-  const technical = checkpoint.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+  const technical =
+    checkpoint.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
   const generate = checkpoint.hostedIdentity
     ? generatePropertiesDraft
     : generateDraft;
@@ -759,13 +784,21 @@ async function generateScopedSection(
       ...checkpoint.brief,
       topic: objective.heading + ": " + objective.objective,
       targetDurationSec,
-      ...(technical ? { documentaryVisualPolicy: undefined, visualSources: ["technical-artwork"] } : {}),
+      ...(technical
+        ? {
+            documentaryVisualPolicy: undefined,
+            visualSources: ["technical-artwork"],
+          }
+        : {}),
     },
     {
       ...options,
-      ...(technical ? { executionPlanning: true, requireExecutionExample: false } : {}),
+      ...(technical
+        ? { executionPlanning: true, requireExecutionExample: false }
+        : {}),
       narrationPlanning: sectionPlanning(checkpoint, index),
-      documentaryVisualPlanning: !technical && !!checkpoint.visualPlanningVersion,
+      documentaryVisualPlanning:
+        !technical && !!checkpoint.visualPlanningVersion,
       requireSemanticDiagrams: true,
       finalScriptReasoningRepair: true,
       onAttemptRejected: (rejection) => {
@@ -954,11 +987,22 @@ export async function generateDocumentaryDraft(
   options: DocumentaryOptions,
 ) {
   const brief = CreativeBriefSchema.parse(input);
-  const technical = brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
-  if (technical && (options.hosted || options.model !== APPROVED_LOCAL_MODEL ||
-    options.pacingProfileId !== DOCUMENTARY_PACING_PROFILE.id || options.automaticPrivateProduction ||
-    options.mechanismFirstCache || options.mechanismFirstAutoPacing || options.mechanismFirstRepair !== undefined))
-    throw new AiError("INVALID_REQUEST", "Technical documentary requires the approved local model and calibrated Detailed section generation.");
+  const technical =
+    brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+  if (
+    technical &&
+    (options.hosted ||
+      options.model !== APPROVED_LOCAL_MODEL ||
+      options.pacingProfileId !== DOCUMENTARY_PACING_PROFILE.id ||
+      options.automaticPrivateProduction ||
+      options.mechanismFirstCache ||
+      options.mechanismFirstAutoPacing ||
+      options.mechanismFirstRepair !== undefined)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Technical documentary requires the approved local model and calibrated Detailed section generation.",
+    );
   if (
     options.pacingProfileId !== undefined &&
     options.pacingProfileId !== DOCUMENTARY_PACING_PROFILE.id
@@ -1026,7 +1070,9 @@ export async function generateDocumentaryDraft(
     checkpoint = DocumentaryCheckpointSchema.parse({
       schemaVersion: 1,
       promptVersion: DOCUMENTARY_PROMPT_VERSION,
-      visualPlanningVersion: technical ? TECHNICAL_DOCUMENTARY_VISUAL_POLICY : DOCUMENTARY_VISUAL_PLANNING_VERSION,
+      visualPlanningVersion: technical
+        ? TECHNICAL_DOCUMENTARY_VISUAL_POLICY
+        : DOCUMENTARY_VISUAL_PLANNING_VERSION,
       ...(options.pacingProfileId
         ? { pacingProfileId: options.pacingProfileId }
         : {}),

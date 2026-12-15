@@ -154,9 +154,12 @@ export function GenerationPanel({
     modularEnabled,
   });
   const [authorized, setAuthorized] = useState(false);
-  const technicalDocumentary = state.revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+  const technicalDocumentary =
+    state.revision.brief.documentaryVisualPolicy ===
+    TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
   const [calibrated, setCalibrated] = useState(
-    technicalDocumentary || state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
+    technicalDocumentary ||
+      state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
   );
   const [micro, setMicro] = useState(
     state.generationSelection?.documentaryEngine === MICRO_DOCUMENTARY_ENGINE,
@@ -165,12 +168,15 @@ export function GenerationPanel({
   const [recoverSettled, setRecoverSettled] = useState(false);
   const pacingAvailable = supportsCalibratedPacing(state.revision.brief);
   const pacingProfileId =
-    (technicalDocumentary || calibrated) && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
-  const documentaryEngine = technicalDocumentary ? undefined :
-    pacingProfileId &&
-    modular &&
-    modularEnabled &&
-    provider === "vercel-ai-gateway"
+    (technicalDocumentary || calibrated) && pacingAvailable
+      ? DOCUMENTARY_PACING_PROFILE_ID
+      : undefined;
+  const documentaryEngine = technicalDocumentary
+    ? undefined
+    : pacingProfileId &&
+        modular &&
+        modularEnabled &&
+        provider === "vercel-ai-gateway"
       ? MODULAR_DOCUMENTARY_ENGINE
       : micro && pacingProfileId
         ? MICRO_DOCUMENTARY_ENGINE
@@ -528,7 +534,14 @@ export function GenerationPanel({
                   authoritative. Local checkpoint retries must keep the same
                   pacing profile.
                 </p>
-                {technicalDocumentary && <p className="notice small">This saved technical documentary uses the existing local Detailed section generator with mandatory standard artwork and measured execution planning. Hosted and micro/modular authoring are not used.</p>}
+                {technicalDocumentary && (
+                  <p className="notice small">
+                    This saved technical documentary uses the existing local
+                    Detailed section generator with mandatory standard artwork
+                    and measured execution planning. Hosted and micro/modular
+                    authoring are not used.
+                  </p>
+                )}
                 {calibrated && !technicalDocumentary && (
                   <>
                     <label>

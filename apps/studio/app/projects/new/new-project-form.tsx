@@ -50,7 +50,12 @@ export function NewProjectForm({
     defaultTheme;
   const cartoon = theme.visualStyle === "psychology-cartoon-v1";
   const short = Number(values.duration) <= 120;
-  const technicalDocumentary = isDocumentaryDuration(Number(values.duration)) && !cartoon && !theme.brandPresentation && !automatic && values.technicalDocumentary === true;
+  const technicalDocumentary =
+    isDocumentaryDuration(Number(values.duration)) &&
+    !cartoon &&
+    !theme.brandPresentation &&
+    !automatic &&
+    values.technicalDocumentary === true;
   const technicalTopic = short && softwareArchitectureTopic(values.topic);
   const recommended = cartoon
     ? ["illustrated-storytelling" as const]
@@ -374,10 +379,29 @@ export function NewProjectForm({
             </label>
             {Number(values.duration) > 120 && (
               <>
-                <p className="notice small">Ordinary documentaries use automatic visual selection. Technical documentaries can opt into the existing standard artwork and execution policy.</p>
-                {isDocumentaryDuration(Number(values.duration)) && !cartoon && !theme.brandPresentation && !automatic && (
-                  <label><input type="checkbox" checked={technicalDocumentary} onChange={(event) => { update("technicalDocumentary", event.target.checked); if (event.target.checked) update("visualSources", undefined); }} /> Technical documentary (local, calibrated, standard architecture artwork)</label>
-                )}
+                <p className="notice small">
+                  Ordinary documentaries use automatic visual selection.
+                  Technical documentaries can opt into the existing standard
+                  artwork and execution policy.
+                </p>
+                {isDocumentaryDuration(Number(values.duration)) &&
+                  !cartoon &&
+                  !theme.brandPresentation &&
+                  !automatic && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={technicalDocumentary}
+                        onChange={(event) => {
+                          update("technicalDocumentary", event.target.checked);
+                          if (event.target.checked)
+                            update("visualSources", undefined);
+                        }}
+                      />{" "}
+                      Technical documentary (local, calibrated, standard
+                      architecture artwork)
+                    </label>
+                  )}
               </>
             )}
             {short && !manual && (
@@ -574,7 +598,9 @@ export function NewProjectForm({
             <dt>Visual sources</dt>
             <dd>
               {!short
-                ? technicalDocumentary ? "Technical documentary: mandatory standard artwork" : "Documentary visual selection"
+                ? technicalDocumentary
+                  ? "Technical documentary: mandatory standard artwork"
+                  : "Documentary visual selection"
                 : mandatoryArtwork
                   ? "Mandatory standard technical artwork"
                   : selectedSources.length

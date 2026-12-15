@@ -54,7 +54,11 @@ describe("calibrated documentary publication identity", () => {
     hostedVersion,
     freshVersion,
     HOSTED_VISUAL_POLICY_VERSION + "/" + freshVersion,
-    DOCUMENTARY_PROMPT_VERSION + "/" + TECHNICAL_DOCUMENTARY_VISUAL_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
+    DOCUMENTARY_PROMPT_VERSION +
+      "/" +
+      TECHNICAL_DOCUMENTARY_VISUAL_POLICY +
+      "/" +
+      DOCUMENTARY_PACING_MARKER,
     MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
     MODULAR_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
   ])("fits the real storage provenance contract (%s)", (version) => {

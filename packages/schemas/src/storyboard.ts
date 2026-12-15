@@ -84,13 +84,24 @@ export const CreativeBriefSchema = z
     instructions: z.string().max(2000).optional(),
     visualSources: VisualSourcesSchema.optional(),
     visualStyle: PsychologyCartoonStyleSchema.optional(),
-    documentaryVisualPolicy: z.literal(TECHNICAL_DOCUMENTARY_VISUAL_POLICY).optional(),
+    documentaryVisualPolicy: z
+      .literal(TECHNICAL_DOCUMENTARY_VISUAL_POLICY)
+      .optional(),
   })
   .superRefine((brief, ctx) => {
-    if (brief.documentaryVisualPolicy &&
-      (!isDocumentaryDuration(brief.targetDurationSec) || brief.visualStyle || brief.visualSources ||
-        !["en", "en-us"].includes(brief.language.toLowerCase())))
-      ctx.addIssue({ code: "custom", path: ["documentaryVisualPolicy"], message: "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist." });
+    if (
+      brief.documentaryVisualPolicy &&
+      (!isDocumentaryDuration(brief.targetDurationSec) ||
+        brief.visualStyle ||
+        brief.visualSources ||
+        !["en", "en-us"].includes(brief.language.toLowerCase()))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["documentaryVisualPolicy"],
+        message:
+          "Technical documentary policy requires a 900–1200 second English ordinary-theme brief without a short visual-source allowlist.",
+      });
     if (
       brief.visualStyle === "psychology-cartoon-v1" &&
       (brief.targetDurationSec > 120 ||
@@ -298,7 +309,11 @@ const HUMAN_VISUAL_SOURCES: readonly VisualSource[] = [
 ];
 type VisualBrief = Pick<
   CreativeBrief,
-  "topic" | "visualSources" | "targetDurationSec" | "visualStyle" | "documentaryVisualPolicy"
+  | "topic"
+  | "visualSources"
+  | "targetDurationSec"
+  | "visualStyle"
+  | "documentaryVisualPolicy"
 >;
 
 export function recommendedVisualSources(topic: string): VisualSource[] {
@@ -378,7 +393,8 @@ export function storyboardVisualBrief(
   brief: CreativeBrief,
   narrative: string,
 ): CreativeBrief {
-  return brief.targetDurationSec <= 120 && standardTechnicalArtworkRequired(brief, narrative)
+  return brief.targetDurationSec <= 120 &&
+    standardTechnicalArtworkRequired(brief, narrative)
     ? CreativeBriefSchema.parse({
         ...brief,
         visualSources: ["technical-artwork"],
