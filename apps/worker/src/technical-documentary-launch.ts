@@ -385,7 +385,8 @@ async function main() {
   const correctionIntent = join(target, "pilot-editorial-v3-intent.json");
   const correctionBrief = CreativeBriefSchema.parse({
     ...chapterBrief,
-    topic: "Message queues in software architecture: synchronous report-generation request versus an asynchronous API submitting a report-generation job to one queue and one worker",
+    topic:
+      "Message queues in software architecture: synchronous report-generation request versus an asynchronous API submitting a report-generation job to one queue and one worker",
     instructions:
       "Opening chapter of a continuous 15-minute documentary. Next chapter: Producer and Consumer Roles. Use one report-generation example throughout, with only client, API, message queue and worker as architecture actors. In the synchronous alternative, the client waits for the API to return the report; a slow operation delays the response, but this does not imply a blocked operating-system thread. In the asynchronous alternative the client submits a job, the API enqueues it, and only after broker acceptance the API can return an accepted or pending status, not a finished report. The worker receives the job from the queue and processes it separately. Separate broker acknowledgement, API acceptance and eventual job completion; durability depends on configuration and a queue can fill or fail. Do not promise responsiveness, successful processing, exactly-once delivery or instant response. No fan-out, multiple subscriber services, payment, inventory, order events, polling, databases or external services in this simple opening example. Eight distinct stages: introduce the concrete user need, synchronous request path, slow processing consequence, asynchronous submission, broker acceptance and pending response, worker processing, limitation and transition to producer/consumer roles. Use natural spoken English and no invented metrics or guarantees.",
   });
@@ -399,18 +400,38 @@ async function main() {
   };
   function checkCorrection(script: Script) {
     checkEditorialScript(script);
-    const narration = script.segments.map((segment) => segment.narration).join(" ");
-    if (/\b(?:payment|inventory|Order_Created|fire.and.forget|polls?|polling|pulls?|pulling|fan.out|subscribers?|success status|request is considered fulfilled)\b/i.test(narration))
-      throw new AiError("SCHEMA_INVALID",
-        "Keep the single client/API/queue/worker report-job example. No unsupported routing, success claim or additional service.");
-    if (!["client", "API", "queue", "worker"].every((role) =>
-      new RegExp("\\b" + role + "\\b", "i").test(narration)))
-      throw new AiError("SCHEMA_INVALID", "Explain the actual client, API, queue and worker roles.");
+    const narration = script.segments
+      .map((segment) => segment.narration)
+      .join(" ");
+    if (
+      /\b(?:payment|inventory|Order_Created|fire.and.forget|polls?|polling|pulls?|pulling|fan.out|subscribers?|success status|request is considered fulfilled)\b/i.test(
+        narration,
+      )
+    )
+      throw new AiError(
+        "SCHEMA_INVALID",
+        "Keep the single client/API/queue/worker report-job example. No unsupported routing, success claim or additional service.",
+      );
+    if (
+      !["client", "API", "queue", "worker"].every((role) =>
+        new RegExp("\\b" + role + "\\b", "i").test(narration),
+      )
+    )
+      throw new AiError(
+        "SCHEMA_INVALID",
+        "Explain the actual client, API, queue and worker roles.",
+      );
   }
   if (mode === "--correct-pilot" && !existsSync(correctionPath)) {
     assert(revised, "Expected retained v2 editorial evidence.");
-    assert(!existsSync(correctionIntent), "Prior correction unresolved; retain evidence.");
-    await writeFile(correctionIntent, serial(correctionBinding), { flag: "wx", mode: 0o600 });
+    assert(
+      !existsSync(correctionIntent),
+      "Prior correction unresolved; retain evidence.",
+    );
+    await writeFile(correctionIntent, serial(correctionBinding), {
+      flag: "wx",
+      mode: 0o600,
+    });
     const result = await generateScript(provider, correctionBrief, {
       model: identity.model,
       signal,
@@ -443,23 +464,38 @@ async function main() {
     checkCorrection(generated);
     activeScript = ScriptSchema.parse({
       ...generated,
-      segments: generated.segments.map((segment, i) => ({ ...segment, id: id(i) })),
+      segments: generated.segments.map((segment, i) => ({
+        ...segment,
+        id: id(i),
+      })),
     });
     await save(join(target, "pilot-corrected-script.json"), activeScript);
   } else {
-    assert(!existsSync(correctionIntent), "Prior correction unresolved; retain evidence.");
+    assert(
+      !existsSync(correctionIntent),
+      "Prior correction unresolved; retain evidence.",
+    );
   }
   if (mode === "--correct-pilot") {
     assert(corrected);
-    console.log("CORRECTED CHAPTER SCRIPT RETAINED; factual review required before visual replan.");
+    console.log(
+      "CORRECTED CHAPTER SCRIPT RETAINED; factual review required before visual replan.",
+    );
     return;
   }
-  assert(!revised || corrected, "V2 factual review HOLD; use the explicit correction phase.");
+  assert(
+    !revised || corrected,
+    "V2 factual review HOLD; use the explicit correction phase.",
+  );
   assert(
     !revised || (mode !== "--author-all" && mode !== "--render-all"),
     "Full documentary revision integration awaits revised pilot approval.",
   );
-  const activeBrief = corrected ? correctionBrief : revised ? revisionBrief : chapterBrief;
+  const activeBrief = corrected
+    ? correctionBrief
+    : revised
+      ? revisionBrief
+      : chapterBrief;
   const revisedDurations = revised
     ? allocateDurations(activeScript, activeBrief, planning)
     : undefined;
@@ -470,7 +506,11 @@ async function main() {
       ? revisedDurations![i]!
       : pilotBoard.scenes[i]!.estimatedDurationSec,
   }));
-  const technicalScope = corrected ? "pilot-corrected" : revised ? "pilot-revised" : "pilot";
+  const technicalScope = corrected
+    ? "pilot-corrected"
+    : revised
+      ? "pilot-revised"
+      : "pilot";
 
   // The old documentary concept planner is retained as authoring evidence.
   // Replan visuals only through the existing standard-artwork slot planner.
@@ -484,8 +524,8 @@ async function main() {
     policy: corrected
       ? "corrected-chapter-standard-artwork-v3"
       : revised
-      ? "revised-chapter-standard-artwork-v2"
-      : "retained-chapter-standard-artwork-v1",
+        ? "revised-chapter-standard-artwork-v2"
+        : "retained-chapter-standard-artwork-v1",
     planDigest: modularPlanDigest(plan),
     scriptSha256: sha(serial(activeScript)),
     originalStoryboardSha256: sha(serial(pilotBoard)),
@@ -659,7 +699,11 @@ async function main() {
 
   const records = join(
     target,
-    corrected ? "media-records-editorial-v3" : revised ? "media-records-editorial-v2" : "media-records",
+    corrected
+      ? "media-records-editorial-v3"
+      : revised
+        ? "media-records-editorial-v2"
+        : "media-records",
   );
   await privateDir(records);
   const store = await LocalAssetStore.create(config.dataDir);
