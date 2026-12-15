@@ -6,6 +6,7 @@ import {
   ThemeSchema,
 } from "@framepilot/schemas";
 import { IllustratedCompositionVisualV1 } from "./IllustratedCompositionVisualV1.tsx";
+import {storybookActorLook} from "./PsychologyStorybookV1.tsx";
 import {
   essayTheme,
   essayBeats,
@@ -66,6 +67,13 @@ describe("original storybook essay renderer", () => {
       );
     }
   }
+  it("keeps actor identity stable and distinguishes the fixture speakers",()=>{
+    expect(storybookActorLook("Alex")).toEqual(storybookActorLook("Alex"));
+    expect(storybookActorLook("Alex")).not.toEqual(storybookActorLook("Sam"));
+    const markup=renderToStaticMarkup(createElement(IllustratedCompositionVisualV1,{input:essayBeats[1]!.composition,theme:essayTheme,format:{width:1920,height:1080,fps:30}}));
+    expect(markup).toContain('data-cartoon-object="Alex" data-facing-world="1"');
+    expect(markup).toContain('data-cartoon-object="Sam" data-facing-world="-1"');
+  });
   it("requires compatible roster and forbids old staging markers", () => {
     const group = essayBeats[0]!.composition,
       solo = essayBeats[2]!.composition;

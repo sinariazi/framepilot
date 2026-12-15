@@ -321,7 +321,9 @@ def main():
     parser.add_argument("--small-asr", action="store_true", help="Opt in Small English for one isolated Detailed technical Studio run.")
     parser.add_argument("--native-theme", action="store_true",
                         help="One isolated Fast psychology export using a saved native theme; not cartoon-style acceptance.")
+    parser.add_argument("--storybook", action="store_true", help="One actual original illustrated psychology essay, using the native workflow.")
     args = parser.parse_args()
+    require(not args.storybook or args.native_theme, "Storybook requires the native theme route")
     require(not args.native_theme or (
         args.category == "psychology" and args.workflow == "fast" and
         args.execution_director and not args.resume_revision and
@@ -477,6 +479,8 @@ def main():
             ]
         if args.mechanism_first:
             subjects = [("technical", "How a product catalog service uses cache-aside for repeated product reads")]
+        if args.storybook:
+            subjects = [("psychology", "Why we sometimes agree with a group even when we disagree")]
         subjects = [(category, topic) for category, topic in subjects
                     if args.category in ("both", category)]
         for category, topic in subjects:
@@ -504,17 +508,21 @@ def main():
                     "FP060_DURATION": "60",
                     "FP060_LIVE_RESUME_REVISION": args.resume_revision or "",
                     "FP060_LIVE_NATIVE_THEME": "1" if args.native_theme else "0",
+                    "FP060_LIVE_STORYBOOK": "1" if args.storybook else "0",
                 }, timeout=3000, check=False)
             if completed.returncode == 0:
                 require((output / "video.mp4").is_file(), "Missing video")
                 if args.native_theme:
                     receipt = json.loads((output / "native-theme-verified.json").read_text())
                     require(receipt["passed"] is True and receipt["themePinned"] is True
-                            and receipt["channelMembership"] is True and receipt["actualStyleRedesign"] is False,
+                            and receipt["channelMembership"] is True and receipt["actualStyleRedesign"] is args.storybook,
                             "Missing native theme production receipt")
                 manifest = json.loads(
                     (output / "prepared-manifest.json").read_text())["manifest"]
                 scenes = manifest["scenes"]
+                if args.storybook:
+                    require(manifest["theme"].get("visualStyle") == "psychology-cartoon-v1" and all(entry["scene"]["type"] == "illustrated-composition" and entry["scene"]["props"].get("storybook") and entry.get("illustratedMotion") for entry in scenes), "Missing actual storybook scene or measured binding")
+                    require((output / "storybook-review.json").is_file(), "Missing storybook review receipt")
                 bound = sum(bool(entry.get("architectureArtwork")) for entry in scenes)
                 require(category != "technical" or bound == len(scenes),
                         "Technical artwork binding missing")
