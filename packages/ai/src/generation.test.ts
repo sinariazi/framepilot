@@ -2174,7 +2174,11 @@ describe("explicit cartoon theme planning", () => {
           packVersion: 1,
           title: segment.heading,
           layout: "character-story",
-          storybook:{version:1,setting:"paper",composition:"reflection"},
+          storybook: {
+            version: 1,
+            setting: "paper",
+            composition: "reflection",
+          },
           objects: [
             {
               id: "protagonist",
@@ -2233,6 +2237,8 @@ describe("explicit cartoon theme planning", () => {
     expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain(
       "cartoonWorld",
     );
-    expect(JSON.stringify(bodyAt(fetchMock,0).format)).not.toContain("storybook");
+    expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain(
+      "storybook",
+    );
   });
 });

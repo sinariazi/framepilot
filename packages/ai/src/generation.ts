@@ -1987,8 +1987,8 @@ export async function generateStoryboard(
   const legacyIllustratedVisual = illustratedVisual.extend({
     props: z
       .strictObject(illustratedVisual.shape.props.shape)
-      .omit({ cartoonStage: true, cartoonWorld: true, storybook:true })
-      .extend({objects:illustratedVisual.shape.props.shape.objects.min(2)}),
+      .omit({ cartoonStage: true, cartoonWorld: true, storybook: true })
+      .extend({ objects: illustratedVisual.shape.props.shape.objects.min(2) }),
   });
   const allowedModelScene = brief.visualSources?.includes(
     "illustrated-storytelling",
@@ -2034,9 +2034,13 @@ export async function generateStoryboard(
   const providerScene =
     brief.visualStyle === "psychology-cartoon-v1"
       ? illustratedVisual.extend({
-          props: z.strictObject(illustratedVisual.shape.props.shape)
-            .omit({cartoonStage:true,cartoonWorld:true})
-            .extend({layout:z.literal("character-story"),storybook:StorybookSceneV1Schema}),
+          props: z
+            .strictObject(illustratedVisual.shape.props.shape)
+            .omit({ cartoonStage: true, cartoonWorld: true })
+            .extend({
+              layout: z.literal("character-story"),
+              storybook: StorybookSceneV1Schema,
+            }),
         })
       : standardTechnicalArtworkRequired(brief)
         ? diagramVisual.extend({

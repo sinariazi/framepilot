@@ -1,89 +1,415 @@
-import {useId} from "react";
-import type {IllustratedCompositionV1,Theme,VideoFormat,IllustratedAssetAppearanceV1} from "@framepilot/schemas";
-import {ExpressiveIllustratedAssetV1} from "./ExpressiveIllustratedAssetV1.tsx";
-import {fitIllustratedText} from "./illustrated-text-v1.ts";
-import {subtitleLayout} from "./layout.ts";
-import type {compileIllustratedMotionV1} from "./illustrated-motion-v1.ts";
+import { useId } from "react";
+import type {
+  IllustratedCompositionV1,
+  Theme,
+  VideoFormat,
+  IllustratedAssetAppearanceV1,
+} from "@framepilot/schemas";
+import { ExpressiveIllustratedAssetV1 } from "./ExpressiveIllustratedAssetV1.tsx";
+import { fitIllustratedText } from "./illustrated-text-v1.ts";
+import { subtitleLayout } from "./layout.ts";
+import type { compileIllustratedMotionV1 } from "./illustrated-motion-v1.ts";
 
-type States=ReturnType<ReturnType<typeof compileIllustratedMotionV1>["at"]>;
-type Person=Extract<IllustratedAssetAppearanceV1,{kind:"person"}>;
-const ink="#3e3935";
-const wardrobe=["#66847a","#c38d51","#ab6c62","#70879b","#93806e"];
-function color(id:string){return wardrobe[Array.from(id).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0)%wardrobe.length]!;}
+type States = ReturnType<ReturnType<typeof compileIllustratedMotionV1>["at"]>;
+type Person = Extract<IllustratedAssetAppearanceV1, { kind: "person" }>;
+const ink = "#3e3935";
+const wardrobe = ["#66847a", "#c38d51", "#ab6c62", "#70879b", "#93806e"];
+function color(id: string) {
+  return wardrobe[
+    Array.from(id).reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0) %
+      wardrobe.length
+  ]!;
+}
 
 // Renderer-owned original figure artwork. Stable wardrobe by identity,
 // limited poses, no copied reference characters or generated SVG.
-function EssayPerson({id,appearance,walking=false,emphasis=false}:{id:string;appearance:Person;walking?:boolean;emphasis?:boolean}){
-  const {expression,pose}=appearance;
-  const shirt=color(id);
-  const happy=expression==="happy",sad=expression==="sad",confused=expression==="confused",determined=expression==="determined";
-  const mouth=happy?"M-14 -231Q0 -213 14 -231":sad?"M-14 -223Q0 -237 14 -223":confused?"M-12 -225Q-2 -231 12 -226":"M-12 -227Q0 -224 12 -227";
-  const left=pose==="thinking"?"M-27 -186Q-55 -158 -40 -135L-13 -216":pose==="concerned"?"M-27 -186Q-55 -154 -31 -136L12 -159":"M-28 -187Q-44 -153 -49 -119";
-  const right=pose==="pointing"?"M28 -187Q46 -163 91 -185":pose==="explaining"?"M28 -187Q55 -149 72 -169":pose==="concerned"?"M28 -187Q55 -154 31 -137L-12 -158":"M28 -187Q44 -153 49 -119";
-  return <g data-storybook-actor={id} data-expression={expression} data-pose={pose} stroke={ink} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-    <ellipse cx="0" cy="3" rx="48" ry="9" stroke="none" fill="#55483d" opacity={emphasis ? .23 : .12}/>
-    <path d={walking?"M-17 -98L-28 -50 -60 -5 -39 -1 -4 -43 10 -77M14 -98L36 -53 61 -6 82 -5 54 -63 30 -110":"M-23 -110L-28 -8 -44 -3 -12 -3 -4 -86 9 -86 19 -3 50 -3 33 -10 28 -110"} fill="#656d6a"/>
-    <path d="M-23 -202Q0 -213 23 -202L34 -113Q0 -102 -34 -113Z" fill={shirt}/>
-    <path d={left} fill="none" strokeWidth="12" stroke={ink}/><path d={left} fill="none" strokeWidth="8" stroke={shirt}/>
-    <path d={right} fill="none" strokeWidth="12" stroke={ink}/><path d={right} fill="none" strokeWidth="8" stroke={shirt}/>
-    <path d="M-39 -250Q-39 -289 0 -292Q39 -290 40 -250Q39 -209 0 -208Q-40 -210 -39 -250Z" fill="#f7e7ce"/>
-    <path d="M-38 -259Q-48 -295 -2 -299Q36 -301 42 -270Q17 -270 0 -284Q-12 -266 -38 -259Z" fill="#544740"/>
-    <circle cx="-14" cy="-252" r="3.2" fill={ink} stroke="none"/><circle cx="14" cy="-252" r="3.2" fill={ink} stroke="none"/>
-    <path d={sad?"M-23 -260L-7 -267M7 -267L23 -260":determined?"M-23 -266L-7 -260M7 -260L23 -266":confused?"M-23 -267Q-15 -274 -7 -264M7 -263L23 -263":"M-23 -264Q-15 -269 -7 -264M7 -264Q15 -269 23 -264"} fill="none"/>
-    <path d={mouth} fill="none"/><path d="M0 -248l-3 9 5 1" strokeWidth="2" fill="none"/>
-  </g>;
+function EssayPerson({
+  id,
+  appearance,
+  walking = false,
+  emphasis = false,
+}: {
+  id: string;
+  appearance: Person;
+  walking?: boolean;
+  emphasis?: boolean;
+}) {
+  const { expression, pose } = appearance;
+  const shirt = color(id);
+  const happy = expression === "happy",
+    sad = expression === "sad",
+    confused = expression === "confused",
+    determined = expression === "determined";
+  const mouth = happy
+    ? "M-14 -231Q0 -213 14 -231"
+    : sad
+      ? "M-14 -223Q0 -237 14 -223"
+      : confused
+        ? "M-12 -225Q-2 -231 12 -226"
+        : "M-12 -227Q0 -224 12 -227";
+  const left =
+    pose === "thinking"
+      ? "M-27 -186Q-55 -158 -40 -135L-13 -216"
+      : pose === "concerned"
+        ? "M-27 -186Q-55 -154 -31 -136L12 -159"
+        : "M-28 -187Q-44 -153 -49 -119";
+  const right =
+    pose === "pointing"
+      ? "M28 -187Q46 -163 91 -185"
+      : pose === "explaining"
+        ? "M28 -187Q55 -149 72 -169"
+        : pose === "concerned"
+          ? "M28 -187Q55 -154 31 -137L-12 -158"
+          : "M28 -187Q44 -153 49 -119";
+  return (
+    <g
+      data-storybook-actor={id}
+      data-expression={expression}
+      data-pose={pose}
+      stroke={ink}
+      strokeWidth="3.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <ellipse
+        cx="0"
+        cy="3"
+        rx="48"
+        ry="9"
+        stroke="none"
+        fill="#55483d"
+        opacity={emphasis ? 0.23 : 0.12}
+      />
+      <path
+        d={
+          walking
+            ? "M-17 -98L-28 -50 -60 -5 -39 -1 -4 -43 10 -77M14 -98L36 -53 61 -6 82 -5 54 -63 30 -110"
+            : "M-23 -110L-28 -8 -44 -3 -12 -3 -4 -86 9 -86 19 -3 50 -3 33 -10 28 -110"
+        }
+        fill="#656d6a"
+      />
+      <path
+        d="M-23 -202Q0 -213 23 -202L34 -113Q0 -102 -34 -113Z"
+        fill={shirt}
+      />
+      <path d={left} fill="none" strokeWidth="12" stroke={ink} />
+      <path d={left} fill="none" strokeWidth="8" stroke={shirt} />
+      <path d={right} fill="none" strokeWidth="12" stroke={ink} />
+      <path d={right} fill="none" strokeWidth="8" stroke={shirt} />
+      <path
+        d="M-39 -250Q-39 -289 0 -292Q39 -290 40 -250Q39 -209 0 -208Q-40 -210 -39 -250Z"
+        fill="#f7e7ce"
+      />
+      <path
+        d="M-38 -259Q-48 -295 -2 -299Q36 -301 42 -270Q17 -270 0 -284Q-12 -266 -38 -259Z"
+        fill="#544740"
+      />
+      <circle cx="-14" cy="-252" r="3.2" fill={ink} stroke="none" />
+      <circle cx="14" cy="-252" r="3.2" fill={ink} stroke="none" />
+      <path
+        d={
+          sad
+            ? "M-23 -260L-7 -267M7 -267L23 -260"
+            : determined
+              ? "M-23 -266L-7 -260M7 -260L23 -266"
+              : confused
+                ? "M-23 -267Q-15 -274 -7 -264M7 -263L23 -263"
+                : "M-23 -264Q-15 -269 -7 -264M7 -264Q15 -269 23 -264"
+        }
+        fill="none"
+      />
+      <path d={mouth} fill="none" />
+      <path d="M0 -248l-3 9 5 1" strokeWidth="2" fill="none" />
+    </g>
+  );
 }
 
-export function PsychologyStorybookV1({composition,theme,format,states}:{composition:IllustratedCompositionV1;theme:Theme;format:VideoFormat;states?:States}){
-  const id=useId();
-  const plan=composition.storybook;
-  if(!plan)throw Error("Storybook plan required.");
-  const w=1000,h=format.height*1000/format.width,portrait=format.height>format.width;
-  const bottom=subtitleLayout(format).top*1000/format.width;
-  const title=fitIllustratedText(composition.title.toUpperCase(),900,portrait?65:48,2);
-  const top=title.lines.length*(title.size+8)+36;
-  const stageH=bottom-top-15;
-  const floor=top+stageH*.87;
-  const night=plan.setting==="night",garden=plan.setting==="garden";
-  const paper=theme.background;
-  const sceneBg=night?"#485467":garden?"#dce4d1":plan.setting==="room"?"#ead6b9":"#eadac4";
-  const people=composition.objects.map((object,i)=>({object,state:states?.[i]})).filter(({object})=>object.kind==="person");
-  const count=people.length,reflection=plan.composition==="reflection",obstacle=plan.composition==="obstacle",journey=plan.composition==="journey";
-  const twoRows=portrait&&count>=3&&plan.composition==="group";
-  const scale=Math.min(stageH*(twoRows ? .35 : journey ? .58 : portrait ? .64 : .8)/310,(reflection?520:880)/(Math.max(1,twoRows?2:count)*175),portrait?2.45:1.55);
-  const slots=people.map((_,i)=>{
-    const row=twoRows&&i>=2?1:0,n=twoRows?(row?count-2:2):count,j=twoRows?i-row*2:i;
-    const x=reflection?350:obstacle?170+j*(500/Math.max(1,count-1)):n===1?500:n===2?260+j*480:150+j*700/(n-1);
-    const y=twoRows?top+stageH*(row ? .88 : .46):journey?floor-stageH*.16*(count===1?0:i/(count-1)):floor;
-    return {x,y,scale};
+export function PsychologyStorybookV1({
+  composition,
+  theme,
+  format,
+  states,
+}: {
+  composition: IllustratedCompositionV1;
+  theme: Theme;
+  format: VideoFormat;
+  states?: States;
+}) {
+  const id = useId();
+  const plan = composition.storybook;
+  if (!plan) throw Error("Storybook plan required.");
+  const w = 1000,
+    h = (format.height * 1000) / format.width,
+    portrait = format.height > format.width;
+  const bottom = (subtitleLayout(format).top * 1000) / format.width;
+  const title = fitIllustratedText(
+    composition.title.toUpperCase(),
+    900,
+    portrait ? 65 : 48,
+    2,
+  );
+  const top = title.lines.length * (title.size + 8) + 36;
+  const stageH = bottom - top - 15;
+  const floor = top + stageH * 0.87;
+  const night = plan.setting === "night",
+    garden = plan.setting === "garden";
+  const paper = theme.background;
+  const sceneBg = night
+    ? "#485467"
+    : garden
+      ? "#dce4d1"
+      : plan.setting === "room"
+        ? "#ead6b9"
+        : "#eadac4";
+  const people = composition.objects
+    .map((object, i) => ({ object, state: states?.[i] }))
+    .filter(({ object }) => object.kind === "person");
+  const count = people.length,
+    reflection = plan.composition === "reflection",
+    obstacle = plan.composition === "obstacle",
+    journey = plan.composition === "journey";
+  const twoRows = portrait && count >= 3 && plan.composition === "group";
+  const scale = Math.min(
+    (stageH * (twoRows ? 0.35 : journey ? 0.58 : portrait ? 0.64 : 0.8)) / 310,
+    (reflection ? 520 : 880) / (Math.max(1, twoRows ? 2 : count) * 175),
+    portrait ? 2.45 : 1.55,
+  );
+  const slots = people.map((_, i) => {
+    const row = twoRows && i >= 2 ? 1 : 0,
+      n = twoRows ? (row ? count - 2 : 2) : count,
+      j = twoRows ? i - row * 2 : i;
+    const x = reflection
+      ? 350
+      : obstacle
+        ? 170 + j * (500 / Math.max(1, count - 1))
+        : n === 1
+          ? 500
+          : n === 2
+            ? 260 + j * 480
+            : 150 + (j * 700) / (n - 1);
+    const y = twoRows
+      ? top + stageH * (row ? 0.88 : 0.46)
+      : journey
+        ? floor - stageH * 0.16 * (count === 1 ? 0 : i / (count - 1))
+        : floor;
+    return { x, y, scale };
   });
-  return <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={composition.title} data-psychology-storybook="1" data-storybook-composition={plan.composition} data-storybook-setting={plan.setting} style={{width:"100%",height:"100%",display:"block"}}>
-    <defs><clipPath id={id+"-scene"}><rect x="36" y={top} width="928" height={stageH} rx="8"/></clipPath></defs>
-    <rect width={w} height={h} fill={paper}/>
-    {title.lines.map((line,i)=><text key={i} x="500" y={24+title.size+i*(title.size+8)} fontFamily="Trebuchet MS, Arial, sans-serif" fontSize={title.size} fontWeight="800" letterSpacing="1.5" fill={theme.foreground} textAnchor="middle">{line}</text>)}
-    <g clipPath={`url(#${id}-scene)`}>
-      <rect x="36" y={top} width="928" height={stageH} fill={sceneBg}/>
-      {garden?<g>
-        <circle cx="814" cy={top+stageH*.15} r="37" fill="#e9c17b" stroke="#b09b71" strokeWidth="2"/>
-        <path d={`M36 ${top+stageH*.56}Q210 ${top+stageH*.24} 410 ${top+stageH*.56}T964 ${top+stageH*.47}V${top+stageH}H36Z`} fill="#b5c4a0"/>
-        <path d={`M36 ${top+stageH*.73}Q260 ${top+stageH*.51} 550 ${top+stageH*.72}T964 ${top+stageH*.62}V${top+stageH}H36Z`} fill="#d2c49b"/>
-        {[95,902].map((x,i)=><g key={x} transform={`translate(${x} ${top+stageH*.58}) scale(${portrait?1.1:.7})`}><path d="M0 0L-4 -113" stroke="#84694f" strokeWidth="10"/><path d="M-55 -93Q-64 -151 -15 -157Q4 -191 37 -156Q82 -145 53 -99Q29 -64 -55 -93Z" fill={i?"#b69c67":"#7f9872"} stroke="#747e60" strokeWidth="3"/></g>)}
-      </g>:plan.setting==="room"||night?<g>
-        <rect x="664" y={top+stageH*.07} width="230" height={stageH*.36} rx="5" fill={night?"#263549":"#a8c6c7"} stroke={night?"#a39580":"#9d876f"} strokeWidth="6"/>
-        {night?<circle cx="833" cy={top+stageH*.18} r="24" fill="#efdbab"/>:<path d={`M680 ${top+stageH*.35}l76-45 82 44 43-25v44H680z`} fill="#9ba98a"/>}
-        <path d={`M779 ${top+stageH*.07}v${stageH*.36}M664 ${top+stageH*.25}h230`} stroke="#9d876f" strokeWidth="5"/>
-        <rect x="36" y={top+stageH*.76} width="928" height={stageH*.24} fill={night?"#666270":"#b6a08b"}/>
-        <ellipse cx="500" cy={floor} rx="365" ry={stageH*.10} fill={night?"#81798a":"#d6b79c"} opacity=".8"/>
-      </g>:<path d={`M36 ${top+stageH*.75}Q300 ${top+stageH*.7} 550 ${top+stageH*.76}T964 ${top+stageH*.73}V${top+stageH}H36Z`} fill="#c6a58b"/>}
-      {journey&&<path d={`M90 ${floor+25}C300 ${floor-85} 640 ${floor+40} 900 ${floor-stageH*.23}`} fill="none" stroke="#a89775" strokeWidth="62" opacity=".8"/>}
-      {obstacle&&<g data-storybook-metaphor="barrier"><path d={`M740 ${floor}V${floor-stageH*.42}H896V${floor}Z`} fill="#b49a7d" stroke="#75634e" strokeWidth="3"/>{[.12,.24,.36].map(p=><path key={p} d={`M740 ${floor-stageH*p}H896`} stroke="#8f775e" strokeWidth="3"/>)}</g>}
-      {people.map(({object,state},i)=>{
-        const appearance=state?.appearance??object.appearance;
-        if(appearance?.kind!=="person")throw Error("Storybook actor appearance missing.");
-        const slot=slots[i]!;
-        return <g key={object.id} data-cartoon-object={object.id} transform={`translate(${slot.x} ${slot.y}) scale(${slot.scale})`}><g transform={`translate(${(state?.shake??0)*.35} 0) rotate(${(state?.rotation??0)*.15}) scale(${Math.min(1.02,state?.scale??1)})`}><EssayPerson id={object.id} appearance={appearance} walking={journey} emphasis={!!state?.emphasis}/></g></g>;
-      })}
-      {reflection&&(()=>{const i=composition.objects.findIndex(o=>o.kind!=="person"),object=composition.objects[i]!,state=states?.[i],cx=725,cy=top+stageH*.31,r=Math.min(155,stageH*.24);return <g data-storybook-metaphor="reflection" data-cartoon-object={object.id}><circle cx={cx-r*.78} cy={cy+r*.8} r="10" fill={paper} stroke={ink} strokeWidth="2"/><circle cx={cx-r*.62} cy={cy+r*.52} r="17" fill={paper} stroke={ink} strokeWidth="2"/><ellipse cx={cx} cy={cy} rx={r} ry={r*.83} fill={paper} stroke={ink} strokeWidth={state?.emphasis?5:2.5}/><g transform={`translate(${cx} ${cy}) scale(${r/155})`}><ExpressiveIllustratedAssetV1 kind={object.kind} appearance={state?.appearance??object.appearance} clockAngle={state?.clockAngle} background={paper} foreground={theme.foreground} accent={theme.accent}/></g></g>})()}
-    </g>
-  </svg>;
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={composition.title}
+      data-psychology-storybook="1"
+      data-storybook-composition={plan.composition}
+      data-storybook-setting={plan.setting}
+      style={{ width: "100%", height: "100%", display: "block" }}
+    >
+      <defs>
+        <clipPath id={id + "-scene"}>
+          <rect x="36" y={top} width="928" height={stageH} rx="8" />
+        </clipPath>
+      </defs>
+      <rect width={w} height={h} fill={paper} />
+      {title.lines.map((line, i) => (
+        <text
+          key={i}
+          x="500"
+          y={24 + title.size + i * (title.size + 8)}
+          fontFamily="Trebuchet MS, Arial, sans-serif"
+          fontSize={title.size}
+          fontWeight="800"
+          letterSpacing="1.5"
+          fill={theme.foreground}
+          textAnchor="middle"
+        >
+          {line}
+        </text>
+      ))}
+      <g clipPath={`url(#${id}-scene)`}>
+        <rect x="36" y={top} width="928" height={stageH} fill={sceneBg} />
+        {garden ? (
+          <g>
+            <circle
+              cx="814"
+              cy={top + stageH * 0.15}
+              r="37"
+              fill="#e9c17b"
+              stroke="#b09b71"
+              strokeWidth="2"
+            />
+            <path
+              d={`M36 ${top + stageH * 0.56}Q210 ${top + stageH * 0.24} 410 ${top + stageH * 0.56}T964 ${top + stageH * 0.47}V${top + stageH}H36Z`}
+              fill="#b5c4a0"
+            />
+            <path
+              d={`M36 ${top + stageH * 0.73}Q260 ${top + stageH * 0.51} 550 ${top + stageH * 0.72}T964 ${top + stageH * 0.62}V${top + stageH}H36Z`}
+              fill="#d2c49b"
+            />
+            {[95, 902].map((x, i) => (
+              <g
+                key={x}
+                transform={`translate(${x} ${top + stageH * 0.58}) scale(${portrait ? 1.1 : 0.7})`}
+              >
+                <path d="M0 0L-4 -113" stroke="#84694f" strokeWidth="10" />
+                <path
+                  d="M-55 -93Q-64 -151 -15 -157Q4 -191 37 -156Q82 -145 53 -99Q29 -64 -55 -93Z"
+                  fill={i ? "#b69c67" : "#7f9872"}
+                  stroke="#747e60"
+                  strokeWidth="3"
+                />
+              </g>
+            ))}
+          </g>
+        ) : plan.setting === "room" || night ? (
+          <g>
+            <rect
+              x="664"
+              y={top + stageH * 0.07}
+              width="230"
+              height={stageH * 0.36}
+              rx="5"
+              fill={night ? "#263549" : "#a8c6c7"}
+              stroke={night ? "#a39580" : "#9d876f"}
+              strokeWidth="6"
+            />
+            {night ? (
+              <circle cx="833" cy={top + stageH * 0.18} r="24" fill="#efdbab" />
+            ) : (
+              <path
+                d={`M680 ${top + stageH * 0.35}l76-45 82 44 43-25v44H680z`}
+                fill="#9ba98a"
+              />
+            )}
+            <path
+              d={`M779 ${top + stageH * 0.07}v${stageH * 0.36}M664 ${top + stageH * 0.25}h230`}
+              stroke="#9d876f"
+              strokeWidth="5"
+            />
+            <rect
+              x="36"
+              y={top + stageH * 0.76}
+              width="928"
+              height={stageH * 0.24}
+              fill={night ? "#666270" : "#b6a08b"}
+            />
+            <ellipse
+              cx="500"
+              cy={floor}
+              rx="365"
+              ry={stageH * 0.1}
+              fill={night ? "#81798a" : "#d6b79c"}
+              opacity=".8"
+            />
+          </g>
+        ) : (
+          <path
+            d={`M36 ${top + stageH * 0.75}Q300 ${top + stageH * 0.7} 550 ${top + stageH * 0.76}T964 ${top + stageH * 0.73}V${top + stageH}H36Z`}
+            fill="#c6a58b"
+          />
+        )}
+        {journey && (
+          <path
+            d={`M90 ${floor + 25}C300 ${floor - 85} 640 ${floor + 40} 900 ${floor - stageH * 0.23}`}
+            fill="none"
+            stroke="#a89775"
+            strokeWidth="62"
+            opacity=".8"
+          />
+        )}
+        {obstacle && (
+          <g data-storybook-metaphor="barrier">
+            <path
+              d={`M740 ${floor}V${floor - stageH * 0.42}H896V${floor}Z`}
+              fill="#b49a7d"
+              stroke="#75634e"
+              strokeWidth="3"
+            />
+            {[0.12, 0.24, 0.36].map((p) => (
+              <path
+                key={p}
+                d={`M740 ${floor - stageH * p}H896`}
+                stroke="#8f775e"
+                strokeWidth="3"
+              />
+            ))}
+          </g>
+        )}
+        {people.map(({ object, state }, i) => {
+          const appearance = state?.appearance ?? object.appearance;
+          if (appearance?.kind !== "person")
+            throw Error("Storybook actor appearance missing.");
+          const slot = slots[i]!;
+          return (
+            <g
+              key={object.id}
+              data-cartoon-object={object.id}
+              transform={`translate(${slot.x} ${slot.y}) scale(${slot.scale})`}
+            >
+              <g
+                transform={`translate(${(state?.shake ?? 0) * 0.35} 0) rotate(${(state?.rotation ?? 0) * 0.15}) scale(${Math.min(1.02, state?.scale ?? 1)})`}
+              >
+                <EssayPerson
+                  id={object.id}
+                  appearance={appearance}
+                  walking={journey}
+                  emphasis={!!state?.emphasis}
+                />
+              </g>
+            </g>
+          );
+        })}
+        {reflection &&
+          (() => {
+            const i = composition.objects.findIndex((o) => o.kind !== "person"),
+              object = composition.objects[i]!,
+              state = states?.[i],
+              cx = 725,
+              cy = top + stageH * 0.31,
+              r = Math.min(155, stageH * 0.24);
+            return (
+              <g
+                data-storybook-metaphor="reflection"
+                data-cartoon-object={object.id}
+              >
+                <circle
+                  cx={cx - r * 0.78}
+                  cy={cy + r * 0.8}
+                  r="10"
+                  fill={paper}
+                  stroke={ink}
+                  strokeWidth="2"
+                />
+                <circle
+                  cx={cx - r * 0.62}
+                  cy={cy + r * 0.52}
+                  r="17"
+                  fill={paper}
+                  stroke={ink}
+                  strokeWidth="2"
+                />
+                <ellipse
+                  cx={cx}
+                  cy={cy}
+                  rx={r}
+                  ry={r * 0.83}
+                  fill={paper}
+                  stroke={ink}
+                  strokeWidth={state?.emphasis ? 5 : 2.5}
+                />
+                <g transform={`translate(${cx} ${cy}) scale(${r / 155})`}>
+                  <ExpressiveIllustratedAssetV1
+                    kind={object.kind}
+                    appearance={state?.appearance ?? object.appearance}
+                    clockAngle={state?.clockAngle}
+                    background={paper}
+                    foreground={theme.foreground}
+                    accent={theme.accent}
+                  />
+                </g>
+              </g>
+            );
+          })()}
+      </g>
+    </svg>
+  );
 }

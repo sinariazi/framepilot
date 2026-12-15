@@ -45,7 +45,15 @@ export function IllustratedCompositionVisualV1({
     throw new Error("Illustrated choreography source does not match scene.");
   const states = motion?.at(frame);
   if (theme.visualStyle === "psychology-cartoon-v1") {
-    if(composition.storybook) return <PsychologyStorybookV1 composition={composition} theme={theme} format={format} states={states}/>;
+    if (composition.storybook)
+      return (
+        <PsychologyStorybookV1
+          composition={composition}
+          theme={theme}
+          format={format}
+          states={states}
+        />
+      );
     if (!composition.cartoonStage)
       throw new Error("Missing cartoon scene staging.");
     if (composition.cartoonWorld)
