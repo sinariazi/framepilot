@@ -1,6 +1,6 @@
 # FramePilot — active delivery roadmap
 
-Updated: 2026-12-15. Owner requested consolidation and freeze before new visual development. The [frozen creator foundation](docs/frozen-creator-foundation.md) records accepted scope, exact source and evidence. No completed gate is reopened merely because it appears in the historical tracker.
+Updated: 2026-12-15. Owner confirmed the permanent foundation tag and prioritized the technical YouTube channel launch above further psychology development. The [frozen creator foundation](docs/frozen-creator-foundation.md) records accepted scope, exact source and evidence. No completed gate is reopened merely because it appears in the historical tracker.
 
 ## Frozen — do not repeat
 
@@ -11,11 +11,20 @@ Updated: 2026-12-15. Owner requested consolidation and freeze before new visual 
 
 ## Immediate — finalize the freeze
 
-- [ ] Operator synchronizes clean main and verifies immutable source anchors, evidence files, candidate images and new annotated freeze tag. Preserve current runtime, rollback, stashes, data and backups.
+- [x] Operator verified clean synchronized main, original branded export, exact candidate images and pushed annotated freeze tag at 0ee9e5b1. Preserve current runtime, rollback, stashes, data and backups.
 - [ ] Retained unmarked technical compatibility comparison: use original manifests/media and targeted source/render behavior checks, not fresh AI generation. Only a bounded render if needed to establish a changed shared renderer contract.
 - [ ] Before any activation: verify exact new candidate security, backups, migration and rollback; explicit owner approval. Prior security HOLD and reviewed exception remain scoped to previous images. Existing activation script does not deploy the branded candidate. No automatic release.
 
-## Next development — psychology visual storytelling
+## P0 — Systems of Tomorrow first publishable technical documentary
+
+- [ ] Qualify the current local modular authoring and frozen measured technical visual/renderer contracts on the opening chapter of the real 15-minute message-queue documentary. Use the existing independent chapter journal, local Gemma 4:12b, exact voice fingerprints, existing caption reconciliation and artwork/motion bindings. Keep the current regular Studio unchanged.
+- [ ] Review the actual opening chapter, then complete the same saved outline and remaining chapters, retaining the first chapter's accepted authoring and measured media. No topic-specific repair or handcrafted output passed off as AI generation.
+- [ ] Review the complete real script for accuracy, final audiovisual export, captions, chapter coherence, brand consistency and rights. Produce YouTube metadata, thumbnail, subtitles and chapter timestamps; upload unlisted, review on YouTube, then authorize public release. No automatic publication or monetization claim.
+- [ ] Start regular technical channel production. Psychology, long-form native brand management and general platform enhancements are deferred until the initial launch.
+
+The private launch runner is `apps/worker/src/technical-documentary-launch.ts`; it delegates to existing modules. New harness is staged, not locally tested. No new production engine, migration or deployment.
+
+## Deferred — psychology visual storytelling
 
 - [ ] Versioned opt-in storybook semantic staging: physical props, environments, placement and interaction; use original reusable artwork, not generated final images.
 - [ ] Character action and camera/shot framing: meaningful motion tied to narration; preserve historical v1/v2 and unmarked technical behavior.
