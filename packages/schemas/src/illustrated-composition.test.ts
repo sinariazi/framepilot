@@ -196,6 +196,14 @@ describe("explicit cartoon staging", () => {
       .slice(1)
       .map((object) => ({ from: "protagonist", to: object.id })),
   };
+  it("accepts explicit rooms while preserving old snapshots",()=>{
+    const world={...cartoon,cartoonWorld:"rainy-cafe-v1"};
+    expect(IllustratedCompositionV1Schema.parse(world)).toEqual(world);
+    expect(IllustratedCompositionV1Schema.safeParse({...world,cartoonStage:"portrait"}).success).toBe(false);
+    expect(IllustratedCompositionV1Schema.safeParse({...world,cartoonWorld:"character-studio"}).success).toBe(false);
+    expect(IllustratedCompositionV1Schema.safeParse({...world,cartoonStage:undefined}).success).toBe(false);
+    expect(IllustratedCompositionV1Schema.parse(cartoon)).not.toHaveProperty("cartoonWorld");
+  });
   it("accepts the same original character and supported stage", () => {
     expect(IllustratedCompositionV1Schema.parse(cartoon)).toEqual(cartoon);
   });

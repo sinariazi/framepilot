@@ -46,7 +46,7 @@ export function PsychologyStoryWorldV2({composition,theme,format,states,frame,du
   const gap=portrait?22:26;
   const x=bounds.padding+bubbleSize/2;
   const y=bounds.padding+bubbleSize/2;
-  return <svg xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 ${format.width} ${format.height}`}
+  return <svg viewBox={`0 0 ${format.width} ${format.height}`}
     role="img" aria-label={composition.title} data-psychology-cartoon="2"
     data-cartoon-world={world} data-cartoon-stage={composition.cartoonStage}
     data-expression={person.expression} style={{width:"100%",height:"100%",display:"block",fontFamily}}>

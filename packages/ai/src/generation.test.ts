@@ -2205,6 +2205,7 @@ describe("explicit cartoon theme planning", () => {
     );
     const request = bodyAt(fetchMock, 0);
     expect(JSON.stringify(request.format)).toContain("cartoonStage");
+    expect(JSON.stringify(request.format)).toContain("cartoonWorld");
     expect(JSON.stringify(request.format)).not.toContain("stick-figure");
     expect(JSON.stringify(request.format)).not.toContain("objectVersion");
     expect(request.messages[0].content).toContain("same person");
@@ -2230,5 +2231,6 @@ describe("explicit cartoon theme planning", () => {
     expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain(
       "cartoonStage",
     );
+    expect(JSON.stringify(bodyAt(fetchMock,0).format)).not.toContain("cartoonWorld");
   });
 });

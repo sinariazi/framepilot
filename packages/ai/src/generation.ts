@@ -2781,7 +2781,7 @@ export async function generateDraft(
       (standardArtwork
         ? "/mandatory-standard-artwork"
         : brief.visualStyle === "psychology-cartoon-v1"
-          ? "/cartoon-v1"
+          ? "/cartoon-world-v2"
           : brief.visualSources
             ? "/" + VISUAL_SOURCE_POLICY_VERSION
             : "") +
