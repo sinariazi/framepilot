@@ -2233,5 +2233,6 @@ describe("explicit cartoon theme planning", () => {
     expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain(
       "cartoonWorld",
     );
+    expect(JSON.stringify(bodyAt(fetchMock,0).format)).not.toContain("storybook");
   });
 });

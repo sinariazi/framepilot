@@ -21,7 +21,7 @@ function EssayPerson({id,appearance,walking=false,emphasis=false}:{id:string;app
   const left=pose==="thinking"?"M-27 -186Q-55 -158 -40 -135L-13 -216":pose==="concerned"?"M-27 -186Q-55 -154 -31 -136L12 -159":"M-28 -187Q-44 -153 -49 -119";
   const right=pose==="pointing"?"M28 -187Q46 -163 91 -185":pose==="explaining"?"M28 -187Q55 -149 72 -169":pose==="concerned"?"M28 -187Q55 -154 31 -137L-12 -158":"M28 -187Q44 -153 49 -119";
   return <g data-storybook-actor={id} data-expression={expression} data-pose={pose} stroke={ink} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-    <ellipse cx="0" cy="3" rx="48" ry="9" stroke="none" fill="#55483d" opacity={emphasis?.23:.12}/>
+    <ellipse cx="0" cy="3" rx="48" ry="9" stroke="none" fill="#55483d" opacity={emphasis ? .23 : .12}/>
     <path d={walking?"M-17 -98L-28 -50 -60 -5 -39 -1 -4 -43 10 -77M14 -98L36 -53 61 -6 82 -5 54 -63 30 -110":"M-23 -110L-28 -8 -44 -3 -12 -3 -4 -86 9 -86 19 -3 50 -3 33 -10 28 -110"} fill="#656d6a"/>
     <path d="M-23 -202Q0 -213 23 -202L34 -113Q0 -102 -34 -113Z" fill={shirt}/>
     <path d={left} fill="none" strokeWidth="12" stroke={ink}/><path d={left} fill="none" strokeWidth="8" stroke={shirt}/>
@@ -50,11 +50,11 @@ export function PsychologyStorybookV1({composition,theme,format,states}:{composi
   const people=composition.objects.map((object,i)=>({object,state:states?.[i]})).filter(({object})=>object.kind==="person");
   const count=people.length,reflection=plan.composition==="reflection",obstacle=plan.composition==="obstacle",journey=plan.composition==="journey";
   const twoRows=portrait&&count>=3&&plan.composition==="group";
-  const scale=Math.min((portrait?stageH*(twoRows?.44:.64):stageH*.8)/310,(reflection?520:880)/(Math.max(1,twoRows?2:count)*175),portrait?2.45:1.55);
+  const scale=Math.min(stageH*(twoRows ? .35 : journey ? .58 : portrait ? .64 : .8)/310,(reflection?520:880)/(Math.max(1,twoRows?2:count)*175),portrait?2.45:1.55);
   const slots=people.map((_,i)=>{
     const row=twoRows&&i>=2?1:0,n=twoRows?(row?count-2:2):count,j=twoRows?i-row*2:i;
-    const x=reflection?350:obstacle?170+j*(500/Math.max(1,count-1)):n===1?500:130+j*740/(n-1);
-    const y=twoRows?top+stageH*(row?.88:.48):journey?floor-stageH*.16*(count===1?0:i/(count-1)):floor;
+    const x=reflection?350:obstacle?170+j*(500/Math.max(1,count-1)):n===1?500:n===2?260+j*480:150+j*700/(n-1);
+    const y=twoRows?top+stageH*(row ? .88 : .46):journey?floor-stageH*.16*(count===1?0:i/(count-1)):floor;
     return {x,y,scale};
   });
   return <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={composition.title} data-psychology-storybook="1" data-storybook-composition={plan.composition} data-storybook-setting={plan.setting} style={{width:"100%",height:"100%",display:"block"}}>
@@ -81,7 +81,7 @@ export function PsychologyStorybookV1({composition,theme,format,states}:{composi
         const appearance=state?.appearance??object.appearance;
         if(appearance?.kind!=="person")throw Error("Storybook actor appearance missing.");
         const slot=slots[i]!;
-        return <g key={object.id} data-cartoon-object={object.id} transform={`translate(${slot.x} ${slot.y}) scale(${slot.scale})`}><EssayPerson id={object.id} appearance={appearance} walking={journey} emphasis={!!state?.emphasis}/></g>;
+        return <g key={object.id} data-cartoon-object={object.id} transform={`translate(${slot.x} ${slot.y}) scale(${slot.scale})`}><g transform={`translate(${(state?.shake??0)*.35} 0) rotate(${(state?.rotation??0)*.15}) scale(${Math.min(1.02,state?.scale??1)})`}><EssayPerson id={object.id} appearance={appearance} walking={journey} emphasis={!!state?.emphasis}/></g></g>;
       })}
       {reflection&&(()=>{const i=composition.objects.findIndex(o=>o.kind!=="person"),object=composition.objects[i]!,state=states?.[i],cx=725,cy=top+stageH*.31,r=Math.min(155,stageH*.24);return <g data-storybook-metaphor="reflection" data-cartoon-object={object.id}><circle cx={cx-r*.78} cy={cy+r*.8} r="10" fill={paper} stroke={ink} strokeWidth="2"/><circle cx={cx-r*.62} cy={cy+r*.52} r="17" fill={paper} stroke={ink} strokeWidth="2"/><ellipse cx={cx} cy={cy} rx={r} ry={r*.83} fill={paper} stroke={ink} strokeWidth={state?.emphasis?5:2.5}/><g transform={`translate(${cx} ${cy}) scale(${r/155})`}><ExpressiveIllustratedAssetV1 kind={object.kind} appearance={state?.appearance??object.appearance} clockAngle={state?.clockAngle} background={paper} foreground={theme.foreground} accent={theme.accent}/></g></g>})()}
     </g>
