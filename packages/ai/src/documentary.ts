@@ -257,7 +257,10 @@ async function createOutline(
     objective: "At most 180 characters; aim for 100. One concise sentence.",
     sections: "Exactly " + count + " distinct headings and objectives.",
   };
-  const gpt5Technical = options.hosted && options.model === GPT5_DIRECTOR_MODEL && brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+  const gpt5Technical =
+    options.hosted &&
+    options.model === GPT5_DIRECTOR_MODEL &&
+    brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
   let lengthRepair = false;
   for (let attempt = 1; attempt <= 2; attempt++) {
     options.signal?.throwIfAborted();
@@ -277,7 +280,9 @@ async function createOutline(
         brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY
           ? { think: true }
           : {}),
-        ...(gpt5Technical && lengthRepair ? { gatewayReasoningEffort: "minimal" as const, think: false } : {}),
+        ...(gpt5Technical && lengthRepair
+          ? { gatewayReasoningEffort: "minimal" as const, think: false }
+          : {}),
         contextTokens: MAX_CONTEXT_TOKENS,
         maxAttempts: 1,
         keepAlive: 0,
@@ -320,8 +325,12 @@ async function createOutline(
       };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
-      const exhausted = gpt5Technical && error.code === "GENERATION_FAILED" && error.completionReason === "length";
-      const repairable = exhausted || ["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code);
+      const exhausted =
+        gpt5Technical &&
+        error.code === "GENERATION_FAILED" &&
+        error.completionReason === "length";
+      const repairable =
+        exhausted || ["INVALID_JSON", "SCHEMA_INVALID"].includes(error.code);
       if (exhausted) lengthRepair = true;
       const detail = repairable ? error.message.slice(0, 500) : error.code;
       options.onAttemptRejected?.({
@@ -585,19 +594,21 @@ function sectionProvider(
       );
       // Reasoning and structured output share the provider allowance. Use low
       // effort for GPT-5 sections, with an explicit minimal-effort length repair.
-      const gpt5Technical = technical && !!checkpoint.hostedIdentity && checkpoint.model === GPT5_DIRECTOR_MODEL;
+      const gpt5Technical =
+        technical &&
+        !!checkpoint.hostedIdentity &&
+        checkpoint.model === GPT5_DIRECTOR_MODEL;
       const hostedTechnicalStoryboard =
         technical && !!checkpoint.hostedIdentity && stage() === "storyboard";
-      const expanded = hostedTechnicalStoryboard || (gpt5Technical && request.maxTokens === 16384);
+      const expanded =
+        hostedTechnicalStoryboard ||
+        (gpt5Technical && request.maxTokens === 16384);
       return provider.generate({
         ...request,
         contextTokens: expanded ? 32768 : MAX_CONTEXT_TOKENS,
         maxTokens: technical
           ? checkpoint.hostedIdentity
-            ? hostedOutputLimit(
-                checkpoint.model,
-                expanded ? 16384 : 8192,
-              )
+            ? hostedOutputLimit(checkpoint.model, expanded ? 16384 : 8192)
             : request.maxTokens
           : hostedOutputLimit(
               checkpoint.model,
@@ -607,8 +618,16 @@ function sectionProvider(
                   ? 8192
                   : 4096,
             ),
-        think: gpt5Technical ? false : (technical && !!checkpoint.hostedIdentity) || request.think === true,
-        ...(gpt5Technical ? { gatewayReasoningEffort: request.gatewayReasoningEffort ?? "low" as const } : {}),
+        think: gpt5Technical
+          ? false
+          : (technical && !!checkpoint.hostedIdentity) ||
+            request.think === true,
+        ...(gpt5Technical
+          ? {
+              gatewayReasoningEffort:
+                request.gatewayReasoningEffort ?? ("low" as const),
+            }
+          : {}),
         messages: request.messages.map((message) => {
           if (message.role !== "system")
             return {
@@ -840,7 +859,10 @@ async function generateScopedSection(
         !technical && !!checkpoint.visualPlanningVersion,
       requireSemanticDiagrams: true,
       finalScriptReasoningRepair: true,
-      retrySettledOutputLength: technical && !!checkpoint.hostedIdentity && checkpoint.model === GPT5_DIRECTOR_MODEL,
+      retrySettledOutputLength:
+        technical &&
+        !!checkpoint.hostedIdentity &&
+        checkpoint.model === GPT5_DIRECTOR_MODEL,
       onAttemptRejected: (rejection) => {
         options.onSectionAttemptRejected?.(index + 1, rejection);
         options.onAttemptRejected?.(rejection);

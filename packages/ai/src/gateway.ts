@@ -502,9 +502,13 @@ export class GatewayProvider<
         ? {}
         : {
             reasoning: {
-              effort: this.#model === GPT5_DIRECTOR_MODEL
-                ? request.gatewayReasoningEffort ?? (request.think === true ? "medium" : "minimal")
-                : request.think === true ? "medium" : "none",
+              effort:
+                this.#model === GPT5_DIRECTOR_MODEL
+                  ? (request.gatewayReasoningEffort ??
+                    (request.think === true ? "medium" : "minimal"))
+                  : request.think === true
+                    ? "medium"
+                    : "none",
             },
           }),
       response_format: jsonMode
@@ -628,7 +632,9 @@ export class GatewayProvider<
           "GENERATION_FAILED",
           "Gateway generation did not finish normally.",
           undefined,
-          choice.finish_reason === "length" && !choice.message.refusal ? "length" : undefined,
+          choice.finish_reason === "length" && !choice.message.refusal
+            ? "length"
+            : undefined,
         );
       let value: unknown;
       try {

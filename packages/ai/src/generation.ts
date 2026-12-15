@@ -489,12 +489,14 @@ async function runStage<T, R>(
                 contextTokens: 12288,
               }
             : {}),
-        ...(lengthRepair ? {
-          gatewayReasoningEffort: "minimal" as const,
-          think: false,
-          maxTokens: hostedOutputLimit(options.model, 16384),
-          contextTokens: 32768,
-        } : {}),
+        ...(lengthRepair
+          ? {
+              gatewayReasoningEffort: "minimal" as const,
+              think: false,
+              maxTokens: hostedOutputLimit(options.model, 16384),
+              contextTokens: 32768,
+            }
+          : {}),
       });
       if (options.signal?.aborted)
         throw new AiError("ABORTED", "Generation cancelled.");
@@ -521,7 +523,9 @@ async function runStage<T, R>(
       return { ...best.result, attempts: attempt };
     } catch (error) {
       if (!(error instanceof AiError)) throw error;
-      const exhausted = error.code === "GENERATION_FAILED" && error.completionReason === "length";
+      const exhausted =
+        error.code === "GENERATION_FAILED" &&
+        error.completionReason === "length";
       options.onAttemptRejected?.({
         stage,
         attempt,
@@ -529,11 +533,19 @@ async function runStage<T, R>(
         detail:
           error.code === "INVALID_JSON" || error.code === "SCHEMA_INVALID"
             ? error.message.slice(0, 500)
-            : exhausted ? "Output token limit reached (settled response)." : error.code,
+            : exhausted
+              ? "Output token limit reached (settled response)."
+              : error.code,
       });
-      if (options.retrySettledOutputLength && exhausted && !lengthRepair && attempt <= maxRepairs) {
+      if (
+        options.retrySettledOutputLength &&
+        exhausted &&
+        !lengthRepair &&
+        attempt <= maxRepairs
+      ) {
         lengthRepair = true;
-        repair = "The prior response reached its output limit. Return the complete required JSON with concise fields, exact scene/segment count, and no extra explanation. Preserve all original validation constraints.";
+        repair =
+          "The prior response reached its output limit. Return the complete required JSON with concise fields, exact scene/segment count, and no extra explanation. Preserve all original validation constraints.";
         continue;
       }
       if (
