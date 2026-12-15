@@ -261,35 +261,60 @@ async function main() {
     identity,
   };
   if (mode === "--replan-pilot" && !existsSync(technicalPath)) {
-    assert(!existsSync(technicalIntent), "Prior visual request unresolved; inspect retained evidence.");
+    assert(
+      !existsSync(technicalIntent),
+      "Prior visual request unresolved; inspect retained evidence.",
+    );
     const chapterBrief = CreativeBriefSchema.parse({
       ...checkpoint.input.brief,
       visualSources: ["technical-artwork"],
     });
-    await writeFile(technicalIntent, serial(binding), { flag: "wx", mode: 0o600 });
-    const result = await generateStoryboard(provider, chapterBrief, pilotScript, {
-      model: identity.model,
-      signal,
-      narrationPlanning: {
-        profileId: DOCUMENTARY_PACING_PROFILE_ID,
-        trailingPause: true,
-      },
-      shortDraftVisuals: true,
-      executionPlanning: true,
-      // Reuse the existing scene-level visual validation and recovery only.
-      // No automatic short creation, narration generation or job submission.
-      automaticPrivateProduction: true,
-      requireExecutionExample: false,
-      onAttemptRejected: (event) => console.log(JSON.stringify(event)),
+    await writeFile(technicalIntent, serial(binding), {
+      flag: "wx",
+      mode: 0o600,
     });
+    const result = await generateStoryboard(
+      provider,
+      chapterBrief,
+      pilotScript,
+      {
+        model: identity.model,
+        signal,
+        narrationPlanning: {
+          profileId: DOCUMENTARY_PACING_PROFILE_ID,
+          trailingPause: true,
+        },
+        shortDraftVisuals: true,
+        executionPlanning: true,
+        // Reuse the existing scene-level visual validation and recovery only.
+        // No automatic short creation, narration generation or job submission.
+        automaticPrivateProduction: true,
+        requireExecutionExample: false,
+        onAttemptRejected: (event) => console.log(JSON.stringify(event)),
+      },
+    );
     assert.equal(result.model, identity.model);
-    assert.deepEqual(result.data.scenes.map(({ id, narration, estimatedDurationSec }) => ({
-      id, narration, estimatedDurationSec,
-    })), pilotBoard.scenes.map(({ id, narration, estimatedDurationSec }) => ({
-      id, narration, estimatedDurationSec,
-    })));
-    assert.equal(standardTechnicalArtworkIssue(result.data.scenes.map((scene) => ({ scene }))), undefined);
-    const currentModel = (await provider.listModels(signal)).find((entry) => entry.name === identity.model);
+    assert.deepEqual(
+      result.data.scenes.map(({ id, narration, estimatedDurationSec }) => ({
+        id,
+        narration,
+        estimatedDurationSec,
+      })),
+      pilotBoard.scenes.map(({ id, narration, estimatedDurationSec }) => ({
+        id,
+        narration,
+        estimatedDurationSec,
+      })),
+    );
+    assert.equal(
+      standardTechnicalArtworkIssue(
+        result.data.scenes.map((scene) => ({ scene })),
+      ),
+      undefined,
+    );
+    const currentModel = (await provider.listModels(signal)).find(
+      (entry) => entry.name === identity.model,
+    );
     assert.equal(currentModel?.digest, identity.digest);
     await save(technicalPath, { binding, result });
   }
@@ -304,18 +329,35 @@ async function main() {
     technicalPilot = StoryboardSchema.parse(storedVisual.result.data);
     assert.equal(technicalPilot.themeId, pilotBoard.themeId);
     assert.deepEqual(technicalPilot.format, pilotBoard.format);
-    assert.deepEqual(technicalPilot.scenes.map(({ id, narration, estimatedDurationSec }) => ({
-      id, narration, estimatedDurationSec,
-    })), pilotBoard.scenes.map(({ id, narration, estimatedDurationSec }) => ({
-      id, narration, estimatedDurationSec,
-    })));
-    assert.equal(standardTechnicalArtworkIssue(technicalPilot.scenes.map((scene) => ({ scene }))), undefined);
+    assert.deepEqual(
+      technicalPilot.scenes.map(({ id, narration, estimatedDurationSec }) => ({
+        id,
+        narration,
+        estimatedDurationSec,
+      })),
+      pilotBoard.scenes.map(({ id, narration, estimatedDurationSec }) => ({
+        id,
+        narration,
+        estimatedDurationSec,
+      })),
+    );
+    assert.equal(
+      standardTechnicalArtworkIssue(
+        technicalPilot.scenes.map((scene) => ({ scene })),
+      ),
+      undefined,
+    );
     await save(join(target, "pilot-technical-storyboard.json"), technicalPilot);
   } else {
-    assert(!existsSync(technicalIntent), "Prior visual request unresolved; inspect retained evidence.");
+    assert(
+      !existsSync(technicalIntent),
+      "Prior visual request unresolved; inspect retained evidence.",
+    );
   }
   if (mode === "--replan-pilot") {
-    console.log("TECHNICAL VISUAL REPLAN COMPLETE; original narration, timing and chapter checkpoint preserved.");
+    console.log(
+      "TECHNICAL VISUAL REPLAN COMPLETE; original narration, timing and chapter checkpoint preserved.",
+    );
     return;
   }
 
@@ -350,7 +392,10 @@ async function main() {
   }
 
   const full = mode === "--render-all";
-  assert(!full || !existsSync(technicalPath), "Full visual integration must reuse the approved technical pilot and replan later chapters before rendering.");
+  assert(
+    !full || !existsSync(technicalPath),
+    "Full visual integration must reuse the approved technical pilot and replan later chapters before rendering.",
+  );
   const scope = full ? "full" : "pilot";
   const board = full
     ? StoryboardSchema.parse(await read(join(target, "full-storyboard.json")))
