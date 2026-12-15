@@ -28,6 +28,7 @@ import {
 } from "@framepilot/storage";
 import { PermanentJobError } from "./worker.ts";
 import { recoverableHostedMicro } from "./hosted-micro-resumable.ts";
+import { recoverHostedHybrid } from "./hosted-hybrid-recovery.ts";
 import { preflightGenerationPacing } from "./documentary-pacing.ts";
 import {
   preflightMicroDocumentary,
@@ -111,6 +112,10 @@ export async function hostedGeneration(
       dir,
       apiKey,
     );
+  const recovered = job.input.technicalRecoverySourceJobId
+    ? await recoverHostedHybrid(service, job, dir, signal)
+    : undefined;
+  signal.throwIfAborted();
   const path = join(dir, IdSchema.parse(job.id) + ".jsonl");
   const journal = await open(path, "wx", 0o600);
   // Synchronous persistence is required before GatewayProvider transmits data.
@@ -128,6 +133,7 @@ export async function hostedGeneration(
         ? { pacingProfileId: job.input.pacingProfileId }
         : {}),
     });
+    if (recovered) append(recovered.receipt);
     const directory = await open(dir, "r");
     try {
       await directory.sync();
@@ -212,6 +218,7 @@ export async function hostedGeneration(
       ? await generateDocumentaryDraft(provider, brief, {
           ...options,
           hosted: true,
+          ...(recovered ? { hostedRecovery: recovered.recovery } : {}),
           ...(local
             ? {
                 hybridLocal: local,
@@ -248,7 +255,9 @@ export async function hostedGeneration(
           : draft.generation.storyboard.model,
         promptVersion: draft.promptVersion,
       },
-      { ...draft, hostedUsage: usage, generationSelection: selection },
+      { ...draft, hostedUsage: usage, generationSelection: selection,
+        ...(recovered ? { technicalRecoverySource: recovered.receipt } : {}),
+      },
     );
   } finally {
     await journal.close();
