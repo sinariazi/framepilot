@@ -103,6 +103,15 @@ def oids():
     return json.loads(sql("postgres", "SELECT json_object_agg(datname,oid::int) FROM pg_database"))
 
 
+def database_metadata(database):
+    require(re.fullmatch(r"[a-z][a-z0-9_]{0,62}", database), "Unsafe database identifier")
+    return json.loads(sql("postgres",
+        "SELECT row_to_json(t) FROM (SELECT pg_get_userbyid(datdba) AS owner, encoding,"
+        "datlocprovider,datcollate,datctype,daticulocale,daticurules,datcollversion,"
+        "datconnlimit,datallowconn,datistemplate,dattablespace,datacl "
+        "FROM pg_database WHERE datname='" + database + "') t"))
+
+
 def compose(command, *args, timeout=240, env=None):
     result = subprocess.run([*command, *args], cwd=ROOT, env=env,
                             stdin=subprocess.DEVNULL, capture_output=True, timeout=timeout)
@@ -182,6 +191,7 @@ def main():
     before = snapshot()
     require(all(obj["State"]["Running"] for obj in old.values()), "Expected running original services")
     require(old["db"]["State"]["Health"]["Status"] == "healthy" and
+            old["db"]["HostConfig"]["PortBindings"] == {"5432/tcp":[{"HostIp":"127.0.0.1","HostPort":"5433"}]} and
             len(old["db"]["Mounts"]) == 1 and
             old["db"]["Mounts"][0]["Name"] == "framepilot_postgres_data", "Unexpected database volume")
     networks = set(old["db"]["NetworkSettings"]["Networks"])
@@ -223,6 +233,10 @@ def main():
     for file in paths:
         base += ["-f", file]
     compose_env = dict(os.environ)
+    # Preserve the prior local-only environment even if the historical overlay
+    # originally required interpolation. No secrets written into evidence.
+    if originals["worker"].get("AI_GATEWAY_API_KEY"):
+        compose_env["AI_GATEWAY_API_KEY"] = originals["worker"]["AI_GATEWAY_API_KEY"]
     config = json.loads(compose(base, "config", "--format", "json", env=compose_env))["services"]
     require(set(config) == {"db", *IMAGES}, "Unexpected Compose services")
     for s in IMAGES:
@@ -242,6 +256,10 @@ def main():
     require(not set((shadow, previous, failed)) & set(initial_oids), "Database name collision")
     require(sql("postgres", f"SELECT count(*) FROM pg_db_role_setting WHERE setdatabase={initial_oids[ROLE]}") == "0",
             "Database-specific role settings need review")
+    original_metadata = database_metadata(ROLE)
+    require(original_metadata["owner"] == ROLE and original_metadata["datacl"] is None
+            and original_metadata["datallowconn"] and not original_metadata["datistemplate"],
+            "Custom database ownership or privileges need review")
     backup_root = ROOT / "backups"
     require(backup_root.is_dir() and not backup_root.is_symlink(), "Missing private backup root")
     out = Path(tempfile.mkdtemp(prefix="creator-local-activation-", dir=backup_root))
@@ -284,10 +302,13 @@ def main():
          "shadow": shadow, "failedCandidateName": failed, "originalOid": initial_oids[ROLE],
          "rollbackTags": rollback_tags, "composeFiles": paths, "activationOverlay": str(overlay),
          "rollbackOverlay": str(rollback_overlay)})
-    history = r.historical(ORIGIN, r.inventory_ids(DB, ROLE), media)
     ids = r.inventory_ids(DB, ROLE)
+    history = r.historical(ORIGIN, ids, media)
+    require(r.inventory_ids(DB, ROLE) == ids, "Historical record set changed before maintenance")
     save(out / "historical-before.json", history)
-    require(snapshot() == before, "Runtime changed before maintenance")
+    require(snapshot() == before and all(digest(Path(file)) == sha for file,sha in
+            json.loads((out / "configuration-hashes.json").read_text()).items()),
+            "Runtime or configuration changed before maintenance")
     phase = "preflight"
     swapped = False
     maintenance = False
@@ -349,7 +370,8 @@ def main():
         stop_apps()
         idle(ROLE, True)
         baseline = inventory(ROLE)
-        require(baseline["ledger"] == old_ledger, "Live schema changed")
+        require(baseline["ledger"] == old_ledger and r.inventory_ids(DB, ROLE) == ids,
+                "Live schema or historical records changed")
         files = r.media_inventory(media)
         media_bytes = sum(x.get("sizeBytes",0) for x in files.values())
         db_bytes = int(sql(ROLE, "SELECT pg_database_size(current_database())"))
@@ -372,8 +394,9 @@ def main():
         sql("postgres", f'CREATE DATABASE "{shadow}" TEMPLATE template0 OWNER "{ROLE}"')
         with dump.open("rb") as stream:
             subprocess.run(["docker","exec","-i",DB,"pg_restore","--single-transaction","--exit-on-error",
-                            "--no-owner","--no-acl","-U",ROLE,"-d",shadow], stdin=stream, check=True, timeout=300)
-        require(inventory(shadow) == baseline, "Restored database differs")
+                            "-U",ROLE,"-d",shadow], stdin=stream, check=True, timeout=300)
+        require(inventory(shadow) == baseline and database_metadata(shadow) == original_metadata,
+                "Restored database or database metadata differs")
         print("Fresh database and media backup: VERIFIED", flush=True)
         checkpoint("migrate-shadow")
         shadow_url = urlunsplit(endpoint._replace(path="/" + shadow))
@@ -393,14 +416,19 @@ def main():
                 and all(upgraded["tables"][k]["rows"]==0 for k in set(upgraded["tables"])-set(baseline["tables"])),
                 "Migration changed historical data")
         save(out / "database-migrated.json", upgraded)
-        require(inventory(ROLE) == baseline and r.media_inventory(media) == files, "Original data changed")
+        require(inventory(ROLE) == baseline and database_metadata(ROLE) == original_metadata
+                and r.media_inventory(media) == files, "Original data changed")
         idle(ROLE, True)
         idle(shadow, True)
+        require(all(digest(Path(file)) == sha for file,sha in
+            json.loads((out / "configuration-hashes.json").read_text()).items()),
+            "Deployment configuration changed during maintenance")
         checkpoint("atomic-database-swap")
         sql("postgres", f'BEGIN; ALTER DATABASE "{ROLE}" RENAME TO "{previous}"; '
                         f'ALTER DATABASE "{shadow}" RENAME TO "{ROLE}"; COMMIT;')
         swapped = True
-        require(oids()[previous] == initial_oids[ROLE] and inventory(ROLE) == upgraded,
+        require(oids()[previous] == initial_oids[ROLE] and inventory(ROLE) == upgraded
+                and database_metadata(ROLE) == original_metadata,
                 "Database swap mismatch")
         checkpoint("activate-applications")
         deploy(command, IMAGES, True)
@@ -419,9 +447,13 @@ def main():
                 all(x["status"]=="ok" or (x["id"]=="storage" and x["status"]=="warning") for x in health["checks"]),
                 "Active health check failed")
         save(out / "health-after.json", health)
+        for path in ("/api/health","/api/v1/creator-channels"):
+            with r.request(ORIGIN,path,403,{"Origin":"http://evil.example"}):
+                pass
         p.compare_existing(history, r.historical(ORIGIN, ids, media))
         require(inventory(ROLE) == upgraded and inventory(previous) == baseline and
                 r.media_inventory(media) == files and snapshot()["db"] == before["db"] and
+                info(DB)["State"]["Running"] and database_metadata(ROLE) == original_metadata and
                 all(digest(out/k)==v for k,v in archive_hashes.items()), "Historical preservation check failed")
         save(out / "active-runtime.json", snapshot())
         checkpoint("accepted")
