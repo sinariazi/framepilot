@@ -14,7 +14,7 @@ import tempfile
 import time
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit, urlunsplit, quote
 
 os.umask(0o077)
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +34,19 @@ DB = "framepilot-db-1"
 ROLE = "framepilot"
 KNOWN_HIGH = {"CVE-2026-116741", "CVE-2026-117610", "CVE-2026-118370",
               "CVE-2026-137992", "CVE-2026-141595", "CVE-2026-141596", "CVE-2026-148636"}
+# Exact reviewed rule/package pairs, not a generic CVE bypass. Scores and
+# fixed-version status must still match the reviewed Docker Scout evidence.
+FFMPEG_HIGH = {"CVE-2026-" + n for n in (
+    "151019","151021","151025","151029","151034","151035","151036","151040","151041","151042")}
+REVIEWED_RULES = {cve: ("ffmpeg", "7:7.1.6-0+deb13u1", "7.3") for cve in FFMPEG_HIGH}
+REVIEWED_RULES.update({
+    "CVE-2026-148636": ("perl", "5.40.1-6+deb13u1", "7.5"),
+    "CVE-2026-116741": ("speex", "1.2.1-3", "8.3"),
+    **{cve: ("expat", "2.9.0-1~deb13u1", "8.2") for cve in (
+        "CVE-2026-117610","CVE-2026-118370","CVE-2026-141596")},
+    **{cve: ("expat", "2.9.0-1~deb13u1", "8.7") for cve in (
+        "CVE-2026-137992","CVE-2026-141595")},
+})
 LOCAL = {"FRAMEPILOT_ENABLE_HOSTED_GENERATION": "0",
          "FRAMEPILOT_ENABLE_HOSTED_RECOVERY": "0",
          "FRAMEPILOT_ALLOW_REMOTE_OLLAMA": "0", "AI_GATEWAY_API_KEY": ""}
@@ -150,12 +163,49 @@ def verify_ledger(before, after):
             "Migrated ledger mismatch")
 
 
+def reviewed_security_rules(path):
+    data = json.loads(path.read_text())
+    require(data.get("version") == "2.1.0" and data.get("runs"), "Invalid security evidence")
+    observed = {}
+    for entry in data["runs"]:
+        rules = {rule["id"]: rule for rule in entry["tool"]["driver"]["rules"]}
+        for result in entry.get("results", []):
+            cve = result["ruleId"]
+            require(cve in REVIEWED_RULES and cve not in observed,
+                    "Unknown or duplicate reviewed security finding")
+            package, version, score = REVIEWED_RULES[cve]
+            properties = rules[cve]["properties"]
+            expected_purl = ("pkg:deb/debian/" + package + "@" + quote(version, safe="")
+                             + "?os_distro=trixie&os_name=debian&os_version=13")
+            require(properties["purls"] == [expected_purl] and
+                    properties["fixed_version"] == "not fixed" and
+                    properties["cvssV3_severity"] == "HIGH" and
+                    str(properties["security-severity"]) == score,
+                    "Reviewed vulnerability package, fix or severity changed: " + cve)
+            observed[cve] = {"package": package, "version": version, "score": score}
+    return observed
+
+
+def source_package_versions(command):
+    output = run(*command, "dpkg-query", "-W", "-f=${source:Package}\t${source:Version}\n")
+    inventory = {}
+    for line in output.splitlines():
+        package, version = line.split("\t", 1)
+        if package in {value[0] for value in REVIEWED_RULES.values()}:
+            inventory.setdefault(package, set()).add(version)
+    return {package: sorted(versions) for package,versions in inventory.items()}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activate-local-ui", action="store_true", required=True)
     parser.add_argument("--accept-known-local-high", action="store_true",
                         help="Accept only the previously documented local-only high CVEs, no new or fixable high/critical findings.")
+    parser.add_argument("--accept-reviewed-local-high", action="store_true",
+                        help="Explicitly accept only the 17 reviewed high findings for these exact local images, trusted media only, review by 2027-01-05.")
     args = parser.parse_args()
+    require(not (args.accept_known_local_high and args.accept_reviewed_local_high),
+            "Use only one explicit security exception option")
     require(date.today() < date(2027, 1, 5), "Security exception requires reassessment")
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux"
             and not any(os.environ.get(k) for k in ("DOCKER_HOST", "DOCKER_CONTEXT", "COMPOSE_FILE",
@@ -267,15 +317,38 @@ def main():
     # Exact-image security check before stopping any application.
     p.CANDIDATES, p.TAGS = IMAGES, TAGS
     security = p.security_scan(out)
+    allowed = set(REVIEWED_RULES) if args.accept_reviewed_local_high else KNOWN_HIGH
+    accepted = {}
     for service, findings in security["candidates"].items():
         high = findings["high-critical"]
-        require(findings["critical"]["totalRecords"] == 0 and
+        require(findings["imageId"] == IMAGES[service] and
+                findings["critical"]["totalRecords"] == 0 and
                 findings["fixable-high-critical"]["totalRecords"] == 0 and
-                set(high["ruleIds"]) <= KNOWN_HIGH and set(high["cveIds"]) <= KNOWN_HIGH,
+                set(high["ruleIds"]) <= allowed and set(high["cveIds"]) <= allowed,
                 "New, fixable or critical security finding; activation held")
         require(high["totalRecords"] == 0 or
-                (args.accept_known_local_high and high["cveIds"]),
-                "Known residual high findings require explicit --accept-known-local-high")
+                ((args.accept_known_local_high or args.accept_reviewed_local_high) and high["cveIds"]),
+                "Residual high findings require explicit security risk acceptance")
+        if args.accept_reviewed_local_high:
+            observed = reviewed_security_rules(out / (service + "-high-critical.sarif"))
+            require(set(observed) == set(high["ruleIds"]) == set(high["cveIds"]) and
+                    len(observed) == high["totalRecords"], "Security record identity mismatch")
+            expected = {package: [version] for package,version,score in REVIEWED_RULES.values()}
+            current = source_package_versions(["docker", "exec", old[service]["Id"]])
+            candidate = source_package_versions(["docker", "run", "--rm", "--pull=never",
+                "--network", "none", "--read-only", "--entrypoint", "/usr/bin/env", IMAGES[service]])
+            require(current == candidate == expected, "Reviewed source package inventory changed")
+            accepted[service] = {"imageId": IMAGES[service], "findings": observed,
+                                 "sourcePackages": current}
+    if args.accept_reviewed_local_high:
+        save(out / "reviewed-local-risk-acceptance.json", {
+            "explicitOperatorFlag": "--accept-reviewed-local-high",
+            "scope": "exact private local images, trusted media only; no public hosting or distribution",
+            "reviewBy": "2027-01-05",
+            "candidates": accepted,
+            "originalSecurityScanRetained": True,
+        })
+        print("Exact reviewed local risk exception recorded; vulnerabilities remain unresolved.", flush=True)
     # Keep both the original image references and full existing configuration.
     rollback_tags = {s: f"framepilot-{s}:creator-rollback-{nonce}" for s in IMAGES}
     for s in IMAGES:
@@ -468,7 +541,8 @@ def main():
             "verifiedHistoricalFiles": history["verifiedFiles"],
             "originalDatabase": previous, "originalDatabaseOid": initial_oids[ROLE],
             "rollbackTags": rollback_tags, "creatorWorkflowEnabled": True,
-            "knownHighRiskExplicitlyAccepted": args.accept_known_local_high,
+            "knownHighRiskExplicitlyAccepted": args.accept_known_local_high or args.accept_reviewed_local_high,
+            "reviewedLocalHighRiskExplicitlyAccepted": args.accept_reviewed_local_high,
         })
         success = True
     except BaseException as error:
