@@ -10,6 +10,7 @@ import {
 import { KOKORO_ID } from "@framepilot/media";
 import {
   supportsCalibratedPacing,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   type PacingProfileId,
 } from "@framepilot/schemas";
 import { WorkflowError } from "@framepilot/storage";
@@ -31,6 +32,7 @@ const calibratedVersions = [
 ]);
 
 calibratedVersions.push(
+  DOCUMENTARY_PROMPT_VERSION + "/" + TECHNICAL_DOCUMENTARY_VISUAL_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
   MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
   MODULAR_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
 );

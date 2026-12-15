@@ -9,6 +9,8 @@ import {
   CreateProjectRequestSchema,
   recommendedVisualSources,
   productionVisualBrief,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  standardTechnicalArtworkRequired,
   ProjectListResponseSchema,
   type Project,
 } from "@framepilot/schemas";
@@ -76,6 +78,15 @@ describe("studio project form", () => {
       );
     },
   );
+  it("persists only an explicit bounded technical documentary opt-in", () => {
+    const ordinary = buildProjectRequest({ ...input, duration: "900" });
+    const technical = buildProjectRequest({ ...input, duration: "900", technicalDocumentary: true });
+    expect(ordinary.success && ordinary.data.brief.documentaryVisualPolicy).toBeUndefined();
+    expect(technical.success && technical.data.brief.documentaryVisualPolicy).toBe(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+    expect(technical.success && standardTechnicalArtworkRequired(technical.data.brief)).toBe(true);
+    expect(buildProjectRequest({ ...input, duration: "90", technicalDocumentary: true }).success).toBe(false);
+    expect(buildProjectRequest({ ...input, duration: "900", technicalDocumentary: true, visualSources: ["technical-artwork"] }).success).toBe(false);
+  });
   it("omits blank instructions", () => {
     const result = buildProjectRequest({ ...input, instructions: "  " });
     expect(result.success && result.data.brief.instructions).toBeUndefined();

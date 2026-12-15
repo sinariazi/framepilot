@@ -4,6 +4,7 @@ import {
   CreativeBriefSchema,
   StoryboardSchema,
   isDocumentaryDuration,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
 } from "./storyboard.ts";
 import { SceneProposalRequestSchema } from "./scene-proposals.ts";
 import { NarrationSettingsSchema } from "./media.ts";
@@ -239,6 +240,11 @@ export const JobInputSchema = z
     }),
   ])
   .superRefine((input, ctx) => {
+    if (input.kind === "generate-storyboard" &&
+      input.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+      (input.generationSelection?.provider !== "ollama" || input.generationSelection.documentaryEngine ||
+        input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID || input.automaticPrivateExport))
+      ctx.addIssue({ code: "custom", path: ["generationSelection"], message: "Technical documentaries require local section generation and calibrated pacing." });
     if (
       input.kind === "generate-storyboard" &&
       input.automaticPrivateExport &&

@@ -4,7 +4,11 @@ import {
   CreativeBriefSchema,
   HOSTED_MODEL_CATALOG,
   supportsInitialDraftDuration,
+  APPROVED_LOCAL_MODEL,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  standardTechnicalArtworkIssue,
 } from "@framepilot/schemas";
+import { standardRoutePairs } from "./model-diagram-schema.ts";
 import {
   benchmarkNextDocumentarySection,
   documentarySectionDurations,
@@ -42,13 +46,15 @@ function provider(
   failAt?: number,
   duplicate?: "once" | "twice" | "always" | "within" | "length" | "headings",
   calibrated = false,
+  technical = false,
 ) {
+  const selectedModel = technical ? APPROVED_LOCAL_MODEL : model;
   const calls: GenerationRequest<unknown>[] = [];
   let section = 0;
   let duplicateAttempts = 0;
   let script: { id: string; heading: string; narration: string }[] = [];
   const ai: AiProvider = {
-    listModels: async () => [{ name: model, digest }],
+    listModels: async () => [{ name: selectedModel, digest }],
     unload: async () => {},
     async generate<T>(request: GenerationRequest<T>) {
       calls.push(request);
@@ -113,7 +119,13 @@ function provider(
           };
         } else {
           value = {
-            scenes: script.map((segment) => ({
+            scenes: script.map((segment) => technical ? ({
+              id: segment.id, type: "diagram", props: {
+                objectVersion: 1, title: segment.heading, layout: "horizontal", animation: "reveal",
+                nodes: [{ id: "browser", kind: "browser", label: "Browser" }, { id: "server", kind: "server", label: "Server" }], groups: [],
+                routes: Object.fromEntries(standardRoutePairs.map(([key]) => [key, false])),
+              },
+            }) : ({
               id: segment.id,
               type: "typography",
               props: { headline: segment.heading, animation: "fade-up" },
@@ -123,7 +135,7 @@ function provider(
       }
       return {
         data: request.validator.parse(value),
-        model,
+        model: selectedModel,
         metrics: {
           elapsedMs: 100,
           attempts: 1,
@@ -138,6 +150,23 @@ function provider(
 }
 
 describe("bounded documentary generation", () => {
+  it("uses the existing technical artwork section generator and resumes the exact policy without new inference", async () => {
+    const input = { ...brief, documentaryVisualPolicy: TECHNICAL_DOCUMENTARY_VISUAL_POLICY };
+    const options = { model: APPROVED_LOCAL_MODEL, pacingProfileId: DOCUMENTARY_PACING_PROFILE.id };
+    const { ai, calls } = provider(undefined, undefined, true, true);
+    let saved: DocumentaryCheckpoint | undefined;
+    const result = await generateDocumentaryDraft(ai, input, { ...options, onCheckpoint: async (value) => { saved = value; } });
+    expect(result.storyboard.scenes).toHaveLength(64);
+    expect(result.promptVersion).toContain(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+    expect(standardTechnicalArtworkIssue(result.storyboard.scenes.map((scene) => ({ scene })))).toBeUndefined();
+    expect(saved?.visualPlanningVersion).toBe(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+    expect(calls.slice(1).every((call) => !call.messages[0]?.content.includes("Prefer honest typography"))).toBe(true);
+    const next = provider(undefined, undefined, true, true);
+    expect(await generateDocumentaryDraft(next.ai, input, { ...options, resume: saved })).toEqual(result);
+    expect(next.calls).toHaveLength(0);
+    await expect(generateDocumentaryDraft(next.ai, input, { model: APPROVED_LOCAL_MODEL })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    await expect(generateDocumentaryDraft(next.ai, brief, { ...options, resume: saved })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+  });
   it.each([900, 901, 1050, 1200])(
     "partitions %i seconds exactly",
     (seconds) => {

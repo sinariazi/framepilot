@@ -32,6 +32,8 @@ import {
   MICRO_DOCUMENTARY_ENGINE,
   PacingProfileIdSchema,
   supportsCalibratedPacing,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  DOCUMENTARY_PACING_PROFILE_ID,
   type PacingProfileId,
   type GenerationSelection,
   NarrationSettingsSchema,
@@ -935,6 +937,9 @@ export class WorkflowService {
           throw new WorkflowError("Modular recovery intent already exists.");
         if (revision.status !== "draft" || revision.storyboard)
           throw new WorkflowError("Generation requires an empty draft.");
+        if (revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+          (selection?.provider !== "ollama" || selection.documentaryEngine || pacing !== DOCUMENTARY_PACING_PROFILE_ID))
+          throw new WorkflowError("Technical documentary requires local section generation and calibrated pacing.");
         if (pacing && !supportsCalibratedPacing(revision.brief))
           throw new WorkflowError(
             "Calibrated pacing requires an English documentary.",
@@ -1829,6 +1834,10 @@ export class WorkflowService {
       throw new WorkflowError(
         "Review a completed narrated storyboard before approval.",
       );
+    if (run.revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY) {
+      const issue = productionVisualIssue(run.revision.brief, run.revision.storyboard.scenes.map((scene) => ({ scene })));
+      if (issue) throw new WorkflowError(issue);
+    }
     if (run.theme.visualStyle === "psychology-cartoon-v1") {
       if (run.revision.brief.visualStyle !== run.theme.visualStyle)
         throw new WorkflowError("Draft style must match saved theme.");
@@ -2188,6 +2197,9 @@ export class WorkflowService {
       throw new WorkflowError(
         "Documentary checkpoint engine or job binding changed.",
       );
+    if (input.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+      (value.visualPlanningVersion !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY || !isDeepStrictEqual(value.brief, input.brief)))
+      throw new WorkflowError("Technical documentary checkpoint policy or brief changed.");
     const profileId = value.pacingProfileId;
     if (profileId !== input.pacingProfileId)
       throw new WorkflowError(
@@ -2419,6 +2431,12 @@ export class WorkflowService {
       );
     const board = StoryboardSchema.parse(storyboardInput),
       source = validateProvenance(provenance);
+    if (job.input.kind === "generate-storyboard" && job.input.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY) {
+      const issue = productionVisualIssue(job.input.brief, board.scenes.map((scene) => ({ scene })));
+      if (issue) throw new WorkflowError(issue);
+      if (!source.promptVersion?.split("/").includes(TECHNICAL_DOCUMENTARY_VISUAL_POLICY))
+        throw new WorkflowError("Technical documentary generation provenance is missing.");
+    }
     if (automaticPreparation) {
       if (
         job.input.kind !== "generate-storyboard" ||

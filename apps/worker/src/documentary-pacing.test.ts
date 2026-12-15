@@ -9,6 +9,7 @@ import {
   MODULAR_DOCUMENTARY_POLICY,
 } from "@framepilot/ai";
 import { validateProvenance } from "@framepilot/storage";
+import { TECHNICAL_DOCUMENTARY_VISUAL_POLICY } from "@framepilot/schemas";
 import { resolve } from "node:path";
 import {
   requiresCalibratedSpeech,
@@ -53,6 +54,7 @@ describe("calibrated documentary publication identity", () => {
     hostedVersion,
     freshVersion,
     HOSTED_VISUAL_POLICY_VERSION + "/" + freshVersion,
+    DOCUMENTARY_PROMPT_VERSION + "/" + TECHNICAL_DOCUMENTARY_VISUAL_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
     MICRO_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
     MODULAR_DOCUMENTARY_POLICY + "/" + DOCUMENTARY_PACING_MARKER,
   ])("fits the real storage provenance contract (%s)", (version) => {

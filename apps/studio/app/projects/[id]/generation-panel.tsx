@@ -9,6 +9,7 @@ import {
   MAX_HOSTED_RUN_BUDGET_NANO_USD,
   DOCUMENTARY_PACING_PROFILE_ID,
   MICRO_DOCUMENTARY_ENGINE,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   MODULAR_DOCUMENTARY_ENGINE,
   supportsCalibratedPacing,
   isApprovedHostedModel,
@@ -153,8 +154,9 @@ export function GenerationPanel({
     modularEnabled,
   });
   const [authorized, setAuthorized] = useState(false);
+  const technicalDocumentary = state.revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
   const [calibrated, setCalibrated] = useState(
-    state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
+    technicalDocumentary || state.pacingProfileId === DOCUMENTARY_PACING_PROFILE_ID,
   );
   const [micro, setMicro] = useState(
     state.generationSelection?.documentaryEngine === MICRO_DOCUMENTARY_ENGINE,
@@ -163,8 +165,8 @@ export function GenerationPanel({
   const [recoverSettled, setRecoverSettled] = useState(false);
   const pacingAvailable = supportsCalibratedPacing(state.revision.brief);
   const pacingProfileId =
-    calibrated && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
-  const documentaryEngine =
+    (technicalDocumentary || calibrated) && pacingAvailable ? DOCUMENTARY_PACING_PROFILE_ID : undefined;
+  const documentaryEngine = technicalDocumentary ? undefined :
     pacingProfileId &&
     modular &&
     modularEnabled &&
@@ -180,8 +182,8 @@ export function GenerationPanel({
     verifiedDate: rateDate,
   };
   const selection = ActiveGenerationSelectionSchema.safeParse(
-    provider === "ollama"
-      ? labels.localEnabled && { provider, documentaryEngine }
+    technicalDocumentary || provider === "ollama"
+      ? labels.localEnabled && { provider: "ollama", documentaryEngine }
       : model &&
           hostedEnabled &&
           authorized &&
@@ -457,7 +459,8 @@ export function GenerationPanel({
             <label>
               <select
                 aria-label="Generation provider"
-                value={provider}
+                disabled={technicalDocumentary}
+                value={technicalDocumentary ? "ollama" : provider}
                 onChange={(event) => {
                   setProvider(
                     event.target.value === "vercel-ai-gateway"
@@ -504,7 +507,8 @@ export function GenerationPanel({
                 <label>
                   <input
                     type="checkbox"
-                    checked={calibrated}
+                    checked={calibrated || technicalDocumentary}
+                    disabled={technicalDocumentary}
                     onChange={(event) => {
                       setCalibrated(event.target.checked);
                       if (!event.target.checked) {
@@ -524,7 +528,8 @@ export function GenerationPanel({
                   authoritative. Local checkpoint retries must keep the same
                   pacing profile.
                 </p>
-                {calibrated && (
+                {technicalDocumentary && <p className="notice small">This saved technical documentary uses the existing local Detailed section generator with mandatory standard artwork and measured execution planning. Hosted and micro/modular authoring are not used.</p>}
+                {calibrated && !technicalDocumentary && (
                   <>
                     <label>
                       <input
@@ -575,7 +580,7 @@ export function GenerationPanel({
                 )}
               </>
             )}
-            {provider === "vercel-ai-gateway" && (
+            {!technicalDocumentary && provider === "vercel-ai-gateway" && (
               <>
                 <label>
                   Hosted model

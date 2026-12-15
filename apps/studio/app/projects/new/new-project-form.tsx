@@ -6,6 +6,7 @@ import { createNativeVideo } from "../../../lib/native-theme-client";
 import Link from "next/link";
 import {
   softwareArchitectureTopic,
+  isDocumentaryDuration,
   recommendedVisualSources,
   type StoredNativeThemeV1,
 } from "@framepilot/schemas";
@@ -49,6 +50,7 @@ export function NewProjectForm({
     defaultTheme;
   const cartoon = theme.visualStyle === "psychology-cartoon-v1";
   const short = Number(values.duration) <= 120;
+  const technicalDocumentary = isDocumentaryDuration(Number(values.duration)) && !cartoon && !theme.brandPresentation && !automatic && values.technicalDocumentary === true;
   const technicalTopic = short && softwareArchitectureTopic(values.topic);
   const recommended = cartoon
     ? ["illustrated-storytelling" as const]
@@ -71,17 +73,18 @@ export function NewProjectForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked.current) return;
+    const requestValues = { ...values, technicalDocumentary };
     const result = buildProjectRequest(
       automatic
         ? {
-            ...values,
+            ...requestValues,
             ...(technicalTopic ? { visualSources: recommended } : {}),
             title: values.title.trim() || values.topic.trim().slice(0, 160),
             audience: values.audience.trim() || "Curious adult learners",
           }
         : technicalTopic
-          ? { ...values, visualSources: recommended }
-          : values,
+          ? { ...requestValues, visualSources: recommended }
+          : requestValues,
       nativeTheme?.preset.theme,
     );
     if (
@@ -370,10 +373,12 @@ export function NewProjectForm({
               Choose visual sources manually
             </label>
             {Number(values.duration) > 120 && (
-              <p className="notice small">
-                Documentaries currently use automatic visual selection. Explicit
-                selections are supported for videos up to 120 seconds.
-              </p>
+              <>
+                <p className="notice small">Ordinary documentaries use automatic visual selection. Technical documentaries can opt into the existing standard artwork and execution policy.</p>
+                {isDocumentaryDuration(Number(values.duration)) && !cartoon && !theme.brandPresentation && !automatic && (
+                  <label><input type="checkbox" checked={technicalDocumentary} onChange={(event) => { update("technicalDocumentary", event.target.checked); if (event.target.checked) update("visualSources", undefined); }} /> Technical documentary (local, calibrated, standard architecture artwork)</label>
+                )}
+              </>
             )}
             {short && !manual && (
               <p className="muted small" aria-live="polite">
@@ -569,7 +574,7 @@ export function NewProjectForm({
             <dt>Visual sources</dt>
             <dd>
               {!short
-                ? "Documentary visual selection"
+                ? technicalDocumentary ? "Technical documentary: mandatory standard artwork" : "Documentary visual selection"
                 : mandatoryArtwork
                   ? "Mandatory standard technical artwork"
                   : selectedSources.length

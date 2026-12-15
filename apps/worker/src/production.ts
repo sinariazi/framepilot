@@ -8,6 +8,8 @@ import {
   MODULAR_DOCUMENTARY_ENGINE,
   narratedRenderDeadlines,
   APPROVED_LOCAL_MODEL,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  DOCUMENTARY_PACING_PROFILE_ID,
   AUTHORED_CACHE_DIRECTOR_VERSION,
 } from "@framepilot/schemas";
 import { randomUUID, createHash } from "node:crypto";
@@ -367,6 +369,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const config = loadRuntimeConfig();
         if (job.input.automaticPrivateExport)
           assertAutomaticLocalInference(config);
+        const technicalDocumentary = job.input.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+        if (technicalDocumentary) {
+          if (config.ollamaModel !== APPROVED_LOCAL_MODEL ||
+            job.input.generationSelection?.provider !== "ollama" || job.input.generationSelection.documentaryEngine ||
+            job.input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID || job.input.automaticPrivateExport)
+            throw new PermanentJobError("Technical documentary requires local calibrated section generation.");
+          assertAutomaticLocalInference(config);
+        }
         await progress(5);
         if (
           job.input.generationSelection?.documentaryEngine ===
@@ -432,10 +442,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
             draft,
           );
         }
-        const executionPlanning =
-          process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
+        const executionPlanning = technicalDocumentary ||
+          (process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
           standardTechnicalArtworkRequired(job.input.brief) &&
-          !isDocumentaryDuration(job.input.brief.targetDurationSec);
+          !isDocumentaryDuration(job.input.brief.targetDurationSec));
         if (executionPlanning) assertAutomaticLocalInference(config);
         const mechanismFirstCache =
           process.env.FRAMEPILOT_MECHANISM_FIRST_REVIEW === "1";
@@ -460,7 +470,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             ? { mechanismFirstCache: true, mechanismFirstAutoPacing: true }
             : {}),
           requireExecutionExample:
-            executionPlanning &&
+            !technicalDocumentary && executionPlanning &&
             process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1",
         };
         const checkpoint = run.generation_result;
@@ -802,6 +812,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             "Mechanism-first review requires the exact authored conceptual/execution storyboard.",
           );
         const requireExecutionExample =
+          brief.documentaryVisualPolicy !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
           process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
           process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1" &&
           requireStandardArtwork;
@@ -812,6 +823,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const root = findWorkspaceRoot(),
           config = loadRuntimeConfig(),
           modelDir = resolve(root, "models", "kokoro");
+        const technicalDocumentary = brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
+        if (technicalDocumentary) {
+          if (config.ollamaModel !== APPROVED_LOCAL_MODEL)
+            throw new PermanentJobError("Technical documentary media requires the approved local model.");
+          assertAutomaticLocalInference(config);
+        }
         phase = "pacing-profile";
         const calibrated = requiresCalibratedSpeech({
           promptVersion: state.provenance.promptVersion,
@@ -823,6 +840,8 @@ export function productionHandlers(service: WorkflowService): Handlers {
           language: brief.language,
           provider: KOKORO_ID,
         };
+        if (technicalDocumentary && !calibrated)
+          throw new PermanentJobError("Technical documentary pacing provenance is missing.");
         if (calibrated)
           await verifyCalibratedSpeech(root, speechSettings, signal);
         const store = await LocalAssetStore.create(config.dataDir);
@@ -1007,10 +1026,10 @@ export function productionHandlers(service: WorkflowService): Handlers {
         const compactLocal =
           job.input.kind === "prepare-media" &&
           job.input.automaticPrivateExport === true;
-        const executionDirector =
-          process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
+        const executionDirector = technicalDocumentary ||
+          (process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
           (requireStandardArtwork ||
-            brief.visualSources?.includes("technical-artwork") === true);
+            brief.visualSources?.includes("technical-artwork") === true));
         if (executionDirector) assertAutomaticLocalInference(config);
         if (
           requireExecutionExample &&
