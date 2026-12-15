@@ -1,6 +1,6 @@
 # FramePilot — active delivery roadmap
 
-Updated: 2026-12-14. **One active objective: unified creator workflow with independent channel themes and a character-led psychology art direction.** This is the sole execution queue. Preserve completed capabilities and historical evidence; do not reopen them for speculative development.
+Updated: 2026-12-15. **Immediate active objective: deploy the qualified channel/standalone creator UI to the regular private local Studio.** Owner explicitly prioritized this before further psychology visual development. Run the controlled activation in `docs/creator-workflow.md` and record its local evidence; no publication or paid inference authorized. After local activation, resume semantic illustration staging. This is the sole execution queue. Preserve completed capabilities and historical evidence; do not reopen them for speculative development.
 
 ## Frozen foundation — complete under its tested scope
 

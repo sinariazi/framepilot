@@ -106,10 +106,9 @@ def oids():
 def database_metadata(database):
     require(re.fullmatch(r"[a-z][a-z0-9_]{0,62}", database), "Unsafe database identifier")
     return json.loads(sql("postgres",
-        "SELECT row_to_json(t) FROM (SELECT pg_get_userbyid(datdba) AS owner, encoding,"
-        "datlocprovider,datcollate,datctype,daticulocale,daticurules,datcollversion,"
-        "datconnlimit,datallowconn,datistemplate,dattablespace,datacl "
-        "FROM pg_database WHERE datname='" + database + "') t"))
+        "SELECT (to_jsonb(d)-'oid'-'datname'-'datfrozenxid'-'datminmxid') "
+        "|| jsonb_build_object('owner',pg_get_userbyid(datdba)) "
+        "FROM pg_database d WHERE datname='" + database + "'"))
 
 
 def compose(command, *args, timeout=240, env=None):
@@ -364,6 +363,9 @@ def main():
 
     try:
         # Only the two application containers stop. PostgreSQL/volume stays.
+        r.build.resources(25)
+        require(snapshot() == before and all(info("framepilot-" + s + "-1")["State"]["Running"]
+                for s in ("db", *IMAGES)), "Runtime changed during preflight")
         idle(ROLE)
         maintenance = True
         checkpoint("maintenance")
@@ -423,6 +425,7 @@ def main():
         require(all(digest(Path(file)) == sha for file,sha in
             json.loads((out / "configuration-hashes.json").read_text()).items()),
             "Deployment configuration changed during maintenance")
+        require(shutil.disk_usage(ROOT).free >= 20*2**30, "Storage floor reached; activation held")
         checkpoint("atomic-database-swap")
         sql("postgres", f'BEGIN; ALTER DATABASE "{ROLE}" RENAME TO "{previous}"; '
                         f'ALTER DATABASE "{shadow}" RENAME TO "{ROLE}"; COMMIT;')
@@ -457,6 +460,16 @@ def main():
                 all(digest(out/k)==v for k,v in archive_hashes.items()), "Historical preservation check failed")
         save(out / "active-runtime.json", snapshot())
         checkpoint("accepted")
+        save(out / "activation-summary.json", {
+            "localOnly": True, "migrationsApplied": [24,25],
+            "verifiedHistoricalProjects": len(ids["projects"]),
+            "verifiedHistoricalRevisions": len(ids["revisions"]),
+            "verifiedHistoricalExports": len(ids["exports"]),
+            "verifiedHistoricalFiles": history["verifiedFiles"],
+            "originalDatabase": previous, "originalDatabaseOid": initial_oids[ROLE],
+            "rollbackTags": rollback_tags, "creatorWorkflowEnabled": True,
+            "knownHighRiskExplicitlyAccepted": args.accept_known_local_high,
+        })
         success = True
     except BaseException as error:
         print("Activation stopped:", str(error) if isinstance(error,RuntimeError) else type(error).__name__, flush=True)
