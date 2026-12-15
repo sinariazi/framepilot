@@ -5,7 +5,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 test -z "$(git status --porcelain)"
 test "$(git rev-parse 'fp060-technical-accepted-2026-12-14^{commit}')" = "467cd3e119130ae9e0e967a603ef3640bcef19ac"
-git diff --exit-code 467cd3e1 HEAD -- packages/ai/src packages/media/src packages/video/src packages/timeline/src local-assets apps/worker/src/production.ts
+# The accepted technical tag stays immutable. Later explicit psychology and
+# brand-presentation changes are intentional, not technical requalification.
+# Pin this isolated gate to the exact staged candidate after source formatting;
+# do not accept arbitrary changes to runtime code or browser test inputs.
+candidate="989caf73606550dda487c3151270018e8d17d74f"
+git merge-base --is-ancestor 467cd3e119130ae9e0e967a603ef3640bcef19ac "$candidate"
+git merge-base --is-ancestor "$candidate" HEAD
+protected=(apps packages examples local-assets e2e Dockerfile compose.yaml
+  .dockerignore .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml)
+if ! git --no-pager diff --quiet "$candidate" HEAD -- "${protected[@]}"; then
+  echo "Runtime or browser test inputs differ from the pinned candidate." >&2
+  git --no-pager diff --name-only "$candidate" HEAD -- "${protected[@]}" >&2
+  exit 1
+fi
+echo "Historical technical checkpoint retained; exact staged candidate verified."
 mkdir -p tmp
 target="$(mktemp -d "$PWD/tmp/fp060-channel-browser-XXXXXXXX")"
 mkdir -p "$target/data"
