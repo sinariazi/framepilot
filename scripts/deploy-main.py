@@ -44,11 +44,20 @@ LOCAL_REVIEWED_CVES = frozenset({
 })
 
 
-def qualify_security(out, security, images, accept_local):
+def qualify_security(out, security, images, accept_local, additional_cves=()):
     candidates = security["candidates"]
     require(set(candidates) == set(SERVICES) and
             all(item["imageId"] == images[s] for s, item in candidates.items()),
             "Security report image identity mismatch")
+    additional = set(additional_cves)
+    require(len(additional) == len(additional_cves) and
+            all(re.fullmatch(r"CVE-[0-9]{4}-[0-9]{4,}", cve) for cve in additional) and
+            not (additional & LOCAL_REVIEWED_CVES),
+            "Additional local CVEs must be unique, explicit, previously unaccepted IDs")
+    observed = set().union(*(set(item["high-critical"]["cveIds"])
+                             for item in candidates.values()))
+    require(observed - LOCAL_REVIEWED_CVES == additional,
+            "New scan findings differ from the explicit additional local acceptance")
     if all(item["high-critical"]["totalRecords"] == 0 for item in candidates.values()):
         return False
     require(accept_local,
@@ -59,12 +68,13 @@ def qualify_security(out, security, images, accept_local):
         require(item["critical"]["totalRecords"] == 0 and
                 item["fixable-high-critical"]["totalRecords"] == 0 and
                 findings["totalRecords"] == len(ids) and
-                ids == set(findings["cveIds"]) and ids <= LOCAL_REVIEWED_CVES,
+                ids == set(findings["cveIds"]) and ids <= (LOCAL_REVIEWED_CVES | additional),
                 "Unreviewed or fixable security finding; activation refused")
     now = datetime.now(timezone.utc)
     save(out / "security-risk-acceptance.json", {
         "riskAccepted": True, "scope": "local-only; trusted media only",
         "images": images, "findings": candidates,
+        "additionalExplicitCves": sorted(additional),
         "acceptedAt": now.isoformat(),
         "reviewBy": (now + timedelta(days=7)).isoformat(),
         "publicDeploymentAuthorized": False,
@@ -235,7 +245,11 @@ def main():
     parser.add_argument("--reuse-image-revision", help="Reuse an ancestor build when only this deployment script changed")
     parser.add_argument("--accept-local-unfixable-high", action="store_true",
                         help="Accept only the documented unfixable HIGH findings on freshly scanned exact local images")
+    parser.add_argument("--accept-additional-local-cve", action="append", default=[],
+                        help="Explicitly accept one additional unfixable HIGH CVE from the current exact local image scan; repeat for each new finding")
     args = parser.parse_args()
+    require(not args.accept_additional_local_cve or args.accept_local_unfixable_high,
+            "Additional CVE acceptance requires the local-only security exception")
     require(not (args.enable_host_resources and args.reuse_image_revision),
             "Build updated Worker source before enabling host resource management")
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux",
@@ -337,7 +351,8 @@ def main():
     # Reuse the exact-image security gate. Earlier reviewed exceptions do not transfer.
     a.p.CANDIDATES, a.p.TAGS = images, tags
     security = a.p.security_scan(out)
-    risk_accepted = qualify_security(out, security, images, args.accept_local_unfixable_high)
+    risk_accepted = qualify_security(out, security, images, args.accept_local_unfixable_high,
+                                     args.accept_additional_local_cve)
     rollback = {s: "framepilot-" + s + ":rollback-" + source[:12] for s in SERVICES}
     for service in SERVICES:
         run("docker", "image", "tag", old[service]["Image"], rollback[service])
