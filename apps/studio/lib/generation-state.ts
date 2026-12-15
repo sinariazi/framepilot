@@ -47,7 +47,7 @@ export function generationFailure(
     case "INTERRUPTED":
       return "The worker was interrupted. Restart the worker and retry.";
     case "PERMANENT_FAILURE":
-      return "Generation could not produce a valid result. Check the model, brief and worker terminal before retrying.";
+      return "Generation was blocked or could not produce a valid result. Check host resource readiness, the model, brief and worker terminal before retrying.";
     default:
       return "Generation failed after processing attempts. Check Ollama, the installed model, and the worker terminal before retrying.";
   }
