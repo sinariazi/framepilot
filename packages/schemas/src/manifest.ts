@@ -21,6 +21,7 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
+import { resolveNativeBrandTransition } from "./brand-presentation.ts";
 import {
   ExecutionBindingSchema,
   validateExecutionBinding,
@@ -105,6 +106,11 @@ export const VideoManifestSchema = z
           "Scene frames must be contiguous and ordered.",
         );
       expectedStart += entry.durationInFrames;
+      if(manifest.theme.brandPresentation){
+        const expected=resolveNativeBrandTransition(manifest.theme.brandPresentation,entry.durationInFrames,fps);
+        if(entry.transition.type!==expected.type || (entry.transition.type==="fade" && expected.type==="fade" && entry.transition.durationFrames!==expected.durationFrames))
+          issue([...path,"transition"],"Scene transition differs from the saved native brand presentation.");
+      }
       if (entry.scene.type === "diagram" && entry.scene.objectAnimation) {
         const animation = entry.scene.objectAnimation;
         if (

@@ -6,9 +6,13 @@ import {
   ListRequestSchema,
   IdSchema,
   type StoredNativeThemeV1,
+  nativeBrandPresentationFromPreset,
+  type Theme,
 } from "@framepilot/schemas";
 import {
   appendPresetVersion,
+  BrandPresetConflict,
+  decodeBrandPresetRow,
   presetColumns,
   versionNumber,
   type PresetRow,
@@ -16,6 +20,22 @@ import {
 import { artifactHash } from "./cache.ts";
 
 type DB = Pool | PoolClient;
+
+// Brand rows are immutable. Resolve the exact historical source, not its head.
+export async function assertNativeBrandPresentation(db:DB,theme:Theme){
+  const presentation=theme.brandPresentation;
+  if(!presentation)return;
+  const {source}=presentation;
+  const result=await db.query<PresetRow>(
+    `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2 AND NOT (preset ? 'channel') AND NOT (preset ? 'nativeWorkflow')`,
+    [source.presetId,source.presetVersion],
+  );
+  const row=result.rows[0];
+  if(!row)throw new BrandPresetConflict();
+  const stored=decodeBrandPresetRow(row);
+  if(stored.sha256!==source.sha256 || artifactHash(nativeBrandPresentationFromPreset(stored.preset,stored.sha256))!==artifactHash(presentation))
+    throw new BrandPresetConflict();
+}
 
 export function decodeNativeThemeRow(row: PresetRow): StoredNativeThemeV1 {
   const preset = NativeThemeV1Schema.parse(row.preset);
@@ -37,7 +57,9 @@ export async function readExactNativeTheme(db: DB, referenceInput: unknown) {
     `SELECT ${presetColumns} FROM brand_preset_versions WHERE preset_id=$1 AND version=$2 AND preset ? 'nativeWorkflow'`,
     [reference.presetId, reference.presetVersion],
   );
-  return result.rows[0] ? decodeNativeThemeRow(result.rows[0]) : undefined;
+  const stored=result.rows[0]?decodeNativeThemeRow(result.rows[0]):undefined;
+  if(stored)await assertNativeBrandPresentation(db,stored.preset.theme);
+  return stored;
 }
 export async function readNativeProjectTheme(db: DB, projectId: string) {
   const result = await db.query<PresetRow & { binding_digest: string }>(
@@ -58,9 +80,11 @@ export class NativeThemeRepository {
     return this.append(input, 0);
   }
   async append(input: unknown, expectedVersion: number) {
+    const preset=NativeThemeV1Schema.parse(input);
+    await assertNativeBrandPresentation(this.pool,preset.theme);
     return appendPresetVersion(
       this.pool,
-      NativeThemeV1Schema.parse(input),
+      preset,
       expectedVersion,
       decodeNativeThemeRow,
     );

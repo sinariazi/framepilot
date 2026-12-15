@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { ColorSchema, VersionSchema } from "./primitives.ts";
+import { VersionSchema } from "./primitives.ts";
+import { BrandCaptionStyleSchema, BrandTransitionSchema, NativeBrandPresentationV1Schema } from "./brand-presentation.ts";
+export { BrandCaptionStyleSchema, BrandTransitionSchema } from "./brand-presentation.ts";
+export type { BrandCaptionStyle, BrandTransition } from "./brand-presentation.ts";
 import { ProjectRevisionSchema } from "./projects.ts";
 import { ThemeSchema } from "./storyboard.ts";
 
@@ -16,27 +19,12 @@ export const BrandTitleCardSchema = z.strictObject({
   subheadline: title(200).optional(),
 });
 
-export const BrandTransitionSchema = z.discriminatedUnion("type", [
-  z.strictObject({ type: z.literal("cut") }),
-  z.strictObject({
-    type: z.literal("fade"),
-    durationMs: z.number().int().min(100).max(1000),
-  }),
-]);
-
-export const BrandCaptionStyleSchema = z.strictObject({
-  background: ColorSchema,
-  foreground: ColorSchema,
-  font: z.enum(["sans", "serif", "mono"]),
-  size: z.enum(["compact", "standard", "large"]),
-});
-
 // Only built-in styles and literal data. No arbitrary CSS, remote fonts,
 // executable templates or external media paths. Legacy contracts stay intact.
 export const BrandPresetSchema = z.strictObject({
   schemaVersion: VersionSchema,
   revision: z.number().int().min(1).max(2147483647),
-  theme: ThemeSchema,
+  theme: ThemeSchema.omit({brandPresentation:true}),
   character: z.enum(["preserve", "person", "guide"]),
   transition: BrandTransitionSchema,
   captions: BrandCaptionStyleSchema,
@@ -45,8 +33,7 @@ export const BrandPresetSchema = z.strictObject({
 });
 
 export type BrandPreset = z.infer<typeof BrandPresetSchema>;
-export type BrandCaptionStyle = z.infer<typeof BrandCaptionStyleSchema>;
-export type BrandTransition = z.infer<typeof BrandTransitionSchema>;
+
 
 // The stable preset identity is theme.id; revision identifies its version.
 // Return a detached draft projection and the exact selected preset snapshot.
@@ -87,4 +74,15 @@ export function applyBrandPresetToDraft(
     theme: ThemeSchema.parse(preset.theme),
     presetSnapshot: preset,
   };
+}
+
+/** Import only presentation capabilities consumed by the native short route.
+ * Intro/outro and character replacement stay on the legacy route. */
+export function nativeBrandPresentationFromPreset(input:unknown,sha256:string){
+  const preset=BrandPresetSchema.parse(input);
+  return NativeBrandPresentationV1Schema.parse({
+    version:1,
+    source:{presetId:preset.theme.id,presetVersion:preset.revision,sha256},
+    captions:preset.captions,transition:preset.transition,
+  });
 }

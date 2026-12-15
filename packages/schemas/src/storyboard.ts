@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NativeBrandPresentationV1Schema } from "./brand-presentation.ts";
 import {
   ColorSchema,
   FormatSchema,
@@ -37,6 +38,7 @@ export const ThemeSchema = z.strictObject({
   accent: ColorSchema,
   font: z.enum(["sans", "serif", "mono"]),
   visualStyle: PsychologyCartoonStyleSchema.optional(),
+  brandPresentation: NativeBrandPresentationV1Schema.optional(),
 });
 
 // Optional, explicit initial generation allowlist. Absence preserves legacy
