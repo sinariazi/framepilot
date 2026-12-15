@@ -205,7 +205,14 @@ export interface DraftOptions {
 export function canEscalateLocalScene(error: unknown): boolean {
   return (
     (error instanceof AiError || error instanceof DraftGenerationError) &&
-    ["SCHEMA_INVALID", "INVALID_JSON", "GENERATION_FAILED", "TIMEOUT", "UNAVAILABLE", "MODEL_NOT_FOUND"].includes(error.code)
+    [
+      "SCHEMA_INVALID",
+      "INVALID_JSON",
+      "GENERATION_FAILED",
+      "TIMEOUT",
+      "UNAVAILABLE",
+      "MODEL_NOT_FOUND",
+    ].includes(error.code)
   );
 }
 
@@ -1276,7 +1283,8 @@ export async function generateScript(
     },
     options.prepareScript
       ? undefined
-      : (data) => scriptQuality(data, brief, options.narrationPlanning, automatic),
+      : (data) =>
+          scriptQuality(data, brief, options.narrationPlanning, automatic),
   );
   if (mechanismFirst && accepted.model !== APPROVED_LOCAL_MODEL)
     throw new AiError(
@@ -2435,8 +2443,18 @@ export async function generateStoryboard(
   // Preserve ordinary detailed and legacy generation. Required execution
   // qualification uses the existing local scene-level base recovery first.
   const localScenes = options.technicalSceneLocal;
-  if (localScenes && (!slotPlanning || requireExample || options.automaticPrivateProduction || !options.model || options.model === APPROVED_LOCAL_MODEL))
-    throw new AiError("INVALID_REQUEST", "Local scene routing requires the hosted technical slot contract.");
+  if (
+    localScenes &&
+    (!slotPlanning ||
+      requireExample ||
+      options.automaticPrivateProduction ||
+      !options.model ||
+      options.model === APPROVED_LOCAL_MODEL)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Local scene routing requires the hosted technical slot contract.",
+    );
   if (
     !localScenes &&
     !requireExample &&
@@ -2497,50 +2515,51 @@ export async function generateStoryboard(
   let batchAttempts = 0;
   // In the hybrid route each scene is independently planned and accepted.
   // No eight-scene visual batch is sent to either model.
-  if (!localScenes) try {
-    batch = await runStage(
-      provider,
-      "storyboard",
-      options,
-      request,
-      (data): Batch => {
-        try {
-          return { plan: data, board: validateBoard(data) };
-        } catch (error) {
-          if (
-            !(error instanceof AiError) ||
-            error.code !== "SCHEMA_INVALID" ||
-            data.scenes.length !== script.segments.length ||
-            data.scenes.some(
-              (scene, index) => scene.id !== script.segments[index]!.id,
-            ) ||
-            !data.scenes.some((scene, index) =>
-              independentlyValid(index, scene),
+  if (!localScenes)
+    try {
+      batch = await runStage(
+        provider,
+        "storyboard",
+        options,
+        request,
+        (data): Batch => {
+          try {
+            return { plan: data, board: validateBoard(data) };
+          } catch (error) {
+            if (
+              !(error instanceof AiError) ||
+              error.code !== "SCHEMA_INVALID" ||
+              data.scenes.length !== script.segments.length ||
+              data.scenes.some(
+                (scene, index) => scene.id !== script.segments[index]!.id,
+              ) ||
+              !data.scenes.some((scene, index) =>
+                independentlyValid(index, scene),
+              )
             )
-          )
-            throw error;
-          // A parseable partial batch is not an approved storyboard. Keep
-          // its usable scenes and repair the rest without discarding them.
-          return { plan: data };
-        }
-      },
-      quality
-        ? (data) =>
-            data.board ? quality(data.board) : { distance: 0, feedback: "" }
-        : undefined,
-    );
-    batchAttempts = batch.attempts;
-  } catch (error) {
-    if (
-      !(error instanceof DraftGenerationError) ||
-      !["SCHEMA_INVALID", "INVALID_JSON"].includes(error.code)
-    )
-      throw error;
-    // A completely invalid batch gets the existing bounded batch repair
-    // first. If still invalid, plan scenes individually, never retry unknown
-    // transport outcomes or cancellation.
-    batchAttempts = error.attempts;
-  }
+              throw error;
+            // A parseable partial batch is not an approved storyboard. Keep
+            // its usable scenes and repair the rest without discarding them.
+            return { plan: data };
+          }
+        },
+        quality
+          ? (data) =>
+              data.board ? quality(data.board) : { distance: 0, feedback: "" }
+          : undefined,
+      );
+      batchAttempts = batch.attempts;
+    } catch (error) {
+      if (
+        !(error instanceof DraftGenerationError) ||
+        !["SCHEMA_INVALID", "INVALID_JSON"].includes(error.code)
+      )
+        throw error;
+      // A completely invalid batch gets the existing bounded batch repair
+      // first. If still invalid, plan scenes individually, never retry unknown
+      // transport outcomes or cancellation.
+      batchAttempts = error.attempts;
+    }
 
   if (batch?.data.board)
     return ensureExecution({ ...batch, data: batch.data.board });
@@ -2578,45 +2597,44 @@ export async function generateStoryboard(
 
     const following = batch?.data.plan.scenes[index + 1];
     const singleRequest = (repair?: string): GenerationRequest<VisualPlan> => ({
-        messages: [
-          ...visualMessages(
-            brief,
-            sceneScript(index),
-            singleSchema,
-            undefined,
-            options.shortDraftVisuals,
-            options.executionPlanning &&
-              standardTechnicalArtworkRequired(brief),
-            false,
-            slotPlanning,
-          ),
-          {
-            role: "user",
-            content:
-              "Repair only scene " +
-              (index + 1) +
-              " (ID " +
-              segment.id +
-              "). Preserve its exact narration and ID. Do not regenerate any other scene. " +
-              "Keep recurring roles, IDs, order and layout consistent with the accepted neighbor where they depict the same mechanism. " +
-              "The validation issue is: " +
-              (repair ?? detail) +
-              "\nAdjacent visual context: " +
-              JSON.stringify({
-                previous: accepted.at(-1),
-                next:
-                  following && independentlyValid(index + 1, following)
-                    ? following
-                    : undefined,
-              }),
-          },
-        ],
-        jsonSchema: singleSchema,
-        validator: singleWire,
-        maxTokens: 2048,
-        ...(slotPlanning ? { contextTokens: 8192, think: false } : {}),
-        temperature: 0.1,
-      });
+      messages: [
+        ...visualMessages(
+          brief,
+          sceneScript(index),
+          singleSchema,
+          undefined,
+          options.shortDraftVisuals,
+          options.executionPlanning && standardTechnicalArtworkRequired(brief),
+          false,
+          slotPlanning,
+        ),
+        {
+          role: "user",
+          content:
+            "Repair only scene " +
+            (index + 1) +
+            " (ID " +
+            segment.id +
+            "). Preserve its exact narration and ID. Do not regenerate any other scene. " +
+            "Keep recurring roles, IDs, order and layout consistent with the accepted neighbor where they depict the same mechanism. " +
+            "The validation issue is: " +
+            (repair ?? detail) +
+            "\nAdjacent visual context: " +
+            JSON.stringify({
+              previous: accepted.at(-1),
+              next:
+                following && independentlyValid(index + 1, following)
+                  ? following
+                  : undefined,
+            }),
+        },
+      ],
+      jsonSchema: singleSchema,
+      validator: singleWire,
+      maxTokens: 2048,
+      ...(slotPlanning ? { contextTokens: 8192, think: false } : {}),
+      temperature: 0.1,
+    });
     const checkSingle = (data: VisualPlan) => {
       const visual = data.scenes[0]!;
       checkScene(index, visual, previous);
@@ -2642,21 +2660,26 @@ export async function generateStoryboard(
             ...sceneOptions,
             model: APPROVED_LOCAL_MODEL,
             retrySettledOutputLength: false,
-            onAttemptRejected: (event) => sceneOptions.onAttemptRejected?.({
-              ...event,
-              detail: "Local " + event.detail,
-            }),
+            onAttemptRejected: (event) =>
+              sceneOptions.onAttemptRejected?.({
+                ...event,
+                detail: "Local " + event.detail,
+              }),
           },
           singleRequest,
           checkSingle,
         );
         if (repaired.model !== APPROVED_LOCAL_MODEL)
-          throw new AiError("INVALID_REQUEST", "Local visual identity changed.");
+          throw new AiError(
+            "INVALID_REQUEST",
+            "Local visual identity changed.",
+          );
         await localScenes.verify();
       } catch (error) {
         if (!canEscalateLocalScene(error)) throw error;
         repaired = undefined;
-        detail = "The bounded local plan failed validation. Author only this scene using the same artwork contract and frozen narration.";
+        detail =
+          "The bounded local plan failed validation. Author only this scene using the same artwork contract and frozen narration.";
         options.onAttemptRejected?.({
           stage: "storyboard",
           attempt: 1,
@@ -2666,7 +2689,13 @@ export async function generateStoryboard(
       }
     }
     if (!repaired) {
-      repaired = await runStage(provider, "storyboard", sceneOptions, singleRequest, checkSingle);
+      repaired = await runStage(
+        provider,
+        "storyboard",
+        sceneOptions,
+        singleRequest,
+        checkSingle,
+      );
       if (localScenes && repaired.model !== options.model)
         throw new AiError("INVALID_REQUEST", "Hosted visual identity changed.");
     }
@@ -2682,7 +2711,10 @@ export async function generateStoryboard(
   const models = [...new Set(stages.map((stage) => stage.model))];
   if (!localScenes && models.length !== 1)
     throw new AiError("INVALID_REQUEST", "Storyboard model identity changed.");
-  const model = models.length === 1 ? models[0]! : options.model + "+" + APPROVED_LOCAL_MODEL;
+  const model =
+    models.length === 1
+      ? models[0]!
+      : options.model + "+" + APPROVED_LOCAL_MODEL;
   const sum = (field: "promptTokens" | "outputTokens") =>
     stages.every((stage) => stage.metrics[field] !== undefined)
       ? stages.reduce((total, stage) => total + stage.metrics[field]!, 0)

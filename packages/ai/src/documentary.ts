@@ -63,7 +63,8 @@ import {
 export const DOCUMENTARY_PROMPT_VERSION = "documentary-2.0.0/" + PROMPT_VERSION;
 export const DOCUMENTARY_SCRIPT_POLICY_VERSION = "section-scoped-2.0.0";
 export const TECHNICAL_HYBRID_AUTHORING_POLICY = "technical-hybrid-v1";
-export const TECHNICAL_HYBRID_MODEL = GPT5_DIRECTOR_MODEL + "+" + APPROVED_LOCAL_MODEL;
+export const TECHNICAL_HYBRID_MODEL =
+  GPT5_DIRECTOR_MODEL + "+" + APPROVED_LOCAL_MODEL;
 const MAX_SECTIONS = 10;
 const MAX_CONTEXT_TOKENS = 12288;
 const boundedText = (max: number) => z.string().trim().min(1).max(max);
@@ -180,7 +181,10 @@ export const DocumentaryCheckpointSchema = z
         technical ===
           (value.visualPlanningVersion ===
             TECHNICAL_DOCUMENTARY_VISUAL_POLICY) &&
-        (!value.hybridAuthoring || (technical && !!value.hostedIdentity && value.model === GPT5_DIRECTOR_MODEL)) &&
+        (!value.hybridAuthoring ||
+          (technical &&
+            !!value.hostedIdentity &&
+            value.model === GPT5_DIRECTOR_MODEL)) &&
         (!technical ||
           ((value.hostedIdentity
             ? isTechnicalDocumentaryHostedModel(value.model)
@@ -531,7 +535,8 @@ function verifySections(
       ) !==
         section.targetDurationSec * 10 ||
       section.generation.script.model !== checkpoint.model ||
-      (!checkpoint.hybridAuthoring && section.generation.storyboard.model !== checkpoint.model) ||
+      (!checkpoint.hybridAuthoring &&
+        section.generation.storyboard.model !== checkpoint.model) ||
       (!checkpoint.hostedIdentity &&
         (section.generation.storyboard.attempts > 3 ||
           section.generation.storyboard.metrics.attempts > 2))
@@ -543,18 +548,39 @@ function verifySections(
     if (checkpoint.hybridAuthoring) {
       const evidence = section.authoring;
       const ids = section.script.segments.map((segment) => segment.id);
-      if (!evidence || evidence.visuals.length !== ids.length ||
-          evidence.visuals.some((source, i) => source.sceneId !== ids[i]) ||
-          new Set(evidence.narrationRepairs.map((source) => source.sceneId)).size !== evidence.narrationRepairs.length ||
-          [...evidence.visuals, ...evidence.narrationRepairs].some((source) =>
-            !ids.includes(source.sceneId) || ![checkpoint.model, APPROVED_LOCAL_MODEL].includes(source.model))) {
-        throw new AiError("INVALID_REQUEST", "Hybrid scene provenance changed.");
+      if (
+        !evidence ||
+        evidence.visuals.length !== ids.length ||
+        evidence.visuals.some((source, i) => source.sceneId !== ids[i]) ||
+        new Set(evidence.narrationRepairs.map((source) => source.sceneId))
+          .size !== evidence.narrationRepairs.length ||
+        [...evidence.visuals, ...evidence.narrationRepairs].some(
+          (source) =>
+            !ids.includes(source.sceneId) ||
+            ![checkpoint.model, APPROVED_LOCAL_MODEL].includes(source.model),
+        )
+      ) {
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Hybrid scene provenance changed.",
+        );
       }
-      const models = [...new Set(evidence.visuals.map((source) => source.model))];
-      if (section.generation.storyboard.model !== (models.length === 1 ? models[0] : TECHNICAL_HYBRID_MODEL))
-        throw new AiError("INVALID_REQUEST", "Hybrid visual model summary changed.");
+      const models = [
+        ...new Set(evidence.visuals.map((source) => source.model)),
+      ];
+      if (
+        section.generation.storyboard.model !==
+        (models.length === 1 ? models[0] : TECHNICAL_HYBRID_MODEL)
+      )
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Hybrid visual model summary changed.",
+        );
     } else if (section.authoring) {
-      throw new AiError("INVALID_REQUEST", "Unexpected hybrid scene provenance.");
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Unexpected hybrid scene provenance.",
+      );
     }
     validateNewSectionScript(checkpoint, section.script, index);
     if (
@@ -648,7 +674,10 @@ function sectionProvider(
         checkpoint.model === GPT5_DIRECTOR_MODEL;
       const hostedTechnicalStoryboard =
         technical && !!checkpoint.hostedIdentity && stage() === "storyboard";
-      const singleHybridVisual = hostedTechnicalStoryboard && !!checkpoint.hybridAuthoring && request.maxTokens !== 16384;
+      const singleHybridVisual =
+        hostedTechnicalStoryboard &&
+        !!checkpoint.hybridAuthoring &&
+        request.maxTokens !== 16384;
       const expanded =
         (hostedTechnicalStoryboard && !singleHybridVisual) ||
         (gpt5Technical && request.maxTokens === 16384);
@@ -657,7 +686,10 @@ function sectionProvider(
         contextTokens: expanded ? 32768 : MAX_CONTEXT_TOKENS,
         maxTokens: technical
           ? checkpoint.hostedIdentity
-            ? hostedOutputLimit(checkpoint.model, singleHybridVisual ? 4096 : expanded ? 16384 : 8192)
+            ? hostedOutputLimit(
+                checkpoint.model,
+                singleHybridVisual ? 4096 : expanded ? 16384 : 8192,
+              )
             : request.maxTokens
           : hostedOutputLimit(
               checkpoint.model,
@@ -821,13 +853,25 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
         checkpoint.sections.map((section) => section.generation.script),
       ),
       storyboard: {
-        ...aggregate(checkpoint.sections.map((section) => section.generation.storyboard)),
-        ...(checkpoint.hybridAuthoring ? {
-          model: (() => {
-            const models = [...new Set(checkpoint.sections.flatMap((section) => section.authoring!.visuals.map((source) => source.model)))];
-            return models.length === 1 ? models[0]! : TECHNICAL_HYBRID_MODEL;
-          })(),
-        } : {}),
+        ...aggregate(
+          checkpoint.sections.map((section) => section.generation.storyboard),
+        ),
+        ...(checkpoint.hybridAuthoring
+          ? {
+              model: (() => {
+                const models = [
+                  ...new Set(
+                    checkpoint.sections.flatMap((section) =>
+                      section.authoring!.visuals.map((source) => source.model),
+                    ),
+                  ),
+                ];
+                return models.length === 1
+                  ? models[0]!
+                  : TECHNICAL_HYBRID_MODEL;
+              })(),
+            }
+          : {}),
       },
     },
   };
@@ -842,7 +886,9 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
         : {}),
       outline: checkpoint.outline,
       outlineGeneration: checkpoint.outlineGeneration,
-      ...(checkpoint.hybridAuthoring ? { hybridAuthoring: checkpoint.hybridAuthoring } : {}),
+      ...(checkpoint.hybridAuthoring
+        ? { hybridAuthoring: checkpoint.hybridAuthoring }
+        : {}),
       ...(checkpoint.hostedIdentity
         ? {
             hostedIdentity: checkpoint.hostedIdentity,
@@ -863,12 +909,27 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
         ),
         elapsedMs: section.elapsedMs,
         generation: section.generation,
-        ...(section.authoring ? {
-          authoring: {
-            narrationRepairs: section.authoring.narrationRepairs.map((source) => ({ ...source, sceneId: ids[section.script.segments.findIndex((segment) => segment.id === source.sceneId)]! })),
-            visuals: section.authoring.visuals.map((source, i) => ({ ...source, sceneId: ids[i]! })),
-          },
-        } : {}),
+        ...(section.authoring
+          ? {
+              authoring: {
+                narrationRepairs: section.authoring.narrationRepairs.map(
+                  (source) => ({
+                    ...source,
+                    sceneId:
+                      ids[
+                        section.script.segments.findIndex(
+                          (segment) => segment.id === source.sceneId,
+                        )
+                      ]!,
+                  }),
+                ),
+                visuals: section.authoring.visuals.map((source, i) => ({
+                  ...source,
+                  sceneId: ids[i]!,
+                })),
+              },
+            }
+          : {}),
         scriptPolicyVersion: section.scriptPolicyVersion,
       })),
       metricsScope: "accepted-stage-responses-and-section-wall-time",
@@ -890,12 +951,32 @@ async function repairHybridPacing(
 ): Promise<StageResult<Script>> {
   const local = options.hybridLocal!;
   const script = structuredClone(initial.data);
-  const duration = documentarySectionDurations(checkpoint.brief.targetDurationSec)[index]!;
+  const duration = documentarySectionDurations(
+    checkpoint.brief.targetDurationSec,
+  )[index]!;
   const planning = sectionPlanning(checkpoint, index);
-  const budget = productionNarrationBudget(duration, script.language, script.segments.length, planning);
-  const allocations = microSceneWordBudgets(duration, script.language, script.segments.length, planning);
-  const totalWords = () => script.segments.reduce((sum, segment) => sum + wordCount(segment.narration, script.language), 0);
-  options.onHybridStage?.({ sectionIndex: index, stage: "script-draft", result: initial });
+  const budget = productionNarrationBudget(
+    duration,
+    script.language,
+    script.segments.length,
+    planning,
+  );
+  const allocations = microSceneWordBudgets(
+    duration,
+    script.language,
+    script.segments.length,
+    planning,
+  );
+  const totalWords = () =>
+    script.segments.reduce(
+      (sum, segment) => sum + wordCount(segment.narration, script.language),
+      0,
+    );
+  options.onHybridStage?.({
+    sectionIndex: index,
+    stage: "script-draft",
+    result: initial,
+  });
   for (let i = 0; i < script.segments.length; i++) {
     options.signal?.throwIfAborted();
     const total = totalWords();
@@ -903,27 +984,46 @@ async function repairHybridPacing(
     const segment = script.segments[i]!;
     const allocation = allocations[i]!;
     const words = wordCount(segment.narration, script.language);
-    if (total > budget.maxWords ? words <= allocation.maxWords : words >= allocation.minWords) continue;
-    const request = (model: string) => microNarrationRequest({
-      model,
-      language: script.language,
-      audience: checkpoint.brief.audience,
-      tone: checkpoint.brief.tone,
-      thesis: checkpoint.outline.thesis,
-      sectionObjective: checkpoint.outline.sections[index]!.objective,
-      sceneObjective: segment.heading,
-      budget: allocation,
-    }, "Edit only the supplied prose. Preserve its essential technical facts, qualifiers and actor identities; do not introduce new claims.", segment.narration);
-    const accept = (result: Awaited<ReturnType<AiProvider["generate"]>>, expected: string) => {
+    if (
+      total > budget.maxWords
+        ? words <= allocation.maxWords
+        : words >= allocation.minWords
+    )
+      continue;
+    const request = (model: string) =>
+      microNarrationRequest(
+        {
+          model,
+          language: script.language,
+          audience: checkpoint.brief.audience,
+          tone: checkpoint.brief.tone,
+          thesis: checkpoint.outline.thesis,
+          sectionObjective: checkpoint.outline.sections[index]!.objective,
+          sceneObjective: segment.heading,
+          budget: allocation,
+        },
+        "Edit only the supplied prose. Preserve its essential technical facts, qualifiers and actor identities; do not introduce new claims.",
+        segment.narration,
+      );
+    const accept = (
+      result: Awaited<ReturnType<AiProvider["generate"]>>,
+      expected: string,
+    ) => {
       if (result.model !== expected)
-        throw new AiError("INVALID_REQUEST", "Narration repair model identity changed.");
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Narration repair model identity changed.",
+        );
       return checkedMicroNarration(result.data, script.language, allocation);
     };
     await verifyLocal();
     let result: Awaited<ReturnType<AiProvider["generate"]>>;
     let narration: string;
     try {
-      result = await local.generate({ ...request(APPROVED_LOCAL_MODEL), signal: options.signal });
+      result = await local.generate({
+        ...request(APPROVED_LOCAL_MODEL),
+        signal: options.signal,
+      });
       narration = accept(result, APPROVED_LOCAL_MODEL);
       await verifyLocal();
     } catch (error) {
@@ -933,7 +1033,12 @@ async function repairHybridPacing(
         stage: "script",
         attempt: 1,
         code: "LOCAL_SCENE_ESCALATION",
-        detail: "Chapter " + (index + 1) + ", scene " + (i + 1) + ": local pacing edit failed validation.",
+        detail:
+          "Chapter " +
+          (index + 1) +
+          ", scene " +
+          (i + 1) +
+          ": local pacing edit failed validation.",
       });
       // Same scene, same validated word allocation, same original Gateway
       // provider and reservation journal. Never regenerate the chapter here.
@@ -953,7 +1058,12 @@ async function repairHybridPacing(
       metrics: result.metrics,
       attempts: 1,
     });
-    options.onHybridStage?.({ sectionIndex: index, sceneId: segment.id, stage: "narration-repair", result: accepted });
+    options.onHybridStage?.({
+      sectionIndex: index,
+      sceneId: segment.id,
+      stage: "narration-repair",
+      result: accepted,
+    });
   }
   validateNewSectionScript(checkpoint, script, index);
   return { ...initial, data: script };
@@ -977,10 +1087,23 @@ async function generateScopedSection(
       ? generatePropertiesDraft
       : generateDraft;
   let stage: DraftStage = "script";
-  const evidence: z.infer<typeof HybridSectionAuthoringSchema> = { narrationRepairs: [], visuals: [] };
+  const evidence: z.infer<typeof HybridSectionAuthoringSchema> = {
+    narrationRepairs: [],
+    visuals: [],
+  };
   const verifyLocal = async () => {
-    if (!checkpoint.hybridAuthoring || !options.hybridLocal || (await currentDigest(options.hybridLocal, { ...options, model: APPROVED_LOCAL_MODEL })) !== checkpoint.hybridAuthoring.localDigest)
-      throw new AiError("INVALID_REQUEST", "Hybrid local model identity changed.");
+    if (
+      !checkpoint.hybridAuthoring ||
+      !options.hybridLocal ||
+      (await currentDigest(options.hybridLocal, {
+        ...options,
+        model: APPROVED_LOCAL_MODEL,
+      })) !== checkpoint.hybridAuthoring.localDigest
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hybrid local model identity changed.",
+      );
   };
   if (checkpoint.hybridAuthoring) await verifyLocal();
   const draft = await generate(
@@ -1002,14 +1125,36 @@ async function generateScopedSection(
         stage = current;
         options.onStage?.(current);
       },
-      ...(checkpoint.hybridAuthoring ? {
-        technicalSceneLocal: { provider: options.hybridLocal!, verify: verifyLocal },
-        prepareScript: (initial: StageResult<Script>) => repairHybridPacing(provider, checkpoint, index, initial, options, verifyLocal, evidence),
-        onTechnicalVisualAccepted: (sceneIndex: number, result: StageResult<z.infer<typeof SceneSchema>>) => {
-          evidence.visuals.push({ sceneId: result.data.id, model: result.model, metrics: result.metrics, attempts: result.attempts });
-          options.onTechnicalVisualAccepted?.(sceneIndex, result);
-        },
-      } : {}),
+      ...(checkpoint.hybridAuthoring
+        ? {
+            technicalSceneLocal: {
+              provider: options.hybridLocal!,
+              verify: verifyLocal,
+            },
+            prepareScript: (initial: StageResult<Script>) =>
+              repairHybridPacing(
+                provider,
+                checkpoint,
+                index,
+                initial,
+                options,
+                verifyLocal,
+                evidence,
+              ),
+            onTechnicalVisualAccepted: (
+              sceneIndex: number,
+              result: StageResult<z.infer<typeof SceneSchema>>,
+            ) => {
+              evidence.visuals.push({
+                sceneId: result.data.id,
+                model: result.model,
+                metrics: result.metrics,
+                attempts: result.attempts,
+              });
+              options.onTechnicalVisualAccepted?.(sceneIndex, result);
+            },
+          }
+        : {}),
       ...(technical
         ? { executionPlanning: true, requireExecutionExample: false }
         : {}),
@@ -1027,12 +1172,22 @@ async function generateScopedSection(
         options.onAttemptRejected?.(rejection);
       },
       validateScript: (script) => {
-        validateNewSectionScript(checkpoint, script, index, !!checkpoint.hybridAuthoring);
+        validateNewSectionScript(
+          checkpoint,
+          script,
+          index,
+          !!checkpoint.hybridAuthoring,
+        );
         options.validateScript?.(script);
       },
     },
   );
-  return { ...draft, ...(checkpoint.hybridAuthoring ? { authoring: HybridSectionAuthoringSchema.parse(evidence) } : {}) };
+  return {
+    ...draft,
+    ...(checkpoint.hybridAuthoring
+      ? { authoring: HybridSectionAuthoringSchema.parse(evidence) }
+      : {}),
+  };
 }
 
 // A comparison fixture, NOT a cross-model checkpoint migration. The old
@@ -1259,19 +1414,39 @@ export async function generateDocumentaryDraft(
       upstream: hostedIdentity.upstream,
     });
   }
-  if (options.hybridLocal && (!technical || !options.hosted || options.model !== GPT5_DIRECTOR_MODEL))
-    throw new AiError("INVALID_REQUEST", "Hybrid authoring requires the explicitly authorized GPT-5 technical route.");
-  const hybridAuthoring = options.hybridLocal ? HybridAuthoringIdentitySchema.parse({
-    policy: TECHNICAL_HYBRID_AUTHORING_POLICY,
-    localModel: APPROVED_LOCAL_MODEL,
-    localDigest: await currentDigest(options.hybridLocal, { ...options, model: APPROVED_LOCAL_MODEL }),
-  }) : undefined;
+  if (
+    options.hybridLocal &&
+    (!technical || !options.hosted || options.model !== GPT5_DIRECTOR_MODEL)
+  )
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Hybrid authoring requires the explicitly authorized GPT-5 technical route.",
+    );
+  const hybridAuthoring = options.hybridLocal
+    ? HybridAuthoringIdentitySchema.parse({
+        policy: TECHNICAL_HYBRID_AUTHORING_POLICY,
+        localModel: APPROVED_LOCAL_MODEL,
+        localDigest: await currentDigest(options.hybridLocal, {
+          ...options,
+          model: APPROVED_LOCAL_MODEL,
+        }),
+      })
+    : undefined;
   const modelDigest = options.hosted
     ? undefined
     : await currentDigest(provider, options);
   const checkIdentity = async () => {
-    if (hybridAuthoring && (await currentDigest(options.hybridLocal!, { ...options, model: APPROVED_LOCAL_MODEL })) !== hybridAuthoring.localDigest)
-      throw new AiError("INVALID_REQUEST", "Hybrid local model identity changed.");
+    if (
+      hybridAuthoring &&
+      (await currentDigest(options.hybridLocal!, {
+        ...options,
+        model: APPROVED_LOCAL_MODEL,
+      })) !== hybridAuthoring.localDigest
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hybrid local model identity changed.",
+      );
     if (
       !options.hosted &&
       (await currentDigest(provider, options)) !== modelDigest

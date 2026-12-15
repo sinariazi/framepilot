@@ -46,11 +46,12 @@ const duration = Number(process.env.FP060_DURATION ?? "60");
 const documentaryAuthor = process.env.FP060_LIVE_DOCUMENTARY_AUTHOR === "1";
 const resumeReceipt = process.env.FP060_LIVE_RESUME;
 const sotChannel = process.env.FP060_LIVE_SOT_CHANNEL === "1";
-const title = sotChannel ? "How Message Queues Actually Work" :
-  "Private UI review — " +
-  topic.slice(0, 100) +
-  " — " +
-  new Date().toISOString();
+const title = sotChannel
+  ? "How Message Queues Actually Work"
+  : "Private UI review — " +
+    topic.slice(0, 100) +
+    " — " +
+    new Date().toISOString();
 
 async function save(name: string, value: unknown) {
   await writeFile(
@@ -275,16 +276,28 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       await save("resume-source.json", prior);
       await save("recovered-generation.json", recovered);
     } else {
-      mark(sotChannel ? "create first Systems of Tomorrow video" : "create project");
+      mark(
+        sotChannel
+          ? "create first Systems of Tomorrow video"
+          : "create project",
+      );
       if (sotChannel) {
         expect(documentaryAuthor && !!hostedBudget).toBe(true);
-        const existing = await page.request.get("/api/v1/creator-channels/systems-of-tomorrow/projects?limit=100");
+        const existing = await page.request.get(
+          "/api/v1/creator-channels/systems-of-tomorrow/projects?limit=100",
+        );
         expect(existing.status()).toBe(200);
         const listing = ProjectListResponseSchema.parse(await existing.json());
         expect(listing.nextCursor).toBeNull();
-        expect(listing.projects.some((project) => project.title === title)).toBe(false);
+        expect(
+          listing.projects.some((project) => project.title === title),
+        ).toBe(false);
       }
-      await page.goto(sotChannel ? "/projects/new?channel=systems-of-tomorrow" : "/projects/new");
+      await page.goto(
+        sotChannel
+          ? "/projects/new?channel=systems-of-tomorrow"
+          : "/projects/new",
+      );
       await page.getByLabel("Project name").fill(title);
       await page.getByLabel("Video topic").fill(topic);
       await page
@@ -294,7 +307,9 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       await page.getByLabel("Target duration (seconds)").fill(String(duration));
       await page.getByLabel("Aspect ratio").selectOption("landscape");
       if (sotChannel) {
-        await expect(page.getByLabel("Visual theme")).toHaveValue("systems-of-tomorrow-architecture");
+        await expect(page.getByLabel("Visual theme")).toHaveValue(
+          "systems-of-tomorrow-architecture",
+        );
       } else {
         await page.getByLabel("Visual theme").selectOption("midnight");
       }
@@ -314,21 +329,36 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       const creation = page.waitForResponse(
         (item) =>
           item.request().method() === "POST" &&
-          new URL(item.url()).pathname === (sotChannel ? "/api/v1/creator-native-videos" : "/api/v1/projects"),
+          new URL(item.url()).pathname ===
+            (sotChannel ? "/api/v1/creator-native-videos" : "/api/v1/projects"),
       );
       await page
         .getByRole("button", { name: "Create project", exact: true })
         .click();
       const response = await creation;
       expect(response.status()).toBe(201);
-      const created = sotChannel ? CreateNativeVideoResponseSchema.parse(await response.json()) : CreateProjectResponseSchema.parse(await response.json());
+      const created = sotChannel
+        ? CreateNativeVideoResponseSchema.parse(await response.json())
+        : CreateProjectResponseSchema.parse(await response.json());
       projectId = created.projectId;
       revisionId = created.revisionId;
-      await save("project.json", { ...created, title, topic, duration, ...(sotChannel ? { channelId: "systems-of-tomorrow" } : {}) });
+      await save("project.json", {
+        ...created,
+        title,
+        topic,
+        duration,
+        ...(sotChannel ? { channelId: "systems-of-tomorrow" } : {}),
+      });
       if (sotChannel) {
-        const grouped = await page.request.get("/api/v1/creator-channels/systems-of-tomorrow/projects?limit=100");
+        const grouped = await page.request.get(
+          "/api/v1/creator-channels/systems-of-tomorrow/projects?limit=100",
+        );
         expect(grouped.status()).toBe(200);
-        expect(ProjectListResponseSchema.parse(await grouped.json()).projects.some((project) => project.id === projectId)).toBe(true);
+        expect(
+          ProjectListResponseSchema.parse(await grouped.json()).projects.some(
+            (project) => project.id === projectId,
+          ),
+        ).toBe(true);
       }
       await expect(page).toHaveURL(origin + "/projects/" + projectId);
       const savedBrief = (await snapshot(revisionId)).revision.brief;
