@@ -322,7 +322,9 @@ def main():
     parser.add_argument("--native-theme", action="store_true",
                         help="One isolated Fast psychology export using a saved native theme; not cartoon-style acceptance.")
     parser.add_argument("--storybook", action="store_true", help="One actual original illustrated psychology essay, using the native workflow.")
+    parser.add_argument("--brand-presentation", action="store_true", help="One actual native Fast export with an exact saved brand caption/fade preset.")
     args = parser.parse_args()
+    require(not args.brand_presentation or args.native_theme, "Brand presentation requires the native theme route")
     require(not args.storybook or args.native_theme, "Storybook requires the native theme route")
     require(not args.native_theme or (
         args.category == "psychology" and args.workflow == "fast" and
@@ -397,6 +399,7 @@ def main():
         "executionDirector": args.execution_director, "workflow": args.workflow,
         "mechanismFirst": args.mechanism_first,
         "nativeTheme": args.native_theme,
+        "brandPresentation": args.brand_presentation,
         "studioWhisperModel": "small.en" if args.small_asr else "base.en",
     })
     started = []
@@ -509,6 +512,7 @@ def main():
                     "FP060_LIVE_RESUME_REVISION": args.resume_revision or "",
                     "FP060_LIVE_NATIVE_THEME": "1" if args.native_theme else "0",
                     "FP060_LIVE_STORYBOOK": "1" if args.storybook else "0",
+                    "FP060_LIVE_BRAND_PRESENTATION": "1" if args.brand_presentation else "0",
                 }, timeout=3000, check=False)
             if completed.returncode == 0:
                 require((output / "video.mp4").is_file(), "Missing video")
@@ -523,6 +527,16 @@ def main():
                 if args.storybook:
                     require(manifest["theme"].get("visualStyle") == "psychology-cartoon-v1" and all(entry["scene"]["type"] == "illustrated-composition" and entry["scene"]["props"].get("storybook") and entry.get("illustratedMotion") for entry in scenes), "Missing actual storybook scene or measured binding")
                     require((output / "storybook-review.json").is_file(), "Missing storybook review receipt")
+                if args.brand_presentation:
+                    brand = json.loads((output / "brand-presentation-review.json").read_text())
+                    require(brand["passed"] is True and brand["themePinned"] is True
+                            and brand["renderPropsVerified"] is True
+                            and brand["originalExport"] is True
+                            and brand["presentation"] == manifest["theme"].get("brandPresentation")
+                            and brand["pixelOrEditorialApproval"] is False
+                            and all((output / name).is_file() for name in
+                                    ("brand-caption.png", "brand-fade-start.png", "brand-fade-settled.png")),
+                            "Missing original brand presentation export evidence")
                 bound = sum(bool(entry.get("architectureArtwork")) for entry in scenes)
                 require(category != "technical" or bound == len(scenes),
                         "Technical artwork binding missing")
@@ -544,7 +558,7 @@ def main():
                 results[category].update(
                     passed=selection_ok, scenes=len(scenes), standardArtworkBindings=bound,
                     executionBindings=execution_count, authoredMechanismRequired=authored_required,
-                    selectionGate=selection_ok)
+                    selectionGate=selection_ok, brandPresentationVerified=args.brand_presentation)
                 if not selection_ok:
                     print("Execution selection HOLD; original export retained:", output, flush=True)
                 print(category, "export verified:", len(scenes), "scenes;",
