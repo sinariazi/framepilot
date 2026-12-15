@@ -3,6 +3,8 @@ import { writeFile } from "node:fs/promises";
 import {
   APPROVED_LOCAL_MODEL,
   StoredNativeThemeV1Schema,
+  StoredBrandPresetSchema,
+  nativeBrandPresentationFromPreset,
   CreateNativeVideoResponseSchema,
   RevisionDetailResponseSchema,
   StoredChannelProfileSchema,
@@ -10,6 +12,7 @@ import {
   StoredCreatorChannelV1Schema,
   ProjectListResponseSchema,
 } from "../packages/schemas/src/index";
+import brandInput from "../examples/brand-preset.json" with {type:"json"};
 import techInput from "../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import humanInput from "../examples/channel-the-human-paradox.json" with { type: "json" };
 
@@ -228,6 +231,9 @@ test("actual creator library and shared saved-theme draft form", async ({
   ).toBe(409);
   // Actual native theme editor, then the existing production form through both
   // origins. No Worker is started: verify the queue contract, not AI output.
+  const sourceResponse=await page.request.post("/api/v1/brand-presets",{data:{preset:brandInput}});
+  expect(sourceResponse.status()).toBe(201);
+  const source=StoredBrandPresetSchema.parse(await sourceResponse.json());
   await page.goto("/channels/native-themes");
   await page
     .getByRole("button", { name: "Use Minimal Ink", exact: true })
@@ -235,6 +241,11 @@ test("actual creator library and shared saved-theme draft form", async ({
   await page
     .getByLabel("Theme name", { exact: true })
     .fill("Native technical test");
+  const presentation=page.getByRole("region",{name:"Production theme brand presentation"});
+  await presentation.getByLabel("Saved preset",{exact:true}).selectOption(source.preset.theme.id);
+  await presentation.getByLabel("Exact preset version").selectOption("1");
+  await presentation.getByRole("button",{name:"Attach caption and transition style"}).click();
+  await presentation.getByRole("button",{name:"Copy selected brand palette"}).click();
   const themeSave = page.waitForResponse(
     (r) =>
       r.request().method() === "POST" &&
@@ -249,6 +260,8 @@ test("actual creator library and shared saved-theme draft form", async ({
   await expect(
     page.getByText("Saved production theme version 1.", { exact: true }),
   ).toBeVisible();
+  expect(native.preset.theme.brandPresentation).toEqual(nativeBrandPresentationFromPreset(source.preset,source.sha256));
+  expect(native.preset.theme.background).toBe(source.preset.theme.background);
   const nativeKey = native.preset.theme.id + ":1:" + native.sha256;
   await page.goto("/channels");
   await page
@@ -378,6 +391,7 @@ test("actual creator library and shared saved-theme draft form", async ({
         legacyJobsBlocked: true,
         nativeResults,
         nativeTheme: native,
+        exactBrandPresentation:true,
         actualAiOrRendering: false,
         browserErrors: errors,
       },

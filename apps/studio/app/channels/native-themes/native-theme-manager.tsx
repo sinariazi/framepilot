@@ -290,6 +290,7 @@ export function NativeThemeManager() {
           }}
         >
           <strong>{preset.theme.name || "Theme preview"}</strong>
+          {preset.theme.brandPresentation && <span style={{background:preset.theme.brandPresentation.captions.background,color:preset.theme.brandPresentation.captions.foreground,padding:8}}>Caption style sample</span>}
           <span
             className="theme-rule"
             style={{ backgroundColor: preset.theme.accent }}

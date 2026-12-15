@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   StoryboardSchema,
+  nativeBrandPresentationFromPreset,
   VideoManifestSchema,
   type Asset,
   type VideoFormat,
 } from "@framepilot/schemas";
 import storyboardJson from "../../../examples/storyboard.json" with { type: "json" };
 import theme from "../../../examples/theme.json" with { type: "json" };
+import brand from "../../../examples/brand-preset.json" with {type:"json"};
 import {
   allocateAudioFrameRanges,
   captionFrameRange,
@@ -324,5 +326,20 @@ describe("audio timeline boundary invariants", () => {
     expect(() => compileAudioTimeline(story(), theme, input, options)).toThrow(
       "too short",
     );
+  });
+});
+
+describe("native brand audio timeline",()=>{
+  it("pins fade style in the manifest without changing measured audio or cue timing",()=>{
+    const ordinary=compileAudioTimeline(story(),theme,sources(),options);
+    const presentation=nativeBrandPresentationFromPreset({...brand,transition:{type:"fade",durationMs:400}},"a".repeat(64));
+    const branded=compileAudioTimeline(story(),{...theme,brandPresentation:presentation},sources(),options);
+    expect(branded.theme.brandPresentation).toEqual(presentation);
+    expect(branded.scenes.map(s=>s.transition)).toEqual(branded.scenes.map(()=>({type:"fade",durationFrames:12})));
+    expect(branded.scenes.map(({transition:_,...scene})=>scene)).toEqual(ordinary.scenes.map(({transition:_,...scene})=>scene));
+    expect(branded.assets).toEqual(ordinary.assets);
+    expect(branded.durationInFrames).toBe(ordinary.durationInFrames);
+    expect(VideoManifestSchema.safeParse({...branded,scenes:branded.scenes.map(s=>({...s,transition:{type:"cut"}}))}).success).toBe(false);
+    expect(()=>compileAudioTimeline(story(),branded.theme,sources(),{...options,transitions:{[story().scenes[0]!.id]:{type:"cut"}}})).toThrow(/separate transition overrides/);
   });
 });

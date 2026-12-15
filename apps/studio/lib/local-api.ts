@@ -1096,6 +1096,7 @@ export function createLocalApi(
         );
         if (!parsed.success) throw invalid();
         const input = parsed.data;
+        if(input.theme.brandPresentation)throw invalid();
         const service = new WorkflowService(getDatabase());
         return json(
           CreateProjectResponseSchema.parse(

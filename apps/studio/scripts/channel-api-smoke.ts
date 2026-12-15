@@ -8,6 +8,8 @@ import {
   CreateChannelDraftResponseSchema,
   StoredCreatorChannelV1Schema,
   StoredNativeThemeV1Schema,
+  StoredBrandPresetSchema,
+  nativeBrandPresentationFromPreset,
   CreateNativeVideoResponseSchema,
   RevisionDetailResponseSchema,
   NativeThemeListResponseSchema,
@@ -16,6 +18,7 @@ import {
 } from "@framepilot/schemas";
 import { createPool, migrate } from "@framepilot/storage";
 import themeInput from "../../../examples/theme.json" with { type: "json" };
+import brandInput from "../../../examples/brand-preset.json" with {type:"json"};
 import briefInput from "../../../examples/creative-brief.json" with { type: "json" };
 import techInput from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import humanInput from "../../../examples/channel-the-human-paradox.json" with { type: "json" };
@@ -288,6 +291,8 @@ async function main() {
       ).rows,
       [{ projects: 2, jobs: 0 }],
     );
+    const source=StoredBrandPresetSchema.parse(await call("brand-presets",201,{preset:brandInput}));
+    const brandPresentation=nativeBrandPresentationFromPreset(source.preset,source.sha256);
     const nativePreset = {
       schemaVersion: 1,
       nativeWorkflow: 1,
@@ -296,8 +301,16 @@ async function main() {
         ...themeInput,
         id: "native-technical-test",
         name: "Native technical test",
+        brandPresentation,
       },
     };
+    for(const invalid of [
+      {...brandPresentation,source:{...brandPresentation.source,sha256:"0".repeat(64)}},
+      {...brandPresentation,source:{...brandPresentation.source,presetId:"missing-source"}},
+      {...brandPresentation,captions:{...brandPresentation.captions,size:brandPresentation.captions.size==="large"?"compact":"large"}},
+    ]){
+      await call("creator-native-themes",409,{preset:{...nativePreset,theme:{...nativePreset.theme,brandPresentation:invalid}}});
+    }
     const native = StoredNativeThemeV1Schema.parse(
       await call("creator-native-themes", 201, { preset: nativePreset }),
     );
@@ -313,6 +326,7 @@ async function main() {
       ).presets,
       [native],
     );
+    await call("brand-presets/"+source.preset.theme.id+"/versions",201,{preset:{...source.preset,revision:2,captions:{...source.preset.captions,size:"large"}},expectedVersion:1});
     const nextNative = StoredNativeThemeV1Schema.parse(
       await call(
         "creator-native-themes/" + nativeRef.presetId + "/versions",
@@ -369,6 +383,8 @@ async function main() {
       channelId: "systems",
       reference: { ...nativeRef, presetVersion: 2, sha256: nextNative.sha256 },
     });
+    await call("projects",400,{title:nativeRequest.title,brief:nativeRequest.brief,theme:native.preset.theme});
+    await call("creator-native-videos",409,{...nativeRequest,brief:{...nativeRequest.brief,targetDurationSec:900}});
     const nativeManual = CreateNativeVideoResponseSchema.parse(
       await call("creator-native-videos", 201, {
         ...nativeRequest,
@@ -475,6 +491,9 @@ async function main() {
         nativeThemeIdentity: true,
         nativeFastAndManualQueue: true,
         nativeThemeDriftRejected: true,
+        exactBrandPresentation:true,
+        historicalBrandSourceAfterAppend:true,
+        invalidBrandPresentationRejected:true,
         projects: 4,
         jobs: 2,
         workerStarted: false,

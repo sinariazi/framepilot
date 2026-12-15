@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   StoryboardSchema,
+  nativeBrandPresentationFromPreset,
+  resolveNativeBrandTransition,
   VideoManifestSchema,
   type VideoFormat,
 } from "@framepilot/schemas";
 import storyboardJson from "../../../examples/storyboard.json" with { type: "json" };
 import theme from "../../../examples/theme.json" with { type: "json" };
+import brand from "../../../examples/brand-preset.json" with {type:"json"};
 import { allocateFrameRanges, compileSilentTimeline } from "./index.ts";
 
 const storyboard = () => StoryboardSchema.parse(storyboardJson);
@@ -180,5 +183,18 @@ describe("silent timeline compiler", () => {
     expect(manifest.format).toEqual(input.format);
     expect(manifest.durationInFrames).toBe(744);
     expect(manifest).toEqual(compileSilentTimeline(input, theme, options));
+  });
+});
+
+describe("native brand preview timing",()=>{
+  it("uses the same bounded fade contract in preview without shifting frames",()=>{
+    const base=compileSilentTimeline(storyboard(),theme,options);
+    const presentation=nativeBrandPresentationFromPreset({...brand,transition:{type:"fade",durationMs:400}},"a".repeat(64));
+    const result=compileSilentTimeline(storyboard(),{...theme,brandPresentation:presentation},options);
+    expect(result.scenes.map(s=>s.transition)).toEqual(result.scenes.map(()=>({type:"fade",durationFrames:12})));
+    expect(result.scenes.map(s=>[s.startFrame,s.durationInFrames])).toEqual(base.scenes.map(s=>[s.startFrame,s.durationInFrames]));
+    expect(resolveNativeBrandTransition(presentation,5,30)).toEqual({type:"fade",durationFrames:5});
+    expect(resolveNativeBrandTransition(presentation,1,30)).toEqual({type:"cut"});
+    expect(compileSilentTimeline(storyboard(),{...theme,brandPresentation:{...presentation,transition:{type:"cut"}}},options).scenes.every(s=>s.transition.type==="cut")).toBe(true);
   });
 });
