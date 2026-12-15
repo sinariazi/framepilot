@@ -34,6 +34,14 @@ class HostResourcesTest(unittest.TestCase):
             with patch.object(manager, "loaded_models", return_value=1):
                 self.assertIn("Ollama", manager.prepare()[1][0])
 
+    def test_unavailable_ollama_preserves_metrics_and_blocks(self):
+        sample = {"diskFreeGiB": 41, "memoryFreePercent": 45, "swapUsedMiB": 8775}
+        with patch.object(manager, "measure", return_value=sample), \
+                patch.object(manager, "loaded_models", side_effect=ConnectionRefusedError):
+            measured, reasons = manager.prepare()
+        self.assertEqual(measured, sample)
+        self.assertIn("Native Ollama inventory unavailable", reasons[0])
+
     def test_protocol_rejects_mismatch_and_symlink(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
