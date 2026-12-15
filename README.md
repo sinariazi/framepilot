@@ -20,7 +20,8 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | Native themes and brand presentation | Engineering-qualified; actual branded Fast export and visual presentation verified |
 | Psychology storybook | Engineering-qualified; editorial HOLD |
 | Long-form documentary | Engineering evidence retained; editorial HOLD |
-| Main application deployment | Consolidated Compose configuration; exact new images must pass the local cutover |
+| Main application deployment | Consolidated local Compose activation verified; new host resource gate pending qualification |
+| macOS production resources | Native resource manager and bounded Worker heartbeat recovery implemented; local verification pending |
 | Publication | Not approved |
 
 Current P0: [Systems of Tomorrow — first technical documentary](docs/technical-channel-launch.md). The foundation tag is verified. The duplicate detached launch harness has been removed from active source; its exact historical source and evidence remain. Extend the existing documentary orchestration and qualified technical pipeline only; see the linked source audit. Psychology improvements are deferred until the initial technical channel launch.
@@ -61,6 +62,8 @@ Channels group projects and reference one or more exact versioned themes. Standa
 Technical explainers use the accepted standard-artwork and execution/continuity direction. Psychology uses a separate opt-in original illustrated style; current storybook output is not editorially accepted. No AI-generated final artwork or unapproved third-party assets.
 
 ## Local operation
+
+Optional native macOS host preparation: `python3 -B scripts/host-resource-manager.py --check` reports host pressure, swap occupancy, disk and Ollama residency. After offline/bridge qualification, install the per-user agent with `--install` (or use `--serve` for foreground operation); `--uninstall` removes its launch agent. Activate a freshly built Worker via `scripts/deploy-main.py --activate --enable-host-resources` under the normal deployment gates. Production jobs then require a fresh readiness response before inference/media/render; the host agent prevents idle sleep and monitors resources while the job runs. No forced swap clearing or unrelated process termination. See [roadmap](todo.md) for qualification status.
 
 Use Git, Node.js 22 LTS (>=22.13 and <23), repository-pinned pnpm 12.25.1, Docker Compose, native Ollama, FFmpeg and [media prerequisites](docs/local-operation.md).
 
