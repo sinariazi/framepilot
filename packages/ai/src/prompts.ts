@@ -180,9 +180,11 @@ export function visualMessages(
           (shortDraft ? SHORT_DRAFT_PROMPT_VERSION : PROMPT_VERSION) +
           (standardTechnicalArtworkRequired(brief)
             ? "/mandatory-standard-artwork"
-            : brief.visualSources
-              ? "/" + VISUAL_SOURCE_POLICY_VERSION
-              : ""),
+            : brief.visualStyle === "psychology-cartoon-v1"
+              ? "/cartoon-v1"
+              : brief.visualSources
+                ? "/" + VISUAL_SOURCE_POLICY_VERSION
+                : ""),
         "Return an object with scenes, one entry for every script segment. Each entry contains only id, type, and props. Keep text concise and readable in the selected format.",
         executionPlanning
           ? "When narration explicitly introduces a separate self-contained worked example, use distinct node IDs from adjacent conceptual diagrams, with three or four approved roles. Preserve IDs in genuinely continuing scenes. Include directed edges for narrated requests AND replies. Every directed pair must be unique; no self edges or missing node IDs. Opposite directions are distinct pairs. For cache-aside, the service communicates with cache and database in both directions; the database returns to the service, which fills the cache. Never invent a direct database-to-cache write. For asynchronous examples include client, service, queue and worker, acknowledgement to client and queue delivery to worker. Do not invent routes unsupported by narration. " +

@@ -1982,12 +1982,17 @@ export async function generateStoryboard(
   const baseModelScene = options.requireSemanticDiagrams
     ? semanticVisualScene
     : modelVisualScene;
+  // Keep the legacy provider wire grammar byte-compatible: the optional
+  // cartoonStage field is advertised only for the explicit cartoon theme.
+  const legacyIllustratedVisual = illustratedVisual.extend({
+    props:z.strictObject(illustratedVisual.shape.props.shape).omit({cartoonStage:true}),
+  });
   const allowedModelScene = brief.visualSources?.includes(
     "illustrated-storytelling",
   )
     ? z.discriminatedUnion("type", [
         ...baseModelScene.options,
-        illustratedVisual,
+        legacyIllustratedVisual,
       ])
     : baseModelScene;
   // Narrow the provider grammar as well as validating the actual result.
@@ -2024,7 +2029,7 @@ export async function generateStoryboard(
         : option,
     );
   const providerScene = brief.visualStyle === "psychology-cartoon-v1"
-    ? illustratedVisual.extend({props:illustratedVisual.shape.props.safeExtend({layout:z.literal("character-story"),cartoonStage:CartoonStageV1Schema})})
+    ? illustratedVisual.extend({props:z.strictObject({...illustratedVisual.shape.props.shape,layout:z.literal("character-story"),cartoonStage:CartoonStageV1Schema})})
     : standardTechnicalArtworkRequired(brief)
     ? diagramVisual.extend({ props: ModelStandardArtworkDiagramPropsSchema })
     : brief.visualSources
@@ -2762,9 +2767,11 @@ export async function generateDraft(
         : "") +
       (standardArtwork
         ? "/mandatory-standard-artwork"
-        : brief.visualSources
-          ? "/" + VISUAL_SOURCE_POLICY_VERSION
-          : "") +
+        : brief.visualStyle === "psychology-cartoon-v1"
+          ? "/cartoon-v1"
+          : brief.visualSources
+            ? "/" + VISUAL_SOURCE_POLICY_VERSION
+            : "") +
       (options.executionPlanning && standardArtwork
         ? options.mechanismFirstCache
           ? "/exec-v4"

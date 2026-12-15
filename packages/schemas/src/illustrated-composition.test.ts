@@ -175,3 +175,22 @@ describe("detached illustrated composition v1", () => {
     ).toBe(false);
   });
 });
+
+describe("explicit cartoon staging",()=>{
+  const cartoon={...story,cartoonStage:"desk-phone",
+    objects:[{...story.objects[0],id:"protagonist",appearance:{kind:"person",expression:"confused",pose:"thinking"}},...story.objects.slice(1)],
+    relationships:story.objects.slice(1).map(object=>({from:"protagonist",to:object.id})),
+  };
+  it("accepts the same original character and supported stage",()=>{
+    expect(IllustratedCompositionV1Schema.parse(cartoon)).toEqual(cartoon);
+  });
+  it.each([
+    {...cartoon,cartoonStage:"invented"},
+    {...cartoon,layout:"cause-effect"},
+    {...cartoon,objects:story.objects,relationships:story.relationships},
+    {...cartoon,objects:[{...cartoon.objects[0],appearance:undefined},...cartoon.objects.slice(1)]},
+    {...cartoon,objects:[cartoon.objects[0],{...cartoon.objects[1],kind:"server"},cartoon.objects[2]]},
+  ])("rejects unsupported stage or actor roster",input=>{
+    expect(IllustratedCompositionV1Schema.safeParse(input).success).toBe(false);
+  });
+});

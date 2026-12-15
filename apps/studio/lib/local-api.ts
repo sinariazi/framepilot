@@ -133,6 +133,8 @@ const lifecycleConflicts = new Set([
   "Requested channel theme version or digest changed.",
   "Creator channel not found.",
   "Reviewed native theme version or digest mismatch.",
+  "Draft style must match saved theme.",
+  "Review a storyboard matching the saved cartoon style before approval.",
   "Brand application requires the current reviewed draft version.",
   "Resolve active jobs and current proposals.",
   "Revision is not the current draft.",
