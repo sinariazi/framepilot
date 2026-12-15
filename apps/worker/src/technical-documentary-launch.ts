@@ -58,7 +58,7 @@ import { runSupervised } from "./process-supervisor.ts";
 // No database, hosted provider, application route, or publication side effect.
 // Reuse existing modular authoring, media, choreography and renderer contracts.
 const serial = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
-const sha = (value: string | Buffer) =>
+const sha = (value: string | Uint8Array) =>
   createHash("sha256").update(value).digest("hex");
 
 async function read(path: string): Promise<unknown> {
