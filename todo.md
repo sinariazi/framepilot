@@ -96,3 +96,5 @@ Deferred: FP-039 multilingual, FP-042 advanced timeline, FP-062 provider managem
 - [Pre-motion-design editorial review and frozen short-video acceptance](https://github.com/sinariazi/framepilot/blob/b9cd35565f26c4d1fa2c78b2d42efdfa3732a813/todo.md)
 - [Full frozen tracker and completed task IDs](https://github.com/sinariazi/framepilot/blob/42f8bb13c0c8ddf05d51cf8b73cd798a76026ff4/todo.md)
 - [Prior December 12 tracker](https://github.com/sinariazi/framepilot/blob/0a99e29a1a5ca57c6c8e0271a1c6b6b7e62a8a21/todo.md)
+
+- **Immediate priority — local creator UI activation:** Owner requested activation before further psychology visual development. Use the controlled `scripts/creator-local-activate.py --activate-local-ui` route documented in `docs/creator-workflow.md`; exact-image security, fresh backup, restored-copy migration 024–025, original DB/images retained and creator flag enabled. Activation pending local execution; no new generation, publication or editorial approval.
