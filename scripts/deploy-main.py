@@ -32,11 +32,8 @@ SERVICES = ("studio", "worker")
 DB = "framepilot-db-1"
 ORIGIN = "http://127.0.0.1:3000"
 APP_REPOS = {"framepilot-studio", "framepilot-worker", "framepilot/studio", "framepilot/worker"}
-# Owner-authorized local-only exception for the exact December 15 candidates.
-LOCAL_REVIEWED_IMAGES = {
-    "studio": "sha256:746983f3a87b8a40e7c0714733d4501023186b67b4e36bd71a94110efd4197a0",
-    "worker": "sha256:0d8f3fc8f3165384802a433d5751dae19c03d7a2761e107207ea9a288ebd5deb",
-}
+# Owner-authorized local-only exception for the reviewed December 15 CVEs.
+# Every new image must still be scanned and explicitly accepted at activation.
 LOCAL_REVIEWED_CVES = frozenset({
     "CVE-2026-116741", "CVE-2026-117610", "CVE-2026-118370",
     "CVE-2026-137992", "CVE-2026-141595", "CVE-2026-141596",
@@ -239,6 +236,8 @@ def main():
     parser.add_argument("--accept-local-unfixable-high", action="store_true",
                         help="Accept only the documented unfixable HIGH findings on freshly scanned exact local images")
     args = parser.parse_args()
+    require(not (args.enable_host_resources and args.reuse_image_revision),
+            "Build updated Worker source before enabling host resource management")
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux",
             "Expected the existing Apple Silicon Docker Desktop")
     require(not any(os.environ.get(k) for k in (
