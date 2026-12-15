@@ -247,9 +247,11 @@ test("actual creator library and shared saved-theme draft form", async ({
     name: "Production theme brand presentation",
   });
   await presentation
-    .getByLabel("Saved preset", { exact: true })
+    .getByRole("combobox", { name: /^Saved preset/ })
     .selectOption(source.preset.theme.id);
-  await presentation.getByLabel("Exact preset version").selectOption("1");
+  await presentation
+    .getByRole("combobox", { name: /^Exact preset version/ })
+    .selectOption("1");
   await presentation
     .getByRole("button", { name: "Attach caption and transition style" })
     .click();
