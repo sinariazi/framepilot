@@ -12,6 +12,9 @@ import {
   FrozenManifestResponseSchema,
   RevisionDetailResponseSchema,
   SubmitJobResponseSchema,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  DOCUMENTARY_PACING_PROFILE_ID,
+  productionVisualIssue,
 } from "../packages/schemas/src/index";
 
 const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
@@ -22,6 +25,7 @@ const target = process.env.FP060_LIVE_TARGET!;
 const topic =
   process.env.FP060_TOPIC ?? "How a load balancer handles an unhealthy backend";
 const duration = Number(process.env.FP060_DURATION ?? "60");
+const documentaryAuthor = process.env.FP060_LIVE_DOCUMENTARY_AUTHOR === "1";
 const resumeReceipt = process.env.FP060_LIVE_RESUME;
 const title =
   "Private UI review — " +
@@ -80,6 +84,7 @@ async function submit(
       kind,
       generationSelection: { provider: "ollama" },
     });
+    if (documentaryAuthor) expect(body).toEqual({ kind, generationSelection: { provider: "ollama" }, pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID });
   } else {
     expect(body).toMatchObject({ kind });
   }
@@ -92,9 +97,7 @@ async function submit(
 test("actual Studio and Worker, no fixture or manual creative edits", async ({
   page,
 }) => {
-  expect(Number.isInteger(duration) && duration >= 30 && duration <= 90).toBe(
-    true,
-  );
+  expect(documentaryAuthor ? duration === 900 && origin === "http://127.0.0.1:3100" && !resumeReceipt : Number.isInteger(duration) && duration >= 30 && duration <= 90).toBe(true);
   expect(topic.length > 0 && topic.length <= 500).toBe(true);
   const start = Date.now();
   const steps: { phase: string; elapsedMs: number }[] = [];
@@ -251,6 +254,10 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       await page.getByLabel("Target duration (seconds)").fill(String(duration));
       await page.getByLabel("Aspect ratio").selectOption("landscape");
       await page.getByLabel("Visual theme").selectOption("midnight");
+      if (documentaryAuthor) {
+        await page.getByRole("checkbox", { name: /Technical documentary \(local, calibrated, standard/ }).check();
+        await page.getByLabel(/Additional instructions/).fill("Develop one coherent vendor-neutral system-design explanation across chapters. Use concrete message flows, clear role identities and supported architecture objects. Distinguish broker acceptance from job completion, competing consumers from publish/subscribe, and delivery from processing. Explain retries, duplicates, idempotency, dead-letter queues and trade-offs with configuration-dependent guarantees. No invented measurements or universal performance claims. Each chapter adds new substance; no repeated introductions or conclusions.");
+      }
       await screenshot("01-brief");
       const creation = page.waitForResponse(
         (item) =>
@@ -267,14 +274,16 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       revisionId = created.revisionId;
       await save("project.json", { ...created, title, topic, duration });
       await expect(page).toHaveURL(origin + "/projects/" + projectId);
-      expect((await snapshot(revisionId)).revision.brief.topic).toBe(topic);
+      const savedBrief = (await snapshot(revisionId)).revision.brief;
+      expect(savedBrief.topic).toBe(topic);
+      if (documentaryAuthor) expect(savedBrief.documentaryVisualPolicy).toBe(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
 
       mark("real local storyboard generation");
       const generation = page.getByRole("region", {
         name: "Creative generation",
       });
       const provider = generation.getByLabel("Generation provider");
-      await provider.selectOption("ollama");
+      if (!documentaryAuthor) await provider.selectOption("ollama");
       // Deployed Studio may display a generic provider label; model identity is verified by provenance.
       await expect(provider).toHaveValue("ollama");
       jobs.generation = await submit(
@@ -291,7 +300,7 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       revisionId,
       "generation",
       jobs.generation,
-      10 * 60_000,
+      (documentaryAuthor ? 85 : 10) * 60_000,
     );
     if (resumeReceipt) {
       await page.goto("/projects/" + projectId);
@@ -308,6 +317,24 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       board.title,
     );
     await screenshot("02-generated-storyboard");
+    if (documentaryAuthor) {
+      expect(generated.revision.status).toBe("draft");
+      expect(generated.revision.brief.documentaryVisualPolicy).toBe(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+      expect(generated.pacingProfileId).toBe(DOCUMENTARY_PACING_PROFILE_ID);
+      expect(generated.provenance.promptVersion).toContain(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+      expect(board.scenes).toHaveLength(64);
+      expect(productionVisualIssue(generated.revision.brief, board.scenes.map((scene) => ({ scene })))).toBeUndefined();
+      expect(generated.media).toBeNull();
+      expect(generated.render).toBeNull();
+      expect(generated.manifestId).toBeNull();
+      expect(generated.exportId).toBeNull();
+      await save("documentary-narration.json", board.scenes.map(({ id, narration, estimatedDurationSec }) => ({ id, narration, estimatedDurationSec })));
+      expect(browserErrors).toEqual([]);
+      expect(blockedOrigins.size).toBe(0);
+      passed = true;
+      mark("documentary authoring complete; review pending");
+      return;
+    }
 
     mark("approve unchanged private test draft");
     await editor

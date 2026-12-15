@@ -178,7 +178,7 @@ def candidates(parent, source, old_ids, context, target, before, previous, nativ
     return result
 
 
-def launch(service, old, image, name, execution_director=False, mechanism_first=False, small_asr=False, native_theme=False):
+def launch(service, old, image, name, execution_director=False, mechanism_first=False, small_asr=False, native_theme=False, documentary_author=False):
     env = dict(item.split("=", 1) for item in old["Config"]["Env"]
                if item.split("=", 1)[0] in KEYS)
     require("@" + DB + ":5432/framepilot" in env["DATABASE_URL"],
@@ -194,6 +194,8 @@ def launch(service, old, image, name, execution_director=False, mechanism_first=
         env["FRAMEPILOT_EXECUTION_DIRECTOR"] = "1" if execution_director else "0"
         env["FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE"] = "1" if execution_director else "0"
         env["FRAMEPILOT_MECHANISM_FIRST_REVIEW"] = "1" if mechanism_first else "0"
+    if documentary_author:
+        env["FRAMEPILOT_ENABLE_CALIBRATED_PACING"] = "1"
     if native_theme:
         env["FRAMEPILOT_ENABLE_CREATOR_WORKFLOW"] = "1"
     env["FRAMEPILOT_STUDIO_WHISPER_MODEL"] = "small.en" if small_asr else "base.en"
@@ -323,7 +325,9 @@ def main():
                         help="One isolated Fast psychology export using a saved native theme; not cartoon-style acceptance.")
     parser.add_argument("--storybook", action="store_true", help="One actual original illustrated psychology essay, using the native workflow.")
     parser.add_argument("--brand-presentation", action="store_true", help="One actual native Fast export with an exact saved brand caption/fade preset.")
+    parser.add_argument("--documentary-author", action="store_true", help="Author the actual first 900-second technical documentary; stop before approval or media.")
     args = parser.parse_args()
+    require(not args.documentary_author or (args.category == "technical" and args.workflow == "detailed" and args.execution_director and not (args.resume_revision or args.mechanism_first or args.small_asr or args.native_theme or args.storybook or args.brand_presentation)), "Documentary authoring requires one fresh isolated Detailed technical project")
     require(not args.brand_presentation or args.native_theme, "Brand presentation requires the native theme route")
     require(not args.storybook or args.native_theme, "Storybook requires the native theme route")
     require(not args.native_theme or (
@@ -400,6 +404,7 @@ def main():
         "mechanismFirst": args.mechanism_first,
         "nativeTheme": args.native_theme,
         "brandPresentation": args.brand_presentation,
+        "documentaryAuthor": args.documentary_author,
         "studioWhisperModel": "small.en" if args.small_asr else "base.en",
     })
     started = []
@@ -413,7 +418,7 @@ def main():
         if args.native_theme:
             migrate_native_review(old["worker"], images["worker"], target, before)
         for service in ("studio", "worker"):
-            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr, args.native_theme)
+            launch(service, old[service], images[service], names[service], args.execution_director, args.mechanism_first, args.small_asr, args.native_theme, args.documentary_author)
             started.append(names[service])
         ready(["curl", "-fsS", "http://127.0.0.1:3100/projects"])
         if args.small_asr:
@@ -484,6 +489,8 @@ def main():
             subjects = [("technical", "How a product catalog service uses cache-aside for repeated product reads")]
         if args.storybook:
             subjects = [("psychology", "Why we sometimes agree with a group even when we disagree")]
+        if args.documentary_author:
+            subjects = [("technical", "How Message Queues Actually Work: synchronous versus asynchronous processing, producers and consumers, acknowledgements, retries, dead-letter queues, delivery guarantees, idempotency, and architecture trade-offs")]
         subjects = [(category, topic) for category, topic in subjects
                     if args.category in ("both", category)]
         for category, topic in subjects:
@@ -508,13 +515,21 @@ def main():
                     "FP060_ISOLATED_EXECUTION_REVIEW": "1" if args.execution_director else "0",
                     "FP060_LIVE_ORIGIN": "http://127.0.0.1:3100",
                     "FP060_LIVE_TARGET": str(output), "FP060_TOPIC": topic,
-                    "FP060_DURATION": "60",
+                    "FP060_DURATION": "900" if args.documentary_author else "60",
+                    "FP060_LIVE_DOCUMENTARY_AUTHOR": "1" if args.documentary_author else "0",
+                    "FP060_LIVE_RESUME": "",
                     "FP060_LIVE_RESUME_REVISION": args.resume_revision or "",
                     "FP060_LIVE_NATIVE_THEME": "1" if args.native_theme else "0",
                     "FP060_LIVE_STORYBOOK": "1" if args.storybook else "0",
                     "FP060_LIVE_BRAND_PRESENTATION": "1" if args.brand_presentation else "0",
-                }, timeout=3000, check=False)
-            if completed.returncode == 0:
+                }, timeout=5700 if args.documentary_author else 3000, check=False)
+            if completed.returncode == 0 and args.documentary_author:
+                receipt = json.loads((output / "ui-outcome.json").read_text())
+                state = json.loads((output / "generated-storyboard.json").read_text())
+                require(receipt["passed"] is True and receipt["phase"] == "documentary authoring complete; review pending" and set(receipt["jobs"]) == {"generation"} and receipt.get("exportId") is None and state["revision"]["status"] == "draft" and state["generation"]["status"] == "completed" and state["revision"]["brief"]["documentaryVisualPolicy"] == "technical-documentary-v1" and len(state["revision"]["storyboard"]["scenes"]) == 64 and not state.get("media") and not state.get("render") and queue_idle(DB), "Documentary authoring receipt mismatch")
+                results[category].update(passed=True, authoringOnly=True, scenes=64, revisionId=receipt["revisionId"], generationJobId=receipt["jobs"]["generation"])
+                print("Actual documentary storyboard retained; approval and media pending:", output, flush=True)
+            elif completed.returncode == 0:
                 require((output / "video.mp4").is_file(), "Missing video")
                 if args.native_theme:
                     receipt = json.loads((output / "native-theme-verified.json").read_text())
@@ -594,7 +609,8 @@ def main():
         execute(["open", str(target)], check=False)
     require(len(results) == len(subjects) and all(r["passed"] for r in results.values()),
             "Actual video acceptance failed; see retained evidence")
-    print(("ENGINEERING MEDIA REPLAY VERIFIED (NOT ONE-SUBMISSION ACCEPTANCE):"
+    print(("ACTUAL TECHNICAL DOCUMENTARY AUTHORING VERIFIED:" if args.documentary_author else
+           "ENGINEERING MEDIA REPLAY VERIFIED (NOT ONE-SUBMISSION ACCEPTANCE):"
            if args.resume_revision else "REQUESTED AUTOMATIC PRIVATE EXPORTS VERIFIED:"), args.category)
     print("Editorial and publication approval: PENDING")
 

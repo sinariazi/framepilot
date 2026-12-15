@@ -16,6 +16,8 @@ const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
 const isolated = origin === "http://127.0.0.1:3100";
 const automatic = process.env.FP060_LIVE_AUTO === "1";
 const executionReview = process.env.FP060_ISOLATED_EXECUTION_REVIEW === "1";
+const documentaryAuthor = process.env.FP060_LIVE_DOCUMENTARY_AUTHOR === "1";
+assert.ok(!documentaryAuthor || (isolated && executionReview && !automatic), "Documentary authoring requires isolated Detailed review");
 assert.ok(
   !executionReview || isolated,
   "Execution qualification must use the isolated origin",
@@ -36,7 +38,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: 45 * 60_000,
+  timeout: (documentaryAuthor ? 90 : 45) * 60_000,
   expect: { timeout: 30_000 },
   reporter: "list",
   outputDir: resolve(target, "browser-results"),
