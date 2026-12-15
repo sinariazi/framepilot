@@ -1,8 +1,7 @@
 # AI providers and model selection
 
-The authoritative model roster, operation policy and migration gates are in
-[the implementation tracker](../todo.md#ai-direction-and-spending-policy).
-Only the following models are intended for new work.
+This document records the intended model roster and authorization policy. See the [current capability catalog](capability-catalog.md) and [active roadmap](../todo.md) for current scope and outstanding qualification. Historical model names and receipts are not new authorizations.
+Only the following models are intended for new ordinary work.
 
 | Model                 | Intended operation                                             |
 | --------------------- | -------------------------------------------------------------- |

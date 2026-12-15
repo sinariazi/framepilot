@@ -6,6 +6,10 @@
 
 FramePilot is a local-first AI-assisted video production orchestrator for educational explainers, illustrated storytelling and long-form documentaries. It combines structured planning, measured narration, source-backed artwork and deterministic rendering.
 
+## Start here
+
+[Capability catalog and current operation](docs/capability-catalog.md) is the authoritative feature inventory: existing UI routes, source owners, qualification scope, opt-in gates and remaining gaps. Read it before proposing a new feature or following historical run instructions.
+
 ## Project status
 
 | Capability | Status |
@@ -19,7 +23,7 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | New candidate deployment | Not activated; security and compatibility gates open |
 | Publication | Not approved |
 
-Current P0: [Systems of Tomorrow — first technical documentary](docs/technical-channel-launch.md). The foundation tag is verified. The duplicate detached launch harness is retired from active work. Extend the existing documentary orchestration and qualified technical pipeline only; see the linked source audit. Psychology improvements are deferred until the initial technical channel launch.
+Current P0: [Systems of Tomorrow — first technical documentary](docs/technical-channel-launch.md). The foundation tag is verified. The duplicate detached launch harness has been removed from active source; its exact historical source and evidence remain. Extend the existing documentary orchestration and qualified technical pipeline only; see the linked source audit. Psychology improvements are deferred until the initial technical channel launch.
 
 See [frozen creator foundation](docs/frozen-creator-foundation.md) for exact commits, evidence and preservation contracts. [todo.md](todo.md) is the sole active roadmap. [AGENTS.md](AGENTS.md) defines contributor rules. Historical logs are evidence, not active work.
 

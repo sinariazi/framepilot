@@ -1,5 +1,7 @@
 # Container deployment (FP-046)
 
+> **Historical procedures:** this file preserves earlier deployment and qualification evidence. For current feature availability and read-only installation checks use the [capability catalog](capability-catalog.md) and [frozen foundation](frozen-creator-foundation.md). Do not use the old candidate image IDs, migration levels, rebuild or cutover commands as instructions for the current Mac. New activation requires exact-image security, backup/rollback and approval; the latest branded candidate is not activated.
+
 ## Slice 1 — opt-in Studio and worker image foundation
 
 Native development remains supported. The default `docker compose up -d db` is unchanged. The existing PostgreSQL named volume and repository data directory are reused; no data migration or reset is intended. Use the same URL-safe hexadecimal POSTGRES_PASSWORD already configured in .env. Do not print the fully resolved Compose configuration because it includes the database password.

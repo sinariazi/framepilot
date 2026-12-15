@@ -1,6 +1,6 @@
 # Semantic visual planning (FP-048)
 
-**Current model policy:** The approved roster has passed offline migration checks. Hosted execution still requires fresh consent for the exact operation, model, rates and budget. Historical scene receipts and read-only reference inspection remain available. See [the model policy](../todo.md#ai-direction-and-spending-policy).
+**Current model policy:** The approved roster has passed offline migration checks. Hosted execution still requires fresh consent for the exact operation, model, rates and budget. Historical scene receipts and read-only reference inspection remain available. See [the model policy](ai-providers.md) and [current capability catalog](capability-catalog.md).
 
 Slice 1 shares a registry-aware visual selection policy between full storyboard generation (prompt 1.4.0) and scene proposals (scene-1.1.0). It explains the meaning of each supported scene type, warns against unsupported character actions and fabricated measurements, and prefers meaningful non-chart alternatives when quantitative data is unnecessary.
 
