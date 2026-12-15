@@ -84,7 +84,12 @@ async function submit(
       kind,
       generationSelection: { provider: "ollama" },
     });
-    if (documentaryAuthor) expect(body).toEqual({ kind, generationSelection: { provider: "ollama" }, pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID });
+    if (documentaryAuthor)
+      expect(body).toEqual({
+        kind,
+        generationSelection: { provider: "ollama" },
+        pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+      });
   } else {
     expect(body).toMatchObject({ kind });
   }
@@ -97,7 +102,11 @@ async function submit(
 test("actual Studio and Worker, no fixture or manual creative edits", async ({
   page,
 }) => {
-  expect(documentaryAuthor ? duration === 900 && origin === "http://127.0.0.1:3100" && !resumeReceipt : Number.isInteger(duration) && duration >= 30 && duration <= 90).toBe(true);
+  expect(
+    documentaryAuthor
+      ? duration === 900 && origin === "http://127.0.0.1:3100" && !resumeReceipt
+      : Number.isInteger(duration) && duration >= 30 && duration <= 90,
+  ).toBe(true);
   expect(topic.length > 0 && topic.length <= 500).toBe(true);
   const start = Date.now();
   const steps: { phase: string; elapsedMs: number }[] = [];
@@ -255,8 +264,16 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       await page.getByLabel("Aspect ratio").selectOption("landscape");
       await page.getByLabel("Visual theme").selectOption("midnight");
       if (documentaryAuthor) {
-        await page.getByRole("checkbox", { name: /Technical documentary \(local, calibrated, standard/ }).check();
-        await page.getByLabel(/Additional instructions/).fill("Develop one coherent vendor-neutral system-design explanation across chapters. Use concrete message flows, clear role identities and supported architecture objects. Distinguish broker acceptance from job completion, competing consumers from publish/subscribe, and delivery from processing. Explain retries, duplicates, idempotency, dead-letter queues and trade-offs with configuration-dependent guarantees. No invented measurements or universal performance claims. Each chapter adds new substance; no repeated introductions or conclusions.");
+        await page
+          .getByRole("checkbox", {
+            name: /Technical documentary \(local, calibrated, standard/,
+          })
+          .check();
+        await page
+          .getByLabel(/Additional instructions/)
+          .fill(
+            "Develop one coherent vendor-neutral system-design explanation across chapters. Use concrete message flows, clear role identities and supported architecture objects. Distinguish broker acceptance from job completion, competing consumers from publish/subscribe, and delivery from processing. Explain retries, duplicates, idempotency, dead-letter queues and trade-offs with configuration-dependent guarantees. No invented measurements or universal performance claims. Each chapter adds new substance; no repeated introductions or conclusions.",
+          );
       }
       await screenshot("01-brief");
       const creation = page.waitForResponse(
@@ -276,7 +293,10 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
       await expect(page).toHaveURL(origin + "/projects/" + projectId);
       const savedBrief = (await snapshot(revisionId)).revision.brief;
       expect(savedBrief.topic).toBe(topic);
-      if (documentaryAuthor) expect(savedBrief.documentaryVisualPolicy).toBe(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+      if (documentaryAuthor)
+        expect(savedBrief.documentaryVisualPolicy).toBe(
+          TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+        );
 
       mark("real local storyboard generation");
       const generation = page.getByRole("region", {
@@ -319,16 +339,32 @@ test("actual Studio and Worker, no fixture or manual creative edits", async ({
     await screenshot("02-generated-storyboard");
     if (documentaryAuthor) {
       expect(generated.revision.status).toBe("draft");
-      expect(generated.revision.brief.documentaryVisualPolicy).toBe(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+      expect(generated.revision.brief.documentaryVisualPolicy).toBe(
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+      );
       expect(generated.pacingProfileId).toBe(DOCUMENTARY_PACING_PROFILE_ID);
-      expect(generated.provenance.promptVersion).toContain(TECHNICAL_DOCUMENTARY_VISUAL_POLICY);
+      expect(generated.provenance.promptVersion).toContain(
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+      );
       expect(board.scenes).toHaveLength(64);
-      expect(productionVisualIssue(generated.revision.brief, board.scenes.map((scene) => ({ scene })))).toBeUndefined();
+      expect(
+        productionVisualIssue(
+          generated.revision.brief,
+          board.scenes.map((scene) => ({ scene })),
+        ),
+      ).toBeUndefined();
       expect(generated.media).toBeNull();
       expect(generated.render).toBeNull();
       expect(generated.manifestId).toBeNull();
       expect(generated.exportId).toBeNull();
-      await save("documentary-narration.json", board.scenes.map(({ id, narration, estimatedDurationSec }) => ({ id, narration, estimatedDurationSec })));
+      await save(
+        "documentary-narration.json",
+        board.scenes.map(({ id, narration, estimatedDurationSec }) => ({
+          id,
+          narration,
+          estimatedDurationSec,
+        })),
+      );
       expect(browserErrors).toEqual([]);
       expect(blockedOrigins.size).toBe(0);
       passed = true;
