@@ -11,6 +11,7 @@ import {
 } from "@framepilot/storage";
 import { runWorker, PermanentJobError, type JobHandler } from "./worker.ts";
 import { productionHandlers } from "./production.ts";
+import { withHostResources } from "./host-resources.ts";
 import { brandRenderHandler, cleanBrandAttempt } from "./brand-publication.ts";
 
 async function main() {
@@ -52,11 +53,20 @@ async function main() {
         handlers.render = async () => {
           throw new PermanentJobError("Intentional test render failure.");
         };
+      if (!test) {
+        const config = loadRuntimeConfig();
+        for (const kind of Object.keys(handlers) as (keyof typeof handlers)[]) {
+          const handler = handlers[kind];
+          if (handler)
+            handlers[kind] = (context) => withHostResources(config.dataDir, context, handler);
+        }
+      }
       console.log("Workflow worker ready.");
       await runWorker(service.queue, handlers, {
         workerId: randomUUID(),
         projectId: test ? projectId : undefined,
         workflowOnly: true,
+        ...(test ? {} : { leaseMs: 90000 }),
         maintenance: async () => {
           const config = loadRuntimeConfig();
           const result = await service.renderAttempts.reconcile(
