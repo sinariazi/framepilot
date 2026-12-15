@@ -23,6 +23,9 @@ p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
 r, run, require, save, digest = p.r, p.run, p.require, p.save, p.digest
 SOURCE = "b929669b5d09880798ea0ee82abb977da24ba40b"
+# Only this separately staged source tree can coexist with the earlier
+# exact-image activation. It is not part of the activated images.
+STAGED_BRAND_SOURCE = "0c726b8db90ec390ce5b26a6064252936e6f3215"
 IMAGES = {
     "studio": "sha256:eea47e508c0e8da50dd1b3642e551c603dd2f0ac14601e9975bfbf7bb57419ba",
     "worker": "sha256:0b07b91fb43caf0cfd7db2bde60514b95ee4b5168ec599919f5e9488a6eacf13",
@@ -199,6 +202,8 @@ def source_package_versions(command):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activate-local-ui", action="store_true", required=True)
+    parser.add_argument("--activate-qualified-baseline", action="store_true",
+                        help="Activate the previously qualified exact images while the separately staged brand source remains unqualified; no newer runtime code is deployed.")
     parser.add_argument("--accept-known-local-high", action="store_true",
                         help="Accept only the previously documented local-only high CVEs, no new or fixable high/critical findings.")
     parser.add_argument("--accept-reviewed-local-high", action="store_true",
@@ -214,10 +219,17 @@ def main():
     require(run("git", "branch", "--show-current") == "main" and not run("git", "status", "--porcelain")
             and run("git", "rev-parse", "HEAD") == run("git", "rev-parse", "origin/main"),
             "Expected clean synchronized main")
-    require(not run("git", "diff", "--name-only", SOURCE, "HEAD", "--", "apps", "packages",
-                    "examples", "Dockerfile", "compose.yaml", ".dockerignore", ".npmrc",
-                    "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"),
-            "Runtime differs from qualified candidate")
+    runtime_paths = ("apps", "packages", "examples", "Dockerfile", "compose.yaml",
+                     ".dockerignore", ".npmrc", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml")
+    changes = run("git", "diff", "--name-only", SOURCE, "HEAD", "--", *runtime_paths)
+    if changes:
+        require(args.activate_qualified_baseline and
+                not run("git", "diff", "--name-only", STAGED_BRAND_SOURCE, "HEAD", "--", *runtime_paths)
+                and not run("git", "diff", "--name-only", SOURCE, "HEAD", "--",
+                            "packages/storage/migrations", "examples", "Dockerfile", "compose.yaml",
+                            ".dockerignore", ".npmrc", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml"),
+                "Runtime differs from qualified candidate or exact staged source")
+        print("Deploying earlier qualified b929669b images only; staged brand integration is NOT deployed.", flush=True)
     require(run("git", "rev-parse", "fp060-technical-accepted-2026-12-14^{commit}") ==
             "467cd3e119130ae9e0e967a603ef3640bcef19ac", "Technical baseline changed")
     r.build.resources(25)
@@ -578,6 +590,7 @@ def main():
     finally:
         save(out / "activation-report.json", {"passed":success,"phase":phase,"source":SOURCE,
              "candidateImages":IMAGES,"databaseSwapPerformed":swapped,"originalDatabaseRetained":success,
+             "qualifiedBaselineOnly":args.activate_qualified_baseline,
              "productionActivationPassed":success,"newInferenceRequests":0,
              "editorialApproval":False,"overlay":str(overlay),"backup":str(out)})
         print("Evidence:",out,flush=True)
