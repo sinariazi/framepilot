@@ -264,12 +264,16 @@ async function main() {
   });
   const revisionBrief = CreativeBriefSchema.parse({
     ...chapterBrief,
-    topic: "Message queues in software architecture — " +
-      checkpoint.input.section.heading + ": " + checkpoint.input.section.objective,
+    topic:
+      "Message queues in software architecture — " +
+      checkpoint.input.section.heading +
+      ": " +
+      checkpoint.input.section.objective,
     instructions:
       "This is chapter one of a continuous 15-minute documentary, not a standalone video. Thesis: " +
       plan.outline.thesis +
-      ". Next chapter: " + plan.outline.sections[1]!.heading +
+      ". Next chapter: " +
+      plan.outline.sections[1]!.heading +
       ". Build a progressive opening around one concrete software request and the corresponding asynchronous alternative. Cover distinct steps: the user-visible need, request path, waiting for a result, consequences of a slow dependency, the alternative enqueue path, the response boundary, what remains asynchronous, and the transition to producer/consumer roles. Use distinct explanations rather than rephrasing blocking or latency. Keep the example architecture consistent and depict only supported technical components. Do not equate synchronous response semantics with blocking threads, imply enqueue is always durable, promise responsiveness, or claim fire-and-forget is universal. Distinguish broker acceptance from job completion. No invented measurements, universal delivery guarantees, vendor-specific claims or greetings. Do not cover the later chapters in depth.",
   });
   const planning = {
@@ -288,7 +292,11 @@ async function main() {
   function checkEditorialScript(script: Script) {
     // Conservative lexical warning/gate, not factual or semantic approval.
     const normalized = (text: string) =>
-      text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+      text
+        .toLowerCase()
+        .replace(/[^a-z0-9 ]/g, " ")
+        .split(/\s+/)
+        .filter(Boolean);
     const pairs = script.segments.map((segment) => {
       const words = normalized(segment.narration);
       return new Set(words.slice(1).map((word, i) => words[i] + " " + word));
@@ -299,16 +307,27 @@ async function main() {
         const b = pairs[j]!;
         const overlap = [...a].filter((word) => b.has(word)).length;
         if (overlap / Math.max(1, Math.min(a.size, b.size)) >= 0.45)
-          throw new AiError("SCHEMA_INVALID",
-            "Scenes " + (j + 1) + " and " + (i + 1) +
-            " repeat too much wording. Advance the example with distinct concrete stages.");
+          throw new AiError(
+            "SCHEMA_INVALID",
+            "Scenes " +
+              (j + 1) +
+              " and " +
+              (i + 1) +
+              " repeat too much wording. Advance the example with distinct concrete stages.",
+          );
       }
     }
   }
 
   if (mode === "--revise-pilot" && !existsSync(revisionPath)) {
-    assert(!existsSync(revisionIntent), "Prior editorial request unresolved; retain evidence.");
-    await writeFile(revisionIntent, serial(revisionBinding), { flag: "wx", mode: 0o600 });
+    assert(
+      !existsSync(revisionIntent),
+      "Prior editorial request unresolved; retain evidence.",
+    );
+    await writeFile(revisionIntent, serial(revisionBinding), {
+      flag: "wx",
+      mode: 0o600,
+    });
     const result = await generateScript(provider, revisionBrief, {
       model: identity.model,
       signal,
@@ -341,21 +360,33 @@ async function main() {
     checkEditorialScript(generated);
     activeScript = ScriptSchema.parse({
       ...generated,
-      segments: generated.segments.map((segment, i) => ({ ...segment, id: id(i) })),
+      segments: generated.segments.map((segment, i) => ({
+        ...segment,
+        id: id(i),
+      })),
     });
     await save(join(target, "pilot-revised-script.json"), activeScript);
   } else {
-    assert(!existsSync(revisionIntent), "Prior editorial request unresolved; retain evidence.");
+    assert(
+      !existsSync(revisionIntent),
+      "Prior editorial request unresolved; retain evidence.",
+    );
   }
   if (mode === "--revise-pilot") {
     assert(revised);
-    console.log("REVISED CHAPTER SCRIPT RETAINED; editorial review required before visual replan.");
+    console.log(
+      "REVISED CHAPTER SCRIPT RETAINED; editorial review required before visual replan.",
+    );
     return;
   }
-  assert(!revised || (mode !== "--author-all" && mode !== "--render-all"),
-    "Full documentary revision integration awaits revised pilot approval.");
+  assert(
+    !revised || (mode !== "--author-all" && mode !== "--render-all"),
+    "Full documentary revision integration awaits revised pilot approval.",
+  );
   const activeBrief = revised ? revisionBrief : chapterBrief;
-  const revisedDurations = revised ? allocateDurations(activeScript, activeBrief, planning) : undefined;
+  const revisedDurations = revised
+    ? allocateDurations(activeScript, activeBrief, planning)
+    : undefined;
   const expectedScenes = activeScript.segments.map((segment, i) => ({
     id: segment.id,
     narration: segment.narration,
@@ -369,9 +400,14 @@ async function main() {
   // Replan visuals only through the existing standard-artwork slot planner.
   // This is a separate private qualification, not a rewrite of the episode.
   const technicalPath = join(target, technicalScope + "-technical-plan.json");
-  const technicalIntent = join(target, technicalScope + "-technical-intent.json");
+  const technicalIntent = join(
+    target,
+    technicalScope + "-technical-intent.json",
+  );
   const binding = {
-    policy: revised ? "revised-chapter-standard-artwork-v2" : "retained-chapter-standard-artwork-v1",
+    policy: revised
+      ? "revised-chapter-standard-artwork-v2"
+      : "retained-chapter-standard-artwork-v1",
     planDigest: modularPlanDigest(plan),
     scriptSha256: sha(serial(activeScript)),
     originalStoryboardSha256: sha(serial(pilotBoard)),
@@ -452,7 +488,10 @@ async function main() {
       ),
       undefined,
     );
-    await save(join(target, technicalScope + "-technical-storyboard.json"), technicalPilot);
+    await save(
+      join(target, technicalScope + "-technical-storyboard.json"),
+      technicalPilot,
+    );
   } else {
     assert(
       !existsSync(technicalIntent),
@@ -501,7 +540,10 @@ async function main() {
     !full || !existsSync(technicalPath),
     "Full visual integration must reuse the approved technical pilot and replan later chapters before rendering.",
   );
-  assert(!revised || existsSync(technicalPath), "Revised pilot requires an accepted technical visual plan.");
+  assert(
+    !revised || existsSync(technicalPath),
+    "Revised pilot requires an accepted technical visual plan.",
+  );
   const scope = full ? "full" : technicalScope;
   const board = full
     ? StoryboardSchema.parse(await read(join(target, "full-storyboard.json")))
@@ -537,7 +579,10 @@ async function main() {
     "Technical artwork HOLD: no eligible diagram in the actual generated board.",
   );
 
-  const records = join(target, revised ? "media-records-editorial-v2" : "media-records");
+  const records = join(
+    target,
+    revised ? "media-records-editorial-v2" : "media-records",
+  );
   await privateDir(records);
   const store = await LocalAssetStore.create(config.dataDir);
   const speechProvider = new KokoroSpeechProvider({
