@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  GPT5_DIRECTOR_MODEL,
   GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
@@ -24,6 +25,7 @@ import {
 } from "./types.ts";
 
 export {
+  GPT5_DIRECTOR_MODEL,
   GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,

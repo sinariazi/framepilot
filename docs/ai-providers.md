@@ -8,12 +8,13 @@ Only the following models are intended for new ordinary work.
 | `gemma4:12b`          | Sole active local model for all new creative generation        |
 | `openai/gpt-oss-120b` | Economical structured generation where qualified               |
 | `openai/gpt-5-mini`   | Routine hosted creative generation where qualified             |
+| `openai/gpt-5`        | Technical authoring candidate; live adapter qualification pending |
 | `openai/gpt-5.2`      | Demanding narrative, visual direction and documentary planning |
 
 ## Selection and qualification
 
 Studio defaults to local generation. A hosted job explicitly selects one of
-the three Gateway models and records its dated rates, budget and consent.
+a catalog Gateway model and records its dated rates, budget and consent.
 Short, section-based, micro and modular generation continue to use their
 existing engines and feature gates. The private channel editorial director
 uses the same Gateway adapter and an operation-specific grant.
@@ -99,3 +100,7 @@ and [historical tracker](https://github.com/sinariazi/framepilot/blob/4e2cc6a347
 current model choices, instructions or live authorizations.
 
 Historical Qwen artifacts remain readable. Qwen live generation is retired; old pinned benchmark commands must not be rerun as new Gemma qualification. The Gemma core cutover requires a full local workspace regression and new runtime qualification before replacing deployed images.
+
+## GPT-5 availability check (2026-12-15)
+
+The owner reports a successful GPT-5 Playground request using free credit despite the retirement notification. The [current Vercel GPT-5 catalog](https://vercel.com/ai-gateway/models/openai/gpt-5) lists Azure routing and $1.25/$10 per million input/output tokens. The existing Gateway catalog adds this exact model ID and conservative rate floors, preserving the existing transport, identity checks, limits, and reservation journal. The 16,384-token application cap is deliberately below the provider maximum. No automatic fallback or production activation. A single explicitly authorized structured-output probe is required before actual creative authoring; a passing probe does not establish documentary quality or remaining account credit. GPT-5 mini's retirement remains an outstanding active-catalog cleanup; historical identities are not changed here. The technical documentary policy still requires the local engine until a separate narrow hosted routing integration is qualified.

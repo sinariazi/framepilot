@@ -7,6 +7,7 @@ import {
   GATEWAY_MODEL,
   PREMIUM_GATEWAY_MODEL,
   DEEPSEEK_DIRECTOR_MODEL,
+  GPT5_DIRECTOR_MODEL,
   GPT52_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
   GPT_OSS_DIRECTOR_MODEL,
@@ -612,6 +613,7 @@ describe("explicit GPT-OSS JSON-mode qualification", () => {
 
 describe("access-qualified OpenAI model choices", () => {
   for (const model of [
+    GPT5_DIRECTOR_MODEL,
     GPT52_DIRECTOR_MODEL,
     GPT5_MINI_DIRECTOR_MODEL,
     GPT_OSS_DIRECTOR_MODEL,

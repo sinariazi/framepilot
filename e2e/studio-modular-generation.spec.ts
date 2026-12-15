@@ -58,7 +58,13 @@ test("modular documentary capability and explicit hosted consent", async ({
       .evaluateAll((options) =>
         options.map((option) => (option as HTMLOptionElement).value),
       ),
-  ).toEqual(["", "openai/gpt-oss-120b", "openai/gpt-5-mini", "openai/gpt-5.2"]);
+  ).toEqual([
+    "",
+    "openai/gpt-oss-120b",
+    "openai/gpt-5-mini",
+    "openai/gpt-5",
+    "openai/gpt-5.2",
+  ]);
 
   if (!enabled) {
     await expect(modular).toHaveCount(0);

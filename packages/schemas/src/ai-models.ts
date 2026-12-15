@@ -5,11 +5,13 @@ export const APPROVED_LOCAL_MODEL = "gemma4:12b";
 export const LEGACY_LOCAL_MODEL = "qwen3:4b";
 export const GPT_OSS_DIRECTOR_MODEL = "openai/gpt-oss-120b";
 export const GPT5_MINI_DIRECTOR_MODEL = "openai/gpt-5-mini";
+export const GPT5_DIRECTOR_MODEL = "openai/gpt-5";
 export const GPT52_DIRECTOR_MODEL = "openai/gpt-5.2";
 
 export const APPROVED_HOSTED_MODELS = [
   GPT_OSS_DIRECTOR_MODEL,
   GPT5_MINI_DIRECTOR_MODEL,
+  GPT5_DIRECTOR_MODEL,
   GPT52_DIRECTOR_MODEL,
 ] as const;
 export const ApprovedHostedModelSchema = z.enum(APPROVED_HOSTED_MODELS);
@@ -51,6 +53,18 @@ export const HOSTED_MODEL_CATALOG = {
     role: "Routine creative generation",
     inputNanoUsd: 250,
     outputNanoUsd: 2000,
+    maxOutputTokens: 16384,
+    directorOutputTokens: 8192,
+    jsonMode: false,
+  },
+  // Vercel catalog 2026-12-15: $1.25/$10 per million tokens.
+  // Playground availability is owner-reported; real adapter qualification is pending.
+  [GPT5_DIRECTOR_MODEL]: {
+    ...gatewayDefaults,
+    label: "GPT-5",
+    role: "Technical authoring candidate",
+    inputNanoUsd: 1250,
+    outputNanoUsd: 10000,
     maxOutputTokens: 16384,
     directorOutputTokens: 8192,
     jsonMode: false,
