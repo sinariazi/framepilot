@@ -412,7 +412,7 @@ export function productionVisualIssue(
   for (const [index, { scene }] of entries.entries()) {
     const staged =
       scene.type === "illustrated-composition" &&
-      scene.props.cartoonStage !== undefined;
+      (scene.props.cartoonStage !== undefined || scene.props.storybook !== undefined);
     if (brief.visualStyle === "psychology-cartoon-v1" ? !staged : staged)
       return (
         "Cartoon staging mismatch at scene " +

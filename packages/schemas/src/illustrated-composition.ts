@@ -36,6 +36,12 @@ export const CartoonWorldV2Schema = z.enum([
   "reading-room-v1",
   "rainy-cafe-v1",
 ]);
+// Original illustration-led essay pack. Optional on retained compositions.
+export const StorybookSceneV1Schema = z.strictObject({
+  version:z.literal(1),
+  setting:z.enum(["paper","garden","room","night"]),
+  composition:z.enum(["solo","conversation","group","journey","obstacle","reflection"]),
+});
 const text = (max: number) =>
   z
     .string()
@@ -97,7 +103,8 @@ export const IllustratedCompositionV1Schema = z
     layout: z.enum(ILLUSTRATED_LAYOUTS_V1),
     cartoonStage: CartoonStageV1Schema.optional(),
     cartoonWorld: CartoonWorldV2Schema.optional(),
-    objects: z.array(IllustratedObjectV1Schema).min(2).max(4),
+    storybook: StorybookSceneV1Schema.optional(),
+    objects: z.array(IllustratedObjectV1Schema).min(1).max(4),
     relationships: z.array(RelationshipV1Schema).max(3),
   })
   .superRefine((value, ctx) => {
@@ -127,6 +134,23 @@ export const IllustratedCompositionV1Schema = z
         ["cartoonWorld"],
         "Portrait requires character studio; desk stages require an approved room.",
       );
+    if(!value.storybook && value.objects.length<2)
+      issue(["objects"],"Legacy illustrated layouts require at least two objects.");
+    if(value.storybook){
+      const {composition,setting}=value.storybook;
+      const people=value.objects.filter(o=>o.kind==="person");
+      const symbols=value.objects.filter(o=>o.kind!=="person");
+      const count=people.length;
+      const validCount=composition==="solo"||composition==="reflection"?count===1:
+        composition==="conversation"?count===2:
+        composition==="group"?count>=3:count>=1&&count<=3;
+      if(value.cartoonStage||value.cartoonWorld||value.layout!=="character-story"||
+        value.objects[0]?.kind!=="person"||!validCount||
+        people.some(o=>o.appearance?.kind!=="person")||
+        (composition==="reflection"?(symbols.length!==1||symbols[0]?.kind==="server"||value.objects[1]?.kind==="person"):symbols.length!==0)||
+        (["journey","obstacle"].includes(composition)&&!["paper","garden"].includes(setting)))
+        issue(["storybook"],"Storybook scene requires compatible setting, explicit person appearances and the supported composition roster.");
+    }
     if (hasDuplicateIds(value.objects))
       issue(["objects"], "Illustrated object IDs must be unique.");
 
@@ -153,7 +177,7 @@ export const IllustratedCompositionV1Schema = z
       case "character-story":
         if (
           value.objects[0]?.kind !== "person" ||
-          value.objects.slice(1).some((object) => object.kind === "person")
+          (!value.storybook && value.objects.slice(1).some((object) => object.kind === "person"))
         )
           issue(["objects"], "Story requires one person in the first slot.");
         for (const id of ids.slice(1)) expected.push({ from: ids[0]!, to: id });

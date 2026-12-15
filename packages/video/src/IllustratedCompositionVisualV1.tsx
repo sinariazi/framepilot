@@ -16,6 +16,7 @@ import { safeBounds, themeTokens } from "./layout.ts";
 import { fitIllustratedText } from "./illustrated-text-v1.ts";
 import { PsychologyCartoonV1 } from "./PsychologyCartoonV1.tsx";
 import { PsychologyStoryWorldV2 } from "./PsychologyStoryWorldV2.tsx";
+import { PsychologyStorybookV1 } from "./PsychologyStorybookV1.tsx";
 
 export function IllustratedCompositionVisualV1({
   input,
@@ -33,7 +34,6 @@ export function IllustratedCompositionVisualV1({
   frame?: number;
 }) {
   const composition = IllustratedCompositionV1Schema.parse(input);
-  const layout = layoutIllustratedCompositionV1(composition, format);
   const motion = choreography
     ? compileIllustratedMotionV1(choreography, initial)
     : undefined;
@@ -45,6 +45,7 @@ export function IllustratedCompositionVisualV1({
     throw new Error("Illustrated choreography source does not match scene.");
   const states = motion?.at(frame);
   if (theme.visualStyle === "psychology-cartoon-v1") {
+    if(composition.storybook) return <PsychologyStorybookV1 composition={composition} theme={theme} format={format} states={states}/>;
     if (!composition.cartoonStage)
       throw new Error("Missing cartoon scene staging.");
     if (composition.cartoonWorld)
@@ -69,8 +70,9 @@ export function IllustratedCompositionVisualV1({
       />
     );
   }
-  if (composition.cartoonStage)
+  if (composition.cartoonStage || composition.storybook)
     throw new Error("Cartoon staging requires the saved cartoon theme.");
+  const layout = layoutIllustratedCompositionV1(composition, format);
   const { background, foreground, accent, fontFamily } = themeTokens(theme);
   const bounds = safeBounds(format);
   const { size: titleSize, lines: titleLines } = fitIllustratedText(

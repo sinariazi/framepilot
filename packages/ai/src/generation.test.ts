@@ -2174,8 +2174,7 @@ describe("explicit cartoon theme planning", () => {
           packVersion: 1,
           title: segment.heading,
           layout: "character-story",
-          cartoonStage: "portrait",
-          cartoonWorld: "character-studio",
+          storybook:{version:1,setting:"paper",composition:"reflection"},
           objects: [
             {
               id: "protagonist",
@@ -2204,11 +2203,11 @@ describe("explicit cartoon theme planning", () => {
       staged.scenes.map(({ props }) => props),
     );
     const request = bodyAt(fetchMock, 0);
-    expect(JSON.stringify(request.format)).toContain("cartoonStage");
-    expect(JSON.stringify(request.format)).toContain("cartoonWorld");
+    expect(JSON.stringify(request.format)).toContain("storybook");
+    expect(JSON.stringify(request.format)).not.toContain("cartoonStage");
     expect(JSON.stringify(request.format)).not.toContain("stick-figure");
     expect(JSON.stringify(request.format)).not.toContain("objectVersion");
-    expect(request.messages[0].content).toContain("same person");
+    expect(request.messages[0].content).toContain("Same person");
     expect(
       productionVisualIssue(
         cartoon,

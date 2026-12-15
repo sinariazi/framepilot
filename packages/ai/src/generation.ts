@@ -10,8 +10,7 @@ import {
   storyboardVisualBrief,
   recommendedPlainConceptualDiagrams,
   LegacyDiagramPropsSchema,
-  CartoonStageV1Schema,
-  CartoonWorldV2Schema,
+  StorybookSceneV1Schema,
   softwareArchitectureTopic,
   requiresArchitectureArtwork,
   ScriptSchema,
@@ -1988,7 +1987,8 @@ export async function generateStoryboard(
   const legacyIllustratedVisual = illustratedVisual.extend({
     props: z
       .strictObject(illustratedVisual.shape.props.shape)
-      .omit({ cartoonStage: true, cartoonWorld: true }),
+      .omit({ cartoonStage: true, cartoonWorld: true, storybook:true })
+      .extend({objects:illustratedVisual.shape.props.shape.objects.min(2)}),
   });
   const allowedModelScene = brief.visualSources?.includes(
     "illustrated-storytelling",
@@ -2034,12 +2034,9 @@ export async function generateStoryboard(
   const providerScene =
     brief.visualStyle === "psychology-cartoon-v1"
       ? illustratedVisual.extend({
-          props: z.strictObject({
-            ...illustratedVisual.shape.props.shape,
-            layout: z.literal("character-story"),
-            cartoonStage: CartoonStageV1Schema,
-            cartoonWorld: CartoonWorldV2Schema,
-          }),
+          props: z.strictObject(illustratedVisual.shape.props.shape)
+            .omit({cartoonStage:true,cartoonWorld:true})
+            .extend({layout:z.literal("character-story"),storybook:StorybookSceneV1Schema}),
         })
       : standardTechnicalArtworkRequired(brief)
         ? diagramVisual.extend({
@@ -2781,7 +2778,7 @@ export async function generateDraft(
       (standardArtwork
         ? "/mandatory-standard-artwork"
         : brief.visualStyle === "psychology-cartoon-v1"
-          ? "/cartoon-world-v2"
+          ? "/storybook-v1"
           : brief.visualSources
             ? "/" + VISUAL_SOURCE_POLICY_VERSION
             : "") +
