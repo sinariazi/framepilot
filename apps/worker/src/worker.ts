@@ -76,6 +76,7 @@ export async function runWorker(
     const stop = () => controller.abort();
     options.signal.addEventListener("abort", stop, { once: true });
     if (options.signal.aborted) stop();
+    let lastRenewed = performance.now();
     const heartbeat = (async () => {
       while (!heartbeatStop.signal.aborted) {
         try {
@@ -88,15 +89,27 @@ export async function runWorker(
           );
           if (heartbeatStop.signal.aborted) return;
           const current = await queue.heartbeat(lease, claim.leaseMs);
+          lastRenewed = performance.now();
           if (current.cancelRequestedAt) {
             cancelled = true;
             controller.abort();
           }
-        } catch {
-          if (!heartbeatStop.signal.aborted) {
-            lost = true;
-            controller.abort();
-          }
+        } catch (error) {
+          if (heartbeatStop.signal.aborted) return;
+          const retry =
+            !(error instanceof LeaseLostError) &&
+            performance.now() - lastRenewed < claim.leaseMs - 2000;
+          const code = (error as { code?: unknown } | null)?.code;
+          console.error(JSON.stringify({
+            event: "worker.heartbeat.failed",
+            jobId: job.id,
+            errorType: error instanceof Error ? error.name : "Unknown",
+            ...(typeof code === "string" && /^[A-Z0-9_]{1,32}$/.test(code) ? { code } : {}),
+            retry,
+          }));
+          if (retry) continue;
+          lost = true;
+          controller.abort();
           return;
         }
       }
