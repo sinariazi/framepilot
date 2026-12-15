@@ -22,7 +22,7 @@ import {
 const origin = process.env.FP060_LIVE_ORIGIN ?? "http://127.0.0.1:3000";
 const hostedBudget = process.env.FP060_LIVE_HOSTED_BUDGET || "";
 const hostedRateDate = process.env.FP060_LIVE_HOSTED_RATE_DATE || "";
-const model = hostedBudget ? GPT5_DIRECTOR_MODEL : "gemma4:12b";
+const model = hostedBudget ? GPT5_DIRECTOR_MODEL + "+gemma4:12b" : "gemma4:12b";
 const hostedSelection = {
   provider: "vercel-ai-gateway",
   model: GPT5_DIRECTOR_MODEL,

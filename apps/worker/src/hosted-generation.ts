@@ -4,6 +4,8 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   GatewayProvider,
+  OllamaProvider,
+  TECHNICAL_HYBRID_MODEL,
   generateDocumentaryDraft,
   generatePropertiesDraft,
   loadGatewayApiKey,
@@ -12,6 +14,9 @@ import {
 import { findWorkspaceRoot, type RuntimeConfig } from "@framepilot/runtime";
 import {
   HOSTED_MODEL_CATALOG,
+  APPROVED_LOCAL_MODEL,
+  GPT5_DIRECTOR_MODEL,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   IdSchema,
   isApprovedHostedModel,
   isDocumentaryDuration,
@@ -58,6 +63,17 @@ export async function hostedGeneration(
     );
   const selection = job.input.generationSelection;
   const brief = job.input.brief;
+  const hybrid = brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+    selection.model === GPT5_DIRECTOR_MODEL && !selection.documentaryEngine;
+  if (hybrid && (config.ollamaModel !== APPROVED_LOCAL_MODEL || config.ollamaAccess.allowRemote))
+    throw new PermanentJobError("Hybrid technical authoring requires the approved local Ollama model.");
+  const local = hybrid ? new OllamaProvider({
+    baseUrl: config.ollamaBaseUrl,
+    access: config.ollamaAccess,
+    model: APPROVED_LOCAL_MODEL,
+    timeoutMs: config.inferenceTimeoutMs,
+    discoveryTimeoutMs: config.diagnosticTimeoutMs,
+  }) : undefined;
   if (selection.documentaryEngine) preflightMicroDocumentary(job);
   const workspace = findWorkspaceRoot();
   await preflightGenerationPacing(
@@ -137,12 +153,13 @@ export async function hostedGeneration(
         }
       },
     });
+    let sectionIndex = 0;
     const options: DraftOptions & { model: string } = {
       model: selection.model,
       signal,
       onScriptAccepted: (stage) => append({ event: "script-accepted", stage }),
       onTechnicalVisualAccepted: (index, stage) =>
-        append({ event: "visual-accepted", index, stage }),
+        append({ event: "visual-accepted", index, stage, ...(hybrid ? { sectionIndex } : {}) }),
       onAttemptRejected: (rejection) =>
         append({ event: "attempt-rejected", rejection }),
     };
@@ -180,10 +197,15 @@ export async function hostedGeneration(
       ? await generateDocumentaryDraft(provider, brief, {
           ...options,
           hosted: true,
+          ...(local ? {
+            hybridLocal: local,
+            onHybridStage: (event) => append({ event: "hybrid-stage-accepted", ...event }),
+          } : {}),
           pacingProfileId: job.input.pacingProfileId,
           onCheckpoint: async (checkpoint) => {
             append({ event: "documentary-checkpoint", checkpoint });
             await service.saveDocumentaryCheckpoint(job, checkpoint);
+            sectionIndex = checkpoint.sections.length;
             await progress(
               5 +
                 Math.floor(
@@ -203,7 +225,7 @@ export async function hostedGeneration(
       job,
       draft.storyboard,
       {
-        model: draft.generation.storyboard.model,
+        model: hybrid ? TECHNICAL_HYBRID_MODEL : draft.generation.storyboard.model,
         promptVersion: draft.promptVersion,
       },
       { ...draft, hostedUsage: usage, generationSelection: selection },

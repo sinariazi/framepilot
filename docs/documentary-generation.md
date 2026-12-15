@@ -112,3 +112,7 @@ implementation slices, actual provider experiments, run commands, exact
 image/security dispositions, test results, hashes, budgets and recovery
 evidence. Consult them to recover evidence or understand earlier design
 decisions, not to choose new models or execute expired authorizations.
+
+## Technical hybrid authoring (current first-film path)
+
+The accepted technical artwork route uses the existing bounded section generator, not the older modular visual grammar. The latter requires one fixed identity for its stage checkpoints and remains unchanged. The marked GPT-5 technical route now reuses the FP-059 micro-scene word allocation and single-narration edit request, plus the existing standard-artwork one-scene planner and continuity checks. Hosted authoring establishes the outline and chapter narration; routine pacing repairs and scene plans use verified local Gemma first, with individual hosted escalation only within the already authorized job. Accepted visual stages and pacing edits enter the existing private journal before continuing; complete chapters remain database checkpoints, and exact section assembly stays deterministic. Hybrid identity and per-scene provenance are explicit. This is not a claim that the ordinary hosted route can recover a terminal job from partial stages. Existing modular recovery and historical artifacts are not changed. Do not reopen generic provider qualification or automatically restart the failed documentary.

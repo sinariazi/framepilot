@@ -31,3 +31,7 @@ Read [the capability catalog](docs/capability-catalog.md) and [todo.md](todo.md)
 - The current branded short passed presentation review but psychology storytelling remains HOLD. Unmarked technical parity remains pending; do not claim release readiness or weaken compatibility guards.
 
 [Historical contributor instructions](https://github.com/sinariazi/framepilot/blob/b7d367f685e64feef40efc2b722eb9d76184b634/AGENTS.md) retain detailed decisions and prior safety receipts.
+
+## Current first-film execution priority
+
+Owner explicitly directed an end to generic testing/experimentation and repeated full documentary restarts. Reuse the existing FP-059 section/micro-scene allocation, technical slot planner, scene validation, durable journal, and deterministic assembly. Local Gemma handles bounded pacing edits and individual scene plans; paid GPT-5 handles difficult factual narrative and individual locally rejected scenes within the existing explicit authorization and reservation controls. Keep true per-stage model provenance, original failed-job evidence, and accepted checkpoints. Do not claim terminal hosted job recovery exists or begin another paid run from an unreconciled budget. New source must be described as unexecuted until verified; do not reopen already-qualified provider or rendering experiments.
