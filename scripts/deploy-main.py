@@ -6,6 +6,8 @@ inference, render, production data import or public deployment.
 """
 import argparse
 import fcntl
+import gzip
+import hashlib
 import importlib.util
 import json
 import os
@@ -14,6 +16,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import time
 
@@ -75,6 +78,58 @@ def key_from_workspace():
     if proc.returncode or not key or re.search(r"\s", key):
         return ""
     return key
+
+
+def archive_rollback(out, rollback, old):
+    """Preserve the rollback pair offline before removing its Docker images."""
+    budget = sum(image_info(old[s]["Image"])["Size"] for s in SERVICES)
+    if shutil.disk_usage(ROOT).free < 20*2**30 + budget + 2**30:
+        print("Rollback pair retained in Docker: insufficient safe archive space.", flush=True)
+        return False
+    path = out / "rollback-images.tar.gz"
+    try:
+        # Stream compression so no additional full uncompressed copy is created.
+        with (out / "rollback-image-save.log").open("w") as log:
+            proc = subprocess.Popen(
+                ["docker", "image", "save", *rollback.values()],
+                cwd=ROOT, stdout=subprocess.PIPE, stderr=log)
+            try:
+                with gzip.open(path, "xb", compresslevel=3) as archive:
+                    shutil.copyfileobj(proc.stdout, archive, length=1024*1024)
+                require(proc.wait(timeout=120) == 0, "Docker rollback archive failed")
+            finally:
+                proc.stdout.close()
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+        # Verify the archive's image configuration digests and complete layer
+        # roster; retain its checksum. This is not a second live stack or a
+        # claim that a restore has already been executed.
+        with tarfile.open(path, "r:gz") as archive:
+            members = {member.name: member for member in archive.getmembers()}
+            manifest = json.load(archive.extractfile("manifest.json"))
+            for service in SERVICES:
+                matches = [item for item in manifest if rollback[service] in (item.get("RepoTags") or [])]
+                require(len(matches) == 1, "Rollback image tag missing in archive")
+                item = matches[0]
+                with archive.extractfile(item["Config"]) as config:
+                    require("sha256:" + hashlib.file_digest(config, "sha256").hexdigest()
+                            == old[service]["Image"], "Rollback image digest mismatch")
+                require(item["Layers"] and all(layer in members and members[layer].isfile()
+                            and members[layer].size > 0 for layer in item["Layers"]),
+                        "Incomplete rollback image layers")
+        save(out / "rollback-image-archive.json", {
+            "file": path.name, "sha256": digest(path), "bytes": path.stat().st_size,
+            "images": {s: old[s]["Image"] for s in SERVICES}, "tags": rollback,
+            "restoreCommand": "docker image load -i " + str(path),
+            "archiveVerified": True, "restoreExecuted": False})
+        print("Rollback image pair archived:", path, flush=True)
+        return True
+    except Exception as error:
+        # An archive failure must not endanger the already active replacement
+        # or remove the sole rollback images.
+        print("Rollback archive held; retaining its Docker images:", type(error).__name__, flush=True)
+        return False
 
 
 def retire(out, protected):
@@ -325,11 +380,16 @@ def main():
             except BaseException:
                 print("Automatic rollback held; retain all data and images. Evidence:", out, flush=True)
         raise
+    archived = False
     if args.retire_old_images:
-        retire(out, set(images.values()) | {old[s]["Image"] for s in SERVICES} | {old["db"]["Image"]})
+        archived = archive_rollback(out, rollback, old)
+        protected = set(images.values()) | {old["db"]["Image"]}
+        if not archived:
+            protected |= {old[s]["Image"] for s in SERVICES}
+        retire(out, protected)
     print("MAIN APPLICATION ACTIVE:", source, flush=True)
     print("Hosted generation:", "enabled; each job still requires explicit grant" if key else "disabled: no valid local key", flush=True)
-    print("Rollback pair retained:", rollback, flush=True)
+    print("Rollback pair:", "verified offline archive" if archived else rollback, flush=True)
     print("Evidence:", out, flush=True)
     print("Studio:", ORIGIN + "/channels", flush=True)
 

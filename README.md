@@ -81,7 +81,7 @@ pnpm test:e2e:install
 pnpm test:e2e
 ```
 
-Run targeted tests during development; do not repeat expensive successful qualification without changed behavior. The regular local Studio is at http://127.0.0.1:3000. A Git pull does not activate a new runtime. Use the [current main-only deployment](docs/container-deployment.md#current-main-only-local-deployment) with `scripts/deploy-main.py`. It builds the normal Studio and Worker, preserves data, verifies a fresh backup and exact-image security, and retires superseded FramePilot application images only after activation. Historical private review harnesses are not production launch commands.
+Run targeted tests during development; do not repeat expensive successful qualification without changed behavior. The regular local Studio is at http://127.0.0.1:3000. A Git pull does not activate a new runtime. Use the [current main-only deployment](docs/container-deployment.md#current-main-only-local-deployment) with `scripts/deploy-main.py`. It builds the normal Studio and Worker, preserves data, verifies a fresh backup and exact-image security, and retires superseded FramePilot application images only after activation and verified offline rollback-image archiving (or retains the rollback pair if archiving is unsafe). Historical private review harnesses are not production launch commands.
 
 Optional maintained technical-video CLI:
 
