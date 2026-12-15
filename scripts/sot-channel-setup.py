@@ -3,6 +3,7 @@
 No inference, direct database writes, deployment or provider changes.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -85,7 +86,7 @@ def remaining_budget():
     # Discover every hosted submission for the real first-film project, not
     # only the four historical private jobs. Refuse to authorize while active.
     sql = (
-        "SELECT id, status FROM jobs WHERE project_id = '" + FIRST_FILM_PROJECT
+        "SELECT id, status, coalesce(input->>'technicalRecoverySourceJobId','') FROM jobs WHERE project_id = '" + FIRST_FILM_PROJECT
         + "' AND kind = 'generate-storyboard' "
         "AND input->'generationSelection'->>'provider' = 'vercel-ai-gateway' "
         "ORDER BY created_at, id"
@@ -96,16 +97,17 @@ def remaining_budget():
     ], text=True, cwd=ROOT).splitlines()
     live_jobs = {}
     for row in live_rows:
-        job, status = row.split("|")
+        job, status, predecessor = row.split("|")
         if status not in {"completed", "failed", "cancelled"}:
             raise RuntimeError("First-film hosted job still active; no fresh authorization")
         if job in live_jobs or job in JOBS:
             raise RuntimeError("Duplicate first-film job identity")
-        live_jobs[job] = status
+        live_jobs[job] = predecessor
     if FIRST_FILM_INITIAL_JOB not in live_jobs:
         raise RuntimeError("Known production job missing from first-film accounting")
 
     total_reserved = total_estimated = 0
+    journal_digests = {}
     for job in (*JOBS, *live_jobs):
         if job in live_jobs:
             raw = (ROOT / "data" / "hosted-generation" / f"{job}.jsonl").read_text()
@@ -115,6 +117,8 @@ def remaining_budget():
                 "--read-only", "--mount", f"type=volume,source={MEDIA},target=/evidence,readonly",
                 "--entrypoint", "cat", image, f"/evidence/hosted-generation/{job}.jsonl",
             ], text=True, cwd=ROOT)
+        if not raw.endswith("\n"):
+            raise RuntimeError("Incomplete hosted journal line")
         events = [json.loads(line) for line in raw.splitlines()]
         header = events[0]
         if (header["event"] != "authorized" or header["jobId"] != job
@@ -122,6 +126,17 @@ def remaining_budget():
                 or header["selection"]["rates"]["inputNanoUsd"] != 1250
                 or header["selection"]["rates"]["outputNanoUsd"] != 10000):
             raise RuntimeError("Hosted grant identity changed")
+        predecessor = live_jobs.get(job)
+        if predecessor:
+            if len(events) < 2:
+                raise RuntimeError("Missing recovery predecessor receipt")
+            receipt = events[1]
+            if (receipt.get("event") != "technical-recovery-source"
+                    or receipt.get("version") != 1
+                    or receipt.get("jobId") != predecessor
+                    or receipt.get("journalSha256") != journal_digests.get(predecessor)):
+                raise RuntimeError("Recovery predecessor journal mismatch")
+        journal_digests[job] = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         reservations = {}
         settlements = {}
         for event in events:
@@ -147,7 +162,7 @@ def remaining_budget():
                         or event["outputTokens"] > reserved["outputTokenAllowance"]):
                     raise RuntimeError("Settlement accounting mismatch")
                 settlements[request] = event
-        if not reservations or reservations.keys() != settlements.keys():
+        if (not reservations and not predecessor) or reservations.keys() != settlements.keys():
             raise RuntimeError("Incomplete hosted journal")
         reserved = sum(e["reservedNanoUsd"] for e in reservations.values())
         estimated = sum(e["estimatedNanoUsd"] for e in settlements.values())
