@@ -26,6 +26,7 @@ import {
   type CreativeDraft,
   type DraftOptions,
   type DraftAttemptRejection,
+  type DraftStage,
   type StageResult,
 } from "./generation.ts";
 import {
@@ -541,6 +542,7 @@ function sectionProvider(
   provider: AiProvider,
   checkpoint: DocumentaryCheckpoint,
   index: number,
+  stage: () => DraftStage,
 ): AiProvider {
   const previous = checkpoint.sections[index - 1];
   const technical =
@@ -577,12 +579,17 @@ function sectionProvider(
       const singleVisual = request.messages[0]?.content.startsWith(
         "Create the properties of one ",
       );
+      // Hosted technical batches include reasoning and all eight scene plans in
+      // the output allowance. Keep script limits unchanged and give only the
+      // storyboard enough room to complete within the existing catalog cap.
+      const hostedTechnicalStoryboard =
+        technical && !!checkpoint.hostedIdentity && stage() === "storyboard";
       return provider.generate({
         ...request,
-        contextTokens: MAX_CONTEXT_TOKENS,
+        contextTokens: hostedTechnicalStoryboard ? 32768 : MAX_CONTEXT_TOKENS,
         maxTokens: technical
           ? checkpoint.hostedIdentity
-            ? hostedOutputLimit(checkpoint.model, 8192)
+            ? hostedOutputLimit(checkpoint.model, hostedTechnicalStoryboard ? 16384 : 8192)
             : request.maxTokens
           : hostedOutputLimit(
               checkpoint.model,
@@ -797,8 +804,9 @@ async function generateScopedSection(
     checkpoint.hostedIdentity && !technical
       ? generatePropertiesDraft
       : generateDraft;
+  let stage: DraftStage = "script";
   return generate(
-    sectionProvider(provider, checkpoint, index),
+    sectionProvider(provider, checkpoint, index, () => stage),
     {
       ...checkpoint.brief,
       topic: objective.heading + ": " + objective.objective,
@@ -812,6 +820,10 @@ async function generateScopedSection(
     },
     {
       ...options,
+      onStage: (current) => {
+        stage = current;
+        options.onStage?.(current);
+      },
       ...(technical
         ? { executionPlanning: true, requireExecutionExample: false }
         : {}),

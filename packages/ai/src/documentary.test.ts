@@ -300,11 +300,12 @@ describe("bounded documentary generation", () => {
       ),
     ).toBeUndefined();
     expect(requests).toHaveLength(17);
+    expect(requests.map((request) => request.max_tokens)).toEqual([
+      8192,
+      ...Array.from({ length: 8 }, () => [8192, 16384]).flat(),
+    ]);
     expect(
-      requests.every(
-        (request) =>
-          request.max_tokens === 8192 && request.reasoning.effort === "medium",
-      ),
+      requests.every((request) => request.reasoning.effort === "medium"),
     ).toBe(true);
     expect(usage).toHaveBeenCalledTimes(34);
     await expect(
