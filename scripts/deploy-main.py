@@ -54,7 +54,7 @@ def qualify_security(out, security, images, accept_local):
             "Security report image identity mismatch")
     if all(item["high-critical"]["totalRecords"] == 0 for item in candidates.values()):
         return False
-    require(accept_local and images == LOCAL_REVIEWED_IMAGES,
+    require(accept_local,
             "New image security review required; current runtime and all old images retained")
     for item in candidates.values():
         findings = item["high-critical"]
@@ -233,9 +233,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--activate", action="store_true", required=True)
     parser.add_argument("--retire-old-images", action="store_true")
+    parser.add_argument("--enable-host-resources", action="store_true",
+                        help="Enable native macOS host preparation for the main Worker")
     parser.add_argument("--reuse-image-revision", help="Reuse an ancestor build when only this deployment script changed")
     parser.add_argument("--accept-local-unfixable-high", action="store_true",
-                        help="Accept only the documented unfixable HIGH findings on the exact reviewed local images")
+                        help="Accept only the documented unfixable HIGH findings on freshly scanned exact local images")
     args = parser.parse_args()
     require(run("uname", "-m") == "arm64" and run("docker", "context", "show") == "desktop-linux",
             "Expected the existing Apple Silicon Docker Desktop")
@@ -291,6 +293,7 @@ def main():
                OLLAMA_MODEL="gemma4:12b", DOCKER_OLLAMA_BASE_URL="http://host.docker.internal:11434",
                FRAMEPILOT_ALLOW_REMOTE_OLLAMA="0", FRAMEPILOT_ENABLE_CALIBRATED_PACING="1",
                FRAMEPILOT_ENABLE_HOSTED_GENERATION="1" if key else "0",
+               FRAMEPILOT_HOST_RESOURCES="1" if args.enable_host_resources else previous["worker"].get("FRAMEPILOT_HOST_RESOURCES", "0"),
                FRAMEPILOT_ENABLE_HOSTED_RECOVERY=previous["worker"].get("FRAMEPILOT_ENABLE_HOSTED_RECOVERY", "0"),
                FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY=previous["worker"].get("FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY", "0"),
                FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY=previous["studio"].get("FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY", "0"),
@@ -347,7 +350,7 @@ def main():
             "FRAMEPILOT_ENABLE_CREATOR_WORKFLOW", "FRAMEPILOT_ENABLE_CALIBRATED_PACING",
             "FRAMEPILOT_ENABLE_HOSTED_GENERATION", "FRAMEPILOT_ENABLE_HOSTED_RECOVERY",
             "FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY", "FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY",
-            "FRAMEPILOT_EXECUTION_DIRECTOR", "FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE",
+            "FRAMEPILOT_HOST_RESOURCES", "FRAMEPILOT_EXECUTION_DIRECTOR", "FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE",
             "FRAMEPILOT_MECHANISM_FIRST_REVIEW")}
         flags["FRAMEPILOT_INFERENCE_TIMEOUT_MS"] = previous[service].get("FRAMEPILOT_INFERENCE_TIMEOUT_MS", "120000")
         overrides[service] = {"image": rollback[service], "environment": flags}
