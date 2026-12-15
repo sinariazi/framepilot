@@ -33,6 +33,7 @@ import {
   PacingProfileIdSchema,
   supportsCalibratedPacing,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  GPT5_DIRECTOR_MODEL,
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
   type PacingProfileId,
@@ -950,15 +951,40 @@ export class WorkflowService {
           throw new WorkflowError(
             "Technical documentary requires approved section generation and calibrated pacing.",
           );
+        let technicalRecoverySourceJobId: string | undefined;
         if (
-          revision.brief.documentaryVisualPolicy ===
-            TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
-          selection?.provider === "vercel-ai-gateway" &&
+          revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
           previous
-        )
-          throw new WorkflowError(
-            "Hosted technical authoring requires a fresh revision; retain the earlier checkpoint and original grant.",
-          );
+        ) {
+          const prior = await repo.jobs.get(previous);
+          const record = run.generation_result;
+          // A terminal hosted hybrid job can only continue its unchanged draft.
+          // The Worker independently reconciles the private journal before any inference.
+          if (selection?.provider === "vercel-ai-gateway" ||
+              (prior?.input.kind === "generate-storyboard" &&
+                prior.input.generationSelection?.provider === "vercel-ai-gateway")) {
+            if (
+              selection?.provider !== "vercel-ai-gateway" ||
+              selection.model !== GPT5_DIRECTOR_MODEL ||
+              prior?.status !== "failed" ||
+              prior.input.kind !== "generate-storyboard" ||
+              prior.input.generationSelection?.provider !== "vercel-ai-gateway" ||
+              prior.input.generationSelection.model !== selection.model ||
+              prior.input.generationSelection.upstream !== selection.upstream ||
+              prior.input.generationSelection.documentaryEngine ||
+              prior.input.pacingProfileId !== pacing ||
+              !isDeepStrictEqual(prior.input.brief, revision.brief) ||
+              run.generation_version !== required(v.rows[0]).edit_version ||
+              !record || typeof record !== "object" ||
+              !("kind" in record) || record.kind !== "documentary-checkpoint" ||
+              !("editVersion" in record) || record.editVersion !== run.generation_version ||
+              !("data" in record)
+            ) throw new WorkflowError(
+              "Hosted technical recovery requires the unchanged failed GPT-5 draft and its retained checkpoint.",
+            );
+            technicalRecoverySourceJobId = previous;
+          }
+        }
         if (pacing && !supportsCalibratedPacing(revision.brief))
           throw new WorkflowError(
             "Calibrated pacing requires an English documentary.",
@@ -980,6 +1006,7 @@ export class WorkflowService {
           brief: revision.brief,
           generationSelection: selection,
           pacingProfileId: pacing,
+          ...(technicalRecoverySourceJobId ? { technicalRecoverySourceJobId } : {}),
         };
       } else {
         const generated = run.generation_job_id
