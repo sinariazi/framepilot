@@ -2175,6 +2175,7 @@ describe("explicit cartoon theme planning", () => {
           title: segment.heading,
           layout: "character-story",
           cartoonStage: "portrait",
+          cartoonWorld: "character-studio",
           objects: [
             {
               id: "protagonist",

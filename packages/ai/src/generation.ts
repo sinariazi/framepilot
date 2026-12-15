@@ -11,6 +11,7 @@ import {
   recommendedPlainConceptualDiagrams,
   LegacyDiagramPropsSchema,
   CartoonStageV1Schema,
+  CartoonWorldV2Schema,
   softwareArchitectureTopic,
   requiresArchitectureArtwork,
   ScriptSchema,
@@ -1987,7 +1988,7 @@ export async function generateStoryboard(
   const legacyIllustratedVisual = illustratedVisual.extend({
     props: z
       .strictObject(illustratedVisual.shape.props.shape)
-      .omit({ cartoonStage: true }),
+      .omit({ cartoonStage: true, cartoonWorld: true }),
   });
   const allowedModelScene = brief.visualSources?.includes(
     "illustrated-storytelling",
@@ -2037,6 +2038,7 @@ export async function generateStoryboard(
             ...illustratedVisual.shape.props.shape,
             layout: z.literal("character-story"),
             cartoonStage: CartoonStageV1Schema,
+            cartoonWorld: CartoonWorldV2Schema,
           }),
         })
       : standardTechnicalArtworkRequired(brief)

@@ -104,12 +104,16 @@ export function CinematicStudy({
   clockProgress,
   hasClock = true,
   cutaway,
+  storyFraming,
 }: {
   shot: Frame;
   portrait: boolean;
   clockProgress: number;
   hasClock?: boolean;
   cutaway?: StudyCutaway;
+  // Only the new scene-world adapter opts in. Existing cinematic output
+  // retains its exact camera, scenery and prop behavior.
+  storyFraming?: {kind:"portrait"|"desk"; background:string; accent:string};
 }) {
   const ids = useId();
   const paint = (name: string) => `url(#${ids}-${name})`;
@@ -146,10 +150,11 @@ export function CinematicStudy({
   const target = cutaway ? targets[cutaway.focus] : nativeCamera;
   const push = cutaway ? ease(cutaway.progress * 3.25) : 0;
   const zoom = mix(nativeCamera.zoom, target.zoom, push);
-  const h = (portrait ? 758 : 680) / zoom;
+  const studio=storyFraming?.kind==="portrait";
+  const h = storyFraming ? studio ? (portrait?350:270) : (portrait?600:470) : (portrait ? 758 : 680) / zoom;
   const w = h * (portrait ? 9 / 16 : 16 / 9);
-  const cx = mix(nativeCamera.x, target.x, push);
-  const cy = mix(nativeCamera.y, target.y, push);
+  const cx = storyFraming ? studio ? (portrait?675:615) : (portrait?665:640) : mix(nativeCamera.x, target.x, push);
+  const cy = storyFraming ? studio ? (portrait?320:315) : (portrait?405:375) : mix(nativeCamera.y, target.y, push);
   const sway = Math.sin(shot.elapsed * 2.1) * 1.1 + (worry ? 2 : 0);
   const blink = shot.elapsed % 3.8 > 3.64;
   const left = move({ x: 643, y: 467 }, { x: 549, y: 467 - tap * 2 }, work);
@@ -196,6 +201,7 @@ export function CinematicStudy({
       role="img"
       aria-label="Illustrated person at a desk"
       data-study-cutaway={cutaway?.focus}
+      data-story-framing={storyFraming?.kind}
     >
       <defs>
         <linearGradient id={`${ids}-wall`} x2="0.88" y2="0.82">
@@ -392,6 +398,10 @@ export function CinematicStudy({
         d="M582 567q-11 4-28 15-1 12 35 9l21-10-4-14m62 1q-21 7-30 17-2 12 31 8l19-9 1-13"
         fill="#423541"
       />
+      {studio && <g>
+        <rect x={cx-w/2} y={cy-h/2} width={w} height={h} fill={storyFraming.background}/>
+        <ellipse cx={675} cy={330} rx={h*.41} ry={h*.41} fill={storyFraming.accent} opacity=".13"/>
+      </g>}
       <g
         data-character-rig={cast}
         data-character-gaze={gaze}
@@ -513,6 +523,7 @@ export function CinematicStudy({
           />
         </g>
       </g>
+      {!studio && <>
       <path
         d="M402 483h459l-21 121h-18l8-101H433l-19 101h-20z"
         fill="#69453d"
@@ -696,6 +707,7 @@ export function CinematicStudy({
           />
         </g>
       ) : null}
+      </>}
       <rect
         x="-250"
         y="-180"
