@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isDeepStrictEqual } from "node:util";
 import {
   CreativeBriefSchema,
   HOSTED_MODEL_CATALOG,
@@ -199,6 +200,25 @@ export type DocumentaryCheckpoint = z.infer<typeof DocumentaryCheckpointSchema>;
 type Outline = z.infer<typeof OutlineSchema>;
 type Section = z.infer<typeof SectionSchema>;
 
+const HybridPartialSchema = z.strictObject({
+  sectionIndex: z.number().int().min(0).max(MAX_SECTIONS - 1),
+  scriptDraft: StageSchema.extend({ data: ScriptSchema }),
+  narrationRepairs: z.array(StageSchema.extend({
+    sceneId: boundedText(200),
+    data: z.strictObject({ narration: z.string().min(1).max(10000) }),
+  })).max(8),
+  scriptAccepted: StageSchema.extend({ data: ScriptSchema }).optional(),
+  visuals: z.array(StageSchema.extend({ data: SceneSchema })).max(8),
+});
+export const HostedHybridRecoverySchema = z.strictObject({
+  checkpoint: DocumentaryCheckpointSchema,
+  partial: HybridPartialSchema.optional(),
+});
+type HybridPartial = z.infer<typeof HybridPartialSchema>;
+export type HostedHybridRecovery = z.infer<typeof HostedHybridRecoverySchema>;
+const persistedEqual = (a: unknown, b: unknown) =>
+  isDeepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
+
 export interface DocumentaryOptions extends Omit<
   DraftOptions,
   "narrationPlanning" | "documentaryVisualPlanning"
@@ -209,6 +229,8 @@ export interface DocumentaryOptions extends Omit<
   hosted?: true;
   // Only for the existing explicitly authorized GPT-5 technical route.
   hybridLocal?: AiProvider;
+  // Only from the Worker after terminal-job, journal and fresh grant checks.
+  hostedRecovery?: unknown;
   onHybridStage?: (event: {
     sectionIndex: number;
     stage: "script-draft" | "narration-repair";
@@ -948,6 +970,7 @@ async function repairHybridPacing(
   options: DocumentaryOptions,
   verifyLocal: () => Promise<void>,
   evidence: z.infer<typeof HybridSectionAuthoringSchema>,
+  retained?: HybridPartial,
 ): Promise<StageResult<Script>> {
   const local = options.hybridLocal!;
   const script = structuredClone(initial.data);
@@ -967,6 +990,7 @@ async function repairHybridPacing(
     script.segments.length,
     planning,
   );
+  let replayed = 0;
   const totalWords = () =>
     script.segments.reduce(
       (sum, segment) => sum + wordCount(segment.narration, script.language),
@@ -1019,6 +1043,18 @@ async function repairHybridPacing(
     await verifyLocal();
     let result: Awaited<ReturnType<AiProvider["generate"]>>;
     let narration: string;
+    const saved = retained?.narrationRepairs[replayed];
+    if (saved) {
+      if (saved.sceneId !== segment.id || ![checkpoint.model, APPROVED_LOCAL_MODEL].includes(saved.model))
+        throw new AiError("INVALID_REQUEST", "Retained narration repair order or identity changed.");
+      narration = accept(saved, saved.model);
+      if (saved.attempts !== 1)
+        throw new AiError("INVALID_REQUEST", "Retained narration repair attempt changed.");
+      result = { data: saved.data, model: saved.model, metrics: saved.metrics };
+      replayed++;
+    } else {
+      if (retained?.scriptAccepted || retained?.visuals.length)
+        throw new AiError("INVALID_REQUEST", "Retained finished script lacks a required pacing repair.");
     try {
       result = await local.generate({
         ...request(APPROVED_LOCAL_MODEL),
@@ -1050,6 +1086,7 @@ async function repairHybridPacing(
       });
       narration = accept(result, checkpoint.model);
     }
+    }
     const accepted = { ...result, data: { narration }, attempts: 1 };
     segment.narration = narration;
     evidence.narrationRepairs.push({
@@ -1065,8 +1102,13 @@ async function repairHybridPacing(
       result: accepted,
     });
   }
+  if (replayed !== (retained?.narrationRepairs.length ?? 0))
+    throw new AiError("INVALID_REQUEST", "Unused retained narration repair.");
   validateNewSectionScript(checkpoint, script, index);
-  return { ...initial, data: script };
+  const completed = { ...initial, data: script };
+  if (retained?.scriptAccepted && !persistedEqual(completed, retained.scriptAccepted))
+    throw new AiError("INVALID_REQUEST", "Retained paced script changed.");
+  return completed;
 }
 
 async function generateScopedSection(
@@ -1074,6 +1116,7 @@ async function generateScopedSection(
   checkpoint: DocumentaryCheckpoint,
   index: number,
   options: DocumentaryOptions,
+  retained?: HybridPartial,
 ) {
   const objective = checkpoint.outline.sections[index]!;
   const targetDurationSec = documentarySectionDurations(
@@ -1127,9 +1170,11 @@ async function generateScopedSection(
       },
       ...(checkpoint.hybridAuthoring
         ? {
+            ...(retained ? { retainedHybridScript: retained.scriptDraft } : {}),
             technicalSceneLocal: {
               provider: options.hybridLocal!,
               verify: verifyLocal,
+              ...(retained ? { retainedVisuals: retained.visuals } : {}),
             },
             prepareScript: (initial: StageResult<Script>) =>
               repairHybridPacing(
@@ -1140,6 +1185,7 @@ async function generateScopedSection(
                 options,
                 verifyLocal,
                 evidence,
+                retained,
               ),
             onTechnicalVisualAccepted: (
               sceneIndex: number,
@@ -1457,7 +1503,31 @@ export async function generateDocumentaryDraft(
       );
   };
   let checkpoint: DocumentaryCheckpoint;
-  if (options.resume !== undefined && options.resume !== null) {
+  let recoveredPartial: HybridPartial | undefined;
+  if (options.hostedRecovery !== undefined) {
+    if (!hostedIdentity || !hybridAuthoring || !options.hosted || options.resume !== undefined ||
+        options.model !== GPT5_DIRECTOR_MODEL || !technical)
+      throw new AiError("INVALID_REQUEST", "Hosted recovery requires the original calibrated hybrid policy.");
+    const recovered = HostedHybridRecoverySchema.parse(options.hostedRecovery);
+    checkpoint = recovered.checkpoint;
+    if (!persistedEqual(checkpoint.brief, brief) ||
+        checkpoint.model !== options.model ||
+        checkpoint.pacingProfileId !== options.pacingProfileId ||
+        !checkpoint.hostedIdentity || !persistedEqual(checkpoint.hostedIdentity, hostedIdentity) ||
+        !checkpoint.hybridAuthoring || !persistedEqual(checkpoint.hybridAuthoring, hybridAuthoring))
+      throw new AiError("INVALID_REQUEST", "Hosted recovery brief, pacing or model identity changed.");
+    verifySections(checkpoint, durations);
+    recoveredPartial = recovered.partial;
+    if (recoveredPartial &&
+        (recoveredPartial.sectionIndex !== checkpoint.sections.length ||
+          recoveredPartial.sectionIndex >= durations.length ||
+          recoveredPartial.scriptDraft.model !== checkpoint.model ||
+          (recoveredPartial.visuals.length && !recoveredPartial.scriptAccepted)))
+      throw new AiError("INVALID_REQUEST", "Retained hybrid stage sequence changed.");
+    await checkIdentity();
+    options.signal?.throwIfAborted();
+    await options.onCheckpoint?.(structuredClone(checkpoint));
+  } else if (options.resume !== undefined && options.resume !== null) {
     const parsed = DocumentaryCheckpointSchema.safeParse(options.resume);
     if (
       !parsed.success ||
@@ -1507,6 +1577,7 @@ export async function generateDocumentaryDraft(
       checkpoint,
       index,
       options,
+      recoveredPartial?.sectionIndex === index ? recoveredPartial : undefined,
     );
     options.signal?.throwIfAborted();
     const section = SectionSchema.parse({
