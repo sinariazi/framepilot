@@ -256,39 +256,98 @@ describe("cartoon caption-driven appearance", () => {
   });
 });
 
-describe("full-frame cartoon world adapter",()=>{
-  for(const format of [{width:1920,height:1080,fps:30},{width:1080,height:1920,fps:30}] as const){
-    for(const [stage,world] of [["portrait","character-studio"],["desk-pause","sunset-study-v1"],["desk-phone","rainy-cafe-v1"],["desk-work","reading-room-v1"]] as const){
-      it(format.width+" "+stage+" preserves the rig and measured expression",()=>{
-        const source=fixture();
-        source.composition={version:1,packVersion:1,title:"A moment",layout:"character-story",cartoonStage:stage,cartoonWorld:world,
-          objects:[{id:"protagonist",kind:"person",label:"Person",appearance:{kind:"person",expression:"neutral",pose:"neutral"}},{id:"time",kind:"clock",label:"Time"}],
-          relationships:[{from:"protagonist",to:"time"}]};
-        source.cues=[{id:"emotion",objectId:"protagonist",startCaptionId:"b",endCaptionId:"b",type:"appearance",appearance:{kind:"person",expression:"sad",pose:"concerned"}}];
-        const theme=ThemeSchema.parse({...themeInput,visualStyle:"psychology-cartoon-v1"});
-        const at=(frame:number)=>renderToStaticMarkup(createElement(IllustratedCompositionVisualV1,{input:source.composition,theme,format,choreography:source,frame}));
-        const first=at(0),last=at(99);
-        expect(first).toContain('data-psychology-cartoon="2"');
-        expect(first).toContain('data-character-rig="person-v1-study"');
-        expect(first).toContain('data-cartoon-world="'+world+'"');
-        expect(first).toContain('data-expression="neutral"');
-        expect(at(31)).toContain('data-expression="sad"');
-        expect(last).toContain('data-context-insert="symbolic"');
-        expect(last).not.toBe(first);
-        expect(last).toBe(at(99));
-        if(stage==="portrait"){
-          expect(last).toContain('data-story-framing="portrait"');
-          expect(last).not.toContain('data-study-task=');
-          expect(last).not.toContain('data-phone=');
-        }else{
-          expect(last).toContain('data-study-task="laptop"');
-          expect(last).toContain('data-story-framing="desk"');
-        }
-        if(stage==="desk-phone"){
-          expect(first).toContain('data-phone="on-desk"');
-          expect(last).toContain('data-phone="in-hand"');
-        }
-      });
+describe("full-frame cartoon world adapter", () => {
+  for (const format of [
+    { width: 1920, height: 1080, fps: 30 },
+    { width: 1080, height: 1920, fps: 30 },
+  ] as const) {
+    for (const [stage, world] of [
+      ["portrait", "character-studio"],
+      ["desk-pause", "sunset-study-v1"],
+      ["desk-phone", "rainy-cafe-v1"],
+      ["desk-work", "reading-room-v1"],
+    ] as const) {
+      it(
+        format.width +
+          " " +
+          stage +
+          " preserves the rig and measured expression",
+        () => {
+          const source = fixture();
+          source.composition = {
+            version: 1,
+            packVersion: 1,
+            title: "A moment",
+            layout: "character-story",
+            cartoonStage: stage,
+            cartoonWorld: world,
+            objects: [
+              {
+                id: "protagonist",
+                kind: "person",
+                label: "Person",
+                appearance: {
+                  kind: "person",
+                  expression: "neutral",
+                  pose: "neutral",
+                },
+              },
+              { id: "time", kind: "clock", label: "Time" },
+            ],
+            relationships: [{ from: "protagonist", to: "time" }],
+          };
+          source.cues = [
+            {
+              id: "emotion",
+              objectId: "protagonist",
+              startCaptionId: "b",
+              endCaptionId: "b",
+              type: "appearance",
+              appearance: {
+                kind: "person",
+                expression: "sad",
+                pose: "concerned",
+              },
+            },
+          ];
+          const theme = ThemeSchema.parse({
+            ...themeInput,
+            visualStyle: "psychology-cartoon-v1",
+          });
+          const at = (frame: number) =>
+            renderToStaticMarkup(
+              createElement(IllustratedCompositionVisualV1, {
+                input: source.composition,
+                theme,
+                format,
+                choreography: source,
+                frame,
+              }),
+            );
+          const first = at(0),
+            last = at(99);
+          expect(first).toContain('data-psychology-cartoon="2"');
+          expect(first).toContain('data-character-rig="person-v1-study"');
+          expect(first).toContain('data-cartoon-world="' + world + '"');
+          expect(first).toContain('data-expression="neutral"');
+          expect(at(31)).toContain('data-expression="sad"');
+          expect(last).toContain('data-context-insert="symbolic"');
+          expect(last).not.toBe(first);
+          expect(last).toBe(at(99));
+          if (stage === "portrait") {
+            expect(last).toContain('data-story-framing="portrait"');
+            expect(last).not.toContain("data-study-task=");
+            expect(last).not.toContain("data-phone=");
+          } else {
+            expect(last).toContain('data-study-task="laptop"');
+            expect(last).toContain('data-story-framing="desk"');
+          }
+          if (stage === "desk-phone") {
+            expect(first).toContain('data-phone="on-desk"');
+            expect(last).toContain('data-phone="in-hand"');
+          }
+        },
+      );
     }
   }
 });

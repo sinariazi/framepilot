@@ -30,7 +30,12 @@ export const CartoonStageV1Schema = z.enum([
 ]);
 // Explicit new environment selection. Absent preserves the earlier staged
 // renderer and all historical composition identities.
-export const CartoonWorldV2Schema = z.enum(["character-studio","sunset-study-v1","reading-room-v1","rainy-cafe-v1"]);
+export const CartoonWorldV2Schema = z.enum([
+  "character-studio",
+  "sunset-study-v1",
+  "reading-room-v1",
+  "rainy-cafe-v1",
+]);
 const text = (max: number) =>
   z
     .string()
@@ -112,9 +117,16 @@ export const IllustratedCompositionV1Schema = z
         ["cartoonStage"],
         "Cartoon stage requires a named protagonist with explicit appearance, one or two supported non-server context objects and character-story layout.",
       );
-    if(value.cartoonWorld !== undefined &&
-      (!value.cartoonStage || (value.cartoonStage==="portrait") !== (value.cartoonWorld==="character-studio")))
-      issue(["cartoonWorld"],"Portrait requires character studio; desk stages require an approved room.");
+    if (
+      value.cartoonWorld !== undefined &&
+      (!value.cartoonStage ||
+        (value.cartoonStage === "portrait") !==
+          (value.cartoonWorld === "character-studio"))
+    )
+      issue(
+        ["cartoonWorld"],
+        "Portrait requires character studio; desk stages require an approved room.",
+      );
     if (hasDuplicateIds(value.objects))
       issue(["objects"], "Illustrated object IDs must be unique.");
 

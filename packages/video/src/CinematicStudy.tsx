@@ -113,7 +113,11 @@ export function CinematicStudy({
   cutaway?: StudyCutaway;
   // Only the new scene-world adapter opts in. Existing cinematic output
   // retains its exact camera, scenery and prop behavior.
-  storyFraming?: {kind:"portrait"|"desk"; background:string; accent:string};
+  storyFraming?: {
+    kind: "portrait" | "desk";
+    background: string;
+    accent: string;
+  };
 }) {
   const ids = useId();
   const paint = (name: string) => `url(#${ids}-${name})`;
@@ -150,11 +154,35 @@ export function CinematicStudy({
   const target = cutaway ? targets[cutaway.focus] : nativeCamera;
   const push = cutaway ? ease(cutaway.progress * 3.25) : 0;
   const zoom = mix(nativeCamera.zoom, target.zoom, push);
-  const studio=storyFraming?.kind==="portrait";
-  const h = storyFraming ? studio ? (portrait?350:270) : (portrait?600:470) : (portrait ? 758 : 680) / zoom;
+  const studio = storyFraming?.kind === "portrait";
+  const h = storyFraming
+    ? studio
+      ? portrait
+        ? 350
+        : 270
+      : portrait
+        ? 600
+        : 470
+    : (portrait ? 758 : 680) / zoom;
   const w = h * (portrait ? 9 / 16 : 16 / 9);
-  const cx = storyFraming ? studio ? (portrait?675:615) : (portrait?665:640) : mix(nativeCamera.x, target.x, push);
-  const cy = storyFraming ? studio ? (portrait?320:315) : (portrait?405:375) : mix(nativeCamera.y, target.y, push);
+  const cx = storyFraming
+    ? studio
+      ? portrait
+        ? 675
+        : 615
+      : portrait
+        ? 665
+        : 640
+    : mix(nativeCamera.x, target.x, push);
+  const cy = storyFraming
+    ? studio
+      ? portrait
+        ? 320
+        : 315
+      : portrait
+        ? 405
+        : 375
+    : mix(nativeCamera.y, target.y, push);
   const sway = Math.sin(shot.elapsed * 2.1) * 1.1 + (worry ? 2 : 0);
   const blink = shot.elapsed % 3.8 > 3.64;
   const left = move({ x: 643, y: 467 }, { x: 549, y: 467 - tap * 2 }, work);
@@ -398,10 +426,25 @@ export function CinematicStudy({
         d="M582 567q-11 4-28 15-1 12 35 9l21-10-4-14m62 1q-21 7-30 17-2 12 31 8l19-9 1-13"
         fill="#423541"
       />
-      {studio && <g>
-        <rect x={cx-w/2} y={cy-h/2} width={w} height={h} fill={storyFraming.background}/>
-        <ellipse cx={675} cy={330} rx={h*.41} ry={h*.41} fill={storyFraming.accent} opacity=".13"/>
-      </g>}
+      {studio && (
+        <g>
+          <rect
+            x={cx - w / 2}
+            y={cy - h / 2}
+            width={w}
+            height={h}
+            fill={storyFraming.background}
+          />
+          <ellipse
+            cx={675}
+            cy={330}
+            rx={h * 0.41}
+            ry={h * 0.41}
+            fill={storyFraming.accent}
+            opacity=".13"
+          />
+        </g>
+      )}
       <g
         data-character-rig={cast}
         data-character-gaze={gaze}
@@ -523,191 +566,193 @@ export function CinematicStudy({
           />
         </g>
       </g>
-      {!studio && <>
-      <path
-        d="M402 483h459l-21 121h-18l8-101H433l-19 101h-20z"
-        fill="#69453d"
-      />
-      <path
-        d="M416 446h419l58 35H365z"
-        fill="#d69c68"
-        stroke="#8a5848"
-        strokeWidth="3"
-      />
-      <path d="M365 481h528v20H365z" fill={paint("desk")} />
-      <path
-        d="M397 483h461m-372-17h251"
-        stroke="#edbd84"
-        opacity=".55"
-        strokeWidth="2"
-      />
-      {cutaway?.highlight && (
-        <ellipse
-          data-study-highlight={cutaway.highlight}
-          cx={cutaway.highlight === "task" ? 554 : phone.x}
-          cy={cutaway.highlight === "task" ? 457 : phone.y + 2}
-          rx={cutaway.highlight === "task" ? 123 : 53}
-          ry={cutaway.highlight === "task" ? 39 : 28}
-          fill={paint("attention")}
-          opacity={0.28 + 0.72 * push}
-        />
-      )}
-      {task === "laptop" ? (
-        <g data-study-task="laptop">
-          <path
-            d="M469 446l30 29h145l-22-31z"
-            fill="#685253"
-            stroke="#483c45"
-            strokeWidth="3"
-          />
-          <path d="M506 455l15 11h101l-12-11z" fill="#998485" />
-          <path
-            d="M474 446l-21-83 128-7 40 85z"
-            fill="#355354"
-            stroke="#32424a"
-            strokeWidth="5"
-          />
-          <path d="M480 434l-16-64 110-6 35 69z" fill="#56827b" />
-          <path
-            d="M490 380l59-3m-54 13l72-3m-65 12l83-3"
-            stroke="#a9b393"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <path
-            d="M507 411l77-3"
-            stroke="#d4c7a2"
-            strokeWidth="3"
-            strokeLinecap="round"
-            opacity={0.28 + work * 0.7}
-          />
-          {work > 0.75 && (
-            <path
-              d="M511 421l54-2"
-              stroke="#f8dfa7"
-              strokeWidth="3"
-              strokeLinecap="round"
-              opacity={0.55 + tap * 0.22}
-            />
-          )}
-        </g>
-      ) : (
-        <g data-study-task={task}>
-          <path
-            d="M470 430L554 416 644 441 629 475 551 460 483 472Z"
-            fill="#77504a"
-            stroke="#69453d"
-            strokeWidth="3"
-          />
-          <path
-            d="M476 425L554 412 639 437 625 468 552 453 487 466Z"
-            fill="#f3ddb6"
-            stroke="#a9785b"
-            strokeWidth="2"
-          />
-          {task !== "document" && (
-            <path d="M554 412L552 453" stroke="#a9785b" strokeWidth="3" />
-          )}
-          <path
-            d="M489 436l51-9m-45 19l43-8m28-8l53 15m-55-3l47 14"
-            stroke="#8c9b88"
-            strokeWidth="2.4"
-          />
-          {work > 0.4 && task !== "book" && (
-            <path
-              d="M551 456l36-23 3 5-35 22Z"
-              fill="#5b4143"
-              stroke="#8a5848"
-              strokeWidth="2"
-            />
-          )}
-        </g>
-      )}
-      {prop !== "mug" && (
+      {!studio && (
         <>
           <path
-            d="M822 446q25-16 38-2l-5 25q-16 9-30-1z"
-            fill="#eed2a2"
-            stroke="#9d664c"
-            strokeWidth="2.5"
+            d="M402 483h459l-21 121h-18l8-101H433l-19 101h-20z"
+            fill="#69453d"
           />
-          <ellipse
-            cx="841"
-            cy="443"
-            rx="17"
-            ry="6"
-            fill="#5b4143"
-            stroke="#e5b98d"
+          <path
+            d="M416 446h419l58 35H365z"
+            fill="#d69c68"
+            stroke="#8a5848"
+            strokeWidth="3"
+          />
+          <path d="M365 481h528v20H365z" fill={paint("desk")} />
+          <path
+            d="M397 483h461m-372-17h251"
+            stroke="#edbd84"
+            opacity=".55"
             strokeWidth="2"
           />
-        </>
-      )}
-      {arm(`M640 ${394 + sway}Q609 444 ${left.x} ${left.y}`, left)}
-      {arm(
-        `M714 ${391 + sway}Q${Math.max(687, right.x + 24)} 438 ${right.x} ${right.y}`,
-        right,
-      )}
-      {prop === "phone" ? (
-        <g
-          data-phone={phoneAttached ? "in-hand" : "on-desk"}
-          transform={`translate(${phone.x} ${phone.y}) rotate(${phoneAttached ? -14 : -25}) ${phoneAttached ? "" : "scale(1 .5)"}`}
-        >
-          <rect
-            x="-13"
-            y="-21"
-            width="26"
-            height="43"
-            rx="6"
-            fill="#443843"
-            stroke="#694750"
-            strokeWidth="2.5"
-          />
-          <rect
-            x="-9"
-            y="-16"
-            width="18"
-            height="30"
-            rx="3"
-            fill={phoneAttached ? "#c9e2bb" : "#776266"}
-          />
-          {phoneAttached && (
-            <path
-              d="M-5-10h10m-10 7h8m-8 7h10"
-              stroke="#6b987e"
-              strokeWidth="2"
-              strokeLinecap="round"
+          {cutaway?.highlight && (
+            <ellipse
+              data-study-highlight={cutaway.highlight}
+              cx={cutaway.highlight === "task" ? 554 : phone.x}
+              cy={cutaway.highlight === "task" ? 457 : phone.y + 2}
+              rx={cutaway.highlight === "task" ? 123 : 53}
+              ry={cutaway.highlight === "task" ? 39 : 28}
+              fill={paint("attention")}
+              opacity={0.28 + 0.72 * push}
             />
           )}
-        </g>
-      ) : prop === "mug" ? (
-        <g
-          data-study-prop="mug"
-          data-prop-position={phoneAttached ? "in-hand" : "on-desk"}
-          transform={`translate(${phone.x} ${phone.y})`}
-        >
-          <path
-            d="M15-18Q42-27 40-5Q38 12 16 11"
-            fill="none"
-            stroke="#9d664c"
-            strokeWidth="6"
-          />
-          <path
-            d="M-22-22L-18 17Q0 29 18 17L22-22Z"
-            fill="#eed2a2"
-            stroke="#9d664c"
-            strokeWidth="3"
-          />
-          <ellipse
-            cy="-22"
-            rx="22"
-            ry="8"
-            fill="#5b4143"
-            stroke="#e5b98d"
-            strokeWidth="3"
-          />
-        </g>
-      ) : null}
-      </>}
+          {task === "laptop" ? (
+            <g data-study-task="laptop">
+              <path
+                d="M469 446l30 29h145l-22-31z"
+                fill="#685253"
+                stroke="#483c45"
+                strokeWidth="3"
+              />
+              <path d="M506 455l15 11h101l-12-11z" fill="#998485" />
+              <path
+                d="M474 446l-21-83 128-7 40 85z"
+                fill="#355354"
+                stroke="#32424a"
+                strokeWidth="5"
+              />
+              <path d="M480 434l-16-64 110-6 35 69z" fill="#56827b" />
+              <path
+                d="M490 380l59-3m-54 13l72-3m-65 12l83-3"
+                stroke="#a9b393"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <path
+                d="M507 411l77-3"
+                stroke="#d4c7a2"
+                strokeWidth="3"
+                strokeLinecap="round"
+                opacity={0.28 + work * 0.7}
+              />
+              {work > 0.75 && (
+                <path
+                  d="M511 421l54-2"
+                  stroke="#f8dfa7"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  opacity={0.55 + tap * 0.22}
+                />
+              )}
+            </g>
+          ) : (
+            <g data-study-task={task}>
+              <path
+                d="M470 430L554 416 644 441 629 475 551 460 483 472Z"
+                fill="#77504a"
+                stroke="#69453d"
+                strokeWidth="3"
+              />
+              <path
+                d="M476 425L554 412 639 437 625 468 552 453 487 466Z"
+                fill="#f3ddb6"
+                stroke="#a9785b"
+                strokeWidth="2"
+              />
+              {task !== "document" && (
+                <path d="M554 412L552 453" stroke="#a9785b" strokeWidth="3" />
+              )}
+              <path
+                d="M489 436l51-9m-45 19l43-8m28-8l53 15m-55-3l47 14"
+                stroke="#8c9b88"
+                strokeWidth="2.4"
+              />
+              {work > 0.4 && task !== "book" && (
+                <path
+                  d="M551 456l36-23 3 5-35 22Z"
+                  fill="#5b4143"
+                  stroke="#8a5848"
+                  strokeWidth="2"
+                />
+              )}
+            </g>
+          )}
+          {prop !== "mug" && (
+            <>
+              <path
+                d="M822 446q25-16 38-2l-5 25q-16 9-30-1z"
+                fill="#eed2a2"
+                stroke="#9d664c"
+                strokeWidth="2.5"
+              />
+              <ellipse
+                cx="841"
+                cy="443"
+                rx="17"
+                ry="6"
+                fill="#5b4143"
+                stroke="#e5b98d"
+                strokeWidth="2"
+              />
+            </>
+          )}
+          {arm(`M640 ${394 + sway}Q609 444 ${left.x} ${left.y}`, left)}
+          {arm(
+            `M714 ${391 + sway}Q${Math.max(687, right.x + 24)} 438 ${right.x} ${right.y}`,
+            right,
+          )}
+          {prop === "phone" ? (
+            <g
+              data-phone={phoneAttached ? "in-hand" : "on-desk"}
+              transform={`translate(${phone.x} ${phone.y}) rotate(${phoneAttached ? -14 : -25}) ${phoneAttached ? "" : "scale(1 .5)"}`}
+            >
+              <rect
+                x="-13"
+                y="-21"
+                width="26"
+                height="43"
+                rx="6"
+                fill="#443843"
+                stroke="#694750"
+                strokeWidth="2.5"
+              />
+              <rect
+                x="-9"
+                y="-16"
+                width="18"
+                height="30"
+                rx="3"
+                fill={phoneAttached ? "#c9e2bb" : "#776266"}
+              />
+              {phoneAttached && (
+                <path
+                  d="M-5-10h10m-10 7h8m-8 7h10"
+                  stroke="#6b987e"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              )}
+            </g>
+          ) : prop === "mug" ? (
+            <g
+              data-study-prop="mug"
+              data-prop-position={phoneAttached ? "in-hand" : "on-desk"}
+              transform={`translate(${phone.x} ${phone.y})`}
+            >
+              <path
+                d="M15-18Q42-27 40-5Q38 12 16 11"
+                fill="none"
+                stroke="#9d664c"
+                strokeWidth="6"
+              />
+              <path
+                d="M-22-22L-18 17Q0 29 18 17L22-22Z"
+                fill="#eed2a2"
+                stroke="#9d664c"
+                strokeWidth="3"
+              />
+              <ellipse
+                cy="-22"
+                rx="22"
+                ry="8"
+                fill="#5b4143"
+                stroke="#e5b98d"
+                strokeWidth="3"
+              />
+            </g>
+          ) : null}
+        </>
+      )}
       <rect
         x="-250"
         y="-180"

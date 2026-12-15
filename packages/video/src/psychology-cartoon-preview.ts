@@ -56,7 +56,14 @@ async function main() {
           title: "Character staging — " + stage,
           layout: "character-story",
           cartoonStage: stage,
-          cartoonWorld:stage==="portrait"?"character-studio":stage==="desk-pause"?"sunset-study-v1":stage==="desk-phone"?"rainy-cafe-v1":"reading-room-v1",
+          cartoonWorld:
+            stage === "portrait"
+              ? "character-studio"
+              : stage === "desk-pause"
+                ? "sunset-study-v1"
+                : stage === "desk-phone"
+                  ? "rainy-cafe-v1"
+                  : "reading-room-v1",
           objects: [
             {
               id: "protagonist",
@@ -68,7 +75,11 @@ async function main() {
                 pose: "neutral",
               },
             },
-            stage==="portrait"?{id:"context",kind:"brain",label:"Thoughts"}:stage==="desk-work"?{id:"context",kind:"browser",label:"Focus"}:{id:"context",kind:"clock",label:"Time"},
+            stage === "portrait"
+              ? { id: "context", kind: "brain", label: "Thoughts" }
+              : stage === "desk-work"
+                ? { id: "context", kind: "browser", label: "Focus" }
+                : { id: "context", kind: "clock", label: "Time" },
           ],
           relationships: [{ from: "protagonist", to: "context" }],
         },
@@ -118,7 +129,11 @@ async function main() {
           { flag: "wx" },
         );
         cards.push(
-          '<figure class="'+(format.width>format.height?"landscape":"portrait")+'"><a href="'+name+'" target="_blank"><img src="' +
+          '<figure class="' +
+            (format.width > format.height ? "landscape" : "portrait") +
+            '"><a href="' +
+            name +
+            '" target="_blank"><img src="' +
             name +
             '" alt="' +
             name +
@@ -131,7 +146,9 @@ async function main() {
   }
   await writeFile(
     resolve(target, "index.html"),
-    '<!doctype html><meta charset="utf-8"><title>Psychology story worlds</title><style>body{font:16px system-ui;background:#f1eee8;color:#292724;margin:28px}main{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}figure{background:white;margin:0;padding:12px;min-width:0}figure.landscape{grid-column:span 3}figure.portrait{grid-column:span 2}img{width:100%;height:auto;display:block}figcaption{font-size:14px;padding-top:10px}a{display:block}@media(max-width:850px){figure.landscape{grid-column:span 6}figure.portrait{grid-column:span 3}}</style><h1>Psychology cartoon — full-frame story worlds</h1><p>Actual production renderer, controlled fixture inputs and synthetic timing only. Click any frame to inspect the full-size SVG. Not an AI-generated video or editorial acceptance.</p><main>'+cards.join("")+'</main>',
+    '<!doctype html><meta charset="utf-8"><title>Psychology story worlds</title><style>body{font:16px system-ui;background:#f1eee8;color:#292724;margin:28px}main{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:20px}figure{background:white;margin:0;padding:12px;min-width:0}figure.landscape{grid-column:span 3}figure.portrait{grid-column:span 2}img{width:100%;height:auto;display:block}figcaption{font-size:14px;padding-top:10px}a{display:block}@media(max-width:850px){figure.landscape{grid-column:span 6}figure.portrait{grid-column:span 3}}</style><h1>Psychology cartoon — full-frame story worlds</h1><p>Actual production renderer, controlled fixture inputs and synthetic timing only. Click any frame to inspect the full-size SVG. Not an AI-generated video or editorial acceptance.</p><main>' +
+      cards.join("") +
+      "</main>",
     { flag: "wx" },
   );
   console.log(

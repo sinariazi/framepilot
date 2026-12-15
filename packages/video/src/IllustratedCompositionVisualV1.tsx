@@ -47,9 +47,17 @@ export function IllustratedCompositionVisualV1({
   if (theme.visualStyle === "psychology-cartoon-v1") {
     if (!composition.cartoonStage)
       throw new Error("Missing cartoon scene staging.");
-    if(composition.cartoonWorld)
-      return <PsychologyStoryWorldV2 composition={composition} theme={theme} format={format}
-        states={states} frame={frame} durationInFrames={motion?.source.durationInFrames??1}/>;
+    if (composition.cartoonWorld)
+      return (
+        <PsychologyStoryWorldV2
+          composition={composition}
+          theme={theme}
+          format={format}
+          states={states}
+          frame={frame}
+          durationInFrames={motion?.source.durationInFrames ?? 1}
+        />
+      );
     return (
       <PsychologyCartoonV1
         composition={composition}

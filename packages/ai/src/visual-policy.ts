@@ -131,8 +131,13 @@ export function initialVisualSourceIssue(
   board: Storyboard,
   brief: CreativeBrief,
 ): string | undefined {
-  if(brief.visualStyle==="psychology-cartoon-v1" &&
-    board.scenes.some(scene=>scene.type!=="illustrated-composition"||!scene.props.cartoonWorld))
+  if (
+    brief.visualStyle === "psychology-cartoon-v1" &&
+    board.scenes.some(
+      (scene) =>
+        scene.type !== "illustrated-composition" || !scene.props.cartoonWorld,
+    )
+  )
     return "New cartoon plans require explicit cartoonWorld for every staged scene.";
 
   if (!brief.visualSources && !standardTechnicalArtworkRequired(brief))
