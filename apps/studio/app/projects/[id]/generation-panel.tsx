@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ActiveGenerationSelectionSchema,
   APPROVED_HOSTED_MODELS,
+  GPT5_DIRECTOR_MODEL,
   HOSTED_MODEL_CATALOG,
   MAX_HOSTED_RUN_BUDGET_NANO_USD,
   DOCUMENTARY_PACING_PROFILE_ID,
@@ -141,10 +142,19 @@ export function GenerationPanel({
   const [error, setError] = useState("");
   const [pollError, setPollError] = useState("");
   const [statusNote, setStatusNote] = useState("");
-  const [provider, setProvider] = useState<"ollama" | "vercel-ai-gateway">(
-    "ollama",
+  const recoveryRequired = state.technicalHostedRecoveryRequired === true;
+
+  const [providerPreference, setProvider] = useState<
+    "ollama" | "vercel-ai-gateway"
+  >("ollama");
+
+  const [hostedPreference, setHostedModel] = useState<ApprovedHostedModel | "">(
+    "",
   );
-  const [hostedModel, setHostedModel] = useState<ApprovedHostedModel | "">("");
+
+  const provider = recoveryRequired ? "vercel-ai-gateway" : providerPreference;
+
+  const hostedModel = recoveryRequired ? GPT5_DIRECTOR_MODEL : hostedPreference;
   const [budget, setBudget] = useState("");
   const [inputRate, setInputRate] = useState("");
   const [outputRate, setOutputRate] = useState("");
@@ -465,9 +475,18 @@ export function GenerationPanel({
         {canGenerate(state) && (
           <fieldset disabled={pending !== null || reconcile || !!pollError}>
             <legend>Generation provider</legend>
+            {recoveryRequired && (
+              <p className="notice">
+                Retained GPT-5 technical checkpoint detected. Recovery requires
+                GPT-5 with a new explicit budget. Previously accepted stages
+                will be reused after journal verification. Local-only retry is
+                unavailable.
+              </p>
+            )}
             <label>
               <select
                 aria-label="Generation provider"
+                disabled={recoveryRequired}
                 value={provider}
                 onChange={(event) => {
                   setProvider(
@@ -604,6 +623,7 @@ export function GenerationPanel({
                 <label>
                   Hosted model
                   <select
+                    disabled={recoveryRequired}
                     value={hostedModel}
                     onChange={(event) => {
                       const next = event.target.value;
@@ -632,8 +652,8 @@ export function GenerationPanel({
                   a server-side API key. Creative brief and narration data are
                   sent to Vercel AI Gateway and its routed model provider. Media
                   preparation and other AI actions keep their existing local
-                  configuration. Each hosted submission starts a fresh
-                  generation with a new budget.
+                  configuration. Each hosted submission requires an explicit
+                  budget. Eligible technical recovery preserves accepted stages.
                 </p>
                 {documentaryEngine === MICRO_DOCUMENTARY_ENGINE && (
                   <>

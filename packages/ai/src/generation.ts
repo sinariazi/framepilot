@@ -2574,7 +2574,10 @@ export async function generateStoryboard(
   const stages: StageResult<unknown>[] = batch ? [batch] : [];
   const retainedVisuals = localScenes?.retainedVisuals ?? [];
   if (retainedVisuals.length > script.segments.length)
-    throw new AiError("INVALID_REQUEST", "Retained visual prefix exceeds the chapter.");
+    throw new AiError(
+      "INVALID_REQUEST",
+      "Retained visual prefix exceeds the chapter.",
+    );
 
   for (const [index, segment] of script.segments.entries()) {
     options.signal?.throwIfAborted();
@@ -2583,12 +2586,22 @@ export async function generateStoryboard(
     if (retained) {
       await localScenes!.verify();
       const visual = visualScene.parse({
-        id: retained.data.id, type: retained.data.type, props: retained.data.props,
+        id: retained.data.id,
+        type: retained.data.type,
+        props: retained.data.props,
       });
       const scene = checkScene(index, visual, previous);
-      if (![options.model, APPROVED_LOCAL_MODEL].includes(retained.model) ||
-          !isDeepStrictEqual(JSON.parse(JSON.stringify(scene)), JSON.parse(JSON.stringify(retained.data))))
-        throw new AiError("INVALID_REQUEST", "Retained visual identity or narration changed.");
+      if (
+        ![options.model, APPROVED_LOCAL_MODEL].includes(retained.model) ||
+        !isDeepStrictEqual(
+          JSON.parse(JSON.stringify(scene)),
+          JSON.parse(JSON.stringify(retained.data)),
+        )
+      )
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Retained visual identity or narration changed.",
+        );
       checked.push(scene);
       accepted.push(visual);
       stages.push(retained);
@@ -2903,10 +2916,17 @@ export async function generateDraft(
   let initialScript: StageResult<Script>;
   if (options.retainedHybridScript) {
     options.signal?.throwIfAborted();
-    if (!options.prepareScript || !options.technicalSceneLocal ||
-        options.automaticPrivateProduction || !options.executionPlanning ||
-        options.retainedHybridScript.model !== options.model)
-      throw new AiError("INVALID_REQUEST", "Retained script requires the original hybrid authoring policy.");
+    if (
+      !options.prepareScript ||
+      !options.technicalSceneLocal ||
+      options.automaticPrivateProduction ||
+      !options.executionPlanning ||
+      options.retainedHybridScript.model !== options.model
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Retained script requires the original hybrid authoring policy.",
+      );
     const retained = structuredClone(options.retainedHybridScript);
     retained.data = checkScript(retained.data, brief);
     options.validateScript?.(retained.data);

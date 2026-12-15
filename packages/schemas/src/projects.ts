@@ -247,13 +247,20 @@ export const JobInputSchema = z
     if (
       input.kind === "generate-storyboard" &&
       input.technicalRecoverySourceJobId &&
-      (input.brief.documentaryVisualPolicy !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY ||
+      (input.brief.documentaryVisualPolicy !==
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY ||
         input.generationSelection?.provider !== "vercel-ai-gateway" ||
         input.generationSelection.model !== GPT5_DIRECTOR_MODEL ||
         input.generationSelection.documentaryEngine ||
         input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID ||
         input.automaticPrivateExport)
-    ) ctx.addIssue({ code: "custom", path: ["technicalRecoverySourceJobId"], message: "Technical recovery requires the calibrated GPT-5 hybrid route." });
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["technicalRecoverySourceJobId"],
+        message:
+          "Technical recovery requires the calibrated GPT-5 hybrid route.",
+      });
     if (
       input.kind === "generate-storyboard" &&
       input.brief.documentaryVisualPolicy ===

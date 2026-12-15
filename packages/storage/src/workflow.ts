@@ -100,6 +100,93 @@ import {
   type AutomaticNarrationPreparation,
 } from "./automatic-private-export.ts";
 
+function hasHostedTechnicalCheckpoint(record: unknown): boolean {
+  return Boolean(
+    record &&
+    typeof record === "object" &&
+    "kind" in record &&
+    record.kind === "documentary-checkpoint" &&
+    "data" in record &&
+    record.data &&
+    typeof record.data === "object" &&
+    "hostedIdentity" in record.data &&
+    record.data.hostedIdentity,
+  );
+}
+
+export function findTechnicalRecoverySource(
+  history: readonly {
+    id: string;
+    status: string;
+    input: unknown;
+    attempt: number;
+    max_attempts: number;
+  }[],
+  currentJobId: string,
+  binding: {
+    projectId: string;
+    revisionId: string;
+    brief: CreativeBrief;
+    pacingProfileId?: PacingProfileId;
+  },
+  selection: GenerationSelection | undefined,
+): string {
+  const fail = (): never => {
+    throw new WorkflowError(
+      "Hosted technical recovery requires the unchanged failed GPT-5 draft and its retained checkpoint.",
+    );
+  };
+
+  if (
+    selection?.provider !== "vercel-ai-gateway" ||
+    selection.model !== GPT5_DIRECTOR_MODEL ||
+    selection.documentaryEngine ||
+    history[0]?.id !== currentJobId
+  )
+    throw new WorkflowError(
+      "Select GPT-5 with a fresh bounded grant to recover the retained technical checkpoint.",
+    );
+
+  for (const row of history) {
+    const input = JobInputSchema.parse(row.input);
+
+    if (
+      row.status !== "failed" ||
+      input.kind !== "generate-storyboard" ||
+      input.projectId !== binding.projectId ||
+      input.revisionId !== binding.revisionId ||
+      !isDeepStrictEqual(input.brief, binding.brief) ||
+      input.pacingProfileId !== binding.pacingProfileId ||
+      input.automaticPrivateExport ||
+      input.generationSelection?.documentaryEngine
+    )
+      fail();
+
+    if (input.kind !== "generate-storyboard") fail();
+    if (input.kind !== "generate-storyboard")
+      throw new Error("Invalid recovery input");
+
+    const prior = input.generationSelection;
+
+    // Earlier incompatible local retries may have changed the current
+    // job pointer without modifying the hosted checkpoint.
+    if (prior?.provider === "ollama") continue;
+
+    if (
+      prior?.provider !== "vercel-ai-gateway" ||
+      prior.model !== selection.model ||
+      prior.upstream !== selection.upstream ||
+      row.attempt !== 1 ||
+      row.max_attempts !== 1
+    )
+      fail();
+
+    return row.id;
+  }
+
+  return fail();
+}
+
 export class WorkflowError extends Error {
   constructor(message: string) {
     super(message);
@@ -775,6 +862,12 @@ export class WorkflowService {
           ? (jobs[1].input.narrationSettings ?? DEFAULT_NARRATION_SETTINGS)
           : await inheritedNarrationSettings(this.pool, run),
       render: safe[2],
+      ...(state.revision.brief.documentaryVisualPolicy ===
+        TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+      !state.revision.storyboard &&
+      hasHostedTechnicalCheckpoint(run.generation_result)
+        ? { technicalHostedRecoveryRequired: true as const }
+        : {}),
       generationResult: run.generation_result,
       manifestId: run.manifest_id,
       exportId: run.export_id,
@@ -951,38 +1044,65 @@ export class WorkflowService {
           throw new WorkflowError(
             "Technical documentary requires approved section generation and calibrated pacing.",
           );
+
         let technicalRecoverySourceJobId: string | undefined;
+
         if (
-          revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+          revision.brief.documentaryVisualPolicy ===
+            TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
           previous
         ) {
           const prior = await repo.jobs.get(previous);
           const record = run.generation_result;
-          // A terminal hosted hybrid job can only continue its unchanged draft.
-          // The Worker independently reconciles the private journal before any inference.
-          if (selection?.provider === "vercel-ai-gateway" ||
-              (prior?.input.kind === "generate-storyboard" &&
-                prior.input.generationSelection?.provider === "vercel-ai-gateway")) {
+          const retainedHosted = hasHostedTechnicalCheckpoint(record);
+
+          if (
+            retainedHosted ||
+            selection?.provider === "vercel-ai-gateway" ||
+            (prior?.input.kind === "generate-storyboard" &&
+              prior.input.generationSelection?.provider === "vercel-ai-gateway")
+          ) {
             if (
-              selection?.provider !== "vercel-ai-gateway" ||
-              selection.model !== GPT5_DIRECTOR_MODEL ||
-              prior?.status !== "failed" ||
-              prior.input.kind !== "generate-storyboard" ||
-              prior.input.generationSelection?.provider !== "vercel-ai-gateway" ||
-              prior.input.generationSelection.model !== selection.model ||
-              prior.input.generationSelection.upstream !== selection.upstream ||
-              prior.input.generationSelection.documentaryEngine ||
-              prior.input.pacingProfileId !== pacing ||
-              !isDeepStrictEqual(prior.input.brief, revision.brief) ||
+              !retainedHosted ||
               run.generation_version !== required(v.rows[0]).edit_version ||
-              !record || typeof record !== "object" ||
-              !("kind" in record) || record.kind !== "documentary-checkpoint" ||
-              !("editVersion" in record) || record.editVersion !== run.generation_version ||
-              !("data" in record)
-            ) throw new WorkflowError(
-              "Hosted technical recovery requires the unchanged failed GPT-5 draft and its retained checkpoint.",
+              !record ||
+              typeof record !== "object" ||
+              !("editVersion" in record) ||
+              record.editVersion !== run.generation_version
+            )
+              throw new WorkflowError(
+                "Hosted technical recovery checkpoint or revision identity changed.",
+              );
+
+            const history = await client.query<{
+              id: string;
+              status: string;
+              input: unknown;
+              attempt: number;
+              max_attempts: number;
+            }>(
+              `SELECT j.id,j.status,j.input,j.attempt,j.max_attempts
+               FROM jobs j
+               JOIN workflow_jobs w
+                 ON w.job_id=j.id AND w.revision_id=j.revision_id
+               WHERE j.project_id=$1 AND j.revision_id=$2
+                 AND j.kind='generate-storyboard' AND j.queue_managed
+               ORDER BY j.created_at DESC,j.id DESC
+               LIMIT 100`,
+              [run.project_id, revisionId],
             );
-            technicalRecoverySourceJobId = previous;
+
+            technicalRecoverySourceJobId = findTechnicalRecoverySource(
+              history.rows,
+              previous,
+              {
+                projectId: run.project_id,
+                revisionId,
+                brief: revision.brief,
+                pacingProfileId: pacing,
+              },
+              selection,
+            );
           }
         }
         if (pacing && !supportsCalibratedPacing(revision.brief))
@@ -1006,7 +1126,9 @@ export class WorkflowService {
           brief: revision.brief,
           generationSelection: selection,
           pacingProfileId: pacing,
-          ...(technicalRecoverySourceJobId ? { technicalRecoverySourceJobId } : {}),
+          ...(technicalRecoverySourceJobId
+            ? { technicalRecoverySourceJobId }
+            : {}),
         };
       } else {
         const generated = run.generation_job_id

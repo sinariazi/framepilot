@@ -255,7 +255,10 @@ export async function hostedGeneration(
           : draft.generation.storyboard.model,
         promptVersion: draft.promptVersion,
       },
-      { ...draft, hostedUsage: usage, generationSelection: selection,
+      {
+        ...draft,
+        hostedUsage: usage,
+        generationSelection: selection,
         ...(recovered ? { technicalRecoverySource: recovered.receipt } : {}),
       },
     );

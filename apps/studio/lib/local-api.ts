@@ -1564,6 +1564,8 @@ export function createLocalApi(
             sourceRevisionId: state.sourceRevisionId,
             generation: state.generation,
             generationSelection: state.generationSelection,
+            technicalHostedRecoveryRequired:
+              state.technicalHostedRecoveryRequired,
             automaticPrivateExport: state.automaticPrivateExport,
             pacingProfileId: state.pacingProfileId,
             media: state.media,

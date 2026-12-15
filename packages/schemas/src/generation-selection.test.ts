@@ -193,27 +193,43 @@ describe("documentary pacing selection", () => {
   });
   it("allows only a server-bound predecessor on the calibrated GPT-5 hybrid job", () => {
     const selection = {
-      ...hosted, model: GPT5_DIRECTOR_MODEL,
+      ...hosted,
+      model: GPT5_DIRECTOR_MODEL,
       rates: { ...hosted.rates, inputNanoUsd: 1250, outputNanoUsd: 10000 },
     };
     const job = {
-      schemaVersion: 1, projectId: "p1", revisionId: "r1",
+      schemaVersion: 1,
+      projectId: "p1",
+      revisionId: "r1",
       kind: "generate-storyboard",
-      brief: { ...brief, documentaryVisualPolicy: TECHNICAL_DOCUMENTARY_VISUAL_POLICY },
-      generationSelection: selection, pacingProfileId,
+      brief: {
+        ...brief,
+        documentaryVisualPolicy: TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+      },
+      generationSelection: selection,
+      pacingProfileId,
       technicalRecoverySourceJobId: "prior-job",
     };
-    expect(JobInputSchema.parse(job)).toMatchObject({ technicalRecoverySourceJobId: "prior-job" });
+    expect(JobInputSchema.parse(job)).toMatchObject({
+      technicalRecoverySourceJobId: "prior-job",
+    });
     for (const change of [
       { generationSelection: { provider: "ollama" } },
       { generationSelection: hosted },
       { brief },
       { pacingProfileId: undefined },
-    ]) expect(JobInputSchema.safeParse({ ...job, ...change }).success).toBe(false);
-    expect(SubmitJobRequestSchema.safeParse({
-      kind: "generate-storyboard", generationSelection: selection, pacingProfileId,
-      technicalRecoverySourceJobId: "prior-job",
-    }).success).toBe(false);
+    ])
+      expect(JobInputSchema.safeParse({ ...job, ...change }).success).toBe(
+        false,
+      );
+    expect(
+      SubmitJobRequestSchema.safeParse({
+        kind: "generate-storyboard",
+        generationSelection: selection,
+        pacingProfileId,
+        technicalRecoverySourceJobId: "prior-job",
+      }).success,
+    ).toBe(false);
   });
 
   it.each([{ provider: "ollama" }, hosted])(

@@ -199,6 +199,7 @@ export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   sourceRevisionId: IdSchema.nullable(),
   generation: JobStageSchema.nullable(),
   generationSelection: GenerationSelectionSchema.optional(),
+  technicalHostedRecoveryRequired: z.literal(true).optional(),
   automaticPrivateExport: z.literal(true).optional(),
   pacingProfileId: PacingProfileIdSchema.optional(),
   media: JobStageSchema.nullable(),

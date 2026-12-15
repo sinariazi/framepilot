@@ -201,12 +201,20 @@ type Outline = z.infer<typeof OutlineSchema>;
 type Section = z.infer<typeof SectionSchema>;
 
 const HybridPartialSchema = z.strictObject({
-  sectionIndex: z.number().int().min(0).max(MAX_SECTIONS - 1),
+  sectionIndex: z
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_SECTIONS - 1),
   scriptDraft: StageSchema.extend({ data: ScriptSchema }),
-  narrationRepairs: z.array(StageSchema.extend({
-    sceneId: boundedText(200),
-    data: z.strictObject({ narration: z.string().min(1).max(10000) }),
-  })).max(8),
+  narrationRepairs: z
+    .array(
+      StageSchema.extend({
+        sceneId: boundedText(200),
+        data: z.strictObject({ narration: z.string().min(1).max(10000) }),
+      }),
+    )
+    .max(8),
   scriptAccepted: StageSchema.extend({ data: ScriptSchema }).optional(),
   visuals: z.array(StageSchema.extend({ data: SceneSchema })).max(8),
 });
@@ -217,7 +225,10 @@ export const HostedHybridRecoverySchema = z.strictObject({
 type HybridPartial = z.infer<typeof HybridPartialSchema>;
 export type HostedHybridRecovery = z.infer<typeof HostedHybridRecoverySchema>;
 const persistedEqual = (a: unknown, b: unknown) =>
-  isDeepStrictEqual(JSON.parse(JSON.stringify(a)), JSON.parse(JSON.stringify(b)));
+  isDeepStrictEqual(
+    JSON.parse(JSON.stringify(a)),
+    JSON.parse(JSON.stringify(b)),
+  );
 
 export interface DocumentaryOptions extends Omit<
   DraftOptions,
@@ -1045,47 +1056,59 @@ async function repairHybridPacing(
     let narration: string;
     const saved = retained?.narrationRepairs[replayed];
     if (saved) {
-      if (saved.sceneId !== segment.id || ![checkpoint.model, APPROVED_LOCAL_MODEL].includes(saved.model))
-        throw new AiError("INVALID_REQUEST", "Retained narration repair order or identity changed.");
+      if (
+        saved.sceneId !== segment.id ||
+        ![checkpoint.model, APPROVED_LOCAL_MODEL].includes(saved.model)
+      )
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Retained narration repair order or identity changed.",
+        );
       narration = accept(saved, saved.model);
       if (saved.attempts !== 1)
-        throw new AiError("INVALID_REQUEST", "Retained narration repair attempt changed.");
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Retained narration repair attempt changed.",
+        );
       result = { data: saved.data, model: saved.model, metrics: saved.metrics };
       replayed++;
     } else {
       if (retained?.scriptAccepted || retained?.visuals.length)
-        throw new AiError("INVALID_REQUEST", "Retained finished script lacks a required pacing repair.");
-    try {
-      result = await local.generate({
-        ...request(APPROVED_LOCAL_MODEL),
-        signal: options.signal,
-      });
-      narration = accept(result, APPROVED_LOCAL_MODEL);
-      await verifyLocal();
-    } catch (error) {
-      if (!canEscalateLocalScene(error)) throw error;
-      options.signal?.throwIfAborted();
-      options.onAttemptRejected?.({
-        stage: "script",
-        attempt: 1,
-        code: "LOCAL_SCENE_ESCALATION",
-        detail:
-          "Chapter " +
-          (index + 1) +
-          ", scene " +
-          (i + 1) +
-          ": local pacing edit failed validation.",
-      });
-      // Same scene, same validated word allocation, same original Gateway
-      // provider and reservation journal. Never regenerate the chapter here.
-      result = await provider.generate({
-        ...request(checkpoint.model),
-        signal: options.signal,
-        maxTokens: 2048,
-        gatewayReasoningEffort: "minimal",
-      });
-      narration = accept(result, checkpoint.model);
-    }
+        throw new AiError(
+          "INVALID_REQUEST",
+          "Retained finished script lacks a required pacing repair.",
+        );
+      try {
+        result = await local.generate({
+          ...request(APPROVED_LOCAL_MODEL),
+          signal: options.signal,
+        });
+        narration = accept(result, APPROVED_LOCAL_MODEL);
+        await verifyLocal();
+      } catch (error) {
+        if (!canEscalateLocalScene(error)) throw error;
+        options.signal?.throwIfAborted();
+        options.onAttemptRejected?.({
+          stage: "script",
+          attempt: 1,
+          code: "LOCAL_SCENE_ESCALATION",
+          detail:
+            "Chapter " +
+            (index + 1) +
+            ", scene " +
+            (i + 1) +
+            ": local pacing edit failed validation.",
+        });
+        // Same scene, same validated word allocation, same original Gateway
+        // provider and reservation journal. Never regenerate the chapter here.
+        result = await provider.generate({
+          ...request(checkpoint.model),
+          signal: options.signal,
+          maxTokens: 2048,
+          gatewayReasoningEffort: "minimal",
+        });
+        narration = accept(result, checkpoint.model);
+      }
     }
     const accepted = { ...result, data: { narration }, attempts: 1 };
     segment.narration = narration;
@@ -1106,7 +1129,10 @@ async function repairHybridPacing(
     throw new AiError("INVALID_REQUEST", "Unused retained narration repair.");
   validateNewSectionScript(checkpoint, script, index);
   const completed = { ...initial, data: script };
-  if (retained?.scriptAccepted && !persistedEqual(completed, retained.scriptAccepted))
+  if (
+    retained?.scriptAccepted &&
+    !persistedEqual(completed, retained.scriptAccepted)
+  )
     throw new AiError("INVALID_REQUEST", "Retained paced script changed.");
   return completed;
 }
@@ -1505,25 +1531,46 @@ export async function generateDocumentaryDraft(
   let checkpoint: DocumentaryCheckpoint;
   let recoveredPartial: HybridPartial | undefined;
   if (options.hostedRecovery !== undefined) {
-    if (!hostedIdentity || !hybridAuthoring || !options.hosted || options.resume !== undefined ||
-        options.model !== GPT5_DIRECTOR_MODEL || !technical)
-      throw new AiError("INVALID_REQUEST", "Hosted recovery requires the original calibrated hybrid policy.");
+    if (
+      !hostedIdentity ||
+      !hybridAuthoring ||
+      !options.hosted ||
+      options.resume !== undefined ||
+      options.model !== GPT5_DIRECTOR_MODEL ||
+      !technical
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted recovery requires the original calibrated hybrid policy.",
+      );
     const recovered = HostedHybridRecoverySchema.parse(options.hostedRecovery);
     checkpoint = recovered.checkpoint;
-    if (!persistedEqual(checkpoint.brief, brief) ||
-        checkpoint.model !== options.model ||
-        checkpoint.pacingProfileId !== options.pacingProfileId ||
-        !checkpoint.hostedIdentity || !persistedEqual(checkpoint.hostedIdentity, hostedIdentity) ||
-        !checkpoint.hybridAuthoring || !persistedEqual(checkpoint.hybridAuthoring, hybridAuthoring))
-      throw new AiError("INVALID_REQUEST", "Hosted recovery brief, pacing or model identity changed.");
+    if (
+      !persistedEqual(checkpoint.brief, brief) ||
+      checkpoint.model !== options.model ||
+      checkpoint.pacingProfileId !== options.pacingProfileId ||
+      !checkpoint.hostedIdentity ||
+      !persistedEqual(checkpoint.hostedIdentity, hostedIdentity) ||
+      !checkpoint.hybridAuthoring ||
+      !persistedEqual(checkpoint.hybridAuthoring, hybridAuthoring)
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Hosted recovery brief, pacing or model identity changed.",
+      );
     verifySections(checkpoint, durations);
     recoveredPartial = recovered.partial;
-    if (recoveredPartial &&
-        (recoveredPartial.sectionIndex !== checkpoint.sections.length ||
-          recoveredPartial.sectionIndex >= durations.length ||
-          recoveredPartial.scriptDraft.model !== checkpoint.model ||
-          (recoveredPartial.visuals.length && !recoveredPartial.scriptAccepted)))
-      throw new AiError("INVALID_REQUEST", "Retained hybrid stage sequence changed.");
+    if (
+      recoveredPartial &&
+      (recoveredPartial.sectionIndex !== checkpoint.sections.length ||
+        recoveredPartial.sectionIndex >= durations.length ||
+        recoveredPartial.scriptDraft.model !== checkpoint.model ||
+        (recoveredPartial.visuals.length && !recoveredPartial.scriptAccepted))
+    )
+      throw new AiError(
+        "INVALID_REQUEST",
+        "Retained hybrid stage sequence changed.",
+      );
     await checkIdentity();
     options.signal?.throwIfAborted();
     await options.onCheckpoint?.(structuredClone(checkpoint));
