@@ -8,6 +8,7 @@ import {
   MAX_HOSTED_RUN_BUDGET_NANO_USD,
   MICRO_DOCUMENTARY_ENGINE,
   MODULAR_DOCUMENTARY_ENGINE,
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
   GenerationSelectionSchema,
   JobInputSchema,
   SubmitJobRequestSchema,
@@ -138,6 +139,20 @@ describe("documentary pacing selection", () => {
     format: { width: 1920, height: 1080, fps: 30 },
     themeId: "minimal-ink",
   };
+  it("binds the technical documentary to local section generation and calibrated pacing", () => {
+    const job = {
+      schemaVersion: 1, projectId: "p1", revisionId: "r1", kind: "generate-storyboard",
+      brief: { ...brief, documentaryVisualPolicy: TECHNICAL_DOCUMENTARY_VISUAL_POLICY },
+      generationSelection: { provider: "ollama" }, pacingProfileId,
+    };
+    expect(JobInputSchema.safeParse(job).success).toBe(true);
+    for (const change of [
+      { generationSelection: undefined }, { generationSelection: hosted },
+      { generationSelection: { provider: "ollama", documentaryEngine: MICRO_DOCUMENTARY_ENGINE } },
+      { generationSelection: { provider: "ollama", documentaryEngine: MODULAR_DOCUMENTARY_ENGINE } },
+      { pacingProfileId: undefined }, { automaticPrivateExport: true },
+    ]) expect(JobInputSchema.safeParse({ ...job, ...change }).success).toBe(false);
+  });
   it.each([{ provider: "ollama" }, hosted])(
     "preserves explicit pacing in the submission and persisted job (%#)",
     (generationSelection) => {

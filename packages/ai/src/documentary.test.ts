@@ -122,7 +122,7 @@ function provider(
             scenes: script.map((segment) => technical ? ({
               id: segment.id, type: "diagram", props: {
                 objectVersion: 1, title: segment.heading, layout: "horizontal", animation: "reveal",
-                nodes: [{ id: "browser", kind: "browser", label: "Browser" }, { id: "server", kind: "server", label: "Server" }], groups: [],
+                nodes: [{ id: "api", kind: "api", label: "API" }, { id: "queue", kind: "queue", label: "Message Queue" }], groups: [],
                 routes: Object.fromEntries(standardRoutePairs.map(([key]) => [key, false])),
               },
             }) : ({
@@ -163,6 +163,12 @@ describe("bounded documentary generation", () => {
     expect(calls.slice(1).every((call) => !call.messages[0]?.content.includes("Prefer honest typography"))).toBe(true);
     const next = provider(undefined, undefined, true, true);
     expect(await generateDocumentaryDraft(next.ai, input, { ...options, resume: saved })).toEqual(result);
+    expect(next.calls).toHaveLength(0);
+    const invalid = structuredClone(saved!);
+    const scene = invalid.sections[0]!.storyboard.scenes[0]!;
+    if (scene.type !== "diagram" || !("objectVersion" in scene.props)) throw new Error("Expected semantic diagram fixture.");
+    scene.props.nodes[1]!.label = "Unsupported Queue Role";
+    await expect(generateDocumentaryDraft(next.ai, input, { ...options, resume: invalid })).rejects.toMatchObject({ code: "SCHEMA_INVALID" });
     expect(next.calls).toHaveLength(0);
     await expect(generateDocumentaryDraft(next.ai, input, { model: APPROVED_LOCAL_MODEL })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
     await expect(generateDocumentaryDraft(next.ai, brief, { ...options, resume: saved })).rejects.toMatchObject({ code: "INVALID_REQUEST" });

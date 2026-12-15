@@ -86,7 +86,7 @@ const plannerRoles = [
   ["browser", ["Browser"]],
   ["computer", ["Desktop Client", "Client"]],
   ["database", ["Database", "Data Store", "Amazon DynamoDB", "Amazon S3"]],
-  ["queue", ["Amazon SQS", "Amazon SNS"]],
+  ["queue", ["Message Queue", "Amazon SQS", "Amazon SNS"]],
   ["cloud", ["Amazon EKS", "Amazon ECS"]],
   ["tool", ["Amazon CloudWatch"]],
 ] as const;
