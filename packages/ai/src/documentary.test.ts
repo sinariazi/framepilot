@@ -360,6 +360,93 @@ describe("bounded documentary generation", () => {
       expect(requests).toHaveLength(count);
     },
   );
+  it("reuses the settled hybrid outline and first script before any new inference", async () => {
+    const input = {
+      ...brief,
+      documentaryVisualPolicy: TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+    };
+    const fixture = provider(undefined, undefined, true, true);
+    const local = provider(undefined, undefined, true, true);
+    const rates = {
+      inputNanoUsd: 1250,
+      outputNanoUsd: 10000,
+      verifiedDate: new Date().toISOString().slice(0, 10),
+    };
+    const fetchImpl = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      const result = await fixture.ai.generate({
+        messages: body.messages.slice(-2),
+        validator: z.unknown(),
+        jsonSchema: {},
+      });
+      return new Response(JSON.stringify({
+        model: GPT5_DIRECTOR_MODEL,
+        choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(result.data) } }],
+        usage: { prompt_tokens: 100, completion_tokens: 20 },
+      }));
+    });
+    const gateway = new GatewayProvider({
+      authorized: true, apiKey: "test-key-not-real", model: GPT5_DIRECTOR_MODEL,
+      rates, budgetNanoUsd: 4_000_000_000, fetchImpl,
+    });
+    const options = {
+      model: GPT5_DIRECTOR_MODEL, hosted: true as const,
+      hybridLocal: local.ai, pacingProfileId: DOCUMENTARY_PACING_PROFILE.id,
+    };
+    const interrupted = new Error("stop after accepted raw script");
+    let checkpoint: DocumentaryCheckpoint | undefined;
+    let scriptDraft: unknown;
+    await expect(generateDocumentaryDraft(gateway, input, {
+      ...options,
+      onCheckpoint: async value => { checkpoint = value; },
+      onHybridStage: event => {
+        if (event.stage === "script-draft") {
+          scriptDraft = event.result;
+          throw interrupted;
+        }
+      },
+    })).rejects.toBe(interrupted);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(local.calls).toHaveLength(0);
+    expect(checkpoint?.sections).toHaveLength(0);
+    expect(scriptDraft).toBeDefined();
+
+    const noFetch = vi.fn(async () => { throw new Error("Unexpected paid request"); });
+    const resumedGateway = new GatewayProvider({
+      authorized: true, apiKey: "test-key-not-real", model: GPT5_DIRECTOR_MODEL,
+      rates, budgetNanoUsd: 2_070_000_000, fetchImpl: noFetch,
+    });
+    const recovery = {
+      checkpoint,
+      partial: { sectionIndex: 0, scriptDraft, narrationRepairs: [], visuals: [] },
+    };
+    const reemit = vi.fn(async (_value: DocumentaryCheckpoint) => {});
+    await expect(generateDocumentaryDraft(resumedGateway, input, {
+      ...options,
+      hostedRecovery: recovery,
+      onCheckpoint: reemit,
+      onHybridStage: event => {
+        expect(event.stage).toBe("script-draft");
+        expect(event.result).toEqual(scriptDraft);
+        throw interrupted;
+      },
+    })).rejects.toBe(interrupted);
+    expect(reemit).toHaveBeenCalledWith(checkpoint);
+    expect(noFetch).not.toHaveBeenCalled();
+    expect(local.calls).toHaveLength(0);
+
+    await expect(generateDocumentaryDraft(resumedGateway, input, {
+      ...options,
+      hostedRecovery: {
+        ...recovery,
+        checkpoint: { ...checkpoint, hybridAuthoring: {
+          ...checkpoint!.hybridAuthoring, localDigest: "b".repeat(64),
+        }},
+      },
+    })).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(noFetch).not.toHaveBeenCalled();
+  });
+
   it.each([900, 901, 1050, 1200])(
     "partitions %i seconds exactly",
     (seconds) => {
