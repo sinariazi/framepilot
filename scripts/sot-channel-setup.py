@@ -18,6 +18,7 @@ JOBS = (
     "a5cb5ff0-a671-42da-9aa7-1540823e311e",
     "0c565192-54b1-4e08-83aa-742f7bdec82b",
     "ebbebd40-576d-4ae1-92bb-70b4dd381acf",
+    "499656b9-bb22-4c4e-9059-837f3829f780",
 )
 MEDIA = "framepilot-review-dwsj0per-media"
 DB = "framepilot-db-1"
