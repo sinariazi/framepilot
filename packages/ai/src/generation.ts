@@ -1985,7 +1985,9 @@ export async function generateStoryboard(
   // Keep the legacy provider wire grammar byte-compatible: the optional
   // cartoonStage field is advertised only for the explicit cartoon theme.
   const legacyIllustratedVisual = illustratedVisual.extend({
-    props:z.strictObject(illustratedVisual.shape.props.shape).omit({cartoonStage:true}),
+    props: z
+      .strictObject(illustratedVisual.shape.props.shape)
+      .omit({ cartoonStage: true }),
   });
   const allowedModelScene = brief.visualSources?.includes(
     "illustrated-storytelling",
@@ -2028,13 +2030,22 @@ export async function generateStoryboard(
         ? diagramVisual.extend({ props: LegacyDiagramPropsSchema })
         : option,
     );
-  const providerScene = brief.visualStyle === "psychology-cartoon-v1"
-    ? illustratedVisual.extend({props:z.strictObject({...illustratedVisual.shape.props.shape,layout:z.literal("character-story"),cartoonStage:CartoonStageV1Schema})})
-    : standardTechnicalArtworkRequired(brief)
-    ? diagramVisual.extend({ props: ModelStandardArtworkDiagramPropsSchema })
-    : brief.visualSources
-      ? z.union(filtered)
-      : allowedModelScene;
+  const providerScene =
+    brief.visualStyle === "psychology-cartoon-v1"
+      ? illustratedVisual.extend({
+          props: z.strictObject({
+            ...illustratedVisual.shape.props.shape,
+            layout: z.literal("character-story"),
+            cartoonStage: CartoonStageV1Schema,
+          }),
+        })
+      : standardTechnicalArtworkRequired(brief)
+        ? diagramVisual.extend({
+            props: ModelStandardArtworkDiagramPropsSchema,
+          })
+        : brief.visualSources
+          ? z.union(filtered)
+          : allowedModelScene;
   const modelWire = VisualPlanSchema.extend({
     scenes: z.array(providerScene).length(script.segments.length),
   });

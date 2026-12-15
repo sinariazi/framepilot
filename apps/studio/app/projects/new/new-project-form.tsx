@@ -47,10 +47,12 @@ export function NewProjectForm({
     nativeTheme?.preset.theme ??
     themes.find((item) => item.id === values.themeId) ??
     defaultTheme;
-  const cartoon=theme.visualStyle === "psychology-cartoon-v1";
+  const cartoon = theme.visualStyle === "psychology-cartoon-v1";
   const short = Number(values.duration) <= 120;
   const technicalTopic = short && softwareArchitectureTopic(values.topic);
-  const recommended = cartoon ? ["illustrated-storytelling" as const] : recommendedVisualSources(values.topic);
+  const recommended = cartoon
+    ? ["illustrated-storytelling" as const]
+    : recommendedVisualSources(values.topic);
   const manual = values.visualSources !== undefined;
   const selectedSources = technicalTopic
     ? recommended
@@ -101,7 +103,9 @@ export function NewProjectForm({
       return;
     }
     if (cartoon && (!short || technicalTopic)) {
-      setError("Psychology cartoon v1 supports non-architecture topics and videos up to 120 seconds.");
+      setError(
+        "Psychology cartoon v1 supports non-architecture topics and videos up to 120 seconds.",
+      );
       return;
     }
     if (!result.success) {
@@ -305,7 +309,13 @@ export function NewProjectForm({
           </div>
           <fieldset>
             <legend>Visual sources</legend>
-            {cartoon && <p className="notice small">The saved psychology cartoon style fixes the visual family to illustrated character stories. Other families are unavailable in this theme.</p>}
+            {cartoon && (
+              <p className="notice small">
+                The saved psychology cartoon style fixes the visual family to
+                illustrated character stories. Other families are unavailable in
+                this theme.
+              </p>
+            )}
             {mandatoryArtwork && (
               <p className="notice small">
                 Standard technical artwork is mandatory for this technical
@@ -315,7 +325,9 @@ export function NewProjectForm({
               </p>
             )}
             <p className="muted small">
-              For ordinary themes, choose visual families independently of production mode. The selection is saved with the brief and constrains generation.
+              For ordinary themes, choose visual families independently of
+              production mode. The selection is saved with the brief and
+              constrains generation.
             </p>
             <label>
               <input

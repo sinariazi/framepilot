@@ -123,12 +123,12 @@ export function buildProjectRequest(
           ? { width: 1080, height: 1920, fps: 30 }
           : { width: 1920, height: 1080, fps: 30 },
       themeId: values.themeId,
-      ...(theme?.visualStyle ? {visualStyle:theme.visualStyle} : {}),
-      ...(theme?.visualStyle==="psychology-cartoon-v1"
-        ? {visualSources:["illustrated-storytelling"]}
+      ...(theme?.visualStyle ? { visualStyle: theme.visualStyle } : {}),
+      ...(theme?.visualStyle === "psychology-cartoon-v1"
+        ? { visualSources: ["illustrated-storytelling"] }
         : values.visualSources === undefined
-        ? {}
-        : { visualSources: values.visualSources }),
+          ? {}
+          : { visualSources: values.visualSources }),
       ...(values.instructions.trim()
         ? { instructions: values.instructions.trim() }
         : {}),

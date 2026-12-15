@@ -81,11 +81,20 @@ export const CreativeBriefSchema = z
     visualStyle: PsychologyCartoonStyleSchema.optional(),
   })
   .superRefine((brief, ctx) => {
-    if (brief.visualStyle === "psychology-cartoon-v1" &&
-      (brief.targetDurationSec > 120 || softwareArchitectureTopic(brief.topic) ||
-       (brief.visualSources !== undefined &&
-        (brief.visualSources.length !== 1 || brief.visualSources[0] !== "illustrated-storytelling"))))
-      ctx.addIssue({code:"custom",path:["visualStyle"],message:"Psychology cartoon v1 requires a short non-architecture video with illustrated storytelling."});
+    if (
+      brief.visualStyle === "psychology-cartoon-v1" &&
+      (brief.targetDurationSec > 120 ||
+        softwareArchitectureTopic(brief.topic) ||
+        (brief.visualSources !== undefined &&
+          (brief.visualSources.length !== 1 ||
+            brief.visualSources[0] !== "illustrated-storytelling")))
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["visualStyle"],
+        message:
+          "Psychology cartoon v1 requires a short non-architecture video with illustrated storytelling.",
+      });
     if (brief.visualSources && brief.targetDurationSec > 120)
       ctx.addIssue({
         code: "custom",
@@ -339,7 +348,10 @@ export function standardTechnicalArtworkRequired(
 // Historical stored briefs are not rewritten.
 export function productionVisualBrief(brief: CreativeBrief): CreativeBrief {
   if (brief.visualStyle === "psychology-cartoon-v1")
-    return CreativeBriefSchema.parse({...brief,visualSources:["illustrated-storytelling"]});
+    return CreativeBriefSchema.parse({
+      ...brief,
+      visualSources: ["illustrated-storytelling"],
+    });
   if (brief.targetDurationSec > 120) return brief;
   const visualSources = standardTechnicalArtworkRequired(brief)
     ? ["technical-artwork"]
@@ -397,11 +409,16 @@ export function productionVisualIssue(
 ): string | undefined {
   // Style validation is independent of the topic classifier and is also
   // used for one-scene repair, manual approval and measured export.
-  for (const [index,{scene}] of entries.entries()) {
-    const staged=scene.type==="illustrated-composition" && scene.props.cartoonStage !== undefined;
-    if (brief.visualStyle==="psychology-cartoon-v1" ? !staged : staged)
-      return "Cartoon staging mismatch at scene "+(index+1)+
-        ". Use explicit supported cartoon stages only for the psychology cartoon theme; preserve the script.";
+  for (const [index, { scene }] of entries.entries()) {
+    const staged =
+      scene.type === "illustrated-composition" &&
+      scene.props.cartoonStage !== undefined;
+    if (brief.visualStyle === "psychology-cartoon-v1" ? !staged : staged)
+      return (
+        "Cartoon staging mismatch at scene " +
+        (index + 1) +
+        ". Use explicit supported cartoon stages only for the psychology cartoon theme; preserve the script."
+      );
   }
   const narrative = entries.map(({ scene }) => scene.narration).join(" ");
   if (standardTechnicalArtworkRequired(brief, narrative))

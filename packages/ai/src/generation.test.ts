@@ -2159,32 +2159,75 @@ describe("topic-aware existing artwork in new short workflows", () => {
   );
 });
 
-describe("explicit cartoon theme planning",()=>{
-  it("uses only the staged illustrated grammar and preserves every narrated segment",async()=>{
-    const cartoon=productionVisualBrief({...brief,visualStyle:"psychology-cartoon-v1"});
-    const staged={scenes:script.segments.map(segment=>({
-      id:segment.id,type:"illustrated-composition",props:{
-        version:1,packVersion:1,title:segment.heading,layout:"character-story",cartoonStage:"portrait",
-        objects:[{id:"protagonist",kind:"person",label:"Person",appearance:{kind:"person",expression:"determined",pose:"thinking"}},{id:"time",kind:"clock",label:"Time"}],
-        relationships:[{from:"protagonist",to:"time"}],
-      },
-    }))};
-    const {provider,fetchMock}=setup(reply(staged));
-    const result=await generateStoryboard(provider,cartoon,script,{shortDraftVisuals:true});
-    expect(result.data.scenes.map(({id,narration})=>({id,narration}))).toEqual(script.segments.map(({id,narration})=>({id,narration})));
-    expect(result.data.scenes.map(({props})=>props)).toEqual(staged.scenes.map(({props})=>props));
-    const request=bodyAt(fetchMock,0);
+describe("explicit cartoon theme planning", () => {
+  it("uses only the staged illustrated grammar and preserves every narrated segment", async () => {
+    const cartoon = productionVisualBrief({
+      ...brief,
+      visualStyle: "psychology-cartoon-v1",
+    });
+    const staged = {
+      scenes: script.segments.map((segment) => ({
+        id: segment.id,
+        type: "illustrated-composition",
+        props: {
+          version: 1,
+          packVersion: 1,
+          title: segment.heading,
+          layout: "character-story",
+          cartoonStage: "portrait",
+          objects: [
+            {
+              id: "protagonist",
+              kind: "person",
+              label: "Person",
+              appearance: {
+                kind: "person",
+                expression: "determined",
+                pose: "thinking",
+              },
+            },
+            { id: "time", kind: "clock", label: "Time" },
+          ],
+          relationships: [{ from: "protagonist", to: "time" }],
+        },
+      })),
+    };
+    const { provider, fetchMock } = setup(reply(staged));
+    const result = await generateStoryboard(provider, cartoon, script, {
+      shortDraftVisuals: true,
+    });
+    expect(
+      result.data.scenes.map(({ id, narration }) => ({ id, narration })),
+    ).toEqual(script.segments.map(({ id, narration }) => ({ id, narration })));
+    expect(result.data.scenes.map(({ props }) => props)).toEqual(
+      staged.scenes.map(({ props }) => props),
+    );
+    const request = bodyAt(fetchMock, 0);
     expect(JSON.stringify(request.format)).toContain("cartoonStage");
     expect(JSON.stringify(request.format)).not.toContain("stick-figure");
     expect(JSON.stringify(request.format)).not.toContain("objectVersion");
     expect(request.messages[0].content).toContain("same person");
-    expect(productionVisualIssue(cartoon,result.data.scenes.map(scene=>({scene})))).toBeUndefined();
-    expect(productionVisualIssue(brief,result.data.scenes.map(scene=>({scene})))).toContain("Cartoon staging mismatch");
+    expect(
+      productionVisualIssue(
+        cartoon,
+        result.data.scenes.map((scene) => ({ scene })),
+      ),
+    ).toBeUndefined();
+    expect(
+      productionVisualIssue(
+        brief,
+        result.data.scenes.map((scene) => ({ scene })),
+      ),
+    ).toContain("Cartoon staging mismatch");
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
-  it("does not advertise new staging in the existing human storyboard grammar",async()=>{
-    const {provider,fetchMock}=setup(reply(plan));
-    await generateStoryboard(provider,productionVisualBrief(brief),script,{shortDraftVisuals:true});
-    expect(JSON.stringify(bodyAt(fetchMock,0).format)).not.toContain("cartoonStage");
+  it("does not advertise new staging in the existing human storyboard grammar", async () => {
+    const { provider, fetchMock } = setup(reply(plan));
+    await generateStoryboard(provider, productionVisualBrief(brief), script, {
+      shortDraftVisuals: true,
+    });
+    expect(JSON.stringify(bodyAt(fetchMock, 0).format)).not.toContain(
+      "cartoonStage",
+    );
   });
 });

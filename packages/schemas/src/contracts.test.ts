@@ -406,24 +406,53 @@ describe("render manifest contract", () => {
   });
 });
 
-describe("cartoon style isolation",()=>{
-  const original=brief();
-  const styled=productionVisualBrief({...original,visualStyle:"psychology-cartoon-v1"});
-  const cartoonTheme={...theme(),visualStyle:"psychology-cartoon-v1" as const};
-  const request={title:"Cartoon",brief:styled,theme:cartoonTheme};
-  it("requires matching immutable style and fixed illustrated visual family",()=>{
+describe("cartoon style isolation", () => {
+  const original = brief();
+  const styled = productionVisualBrief({
+    ...original,
+    visualStyle: "psychology-cartoon-v1",
+  });
+  const cartoonTheme = {
+    ...theme(),
+    visualStyle: "psychology-cartoon-v1" as const,
+  };
+  const request = { title: "Cartoon", brief: styled, theme: cartoonTheme };
+  it("requires matching immutable style and fixed illustrated visual family", () => {
     expect(styled.visualSources).toEqual(["illustrated-storytelling"]);
     expect(CreateProjectRequestSchema.safeParse(request).success).toBe(true);
-    expect(CreateProjectRequestSchema.safeParse({...request,theme:theme()}).success).toBe(false);
-    expect(CreateProjectRequestSchema.safeParse({...request,brief:original}).success).toBe(false);
-    expect(CreativeBriefSchema.safeParse({...styled,visualSources:["technical-artwork"]}).success).toBe(false);
-    expect(CreativeBriefSchema.safeParse({...styled,targetDurationSec:900}).success).toBe(false);
-    expect(CreativeBriefSchema.safeParse({...styled,topic:"How a load balancer handles an unhealthy backend"}).success).toBe(false);
-    expect(productionVisualIssue(styled,[{scene:scene()}])).toContain("Cartoon staging mismatch");
+    expect(
+      CreateProjectRequestSchema.safeParse({ ...request, theme: theme() })
+        .success,
+    ).toBe(false);
+    expect(
+      CreateProjectRequestSchema.safeParse({ ...request, brief: original })
+        .success,
+    ).toBe(false);
+    expect(
+      CreativeBriefSchema.safeParse({
+        ...styled,
+        visualSources: ["technical-artwork"],
+      }).success,
+    ).toBe(false);
+    expect(
+      CreativeBriefSchema.safeParse({ ...styled, targetDurationSec: 900 })
+        .success,
+    ).toBe(false);
+    expect(
+      CreativeBriefSchema.safeParse({
+        ...styled,
+        topic: "How a load balancer handles an unhealthy backend",
+      }).success,
+    ).toBe(false);
+    expect(productionVisualIssue(styled, [{ scene: scene() }])).toContain(
+      "Cartoon staging mismatch",
+    );
   });
-  it("preserves historical payloads without an implicit style marker",()=>{
+  it("preserves historical payloads without an implicit style marker", () => {
     expect(ThemeSchema.parse(theme())).toEqual(theme());
     expect(ThemeSchema.parse(theme())).not.toHaveProperty("visualStyle");
-    expect(CreativeBriefSchema.parse(original)).not.toHaveProperty("visualStyle");
+    expect(CreativeBriefSchema.parse(original)).not.toHaveProperty(
+      "visualStyle",
+    );
   });
 });

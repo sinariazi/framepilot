@@ -98,7 +98,8 @@ const sourceInstructions: Record<VisualSource, string> = {
 };
 
 export function visualSourceInstructions(brief: CreativeBrief): string {
-  if (brief.visualStyle === "psychology-cartoon-v1") return "The selected immutable cartoon style is mandatory for every scene; use only the staged illustrated contract above.";
+  if (brief.visualStyle === "psychology-cartoon-v1")
+    return "The selected immutable cartoon style is mandatory for every scene; use only the staged illustrated contract above.";
   if (standardTechnicalArtworkRequired(brief))
     return (
       "MANDATORY standard technical artwork. Every scene, including the opening and closing, must use a flat typed diagram with two to four real architecture roles resolved from the existing catalog. No typography-only, whiteboard, comparison, stick figure, generic cube, magnifier, wrench or substitute glyph. Choose only exact label/kind pairs from the following existing catalog vocabulary: " +

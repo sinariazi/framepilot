@@ -130,12 +130,35 @@ export function NativeThemeManager() {
           </button>
         )}
         <h3>New from an existing Studio style</h3>
-        <p><button className="button secondary" type="button" disabled={busy||uncertain} onClick={()=>{
-          setBase(null);setPreset({schemaVersion:1,nativeWorkflow:1,revision:1,theme:{
-            schemaVersion:1,id:"human-paradox-cartoon",name:"The Human Paradox — Cartoon",
-            background:"#F7EFE3",foreground:"#302D2A",accent:"#477D70",font:"sans",visualStyle:"psychology-cartoon-v1"
-          }});setError("");setMessage("");
-        }}>Use psychology cartoon v1</button></p>
+        <p>
+          <button
+            className="button secondary"
+            type="button"
+            disabled={busy || uncertain}
+            onClick={() => {
+              setBase(null);
+              setPreset({
+                schemaVersion: 1,
+                nativeWorkflow: 1,
+                revision: 1,
+                theme: {
+                  schemaVersion: 1,
+                  id: "human-paradox-cartoon",
+                  name: "The Human Paradox — Cartoon",
+                  background: "#F7EFE3",
+                  foreground: "#302D2A",
+                  accent: "#477D70",
+                  font: "sans",
+                  visualStyle: "psychology-cartoon-v1",
+                },
+              });
+              setError("");
+              setMessage("");
+            }}
+          >
+            Use psychology cartoon v1
+          </button>
+        </p>
         {themes.map((theme) => (
           <p key={theme.id}>
             <button
@@ -162,7 +185,8 @@ export function NativeThemeManager() {
       <form className="panel" onSubmit={submit}>
         <h2>{base ? "Create successor" : "New production theme"}</h2>
         <p className="muted">
-          Version {preset.revision}. {preset.theme.visualStyle === "psychology-cartoon-v1"
+          Version {preset.revision}.{" "}
+          {preset.theme.visualStyle === "psychology-cartoon-v1"
             ? "Psychology cartoon v1: original character-story stages, short videos only."
             : "Ordinary Studio color/font theme."}
         </p>

@@ -81,8 +81,13 @@ export const animationRegistry = {
 
 // Explicit narrowing preserves the scene/props correlation without unsafe casts.
 export function SceneView({ scene, ...props }: SceneViewProps) {
-  if(props.theme.visualStyle==="psychology-cartoon-v1" && scene.type!=="illustrated-composition")
-    throw new Error("Psychology cartoon theme requires staged illustrated scenes.");
+  if (
+    props.theme.visualStyle === "psychology-cartoon-v1" &&
+    scene.type !== "illustrated-composition"
+  )
+    throw new Error(
+      "Psychology cartoon theme requires staged illustrated scenes.",
+    );
   switch (scene.type) {
     case "typography":
       return <animationRegistry.typography {...props} scene={scene} />;

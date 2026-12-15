@@ -201,16 +201,54 @@ describe("illustrated caption-bound motion", () => {
   }
 });
 
-describe("cartoon caption-driven appearance",()=>{
-  it("renders the same protagonist before and at the measured expression boundary",()=>{
-    const source=fixture();
-    source.composition={version:1,packVersion:1,title:"Delay",layout:"character-story",cartoonStage:"desk-pause",
-      objects:[{id:"protagonist",kind:"person",label:"Person",appearance:{kind:"person",expression:"neutral",pose:"neutral"}},{id:"clock",kind:"clock",label:"Time"}],
-      relationships:[{from:"protagonist",to:"clock"}],
+describe("cartoon caption-driven appearance", () => {
+  it("renders the same protagonist before and at the measured expression boundary", () => {
+    const source = fixture();
+    source.composition = {
+      version: 1,
+      packVersion: 1,
+      title: "Delay",
+      layout: "character-story",
+      cartoonStage: "desk-pause",
+      objects: [
+        {
+          id: "protagonist",
+          kind: "person",
+          label: "Person",
+          appearance: {
+            kind: "person",
+            expression: "neutral",
+            pose: "neutral",
+          },
+        },
+        { id: "clock", kind: "clock", label: "Time" },
+      ],
+      relationships: [{ from: "protagonist", to: "clock" }],
     };
-    source.cues=[{id:"worry",objectId:"protagonist",startCaptionId:"b",endCaptionId:"b",type:"appearance",appearance:{kind:"person",expression:"sad",pose:"concerned"}}];
-    const theme=ThemeSchema.parse({...themeInput,visualStyle:"psychology-cartoon-v1"});
-    const at=(frame:number)=>renderToStaticMarkup(createElement(IllustratedCompositionVisualV1,{input:source.composition,theme,format:{width:1920,height:1080,fps:30},choreography:source,frame}));
+    source.cues = [
+      {
+        id: "worry",
+        objectId: "protagonist",
+        startCaptionId: "b",
+        endCaptionId: "b",
+        type: "appearance",
+        appearance: { kind: "person", expression: "sad", pose: "concerned" },
+      },
+    ];
+    const theme = ThemeSchema.parse({
+      ...themeInput,
+      visualStyle: "psychology-cartoon-v1",
+    });
+    const at = (frame: number) =>
+      renderToStaticMarkup(
+        createElement(IllustratedCompositionVisualV1, {
+          input: source.composition,
+          theme,
+          format: { width: 1920, height: 1080, fps: 30 },
+          choreography: source,
+          frame,
+        }),
+      );
     expect(at(30)).toContain('data-expression="neutral"');
     expect(at(31)).toContain('data-expression="sad"');
     expect(at(31)).toContain('data-cartoon-object="protagonist"');

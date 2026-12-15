@@ -22,7 +22,12 @@ export const ILLUSTRATED_LAYOUTS_V1 = [
 ] as const;
 
 // Explicit scene-level staging. Not inferred from labels or topic.
-export const CartoonStageV1Schema = z.enum(["portrait","desk-pause","desk-phone","desk-work"]);
+export const CartoonStageV1Schema = z.enum([
+  "portrait",
+  "desk-pause",
+  "desk-phone",
+  "desk-work",
+]);
 const text = (max: number) =>
   z
     .string()
@@ -90,12 +95,19 @@ export const IllustratedCompositionV1Schema = z
     const issue = (path: (string | number)[], message: string) =>
       ctx.addIssue({ code: "custom", path, message });
 
-    if(value.cartoonStage !== undefined &&
-      (value.layout!=="character-story" || value.objects.length>3 ||
-        value.objects[0]?.id!=="protagonist" || value.objects[0]?.kind!=="person" ||
-        value.objects[0]?.appearance?.kind!=="person" ||
-        value.objects.slice(1).some(object=>object.kind==="server")))
-      issue(["cartoonStage"],"Cartoon stage requires a named protagonist with explicit appearance, one or two supported non-server context objects and character-story layout.");
+    if (
+      value.cartoonStage !== undefined &&
+      (value.layout !== "character-story" ||
+        value.objects.length > 3 ||
+        value.objects[0]?.id !== "protagonist" ||
+        value.objects[0]?.kind !== "person" ||
+        value.objects[0]?.appearance?.kind !== "person" ||
+        value.objects.slice(1).some((object) => object.kind === "server"))
+    )
+      issue(
+        ["cartoonStage"],
+        "Cartoon stage requires a named protagonist with explicit appearance, one or two supported non-server context objects and character-story layout.",
+      );
     if (hasDuplicateIds(value.objects))
       issue(["objects"], "Illustrated object IDs must be unique.");
 
