@@ -19,7 +19,7 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | Channel and standalone creation | Database, API and browser qualified |
 | Native themes and brand presentation | Engineering-qualified; actual branded Fast export and visual presentation verified |
 | Psychology storybook | Engineering-qualified; editorial HOLD |
-| Long-form documentary | Engineering evidence retained; editorial HOLD |
+| Long-form documentary | Engineering evidence retained; same-revision hosted hybrid recovery implemented in source, qualification pending; editorial HOLD |
 | Main application deployment | Consolidated local Compose activation verified at dbc91417 with host resource gate enabled |
 | macOS production resources | Native host service, bridge and deployed Worker gate verified; focused tests passed; live generation not yet qualified |
 | Publication | Not approved |
