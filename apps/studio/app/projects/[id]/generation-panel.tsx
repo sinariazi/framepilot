@@ -192,7 +192,8 @@ export function GenerationPanel({
     provider === "ollama"
       ? labels.localEnabled && { provider: "ollama", documentaryEngine }
       : model &&
-          (!technicalDocumentary || isTechnicalDocumentaryHostedModel(hostedModel)) &&
+          (!technicalDocumentary ||
+            isTechnicalDocumentaryHostedModel(hostedModel)) &&
           hostedEnabled &&
           authorized &&
           verifiedRateDate(rateDate) && {
@@ -538,10 +539,11 @@ export function GenerationPanel({
                 {technicalDocumentary && (
                   <p className="notice small">
                     This technical documentary uses the existing Detailed
-                    section generator with mandatory standard artwork and calibrated
-                    pacing. GPT-5 and GPT-5.2 may author a fresh revision under an
-                    explicit hosted grant; media remains local. Micro/modular
-                    authoring and cross-provider checkpoint resume are not used.
+                    section generator with mandatory standard artwork and
+                    calibrated pacing. GPT-5 and GPT-5.2 may author a fresh
+                    revision under an explicit hosted grant; media remains
+                    local. Micro/modular authoring and cross-provider checkpoint
+                    resume are not used.
                   </p>
                 )}
                 {calibrated && !technicalDocumentary && (
@@ -611,7 +613,11 @@ export function GenerationPanel({
                     }}
                   >
                     <option value="">Select a model</option>
-                    {APPROVED_HOSTED_MODELS.filter((id) => !technicalDocumentary || isTechnicalDocumentaryHostedModel(id)).map((id) => (
+                    {APPROVED_HOSTED_MODELS.filter(
+                      (id) =>
+                        !technicalDocumentary ||
+                        isTechnicalDocumentaryHostedModel(id),
+                    ).map((id) => (
                       <option key={id} value={id}>
                         {HOSTED_MODEL_CATALOG[id].label} ·{" "}
                         {HOSTED_MODEL_CATALOG[id].role}

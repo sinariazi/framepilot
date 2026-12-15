@@ -246,7 +246,10 @@ export const JobInputSchema = z
       input.brief.documentaryVisualPolicy ===
         TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
       (!input.generationSelection ||
-        (input.generationSelection.provider === "vercel-ai-gateway" && !isTechnicalDocumentaryHostedModel(input.generationSelection.model)) ||
+        (input.generationSelection.provider === "vercel-ai-gateway" &&
+          !isTechnicalDocumentaryHostedModel(
+            input.generationSelection.model,
+          )) ||
         input.generationSelection.documentaryEngine ||
         input.pacingProfileId !== DOCUMENTARY_PACING_PROFILE_ID ||
         input.automaticPrivateExport)

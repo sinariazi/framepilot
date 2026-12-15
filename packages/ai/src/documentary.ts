@@ -157,7 +157,9 @@ export const DocumentaryCheckpointSchema = z
           (value.visualPlanningVersion ===
             TECHNICAL_DOCUMENTARY_VISUAL_POLICY) &&
         (!technical ||
-          ((value.hostedIdentity ? isTechnicalDocumentaryHostedModel(value.model) : value.model === APPROVED_LOCAL_MODEL) &&
+          ((value.hostedIdentity
+            ? isTechnicalDocumentaryHostedModel(value.model)
+            : value.model === APPROVED_LOCAL_MODEL) &&
             value.pacingProfileId === DOCUMENTARY_PACING_PROFILE.id))
       );
     },
@@ -262,8 +264,15 @@ async function createOutline(
         timeoutMs: options.timeoutMs,
         validator: wire,
         jsonSchema,
-        maxTokens: options.hosted && brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY ? hostedOutputLimit(options.model, 8192) : 2048,
-        ...(options.hosted && brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY ? { think: true } : {}),
+        maxTokens:
+          options.hosted &&
+          brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY
+            ? hostedOutputLimit(options.model, 8192)
+            : 2048,
+        ...(options.hosted &&
+        brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY
+          ? { think: true }
+          : {}),
         contextTokens: MAX_CONTEXT_TOKENS,
         maxAttempts: 1,
         keepAlive: 0,
@@ -572,7 +581,9 @@ function sectionProvider(
         ...request,
         contextTokens: MAX_CONTEXT_TOKENS,
         maxTokens: technical
-          ? checkpoint.hostedIdentity ? hostedOutputLimit(checkpoint.model, 8192) : request.maxTokens
+          ? checkpoint.hostedIdentity
+            ? hostedOutputLimit(checkpoint.model, 8192)
+            : request.maxTokens
           : hostedOutputLimit(
               checkpoint.model,
               checkpoint.hostedIdentity && singleVisual
@@ -581,7 +592,8 @@ function sectionProvider(
                   ? 8192
                   : 4096,
             ),
-        think: (technical && !!checkpoint.hostedIdentity) || request.think === true,
+        think:
+          (technical && !!checkpoint.hostedIdentity) || request.think === true,
         messages: request.messages.map((message) => {
           if (message.role !== "system")
             return {
@@ -603,7 +615,9 @@ function sectionProvider(
                   "Write a continuous section of an existing documentary, with distinct narration for every segment.",
                 ) +
                 " Stay within the current section objective. Use the existing technical artwork and route contracts exactly. Carry consistent terminology and the same recurring actors when they describe the same mechanism. Do not restart the film or repeat earlier explanations. Do not invent actions, measurements, guarantees or components. Preserve the spoken script exactly during visual planning." +
-                (checkpoint.hostedIdentity ? " Explain one new causal step per scene, not repeated abstractions. State configuration or failure conditions for reliability claims. Distinguish publish acceptance, delivery acknowledgement and business commit. Use role-consistent IDs and supported labels; keep route endpoints present in the scene. When a process changes, show the actual relevant relationship or state, not an unchanged decorative diagram. Stay within the exact narrated word budget and supported object count." : ""),
+                (checkpoint.hostedIdentity
+                  ? " Explain one new causal step per scene, not repeated abstractions. State configuration or failure conditions for reliability claims. Distinguish publish acceptance, delivery acknowledgement and business commit. Use role-consistent IDs and supported labels; keep route endpoints present in the scene. When a process changes, show the actual relevant relationship or state, not an unchanged decorative diagram. Stay within the exact narrated word budget and supported object count."
+                  : ""),
             };
           if (singleVisual)
             return {
@@ -699,7 +713,8 @@ function assemble(checkpoint: DocumentaryCheckpoint) {
     wordCount(text, checkpoint.brief.language);
   const draft: CreativeDraft = {
     promptVersion:
-      (checkpoint.hostedIdentity && checkpoint.visualPlanningVersion !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY
+      (checkpoint.hostedIdentity &&
+      checkpoint.visualPlanningVersion !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY
         ? HOSTED_VISUAL_POLICY_VERSION + "/" + DOCUMENTARY_PROMPT_VERSION
         : DOCUMENTARY_PROMPT_VERSION) +
       (checkpoint.visualPlanningVersion
@@ -778,9 +793,10 @@ async function generateScopedSection(
   const technical =
     checkpoint.visualPlanningVersion === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
   // The marked technical route uses the same standard artwork slot planner for either provider.
-  const generate = checkpoint.hostedIdentity && !technical
-    ? generatePropertiesDraft
-    : generateDraft;
+  const generate =
+    checkpoint.hostedIdentity && !technical
+      ? generatePropertiesDraft
+      : generateDraft;
   return generate(
     sectionProvider(provider, checkpoint, index),
     {
@@ -994,7 +1010,9 @@ export async function generateDocumentaryDraft(
     brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY;
   if (
     technical &&
-    ((options.hosted ? !isTechnicalDocumentaryHostedModel(options.model) : options.model !== APPROVED_LOCAL_MODEL) ||
+    ((options.hosted
+      ? !isTechnicalDocumentaryHostedModel(options.model)
+      : options.model !== APPROVED_LOCAL_MODEL) ||
       options.pacingProfileId !== DOCUMENTARY_PACING_PROFILE.id ||
       options.automaticPrivateProduction ||
       options.mechanismFirstCache ||

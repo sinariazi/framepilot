@@ -942,15 +942,23 @@ export class WorkflowService {
           revision.brief.documentaryVisualPolicy ===
             TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
           (!selection ||
-            (selection.provider === "vercel-ai-gateway" && !isTechnicalDocumentaryHostedModel(selection.model)) ||
+            (selection.provider === "vercel-ai-gateway" &&
+              !isTechnicalDocumentaryHostedModel(selection.model)) ||
             selection.documentaryEngine ||
             pacing !== DOCUMENTARY_PACING_PROFILE_ID)
         )
           throw new WorkflowError(
             "Technical documentary requires approved section generation and calibrated pacing.",
           );
-        if (revision.brief.documentaryVisualPolicy === TECHNICAL_DOCUMENTARY_VISUAL_POLICY && selection?.provider === "vercel-ai-gateway" && previous)
-          throw new WorkflowError("Hosted technical authoring requires a fresh revision; retain the earlier checkpoint and original grant.");
+        if (
+          revision.brief.documentaryVisualPolicy ===
+            TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
+          selection?.provider === "vercel-ai-gateway" &&
+          previous
+        )
+          throw new WorkflowError(
+            "Hosted technical authoring requires a fresh revision; retain the earlier checkpoint and original grant.",
+          );
         if (pacing && !supportsCalibratedPacing(revision.brief))
           throw new WorkflowError(
             "Calibrated pacing requires an English documentary.",

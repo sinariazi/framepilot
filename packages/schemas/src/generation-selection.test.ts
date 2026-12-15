@@ -154,13 +154,24 @@ describe("documentary pacing selection", () => {
       pacingProfileId,
     };
     expect(JobInputSchema.safeParse(job).success).toBe(true);
-    const paid = { ...hosted, model: GPT5_DIRECTOR_MODEL, rates: { ...hosted.rates, inputNanoUsd: 1250, outputNanoUsd: 10000 } };
-    expect(JobInputSchema.safeParse({ ...job, generationSelection: paid }).success).toBe(true);
+    const paid = {
+      ...hosted,
+      model: GPT5_DIRECTOR_MODEL,
+      rates: { ...hosted.rates, inputNanoUsd: 1250, outputNanoUsd: 10000 },
+    };
+    expect(
+      JobInputSchema.safeParse({ ...job, generationSelection: paid }).success,
+    ).toBe(true);
     for (const change of [
       { generationSelection: undefined },
       { generationSelection: hosted },
       { generationSelection: { ...paid, authorized: false } },
-      { generationSelection: { ...paid, documentaryEngine: MODULAR_DOCUMENTARY_ENGINE } },
+      {
+        generationSelection: {
+          ...paid,
+          documentaryEngine: MODULAR_DOCUMENTARY_ENGINE,
+        },
+      },
       {
         generationSelection: {
           provider: "ollama",
