@@ -13,11 +13,26 @@ import type { compileIllustratedMotionV1 } from "./illustrated-motion-v1.ts";
 type States = ReturnType<ReturnType<typeof compileIllustratedMotionV1>["at"]>;
 type Person = Extract<IllustratedAssetAppearanceV1, { kind: "person" }>;
 const ink = "#3e3935";
-const wardrobe = ["#66847a","#c38d51","#ab6c62","#70879b","#93806e","#586984","#a67890","#8a9060"];
-export function storybookActorLook(id:string){
-  let hash=2166136261;
-  for(const char of id)hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
-  return {shirt:wardrobe[hash%wardrobe.length]!,hair: ["#544740","#3e3935","#8a6047","#735c4b"][(hash>>>8)%4]!,skin:["#f7e7ce","#e6bd91","#c58e69","#efd1ab"][(hash>>>16)%4]!,haircut:(hash>>>24)%3};
+const wardrobe = [
+  "#66847a",
+  "#c38d51",
+  "#ab6c62",
+  "#70879b",
+  "#93806e",
+  "#586984",
+  "#a67890",
+  "#8a9060",
+];
+export function storybookActorLook(id: string) {
+  let hash = 2166136261;
+  for (const char of id)
+    hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+  return {
+    shirt: wardrobe[hash % wardrobe.length]!,
+    hair: ["#544740", "#3e3935", "#8a6047", "#735c4b"][(hash >>> 8) % 4]!,
+    skin: ["#f7e7ce", "#e6bd91", "#c58e69", "#efd1ab"][(hash >>> 16) % 4]!,
+    haircut: (hash >>> 24) % 3,
+  };
 }
 
 // Renderer-owned original figure artwork. Stable wardrobe by identity,
@@ -37,8 +52,8 @@ function EssayPerson({
 }) {
   const { expression, pose } = appearance;
   const look = storybookActorLook(id);
-  const shirt=look.shirt;
-  const gaze=facing*5;
+  const shirt = look.shirt;
+  const gaze = facing * 5;
   const happy = expression === "happy",
     sad = expression === "sad",
     confused = expression === "confused",
@@ -106,11 +121,17 @@ function EssayPerson({
         fill={look.skin}
       />
       <path
-        d={look.haircut===0?"M-38 -259Q-48 -295 -2 -299Q36 -301 42 -270Q17 -270 0 -284Q-12 -266 -38 -259Z":look.haircut===1?"M-40 -255Q-50 -289 -22 -296Q3 -307 30 -294Q49 -281 40 -258L29 -273Q0 -261 -29 -277Z":"M-39 -256Q-45 -289 -25 -296Q-13 -308 4 -300Q26 -308 39 -288L40 -259Q22 -279 9 -280Q-6 -263 -39 -256Z"}
+        d={
+          look.haircut === 0
+            ? "M-38 -259Q-48 -295 -2 -299Q36 -301 42 -270Q17 -270 0 -284Q-12 -266 -38 -259Z"
+            : look.haircut === 1
+              ? "M-40 -255Q-50 -289 -22 -296Q3 -307 30 -294Q49 -281 40 -258L29 -273Q0 -261 -29 -277Z"
+              : "M-39 -256Q-45 -289 -25 -296Q-13 -308 4 -300Q26 -308 39 -288L40 -259Q22 -279 9 -280Q-6 -263 -39 -256Z"
+        }
         fill={look.hair}
       />
-      <circle cx={-14+gaze} cy="-252" r="3.2" fill={ink} stroke="none" />
-      <circle cx={14+gaze} cy="-252" r="3.2" fill={ink} stroke="none" />
+      <circle cx={-14 + gaze} cy="-252" r="3.2" fill={ink} stroke="none" />
+      <circle cx={14 + gaze} cy="-252" r="3.2" fill={ink} stroke="none" />
       <path
         d={
           sad
@@ -153,7 +174,7 @@ export function PsychologyStorybookV1({
     portrait ? 60 : 42,
     2,
   );
-  const top = title.lines.length * (title.size + 8) + (portrait?32:22);
+  const top = title.lines.length * (title.size + 8) + (portrait ? 32 : 22);
   const stageH = bottom - top - 15;
   const floor = top + stageH * 0.87;
   const night = plan.setting === "night",
@@ -174,11 +195,11 @@ export function PsychologyStorybookV1({
     obstacle = plan.composition === "obstacle",
     journey = plan.composition === "journey";
   const twoRows = portrait && count >= 3 && plan.composition === "group";
-  const conversation=plan.composition==="conversation";
+  const conversation = plan.composition === "conversation";
   const scale = Math.min(
-    (stageH * (twoRows ? 0.35 : portrait ? 0.70 : 0.88)) / 310,
+    (stageH * (twoRows ? 0.35 : portrait ? 0.7 : 0.88)) / 310,
     (reflection ? 520 : 880) / (Math.max(1, twoRows ? 2 : count) * 175),
-    portrait ? conversation?1.72:2.45 : 1.75,
+    portrait ? (conversation ? 1.72 : 2.45) : 1.75,
   );
   const slots = people.map((_, i) => {
     const row = twoRows && i >= 2 ? 1 : 0,
@@ -187,22 +208,38 @@ export function PsychologyStorybookV1({
     const x = reflection
       ? 350
       : obstacle
-        ? (count===1?410:200+j*420/(count-1))
-        : conversation?330+j*340
-        : n === 1
-          ? 500
-          : n === 2
-            ? 260 + j * 480
-            : 150 + (j * 700) / (n - 1);
+        ? count === 1
+          ? 410
+          : 200 + (j * 420) / (count - 1)
+        : conversation
+          ? 330 + j * 340
+          : n === 1
+            ? 500
+            : n === 2
+              ? 260 + j * 480
+              : 150 + (j * 700) / (n - 1);
     const y = twoRows
       ? top + stageH * (row ? 0.88 : 0.46)
       : journey
-        ? floor - stageH * 0.07 - stageH * 0.12 * (count === 1 ? 0 : i / (count - 1))
+        ? floor -
+          stageH * 0.07 -
+          stageH * 0.12 * (count === 1 ? 0 : i / (count - 1))
         : floor;
-    const facing: -1|0|1=conversation?(i===0?1:-1):obstacle||journey?1:0;
+    const facing: -1 | 0 | 1 = conversation
+      ? i === 0
+        ? 1
+        : -1
+      : obstacle || journey
+        ? 1
+        : 0;
     // Keep head/gesture inside the existing clip, including bounded cue motion.
-    const boundedScale=Math.min(scale,(y-top-10)/310,(x-48)/100,(952-x)/100);
-    return { x, y, scale:boundedScale, facing };
+    const boundedScale = Math.min(
+      scale,
+      (y - top - 10) / 310,
+      (x - 48) / 100,
+      (952 - x) / 100,
+    );
+    return { x, y, scale: boundedScale, facing };
   });
   return (
     <svg
@@ -359,13 +396,13 @@ export function PsychologyStorybookV1({
               <g
                 transform={`translate(${(state?.shake ?? 0) * 0.35} 0) rotate(${(state?.rotation ?? 0) * 0.15}) scale(${Math.min(1.02, state?.scale ?? 1)})`}
               >
-                <g transform={slot.facing===-1?"scale(-1 1)":undefined}>
+                <g transform={slot.facing === -1 ? "scale(-1 1)" : undefined}>
                   <EssayPerson
                     id={object.id}
                     appearance={appearance}
                     walking={journey}
                     emphasis={!!state?.emphasis}
-                    facing={slot.facing===0?0:1}
+                    facing={slot.facing === 0 ? 0 : 1}
                   />
                 </g>
               </g>

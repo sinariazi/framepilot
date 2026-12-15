@@ -26,9 +26,13 @@ const topic =
 const duration = Number(process.env.FP060_DURATION ?? "60");
 const resumeRevision = process.env.FP060_LIVE_RESUME_REVISION;
 const nativeMode = process.env.FP060_LIVE_NATIVE_THEME === "1";
-const storybookMode=process.env.FP060_LIVE_STORYBOOK==="1";
-const nativeThemeName=storybookMode?"The Human Paradox — Illustrated essay":"Native workflow baseline";
-const expectedSources=storybookMode?["illustrated-storytelling"]:recommendedVisualSources(topic);
+const storybookMode = process.env.FP060_LIVE_STORYBOOK === "1";
+const nativeThemeName = storybookMode
+  ? "The Human Paradox — Illustrated essay"
+  : "Native workflow baseline";
+const expectedSources = storybookMode
+  ? ["illustrated-storytelling"]
+  : recommendedVisualSources(topic);
 const execute = promisify(execFile);
 const digest = (data: Buffer) =>
   createHash("sha256").update(data).digest("hex");
@@ -58,7 +62,7 @@ test(
       expect(origin).toBe("http://127.0.0.1:3100");
       expect(resumeRevision).toMatch(/^[a-f0-9-]{36}$/);
     }
-    if(storybookMode)expect(nativeMode).toBe(true);
+    if (storybookMode) expect(nativeMode).toBe(true);
     if (nativeMode) {
       expect(origin).toBe("http://127.0.0.1:3100");
       expect(resumeRevision).toBeFalsy();
@@ -215,12 +219,14 @@ test(
             theme: {
               schemaVersion: 1,
               id: "native-review-" + suffix,
-              name:nativeThemeName,
-              background:storybookMode?"#F7EFE3":"#172033",
-              foreground:storybookMode?"#302D2A":"#F4F6FA",
-              accent:storybookMode?"#477D70":"#A99BF8",
-              font:"sans",
-              ...(storybookMode?{visualStyle:"psychology-cartoon-v1"}:{}),
+              name: nativeThemeName,
+              background: storybookMode ? "#F7EFE3" : "#172033",
+              foreground: storybookMode ? "#302D2A" : "#F4F6FA",
+              accent: storybookMode ? "#477D70" : "#A99BF8",
+              font: "sans",
+              ...(storybookMode
+                ? { visualStyle: "psychology-cartoon-v1" }
+                : {}),
             },
           };
           const saved = await page.request.post(
@@ -266,7 +272,7 @@ test(
           await page.goto("/projects/new?channel=" + channelId);
           await expect(
             page.getByRole("heading", {
-              name: nativeThemeName+" · v1",
+              name: nativeThemeName + " · v1",
               exact: true,
             }),
           ).toBeVisible();
@@ -296,7 +302,11 @@ test(
         expect(response.status()).toBe(201);
         expect(response.request().postDataJSON()).toMatchObject({
           automaticPrivateExport: true,
-          brief: { topic, visualSources: expectedSources, ...(storybookMode?{visualStyle:"psychology-cartoon-v1"}:{}) },
+          brief: {
+            topic,
+            visualSources: expectedSources,
+            ...(storybookMode ? { visualStyle: "psychology-cartoon-v1" } : {}),
+          },
         });
         const raw = await response.json();
         if (native) {
@@ -384,9 +394,7 @@ test(
       );
       expect(frozen.manifest.id).toBe(last.manifestId);
       if (native) expect(frozen.manifest.theme).toEqual(native.preset.theme);
-      expect(last.revision.brief.visualSources).toEqual(
-        expectedSources,
-      );
+      expect(last.revision.brief.visualSources).toEqual(expectedSources);
       expect(
         productionVisualIssue(
           last.revision.brief,
@@ -409,17 +417,38 @@ test(
         ),
       ).toBe(true);
       await save("prepared-manifest.json", frozen);
-      if(storybookMode){
+      if (storybookMode) {
         expect(frozen.manifest.theme.visualStyle).toBe("psychology-cartoon-v1");
-        const scenes=frozen.manifest.scenes.map(({scene,illustratedMotion})=>{
-          expect(scene.type).toBe("illustrated-composition");
-          if(scene.type!=="illustrated-composition"||!scene.props.storybook)throw Error("Missing actual storybook scene.");
-          expect(illustratedMotion?.source.composition).toEqual(scene.props);
-          return {id:scene.id,narration:scene.narration,storybook:scene.props.storybook,actors:scene.props.objects.filter(o=>o.kind==="person").map(o=>o.id),measuredCues:illustratedMotion?.source.cues.length??0};
-        });
+        const scenes = frozen.manifest.scenes.map(
+          ({ scene, illustratedMotion }) => {
+            expect(scene.type).toBe("illustrated-composition");
+            if (
+              scene.type !== "illustrated-composition" ||
+              !scene.props.storybook
+            )
+              throw Error("Missing actual storybook scene.");
+            expect(illustratedMotion?.source.composition).toEqual(scene.props);
+            return {
+              id: scene.id,
+              narration: scene.narration,
+              storybook: scene.props.storybook,
+              actors: scene.props.objects
+                .filter((o) => o.kind === "person")
+                .map((o) => o.id),
+              measuredCues: illustratedMotion?.source.cues.length ?? 0,
+            };
+          },
+        );
         // Report creative variety; do not manufacture scenes or force a
         // specific example from the controlled fixture.
-        await save("storybook-review.json",{fixtureOnly:false,scenes,distinctCompositions:[...new Set(scenes.map(s=>s.storybook.composition))],editorialApproval:false});
+        await save("storybook-review.json", {
+          fixtureOnly: false,
+          scenes,
+          distinctCompositions: [
+            ...new Set(scenes.map((s) => s.storybook.composition)),
+          ],
+          editorialApproval: false,
+        });
       }
       const detailResponse = await page.request.get(
         "/api/v1/exports/" + exportId,
