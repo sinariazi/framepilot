@@ -20,7 +20,7 @@ JOBS = (
     "ebbebd40-576d-4ae1-92bb-70b4dd381acf",
 )
 MEDIA = "framepilot-review-dwsj0per-media"
-IMAGE = "sha256:22b0c39cffcf7b731ceb64c2e5037c902c519d6ce263a097a9f607255629b3ed"
+DB = "framepilot-db-1"
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -76,12 +76,15 @@ def setup(origin):
 def remaining_budget():
     if subprocess.check_output(["docker", "context", "show"], text=True).strip() != "desktop-linux":
         raise RuntimeError("Unexpected Docker context")
+    # The retained journals live on the media volume, not in an old application image.
+    # Use the already deployed PostgreSQL image only as a read-only cat utility.
+    image = subprocess.check_output(["docker", "inspect", "--format", "{{.Image}}", DB], text=True).strip()
     total_reserved = total_estimated = 0
     for job in JOBS:
         raw = subprocess.check_output([
             "docker", "run", "--rm", "--pull=never", "--network", "none",
             "--read-only", "--mount", f"type=volume,source={MEDIA},target=/evidence,readonly",
-            "--entrypoint", "cat", IMAGE, f"/evidence/hosted-generation/{job}.jsonl",
+            "--entrypoint", "cat", image, f"/evidence/hosted-generation/{job}.jsonl",
         ], text=True, cwd=ROOT)
         events = [json.loads(line) for line in raw.splitlines()]
         header = events[0]

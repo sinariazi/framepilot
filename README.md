@@ -20,7 +20,7 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | Native themes and brand presentation | Engineering-qualified; actual branded Fast export and visual presentation verified |
 | Psychology storybook | Engineering-qualified; editorial HOLD |
 | Long-form documentary | Engineering evidence retained; editorial HOLD |
-| New candidate deployment | Not activated; security and compatibility gates open |
+| Main application deployment | Consolidated Compose configuration; exact new images must pass the local cutover |
 | Publication | Not approved |
 
 Current P0: [Systems of Tomorrow — first technical documentary](docs/technical-channel-launch.md). The foundation tag is verified. The duplicate detached launch harness has been removed from active source; its exact historical source and evidence remain. Extend the existing documentary orchestration and qualified technical pipeline only; see the linked source audit. Psychology improvements are deferred until the initial technical channel launch.
@@ -52,7 +52,7 @@ flowchart TD
 | `packages/storage`, `packages/runtime` | Persistence, queues, artifacts and configuration |
 | `packages/video/python/framepilot_video` | Maintained optional local technical-video tools |
 | `e2e`, `scripts`, `docs` | Qualification, operations and contracts |
-| `experiments` | Historical research and compatibility tests, not a second production pipeline |
+| [Retired research](https://github.com/sinariazi/framepilot/tree/e6207a2d4dfea14ffb6fd925f769ce4f5ebf5e6a/experiments) | Git history only; excluded from the active checkout and runtime |
 
 ## Creator workflow
 
@@ -81,7 +81,7 @@ pnpm test:e2e:install
 pnpm test:e2e
 ```
 
-Run targeted tests during development; do not repeat expensive successful qualification without changed behavior. The regular local Studio is at http://127.0.0.1:3000. A Git pull does not activate a new runtime. Follow the [controlled deployment](docs/container-deployment.md) and [freeze record](docs/frozen-creator-foundation.md); do not recreate protected containers from historical examples.
+Run targeted tests during development; do not repeat expensive successful qualification without changed behavior. The regular local Studio is at http://127.0.0.1:3000. A Git pull does not activate a new runtime. Use the [current main-only deployment](docs/container-deployment.md#current-main-only-local-deployment) with `scripts/deploy-main.py`. It builds the normal Studio and Worker, preserves data, verifies a fresh backup and exact-image security, and retires superseded FramePilot application images only after activation. Historical private review harnesses are not production launch commands.
 
 Optional maintained technical-video CLI:
 
@@ -100,6 +100,6 @@ Gemma 4 12B is the approved local generation model for the current gate. Hosted 
 - [AI providers](docs/ai-providers.md) · [Test strategy](docs/test-strategy.md)
 - [Security](docs/security-review.md) · [Dependency security](docs/dependency-security.md) · [Data lifecycle](docs/data-lifecycle.md)
 - [Licensing](docs/licensing-review.md) · [Distribution compliance](docs/distribution-compliance.md)
-- [Local technical-video core](packages/video/python/framepilot_video/README.md) · [Historical research](experiments/hyperframes/README.md)
+- [Local technical-video core](packages/video/python/framepilot_video/README.md) · [Historical research](https://github.com/sinariazi/framepilot/tree/e6207a2d4dfea14ffb6fd925f769ce4f5ebf5e6a/experiments)
 
 Historical development logs: [pre-consolidation README](https://github.com/sinariazi/framepilot/blob/b7d367f685e64feef40efc2b722eb9d76184b634/README.md).

@@ -27,11 +27,14 @@ services:
       start_period: 10s
 
   studio:
+    image: framepilot-studio:${FRAMEPILOT_IMAGE_TAG:-main}
     logging: *local_logging
     profiles: ["app"]
     build:
       context: .
       target: studio
+      labels:
+        org.opencontainers.image.revision: ${FRAMEPILOT_SOURCE_REVISION:-local}
       sbom: true
       provenance: mode=max
     init: true
@@ -51,7 +54,9 @@ services:
       FRAMEPILOT_INFERENCE_CONCURRENCY: "1"
       FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY: ${FRAMEPILOT_ENABLE_MODULAR_DOCUMENTARY:-0}
       FRAMEPILOT_ENABLE_HOSTED_GENERATION: ${FRAMEPILOT_ENABLE_HOSTED_GENERATION:-0}
-      FRAMEPILOT_ENABLE_CALIBRATED_PACING: ${FRAMEPILOT_ENABLE_CALIBRATED_PACING:-0}
+      FRAMEPILOT_ENABLE_CREATOR_WORKFLOW: "1"
+      FRAMEPILOT_ENABLE_CALIBRATED_PACING: ${FRAMEPILOT_ENABLE_CALIBRATED_PACING:-1}
+      FRAMEPILOT_INFERENCE_TIMEOUT_MS: ${FRAMEPILOT_INFERENCE_TIMEOUT_MS:-300000}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -74,11 +79,14 @@ services:
       start_period: 30s
 
   worker:
+    image: framepilot-worker:${FRAMEPILOT_IMAGE_TAG:-main}
     logging: *local_logging
     profiles: ["worker"]
     build:
       context: .
       target: worker
+      labels:
+        org.opencontainers.image.revision: ${FRAMEPILOT_SOURCE_REVISION:-local}
       sbom: true
       provenance: mode=max
     init: true
@@ -90,6 +98,9 @@ services:
       FRAMEPILOT_ENABLE_HOSTED_GENERATION: ${FRAMEPILOT_ENABLE_HOSTED_GENERATION:-0}
       FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY: ${FRAMEPILOT_ENABLE_MICRO_DOCUMENTARY:-0}
       FRAMEPILOT_ENABLE_HOSTED_RECOVERY: ${FRAMEPILOT_ENABLE_HOSTED_RECOVERY:-0}
+      FRAMEPILOT_EXECUTION_DIRECTOR: "1"
+      FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE: "0"
+      FRAMEPILOT_MECHANISM_FIRST_REVIEW: "0"
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
     volumes:
       - ./data:/app/data

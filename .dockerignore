@@ -22,3 +22,6 @@ test-results
 
 # Private artwork is provisioned as a read-only runtime mount
 local-assets
+
+# Retired research is never part of a production build.
+experiments
