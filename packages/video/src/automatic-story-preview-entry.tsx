@@ -63,7 +63,13 @@ function Preview(props: Props) {
   return (
     <AbsoluteFill>
       <AutomaticStoryVisualV1 {...props} frame={frame} />
-      {caption && <CaptionLayer text={caption.text} format={props.format} theme={props.theme}/>}
+      {caption && (
+        <CaptionLayer
+          text={caption.text}
+          format={props.format}
+          theme={props.theme}
+        />
+      )}
     </AbsoluteFill>
   );
 }

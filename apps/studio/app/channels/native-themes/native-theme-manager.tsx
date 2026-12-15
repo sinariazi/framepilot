@@ -6,8 +6,8 @@ import {
   type NativeThemeV1,
   type StoredNativeThemeV1,
 } from "@framepilot/schemas";
-import {BrandPicker} from "../../brand-picker";
-import type {StoredBrand} from "../../../lib/brand-client";
+import { BrandPicker } from "../../brand-picker";
+import type { StoredBrand } from "../../../lib/brand-client";
 import { themes, defaultTheme } from "../../../lib/project-form";
 import {
   listNativeThemes,
@@ -25,7 +25,7 @@ export function NativeThemeManager() {
     revision: 1,
     theme: { ...defaultTheme, id: "", name: "" },
   });
-  const [brandChoice,setBrandChoice]=useState<StoredBrand|null>(null);
+  const [brandChoice, setBrandChoice] = useState<StoredBrand | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [uncertain, setUncertain] = useState(false);
@@ -262,25 +262,78 @@ export function NativeThemeManager() {
             </select>
           </label>
         </fieldset>
-        <section className="brand-fields" aria-label="Production theme brand presentation">
+        <section
+          className="brand-fields"
+          aria-label="Production theme brand presentation"
+        >
           <h3>Brand presentation</h3>
-          <p className="muted small">Reuse an exact Brand Preset version for caption styling and cut/fade transitions in short Fast and Manual videos. You can also copy its palette. Intro/outro and character replacement are not imported; those remain available in the legacy branded workflow.</p>
-          {preset.theme.brandPresentation && <p role="status">Attached: {preset.theme.brandPresentation.source.presetId} · v{preset.theme.brandPresentation.source.presetVersion} — {preset.theme.brandPresentation.transition.type} · {preset.theme.brandPresentation.captions.size} captions.</p>}
-          <BrandPicker disabled={busy||uncertain} onSelect={setBrandChoice}/>
-          <button type="button" className="button secondary" disabled={!brandChoice||busy||uncertain} onClick={()=>{
-            if(!brandChoice)return;
-            const brandPresentation=nativeBrandPresentationFromPreset(brandChoice.preset,brandChoice.sha256);
-            setPreset(old=>({...old,theme:{...old.theme,brandPresentation}}));
-            setMessage("");setError("");
-          }}>Attach caption and transition style</button>
-          <button type="button" className="button secondary" disabled={!brandChoice||busy||uncertain} onClick={()=>{
-            if(!brandChoice)return;
-            const {background,foreground,accent,font}=brandChoice.preset.theme;
-            setPreset(old=>({...old,theme:{...old.theme,background,foreground,accent,font}}));
-          }}>Copy selected brand palette</button>
-          {preset.theme.brandPresentation && <button type="button" className="button secondary" disabled={busy||uncertain} onClick={()=>setPreset(old=>{
-            const theme={...old.theme};delete theme.brandPresentation;return {...old,theme};
-          })}>Detach presentation in next version</button>}
+          <p className="muted small">
+            Reuse an exact Brand Preset version for caption styling and cut/fade
+            transitions in short Fast and Manual videos. You can also copy its
+            palette. Intro/outro and character replacement are not imported;
+            those remain available in the legacy branded workflow.
+          </p>
+          {preset.theme.brandPresentation && (
+            <p role="status">
+              Attached: {preset.theme.brandPresentation.source.presetId} · v
+              {preset.theme.brandPresentation.source.presetVersion} —{" "}
+              {preset.theme.brandPresentation.transition.type} ·{" "}
+              {preset.theme.brandPresentation.captions.size} captions.
+            </p>
+          )}
+          <BrandPicker disabled={busy || uncertain} onSelect={setBrandChoice} />
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!brandChoice || busy || uncertain}
+            onClick={() => {
+              if (!brandChoice) return;
+              const brandPresentation = nativeBrandPresentationFromPreset(
+                brandChoice.preset,
+                brandChoice.sha256,
+              );
+              setPreset((old) => ({
+                ...old,
+                theme: { ...old.theme, brandPresentation },
+              }));
+              setMessage("");
+              setError("");
+            }}
+          >
+            Attach caption and transition style
+          </button>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!brandChoice || busy || uncertain}
+            onClick={() => {
+              if (!brandChoice) return;
+              const { background, foreground, accent, font } =
+                brandChoice.preset.theme;
+              setPreset((old) => ({
+                ...old,
+                theme: { ...old.theme, background, foreground, accent, font },
+              }));
+            }}
+          >
+            Copy selected brand palette
+          </button>
+          {preset.theme.brandPresentation && (
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy || uncertain}
+              onClick={() =>
+                setPreset((old) => {
+                  const theme = { ...old.theme };
+                  delete theme.brandPresentation;
+                  return { ...old, theme };
+                })
+              }
+            >
+              Detach presentation in next version
+            </button>
+          )}
         </section>
         <div
           className="theme-preview landscape"
@@ -290,7 +343,17 @@ export function NativeThemeManager() {
           }}
         >
           <strong>{preset.theme.name || "Theme preview"}</strong>
-          {preset.theme.brandPresentation && <span style={{background:preset.theme.brandPresentation.captions.background,color:preset.theme.brandPresentation.captions.foreground,padding:8}}>Caption style sample</span>}
+          {preset.theme.brandPresentation && (
+            <span
+              style={{
+                background: preset.theme.brandPresentation.captions.background,
+                color: preset.theme.brandPresentation.captions.foreground,
+                padding: 8,
+              }}
+            >
+              Caption style sample
+            </span>
+          )}
           <span
             className="theme-rule"
             style={{ backgroundColor: preset.theme.accent }}

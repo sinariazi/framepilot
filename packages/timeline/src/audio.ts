@@ -163,7 +163,10 @@ export function compileAudioTimeline(
       transitions.set(id, transition.data);
     }
   }
-  if(theme.data.brandPresentation && transitions.size)throw new TimelineError("Saved brand presentation forbids separate transition overrides.");
+  if (theme.data.brandPresentation && transitions.size)
+    throw new TimelineError(
+      "Saved brand presentation forbids separate transition overrides.",
+    );
   const scenes: ResolvedScene[] = storyboard.data.scenes.map((scene, index) => {
     const source = ordered[index]!;
     const range = ranges[index]!;
@@ -187,7 +190,13 @@ export function compileAudioTimeline(
       audioDurationMs: source.asset.durationMs,
       assetIds: [],
       captions,
-      transition: theme.data.brandPresentation ? resolveNativeBrandTransition(theme.data.brandPresentation,range.durationInFrames,fps) : transitions.get(scene.id) ?? { type: "cut" },
+      transition: theme.data.brandPresentation
+        ? resolveNativeBrandTransition(
+            theme.data.brandPresentation,
+            range.durationInFrames,
+            fps,
+          )
+        : (transitions.get(scene.id) ?? { type: "cut" }),
     };
   });
   const last = ranges[ranges.length - 1]!;

@@ -101,7 +101,11 @@ function SceneLayer({
         />
       ) : null}
       {burn && cue ? (
-        <CaptionLayer text={cue.text} format={manifest.format} theme={manifest.theme}/>
+        <CaptionLayer
+          text={cue.text}
+          format={manifest.format}
+          theme={manifest.theme}
+        />
       ) : null}
     </AbsoluteFill>
   );

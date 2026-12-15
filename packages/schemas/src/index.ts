@@ -13,7 +13,11 @@ export * from "./narration-correction.ts";
 export * from "./illustration-receipt.ts";
 export * from "./illustration-edit.ts";
 export * from "./brand-preset.ts";
-export {NativeBrandPresentationV1Schema,resolveNativeBrandTransition,type NativeBrandPresentationV1} from "./brand-presentation.ts";
+export {
+  NativeBrandPresentationV1Schema,
+  resolveNativeBrandTransition,
+  type NativeBrandPresentationV1,
+} from "./brand-presentation.ts";
 export * from "./brand-render-plan.ts";
 export * from "./brand-api.ts";
 export * from "./diagram-objects.ts";

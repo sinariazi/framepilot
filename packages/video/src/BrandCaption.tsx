@@ -1,5 +1,9 @@
-import type {BrandCaptionStyle,Theme,VideoFormat} from "@framepilot/schemas";
-import {fitText,subtitleLayout,themeTokens} from "./layout.ts";
+import type {
+  BrandCaptionStyle,
+  Theme,
+  VideoFormat,
+} from "@framepilot/schemas";
+import { fitText, subtitleLayout, themeTokens } from "./layout.ts";
 
 export function brandCaptionTokens(style: BrandCaptionStyle, theme: Theme) {
   return {
@@ -65,4 +69,3 @@ export function BrandCaption({
     </div>
   );
 }
-

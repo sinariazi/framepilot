@@ -15,7 +15,7 @@ import type {
 } from "@framepilot/schemas";
 import { activeCaption } from "./CaptionLayer.tsx";
 import { BrandCaption } from "./BrandCaption.tsx";
-export { BrandCaption,brandCaptionTokens } from "./BrandCaption.tsx";
+export { BrandCaption, brandCaptionTokens } from "./BrandCaption.tsx";
 import { IllustratedComposition } from "./IllustratedComposition.tsx";
 import {
   brandCompositionInputs,
@@ -23,12 +23,7 @@ import {
   type BrandCompositionProps,
 } from "./brand-composition-contracts.ts";
 import { narrationFileName, previewNarrationPath } from "./contracts.ts";
-import {
-  fitText,
-  safeBounds,
-  sceneScale,
-  themeTokens,
-} from "./layout.ts";
+import { fitText, safeBounds, sceneScale, themeTokens } from "./layout.ts";
 
 export function BrandTitleCard({
   card,

@@ -385,7 +385,10 @@ export class WorkflowService {
   ) {
     const brief = productionVisualBrief(CreativeBriefSchema.parse(briefInput)),
       theme = ThemeSchema.parse(themeInput);
-    if(theme.brandPresentation)throw new WorkflowError("Brand presentation requires a saved native theme.");
+    if (theme.brandPresentation)
+      throw new WorkflowError(
+        "Brand presentation requires a saved native theme.",
+      );
     if (
       brief.themeId !== theme.id ||
       brief.visualStyle !== theme.visualStyle ||
@@ -454,8 +457,13 @@ export class WorkflowService {
         theme: stored.preset.theme,
         automaticPrivateExport: request.automaticPrivateExport,
       });
-      if(validated.theme.brandPresentation && validated.brief.targetDurationSec>120)
-        throw new WorkflowError("Native brand presentation currently supports short videos only.");
+      if (
+        validated.theme.brandPresentation &&
+        validated.brief.targetDurationSec > 120
+      )
+        throw new WorkflowError(
+          "Native brand presentation currently supports short videos only.",
+        );
       const brief = productionVisualBrief(validated.brief);
       const created = await this.createDraft(
         client,

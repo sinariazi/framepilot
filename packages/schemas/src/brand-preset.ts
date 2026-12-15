@@ -1,8 +1,18 @@
 import { z } from "zod";
 import { VersionSchema } from "./primitives.ts";
-import { BrandCaptionStyleSchema, BrandTransitionSchema, NativeBrandPresentationV1Schema } from "./brand-presentation.ts";
-export { BrandCaptionStyleSchema, BrandTransitionSchema } from "./brand-presentation.ts";
-export type { BrandCaptionStyle, BrandTransition } from "./brand-presentation.ts";
+import {
+  BrandCaptionStyleSchema,
+  BrandTransitionSchema,
+  NativeBrandPresentationV1Schema,
+} from "./brand-presentation.ts";
+export {
+  BrandCaptionStyleSchema,
+  BrandTransitionSchema,
+} from "./brand-presentation.ts";
+export type {
+  BrandCaptionStyle,
+  BrandTransition,
+} from "./brand-presentation.ts";
 import { ProjectRevisionSchema } from "./projects.ts";
 import { ThemeSchema } from "./storyboard.ts";
 
@@ -24,7 +34,7 @@ export const BrandTitleCardSchema = z.strictObject({
 export const BrandPresetSchema = z.strictObject({
   schemaVersion: VersionSchema,
   revision: z.number().int().min(1).max(2147483647),
-  theme: ThemeSchema.omit({brandPresentation:true}),
+  theme: ThemeSchema.omit({ brandPresentation: true }),
   character: z.enum(["preserve", "person", "guide"]),
   transition: BrandTransitionSchema,
   captions: BrandCaptionStyleSchema,
@@ -33,7 +43,6 @@ export const BrandPresetSchema = z.strictObject({
 });
 
 export type BrandPreset = z.infer<typeof BrandPresetSchema>;
-
 
 // The stable preset identity is theme.id; revision identifies its version.
 // Return a detached draft projection and the exact selected preset snapshot.
@@ -78,11 +87,19 @@ export function applyBrandPresetToDraft(
 
 /** Import only presentation capabilities consumed by the native short route.
  * Intro/outro and character replacement stay on the legacy route. */
-export function nativeBrandPresentationFromPreset(input:unknown,sha256:string){
-  const preset=BrandPresetSchema.parse(input);
+export function nativeBrandPresentationFromPreset(
+  input: unknown,
+  sha256: string,
+) {
+  const preset = BrandPresetSchema.parse(input);
   return NativeBrandPresentationV1Schema.parse({
-    version:1,
-    source:{presetId:preset.theme.id,presetVersion:preset.revision,sha256},
-    captions:preset.captions,transition:preset.transition,
+    version: 1,
+    source: {
+      presetId: preset.theme.id,
+      presetVersion: preset.revision,
+      sha256,
+    },
+    captions: preset.captions,
+    transition: preset.transition,
   });
 }
