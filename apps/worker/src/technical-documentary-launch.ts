@@ -288,7 +288,7 @@ async function main() {
   function checkEditorialScript(script: Script) {
     // Conservative lexical warning/gate, not factual or semantic approval.
     const normalized = (text: string) =>
-      text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\\s+/).filter(Boolean);
+      text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
     const pairs = script.segments.map((segment) => {
       const words = normalized(segment.narration);
       return new Set(words.slice(1).map((word, i) => words[i] + " " + word));
