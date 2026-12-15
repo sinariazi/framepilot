@@ -542,8 +542,10 @@ export function GenerationPanel({
                     section generator with mandatory standard artwork and
                     calibrated pacing. GPT-5 and GPT-5.2 may author a fresh
                     revision under an explicit hosted grant; media remains
-                    local. Micro/modular authoring and cross-provider checkpoint
-                    resume are not used.
+                    local. A failed GPT-5 hybrid draft may resume its unchanged
+                    checkpoint and accepted stages under a new bounded grant
+                    after the Worker reconciles all prior settled journals.
+                    Cross-provider and micro/modular recovery are not used.
                   </p>
                 )}
                 {calibrated && !technicalDocumentary && (
