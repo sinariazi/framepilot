@@ -103,12 +103,22 @@ def write_response(path, payload):
 def prepare():
     # The canonical Ollama adapter uses keep_alive=0. Allow its ordinary
     # unload to complete. Never terminate unrelated or possibly active models.
-    count = loaded_models()
-    for _ in range(3):
-        if not count:
-            break
-        time.sleep(2)
+    sample = measure()
+    try:
         count = loaded_models()
+        for _ in range(3):
+            if not count:
+                break
+            time.sleep(2)
+            count = loaded_models()
+    except (OSError, ValueError, RuntimeError) as error:
+        # Keep host metrics visible even if the native provider is stopped.
+        # Never silently interpret a failed inventory as zero resident models.
+        sample = measure()
+        return sample, readiness(sample) + [
+            "Native Ollama inventory unavailable at 127.0.0.1:11434 ("
+            + type(error).__name__ + "); check the local service",
+        ]
     sample = measure()
     reasons = readiness(sample)
     if count:
@@ -237,7 +247,10 @@ def main():
         launch_agent(args.install)
         return 0
     if args.check:
-        sample, reasons = prepare()
+        try:
+            sample, reasons = prepare()
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+            sample, reasons = {}, ["Host diagnostics unavailable: " + type(error).__name__]
         print(json.dumps({"ready": not reasons, "sample": sample, "reasons": reasons}, indent=2))
         return 0 if not reasons else 1
     signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
