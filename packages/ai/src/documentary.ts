@@ -1025,7 +1025,7 @@ async function repairHybridPacing(
         : words >= allocation.minWords
     )
       continue;
-    const request = (model: string) =>
+    const request = (model: string, draft = segment.narration) =>
       microNarrationRequest(
         {
           model,
@@ -1038,7 +1038,7 @@ async function repairHybridPacing(
           budget: allocation,
         },
         "Edit only the supplied prose. Preserve its essential technical facts, qualifiers and actor identities; do not introduce new claims.",
-        segment.narration,
+        draft,
       );
     const accept = (
       result: Awaited<ReturnType<AiProvider["generate"]>>,
@@ -1054,6 +1054,7 @@ async function repairHybridPacing(
     await verifyLocal();
     let result: Awaited<ReturnType<AiProvider["generate"]>>;
     let narration: string;
+    let attempts = 1;
     const saved = retained?.narrationRepairs[replayed];
     if (saved) {
       if (
@@ -1065,12 +1066,13 @@ async function repairHybridPacing(
           "Retained narration repair order or identity changed.",
         );
       narration = accept(saved, saved.model);
-      if (saved.attempts !== 1)
+      if (![1, 2].includes(saved.attempts))
         throw new AiError(
           "INVALID_REQUEST",
           "Retained narration repair attempt changed.",
         );
       result = { data: saved.data, model: saved.model, metrics: saved.metrics };
+      attempts = saved.attempts;
       replayed++;
     } else {
       if (retained?.scriptAccepted || retained?.visuals.length)
@@ -1107,16 +1109,37 @@ async function repairHybridPacing(
           maxTokens: 2048,
           gatewayReasoningEffort: "minimal",
         });
-        narration = accept(result, checkpoint.model);
+        try {
+          narration = accept(result, checkpoint.model);
+        } catch (error) {
+          if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
+            throw error;
+          const rejected = z.strictObject({ narration: z.string().min(1).max(10000) }).parse(result.data);
+          options.signal?.throwIfAborted();
+          options.onAttemptRejected?.({
+            stage: "script", attempt: 1, code: error.code,
+            detail: "Chapter " + (index + 1) + ", scene " + (i + 1) + ": " + error.message,
+          });
+          // One bounded corrective request using the actual rejected prose and
+          // word-count feedback. The existing Gateway reserves it separately.
+          result = await provider.generate({
+            ...request(checkpoint.model, rejected.narration),
+            signal: options.signal,
+            maxTokens: 2048,
+            gatewayReasoningEffort: "minimal",
+          });
+          narration = accept(result, checkpoint.model);
+          attempts = 2;
+        }
       }
     }
-    const accepted = { ...result, data: { narration }, attempts: 1 };
+    const accepted = { ...result, data: { narration }, attempts };
     segment.narration = narration;
     evidence.narrationRepairs.push({
       sceneId: segment.id,
       model: result.model,
       metrics: result.metrics,
-      attempts: 1,
+      attempts,
     });
     options.onHybridStage?.({
       sectionIndex: index,
