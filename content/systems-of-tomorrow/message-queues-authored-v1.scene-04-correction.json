@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "projectId": "0ce3dd0f-0fb8-4616-b0e6-695c44bcaffc",
+  "sourceRevisionId": "3debf721-d294-4bb2-9d03-f136882dedff",
+  "sceneId": "authored-04",
+  "before": "The API returns 202 Accepted to the client.",
+  "after": "The API returns an HTTP Accepted response to the client.",
+  "visualStatus": "202 Accepted",
+  "sourceNarrationSha256": "35a05d399f94a18c0eada6863ef92b8bf18f5fdb68c7a0740eb860aea334d893",
+  "reason": "Both Base and Small English Whisper recognize the same retained audio as 200 to accepted. Preserve numeric safeguards; verify new speech and captions before creating successor draft."
+}
