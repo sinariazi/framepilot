@@ -21,7 +21,7 @@ const tokens = (text: string) =>
 
 // Require one exact token-sequence match across contiguous measured caption
 // segments. No inferred timestamps, fuzzy guesses or selection by duration.
-function findCaptionMatch(captions: readonly Caption[], phrase: string) {
+function findCaptionMatch(captions: readonly Pick<Caption, "text">[], phrase: string) {
   const needle = tokens(phrase);
   if (!needle.length) throw Error("Empty caption anchor.");
   const words = captions.flatMap((caption, index) =>
@@ -42,6 +42,35 @@ function findCaptionMatch(captions: readonly Caption[], phrase: string) {
       matches.length ? "Ambiguous caption anchor." : "Caption anchor absent.",
     );
   return matches[0]!;
+}
+
+// Validate the text and target identity before approval; this deliberately
+// uses no measured times or fabricated caption IDs.
+export function authoredMotionIssue(
+  motion: z.infer<typeof AuthoredMotionSchema>,
+  narration: string,
+  diagram: { nodes: readonly {id: string}[]; edges: readonly {from: string; to: string}[] },
+  conceptual: boolean,
+): string | undefined {
+  try {
+    let end = 0;
+    for (const anchor of motion.anchors) {
+      const match = findCaptionMatch([{text: narration}], anchor.phrase);
+      if (match.wordStart < end)
+        throw Error("Authored motion phrases overlap or are out of spoken order.");
+      end = match.wordEnd;
+      if (anchor.type === "highlight") {
+        if (!diagram.nodes.some(node => node.id === anchor.nodeId))
+          throw Error("Authored highlight target is missing.");
+      } else {
+        if (conceptual || !diagram.edges.some(edge => edge.from + ":" + edge.to === anchor.edge))
+          throw Error("Authored packet requires an explicit nonconceptual directed edge.");
+      }
+    }
+  } catch (error) {
+    return error instanceof Error ? error.message : "Invalid authored motion.";
+  }
+  return undefined;
 }
 
 export function uniqueCaptionWindow(
