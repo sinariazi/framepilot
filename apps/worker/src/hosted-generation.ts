@@ -10,6 +10,7 @@ import {
   generatePropertiesDraft,
   loadGatewayApiKey,
   type DraftOptions,
+  type GenerationRequest,
 } from "@framepilot/ai";
 import { findWorkspaceRoot, type RuntimeConfig } from "@framepilot/runtime";
 import {
@@ -42,6 +43,7 @@ export async function hostedGeneration(
   signal: AbortSignal,
   progress: (value: number) => Promise<void>,
   config: RuntimeConfig,
+  beforeInference?: () => Promise<void>,
 ) {
   if (
     job.input.kind !== "generate-storyboard" ||
@@ -76,8 +78,24 @@ export async function hostedGeneration(
     throw new PermanentJobError(
       "Hybrid technical authoring requires the approved local Ollama model.",
     );
+  // Subclasses retain the exact Gateway identity and budget journal. Wait
+  // before generate(), not inside fetchImpl after a paid reservation.
+  class ResourceAwareOllama extends OllamaProvider {
+    override async generate<T>(request: GenerationRequest<T>) {
+      await beforeInference?.();
+      request.signal?.throwIfAborted();
+      return super.generate(request);
+    }
+  }
+  class ResourceAwareGateway extends GatewayProvider {
+    override async generate<T>(request: GenerationRequest<T>) {
+      if (hybrid) await beforeInference?.();
+      request.signal?.throwIfAborted();
+      return super.generate(request);
+    }
+  }
   const local = hybrid
-    ? new OllamaProvider({
+    ? new ResourceAwareOllama({
         baseUrl: config.ollamaBaseUrl,
         access: config.ollamaAccess,
         model: APPROVED_LOCAL_MODEL,
@@ -141,7 +159,7 @@ export async function hostedGeneration(
       await directory.close();
     }
     let previousCall: number | undefined;
-    const provider = new GatewayProvider({
+    const provider = new ResourceAwareGateway({
       authorized: true,
       apiKey,
       model: selection.model,
