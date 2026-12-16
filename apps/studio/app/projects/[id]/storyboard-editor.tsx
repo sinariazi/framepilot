@@ -479,7 +479,7 @@ export function StoryboardEditor({
                   <select
                     value={selected.type}
                     disabled={
-                      selected.type === "diagram" && !!selected.objectAnimation
+                      selected.type === "diagram" && !!(selected.objectAnimation || selected.authoredMotion)
                     }
                     onChange={(e) => {
                       if (
@@ -548,7 +548,19 @@ export function StoryboardEditor({
                 scene={selected}
                 onChange={(scene) => update(replaceScene(board, scene))}
               />
+              {selected.type === "diagram" && selected.authoredMotion && (
+                <div className="notice small">
+                  <strong>Authored narration-synchronized motion</strong>
+                  <p>These explicit directions are compiled against measured captions without generative AI. Keep their spoken phrases and diagram targets intact when editing.</p>
+                  <ol>
+                    {selected.authoredMotion.anchors.map((anchor, index) => (
+                      <li key={index}>{anchor.type === "packet" ? "Packet " + anchor.edge : "Highlight " + anchor.nodeId}: &quot;{anchor.phrase}&quot;</li>
+                    ))}
+                  </ol>
+                </div>
+              )}
               {selected.type === "diagram" &&
+                !selected.authoredMotion &&
                 "objectVersion" in selected.props && (
                   <ObjectAnimationEditor
                     key={selected.id}
