@@ -493,8 +493,10 @@ describe("bounded documentary generation", () => {
     // Reproduce the final-chapter failure with a genuinely overlong retained
     // raw script. No provider is contacted outside these in-memory fixtures.
     const overlong = HostedHybridRecoverySchema.parse(recovery);
-    overlong.partial!.scriptDraft.data.segments[0]!.narration +=
-      " Additional technical context.".repeat(60);
+    overlong.partial!.scriptDraft.data.segments.forEach((segment, index) => {
+      segment.narration = Array.from({ length: index === 0 ? 123 : 37 },
+        (_, word) => "detail" + index + "word" + word).join(" ");
+    });
     const failedLocal: AiProvider = {
       ...local.ai,
       async generate() {
@@ -511,8 +513,7 @@ describe("bounded documentary generation", () => {
         const body = JSON.parse(String(init?.body));
         const request = JSON.parse(body.messages.at(-1).content);
         correctiveRequests.push(request);
-        const words =
-          correctiveRequests.length === 1 ? 63 : request.budget.targetWords;
+        const words = correctiveRequests.length === 1 ? 63 : 43;
         return new Response(
           JSON.stringify({
             model: GPT5_DIRECTOR_MODEL,
@@ -563,7 +564,9 @@ describe("bounded documentary generation", () => {
     expect(acceptedRepair).toMatchObject({
       model: GPT5_DIRECTOR_MODEL,
       attempts: 2,
+      data: { narration: Array(43).fill("component").join(" ") },
     });
+    expect(correctiveRequests[1]!.budget.maxWords).toBeGreaterThanOrEqual(43);
 
     const repaired = HostedHybridRecoverySchema.parse({
       ...overlong,
