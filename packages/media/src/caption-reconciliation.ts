@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { LIMITS } from "@framepilot/schemas";
+import { LIMITS, type Scene } from "@framepilot/schemas";
 import { CaptionError, validateCaptions } from "./captions.ts";
 import { validateCaptionRecord, type CaptionSource } from "./caption-record.ts";
 
@@ -40,6 +40,14 @@ function reject(message: string): never {
     "Script reconciliation HOLD: " + message,
   );
 }
+// Shared policy for production and read-only media qualification.
+export function shouldReconcileSceneCaptions(scene: Scene, authoredReview = false) {
+  return (
+    authoredReview ||
+    (scene.type === "diagram" && !!(scene.queueExample || scene.authoredMotion))
+  );
+}
+
 type Match = { cost: number; ways: number; ends: number[] };
 export function reconcileCaptionRecord(input: unknown, source: CaptionSource) {
   const raw = validateCaptionRecord(input, source);
