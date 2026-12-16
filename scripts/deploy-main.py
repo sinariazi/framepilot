@@ -283,6 +283,12 @@ def main():
                                   "compose.yaml", "todo.md", "docs/capability-catalog.md",
                                   "docs/container-deployment.md"},
                 "Application source differs; reuse refused")
+        if "compose.yaml" in changed_paths:
+            prior_compose = run("git", "show", image_source + ":compose.yaml")
+            current_compose = (ROOT / "compose.yaml").read_text()
+            require(current_compose.count(PREVIEW_COMPOSE_BLOCK) == 1 and
+                    current_compose.replace(PREVIEW_COMPOSE_BLOCK, "").strip() == prior_compose.strip(),
+                    "Compose differs beyond exact preview artwork mount; reuse refused")
     old = {s: a.info("framepilot-" + s + "-1") for s in ("db", *SERVICES)}
     require(all(obj["State"]["Running"] for obj in old.values()), "Expected existing running main stack")
     require(old["db"]["State"]["Health"]["Status"] == "healthy" and
