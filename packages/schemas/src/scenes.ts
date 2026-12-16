@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { AuthoredMotionSchema, authoredMotionIssue } from "./authored-motion.ts";
 import {
   ConceptualDetailSchema,
   conceptualDetailIssue,
@@ -257,6 +258,7 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
   figure,
   diagram.extend({
     objectAnimation: SceneObjectAnimationSchema.optional(),
+    authoredMotion: AuthoredMotionSchema.optional(),
     cacheExample: CacheWorkedExampleSchema.optional(),
     queueExample: QueueWorkedExampleSchema.optional(),
     // Explicit explanatory world: emphasis, not simulated runtime state.
@@ -272,6 +274,14 @@ const SceneDomainWireSchema = z.discriminatedUnion("type", [
 ]);
 
 export const SceneSchema = SceneDomainWireSchema.superRefine((scene, ctx) => {
+  if (scene.type === "diagram" && scene.authoredMotion) {
+    const issue = !("objectVersion" in scene.props) ||
+      scene.objectAnimation || scene.queueExample || scene.cacheExample ||
+      scene.props.transportPresentation
+      ? "Authored phrase motion requires an unanimated semantic diagram, without another execution contract."
+      : authoredMotionIssue(scene.authoredMotion, scene.narration, scene.props, scene.visualIntent === "conceptual-v1");
+    if (issue) ctx.addIssue({code:"custom", path:["authoredMotion"], message:issue});
+  }
   if (scene.type === "diagram" && scene.conceptualDetail) {
     const issue =
       scene.visualIntent !== "conceptual-v1" ||
