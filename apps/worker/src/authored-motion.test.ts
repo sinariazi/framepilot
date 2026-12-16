@@ -18,7 +18,8 @@ function fixture() {
   return compileAudioTimeline(board, selectedTheme, board.scenes.map(scene => {
     const words = scene.narration.trim().split(/\s+/);
     const sentences = Array.from({length:Math.ceil(words.length/8)},(_,i)=>words.slice(i*8,(i+1)*8).join(" "));
-    const durationMs = sentences.length * 3000;
+    const cueDurationMs = 3500;
+    const durationMs = sentences.length * cueDurationMs;
     return {
       sceneId: scene.id,
       asset: {
@@ -26,7 +27,12 @@ function fixture() {
         mimeType: "audio/wav" as const, durationMs, sha256: "a".repeat(64), sizeBytes: 1000,
         createdAt: "2026-12-16T00:00:00Z", provenance: {source: "generated" as const},
       },
-      captions: sentences.map((text, i) => ({id: "cue-" + i, text, startMs: i * 3500, endMs: (i+1)*3500})),
+      captions: sentences.map((text, i) => ({
+        id: "cue-" + i,
+        text,
+        startMs: i * cueDurationMs,
+        endMs: (i + 1) * cueDurationMs,
+      })),
       pauseAfterMs: 0,
     };
   }), {manifestId:"authored-manifest",projectId:"project",revisionId:"revision",componentVersion:"0.1.0",seed:42});
