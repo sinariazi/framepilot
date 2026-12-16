@@ -1,0 +1,132 @@
+---
+name: framepilot-video-authoring
+description: Author complete, channel-specific FramePilot video production packages when the owner asks to create, make, generate or prepare a video (short or long-form) from a topic. Research the subject, write narration, design semantic scene descriptions and diagrams or supported illustrated visuals, specify narration-grounded animation, validate against the current production contracts, commit directly to main and return a Mac command to import a new editable project in the selected channel. Do not use for requests merely to brainstorm topics, analyze existing videos or repair an existing production job.
+---
+
+# FramePilot video authoring
+
+## Definition of done
+
+Produce the complete externally authored creative input for the canonical Studio pipeline. The owner should be able to run one local Bash block, open the new project in the intended channel, inspect its storyboard in the ordinary editor and approve it exactly as for an automatically generated draft. Do not return only a prompt, prose script, sample scenes or a test fixture. Do not claim that authoring is video rendering.
+
+This workflow supersedes repeated automated creative generation for owner-requested authored videos. It does not replace the ordinary automatic workflow, the canonical application, or the user's editorial control.
+
+## 1. Read the actual production contract
+
+Work in `sinariazi/framepilot`, directly on `main`. Fetch current files, not stale conversation summaries. Read `AGENTS.md`, `docs/capability-catalog.md`, `todo.md`, and the relevant current schemas, import script, channel/theme records, pacing and renderer contracts. Primary sources:
+
+- `packages/schemas/src/creator-native-theme.ts`, `creator-channel.ts`, `storyboard.ts`, `scenes.ts`, `primitives.ts`, `projects.ts`
+- `packages/schemas/src/diagram-objects.ts`, `queue-worked-example.ts`, `cache-worked-example.ts`, `conceptual-detail.ts`, `choreography.ts`, `object-animations.ts`, `technical-continuity.ts`, `channel-execution-plan.ts`
+- `packages/ai/src/pacing.ts`, `packages/schemas/src/scene-proposals.ts` (correctionWordCount)
+- `packages/storage/src/workflow.ts`, `apps/worker/src/documentary-pacing.ts`, `apps/worker/src/production.ts`, `apps/worker/src/measured-choreography.ts`
+- `scripts/import-authored-storyboard.py`, `content/systems-of-tomorrow/message-queues-authored-v1.json` (authored reference, not a universal template), `docs/creator-workflow.md`, `docs/narration-choreography.md`.
+
+Verify both source support and deployed runtime evidence. A successful Git commit is not a successful import. Check exact duration, orientation, language, scene family, import contract, theme, media and renderer support before authoring. Never fake an inference job, bypass approval, rewrite live SQL or resurrect a research renderer to force compatibility.
+
+At creation of this skill (2026-12-16), ordinary initial draft creation accepts integer 5–120 or 900–1200 seconds; the authored import implementation is narrower: English 900–1200-second technical documentaries only, with the marked visual policy and calibrated speech. Thus a 60-second ordinary draft is possible but authored import needs extension; a 600-second draft needs duration support at all relevant boundaries; nontechnical authored import needs its own supported native contract. Recheck main each time. If unsupported, identify the exact gap, extend canonical capabilities with focused tests when implementing an actual requested video, and require qualified activation before import. Never silently change the requested duration, remove policy markers, or pass unsupported fields. Do not label unqualified work as ready.
+
+## 2. Resolve video requirements and channel identity
+
+Collect from the request and existing project context: channel, title/topic, target duration in seconds, audience, language, orientation, theme and voice/speed. Use explicit choices first, then the saved channel default. Ask only when an essential choice cannot be recovered or reasonably defaulted. State any assumed choice. Do not repeatedly ask for known preferences.
+
+Fetch the channel's exact saved theme references (preset ID, version, SHA-256), theme visual style, allowed artwork, character/brand identity, colors, typography, captions, transitions, voice and published editorial conventions. Use the existing local creator API or verified receipts where applicable. Do not invent a digest, channel ID, character, asset or theme. A channel can have multiple saved themes; select the requested one, otherwise the confirmed default. A standalone project has no channel membership unless asked. Preserve the existing style across episodes, while varying compositions to serve the subject.
+
+Known direction (verify actual saved records before use):
+
+- **Systems of Tomorrow:** original professional software architecture explainers for engineers and solution architects; use the existing architecture theme, standard technical artwork, legible topology, meaningful operations and failure states, factually precise tradeoffs, consistent visual vocabulary. Known channel ID `systems-of-tomorrow`; known native theme `systems-of-tomorrow-architecture` version 1. Do not use generic magnifier, wrench or meaningless decorative icons. Avoid falsely implying named vendors. Prefer concrete mechanisms and one worked example rather than a stream of unrelated generic diagrams.
+- **The Human Paradox:** psychology and human-behavior storytelling; use only the selected, actually saved original illustration/character/style contract; maintain character identity, emotional continuity, locations and visual composition across scenes. Distinguish evidence from interpretation, avoid diagnosing viewers and avoid unsupported universal claims. Do not presume a planned channel or experimental psychology profile has been deployed or editorially accepted.
+- Any additional channel: read the actual saved profile and previous accepted outputs. Do not carry technical-diagram defaults into human storytelling or vice versa.
+
+Default when no choice is established: English, landscape 1920x1080 at 30 fps for long-form; portrait 1080x1920 for an explicitly requested Short; otherwise use the channel convention and disclose it. Use only supported format combinations. A 60-second video is not necessarily a Short; honor stated orientation.
+
+## 3. Research and editorial design
+
+Verify niche, current and material factual claims using appropriate primary sources: official documentation/specifications, original research and reputable evidence. Record source URLs, dates, claims and limitations in a separate editorial file. For software, distinguish protocols, products, configuration, guarantees, failure modes and illustrative vs measured behavior. For psychology, distinguish association from causation, evidence strength and population limits. Never invent quotes, benchmark results, citations or numbers.
+
+Make an outline first, with a specific opening hook, clear question/promise, causal progression, concrete example, tradeoffs or implications, and payoff. Long form has chapter-level goals and transitions; shorts have one focused mechanism and payoff, not a miniature encyclopaedia. Avoid filler, duplicated explanations, generic calls to action and exaggerated claims. Use natural spoken English, explain acronyms at first use, make technical tokens pronounceable, use original wording. On revision, preserve accepted content unless a change is required.
+
+## 4. Budget narration before writing
+
+Read the current canonical `pacing.ts` and actual voice identity. Do not assume a universal words-per-minute rate. The measured Kokoro af_sarah English 1.0x documentary profile is 162.22523884841604 WPM, with a verified model/voices/adapter fingerprint. The uncalibrated English production heuristic is 120 WPM; it is not the measured voice rate. Use the measured profile only where the actual workflow and voice support it. Do not claim calibration for another voice, speed, language or unsupported import.
+
+Plan N scenes with a meaningful visual purpose and allocate T seconds. The current Worker adds 0.25 seconds after each nonfinal scene. Check current code and reserve other genuine holds or intro/outro budgets if applicable.
+
+- Whole-film speech budget: `round((T - 0.25*(N-1) - otherReservedSeconds) * WPM/60)`.
+- For planned scene duration d_i, subtract its actual interscene pause (zero on final scene) and any other reserved hold, then compute `round(speechSeconds_i*WPM/60)`. Use exact canonical word counting: `Intl.Segmenter("en",{granularity:"word"})`, count segments with `isWordLike`, as in correctionWordCount.
+- Canonical calibrated generation tolerance is ceil(0.9*target) through floor(1.1*target); uncalibrated bounds are ceil(0.8*target) through floor(1.15*target). Use these as outer validation bounds only. Aim near the target, preferably within 3% at whole-film level; avoid using tolerance as permission to overfill.
+- Use `productionNarrationBudget` and `plannedSceneDurations` from the existing code where applicable; allocate tenths of seconds to sum exactly to the requested total. Verify every scene after edits, including last-scene pause and chapter boundaries. Count the spoken text, not scene headings or visual metadata. Consider number/abbreviation pronunciations and sentence pauses; word count is not actual TTS duration.
+- Example planning at calibrated 162.225 WPM: 60s / 6 scenes ≈159 words; 600s / 36 scenes ≈1599 words; 900s / 48 scenes ≈2402 words. At the uncalibrated 120 WPM heuristic, 60s / 6 scenes ≈118 words. These are illustrative estimates, not evidence that these lengths are supported or guarantees of playback duration.
+- Typical technical short 4–8 meaningful scenes; longer explainers often 12–25 seconds per scene and a varied count. Allocate by complexity and visual readability, not rigid equal sections. Respect current schema max scene count and durations. For example, a 15-second calibrated nonfinal scene targets about 40 words; a 10-second nonfinal scene about 26. The 123-word micro-scene in the automatic benchmark was an avoidable failure.
+- If measured speech falls outside the approved tolerance, report it and propose bounded edits to affected scenes, preserve other accepted content, remeasure and recompile. No arbitrary audio acceleration, truncation, silence padding or fabricated exact measured timings.
+
+## 5. Author each scene as a complete creative unit
+
+For every scene, author the actual narration and its concrete visual purpose, not another model instruction to invent them. Assign a unique stable scene ID and a title. Each scene must have:
+1. spoken narration, exact planned duration, word count and word-budget check;
+2. scene description: what is visible at the start, progression, visual payoff, relevant actors/objects, labels, composition, foreground/background and continuity from adjacent scenes;
+3. executable scene properties accepted by the current storyboard schema: actual supported scene type, IDs, props and semantic object/connection graph or the appropriate illustrated composition;
+4. animation direction: explicit ordered spoken-phrase anchors, exact existing node/edge/character IDs, supported action, intended state or outcome, ending state, and why the action corresponds to what is said. Use an actual supported structured worked example where appropriate. Write conceptual emphasis separately from real execution.
+
+Keep the machine-importable JSON strict. Put extra editorial metadata in a companion review file keyed by scene ID, rather than adding unknown fields to the strict request. Do not confuse an editorial sidecar with an executable animation binding: inspect current runtime to determine what is consumed. If the requested animation is not representable in existing scene fields or current measured compilation, record it as unimplemented and, when implementing the requested video, extend and qualify the canonical contract rather than claiming the instructions are already used. Prefer explicit supported scene properties and existing compiler paths. No invented caption IDs, WAV digests, timestamps, frame positions, raw SVG, arbitrary code or fake measured values before actual speech preparation. Use exact unique spoken phrases in the authored direction; the existing measured caption compiler resolves actual timing. An authored storyboard is not a frozen render manifest.
+
+### Technical visual rules
+
+- Every scene must demonstrate the narrated mechanism, tradeoff or state. Include actual producer/consumer, database, external dependency, retry and dead-letter actors when the scene discusses them. Split a complex mechanism into connected steps when the current standard-artwork contract limits the node count. Use exact supported role labels/kinds and catalog version; primary and dead-letter queues must be distinguishable. Use vendor art only for that vendor's actual product. No generic fallback or fabricated assets.
+- Each diagram must connect all functional nodes (unless a deliberate disconnected state is explicitly supported and narrated). Declare direction for every edge, including reverse responses. Do not depict a successful packet through a blocked route or make acknowledgement stand for a business commit. Distinguish timeout from cancellation, acceptance from durability, retry from visibility timeout, and transport-level from business-level exactly once. Keep actor identities, order, layout and inherited state stable across continuous scenes; do not reorder the same roster for decorative variety.
+- Use `visualIntent: "conceptual-v1"` with reveal and caption-grounded highlights only where explaining concepts. Use canonical `queueExample` or `cacheExample` if the exact schema and narration match. For concrete execution, use declared routes, supported operations and measured causal chronology; no made-up state transitions, timers, numbers or telemetry. Separate conditional failure scenarios and actual depicted outcomes.
+- Vary visual composition for meaningful reasons, not random layout changes. Use diagrams, sequences, comparisons, charts, code, tables, illustration or characters only when supported by the selected theme/policy and renderer. Charts require actual data or explicit illustrative status; do not use unsupported families under the catalog-only technical policy. Use legible labels at the chosen orientation and avoid crowding.
+
+### Human-centered visual rules
+
+Use the exact allowed registered illustrations/characters/poses, consistent character appearance, meaningful action, location and emotional progression, narrative-specific objects, supported illustration/storybook props and existing transition contract. Do not replace real scenes with repetitive decorative compositions. Use original assets and respect licensing. No invented asset IDs, unapproved generated final artwork or external asset downloads.
+
+## 6. Package and validate
+
+Write under `content/<channel-id>/<video-slug>-v1.json` (or clearly scoped standalone path). Use the actual current `CreateNativeVideoRequestSchema`: title, brief, exact reference, channelId when appropriate and authoredStoryboard. Brief and board must agree on format, theme, duration, language/policy and supported visuals. Use the explicit authored route, not `automaticPrivateExport`. Preserve the original benchmark and other projects.
+
+Alongside the strict JSON, save a compact `<video-slug>-v1.editorial.md` or structured review sidecar with chapter/scene IDs, actual word counts and target budgets, complete descriptions, narration-anchored animation instructions, factual references, channel/theme evidence, source provenance and remaining limitations. The narration itself lives once in the canonical package; refer to exact scene IDs and quoted anchors rather than maintaining a second divergent script. Keep editorial evidence explicit that authoring is external. No credentials, paid grants, raw database exports, live secrets or generated media in Git.
+
+Before committing:
+- Parse the entire package using the actual repository schema, not a locally invented JSON validator. Use the existing test runner or read-only Node TypeScript import and `CreateNativeVideoRequestSchema.parse`. If a tool cannot run code, do not claim tests passed; provide exact local validation command before import.
+- Independently audit all scenes: unique IDs, exact duration total in tenths, per-scene/aggregate word budgets, no empty narration, all valid role/asset/edge references, connected graphs, stable continuity, visual-narration correspondence, supported animation, source evidence and accurate provenance. Audit every chapter and the final scene. Check strict size/limits and the exact theme reference.
+- Run relevant focused tests, format only intended files, `git diff --check`, and typecheck/lint affected runtime packages when changing code. Do not run costly general qualification without reason.
+- Keep package-only commits separate from application changes. Commit directly to `main`, never create branches, overwrite unrelated files or delete approved content. Verify remote path and commit ID. If import/runtime changes are required, test and deploy through the canonical safe deployment process, not ad hoc image builds or a duplicate engine. No new paid authoring calls unless explicitly authorized.
+
+## 7. Return one executable Mac import command
+
+Use the actual committed path and full or unambiguous commit SHA; no placeholders in the final command for a real video. When the deployed runtime already supports this package, content-only changes require no Docker rebuild. Example shape (substitute real values):
+
+```bash
+bash <<'BASH'
+set -euo pipefail
+cd ~/Projects/framepilot
+test -z "$(git status --porcelain)"
+git switch main
+git pull --ff-only origin main
+git merge-base --is-ancestor <actual-commit> HEAD
+
+# Validate the actual strict request before any local mutation.
+node --experimental-strip-types --input-type=module - < <(cat <<'JS'
+import { readFileSync } from "node:fs";
+import { CreateNativeVideoRequestSchema } from "./packages/schemas/src/index.ts";
+CreateNativeVideoRequestSchema.parse(JSON.parse(readFileSync("<actual-package-path>", "utf8")));
+console.log("Authored storyboard schema: valid");
+JS
+)
+
+result="$(python3 -B scripts/import-authored-storyboard.py \
+  <actual-package-path> --create)"
+printf '%s\n' "$result"
+url="$(printf '%s' "$result" | python3 -c 'import json,sys; print(json.load(sys.stdin)["url"])')"
+open "$url"
+BASH
+```
+
+Simplify/adapt validation to the actual Node runtime and existing test scripts. If source support was added, give the real focused qualification and safe activation instructions first; do not assume installed images changed after git pull. Use current reviewed security/resource gates; do not include stale CVE exceptions by default. Import through the canonical local API, verify exact theme, channel membership, persisted brief/storyboard and externally authored provenance. Check for an identical existing project before creating; never overwrite a modified project. If runtime rejects import, diagnose actual logs, not blind retry. Never write directly to live SQL or mark a synthetic job completed.
+
+After import the result must be a draft, with ordinary storyboard editing and explicit approval available, no authoring inference job and no fabricated provider grant. The owner reviews/approves in Studio, then uses ordinary Media, Preview and Export. Actual Kokoro speech, Whisper captions, measured choreography (which may still use local inference), frozen manifest and Remotion/FFmpeg rendering remain downstream. No automatic approval, export or publication unless separately requested and supported.
+
+## 8. Report status without overclaiming
+
+Return title, channel/theme, requested/planned length, chapter and scene counts, total words vs target, per-scene budget audit result, supported visual/animation strategy, files and verified main commit, one local import block, and exact blockers/unexecuted checks. Distinguish source-validated, deployed, imported, editorially approved, measured, rendered and publishable. Do not claim perfect timing or quality before actual audiovisual review. If the user requests only the skill or its update, save the workflow and do not invent a new video.
+
