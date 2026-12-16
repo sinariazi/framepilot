@@ -20,6 +20,7 @@ import subprocess
 import tarfile
 import tempfile
 import time
+import urllib.request
 
 os.umask(0o077)
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,16 @@ run, require, save, digest = a.run, a.require, a.save, a.digest
 SERVICES = ("studio", "worker")
 DB = "framepilot-db-1"
 ORIGIN = "http://127.0.0.1:3000"
+PREVIEW_SOURCE = ROOT / "local-assets/standard-architecture-preview/icons"
+PREVIEW_TARGET = "/app/apps/studio/public/icons"
+PREVIEW_MOUNT = (str(PREVIEW_SOURCE), PREVIEW_TARGET, True)
+PREVIEW_COMPOSE_BLOCK = """      - type: bind
+        source: ./local-assets/standard-architecture-preview/icons
+        target: /app/apps/studio/public/icons
+        read_only: true
+        bind:
+          create_host_path: false
+"""
 APP_REPOS = {"framepilot-studio", "framepilot-worker", "framepilot/studio", "framepilot/worker"}
 # Owner-authorized local-only exception for the reviewed December 15 CVEs.
 # Every new image must still be scanned and explicitly accepted at activation.
@@ -242,7 +253,7 @@ def main():
     parser.add_argument("--retire-old-images", action="store_true")
     parser.add_argument("--enable-host-resources", action="store_true",
                         help="Enable native macOS host preparation for the main Worker")
-    parser.add_argument("--reuse-image-revision", help="Reuse an ancestor build when only this deployment script changed")
+    parser.add_argument("--reuse-image-revision", help="Reuse an ancestor build for deployment-only changes")
     parser.add_argument("--accept-local-unfixable-high", action="store_true",
                         help="Accept only the documented unfixable HIGH findings on freshly scanned exact local images")
     parser.add_argument("--accept-additional-local-cve", action="append", default=[],
@@ -268,7 +279,9 @@ def main():
         image_source = args.reuse_image_revision
         run("git", "merge-base", "--is-ancestor", image_source, source)
         changed_paths = set(run("git", "diff", "--name-only", image_source, source).splitlines())
-        require(changed_paths <= {"scripts/deploy-main.py"},
+        require(changed_paths <= {"scripts/deploy-main.py", "scripts/framepilot-provision-preview-artwork.py",
+                                  "compose.yaml", "todo.md", "docs/capability-catalog.md",
+                                  "docs/container-deployment.md"},
                 "Application source differs; reuse refused")
     old = {s: a.info("framepilot-" + s + "-1") for s in ("db", *SERVICES)}
     require(all(obj["State"]["Running"] for obj in old.values()), "Expected existing running main stack")
@@ -314,7 +327,12 @@ def main():
     base = ["docker", "compose", "--project-name", "framepilot",
             "--project-directory", str(ROOT), "--env-file", str(ROOT / ".env"),
             "-f", str(ROOT / "compose.yaml"), "--profile", "app", "--profile", "worker"]
+    preview_receipt = json.loads(subprocess.run(
+        ["python3", "-B", str(ROOT / "scripts/framepilot-provision-preview-artwork.py"), "--provision-private"],
+        cwd=ROOT, capture_output=True, text=True, timeout=240, check=True).stdout)
+    save(out / "preview-artwork-receipt.json", preview_receipt)
     config = json.loads(a.compose(base, "config", "--format", "json", env=env))["services"]
+    preview_mount_added = False
     require(set(config) == {"db", *SERVICES}, "Unexpected Compose services")
     for service in SERVICES:
         cfg = config[service]
@@ -332,7 +350,12 @@ def main():
                 "Unexpected port exposure")
         expected = {(m["source"], m["target"], bool(m.get("read_only", False))) for m in cfg["volumes"]}
         actual = {(m["Source"], m["Destination"], not m["RW"]) for m in old[service]["Mounts"]}
-        require(expected == actual, "Compose mount changes refused: " + service)
+        if service == "studio" and expected - actual == {PREVIEW_MOUNT} and not actual - expected:
+            preview_mount_added = True
+        else:
+            require(expected == actual, "Compose mount changes refused: " + service)
+        if service == "studio":
+            require(PREVIEW_MOUNT in expected, "Missing read-only Studio artwork mount")
     del config
     if args.reuse_image_revision:
         print("Reusing existing Studio and Worker images from", image_source, flush=True)
@@ -371,7 +394,14 @@ def main():
     overlay = out / "rollback.compose.json"
     save(overlay, {"services": overrides})
     rollback_env = dict(env, AI_GATEWAY_API_KEY=previous["worker"].get("AI_GATEWAY_API_KEY", ""))
-    rollback_base = base + ["-f", str(overlay)]
+    rollback_base = base.copy()
+    if preview_mount_added:
+        compose_source = (ROOT / "compose.yaml").read_text()
+        require(compose_source.count(PREVIEW_COMPOSE_BLOCK) == 1, "Unexpected preview mount source")
+        previous_compose = out / "rollback-base.compose.yaml"
+        previous_compose.write_text(compose_source.replace(PREVIEW_COMPOSE_BLOCK, ""))
+        rollback_base[rollback_base.index("-f") + 1] = str(previous_compose)
+    rollback_base += ["-f", str(overlay)]
     up = ["up", "-d", "--no-deps", "--no-build", "--pull", "never", "--force-recreate", *SERVICES]
     baseline = files = None
     changed = False
@@ -416,9 +446,19 @@ def main():
         for service in SERVICES:
             current = a.info("framepilot-" + service + "-1")
             require(current["Image"] == images[service] and current["State"]["Running"] and
-                    sorted(current["Mounts"], key=lambda m: m["Destination"]) ==
+                    sorted([m for m in current["Mounts"] if not (service == "studio" and preview_mount_added and m["Destination"] == PREVIEW_TARGET)], key=lambda m: m["Destination"]) ==
                     sorted(old[service]["Mounts"], key=lambda m: m["Destination"]),
                     "New runtime image or mounts differ")
+        mounts = a.info("framepilot-studio-1")["Mounts"]
+        require(any((m["Source"], m["Destination"], not m["RW"]) == PREVIEW_MOUNT
+                    and m["Type"] == "bind" for m in mounts), "Preview mount not active")
+        for asset in preview_receipt["assets"]:
+            filename = asset["concept"].replace(":", "-") + ".svg"
+            with urllib.request.urlopen(ORIGIN + "/icons/" + filename, timeout=10) as response:
+                require(response.status == 200 and response.headers.get_content_type() == "image/svg+xml"
+                        and hashlib.sha256(response.read()).hexdigest() == asset["sha256"],
+                        "Studio preview artwork differs: " + filename)
+        print("Studio preview artwork verified:", len(preview_receipt["assets"]), flush=True)
         deadline = time.monotonic() + 120
         while "Workflow worker ready." not in run("docker", "logs", "framepilot-worker-1"):
             require(time.monotonic() < deadline and a.info("framepilot-worker-1")["State"]["Running"],
@@ -436,7 +476,7 @@ def main():
             "images": images, "rollback": rollback, "securityRiskAccepted": risk_accepted,
             "schema": 25, "migrationPerformed": False, "hostedEnabled": bool(key),
             "newInferenceRequests": 0, "mediaPreserved": True,
-            "databasePreserved": True, "editorialApproval": False})
+            "databasePreserved": True, "previewArtworkVerified": len(preview_receipt["assets"]), "editorialApproval": False})
     except BaseException:
         if changed:
             try:
@@ -448,7 +488,9 @@ def main():
                             "New data detected; automatic rollback refused")
                 a.compose(rollback_base, *up, env=rollback_env)
                 a.r.wait_studio(a.info("framepilot-studio-1")["Id"], ORIGIN)
-                require(all(a.info("framepilot-" + s + "-1")["Image"] == old[s]["Image"]
+                require(all(a.info("framepilot-" + s + "-1")["Image"] == old[s]["Image"] and
+                            sorted(a.info("framepilot-" + s + "-1")["Mounts"], key=lambda m: m["Destination"]) ==
+                            sorted(old[s]["Mounts"], key=lambda m: m["Destination"])
                             for s in SERVICES), "Rollback identity changed")
                 print("Original application pair restored; no old images removed.", flush=True)
             except BaseException:
