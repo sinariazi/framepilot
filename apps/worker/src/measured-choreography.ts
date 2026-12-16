@@ -12,6 +12,7 @@ import {
   bindArchitectureArtwork,
   standardTechnicalArtworkIssue,
   bindChoreography,
+  resolveCaptionAnchors,
   executionEligibilityIssue,
   VideoManifestSchema,
   type VideoManifest,
@@ -48,6 +49,8 @@ export class AutomaticChoreographyError extends AiError {
 
 export interface MeasuredChoreographyOptions {
   compactLocal?: boolean;
+  authoredOnly?: boolean;
+  onSceneCompleted?: () => Promise<void>;
   executionDirector?: boolean;
   executionRequired?: boolean;
   requireStandardArtwork?: boolean;
@@ -74,7 +77,8 @@ export function automaticallyChoreograph(
   return (
     scene.type === "diagram" &&
     "objectVersion" in scene.props &&
-    ((scene.props.animation === "flow" && scene.props.edges.length > 0) ||
+    (scene.authoredMotion !== undefined ||
+      (scene.props.animation === "flow" && scene.props.edges.length > 0) ||
       requiresArchitectureArtwork(scene.props) ||
       architectureArtworkForDiagram(scene.props, 2) !== undefined) &&
     !scene.objectAnimation &&
@@ -93,7 +97,10 @@ export async function planMeasuredChoreography(
   options: MeasuredChoreographyOptions = {},
 ): Promise<VideoManifest> {
   let next = manifest;
-  if (options.requireStandardArtwork) {
+  if (options.authoredOnly && manifest.scenes.some(({scene}) =>
+    scene.type !== "diagram" || !(scene.authoredMotion || scene.queueExample || scene.cacheExample)
+  ))
+    throw new Error("Complete authored motion or a structured mechanism is required for every scene.");  if (options.requireStandardArtwork) {
     for (const entry of manifest.scenes) {
       if (standardTechnicalArtworkIssue([entry]))
         throw new UnsupportedArchitectureArtworkError(entry.scene.id);
@@ -128,6 +135,7 @@ export async function planMeasuredChoreography(
         attempts: result.attempts,
         elapsedMs: Math.round(performance.now() - started),
       });
+      await options.onSceneCompleted?.();
       continue;
     }
     if (
@@ -141,6 +149,26 @@ export async function planMeasuredChoreography(
       next = bindArchitectureArtwork(next, scene.id, 2);
     }
     const candidate = next.scenes.find((item) => item.scene.id === scene.id)!;
+    if (scene.type === "diagram" && scene.authoredMotion) {
+      options.onScene?.({sceneId: scene.id, status: "started"});
+      const started = performance.now();
+      try {
+        next = bindChoreography(
+          next,
+          scene.id,
+          {cues: resolveCaptionAnchors(candidate.captions, scene.authoredMotion.anchors)},
+          {origin: "creator"},
+        );
+      } catch {
+        throw new AutomaticChoreographyError(scene.id, new AiError("SCHEMA_INVALID", "Authored phrase motion failed measured validation."));
+      }
+      options.onScene?.({sceneId: scene.id, status: "completed", elapsedMs: Math.round(performance.now()-started), attempts: 0});
+      await options.onSceneCompleted?.();
+      continue;
+    }
+    if (options.authoredOnly &&
+        (scene.type !== "diagram" || !(scene.queueExample || scene.cacheExample)))
+      throw new Error("Authored motion must not invoke automatic planning.");
     const eligibilityIssue = options.executionDirector
       ? executionEligibilityIssue(next, candidate)
       : undefined;
@@ -172,6 +200,7 @@ export async function planMeasuredChoreography(
           executionDecision: "selected",
           elapsedMs: Math.round(performance.now() - started),
         });
+        await options.onSceneCompleted?.();
         continue;
       }
       options.onScene?.({
@@ -213,6 +242,8 @@ export async function planMeasuredChoreography(
           : {}),
       });
     }
+    if (options.authoredOnly)
+      throw new AutomaticChoreographyError(scene.id, new AiError("SCHEMA_INVALID", "Structured authored execution did not compile."));
     const started = performance.now();
     const result = await proposeNarrationChoreography(
       provider,
@@ -282,6 +313,7 @@ export async function planMeasuredChoreography(
         ? { recoveredWindows: result.recoveredWindows }
         : {}),
     });
+    await options.onSceneCompleted?.();
   }
   signal.throwIfAborted();
   if (
