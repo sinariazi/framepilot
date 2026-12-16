@@ -75,6 +75,18 @@ export const DOCUMENTARY_PACING_PROFILE_ID =
 export const PacingProfileIdSchema = z.literal(DOCUMENTARY_PACING_PROFILE_ID);
 export type PacingProfileId = z.infer<typeof PacingProfileIdSchema>;
 
+// Server-owned import receipt, never an inference job or provider grant.
+export const AUTHORED_TECHNICAL_STORYBOARD_VERSION =
+  "authored-technical-storyboard-v1/fp059-pacing-v1";
+export const AuthoredStoryboardRecordSchema = z.strictObject({
+  kind: z.literal("externally-authored-storyboard"),
+  version: z.literal(1),
+  storyboardSha256: z.string().regex(/^[a-f0-9]{64}$/),
+  pacingProfileId: PacingProfileIdSchema,
+});
+export const isAuthoredStoryboardRecord = (value: unknown) =>
+  AuthoredStoryboardRecordSchema.safeParse(value).success;
+
 export function supportsCalibratedPacing(brief: {
   targetDurationSec: number;
   language: string;
