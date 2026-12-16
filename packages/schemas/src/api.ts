@@ -197,6 +197,7 @@ export const JobEventsResponseSchema = z.strictObject({
 export const RevisionDetailResponseSchema = RevisionStateResponseSchema.extend({
   theme: ThemeSchema,
   sourceRevisionId: IdSchema.nullable(),
+  authoredStoryboard: z.literal(true).optional(),
   generation: JobStageSchema.nullable(),
   generationSelection: GenerationSelectionSchema.optional(),
   technicalHostedRecoveryRequired: z.literal(true).optional(),
