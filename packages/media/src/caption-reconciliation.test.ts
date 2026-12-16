@@ -83,6 +83,21 @@ describe("bounded script-grounded caption reconciliation", () => {
     );
     expect(result.reviewRequired).toBe(true);
   });
+  it.each([
+    ["The broker may redeliver the message after recovery.", "The broker may re-deliver the message after recovery."],
+    ["A database check followed by an independent write is vulnerable to races.", "A database check followed by an independent right is vulnerable to races."],
+    ["If a payment API supports idempotency, send the same operation key.", "If a payment API supports idenpotency, send the same operation key."],
+    ["The broker may offer delayed delivery.", "The broker may offer delay delivery."],
+    ["A dead letter queue is valuable only if someone monitors it.", "A dead letter Q is valuable only if someone monitors it."],
+  ])("reconciles an observed documentary recognition error: %s", (script, raw) => {
+    // Reconstructed single-cue fixtures, not actual measured cue boundaries.
+    const { source, record } = fixture(script, [raw]);
+    const before = structuredClone(record);
+    const result = reconcileCaptionRecord(record, source);
+    expect(result.corrected.cues).toEqual([{ ...before.cues[0], text: script }]);
+    expect(record).toEqual(before);
+    expect(result.timingChanged).toBe(false);
+  });
   it("handles ordinary nontechnical transcription errors", () => {
     const { source, record } = fixture(
       "Small habits matter. Keep going today.",
