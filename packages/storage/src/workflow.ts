@@ -4,6 +4,9 @@ import type { Pool, PoolClient } from "pg";
 import {
   CreativeBriefSchema,
   CreateNativeVideoRequestSchema,
+  AuthoredStoryboardRecordSchema,
+  isAuthoredStoryboardRecord,
+  AUTHORED_TECHNICAL_STORYBOARD_VERSION,
   CreateProjectRequestSchema,
   productionVisualBrief,
   productionVisualIssue,
@@ -556,12 +559,36 @@ export class WorkflowService {
           "Native brand presentation currently supports short videos only.",
         );
       const brief = productionVisualBrief(validated.brief);
+      const authored = request.authoredStoryboard;
       const created = await this.createDraft(
         client,
         validated.title,
         brief,
         validated.theme,
+        authored,
       );
+      if (authored) {
+        const receipt = AuthoredStoryboardRecordSchema.parse({
+          kind: "externally-authored-storyboard",
+          version: 1,
+          storyboardSha256: artifactHash(JSON.parse(JSON.stringify(authored))),
+          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+        });
+        // Import directly into the new draft transaction. No inference job,
+        // fake completion event, provider authorization or approval is created.
+        const provenance = validateProvenance({
+          model: "External storyboard import",
+          promptVersion: AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+        });
+        await client.query(
+          "UPDATE revisions SET model=$2,prompt_version=$3 WHERE id=$1 AND status='draft'",
+          [created.revisionId, provenance.model, provenance.promptVersion],
+        );
+        await client.query(
+          "UPDATE workflow_runs SET generation_result=$2 WHERE revision_id=$1",
+          [created.revisionId, JSON.stringify(receipt)],
+        );
+      }
       if (request.channelId !== undefined)
         await client.query(
           "INSERT INTO creator_channel_projects(project_id,channel_id) VALUES ($1,$2)",
@@ -587,6 +614,7 @@ export class WorkflowService {
     title: string,
     brief: CreativeBrief,
     theme: Theme,
+    storyboard?: Storyboard,
   ) {
     const repo = repositories(client),
       project = await repo.projects.create(title),
@@ -598,6 +626,7 @@ export class WorkflowService {
       revisionNumber: 1,
       status: "draft",
       brief,
+      storyboard,
       createdAt: new Date().toISOString(),
     });
     await client.query(
@@ -842,6 +871,10 @@ export class WorkflowService {
       theme: ThemeSchema.parse(run.theme),
       ...state,
       sourceRevisionId: run.source_revision_id,
+      ...(!run.generation_job_id && state.revision.storyboard &&
+      isAuthoredStoryboardRecord(run.generation_result)
+        ? { authoredStoryboard: true as const }
+        : {}),
       generation: safe[0],
       ...(jobs[0]?.input.kind === "generate-storyboard" &&
       jobs[0].input.automaticPrivateExport
@@ -854,7 +887,9 @@ export class WorkflowService {
       pacingProfileId:
         jobs[0]?.input.kind === "generate-storyboard"
           ? jobs[0].input.pacingProfileId
-          : undefined,
+          : isAuthoredStoryboardRecord(run.generation_result)
+            ? DOCUMENTARY_PACING_PROFILE_ID
+            : undefined,
       media: safe[1],
       narrationSettings:
         jobs[1]?.input.kind === "prepare-media" ||
@@ -1137,7 +1172,8 @@ export class WorkflowService {
         if (
           revision.status !== "approved" ||
           !revision.storyboard ||
-          (generated?.status !== "completed" && !run.source_revision_id)
+          (generated?.status !== "completed" && !run.source_revision_id &&
+            !(run.generation_job_id === null && isAuthoredStoryboardRecord(run.generation_result)))
         )
           throw new WorkflowError(
             "Stage requires generated and approved storyboard.",
@@ -1172,6 +1208,9 @@ export class WorkflowService {
             saved ??
             (await inheritedNarrationSettings(client, run)) ??
             DEFAULT_NARRATION_SETTINGS;
+          if (isAuthoredStoryboardRecord(run.generation_result) &&
+              (narration.voiceId !== "af_sarah" || narration.speed !== 1))
+            throw new WorkflowError("Imported calibrated documentary requires Kokoro af_sarah at speed 1.");
           // A same-settings retry of the original automatic stage is a
           // continuation of its private-export authorization, not a new
           // storyboard or a manual render path. Changed voice settings keep
@@ -1749,6 +1788,7 @@ export class WorkflowService {
       const repo = repositories(client);
       if (
         !run.source_revision_id &&
+        !(run.generation_job_id === null && isAuthoredStoryboardRecord(run.generation_result)) &&
         (!run.generation_job_id ||
           (await repo.jobs.get(run.generation_job_id))?.status !== "completed")
       )
@@ -1995,7 +2035,7 @@ export class WorkflowService {
     if (run.editVersion !== expectedVersion)
       throw new WorkflowError("Draft version conflict.");
     if (
-      (run.generation?.status !== "completed" && !run.sourceRevisionId) ||
+      (run.generation?.status !== "completed" && !run.sourceRevisionId && !run.authoredStoryboard) ||
       !run.revision.storyboard ||
       run.revision.storyboard.scenes.some((scene) => !scene.narration.trim())
     )
