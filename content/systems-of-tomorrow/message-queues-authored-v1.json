@@ -470,7 +470,7 @@
             {
               "id": "relay",
               "kind": "server",
-              "label": "Server 1"
+              "label": "Outbox Relay"
             },
             {
               "id": "queue",
@@ -514,7 +514,7 @@
             {
               "id": "relay",
               "kind": "server",
-              "label": "Server 1"
+              "label": "Outbox Relay"
             },
             {
               "id": "queue",
@@ -766,7 +766,7 @@
             {
               "id": "worker2",
               "kind": "server",
-              "label": "Server 2"
+              "label": "Order Worker 2"
             }
           ],
           "groups": [],
@@ -960,7 +960,7 @@
             {
               "id": "worker2",
               "kind": "server",
-              "label": "Server 2"
+              "label": "Order Worker 2"
             }
           ],
           "groups": [],
@@ -1268,7 +1268,7 @@
             {
               "id": "worker2",
               "kind": "server",
-              "label": "Server 2"
+              "label": "Order Worker 2"
             }
           ],
           "groups": [],
@@ -1461,7 +1461,7 @@
             {
               "id": "relay",
               "kind": "server",
-              "label": "Server 1"
+              "label": "Outbox Relay"
             },
             {
               "id": "primary",
@@ -1560,7 +1560,7 @@
             {
               "id": "worker2",
               "kind": "server",
-              "label": "Server 2"
+              "label": "Order Worker 2"
             }
           ],
           "groups": [],
@@ -1605,7 +1605,7 @@
             {
               "id": "worker2",
               "kind": "server",
-              "label": "Server 2"
+              "label": "Order Worker 2"
             }
           ],
           "groups": [],
@@ -1693,7 +1693,7 @@
             {
               "id": "worker2",
               "kind": "server",
-              "label": "Server 2"
+              "label": "Order Worker 2"
             }
           ],
           "groups": [],
@@ -1851,7 +1851,7 @@
             {
               "id": "relay",
               "kind": "server",
-              "label": "Server 1"
+              "label": "Outbox Relay"
             },
             {
               "id": "queue",
