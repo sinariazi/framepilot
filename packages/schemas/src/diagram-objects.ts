@@ -258,7 +258,7 @@ export function architectureArtworkForDiagram(
       // No named queue product is implied by a generic functional label.
       if (
         (node.kind === "server" && label === "cache") ||
-        (node.kind === "queue" && label === "message queue")
+        (node.kind === "queue" && ["message queue", "primary queue", "dead-letter queue"].includes(label))
       ) {
         nodes.push({ nodeId: node.id, assetId: "generic:server" });
         continue;
@@ -274,6 +274,8 @@ export function architectureArtworkForDiagram(
         node.kind === "server" &&
         (/^(?:server|backend server|backend) [1-9][0-9]?$/.test(label) ||
           [
+            "outbox relay",
+            "order worker 2",
             "healthy server",
             "unhealthy server",
             "failed server",
