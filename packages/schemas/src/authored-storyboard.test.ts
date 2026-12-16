@@ -15,7 +15,9 @@ describe("externally authored technical documentary", () => {
     expect(board.scenes.reduce((sum, scene) => sum + Math.round(scene.estimatedDurationSec * 10), 0)).toBe(9000);
     expect(standardTechnicalArtworkIssue(board.scenes.map(scene => ({ scene })))).toBeUndefined();
     const words = board.scenes.reduce((sum, scene) => sum + Array.from(new Intl.Segmenter("en", {granularity: "word"}).segment(scene.narration)).filter(word => word.isWordLike).length, 0);
-    expect(words).toBe(2566);
+    expect(words).toBe(2564);
+    expect(board.scenes.filter(scene => scene.type === "diagram" && scene.queueExample)).toHaveLength(1);
+    expect(board.scenes.filter(scene => scene.type === "diagram" && scene.visualIntent === "conceptual-v1")).toHaveLength(38);
     for (const scene of board.scenes) {
       expect(scene.type).toBe("diagram");
       if (scene.type !== "diagram" || !("objectVersion" in scene.props))
