@@ -345,7 +345,12 @@ export function productionHandlers(service: WorkflowService): Handlers {
       );
       return service.voicePreviewCompletion(job, asset, key);
     },
-    "generate-storyboard": async ({ job, signal, progress, beforeInference }) => {
+    "generate-storyboard": async ({
+      job,
+      signal,
+      progress,
+      beforeInference,
+    }) => {
       let shortDraft = false;
       try {
         // Recovery publication jobs must never enter a fresh inference handler.
@@ -406,7 +411,14 @@ export function productionHandlers(service: WorkflowService): Handlers {
         if (job.input.generationSelection?.documentaryEngine)
           preflightMicroDocumentary(job);
         if (job.input.generationSelection?.provider === "vercel-ai-gateway")
-          return await hostedGeneration(service, job, signal, progress, config, beforeInference);
+          return await hostedGeneration(
+            service,
+            job,
+            signal,
+            progress,
+            config,
+            beforeInference,
+          );
         await preflightGenerationPacing(
           findWorkspaceRoot(),
           job.input.brief,

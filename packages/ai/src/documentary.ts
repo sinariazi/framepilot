@@ -1114,11 +1114,21 @@ async function repairHybridPacing(
         } catch (error) {
           if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
             throw error;
-          const rejected = z.strictObject({ narration: z.string().min(1).max(10000) }).parse(result.data);
+          const rejected = z
+            .strictObject({ narration: z.string().min(1).max(10000) })
+            .parse(result.data);
           options.signal?.throwIfAborted();
           options.onAttemptRejected?.({
-            stage: "script", attempt: 1, code: error.code,
-            detail: "Chapter " + (index + 1) + ", scene " + (i + 1) + ": " + error.message,
+            stage: "script",
+            attempt: 1,
+            code: error.code,
+            detail:
+              "Chapter " +
+              (index + 1) +
+              ", scene " +
+              (i + 1) +
+              ": " +
+              error.message,
           });
           // One bounded corrective request using the actual rejected prose and
           // word-count feedback. The existing Gateway reserves it separately.

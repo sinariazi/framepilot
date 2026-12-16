@@ -54,29 +54,49 @@ describe("host resource readiness", () => {
     ).toBe(false);
   });
   it("does not start a new inference using a stale or pressured sample", async () => {
-    const read = vi.fn()
-      .mockImplementationOnce(async () => parseResourceResponse(
-        response({ sampledAt: Date.now() - 1000 }), request,
-      ))
-      .mockImplementationOnce(async () => parseResourceResponse(
-        response({ sampledAt: Date.now(), ready: false, reasons: ["pressure"] }), request,
-      ))
-      .mockImplementation(async () => parseResourceResponse(
-        response({ sampledAt: Date.now() }), request,
-      ));
+    const read = vi
+      .fn()
+      .mockImplementationOnce(async () =>
+        parseResourceResponse(
+          response({ sampledAt: Date.now() - 1000 }),
+          request,
+        ),
+      )
+      .mockImplementationOnce(async () =>
+        parseResourceResponse(
+          response({
+            sampledAt: Date.now(),
+            ready: false,
+            reasons: ["pressure"],
+          }),
+          request,
+        ),
+      )
+      .mockImplementation(async () =>
+        parseResourceResponse(response({ sampledAt: Date.now() }), request),
+      );
     await awaitInferenceReadiness(read, new AbortController().signal, 1000, 5);
     expect(read).toHaveBeenCalledTimes(3);
   });
   it("stops at a safe boundary on persistent pressure or cancellation", async () => {
-    const read = vi.fn(async () => parseResourceResponse(
-      response({ sampledAt: Date.now(), ready: false, reasons: ["pressure"] }), request,
-    ));
-    await expect(awaitInferenceReadiness(read, new AbortController().signal, 30, 5))
-      .rejects.toThrow("Host resources did not recover");
+    const read = vi.fn(async () =>
+      parseResourceResponse(
+        response({
+          sampledAt: Date.now(),
+          ready: false,
+          reasons: ["pressure"],
+        }),
+        request,
+      ),
+    );
+    await expect(
+      awaitInferenceReadiness(read, new AbortController().signal, 30, 5),
+    ).rejects.toThrow("Host resources did not recover");
     const controller = new AbortController();
     controller.abort();
-    await expect(awaitInferenceReadiness(read, controller.signal, 100, 5))
-      .rejects.toMatchObject({ name: "AbortError" });
+    await expect(
+      awaitInferenceReadiness(read, controller.signal, 100, 5),
+    ).rejects.toMatchObject({ name: "AbortError" });
   });
   it("does not call generation when the native agent refuses readiness", async () => {
     vi.stubEnv("FRAMEPILOT_HOST_RESOURCES", "1");

@@ -88,9 +88,15 @@ export async function awaitInferenceReadiness(
     } catch {
       signal.throwIfAborted();
     }
-    await sleep(Math.min(pollMs, Math.max(0, deadline - performance.now())), undefined, { signal });
+    await sleep(
+      Math.min(pollMs, Math.max(0, deadline - performance.now())),
+      undefined,
+      { signal },
+    );
   }
-  throw new PermanentJobError("Host resources did not recover before the next inference; retained stages are preserved.");
+  throw new PermanentJobError(
+    "Host resources did not recover before the next inference; retained stages are preserved.",
+  );
 }
 
 // A single canonical Worker slot already serializes production. This adds a
@@ -192,11 +198,19 @@ export async function withHostResources(
       }
     })();
     signal.throwIfAborted();
-    return await handler({ ...context, beforeInference: async () => {
-      await awaitInferenceReadiness(async () => parseResourceResponse(
-        await readFile(responsePath, "utf8"), request,
-      ), signal);
-    }});
+    return await handler({
+      ...context,
+      beforeInference: async () => {
+        await awaitInferenceReadiness(
+          async () =>
+            parseResourceResponse(
+              await readFile(responsePath, "utf8"),
+              request,
+            ),
+          signal,
+        );
+      },
+    });
   } finally {
     stop.abort();
     await monitor;
