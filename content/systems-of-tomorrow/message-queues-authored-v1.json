@@ -1,0 +1,2089 @@
+{
+  "title": "How Message Queues Actually Work — Authored Edition",
+  "brief": {
+    "schemaVersion": 1,
+    "topic": "How Message Queues Actually Work",
+    "audience": "Software engineers and solution architects",
+    "tone": "educational",
+    "language": "en",
+    "targetDurationSec": 900,
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "documentaryVisualPolicy": "technical-documentary-v1",
+    "instructions": "Externally authored educational documentary. Use the existing Systems of Tomorrow architecture theme, standard technical artwork, and measured narration. Preserve explicit delivery and business transaction boundaries."
+  },
+  "reference": {
+    "presetId": "systems-of-tomorrow-architecture",
+    "presetVersion": 1,
+    "sha256": "61c5b8342810c6d28dfc7a8c5f3ad56e1a7135345d5ce73faca55e3abafe5153"
+  },
+  "channelId": "systems-of-tomorrow",
+  "authoredStoryboard": {
+    "schemaVersion": 1,
+    "title": "How Message Queues Actually Work — Authored Edition",
+    "format": {
+      "width": 1920,
+      "height": 1080,
+      "fps": 30
+    },
+    "themeId": "systems-of-tomorrow-architecture",
+    "scenes": [
+      {
+        "id": "authored-01",
+        "type": "diagram",
+        "narration": "A customer clicks Place Order. The screen must respond, but inventory, payment and notifications may take longer than the request can comfortably wait. If we tie all of that work to one network connection, every slow dependency becomes part of the customer experience. A queue changes where the waiting happens.",
+        "estimatedDurationSec": 17.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "A request that outlives its connection",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "browser",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "browser",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "payment"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-02",
+        "type": "diagram",
+        "narration": "Consider the synchronous design. The browser sends the checkout request to the order service, which calls the payment service before replying. Each operation has its own failure modes. If payment takes longer than the caller's deadline, the browser may report failure even though the remote operation is still running.",
+        "estimatedDurationSec": 17.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Synchronous dependency chain",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "browser",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "browser",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "payment"
+            },
+            {
+              "from": "payment",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "browser"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-03",
+        "type": "diagram",
+        "narration": "A timeout tells us that a response did not arrive before a deadline. It does not tell us whether the payment was charged, and it does not cancel remote work by itself. Retrying blindly can duplicate an effect. The uncertainty belongs in the design, rather than being hidden behind a spinner.",
+        "estimatedDurationSec": 18,
+        "props": {
+          "objectVersion": 1,
+          "title": "Timeout is not cancellation",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "payment"
+            },
+            {
+              "from": "payment",
+              "to": "order"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-04",
+        "type": "diagram",
+        "narration": "Now separate acceptance from completion. The order service durably records an order request, then arranges for work to be published to a message queue. It can respond with an accepted status when the contract permits. The worker processes the request independently. That is a different customer promise, not just a faster implementation.",
+        "estimatedDurationSec": 18.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Accept work before completion",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "db"
+            },
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-05",
+        "type": "diagram",
+        "narration": "The queue is a boundary between two rates of work. Producers submit messages as requests arrive. Consumers handle them according to available capacity. During a temporary spike, the backlog grows; afterward, consumers can catch up. A queue absorbs variation, but it does not create processing capacity or make overload disappear.",
+        "estimatedDurationSec": 17.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "Buffer a temporary spike",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-06",
+        "type": "diagram",
+        "narration": "We will follow the same order through publication, delivery, failure, recovery and business completion. Keep three questions separate: did the broker accept the message, did the worker acknowledge its delivery, and did the business operation actually succeed? Confusing these questions is responsible for many unreliable asynchronous systems.",
+        "estimatedDurationSec": 16.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Three separate confirmations",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-07",
+        "type": "diagram",
+        "narration": "An asynchronous checkout needs a public contract. Returning an HTTP accepted response means the request was accepted for processing, not that every later operation succeeded. Give the client an order identifier and a way to discover its status. The interface should distinguish pending, completed and failed business outcomes without pretending they are identical.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "The acceptance contract",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "browser",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "browser",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "browser"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-08",
+        "type": "diagram",
+        "narration": "The producer builds a message that describes the requested work. Include an identifier, a schema version and the information the consumer actually needs. Avoid placing sensitive credentials or oversized artifacts into the message. An identifier makes the request traceable; it does not, by itself, prevent duplicate processing or authorize the consumer.",
+        "estimatedDurationSec": 17.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "The message envelope",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-09",
+        "type": "diagram",
+        "narration": "When a producer publishes, the broker can return a confirmation. What that confirmation guarantees depends on the messaging system and its configuration. It might mean the broker accepted the message, or that a specified durability condition was met. Read the actual contract before promising that the request will survive a failure.",
+        "estimatedDurationSec": 18,
+        "props": {
+          "objectVersion": 1,
+          "title": "Broker confirmation is conditional",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "order"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-10",
+        "type": "diagram",
+        "narration": "There is a subtle problem when the order service must save a database record and publish a message. Those actions usually belong to different systems. If the database transaction succeeds but publishing fails, the order may never be processed. If publication succeeds first, the worker may receive an order that is not committed.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "The dual-write failure window",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "db"
+            },
+            {
+              "from": "order",
+              "to": "queue"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-11",
+        "type": "diagram",
+        "narration": "One common solution is a transactional outbox. Inside the same database transaction, store both the pending order and a record describing the message to send. A relay reads committed outbox records and publishes them. This avoids losing the intent between a successful database commit and a separate network call to the broker.",
+        "estimatedDurationSec": 18.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Transactional outbox",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "relay",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "relay"
+            },
+            {
+              "from": "relay",
+              "to": "queue"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-12",
+        "type": "diagram",
+        "narration": "The relay can still publish a message more than once. For example, the broker accepts it, but the relay crashes before recording that publication succeeded. On recovery it may publish again. The outbox solves the lost intent problem, not the duplicate delivery problem. Consumers still need a reliable strategy for repeated requests.",
+        "estimatedDurationSec": 18.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Outbox replay can duplicate",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "relay",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "db",
+              "to": "relay"
+            },
+            {
+              "from": "relay",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "relay"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-13",
+        "type": "diagram",
+        "narration": "On the consumer side, the messaging system makes a message available to a worker. Some brokers push deliveries over an established connection; other services expose a receive operation that workers call. We will draw both as a delivery from the queue to the worker. The implementation and ownership of delivery state depend on the broker.",
+        "estimatedDurationSec": 19.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Receive and deliver",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-14",
+        "type": "diagram",
+        "narration": "A delivered message is not necessarily finished. Many systems distinguish available messages from deliveries that are outstanding or temporarily invisible. A worker can be processing a message while the broker retains responsibility for eventual redelivery. The queue's state and the worker's business state are related, but they are not one shared transaction.",
+        "estimatedDurationSec": 18.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Outstanding delivery",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-15",
+        "type": "diagram",
+        "narration": "After a successful business transaction, the worker acknowledges the delivery or deletes the message using the broker's appropriate operation. That tells the messaging system it can stop delivering this instance under normal conditions. It is not the database commit itself. Keep that ordering visible: complete the durable effect, then acknowledge.",
+        "estimatedDurationSec": 17.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Commit, then acknowledge",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-16",
+        "type": "diagram",
+        "narration": "Why not acknowledge as soon as the worker receives the message? Because the worker may crash before it commits the order. The broker would then regard the delivery as handled, even though no business result exists. Early acknowledgement trades reliability for simplicity and may be reasonable only when losing the work is acceptable.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Early acknowledgement can lose work",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-17",
+        "type": "diagram",
+        "narration": "A late acknowledgement has the opposite failure window. Suppose the database transaction succeeds and the worker crashes before acknowledging. The broker may redeliver the message after recovery or a visibility timeout. That is why a durable business result does not guarantee that the message has disappeared from the queue. The worker must tolerate duplicates.",
+        "estimatedDurationSec": 18.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "The post-commit crash window",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "worker"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-18",
+        "type": "diagram",
+        "narration": "Use bounded concurrency. Each worker needs time, memory, network connections and database capacity. A broker's prefetch limit or a consumer's receive policy can help restrict outstanding work. Increasing the number of consumers helps only while the downstream systems can support it. Unbounded parallelism simply moves the bottleneck to another part of the architecture.",
+        "estimatedDurationSec": 18.7,
+        "props": {
+          "objectVersion": 1,
+          "title": "Bound consumer concurrency",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "worker2",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "queue",
+              "to": "worker2"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "worker2",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-19",
+        "type": "diagram",
+        "narration": "At most once means a message may be lost, but repeated delivery is not expected under the chosen contract. It can suit disposable telemetry where an occasional missing sample is acceptable. For checkout requests, losing the operation silently is usually unacceptable. Choose a guarantee based on the consequences of failure, not on the appeal of a label.",
+        "estimatedDurationSec": 19.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "At-most-once delivery",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-20",
+        "type": "diagram",
+        "narration": "At least once means a message can be delivered again. Under the broker's stated assumptions, recovery and retry mechanisms aim to avoid losing accepted work. This is a practical foundation for many asynchronous services. The cost is that every consumer must account for the possibility of the same logical operation appearing more than once.",
+        "estimatedDurationSec": 18.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "At-least-once delivery",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-21",
+        "type": "diagram",
+        "narration": "Exactly once is meaningful only when we name the boundary. A messaging platform may provide transactional processing within its own log or supported state stores. That does not automatically make a payment provider, email service or independent database participate in the same transaction. An end to end business guarantee requires cooperation at every relevant boundary.",
+        "estimatedDurationSec": 19.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Exactly once has a boundary",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "payment"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-22",
+        "type": "diagram",
+        "narration": "An idempotency key names a logical operation, not a particular delivery. Repeating the operation with the same key should not create another effect when the key is valid for that purpose. A worker must define what counts as the same operation, how long keys are retained and what happens if a key arrives with different parameters.",
+        "estimatedDurationSec": 19.5,
+        "props": {
+          "objectVersion": 1,
+          "title": "Logical operation identity",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-23",
+        "type": "diagram",
+        "narration": "A database check followed by an independent write is vulnerable to races. Two workers can both observe that a key is absent and both perform the effect. Use a unique constraint, conditional write or suitable transaction so that claiming the key and committing the associated database effect are coordinated. A preliminary read alone is insufficient.",
+        "estimatedDurationSec": 19.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Atomic deduplication",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "worker2",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "worker2",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "worker"
+            },
+            {
+              "from": "db",
+              "to": "worker2"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-24",
+        "type": "diagram",
+        "narration": "For external effects, a local transaction cannot close every crash window. If a payment API supports idempotency, send the same operation key on a retry and follow its documented retention and conflict rules. Otherwise, reconcile ambiguous results or redesign the workflow. Do not promise exactly once charging simply because the local database contains a deduplication record.",
+        "estimatedDurationSec": 19.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "External effects need cooperation",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "worker",
+              "to": "payment"
+            },
+            {
+              "from": "payment",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-25",
+        "type": "diagram",
+        "narration": "A failure is information. A temporary dependency outage, a rate limit and an invalid message should not all trigger the same behavior. The worker needs an explicit classification policy. Some failures justify another attempt; others need investigation or a terminal business outcome. Retrying a permanently invalid request wastes resources and delays unrelated work.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Classify failures",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "payment"
+            },
+            {
+              "from": "payment",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-26",
+        "type": "diagram",
+        "narration": "Imagine a worker contacting a payment service that is temporarily unavailable. The worker can release or reject the delivery for a later attempt, or schedule a retry through a supported mechanism. The right implementation depends on the broker. Immediate redelivery in a tight loop is usually counterproductive while the dependency remains unhealthy.",
+        "estimatedDurationSec": 18.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Transient failure and retry",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "payment"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-27",
+        "type": "diagram",
+        "narration": "Backoff spaces out attempts so a struggling dependency has room to recover. A typical policy increases the delay after repeated failures, sets a maximum delay and adds random jitter. Jitter reduces the chance that many workers retry together. The broker may offer delayed delivery, or the application may need a separate retry scheduler.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Backoff and jitter",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "payment"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-28",
+        "type": "diagram",
+        "narration": "Do not confuse retry delay with a delivery lease or visibility timeout. If a worker crashes, the broker may make its outstanding delivery available again when a connection closes or a lease expires. An application retry policy is a different mechanism. For long jobs, configure and renew visibility or leases according to the broker's rules.",
+        "estimatedDurationSec": 19.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Visibility is not backoff",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-29",
+        "type": "diagram",
+        "narration": "Retries need limits. Define an attempt budget or an elapsed time budget, and decide what happens after that budget is exhausted. Honor downstream rate limits, use circuit breaking where appropriate and keep the original logical operation identifier. An infinite retry policy can create a persistent backlog that hides the real cause of an outage.",
+        "estimatedDurationSec": 19,
+        "props": {
+          "objectVersion": 1,
+          "title": "Bound retry attempts",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "payment"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-30",
+        "type": "diagram",
+        "narration": "If a dependency recovers, queued work may arrive in a burst. Release capacity gradually, watch dependency latency and error rates, and reduce consumer concurrency if the system begins to saturate. The goal is controlled recovery, not maximum throughput at every instant. Protect the database and external services even while draining a large backlog.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Controlled backlog recovery",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "worker2",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "queue",
+              "to": "worker2"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "worker2",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-31",
+        "type": "diagram",
+        "narration": "Some messages cannot be handled by the normal consumer. The payload may violate a schema, refer to unsupported data, or exceed the retry budget. A dead letter queue isolates those messages from the main delivery path. It is not a garbage bin; it is an operational boundary for work that still requires a decision.",
+        "estimatedDurationSec": 18.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "Isolate terminal failures",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "primary",
+              "kind": "queue",
+              "label": "Primary Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "dead",
+              "kind": "queue",
+              "label": "Dead-letter Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "primary",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "dead"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-32",
+        "type": "diagram",
+        "narration": "Dead lettering is broker specific. Some systems route rejected or expired messages through a dead letter exchange. Others move messages to a configured dead letter queue after a maximum receive count. If the application publishes a dead letter itself and separately acknowledges the original, that dual write needs its own failure handling.",
+        "estimatedDurationSec": 18.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Dead-letter routing contract",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "primary",
+              "kind": "queue",
+              "label": "Primary Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "dead",
+              "kind": "queue",
+              "label": "Dead-letter Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "primary",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "dead"
+            },
+            {
+              "from": "worker",
+              "to": "primary"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-33",
+        "type": "diagram",
+        "narration": "A useful dead letter record preserves the original message identity and enough context to understand why processing stopped. Keep failure classification, attempts and relevant timestamps where the platform supports them. Avoid storing secrets in error details. The operator should be able to trace the failed work without guessing which business operation it represents.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Retain diagnostic context",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "dead",
+              "kind": "queue",
+              "label": "Dead-letter Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "worker",
+              "to": "dead"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-34",
+        "type": "diagram",
+        "narration": "A dead letter queue is valuable only if someone monitors it. Alert on meaningful changes in depth, oldest message age and recurring failure classes. A single poison message might require a data correction, while a sudden wave of failures may indicate a bad deployment. Investigate the pattern before moving messages back into the primary queue.",
+        "estimatedDurationSec": 19.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Observe dead-letter growth",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "dead",
+              "kind": "queue",
+              "label": "Dead-letter Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dead",
+              "to": "worker"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-35",
+        "type": "diagram",
+        "narration": "Replay is a new delivery of an old logical request. Fix the underlying cause, verify that the consumer can read the original schema, then replay at a controlled rate. Preserve idempotency keys and the necessary metadata. Replaying everything immediately can overwhelm the service or repeat the exact failure that populated the dead letter queue.",
+        "estimatedDurationSec": 18.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "Controlled replay",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "relay",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "primary",
+              "kind": "queue",
+              "label": "Primary Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "dead",
+              "kind": "queue",
+              "label": "Dead-letter Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dead",
+              "to": "relay"
+            },
+            {
+              "from": "relay",
+              "to": "primary"
+            },
+            {
+              "from": "primary",
+              "to": "worker"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-36",
+        "type": "diagram",
+        "narration": "For a checkout, terminal failure also needs a business response. The customer should not see pending forever merely because a message entered a dead letter queue. Define how failure is recorded and how support or a recovery process resolves it. The queue tells operators about delivery failure; the order record tells customers the business outcome.",
+        "estimatedDurationSec": 19.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Resolve business failure",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "dead",
+              "kind": "queue",
+              "label": "Dead-letter Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "dead",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-37",
+        "type": "diagram",
+        "narration": "Ordering has a scope. Some messaging systems provide first in first out behavior within a queue, partition or message group, subject to their own delivery rules. Multiple consumers, retries and different processing times can still affect completion order. If business correctness depends on sequence, identify precisely which events must be ordered together.",
+        "estimatedDurationSec": 18.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Ordering scope",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "worker2",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "queue",
+              "to": "worker2"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-38",
+        "type": "diagram",
+        "narration": "An order identifier is often a sensible grouping or partition key because changes to the same order may need to be applied in sequence. Unrelated orders can be processed in parallel. The broker's partitioning and consumer model determine how this is implemented. A key alone is not a guarantee of correct processing order.",
+        "estimatedDurationSec": 18.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Partition by business identity",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "worker2",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "queue",
+              "to": "worker2"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-39",
+        "type": "diagram",
+        "narration": "Consider creating an order and then cancelling it. If the cancellation is processed before creation, a naive consumer may discard it or leave the wrong state. Design the consumer around valid state transitions, versions or sequence numbers. Where required, defer an event until its predecessor exists rather than assuming delivery order will solve every inconsistency.",
+        "estimatedDurationSec": 19.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Creation before cancellation",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "worker"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-40",
+        "type": "diagram",
+        "narration": "Parallel processing introduces trade offs. A single slow operation can hold up later messages that share its ordering group. Splitting work into independent groups increases throughput, but it is safe only when the business effects really are independent. Watch for hot keys: a heavily used group may remain a bottleneck even when other workers are idle.",
+        "estimatedDurationSec": 19.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Parallelism and hot keys",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "worker2",
+              "kind": "server",
+              "label": "Server 2"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "queue",
+              "to": "worker2"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-41",
+        "type": "diagram",
+        "narration": "A resilient consumer records progress using a strategy appropriate to its data store. For versioned events, a conditional update can reject an older version or detect a missing predecessor. For commands, an idempotency record may prevent repeating a completed operation. These mechanisms serve different purposes, and combining them requires a clear definition of valid state.",
+        "estimatedDurationSec": 19.2,
+        "props": {
+          "objectVersion": 1,
+          "title": "Conditional state transitions",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "worker"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-42",
+        "type": "diagram",
+        "narration": "Do not treat the queue as the authoritative history of every business decision unless the architecture explicitly uses a retained event log as its source of truth. Ordinary work queues can delete acknowledged messages and expire retained ones. Keep the durable state and audit records required by the business independently of a message's transient delivery lifecycle.",
+        "estimatedDurationSec": 19.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "The queue is not the business record",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-43",
+        "type": "diagram",
+        "narration": "Let's assemble the design. The browser submits an order with a logical operation identifier. The order service validates it and commits a pending order with an outbox record. The service returns acceptance according to its contract. The customer can check status without holding the original connection open while every downstream operation finishes.",
+        "estimatedDurationSec": 18.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Checkout acceptance and outbox",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "browser",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "browser",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "browser"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-44",
+        "type": "diagram",
+        "narration": "The outbox relay publishes the work to the queue and records its progress. The broker confirms publication according to the configured durability contract. If a confirmation is ambiguous, the relay may retry with the same identity. This is the first handoff. It says that work was accepted by the messaging boundary, not that the order was fulfilled.",
+        "estimatedDurationSec": 19.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "Durable publication handoff",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "relay",
+              "kind": "server",
+              "label": "Server 1"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "db",
+              "to": "relay"
+            },
+            {
+              "from": "relay",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "relay"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-45",
+        "type": "diagram",
+        "narration": "The worker receives the message and checks the durable business state. It applies the required database changes and records the operation's completion atomically where possible. If it calls a payment system, it uses that system's idempotency and reconciliation contract. Only after the required work succeeds does it acknowledge the delivery. Keep those responsibilities separate.",
+        "estimatedDurationSec": 18.9,
+        "props": {
+          "objectVersion": 1,
+          "title": "Commit and acknowledge",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "payment",
+              "kind": "server",
+              "label": "Payment Service"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            },
+            {
+              "from": "db",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "payment"
+            },
+            {
+              "from": "payment",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "queue"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-46",
+        "type": "diagram",
+        "narration": "On transient failure, the worker follows the bounded retry policy. On a permanent failure or exhausted retry budget, the configured dead letter path isolates the message. A recovery process examines the cause before replay. The order status must remain accurate in either case. A retry or a dead letter is not a completed business operation.",
+        "estimatedDurationSec": 19.3,
+        "props": {
+          "objectVersion": 1,
+          "title": "Retry or isolate",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "primary",
+              "kind": "queue",
+              "label": "Primary Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            },
+            {
+              "id": "dead",
+              "kind": "queue",
+              "label": "Dead-letter Queue"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "primary",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "primary"
+            },
+            {
+              "from": "worker",
+              "to": "dead"
+            }
+          ],
+          "animation": "reveal"
+        }
+      },
+      {
+        "id": "authored-47",
+        "type": "diagram",
+        "narration": "Observe the entire pipeline rather than the queue alone. Track publish failures and confirmations, backlog age, delivery attempts, processing latency, dead letter growth and business completion. These signals answer different questions. If arrival rate exceeds sustainable processing rate, decide whether to apply admission control, increase capacity or reduce the work. Storage and retention have limits too.",
+        "estimatedDurationSec": 19.6,
+        "props": {
+          "objectVersion": 1,
+          "title": "Observe end-to-end outcomes",
+          "layout": "vertical",
+          "nodes": [
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "db",
+              "kind": "database",
+              "label": "Database"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            },
+            {
+              "from": "worker",
+              "to": "db"
+            }
+          ],
+          "animation": "flow"
+        }
+      },
+      {
+        "id": "authored-48",
+        "type": "diagram",
+        "narration": "The final lesson is not that every service needs a queue. Use synchronous calls when the caller truly needs an immediate result and the dependency fits the latency budget. Use asynchronous work when acceptance can be separated from completion. Make delivery, retries, deduplication, ordering and recovery explicit. A queue is useful when the contract is as carefully designed as the topology.",
+        "estimatedDurationSec": 21,
+        "props": {
+          "objectVersion": 1,
+          "title": "Choose the right contract",
+          "layout": "horizontal",
+          "nodes": [
+            {
+              "id": "browser",
+              "kind": "browser",
+              "label": "Browser"
+            },
+            {
+              "id": "order",
+              "kind": "server",
+              "label": "Order Service"
+            },
+            {
+              "id": "queue",
+              "kind": "queue",
+              "label": "Message Queue"
+            },
+            {
+              "id": "worker",
+              "kind": "server",
+              "label": "Order Worker"
+            }
+          ],
+          "groups": [],
+          "edges": [
+            {
+              "from": "browser",
+              "to": "order"
+            },
+            {
+              "from": "order",
+              "to": "browser"
+            },
+            {
+              "from": "order",
+              "to": "queue"
+            },
+            {
+              "from": "queue",
+              "to": "worker"
+            }
+          ],
+          "animation": "flow"
+        }
+      }
+    ]
+  }
+}
