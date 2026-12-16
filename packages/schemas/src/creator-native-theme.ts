@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { VersionSchema, IdSchema, TimestampSchema } from "./primitives.ts";
-import { ThemeSchema } from "./storyboard.ts";
+import { ThemeSchema, StoryboardSchema, productionVisualIssue, TECHNICAL_DOCUMENTARY_VISUAL_POLICY } from "./storyboard.ts";
 import {
   CreateProjectRequestSchema,
   CreateProjectResponseSchema,
@@ -41,6 +41,7 @@ export const CreateNativeVideoRequestSchema = z
     brief: CreateProjectRequestSchema.shape.brief,
     reference: CreatorThemeReferenceV1Schema,
     channelId: IdSchema.optional(),
+    authoredStoryboard: StoryboardSchema.optional(),
     automaticPrivateExport:
       CreateProjectRequestSchema.shape.automaticPrivateExport,
   })
@@ -65,6 +66,19 @@ export const CreateNativeVideoRequestSchema = z
       },
       automaticPrivateExport: request.automaticPrivateExport,
     });
+    if (request.authoredStoryboard) {
+      const board = request.authoredStoryboard;
+      if (request.automaticPrivateExport ||
+          request.brief.documentaryVisualPolicy !== TECHNICAL_DOCUMENTARY_VISUAL_POLICY ||
+          board.themeId !== request.brief.themeId ||
+          board.format.width !== request.brief.format.width ||
+          board.format.height !== request.brief.format.height ||
+          board.format.fps !== request.brief.format.fps ||
+          board.scenes.some(scene => !scene.narration.trim()) ||
+          Math.round(board.scenes.reduce((sum, scene) => sum + scene.estimatedDurationSec, 0) * 10) !== request.brief.targetDurationSec * 10 ||
+          productionVisualIssue(request.brief, board.scenes.map(scene => ({scene}))))
+        ctx.addIssue({code:"custom", path:["authoredStoryboard"], message:"Imported technical storyboard requires the exact brief, total duration, narration, standard artwork and manual approval."});
+    }
     if (!validated.success)
       ctx.addIssue({
         code: "custom",
