@@ -4,6 +4,7 @@ import {
   CreateNativeVideoRequestSchema, SceneSchema, VideoManifestSchema,
   effectiveScene, resolveCaptionAnchors,
 } from "@framepilot/schemas";
+import { shouldReconcileSceneCaptions } from "@framepilot/media";
 import { compileAudioTimeline } from "@framepilot/timeline";
 import { validateNarratedManifest } from "@framepilot/video/contracts";
 import { planMeasuredChoreography } from "./measured-choreography.ts";
@@ -44,6 +45,16 @@ function noInference() {
 }
 
 describe("complete authored phrase motion", () => {
+  it("uses shared script reconciliation for all authored and queue scenes without changing ordinary diagrams", () => {
+    expect(board.scenes.filter(scene => shouldReconcileSceneCaptions(scene))).toHaveLength(48);
+    const ordinary = structuredClone(board.scenes[0]!);
+    if (ordinary.type !== "diagram") throw Error("Expected diagram");
+    delete ordinary.authoredMotion;
+    delete ordinary.queueExample;
+    expect(shouldReconcileSceneCaptions(ordinary)).toBe(false);
+    expect(shouldReconcileSceneCaptions(ordinary, true)).toBe(true);
+  });
+
   it("compiles all 48 authored scenes without a model call and preserves approved content", async () => {
     const input = fixture(), before = structuredClone(input);
     const {ai,fetchImpl} = noInference();
