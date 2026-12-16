@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveCaptionAnchors } from "./authored-motion.ts";
 import { captionBoundaryFrame } from "./caption-boundary-frame.ts";
 import { CaptionSchema } from "./media.ts";
 import {
@@ -246,10 +247,14 @@ export function compileChoreographyCues(
       events,
     },
   });
+  // A render-only projection carries frame motion, not the pre-measurement
+  // authored directive. The approved scene and binding source stay intact.
+  const projected = {...scene};
+  if (projected.type === "diagram") delete projected.authoredMotion;
   if (
     !animation.success ||
     !SceneSchema.safeParse({
-      ...scene,
+      ...projected,
       objectAnimation: animation.data,
     }).success
   )
@@ -275,6 +280,15 @@ export function matchesChoreography(
         (binding.model !== undefined || binding.promptVersion !== undefined))
     )
       return false;
+    if (source.scene.type === "diagram" && source.scene.authoredMotion) {
+      if (binding.origin !== "creator" || binding.continuity !== undefined)
+        return false;
+      const expected = ChoreographyCuesSchema.parse({
+        cues: resolveCaptionAnchors(source.captions, source.scene.authoredMotion.anchors),
+      });
+      if (JSON.stringify(expected.cues) !== JSON.stringify(binding.cues))
+        return false;
+    }
     const compiled = compileChoreographyCues(
       source,
       { cues: binding.cues },
