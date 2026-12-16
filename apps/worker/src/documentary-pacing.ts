@@ -11,6 +11,8 @@ import { KOKORO_ID } from "@framepilot/media";
 import {
   supportsCalibratedPacing,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+  isAuthoredStoryboardRecord,
   type PacingProfileId,
 } from "@framepilot/schemas";
 import { WorkflowError } from "@framepilot/storage";
@@ -58,6 +60,14 @@ export interface PacingSource {
 // revision must additionally have the exact persisted profile metadata.
 export function requiresCalibratedSpeech(source: PacingSource): boolean {
   const result = record(source.generationResult);
+  if (source.promptVersion === AUTHORED_TECHNICAL_STORYBOARD_VERSION) {
+    if (isAuthoredStoryboardRecord(source.generationResult) ||
+        (source.sourceRevisionId && source.generationResult == null))
+      return true;
+    throw new WorkflowError("Missing or invalid authored storyboard pacing receipt.");
+  }
+  if (isAuthoredStoryboardRecord(source.generationResult))
+    throw new WorkflowError("Authored storyboard pacing provenance changed.");
   const documentary = record(result?.documentary);
   const metadata = documentary?.pacingProfile;
   const marker = source.promptVersion?.split("/").at(-1);
