@@ -5,6 +5,7 @@ No inference, direct database writes, deployment or provider changes.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -77,7 +78,7 @@ def setup(origin):
     return saved
 
 
-def remaining_budget():
+def remaining_budget(recovery=False):
     if subprocess.check_output(["docker", "context", "show"], text=True).strip() != "desktop-linux":
         raise RuntimeError("Unexpected Docker context")
     # The retained journals live on the media volume, not in an old application image.
@@ -174,7 +175,42 @@ def remaining_budget():
     remaining = CAP - total_reserved
     print(f"Prior film reservations: USD {total_reserved/1e9:.8f}; estimated usage: USD {total_estimated/1e9:.8f}", file=sys.stderr)
     cents = remaining // 10_000_000
-    if cents * 10_000_000 < 9 * (32768 * 1250 + 8192 * 10000):
+    if recovery:
+        # This mode is only an accounting limit for the retained draft, not
+        # a new grant or a promise to finish within the remaining amount.
+        # The Worker independently reconciles the complete accepted-stage lineage.
+        revision = header["revisionId"]
+        if not isinstance(revision, str) or not re.fullmatch(
+                r"[a-f0-9-]{36}", revision):
+            raise RuntimeError("Unexpected retained revision identity")
+        snapshot = json.loads(subprocess.check_output([
+            "docker", "exec", DB, "psql", "-X", "-U", "framepilot", "-d", "framepilot",
+            "-v", "ON_ERROR_STOP=1", "-At", "-c",
+            "SELECT jsonb_build_object('job',w.generation_job_id,'record',w.generation_result,"
+            "'generationVersion',w.generation_version,'editVersion',r.edit_version,"
+            "'status',j.status,'revisionStatus',r.status,'hasStoryboard',r.storyboard IS NOT NULL) "
+            "FROM workflow_runs w JOIN revisions r ON r.id=w.revision_id "
+            "JOIN jobs j ON j.id=w.generation_job_id "
+            "WHERE w.project_id='" + FIRST_FILM_PROJECT + "' AND w.revision_id='" + revision + "'"
+        ], text=True, cwd=ROOT))
+        checkpoints = [e["checkpoint"] for e in events if e["event"] == "documentary-checkpoint"]
+        checkpoint = checkpoints[-1] if checkpoints else {}
+        record = snapshot.get("record") or {}
+        completed = len(checkpoint.get("sections", []))
+        planned = len(checkpoint.get("outline", {}).get("sections", []))
+        if (snapshot["job"] != job or snapshot["status"] != "failed"
+                or snapshot["revisionStatus"] != "draft" or snapshot["hasStoryboard"]
+                or snapshot["generationVersion"] != snapshot["editVersion"]
+                or record.get("editVersion") != snapshot["editVersion"]
+                or record.get("kind") != "documentary-checkpoint"
+                or record.get("data") != checkpoint or not checkpoint.get("hybridAuthoring")
+                or not 0 < completed < planned):
+            raise RuntimeError("Recovery requires a matching incomplete hosted checkpoint")
+        if cents <= 0:
+            raise RuntimeError("No unreserved budget remains under the original ceiling")
+        print(f"Recovery accounting: {completed}/{planned} complete chapters; remaining ceiling only",
+              file=sys.stderr)
+    elif cents * 10_000_000 < 9 * (32768 * 1250 + 8192 * 10000):
         raise RuntimeError("Remaining original USD 4 reservation cannot fund baseline authoring")
     print(f"Remaining film reservation: USD {cents/100:.2f}", file=sys.stderr)
     return f"{cents/100:.2f}"
@@ -185,8 +221,9 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--origin", choices=("http://127.0.0.1:3000", "http://127.0.0.1:3100"))
     mode.add_argument("--remaining-budget", action="store_true")
+    mode.add_argument("--remaining-recovery-budget", action="store_true")
     args = parser.parse_args()
-    if args.remaining_budget:
-        print(remaining_budget())
+    if args.remaining_budget or args.remaining_recovery_budget:
+        print(remaining_budget(recovery=args.remaining_recovery_budget))
     else:
         setup(args.origin)
