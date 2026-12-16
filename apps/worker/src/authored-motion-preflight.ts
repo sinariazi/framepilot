@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { OllamaProvider } from "@framepilot/ai";
-import { LocalAssetStore, reconcileCaptionRecord, KOKORO_ID } from "@framepilot/media";
+import { LocalAssetStore, reconcileCaptionRecord, shouldReconcileSceneCaptions, KOKORO_ID } from "@framepilot/media";
 import { CreateNativeVideoRequestSchema, StoryboardSchema, ThemeSchema, resolveCaptionAnchors } from "@framepilot/schemas";
 import { compileAudioTimeline, type VerifiedSceneAudio } from "@framepilot/timeline";
 import { COMPONENT_VERSION, validateNarratedManifest } from "@framepilot/video/contracts";
@@ -41,6 +41,7 @@ async function main() {
   const store = await LocalAssetStore.create(resolve("../../data"));
   const sources: VerifiedSceneAudio[] = [];
   const failures = [];
+  let reconciledScenes = 0, correctedCues = 0;
   for (const [index,scene] of board.scenes.entries()) {
     const row = state.checkpoints.find((item: {id:string}) => item.id === scene.id);
     assert.ok(row, "Missing checkpoint: " + scene.id);
@@ -48,21 +49,28 @@ async function main() {
     assert.ok(source,"Speech checkpoint invalid: " + scene.id);
     const raw = checkedCaption(row.captions,source,"whisper-cpp-base.en");
     assert.ok(raw,"Caption checkpoint invalid: " + scene.id);
-    // Match the current production media contract: only structured queue
-    // phases receive script reconciliation on this normal workflow.
-    const cues = scene.type === "diagram" && scene.queueExample
-      ? reconcileCaptionRecord(raw,source).corrected.cues : raw.cues;
-    if (scene.type === "diagram" && scene.authoredMotion) {
-      try {resolveCaptionAnchors(cues,scene.authoredMotion.anchors);}
-      catch(error) {
-        failures.push({sceneId:scene.id,reason:error instanceof Error?error.message:String(error),
-          transcript:cues.map(c=>c.text).join(" "),anchors:scene.authoredMotion.anchors});
+    // Use the same bounded reconciliation policy as the production worker.
+    let cues = raw.cues;
+    let phase = "caption-reconciliation";
+    try {
+      if (shouldReconcileSceneCaptions(scene)) {
+        const reconciled = reconcileCaptionRecord(raw,source);
+        cues = reconciled.corrected.cues;
+        reconciledScenes++;
+        correctedCues += reconciled.changes.length;
       }
+      phase = "caption-anchor-resolution";
+      if (scene.type === "diagram" && scene.authoredMotion)
+        resolveCaptionAnchors(cues,scene.authoredMotion.anchors);
+    } catch(error) {
+      failures.push({sceneId:scene.id,phase,reason:error instanceof Error?error.message:String(error),
+        rawTranscript:raw.cues.map(c=>c.text).join(" "),transcript:cues.map(c=>c.text).join(" "),
+        anchors:scene.type === "diagram" ? scene.authoredMotion?.anchors : undefined});
     }
     sources.push({sceneId:scene.id,asset:source.asset,captions:cues,pauseAfterMs:index===board.scenes.length-1?0:250});
   }
   if(failures.length) {
-    console.log(JSON.stringify({verifiedCheckpoints:sources.length,unresolvedAnchors:failures},null,2));
+    console.log(JSON.stringify({verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,unresolvedAnchors:failures},null,2));
     throw Error("Measured phrase anchors unresolved; no deployment or draft changes.");
   }
   const input = compileAudioTimeline(board,theme,sources,{manifestId:"authored-motion-preflight",projectId:state.projectId,revisionId,componentVersion:COMPONENT_VERSION,seed:42});
@@ -75,6 +83,6 @@ async function main() {
   assert.equal(modelRequests,0);
   assert.equal(next.scenes.filter(s=>s.choreography||s.executionBinding).length,board.scenes.length);
   validateNarratedManifest(next,"burned-in");
-  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,productionChanges:false},null,2));
+  console.log(JSON.stringify({sourceRevisionId:revisionId,verifiedCheckpoints:sources.length,reconciledScenes,correctedCues,authoredMotionScenes:next.scenes.filter(s=>s.choreography?.origin==="creator").length,structuredExecutionScenes:next.scenes.filter(s=>s.executionBinding).length,measuredSeconds:next.durationInFrames/next.format.fps,compilationMs:Math.round(performance.now()-started),modelRequests,productionChanges:false},null,2));
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
