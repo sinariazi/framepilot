@@ -432,7 +432,7 @@ export function createLocalApi(
         if (request.method !== "POST") throw method();
         noQuery(request);
         const parsed = CreateNativeVideoRequestSchema.safeParse(
-          await readJson(request),
+          await readJson(request, maxStoryboardBytes),
         );
         if (!parsed.success) throw invalid();
         return json(
@@ -1354,7 +1354,7 @@ export function createLocalApi(
             state.revision.status !== "draft" ||
             state.editVersion !== expectedVersion ||
             (state.generation?.status !== "completed" &&
-              !state.sourceRevisionId)
+              !state.sourceRevisionId && !state.authoredStoryboard)
           )
             throw conflict();
           if (
@@ -1562,6 +1562,7 @@ export function createLocalApi(
             provenance: state.provenance,
             theme: state.theme,
             sourceRevisionId: state.sourceRevisionId,
+            authoredStoryboard: state.authoredStoryboard,
             generation: state.generation,
             generationSelection: state.generationSelection,
             technicalHostedRecoveryRequired:
