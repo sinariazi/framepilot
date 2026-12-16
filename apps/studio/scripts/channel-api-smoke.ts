@@ -550,42 +550,74 @@ async function main() {
     );
     assert.equal(draftState.revision.status, "draft");
     assert.equal(draftState.authoredStoryboard, true);
-    assert.deepEqual(draftState.revision.storyboard, importRequest.authoredStoryboard);
+    assert.deepEqual(
+      draftState.revision.storyboard,
+      importRequest.authoredStoryboard,
+    );
     assert.deepEqual(draftState.revision.brief, importRequest.brief);
-    assert.equal(draftState.provenance.promptVersion, AUTHORED_TECHNICAL_STORYBOARD_VERSION);
+    assert.equal(
+      draftState.provenance.promptVersion,
+      AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+    );
     assert.equal(draftState.generation, null);
     assert.equal(draftState.media, null);
     assert.deepEqual(
-      ids(await call("creator-channels/" + authoredFilm.channelId + "/projects", 200)),
+      ids(
+        await call(
+          "creator-channels/" + authoredFilm.channelId + "/projects",
+          200,
+        ),
+      ),
       [imported.projectId],
     );
-    assert.equal((await pool.query("SELECT 1 FROM jobs WHERE project_id=$1", [imported.projectId])).rowCount, 0);
-    await call(revisionPath + "/jobs", 409, {kind: "prepare-media"});
+    assert.equal(
+      (
+        await pool.query("SELECT 1 FROM jobs WHERE project_id=$1", [
+          imported.projectId,
+        ])
+      ).rowCount,
+      0,
+    );
+    await call(revisionPath + "/jobs", 409, { kind: "prepare-media" });
     const edited = RevisionDetailResponseSchema.parse(
       await (async () => {
-        await call(revisionPath, 200, {
-          expectedVersion: draftState.editVersion,
-          storyboard: importRequest.authoredStoryboard,
-        }, "PATCH");
+        await call(
+          revisionPath,
+          200,
+          {
+            expectedVersion: draftState.editVersion,
+            storyboard: importRequest.authoredStoryboard,
+          },
+          "PATCH",
+        );
         return call(revisionPath, 200);
       })(),
     );
     assert.equal(edited.authoredStoryboard, true);
     assert.ok(edited.editVersion > draftState.editVersion);
-    await call(revisionPath + "/approve", 200, {expectedVersion: edited.editVersion});
-    const approved = RevisionDetailResponseSchema.parse(await call(revisionPath, 200));
+    await call(revisionPath + "/approve", 200, {
+      expectedVersion: edited.editVersion,
+    });
+    const approved = RevisionDetailResponseSchema.parse(
+      await call(revisionPath, 200),
+    );
     assert.equal(approved.revision.status, "approved");
-    assert.deepEqual(approved.revision.storyboard, importRequest.authoredStoryboard);
+    assert.deepEqual(
+      approved.revision.storyboard,
+      importRequest.authoredStoryboard,
+    );
     assert.equal(approved.generation, null);
     await call(revisionPath + "/jobs", 202, {
       kind: "prepare-media",
-      narrationSettings: {voiceId: "af_sarah", speed: 1},
+      narrationSettings: { voiceId: "af_sarah", speed: 1 },
     });
     const importedJobs = await pool.query(
       "SELECT kind,status FROM jobs WHERE project_id=$1",
       [imported.projectId],
     );
-    assert.deepEqual(importedJobs.rows, [{kind: "prepare-media", status: "queued"}]);
+    assert.deepEqual(importedJobs.rows, [
+      { kind: "prepare-media", status: "queued" },
+    ]);
     process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW = "0";
     await call("creator-channels/systems", 404);
     await call("creator-native-themes", 404);

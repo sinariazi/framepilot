@@ -598,10 +598,17 @@ export class WorkflowService {
         });
         const saved = await client.query(
           "UPDATE revisions SET storyboard=$2,model=$3,prompt_version=$4 WHERE id=$1 AND status='draft' AND storyboard IS NULL",
-          [created.revisionId, JSON.stringify(authored), provenance.model, provenance.promptVersion],
+          [
+            created.revisionId,
+            JSON.stringify(authored),
+            provenance.model,
+            provenance.promptVersion,
+          ],
         );
         if (saved.rowCount !== 1)
-          throw new WorkflowError("Authored storyboard requires a pristine draft.");
+          throw new WorkflowError(
+            "Authored storyboard requires a pristine draft.",
+          );
         await client.query(
           "UPDATE workflow_runs SET generation_result=$2 WHERE revision_id=$1",
           [created.revisionId, JSON.stringify(receipt)],
