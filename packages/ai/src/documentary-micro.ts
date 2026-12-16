@@ -109,6 +109,36 @@ export function adaptiveMicroWordBudget(
   return { minWords, targetWords, maxWords };
 }
 
+// The hybrid route edits an existing chapter rather than authoring its
+// scenes sequentially. Treat all other current scenes as a fixed prefix
+// when a single edit can satisfy the chapter. If several scenes still
+// require repair, retain the original per-scene allocation for this step.
+export function adaptiveHybridRepairWordBudget(
+  budgets: readonly WordBudget[],
+  currentWords: readonly number[],
+  index: number,
+): WordBudget {
+  if (
+    budgets.length !== currentWords.length ||
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= budgets.length ||
+    currentWords.some((words) => !Number.isInteger(words) || words < 1)
+  )
+    throw new AiError("INVALID_REQUEST", "Invalid hybrid repair allocation.");
+  const ordinary = budgets[index]!;
+  try {
+    return adaptiveMicroWordBudget(
+      [...budgets.filter((_, i) => i !== index), ordinary],
+      currentWords.filter((_, i) => i !== index),
+    );
+  } catch (error) {
+    if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
+      throw error;
+    return ordinary;
+  }
+}
+
 export const MicroNarrationSchema = z.strictObject({
   narration: z.string().trim().min(1).max(LIMITS.maxNarrationChars),
 });
