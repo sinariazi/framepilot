@@ -315,9 +315,12 @@ export type VideoManifest = z.infer<typeof VideoManifestSchema>;
 
 // Render-only projection; never use this to replace an approved storyboard.
 export function effectiveScene(entry: ResolvedScene): Scene {
+  const projected = {...entry.scene};
+  if (projected.type === "diagram" && entry.choreography)
+    delete projected.authoredMotion;
   const scene = entry.choreography
     ? SceneSchema.parse({
-        ...entry.scene,
+        ...projected,
         objectAnimation: entry.choreography.objectAnimation,
       })
     : entry.scene;
