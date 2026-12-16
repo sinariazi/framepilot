@@ -527,7 +527,11 @@ export function MediaPanel({
             >
               <legend>Narration settings</legend>
               {state.authoredStoryboard && (
-                <p className="notice small">Imported calibrated documentary uses Kokoro Sarah at normal speed. Media preparation uses the saved narration, without another storyboard generation.</p>
+                <p className="notice small">
+                  Imported calibrated documentary uses Kokoro Sarah at normal
+                  speed. Media preparation uses the saved narration, without
+                  another storyboard generation.
+                </p>
               )}
               {!job && state.sourceRevisionId && state.narrationSettings && (
                 <p className="notice small">

@@ -61,10 +61,14 @@ export interface PacingSource {
 export function requiresCalibratedSpeech(source: PacingSource): boolean {
   const result = record(source.generationResult);
   if (source.promptVersion === AUTHORED_TECHNICAL_STORYBOARD_VERSION) {
-    if (isAuthoredStoryboardRecord(source.generationResult) ||
-        (source.sourceRevisionId && source.generationResult == null))
+    if (
+      isAuthoredStoryboardRecord(source.generationResult) ||
+      (source.sourceRevisionId && source.generationResult == null)
+    )
       return true;
-    throw new WorkflowError("Missing or invalid authored storyboard pacing receipt.");
+    throw new WorkflowError(
+      "Missing or invalid authored storyboard pacing receipt.",
+    );
   }
   if (isAuthoredStoryboardRecord(source.generationResult))
     throw new WorkflowError("Authored storyboard pacing provenance changed.");

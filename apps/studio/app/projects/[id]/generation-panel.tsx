@@ -809,7 +809,11 @@ export function GenerationPanel({
       {board && (
         <div className="storyboard-review">
           {state.authoredStoryboard && (
-            <p className="notice small">Externally authored storyboard imported directly. No generation job or hosted inference grant was created. Review and approve the saved content before preparing media.</p>
+            <p className="notice small">
+              Externally authored storyboard imported directly. No generation
+              job or hosted inference grant was created. Review and approve the
+              saved content before preparing media.
+            </p>
           )}
           <div className="section-heading">
             <div>

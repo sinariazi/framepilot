@@ -704,7 +704,8 @@ export function ProjectDetail({
           {selected?.revision.status === "draft" &&
             selected.revision.storyboard &&
             (selected.generation?.status === "completed" ||
-              selected.sourceRevisionId || selected.authoredStoryboard) && (
+              selected.sourceRevisionId ||
+              selected.authoredStoryboard) && (
               <StoryboardEditor
                 key={"editor-" + selected.revision.id + "-" + editorEpoch}
                 state={selected}

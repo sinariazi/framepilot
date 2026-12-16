@@ -5,7 +5,12 @@ import type {
 
 type MediaState = Pick<
   RevisionDetailResponse,
-  "revision" | "generation" | "sourceRevisionId" | "authoredStoryboard" | "media" | "manifestId"
+  | "revision"
+  | "generation"
+  | "sourceRevisionId"
+  | "authoredStoryboard"
+  | "media"
+  | "manifestId"
 >;
 export function mediaActive(state: MediaState) {
   return state.media?.status === "queued" || state.media?.status === "running";
@@ -17,7 +22,9 @@ export function canPrepareMedia(state: MediaState) {
     state.revision.storyboard.scenes.every(
       (scene) => !!scene.narration.trim(),
     ) &&
-    (state.generation?.status === "completed" || !!state.sourceRevisionId || state.authoredStoryboard === true) &&
+    (state.generation?.status === "completed" ||
+      !!state.sourceRevisionId ||
+      state.authoredStoryboard === true) &&
     !state.manifestId &&
     (!state.media ||
       state.media.status === "failed" ||

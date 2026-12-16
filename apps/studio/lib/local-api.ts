@@ -1354,7 +1354,8 @@ export function createLocalApi(
             state.revision.status !== "draft" ||
             state.editVersion !== expectedVersion ||
             (state.generation?.status !== "completed" &&
-              !state.sourceRevisionId && !state.authoredStoryboard)
+              !state.sourceRevisionId &&
+              !state.authoredStoryboard)
           )
             throw conflict();
           if (

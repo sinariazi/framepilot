@@ -871,7 +871,8 @@ export class WorkflowService {
       theme: ThemeSchema.parse(run.theme),
       ...state,
       sourceRevisionId: run.source_revision_id,
-      ...(!run.generation_job_id && state.revision.storyboard &&
+      ...(!run.generation_job_id &&
+      state.revision.storyboard &&
       isAuthoredStoryboardRecord(run.generation_result)
         ? { authoredStoryboard: true as const }
         : {}),
@@ -1172,8 +1173,12 @@ export class WorkflowService {
         if (
           revision.status !== "approved" ||
           !revision.storyboard ||
-          (generated?.status !== "completed" && !run.source_revision_id &&
-            !(run.generation_job_id === null && isAuthoredStoryboardRecord(run.generation_result)))
+          (generated?.status !== "completed" &&
+            !run.source_revision_id &&
+            !(
+              run.generation_job_id === null &&
+              isAuthoredStoryboardRecord(run.generation_result)
+            ))
         )
           throw new WorkflowError(
             "Stage requires generated and approved storyboard.",
@@ -1208,9 +1213,13 @@ export class WorkflowService {
             saved ??
             (await inheritedNarrationSettings(client, run)) ??
             DEFAULT_NARRATION_SETTINGS;
-          if (isAuthoredStoryboardRecord(run.generation_result) &&
-              (narration.voiceId !== "af_sarah" || narration.speed !== 1))
-            throw new WorkflowError("Imported calibrated documentary requires Kokoro af_sarah at speed 1.");
+          if (
+            isAuthoredStoryboardRecord(run.generation_result) &&
+            (narration.voiceId !== "af_sarah" || narration.speed !== 1)
+          )
+            throw new WorkflowError(
+              "Imported calibrated documentary requires Kokoro af_sarah at speed 1.",
+            );
           // A same-settings retry of the original automatic stage is a
           // continuation of its private-export authorization, not a new
           // storyboard or a manual render path. Changed voice settings keep
@@ -1788,7 +1797,10 @@ export class WorkflowService {
       const repo = repositories(client);
       if (
         !run.source_revision_id &&
-        !(run.generation_job_id === null && isAuthoredStoryboardRecord(run.generation_result)) &&
+        !(
+          run.generation_job_id === null &&
+          isAuthoredStoryboardRecord(run.generation_result)
+        ) &&
         (!run.generation_job_id ||
           (await repo.jobs.get(run.generation_job_id))?.status !== "completed")
       )
@@ -2035,7 +2047,9 @@ export class WorkflowService {
     if (run.editVersion !== expectedVersion)
       throw new WorkflowError("Draft version conflict.");
     if (
-      (run.generation?.status !== "completed" && !run.sourceRevisionId && !run.authoredStoryboard) ||
+      (run.generation?.status !== "completed" &&
+        !run.sourceRevisionId &&
+        !run.authoredStoryboard) ||
       !run.revision.storyboard ||
       run.revision.storyboard.scenes.some((scene) => !scene.narration.trim())
     )

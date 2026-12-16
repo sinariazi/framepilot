@@ -12,12 +12,37 @@ describe("externally authored technical documentary", () => {
     const request = CreateNativeVideoRequestSchema.parse(film);
     const board = request.authoredStoryboard!;
     expect(board.scenes).toHaveLength(48);
-    expect(board.scenes.reduce((sum, scene) => sum + Math.round(scene.estimatedDurationSec * 10), 0)).toBe(9000);
-    expect(standardTechnicalArtworkIssue(board.scenes.map(scene => ({ scene })))).toBeUndefined();
-    const words = board.scenes.reduce((sum, scene) => sum + Array.from(new Intl.Segmenter("en", {granularity: "word"}).segment(scene.narration)).filter(word => word.isWordLike).length, 0);
+    expect(
+      board.scenes.reduce(
+        (sum, scene) => sum + Math.round(scene.estimatedDurationSec * 10),
+        0,
+      ),
+    ).toBe(9000);
+    expect(
+      standardTechnicalArtworkIssue(board.scenes.map((scene) => ({ scene }))),
+    ).toBeUndefined();
+    const words = board.scenes.reduce(
+      (sum, scene) =>
+        sum +
+        Array.from(
+          new Intl.Segmenter("en", { granularity: "word" }).segment(
+            scene.narration,
+          ),
+        ).filter((word) => word.isWordLike).length,
+      0,
+    );
     expect(words).toBe(2564);
-    expect(board.scenes.filter(scene => scene.type === "diagram" && scene.queueExample)).toHaveLength(1);
-    expect(board.scenes.filter(scene => scene.type === "diagram" && scene.visualIntent === "conceptual-v1")).toHaveLength(38);
+    expect(
+      board.scenes.filter(
+        (scene) => scene.type === "diagram" && scene.queueExample,
+      ),
+    ).toHaveLength(1);
+    expect(
+      board.scenes.filter(
+        (scene) =>
+          scene.type === "diagram" && scene.visualIntent === "conceptual-v1",
+      ),
+    ).toHaveLength(38);
     for (const scene of board.scenes) {
       expect(scene.type).toBe("diagram");
       if (scene.type !== "diagram" || !("objectVersion" in scene.props))
@@ -35,15 +60,55 @@ describe("externally authored technical documentary", () => {
   });
 
   it("retains normal native creation and rejects invalid import combinations", () => {
-    const {authoredStoryboard, ...ordinary} = film;
-    expect(CreateNativeVideoRequestSchema.safeParse(ordinary).success).toBe(true);
+    const { authoredStoryboard, ...ordinary } = film;
+    expect(CreateNativeVideoRequestSchema.safeParse(ordinary).success).toBe(
+      true,
+    );
     for (const input of [
-      {...film, automaticPrivateExport: true},
-      {...film, authoredStoryboard: {...authoredStoryboard, themeId: "different"}},
-      {...film, authoredStoryboard: {...authoredStoryboard, scenes: authoredStoryboard.scenes.slice(1)}},
-      {...film, authoredStoryboard: {...authoredStoryboard, scenes: [{...authoredStoryboard.scenes[0], narration: " "}, ...authoredStoryboard.scenes.slice(1)]}},
-      {...film, authoredStoryboard: {...authoredStoryboard, scenes: [{...authoredStoryboard.scenes[0], props: {...authoredStoryboard.scenes[0]!.props, nodes: authoredStoryboard.scenes[0]!.props.nodes.map(node => ({...node, label: "Unrecognized role"}))}}, ...authoredStoryboard.scenes.slice(1)]}},
-    ]) expect(CreateNativeVideoRequestSchema.safeParse(input).success).toBe(false);
+      { ...film, automaticPrivateExport: true },
+      {
+        ...film,
+        authoredStoryboard: { ...authoredStoryboard, themeId: "different" },
+      },
+      {
+        ...film,
+        authoredStoryboard: {
+          ...authoredStoryboard,
+          scenes: authoredStoryboard.scenes.slice(1),
+        },
+      },
+      {
+        ...film,
+        authoredStoryboard: {
+          ...authoredStoryboard,
+          scenes: [
+            { ...authoredStoryboard.scenes[0], narration: " " },
+            ...authoredStoryboard.scenes.slice(1),
+          ],
+        },
+      },
+      {
+        ...film,
+        authoredStoryboard: {
+          ...authoredStoryboard,
+          scenes: [
+            {
+              ...authoredStoryboard.scenes[0],
+              props: {
+                ...authoredStoryboard.scenes[0]!.props,
+                nodes: authoredStoryboard.scenes[0]!.props.nodes.map(
+                  (node) => ({ ...node, label: "Unrecognized role" }),
+                ),
+              },
+            },
+            ...authoredStoryboard.scenes.slice(1),
+          ],
+        },
+      },
+    ])
+      expect(CreateNativeVideoRequestSchema.safeParse(input).success).toBe(
+        false,
+      );
   });
 
   it("keeps authored receipts separate from inference and rejects extra grant fields", () => {
@@ -53,8 +118,18 @@ describe("externally authored technical documentary", () => {
       storyboardSha256: "a".repeat(64),
       pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
     };
-    expect(AuthoredStoryboardRecordSchema.safeParse(receipt).success).toBe(true);
-    expect(AuthoredStoryboardRecordSchema.safeParse({...receipt, budgetNanoUsd: 1}).success).toBe(false);
-    expect(AuthoredStoryboardRecordSchema.safeParse({...receipt, storyboardSha256: "wrong"}).success).toBe(false);
+    expect(AuthoredStoryboardRecordSchema.safeParse(receipt).success).toBe(
+      true,
+    );
+    expect(
+      AuthoredStoryboardRecordSchema.safeParse({ ...receipt, budgetNanoUsd: 1 })
+        .success,
+    ).toBe(false);
+    expect(
+      AuthoredStoryboardRecordSchema.safeParse({
+        ...receipt,
+        storyboardSha256: "wrong",
+      }).success,
+    ).toBe(false);
   });
 });

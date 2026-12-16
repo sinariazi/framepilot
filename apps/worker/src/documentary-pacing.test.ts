@@ -9,7 +9,11 @@ import {
   MODULAR_DOCUMENTARY_POLICY,
 } from "@framepilot/ai";
 import { validateProvenance } from "@framepilot/storage";
-import { TECHNICAL_DOCUMENTARY_VISUAL_POLICY, AUTHORED_TECHNICAL_STORYBOARD_VERSION, DOCUMENTARY_PACING_PROFILE_ID } from "@framepilot/schemas";
+import {
+  TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+  DOCUMENTARY_PACING_PROFILE_ID,
+} from "@framepilot/schemas";
 import { resolve } from "node:path";
 import {
   requiresCalibratedSpeech,
@@ -84,10 +88,28 @@ describe("calibrated documentary publication identity", () => {
       },
     };
     expect(requiresCalibratedSpeech(authored)).toBe(true);
-    expect(requiresCalibratedSpeech({...authored, sourceRevisionId: "parent", generationResult: null})).toBe(true);
-    expect(() => requiresCalibratedSpeech({...authored, generationResult: null})).toThrow();
-    expect(() => requiresCalibratedSpeech({...authored, promptVersion})).toThrow();
-    expect(() => requiresCalibratedSpeech({...authored, generationResult: {...authored.generationResult, pacingProfileId: "wrong"}})).toThrow();
+    expect(
+      requiresCalibratedSpeech({
+        ...authored,
+        sourceRevisionId: "parent",
+        generationResult: null,
+      }),
+    ).toBe(true);
+    expect(() =>
+      requiresCalibratedSpeech({ ...authored, generationResult: null }),
+    ).toThrow();
+    expect(() =>
+      requiresCalibratedSpeech({ ...authored, promptVersion }),
+    ).toThrow();
+    expect(() =>
+      requiresCalibratedSpeech({
+        ...authored,
+        generationResult: {
+          ...authored.generationResult,
+          pacingProfileId: "wrong",
+        },
+      }),
+    ).toThrow();
   });
 
   it("preserves the uncalibrated and inherited calibrated paths", () => {

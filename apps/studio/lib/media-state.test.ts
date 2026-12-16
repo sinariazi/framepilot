@@ -67,9 +67,18 @@ describe("media preparation policy", () => {
     ).toBe(true);
   });
   it("permits explicitly imported content only after normal approval", () => {
-    const imported = {...state, generation: null, authoredStoryboard: true as const};
+    const imported = {
+      ...state,
+      generation: null,
+      authoredStoryboard: true as const,
+    };
     expect(canPrepareMedia(imported)).toBe(true);
-    expect(canPrepareMedia({...imported, revision: {...state.revision, status: "draft"}})).toBe(false);
+    expect(
+      canPrepareMedia({
+        ...imported,
+        revision: { ...state.revision, status: "draft" },
+      }),
+    ).toBe(false);
   });
   it("blocks draft, ungenerated and blank narrated boards", () => {
     expect(
