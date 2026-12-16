@@ -565,30 +565,10 @@ export class WorkflowService {
         validated.title,
         brief,
         validated.theme,
-        authored,
       );
-      if (authored) {
-        const receipt = AuthoredStoryboardRecordSchema.parse({
-          kind: "externally-authored-storyboard",
-          version: 1,
-          storyboardSha256: artifactHash(JSON.parse(JSON.stringify(authored))),
-          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
-        });
-        // Import directly into the new draft transaction. No inference job,
-        // fake completion event, provider authorization or approval is created.
-        const provenance = validateProvenance({
-          model: "External storyboard import",
-          promptVersion: AUTHORED_TECHNICAL_STORYBOARD_VERSION,
-        });
-        await client.query(
-          "UPDATE revisions SET model=$2,prompt_version=$3 WHERE id=$1 AND status='draft'",
-          [created.revisionId, provenance.model, provenance.promptVersion],
-        );
-        await client.query(
-          "UPDATE workflow_runs SET generation_result=$2 WHERE revision_id=$1",
-          [created.revisionId, JSON.stringify(receipt)],
-        );
-      }
+      // Migration 025 requires the first draft to have no storyboard when
+      // the immutable native theme is bound. Keep creation, membership,
+      // theme binding and authored content in this one transaction.
       if (request.channelId !== undefined)
         await client.query(
           "INSERT INTO creator_channel_projects(project_id,channel_id) VALUES ($1,$2)",
@@ -603,6 +583,30 @@ export class WorkflowService {
           request.reference.sha256,
         ],
       );
+      if (authored) {
+        const receipt = AuthoredStoryboardRecordSchema.parse({
+          kind: "externally-authored-storyboard",
+          version: 1,
+          storyboardSha256: artifactHash(JSON.parse(JSON.stringify(authored))),
+          pacingProfileId: DOCUMENTARY_PACING_PROFILE_ID,
+        });
+        // Import directly into the new draft transaction. No inference job,
+        // fake completion event, provider authorization or approval is created.
+        const provenance = validateProvenance({
+          model: "External storyboard import",
+          promptVersion: AUTHORED_TECHNICAL_STORYBOARD_VERSION,
+        });
+        const saved = await client.query(
+          "UPDATE revisions SET storyboard=$2,model=$3,prompt_version=$4 WHERE id=$1 AND status='draft' AND storyboard IS NULL",
+          [created.revisionId, JSON.stringify(authored), provenance.model, provenance.promptVersion],
+        );
+        if (saved.rowCount !== 1)
+          throw new WorkflowError("Authored storyboard requires a pristine draft.");
+        await client.query(
+          "UPDATE workflow_runs SET generation_result=$2 WHERE revision_id=$1",
+          [created.revisionId, JSON.stringify(receipt)],
+        );
+      }
       if (validated.automaticPrivateExport)
         await this.enqueueInitialAutomatic(client, created, brief);
       return { ...created, binding: stored };
@@ -614,7 +618,6 @@ export class WorkflowService {
     title: string,
     brief: CreativeBrief,
     theme: Theme,
-    storyboard?: Storyboard,
   ) {
     const repo = repositories(client),
       project = await repo.projects.create(title),
@@ -626,7 +629,6 @@ export class WorkflowService {
       revisionNumber: 1,
       status: "draft",
       brief,
-      storyboard,
       createdAt: new Date().toISOString(),
     });
     await client.query(
