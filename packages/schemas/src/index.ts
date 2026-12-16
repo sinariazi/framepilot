@@ -54,3 +54,4 @@ export * from "./cache-worked-example.ts";
 export * from "./queue-worked-example.ts";
 
 export * from "./conceptual-detail.ts";
+export * from "./authored-motion.ts";
