@@ -19,9 +19,9 @@ FramePilot is a local-first AI-assisted video production orchestrator for educat
 | Channel and standalone creation | Database, API and browser qualified |
 | Native themes and brand presentation | Engineering-qualified; actual branded Fast export and visual presentation verified |
 | Psychology storybook | Engineering-qualified; editorial HOLD |
-| Long-form documentary | Engineering evidence retained; same-revision hosted hybrid recovery implemented in source, qualification pending; editorial HOLD |
-| Main application deployment | Consolidated local Compose activation verified at dbc91417 with host resource gate enabled |
-| macOS production resources | Native host service, bridge and deployed Worker gate verified; focused tests passed; live generation not yet qualified |
+| Long-form documentary | Actual 64-scene, 900-second storyboard completed; same-revision recovery and adaptive pacing live-qualified; original editorial HOLD |
+| Main application deployment | Consolidated local Compose activation verified at f07f4d7f; authored import source committed, activation pending |
+| macOS production resources | Native host service and stage-boundary gate live-verified; substantial swap pressure persists with the local 12B model |
 | Publication | Not approved |
 
 Current P0: [Systems of Tomorrow — first technical documentary](docs/technical-channel-launch.md). The foundation tag is verified. The duplicate detached launch harness has been removed from active source; its exact historical source and evidence remain. Extend the existing documentary orchestration and qualified technical pipeline only; see the linked source audit. Psychology improvements are deferred until the initial technical channel launch.
@@ -58,6 +58,8 @@ flowchart TD
 ## Creator workflow
 
 Channels group projects and reference one or more exact versioned themes. Standalone videos can reuse compatible saved themes without joining a channel. Native themes pin immutable visual settings to the project. Legacy brand presets can explicitly supply caption styling and cut/fade transitions; palette copying is separate. Fast (30–90 seconds) runs the existing automatic private export; Manual uses existing draft/review/media/export controls (native branded shorts 5–120 seconds). The current real brand export qualification covers Fast, not a complete Manual export. AI theme choice, unified management, intro/outro, character replacement and long-form brand presentation remain future work.
+
+A separately authored technical documentary can be supplied as an explicit native creation package (source implemented, local qualification pending). See [Systems of Tomorrow authored edition](content/systems-of-tomorrow/README.md). It starts as an ordinary review draft without a fabricated generation job or automatic approval and uses the same media/render workflow. The original automated benchmark remains unchanged.
 
 Technical explainers use the accepted standard-artwork and execution/continuity direction. Psychology uses a separate opt-in original illustrated style; current storybook output is not editorially accepted. No AI-generated final artwork or unapproved third-party assets.
 
