@@ -526,6 +526,9 @@ export function MediaPanel({
               disabled={busy !== null || reconcile || !!pollError}
             >
               <legend>Narration settings</legend>
+              {state.authoredStoryboard && (
+                <p className="notice small">Imported calibrated documentary uses Kokoro Sarah at normal speed. Media preparation uses the saved narration, without another storyboard generation.</p>
+              )}
               {!job && state.sourceRevisionId && state.narrationSettings && (
                 <p className="notice small">
                   Default voice and speed inherited from the measured parent.
@@ -538,6 +541,7 @@ export function MediaPanel({
                   Voice
                   <select
                     value={settings.voiceId}
+                    disabled={state.authoredStoryboard === true}
                     onChange={(e) =>
                       setSelection({
                         ...settings,
@@ -557,6 +561,7 @@ export function MediaPanel({
                     max={1.25}
                     step={0.05}
                     value={settings.speed}
+                    disabled={state.authoredStoryboard === true}
                     onChange={(e) =>
                       setSelection({
                         ...settings,
