@@ -57,6 +57,7 @@ import {
 import {
   DOCUMENTARY_MICRO_POLICY_VERSION,
   checkedMicroNarration,
+  adaptiveHybridRepairWordBudget,
   microNarrationRequest,
   microSceneWordBudgets,
 } from "./documentary-micro.ts";
@@ -1025,6 +1026,11 @@ async function repairHybridPacing(
         : words >= allocation.minWords
     )
       continue;
+    const repairBudget = adaptiveHybridRepairWordBudget(
+      allocations,
+      script.segments.map((item) => wordCount(item.narration, script.language)),
+      i,
+    );
     const request = (model: string, draft = segment.narration) =>
       microNarrationRequest(
         {
@@ -1035,7 +1041,7 @@ async function repairHybridPacing(
           thesis: checkpoint.outline.thesis,
           sectionObjective: checkpoint.outline.sections[index]!.objective,
           sceneObjective: segment.heading,
-          budget: allocation,
+          budget: repairBudget,
         },
         "Edit only the supplied prose. Preserve its essential technical facts, qualifiers and actor identities; do not introduce new claims.",
         draft,
@@ -1043,13 +1049,25 @@ async function repairHybridPacing(
     const accept = (
       result: Awaited<ReturnType<AiProvider["generate"]>>,
       expected: string,
+      replay = false,
     ) => {
       if (result.model !== expected)
         throw new AiError(
           "INVALID_REQUEST",
           "Narration repair model identity changed.",
         );
-      return checkedMicroNarration(result.data, script.language, allocation);
+      // Old journals used equal allocations. Preserve their accepted edits
+      // exactly; new repairs must meet the adaptive budget derived from the
+      // same raw script and already replayed edits. No checkpoint migration.
+      if (replay) {
+        try {
+          return checkedMicroNarration(result.data, script.language, allocation);
+        } catch (error) {
+          if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
+            throw error;
+        }
+      }
+      return checkedMicroNarration(result.data, script.language, repairBudget);
     };
     await verifyLocal();
     let result: Awaited<ReturnType<AiProvider["generate"]>>;
@@ -1065,7 +1083,7 @@ async function repairHybridPacing(
           "INVALID_REQUEST",
           "Retained narration repair order or identity changed.",
         );
-      narration = accept(saved, saved.model);
+      narration = accept(saved, saved.model, true);
       if (![1, 2].includes(saved.attempts))
         throw new AiError(
           "INVALID_REQUEST",
