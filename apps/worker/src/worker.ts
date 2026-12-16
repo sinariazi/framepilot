@@ -14,6 +14,7 @@ export interface HandlerContext {
   job: QueueJob;
   signal: AbortSignal;
   progress: (value: number) => Promise<void>;
+  beforeInference?: () => Promise<void>;
 }
 export type JobHandler = (
   context: HandlerContext,
