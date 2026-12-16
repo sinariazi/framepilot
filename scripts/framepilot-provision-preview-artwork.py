@@ -63,6 +63,8 @@ def provision():
             cwd=ROOT, capture_output=True, text=True, timeout=180, check=True)
         receipt = verify(stage, json.loads(proc.stdout))
         if TARGET.exists() or TARGET.is_symlink():
+            require(TARGET.is_dir() and not TARGET.is_symlink() and TARGET.resolve() == TARGET,
+                    "Invalid existing private preview directory")
             record = TARGET / "receipt.json"
             require(record.is_file() and not record.is_symlink()
                     and json.loads(record.read_text()) == receipt,
