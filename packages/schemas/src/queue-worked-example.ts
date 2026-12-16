@@ -53,7 +53,12 @@ export function queueExampleIssue(
       /\bqueue\b/i.test(example.enqueue) &&
       /\b(?:enqueue\w*|places?|puts?|adds?)\b/i.test(example.enqueue),
     /\bAPI\b/i.test(example.acknowledge) &&
-      /\b202\s+Accepted\b/i.test(example.acknowledge) &&
+      (/\b202\s+Accepted\b/i.test(example.acknowledge) ||
+        // Exact HTTP reason phrase, without a spoken numeric token. The
+        // execution plan still displays the canonical status "202 Accepted".
+        /^The API returns an HTTP Accepted response to the client\.$/i.test(
+          example.acknowledge.trim(),
+        )) &&
       /\b(?:return\w*|repl\w*|respond\w*|send\w*)\b/i.test(example.acknowledge),
     /\bworker\b/i.test(example.receive) &&
       /\bqueue\b/i.test(example.receive) &&
@@ -66,7 +71,7 @@ export function queueExampleIssue(
   const requirements = [
     "request: state that a client sends or submits a request to the API; include the receiving API.",
     "enqueue: state that the API places or enqueues the job in the queue.",
-    "acknowledge: state that the API returns 202 Accepted.",
+    "acknowledge: state that the API returns 202 Accepted, or use the exact spoken sentence: The API returns an HTTP Accepted response to the client.",
     "receive: use a complete sentence saying the worker receives the job from the queue.",
     "process: state that the worker processes the job.",
   ];
