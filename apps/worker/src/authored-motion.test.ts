@@ -16,8 +16,9 @@ function fixture() {
   // Synthetic caption timings exercise the contract only. Actual retained WAV
   // and caption checkpoints must pass the separate local read-only preflight.
   return compileAudioTimeline(board, selectedTheme, board.scenes.map(scene => {
-    const sentences = scene.narration.match(/[^.!?]+[.!?]?/g)!.map(text => text.trim()).filter(Boolean);
-    const durationMs = sentences.length * 3500;
+    const words = scene.narration.trim().split(/\s+/);
+    const sentences = Array.from({length:Math.ceil(words.length/8)},(_,i)=>words.slice(i*8,(i+1)*8).join(" "));
+    const durationMs = sentences.length * 3000;
     return {
       sceneId: scene.id,
       asset: {
