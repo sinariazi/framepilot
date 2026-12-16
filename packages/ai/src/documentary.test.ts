@@ -494,8 +494,10 @@ describe("bounded documentary generation", () => {
     // raw script. No provider is contacted outside these in-memory fixtures.
     const overlong = HostedHybridRecoverySchema.parse(recovery);
     overlong.partial!.scriptDraft.data.segments.forEach((segment, index) => {
-      segment.narration = Array.from({ length: index === 0 ? 123 : 37 },
-        (_, word) => "detail" + index + "word" + word).join(" ");
+      segment.narration = Array.from(
+        { length: index === 0 ? 123 : 37 },
+        (_, word) => "detail" + index + "word" + word,
+      ).join(" ");
     });
     const failedLocal: AiProvider = {
       ...local.ai,

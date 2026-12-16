@@ -1061,7 +1061,11 @@ async function repairHybridPacing(
       // same raw script and already replayed edits. No checkpoint migration.
       if (replay) {
         try {
-          return checkedMicroNarration(result.data, script.language, allocation);
+          return checkedMicroNarration(
+            result.data,
+            script.language,
+            allocation,
+          );
         } catch (error) {
           if (!(error instanceof AiError) || error.code !== "SCHEMA_INVALID")
             throw error;

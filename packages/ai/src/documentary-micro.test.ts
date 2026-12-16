@@ -111,17 +111,32 @@ describe("documentary micro-generation", () => {
     const allocations = microSceneWordBudgets(113, "en", 8, finalPlanning);
     const currentWords = [39, 36, 39, 39, 36, 37, 123, 37];
     const budget = adaptiveHybridRepairWordBudget(allocations, currentWords, 6);
-    expect(allocations[6]).toEqual({ minWords: 34, targetWords: 37, maxWords: 41 });
+    expect(allocations[6]).toEqual({
+      minWords: 34,
+      targetWords: 37,
+      maxWords: 41,
+    });
     expect(budget).toEqual({ minWords: 24, targetWords: 38, maxWords: 54 });
-    expect(checkedMicroNarration({ narration: Array(43).fill("word").join(" ") }, "en", budget))
-      .toBe(Array(43).fill("word").join(" "));
-    expect(() => checkedMicroNarration({ narration: Array(68).fill("word").join(" ") }, "en", budget))
-      .toThrow();
+    expect(
+      checkedMicroNarration(
+        { narration: Array(43).fill("word").join(" ") },
+        "en",
+        budget,
+      ),
+    ).toBe(Array(43).fill("word").join(" "));
+    expect(() =>
+      checkedMicroNarration(
+        { narration: Array(68).fill("word").join(" ") },
+        "en",
+        budget,
+      ),
+    ).toThrow();
     const chapter = productionNarrationBudget(113, "en", 8, finalPlanning);
     expect(263 + budget.minWords).toBeGreaterThanOrEqual(chapter.minWords);
     expect(263 + budget.maxWords).toBeLessThanOrEqual(chapter.maxWords);
-    expect(adaptiveHybridRepairWordBudget(allocations, currentWords, 3))
-      .toEqual(allocations[3]);
+    expect(
+      adaptiveHybridRepairWordBudget(allocations, currentWords, 3),
+    ).toEqual(allocations[3]);
   });
 
   it.each([112, 113, 120])(
