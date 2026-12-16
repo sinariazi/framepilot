@@ -11,6 +11,8 @@ import {
   StoredBrandPresetSchema,
   nativeBrandPresentationFromPreset,
   CreateNativeVideoResponseSchema,
+  CreateNativeVideoRequestSchema,
+  AUTHORED_TECHNICAL_STORYBOARD_VERSION,
   RevisionDetailResponseSchema,
   NativeThemeListResponseSchema,
   CreatorChannelListResponseSchema,
@@ -23,6 +25,7 @@ import briefInput from "../../../examples/creative-brief.json" with { type: "jso
 import techInput from "../../../examples/channel-systems-of-tomorrow.json" with { type: "json" };
 import humanInput from "../../../examples/channel-the-human-paradox.json" with { type: "json" };
 import { createLocalApi } from "../lib/local-api.ts";
+import authoredFilm from "../../../content/systems-of-tomorrow/message-queues-authored-v1.json" with { type: "json" };
 
 async function main() {
   const role = process.env.FP060_TEST_ROLE ?? "";
@@ -503,6 +506,86 @@ async function main() {
       ).rows,
       [{ projects: 4, jobs: 2 }],
     );
+    // Real PostgreSQL regression: migration 025 only permits binding a
+    // pristine native draft. Use the complete authored package, not a fake
+    // generation completion or a mock repository. No Worker is started.
+    const authoredTheme = StoredNativeThemeV1Schema.parse(
+      await call("creator-native-themes", 201, {
+        preset: {
+          schemaVersion: 1,
+          nativeWorkflow: 1,
+          revision: 1,
+          theme: {
+            ...themeInput,
+            id: authoredFilm.reference.presetId,
+            name: "Authored documentary test",
+          },
+        },
+      }),
+    );
+    const authoredRef = {
+      presetId: authoredTheme.preset.theme.id,
+      presetVersion: 1,
+      sha256: authoredTheme.sha256,
+    };
+    await call("creator-channels", 201, {
+      channel: {
+        schemaVersion: 1,
+        id: authoredFilm.channelId,
+        name: "Authored documentary test channel",
+        themes: [authoredRef],
+        defaultPresetId: authoredRef.presetId,
+      },
+    });
+    const importRequest = CreateNativeVideoRequestSchema.parse({
+      ...authoredFilm,
+      reference: authoredRef,
+    });
+    const imported = CreateNativeVideoResponseSchema.parse(
+      await call("creator-native-videos", 201, importRequest),
+    );
+    const revisionPath = "revisions/" + imported.revisionId;
+    const draftState = RevisionDetailResponseSchema.parse(
+      await call(revisionPath, 200),
+    );
+    assert.equal(draftState.revision.status, "draft");
+    assert.equal(draftState.authoredStoryboard, true);
+    assert.deepEqual(draftState.revision.storyboard, importRequest.authoredStoryboard);
+    assert.deepEqual(draftState.revision.brief, importRequest.brief);
+    assert.equal(draftState.provenance.promptVersion, AUTHORED_TECHNICAL_STORYBOARD_VERSION);
+    assert.equal(draftState.generation, null);
+    assert.equal(draftState.media, null);
+    assert.deepEqual(
+      ids(await call("creator-channels/" + authoredFilm.channelId + "/projects", 200)),
+      [imported.projectId],
+    );
+    assert.equal((await pool.query("SELECT 1 FROM jobs WHERE project_id=$1", [imported.projectId])).rowCount, 0);
+    await call(revisionPath + "/jobs", 409, {kind: "prepare-media"});
+    const edited = RevisionDetailResponseSchema.parse(
+      await (async () => {
+        await call(revisionPath, 200, {
+          expectedVersion: draftState.editVersion,
+          storyboard: importRequest.authoredStoryboard,
+        }, "PATCH");
+        return call(revisionPath, 200);
+      })(),
+    );
+    assert.equal(edited.authoredStoryboard, true);
+    assert.ok(edited.editVersion > draftState.editVersion);
+    await call(revisionPath + "/approve", 200, {expectedVersion: edited.editVersion});
+    const approved = RevisionDetailResponseSchema.parse(await call(revisionPath, 200));
+    assert.equal(approved.revision.status, "approved");
+    assert.deepEqual(approved.revision.storyboard, importRequest.authoredStoryboard);
+    assert.equal(approved.generation, null);
+    await call(revisionPath + "/jobs", 202, {
+      kind: "prepare-media",
+      narrationSettings: {voiceId: "af_sarah", speed: 1},
+    });
+    const importedJobs = await pool.query(
+      "SELECT kind,status FROM jobs WHERE project_id=$1",
+      [imported.projectId],
+    );
+    assert.deepEqual(importedJobs.rows, [{kind: "prepare-media", status: "queued"}]);
     process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW = "0";
     await call("creator-channels/systems", 404);
     await call("creator-native-themes", 404);
@@ -531,8 +614,10 @@ async function main() {
         exactBrandPresentation: true,
         historicalBrandSourceAfterAppend: true,
         invalidBrandPresentationRejected: true,
-        projects: 4,
-        jobs: 2,
+        authoredNativeImport: true,
+        authoredEditApproveAndMediaQueue: true,
+        projects: 5,
+        jobs: 3,
         workerStarted: false,
         browser: false,
       }),
