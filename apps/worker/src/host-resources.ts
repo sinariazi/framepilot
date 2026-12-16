@@ -58,11 +58,39 @@ export function parseResourceResponse(
   )
     throw new Error("Invalid host resource readiness metrics.");
   return {
+    sampledAt: value.sampledAt as number,
     phase: value.phase as "preflight" | "monitor",
     ready: value.ready as boolean,
     reasons: value.reasons as string[],
     sample: value.sample as unknown,
   };
+}
+
+// Run before a provider reserves or transmits its next request. Require
+// a fresh sample taken after the previous inference, rather than a cached
+// preflight. A timeout is a job boundary, never an ambiguous paid request.
+export async function awaitInferenceReadiness(
+  read: () => Promise<ReturnType<typeof parseResourceResponse>>,
+  signal: AbortSignal,
+  timeoutMs = 90000,
+  pollMs = 1000,
+) {
+  const started = Date.now();
+  const deadline = performance.now() + timeoutMs;
+  while (performance.now() < deadline) {
+    signal.throwIfAborted();
+    try {
+      const sample = await read();
+      if (sample.sampledAt >= started && sample.ready) {
+        signal.throwIfAborted();
+        return;
+      }
+    } catch {
+      signal.throwIfAborted();
+    }
+    await sleep(Math.min(pollMs, Math.max(0, deadline - performance.now())), undefined, { signal });
+  }
+  throw new PermanentJobError("Host resources did not recover before the next inference; retained stages are preserved.");
 }
 
 // A single canonical Worker slot already serializes production. This adds a
@@ -164,7 +192,11 @@ export async function withHostResources(
       }
     })();
     signal.throwIfAborted();
-    return await handler(context);
+    return await handler({ ...context, beforeInference: async () => {
+      await awaitInferenceReadiness(async () => parseResourceResponse(
+        await readFile(responsePath, "utf8"), request,
+      ), signal);
+    }});
   } finally {
     stop.abort();
     await monitor;
