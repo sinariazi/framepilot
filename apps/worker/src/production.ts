@@ -34,6 +34,7 @@ import {
   AiError,
   DraftGenerationError,
   OllamaProvider,
+  type GenerationRequest,
   generateDraft,
   generateDocumentaryDraft,
   proposeScene,
@@ -774,7 +775,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         classify(error);
       }
     },
-    "prepare-media": async ({ job, signal, progress }) => {
+    "prepare-media": async ({ job, signal, progress, beforeInference }) => {
       let phase = "context";
       let sceneIndex: number | undefined;
       try {
@@ -1077,8 +1078,22 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new PermanentJobError(
             "No measured scene is eligible for the requested execution example.",
           );
+        const authoredOnly = board.scenes.every(scene =>
+          scene.type === "diagram" && !!(scene.authoredMotion || scene.queueExample || scene.cacheExample)
+        );
+        class MediaResourceAwareOllama extends OllamaProvider {
+          override async generate<T>(request: GenerationRequest<T>) {
+            if (authoredOnly)
+              throw new PermanentJobError("Fully authored motion must not request generative inference.");
+            await beforeInference?.();
+            request.signal?.throwIfAborted();
+            return super.generate(request);
+          }
+        }
+        let completedMotion = 0;
+        let reportedMotionProgress = 90;
         const resolved = await planMeasuredChoreography(
-          new OllamaProvider({
+          new MediaResourceAwareOllama({
             baseUrl: config.ollamaBaseUrl,
             access: config.ollamaAccess,
             model: config.ollamaModel,
@@ -1090,7 +1105,16 @@ export function productionHandlers(service: WorkflowService): Handlers {
           {
             compactLocal,
             requireStandardArtwork,
-            executionDirector,
+            executionDirector: executionDirector || authoredOnly,
+            authoredOnly,
+            onSceneCompleted: async () => {
+              completedMotion++;
+              const next = 90 + Math.floor(9 * completedMotion / board.scenes.length);
+              if (next > reportedMotionProgress) {
+                await progress(next);
+                reportedMotionProgress = next;
+              }
+            },
             ...(compactLocal || executionDirector
               ? {
                   onScene: (event) =>
