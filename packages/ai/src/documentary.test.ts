@@ -13,6 +13,7 @@ import {
   benchmarkNextDocumentarySection,
   documentarySectionDurations,
   generateDocumentaryDraft,
+  HostedHybridRecoverySchema,
   type DocumentaryCheckpoint,
 } from "./documentary.ts";
 import { generateDraft, wordCount } from "./generation.ts";
@@ -487,6 +488,69 @@ describe("bounded documentary generation", () => {
         },
       }),
     ).rejects.toMatchObject({ code: "INVALID_REQUEST" });
+    expect(noFetch).not.toHaveBeenCalled();
+
+    // Reproduce the final-chapter failure with a genuinely overlong retained
+    // raw script. No provider is contacted outside these in-memory fixtures.
+    const overlong = HostedHybridRecoverySchema.parse(recovery);
+    overlong.partial!.scriptDraft.data.segments[0]!.narration +=
+      " Additional technical context.".repeat(60);
+    const failedLocal: AiProvider = {
+      ...local.ai,
+      async generate() {
+        throw new AiError("SCHEMA_INVALID", "Local edit failed word count.");
+      },
+    };
+    const correctiveRequests: {
+      rejectedDraftWords: number;
+      desiredWordChange: number;
+      budget: { targetWords: number; minWords: number; maxWords: number };
+    }[] = [];
+    const correctionFetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      const request = JSON.parse(body.messages.at(-1).content);
+      correctiveRequests.push(request);
+      const words = correctiveRequests.length === 1 ? 63 : request.budget.targetWords;
+      return new Response(JSON.stringify({
+        model: GPT5_DIRECTOR_MODEL,
+        choices: [{ finish_reason: "stop", message: { role: "assistant",
+          content: JSON.stringify({ narration: Array(words).fill("component").join(" ") }) } }],
+        usage: { prompt_tokens: 100, completion_tokens: 100 },
+      }));
+    });
+    const correctionGateway = new GatewayProvider({
+      authorized: true, apiKey: "test-key-not-real", model: GPT5_DIRECTOR_MODEL,
+      rates, budgetNanoUsd: 980_000_000, recordUsage: vi.fn(), fetchImpl: correctionFetch,
+    });
+    let acceptedRepair: unknown;
+    await expect(generateDocumentaryDraft(correctionGateway, input, {
+      ...options, hybridLocal: failedLocal, hostedRecovery: overlong,
+      onHybridStage: event => {
+        if (event.stage === "narration-repair") {
+          acceptedRepair = { ...event.result, sceneId: event.sceneId };
+          throw interrupted;
+        }
+      },
+    })).rejects.toBe(interrupted);
+    expect(correctionFetch).toHaveBeenCalledTimes(2);
+    expect(correctiveRequests[1]!.rejectedDraftWords).toBe(63);
+    expect(correctiveRequests[1]!.desiredWordChange).toBe(
+      correctiveRequests[1]!.budget.targetWords - 63,
+    );
+    expect(acceptedRepair).toMatchObject({ model: GPT5_DIRECTOR_MODEL, attempts: 2 });
+
+    const repaired = HostedHybridRecoverySchema.parse({
+      ...overlong, partial: { ...overlong.partial, narrationRepairs: [acceptedRepair] },
+    });
+    await expect(generateDocumentaryDraft(resumedGateway, input, {
+      ...options, hybridLocal: failedLocal, hostedRecovery: repaired,
+      onHybridStage: event => {
+        if (event.stage === "narration-repair") {
+          expect({ ...event.result, sceneId: event.sceneId }).toEqual(acceptedRepair);
+          throw interrupted;
+        }
+      },
+    })).rejects.toBe(interrupted);
     expect(noFetch).not.toHaveBeenCalled();
   });
 
