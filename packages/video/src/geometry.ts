@@ -129,3 +129,21 @@ export function visibleLine(
 export function walkPhase(frame: number, fps: number): number {
   return Math.sin((frame / fps) * Math.PI * 2 * 1.5);
 }
+
+
+// Interpolate by distance along a renderer-owned polyline. Shared by
+// linear and obstacle-routed illustrative token movement.
+export function pointAlongPolyline(points: readonly Point[], progress: number): Point {
+  if (!points.length) throw Error("Cannot interpolate an empty route.");
+  const lengths=points.slice(1).map((p,i)=>Math.hypot(p.x-points[i]!.x,p.y-points[i]!.y));
+  let distance=clamp01(progress)*lengths.reduce((sum,n)=>sum+n,0);
+  for (const [i,len] of lengths.entries()) {
+    if(distance<=len||i===lengths.length-1) {
+      const a=points[i]!,b=points[i+1]!;
+      const p=len?Math.min(1,distance/len):1;
+      return {x:a.x+(b.x-a.x)*p,y:a.y+(b.y-a.y)*p};
+    }
+    distance-=len;
+  }
+  return points.at(-1)!;
+}
