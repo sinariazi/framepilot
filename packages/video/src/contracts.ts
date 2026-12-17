@@ -76,6 +76,16 @@ export function validateNarratedManifest(
   value: unknown,
   mode: CaptionMode,
 ): VideoManifest {
+  return validateNarratedTimeline(value, mode, true);
+}
+
+// Intermediate media preparation validates speech and captions before
+// canonical measured choreography binding. Render entry points remain strict.
+export function validateUnboundNarratedTimeline(value: unknown, mode: CaptionMode): VideoManifest {
+  return validateNarratedTimeline(value, mode, false);
+}
+
+function validateNarratedTimeline(value: unknown, mode: CaptionMode, requireMeasuredMotion: boolean): VideoManifest {
   if (mode !== "burned-in" && mode !== "sidecar")
     throw new Error("Invalid caption mode.");
   const manifest = VideoManifestSchema.parse(value);
@@ -99,7 +109,8 @@ export function validateNarratedManifest(
         "Narrated rendering requires WAV narration and captions for every scene, without other assets.",
       );
     used.add(id);
-    if (entry.scene.type === "diagram" && entry.scene.conceptualDetail) {
+    if (entry.scene.type === "diagram" && entry.scene.conceptualDetail &&
+        (requireMeasuredMotion || entry.choreography !== undefined)) {
       if (entry.scene.conceptualDetail.kind === "queue-buffering-v1") {
         if (entry.architectureArtwork?.version !== 2 || !entry.choreography)
           throw Error("Buffering presentation requires measured creator motion and exact standard artwork.");
