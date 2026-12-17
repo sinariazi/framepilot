@@ -101,6 +101,7 @@ describe("production-line state sequence portability",()=>{
     const complete=render(first,detail,dark,269);
     const unrelated=render(other,otherDetail,light,209);
     expect(early).toContain("Result committed");
+    expect(early).toContain('data-state-cell-wrapped="true"');
     expect(early).not.toContain("Crashed before ACK");
     expect(complete).toContain("Tolerate duplicates");
     expect(complete).toContain('data-conceptual-composition="state-sequence-v1"');
