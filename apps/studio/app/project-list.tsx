@@ -5,11 +5,76 @@ import { useEffect, useState, useRef } from "react";
 import type { Project } from "@framepilot/schemas";
 import {
   listProjects,
+  listTrash,
+  renameVideo,
+  deleteVideo,
+  restoreVideo,
   mergeProjects,
   errorMessage,
 } from "../lib/studio-client";
 import { StudioIcon } from "./studio-shell";
 import { listCreatorProjects } from "../lib/creator-client";
+
+// A single action component serves every library; never nest buttons in links.
+function VideoActions({ video, trashed, onSaved }: {
+  video: Project; trashed: boolean; onSaved: () => void;
+}) {
+  const [action, setAction] = useState<"rename" | "delete" | null>(null);
+  const [name, setName] = useState(video.title);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(kind: "rename" | "delete" | "restore") {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (kind === "rename") await renameVideo(video.id, name, video.title);
+      else if (kind === "delete") await deleteVideo(video.id, video.title);
+      else await restoreVideo(video.id);
+      setAction(null);
+      onSaved();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally { setBusy(false); }
+  }
+  return (
+    <div className="video-card-actions" aria-label={"Manage " + video.title}>
+      {trashed ? (
+        <button type="button" className="button secondary" disabled={busy}
+          onClick={() => void save("restore")} aria-label={"Restore " + video.title}>Restore</button>
+      ) : action === null ? (
+        <div className="form-actions">
+          <button type="button" className="button secondary" disabled={busy}
+            onClick={() => {setName(video.title); setError(""); setAction("rename");}}
+            aria-label={"Rename " + video.title}>Rename</button>
+          <button type="button" className="button secondary" disabled={busy}
+            onClick={() => {setError(""); setAction("delete");}}
+            aria-label={"Delete " + video.title}>Delete</button>
+        </div>
+      ) : action === "rename" ? (
+        <form onSubmit={(event) => {event.preventDefault(); void save("rename");}}>
+          <label htmlFor={"rename-" + video.id}>Video name</label>
+          <input id={"rename-" + video.id} value={name} onChange={(event) => setName(event.target.value)}
+            maxLength={160} required disabled={busy} />
+          <div className="form-actions">
+            <button type="submit" className="button primary" disabled={busy || !name.trim() || name.trim() === video.title}>Save name</button>
+            <button type="button" className="button secondary" disabled={busy} onClick={() => {setAction(null); setError("");}}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <div>
+          <p>Delete <strong>{video.title}</strong>? This removes it from all video libraries. Revisions and media are retained in Trash.</p>
+          <div className="form-actions">
+            <button type="button" className="button secondary" disabled={busy} onClick={() => void save("delete")}>Move to Trash</button>
+            <button type="button" className="button secondary" disabled={busy} onClick={() => {setAction(null); setError("");}}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="notice error">{error}</p>}
+      {busy && <p role="status" className="muted small">Saving…</p>}
+    </div>
+  );
+}
 
 // undefined retains the original all-projects route. null means standalone.
 export function ProjectList({
@@ -21,6 +86,7 @@ export function ProjectList({
   channelId?: string | null;
   createHref?: string | null;
 }) {
+  const [trash, setTrash] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,7 +97,7 @@ export function ProjectList({
     const controller = new AbortController();
     active.current = controller;
     void (
-      channelId === undefined
+      trash ? listTrash(undefined, controller.signal) : channelId === undefined
         ? listProjects(undefined, controller.signal)
         : listCreatorProjects(channelId, undefined, controller.signal)
     )
@@ -50,7 +116,7 @@ export function ProjectList({
       active.current?.abort();
       controller.abort();
     };
-  }, [refresh, channelId]);
+  }, [refresh, channelId, trash]);
   function reload() {
     active.current?.abort();
     setLoading(true);
@@ -65,7 +131,7 @@ export function ProjectList({
     setError("");
     try {
       const result =
-        channelId === undefined
+        trash ? await listTrash(cursor, controller.signal) : channelId === undefined
           ? await listProjects(cursor, controller.signal)
           : await listCreatorProjects(channelId, cursor, controller.signal);
       if (!controller.signal.aborted) {
@@ -88,7 +154,7 @@ export function ProjectList({
       <div className="section-heading">
         <div>
           <h2 id="projects-title">
-            {compact ? "Your projects" : "Project library"}
+            {trash ? "Trash" : compact ? "Your projects" : "Video library"}
           </h2>
           <p className="muted">
             {projects.length
@@ -112,6 +178,12 @@ export function ProjectList({
           </button>
         )}
       </div>
+      {!compact && channelId === undefined && (
+        <div className="form-actions" aria-label="Video library state">
+          <button type="button" className="button secondary" aria-pressed={!trash} onClick={() => {if (trash) {setProjects([]); setCursor(null); setTrash(false); reload();}}}>Active videos</button>
+          <button type="button" className="button secondary" aria-pressed={trash} onClick={() => {if (!trash) {setProjects([]); setCursor(null); setTrash(true); reload();}}}>Trash</button>
+        </div>
+      )}
       {error && (
         <div className="notice error" role="alert">
           <p>{error}</p>
@@ -134,12 +206,11 @@ export function ProjectList({
           <span className="empty-icon">
             <StudioIcon name="film" />
           </span>
-          <h3>No projects yet</h3>
+          <h3>{trash ? "Trash is empty" : "No videos yet"}</h3>
           <p>
-            Start with a topic and create your first video project. Your work is
-            stored locally.
+            {trash ? "Deleted videos can be restored here. No media is permanently erased." : "Start with a topic and create your first video project. Your work is stored locally."}
           </p>
-          {createHref && (
+          {!trash && createHref && (
             <Link className="button primary" href={createHref}>
               <StudioIcon name="plus" />
               Create a project
@@ -151,7 +222,7 @@ export function ProjectList({
         <ul className="project-grid">
           {displayed.map((project) => (
             <li key={project.id}>
-              <Link
+              {trash ? <div className="project-card"><div className="project-card-body"><h3>{project.title}</h3><span className="muted">Deleted · recoverable</span></div></div> : <Link
                 className="project-card"
                 href={"/projects/" + encodeURIComponent(project.id)}
               >
@@ -173,7 +244,8 @@ export function ProjectList({
                     Open project <StudioIcon name="arrow" />
                   </span>
                 </div>
-              </Link>
+              </Link>}
+              <VideoActions key={project.id + ":" + project.title + ":" + trash} video={project} trashed={trash} onSaved={reload} />
             </li>
           ))}
         </ul>
