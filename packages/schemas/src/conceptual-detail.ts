@@ -111,9 +111,9 @@ export function conceptualDetailIssue(
     if (growth.length !== 1 || drain.length !== 1 ||
         growth[0]! + tokens(anchor).length > drain[0]!)
       return "Buffering requires unique ordered nonoverlapping spoken phases.";
-    if (!/\\b(?:queue|backlog)\\b/i.test(narration) ||
-        !/\\b(?:backlog|spike|accumulat\\w*|grow\\w*)\\b/i.test(anchor) ||
-        !/\\b(?:catch up|drain\\w*|shrink\\w*|clear\\w*)\\b/i.test(drainAnchor))
+    if (!/\b(?:queue|backlog)\b/i.test(narration) ||
+        !/\b(?:backlog|spike|accumulat\w*|grow\w*)\b/i.test(anchor) ||
+        !/\b(?:catch up|drain\w*|shrink\w*|clear\w*)\b/i.test(drainAnchor))
       return "Quote actual backlog growth and catch-up narration.";
     return undefined;
   }
