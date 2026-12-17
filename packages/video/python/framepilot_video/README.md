@@ -14,7 +14,8 @@ Maintained Python package for reviewed, source-backed video components. Extracte
 | `architecture.py` | Validated data-only graph, D2/ELK layout and trusted GSAP composition |
 | `technical_scenes.py` | Qualified three-shot source-backed scene compiler, including illustrative EndpointSlice table |
 | `narration.py` | Local measured Kokoro chunks, exact frame/sample timing and captions |
-| `mastering.py` | Chapter assembly, measured loudness and bounded audio-only correction |
+| `audio_mastering.py` | Shared local-only loudness measurement, measured pass filter and versioned final narration mastering; canonical CLI adapter source integration pending qualification |
+| `mastering.py` | Legacy private chapter assembly, -14 LUFS mono policy and bounded correction; reuses shared measurement/filter |
 | `motion.py` | Reviewed graph-to-motion compilation with exact measured cue intervals and bounded action budgets |
 | `manim_backend.py`, `manim_graph_scene.py` | Optional native private graph rendering, exact artwork and per-action frame verification; first real native run qualified |
 | `cli.py` | Stable local review-only entry point |
