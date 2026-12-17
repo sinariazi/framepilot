@@ -25,9 +25,23 @@ export const QueueBufferingDetailSchema = z.strictObject({
   drainAnchor: spokenAnchor,
 });
 export type QueueBufferingDetail = z.infer<typeof QueueBufferingDetailSchema>;
+// A qualitative comparison of retry schedules; no measured intervals,
+ // retry counts, or delivery guarantees are supplied by the author.
+export const RetryTimingDetailSchema = z.strictObject({
+  kind: z.literal("retry-timing-v1"),
+  brokerId: IdSchema,
+  workerId: IdSchema,
+  dependencyId: IdSchema,
+  anchor: spokenAnchor,
+  capAnchor: spokenAnchor,
+  jitterAnchor: spokenAnchor,
+  schedulerAnchor: spokenAnchor,
+});
+export type RetryTimingDetail = z.infer<typeof RetryTimingDetailSchema>;
 export const ConceptualDetailSchema = z.union([
   LegacyConceptualDetailSchema,
   QueueBufferingDetailSchema,
+  RetryTimingDetailSchema,
 ]);
 export type ConceptualDetail = z.infer<typeof ConceptualDetailSchema>;
 const tokens = (text: string) =>
@@ -118,6 +132,37 @@ export function conceptualDetailIssue(
       return "Quote actual backlog growth and catch-up narration.";
     return undefined;
   }
+  if (detail.kind === "retry-timing-v1") {
+    const { brokerId, workerId, dependencyId } = detail;
+    if (new Set([brokerId, workerId, dependencyId]).size !== 3 ||
+        diagram.nodes.length !== 3 || diagram.groups.length ||
+        (diagram.artworkPresentation !== undefined && diagram.artworkPresentation.version !== 2) ||
+        diagram.edges.length !== 3 ||
+        !diagram.nodes.some(n => n.id === brokerId && n.kind === "queue") ||
+        !diagram.nodes.some(n => n.id === workerId && n.kind === "server") ||
+        !diagram.nodes.some(n => n.id === dependencyId && ["server", "api"].includes(n.kind)) ||
+        !diagram.edges.some(e => e.from === brokerId && e.to === workerId) ||
+        !diagram.edges.some(e => e.from === workerId && e.to === brokerId) ||
+        !diagram.edges.some(e => e.from === workerId && e.to === dependencyId))
+      return "Retry timing requires a broker, worker, dependency and explicit retry routes.";
+    const anchors = [detail.anchor, detail.capAnchor, detail.jitterAnchor, detail.schedulerAnchor];
+    const words = tokens(narration);
+    let previousEnd = 0;
+    for (const phrase of anchors) {
+      const phraseWords = tokens(phrase);
+      const hits = matches(words, phraseWords);
+      if (hits.length !== 1 || hits[0]! < previousEnd)
+        return "Retry timing phases must quote unique ordered nonoverlapping spoken phrases.";
+      previousEnd = hits[0]! + phraseWords.length;
+    }
+    if (!/\bbackoff\b/i.test(detail.anchor) ||
+        !/\bmaximum delay\b/i.test(detail.capAnchor) ||
+        !/\bjitter\b/i.test(detail.jitterAnchor) ||
+        !/\b(?:delayed delivery|retry scheduler)\b/i.test(detail.schedulerAnchor) ||
+        !/\bretry\b/i.test(narration))
+      return "Quote spoken backoff, maximum-delay, jitter and scheduling explanations.";
+    return undefined;
+  }
   if (!availableConceptualDetails(narration).includes(detail.kind))
     return "The selected illustrative detail is not supported by the spoken explanation.";
   if (matches(tokens(narration), tokens(detail.anchor)).length !== 1)
@@ -181,4 +226,22 @@ export function queueBufferingWindows(
   const [growth, drain] = allocateCaptionWindows(captions, cues, fps, durationInFrames);
   if (!growth || !drain) throw Error("Missing measured buffering phases.");
   return { growth, drain };
+}
+
+export function retryTimingWindows(
+  detail: RetryTimingDetail,
+  captions: readonly Caption[],
+  fps: number,
+  durationInFrames: number,
+) {
+  const cues = resolveCaptionAnchors(captions, [
+    { type: "highlight", nodeId: detail.dependencyId, phrase: detail.anchor },
+    { type: "highlight", nodeId: detail.workerId, phrase: detail.capAnchor },
+    { type: "highlight", nodeId: detail.workerId, phrase: detail.jitterAnchor },
+    { type: "highlight", nodeId: detail.brokerId, phrase: detail.schedulerAnchor },
+  ]);
+  const [backoff, cap, jitter, scheduler] = allocateCaptionWindows(captions, cues, fps, durationInFrames);
+  if (!backoff || !cap || !jitter || !scheduler)
+    throw Error("Missing measured retry timing phases.");
+  return { backoff, cap, jitter, scheduler };
 }
