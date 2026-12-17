@@ -1,7 +1,7 @@
 import type {
   ObjectDiagramProps,
   ObjectAnimationPlan,
-  LegacyConceptualDetail,
+  ConceptualDetail,
   Theme,
   VideoFormat,
 } from "@framepilot/schemas";
@@ -148,9 +148,11 @@ export function ConceptualArchitectureDiagram({
   format: VideoFormat;
   plan?: ObjectAnimationPlan;
   frame: number;
-  detail?: LegacyConceptualDetail;
+  detail?: ConceptualDetail;
   detailStart?: number;
 }) {
+  if (detail?.kind === "queue-buffering-v1")
+    throw Error("Queue buffering requires its explicit conceptual presentation.");
   const {
     width,
     height,
