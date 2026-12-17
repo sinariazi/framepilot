@@ -5,6 +5,10 @@ description: Create or revise a persistent, original channel style bible from sa
 
 # FramePilot channel style consultant
 
+## Shared production line — mandatory reuse
+
+Read [the shared production-line contract](../../../docs/production-line.md) and AGENTS.md from the FramePilot checkout. Each new channel is a data/configuration onboarding on the same qualified engine: original style bible, existing/approved native theme, character and artwork selections, channel-specific video-package rules. Do not rebuild foundations, clone the application, add a channel-specific renderer or implement a second workflow. Use actual capabilities exposed by fresh context, including generic data-driven primitives. Identify unsupported style requirements explicitly as shared reusable capability gaps, with cross-topic qualification; do not promise unsupported visual quality. The assistant supplies all creative files for subsequent videos; ordinary production changes no engine source. Keep per-video publishing text and thumbnail in chat. Preserve the existing channel and historical styles. Final video review remains necessary.
+
 ## 0. New channel creation is a complete onboarding deliverable
 
 Trigger this skill whenever the owner asks to create/add a new FramePilot channel, including when a screen recording is the only style reference. Do not treat this as merely adding a database channel name or palette. Derive a stable lowercase filesystem-safe slug from the requested name (e.g. `new-channel-name`); check for collisions in the live context and existing repository paths. Keep the display name separate. Never overwrite another channel's files. Reuse an existing ID only for an explicitly intended update.
