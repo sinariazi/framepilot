@@ -1,4 +1,5 @@
 import type { IllustrativeComparisonDetail, ObjectDiagramProps, Theme, VideoFormat } from "@framepilot/schemas";
+import { DiagramObjectGlyph } from "./DiagramObjectGlyph.tsx";
 import { StandardArchitectureArtwork } from "./StandardArchitectureArtwork.tsx";
 import { AuthoredEvidencePanel } from "./AuthoredEvidencePanel.tsx";
 import { IllustrativeTimeline } from "./IllustrativeTimeline.tsx";
@@ -42,7 +43,7 @@ export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame
     <svg viewBox={`0 0 ${w} ${h}`} style={{width:"100%",height:"100%"}} role="img"
       aria-label={diagram.title} data-conceptual-composition={detail.kind} data-comparison-stage={active}>
       {label(w/2,58,diagram.title,58,span)}
-      {diagram.nodes.map((node,i)=>{
+      {phase?diagram.nodes.map((node,i)=>{
         const x=margin+(i+.5)*actorWidth;
         const asset=diagram.artworkPresentation?.nodes.find(a=>a.nodeId===node.id);
         return <g key={node.id} data-comparison-actor={node.id}>
@@ -53,8 +54,27 @@ export function AuthoredComparisonVisual({ diagram, detail, theme, format, frame
           </g>:null}
           {label(x,152,node.label,27,actorWidth-22)}
         </g>;
-      })}
-      {label(w/2,210,detail.intro,35,span)}
+      }):null}
+      {label(w/2,phase?210:145,detail.intro,35,span)}
+      {!phase?<g data-comparison-overview="true">
+        {diagram.nodes.map((node,i)=>{
+          const columns=portrait?2:diagram.nodes.length;
+          const rows=Math.ceil(diagram.nodes.length/columns);
+          const cw=(span-(columns-1)*24)/columns;
+          const ch=portrait?Math.min(290,640/rows-24):320;
+          const x=margin+(i%columns)*(cw+24),y=(portrait?260:270)+Math.floor(i/columns)*(ch+24);
+          const asset=diagram.artworkPresentation?.nodes.find(a=>a.nodeId===node.id);
+          const size=Math.min(100,cw*.35,ch*.40);
+          return <g key={node.id} data-comparison-actor={node.id}>
+            <rect x={x} y={y} width={cw} height={ch} rx="18" fill={background} stroke={foreground} strokeOpacity=".45"/>
+            {asset?<g transform={`translate(${x+28} ${y+28})`} data-architecture-artwork={asset.assetId}>
+              <StandardArchitectureArtwork assetId={asset.assetId} kind={node.kind} size={32}/>
+            </g>:null}
+            <DiagramObjectGlyph kind={node.kind} x={x+cw/2-size/2} y={y+ch*.23} size={size} color={accent}/>
+            {label(x+cw/2,y+ch*.78,node.label,36,cw-32)}
+          </g>;
+        })}
+      </g>:null}
       {phase?label(w/2,270,phase.summary,42,span,accent):null}
       {phase?.panels.map((panel,i)=>{
         const x=portrait?margin:margin+i*(panelW+24);
