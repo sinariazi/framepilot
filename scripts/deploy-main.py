@@ -125,7 +125,7 @@ def ledger_matches(rows):
     paths = sorted((ROOT / "packages/storage/migrations").glob("[0-9][0-9][0-9]_*.sql"))
     expected = [{"version": int(p.name[:3]), "sha256": digest(p)} for p in paths]
     actual = [{k: row[k] for k in ("version", "sha256")} for row in rows]
-    require(len(expected) == 26 and actual == expected,
+    require(len(expected) == 27 and actual == expected,
             "Live migration ledger differs from main; no migration or replacement attempted")
 
 
@@ -480,7 +480,7 @@ def main():
         save(out / "activation-summary.json", {
             "passed": True, "source": source, "imageSource": image_source,
             "images": images, "rollback": rollback, "securityRiskAccepted": risk_accepted,
-            "schema": 26, "migrationPerformed": False, "hostedEnabled": bool(key),
+            "schema": 27, "migrationPerformed": False, "hostedEnabled": bool(key),
             "newInferenceRequests": 0, "mediaPreserved": True,
             "databasePreserved": True, "previewArtworkVerified": len(preview_receipt["assets"]), "editorialApproval": False})
     except BaseException:
