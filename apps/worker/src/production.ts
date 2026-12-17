@@ -9,6 +9,7 @@ import {
   masteredRenderSupervisionMs,
   APPROVED_LOCAL_MODEL,
   TECHNICAL_DOCUMENTARY_VISUAL_POLICY,
+  AUTHORED_DOCUMENTARY_VISUAL_POLICY,
   isTechnicalDocumentaryHostedModel,
   DOCUMENTARY_PACING_PROFILE_ID,
   AUTHORED_CACHE_DIRECTOR_VERSION,
@@ -62,6 +63,7 @@ import {
 import {
   COMPONENT_VERSION,
   validateNarratedManifest,
+  validateUnboundNarratedTimeline,
 } from "@framepilot/video/contracts";
 import { selectNarratedRender } from "@framepilot/video/narrated-illustration-contracts";
 import { brandCompositionInputs } from "@framepilot/video/brand-composition-contracts";
@@ -813,12 +815,13 @@ export function productionHandlers(service: WorkflowService): Handlers {
           board.scenes.some((scene) => !scene.narration.trim())
         )
           throw new WorkflowError("Approved narrated storyboard required.");
+        const mixedAuthored = brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY;
         const requireStandardArtwork = standardTechnicalArtworkRequired(
           brief,
           board.scenes.map((scene) => scene.narration).join(" "),
         );
         const visualIssue =
-          requireStandardArtwork ||
+          requireStandardArtwork || mixedAuthored ||
           (job.input.kind === "prepare-media" &&
             job.input.automaticPrivateExport)
             ? productionVisualIssue(
@@ -846,7 +849,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             "Mechanism-first review requires the exact authored conceptual/execution storyboard.",
           );
         const requireExecutionExample =
-          brief.documentaryVisualPolicy !==
+          !mixedAuthored && brief.documentaryVisualPolicy !==
             TECHNICAL_DOCUMENTARY_VISUAL_POLICY &&
           process.env.FRAMEPILOT_EXECUTION_DIRECTOR === "1" &&
           process.env.FRAMEPILOT_REQUIRE_EXECUTION_EXAMPLE === "1" &&
@@ -878,7 +881,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           language: brief.language,
           provider: KOKORO_ID,
         };
-        if (technicalDocumentary && !calibrated)
+        if ((technicalDocumentary || mixedAuthored) && !calibrated)
           throw new PermanentJobError(
             "Technical documentary pacing provenance is missing.",
           );
@@ -1049,7 +1052,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
         }
         sceneIndex = undefined;
         phase = "timeline";
-        const manifest = validateNarratedManifest(
+        const manifest = validateUnboundNarratedTimeline(
           compileAudioTimeline(board, theme, sources, {
             manifestId: randomUUID(),
             projectId: job.input.projectId,
@@ -1076,7 +1079,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           throw new PermanentJobError(
             "No measured scene is eligible for the requested execution example.",
           );
-        const authoredOnly = board.scenes.every(scene =>
+        const authoredOnly = mixedAuthored || board.scenes.every(scene =>
           scene.type === "diagram" && !!(scene.authoredMotion || scene.queueExample || scene.cacheExample)
         );
         class MediaResourceAwareOllama extends OllamaProvider {
@@ -1105,6 +1108,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
             requireStandardArtwork,
             executionDirector: executionDirector || authoredOnly,
             authoredOnly,
+            authoredMixedCompositions: mixedAuthored,
             onSceneCompleted: async () => {
               completedMotion++;
               const next = 90 + Math.floor(9 * completedMotion / board.scenes.length);
@@ -1164,6 +1168,11 @@ export function productionHandlers(service: WorkflowService): Handlers {
         if (calibrated)
           await verifyCalibratedSpeech(root, speechSettings, signal);
         phase = "publication-setup";
+        validateNarratedManifest(resolved, "burned-in");
+        if (mixedAuthored) {
+          const issue = productionVisualIssue(brief, resolved.scenes, true);
+          if (issue) throw new WorkflowError(issue);
+        }
         if (job.input.kind === "prepare-brand-media") {
           if (!binding) throw new WorkflowError("Missing brand binding.");
           const plan = compileBrandRenderPlan(resolved, binding.preset);
@@ -1228,6 +1237,7 @@ export function productionHandlers(service: WorkflowService): Handlers {
           "burned-in",
         );
         const visualIssue =
+          state.revision.brief.documentaryVisualPolicy === AUTHORED_DOCUMENTARY_VISUAL_POLICY ||
           standardTechnicalArtworkRequired(
             state.revision.brief,
             manifest.scenes.map((entry) => entry.scene.narration).join(" "),
