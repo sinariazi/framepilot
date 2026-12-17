@@ -21,6 +21,7 @@ import {
   matchesChoreography,
 } from "./choreography.ts";
 import { ThemeSchema } from "./storyboard.ts";
+import { queueBufferingWindows } from "./conceptual-detail.ts";
 import { resolveNativeBrandTransition } from "./brand-presentation.ts";
 import {
   ExecutionBindingSchema,
@@ -217,6 +218,14 @@ export const VideoManifestSchema = z
           [...path, "architectureArtwork"],
           "Invalid or stale architecture artwork binding.",
         );
+      if (entry.choreography && entry.scene.type === "diagram" &&
+          entry.scene.conceptualDetail?.kind === "queue-buffering-v1") {
+        try {
+          queueBufferingWindows(entry.scene.conceptualDetail, entry.captions, fps, entry.durationInFrames);
+        } catch {
+          issue([...path, "scene", "conceptualDetail"], "Buffering phases must resolve against measured captions.");
+        }
+      }
       if (entry.choreography) {
         const audio = assets.get(entry.audioAssetId ?? "");
         if (
