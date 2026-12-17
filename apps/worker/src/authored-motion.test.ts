@@ -14,12 +14,13 @@ import theme from "../../../examples/theme.json" with { type: "json" };
 
 const board = CreateNativeVideoRequestSchema.parse(film).authoredStoryboard!;
 const selectedTheme = {...theme, id: board.themeId};
-function fixture(inputBoard = board) {
+function fixture(inputBoard = board, splitSentences = false) {
   // Synthetic caption timings exercise the contract only. Actual retained WAV
   // and caption checkpoints must pass the separate local read-only preflight.
   return compileAudioTimeline(inputBoard, selectedTheme, inputBoard.scenes.map(scene => {
     const words = scene.narration.trim().split(/\s+/);
-    const sentences = Array.from({length:Math.ceil(words.length/8)},(_,i)=>words.slice(i*8,(i+1)*8).join(" "));
+    const sentences = splitSentences ? scene.narration.split(/(?<=[.!?])\s+/) :
+      Array.from({length:Math.ceil(words.length/8)},(_,i)=>words.slice(i*8,(i+1)*8).join(" "));
     const cueDurationMs = 3500;
     const durationMs = sentences.length * cueDurationMs;
     return {
@@ -186,7 +187,7 @@ describe("mixed external documentary production policy", () => {
 
   it("compiles mixed native scenes without inference and enforces strict final measured bindings", async () => {
     const compact=StoryboardSchema.parse({...board,scenes:[diagram,chart,text]});
-    const unbound=fixture(compact);
+    const unbound=fixture(compact,true);
     expect(validateUnboundNarratedTimeline(unbound,"burned-in")).toEqual(unbound);
     expect(()=>validateNarratedManifest(unbound,"burned-in")).toThrow("measured creator motion");
     expect(productionVisualIssue(brief,unbound.scenes,true)).toBeDefined();
