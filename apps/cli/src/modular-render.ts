@@ -33,6 +33,8 @@ import {
   videoCaptions,
 } from "./narrated-render.ts";
 
+import { masterNarratedExport } from "./audio-mastering.ts";
+
 const digest = (value: string | Buffer) =>
   createHash("sha256").update(value).digest("hex");
 const serial = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
@@ -219,6 +221,7 @@ export async function renderModularNarrated(
   runId: string,
   hash: string,
   expected: { id: string; projectId: string; revisionId: string },
+  masterAudio = false,
 ) {
   IdSchema.parse(runId);
   if (!/^[a-f0-9]{64}$/.test(hash))
@@ -427,6 +430,12 @@ export async function renderModularNarrated(
       deadlines.decodeMs,
     );
     await regular(video, maxVideoBytes);
+    // Child episodes remain unmastered. Master the assembled timeline once.
+    const mastered = resolve(pending, "video-mastered.mp4");
+    const audioMastering = masterAudio
+      ? masterNarratedExport(root, video, mastered, manifest, config)
+      : undefined;
+    if (audioMastering) await rename(mastered, video);
     const final = probe(video, config, work, manifest);
     const decoded = execute(
       config.ffmpegPath,
@@ -481,6 +490,7 @@ export async function renderModularNarrated(
         samples,
         sampleRate: rate,
         videoSha256,
+        ...(audioMastering ? { audioMastering } : {}),
       }),
       "captions.srt": captions.srt,
       "captions.vtt": captions.vtt,
