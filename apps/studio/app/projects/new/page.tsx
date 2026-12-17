@@ -67,6 +67,7 @@ export default async function NewProjectPage({
           </p>
         </div>
       </div>
+      {process.env.FRAMEPILOT_ENABLE_CREATOR_WORKFLOW === "1" && <section className="panel" aria-label="Video destination"><h2>Choose where this video belongs</h2><p className="muted">This form creates a standalone video with a new visual setup. For an existing channel, choose it first so its exact saved theme is retained.</p><div className="form-actions"><Link href="/channels" className="button secondary">Create in a channel</Link><Link href="/projects/new?savedTheme=1" className="button secondary">Standalone with saved theme</Link></div></section>}
       <NewProjectForm />
     </>
   );
