@@ -151,8 +151,8 @@ export function ConceptualArchitectureDiagram({
   detail?: ConceptualDetail;
   detailStart?: number;
 }) {
-  if (detail?.kind === "queue-buffering-v1")
-    throw Error("Queue buffering requires its explicit conceptual presentation.");
+  if (detail?.kind === "queue-buffering-v1" || detail?.kind === "retry-timing-v1")
+    throw Error("Explicit measured detail requires its own presentation.");
   const {
     width,
     height,
