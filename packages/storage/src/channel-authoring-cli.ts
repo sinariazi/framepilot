@@ -159,7 +159,7 @@ async function exportContext(channelId: string, bootstrap = false) {
     authoredMotionV1: ["highlight", "packet"],
     authoredMotionV2: ["highlight", "packet", "enter", "exit", "pulse", "reject", "state", "move", "draw", "probe"],
     productionLine: {
-      audioMastering: "Source-only narration-master-v1 for final native standard/modular worker exports: measured -16 LUFS ±1, peak ≤ -1 dBTP, 48 kHz and original channel count. No per-video mastering flags; verify actual deployment and export receipt. Local qualification pending; existing completed exports and brand exports unchanged.",
+      audioMastering: "Adapter qualified at f1ee7b3f, not deployed: narration-master-v1 for final native standard/modular worker exports: measured -16 LUFS ±1, peak ≤ -1 dBTP, 48 kHz and original channel count. No per-video mastering flags; verify actual deployment and export receipt. Actual retained clip measured -16.02 LUFS, -1.98 dBTP with unchanged picture and exact timeline. Standard/modular worker lifecycle and release qualification pending; existing completed exports and brand exports unchanged.",
       contract: "docs/production-line.md",
       routineProduction: "Data-only seven-file authored package, ordinary Studio lifecycle. No per-video renderer or build.",
       portabilityGate: "bash scripts/qualify-production-line.sh",
