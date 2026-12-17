@@ -3,6 +3,7 @@ import {
   conceptualDetailStart,
   queueBufferingWindows,
   retryTimingWindows,
+  commitRedeliveryWindows,
   type Caption,
   type VideoManifest,
   type Scene,
@@ -104,6 +105,11 @@ export function validateNarratedManifest(
         if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
           throw Error("Retry timing requires measured creator motion and exact standard artwork.");
         retryTimingWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
+      }
+      if (entry.scene.conceptualDetail.kind === "commit-redelivery-v1") {
+        if (entry.architectureArtwork?.version !== 2 || entry.choreography?.origin !== "creator")
+          throw Error("Commit/redelivery requires measured creator motion and exact standard artwork.");
+        commitRedeliveryWindows(entry.scene.conceptualDetail, entry.captions, manifest.format.fps, entry.durationInFrames);
       }
       const start = conceptualDetailStart(
         entry.scene.conceptualDetail,
